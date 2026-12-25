@@ -103,6 +103,7 @@ const vi: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'Trang chủ',
+  'nav.home_new_chat': 'Trang chủ, có tin nhắn trò chuyện mới',
   'nav.playlist': 'Danh sách phát',
   'nav.settings': 'Cài đặt',
   'nav.help': 'Trợ giúp',
@@ -434,7 +435,6 @@ const vi: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Đang tải thông tin video...',
   'youtube.fetch_failed': 'Không thể tải thông tin video',
   'youtube.enter_link_toast': 'Vui lòng nhập liên kết YouTube',
-  'youtube.open_link': 'Mở liên kết YouTube',
   'youtube.tap_to_play': 'CHẠM ĐỂ PHÁT',
   'youtube.added_to_playlist': 'Đã thêm vào danh sách phát',
   'youtube.loading_large_playlist': 'Đang tải danh sách phát lớn...',
@@ -688,6 +688,7 @@ const vi: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE đã được cập nhật.\nLàm mới để tiếp tục sử dụng bình thường.',
   'dialog.reconnect_ask': 'Bạn muốn kết nối lại?',
+  'dialog.last_message_unconfirmed': 'Tin nhắn cuối của bạn có thể chưa được gửi đến',
   'dialog.reconnect': 'Kết nối lại',
   'dialog.go_back': 'Quay lại',
   'dialog.step_next': 'Tiếp theo',
@@ -834,6 +835,7 @@ const vi: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Đã tắt chế độ chậm',
   'chat.cmd_slowmode_wait': 'Chờ {{sec}} giây trước khi gửi',
   'chat.cmd_notice_prefix': 'Thông báo',
+  'chat.cmd_notice_off': 'Đã gỡ thông báo cho mọi người',
   'chat.system_sender': 'HỆ THỐNG',
   'chat.bot_unavailable': 'BOT chỉ dùng được trong phòng PRO',
   'chat.bot_processing': 'BOT đang xử lý yêu cầu...',
@@ -863,6 +865,8 @@ const vi: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Thiết bị của chủ phòng không phản hồi. Phòng có thể không ổn định',
   'chat.host_back_system_message': 'Chủ phòng đã quay lại',
+  'chat.missed_while_disconnected':
+    'Không thể hiển thị tin nhắn được gửi trong lúc bạn mất kết nối',
   'chat.pinned_close': 'Ẩn thông báo',
   'chat.cmd_whisper_from': 'Tin riêng từ {{name}}',
   'chat.cmd_whisper_to': 'Tin riêng tới {{name}}',
@@ -887,7 +891,7 @@ const vi: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [giây]',
   'chat.cmd_u_w': '/w [thiết bị] [tin nhắn]',
   'chat.cmd_u_whisper': '/whisper [thiết bị] [tin nhắn]',
-  'chat.cmd_u_notice': '/notice [tin nhắn]',
+  'chat.cmd_u_notice': '/notice [tin nhắn]|off',
   'chat.cmd_u_nick': '/nick [tên mới]',
   'chat.cmd_u_kick': '/kick [thiết bị]',
   'chat.cmd_u_op': '/op [thiết bị]',
@@ -915,6 +919,7 @@ const vi: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Thông tin gỡ lỗi đã được sao chép\nHãy gửi cho nhà phát triển nếu bạn tìm thấy lỗi',
   'chat.seek_to': 'Chuyển đến {{time}}',
+  'chat.seek_past_end': 'Mục này ngắn hơn {{time}}',
   'chat.copied': 'Đã sao chép tin nhắn',
   'chat.copy_hint': 'Nhấn Enter để sao chép tin nhắn này',
   'chat.peer_connected': '{{name}} đã tham gia',

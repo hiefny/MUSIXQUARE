@@ -17,6 +17,7 @@ import type {
 import {
   getHostPresence,
   handleHostCommandRejectedMessage,
+  hasUnconfirmedHostChat,
   hostPresenceTimingForTests,
   initHostPresence,
   isHostSilentFor,
@@ -154,6 +155,29 @@ describe('guest view of a Standard host', () => {
       t('toast.host_unresponsive_chat'),
       t('toast.host_unresponsive_blocked'),
     ]);
+  });
+
+  it('keeps chat unconfirmed until a ping reply that must have followed it', () => {
+    const host = connection('host');
+    joinAsGuest(host);
+    expect(hasUnconfirmedHostChat()).toBe(false);
+    safeSend(host, { type: MSG.SYNC_PING, pingId: 1 });
+    expect(hasUnconfirmedHostChat()).toBe(false);
+
+    safeSend(host, { type: MSG.CHAT, text: 'hi' } as never);
+    vi.advanceTimersByTime(500);
+    noteHostFrame(host, { type: MSG.SYNC_PONG });
+    expect(hasUnconfirmedHostChat()).toBe(true);
+    vi.advanceTimersByTime(2_000);
+    noteHostFrame(host, { type: MSG.SYNC_PONG });
+    expect(hasUnconfirmedHostChat()).toBe(false);
+
+    // The link ends with a message on the way; a new link starts clean.
+    safeSend(host, { type: MSG.CHAT, text: 'lost' } as never);
+    setState('network.hostConn', null);
+    expect(hasUnconfirmedHostChat()).toBe(true);
+    joinAsGuest(connection('host-again'));
+    expect(hasUnconfirmedHostChat()).toBe(false);
   });
 
   it('keeps pings and other traffic flowing while the host is silent', () => {

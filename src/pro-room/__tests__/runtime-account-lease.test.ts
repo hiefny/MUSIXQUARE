@@ -933,8 +933,11 @@ describe('PRO runtime account identity lease', { concurrent: false }, () => {
       ticketSequence: 2,
     });
 
+    setState('setup.sessionStarted', true);
     setAccountAnonymous(true);
     await vi.waitFor(() => expect(enter).toHaveBeenCalledOnce());
+    // The lapsed presence had no channel; the chat learns of the gap from this.
+    expect(getState('network.signalingHealth').status).toBe('reconnecting');
     expect(getState('room.context').capabilities).toEqual([]);
     expect(enter.mock.calls[0]?.[1]).not.toHaveProperty('takeover');
 

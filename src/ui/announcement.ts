@@ -4,6 +4,7 @@ import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { getState } from '../core/state.ts';
 import { t } from '../i18n/index.ts';
 import { showToast } from './toast.ts';
+import { isServiceNoticeCovered } from './chat-render.ts';
 import { playAnnouncementSound } from '../audio/ui-sounds.ts';
 import {
   cancelResponseBody,
@@ -18,7 +19,9 @@ const ANNOUNCEMENT_SENDER = 'MUSIXQUARE';
 const ANNOUNCEMENT_REQUEST_TIMEOUT_MS = 10_000;
 const ANNOUNCEMENT_RESPONSE_MAX_BYTES = 64 * 1024;
 
-type AnnouncementPayload = ({ enabled: false } | { enabled: true; id: string; message: string }) & {
+type AnnouncementPayload = (
+  { enabled: false } | { enabled: true; id: string; message: string; postedAt: number | null }
+) & {
   revision: number | null;
 };
 
@@ -71,7 +74,14 @@ function parseAnnouncementPayload(value: unknown): AnnouncementPayload | null {
   }
   // The server evaluates expiresAt. A skewed device clock must not retract a
   // live notice early; expiry arrives as enabled:false on polling/foreground.
-  return { enabled: true, id: payload.id, message: payload.message, revision };
+  const postedAt = typeof payload.postedAt === 'string' ? Date.parse(payload.postedAt) : NaN;
+  return {
+    enabled: true,
+    id: payload.id,
+    message: payload.message,
+    postedAt: Number.isFinite(postedAt) ? postedAt : null,
+    revision,
+  };
 }
 
 function acceptAnnouncementRevision(payload: AnnouncementPayload): boolean {
@@ -155,14 +165,20 @@ async function checkAnnouncement(): Promise<void> {
     if (readSeenId() === payload.id) return;
 
     rememberSeenId(payload.id);
-    if (notify) {
+    // The time of posting, the same on every device. It also decides which of
+    // this and the room notice is newer and stays on the bar.
+    bus.emit(
+      'chat:notice-message',
+      ANNOUNCEMENT_SENDER,
+      payload.message,
+      payload.postedAt ?? Date.now(),
+      { source: 'service', id: payload.id },
+    );
+    // Below a newer room notice there is nothing new to see.
+    if (notify && !isServiceNoticeCovered(payload.id)) {
       showToast(t('toast.announcement_available'), { durationMs: ANNOUNCEMENT_TOAST_MS });
       playAnnouncementSound();
     }
-    bus.emit('chat:notice-message', ANNOUNCEMENT_SENDER, payload.message, Date.now(), {
-      source: 'service',
-      id: payload.id,
-    });
   } catch (error) {
     if (!controller.signal.aborted) log.debug('[Announcement] check failed:', error);
   } finally {

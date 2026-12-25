@@ -102,6 +102,7 @@ const ko = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': '메인',
+  'nav.home_new_chat': '메인, 새 채팅 있음',
   'nav.playlist': '재생목록',
   'nav.settings': '설정',
   'nav.help': '도움말',
@@ -432,6 +433,7 @@ const ko = {
   'chat.cmd_slowmode_off': '슬로우 모드가 해제되었어요',
   'chat.cmd_slowmode_wait': '{{sec}}초 후에 메시지를 보낼 수 있어요',
   'chat.cmd_notice_prefix': '공지',
+  'chat.cmd_notice_off': '모두의 화면에서 공지를 내렸어요',
   'chat.system_sender': '시스템',
   'chat.bot_unavailable': 'BOT은 PRO 방에서만 사용할 수 있어요',
   'chat.bot_processing': 'BOT이 요청을 처리하고 있어요...',
@@ -459,6 +461,7 @@ const ko = {
   'chat.host_background_system_message': '방장이 백그라운드에 있어요. 방이 불안정할 수 있어요',
   'chat.host_unresponsive_system_message': '방장 기기가 응답하지 않아요. 방이 불안정할 수 있어요',
   'chat.host_back_system_message': '방장이 다시 돌아왔어요',
+  'chat.missed_while_disconnected': '연결이 끊긴 동안 온 메시지는 볼 수 없어요',
   'chat.pinned_close': '공지 닫기',
   'chat.cmd_whisper_from': '{{name}} 님의 귓속말',
   'chat.cmd_whisper_to': '{{name}} 님에게 귓속말',
@@ -485,7 +488,7 @@ const ko = {
   'chat.cmd_u_slowmode': '/slowmode [초]',
   'chat.cmd_u_w': '/w [기기] [내용]',
   'chat.cmd_u_whisper': '/whisper [기기] [내용]',
-  'chat.cmd_u_notice': '/notice [메시지]',
+  'chat.cmd_u_notice': '/notice [메시지]|off',
   'chat.cmd_u_nick': '/nick [새 이름]',
   'chat.cmd_u_kick': '/kick [기기]',
   'chat.cmd_u_op': '/op [기기]',
@@ -512,6 +515,7 @@ const ko = {
   'chat.cmd_d_debug': '시스템 디버그 정보',
   'chat.debug_copied': '환경 정보가 복사됐어요\n버그가 있다면 개발자에게 보내주세요',
   'chat.seek_to': '{{time}} 위치로 이동',
+  'chat.seek_past_end': '트랙이 {{time}}보다 짧아요',
   'chat.copied': '채팅을 복사했어요',
   'chat.copy_hint': 'Enter 키를 눌러 이 채팅을 복사',
 
@@ -533,7 +537,6 @@ const ko = {
   'youtube.fetching_info': '영상 정보 불러오는 중...',
   'youtube.fetch_failed': '영상 정보를 불러올 수 없어요',
   'youtube.enter_link_toast': 'YouTube 링크를 입력하세요',
-  'youtube.open_link': 'YouTube 링크 열기',
   'youtube.tap_to_play': '탭하여 재생',
   'youtube.added_to_playlist': '재생목록에 추가됐어요',
   'youtube.loading_large_playlist': '대형 플레이리스트를 불러오고 있어요',
@@ -750,6 +753,7 @@ const ko = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE가 업데이트되었어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
   'dialog.reconnect_ask': '다시 연결할까요?',
+  'dialog.last_message_unconfirmed': '마지막에 쓴 메시지가 전달되지 않았을 수 있어요',
   'dialog.reconnect': '다시 연결',
   'dialog.go_back': '돌아가기',
   'dialog.step_next': '다음',

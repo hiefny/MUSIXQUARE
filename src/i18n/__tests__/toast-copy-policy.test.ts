@@ -31,6 +31,7 @@ const SHARED_TOAST_KEYS = [
   'chat.muted_placeholder',
   'chat.remote_upload_failed_system_message',
   'chat.remote_upload_limited_system_message',
+  'chat.seek_past_end',
   'common.granted',
   'common.muted',
   'common.pause',

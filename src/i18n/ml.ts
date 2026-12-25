@@ -104,6 +104,7 @@ const ml: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'ഹോം',
+  'nav.home_new_chat': 'ഹോം, ചാറ്റിൽ പുതിയ സന്ദേശങ്ങൾ',
   'nav.playlist': 'പ്ലേലിസ്റ്റ്',
   'nav.settings': 'ക്രമീകരണങ്ങൾ',
   'nav.help': 'സഹായം',
@@ -432,6 +433,7 @@ const ml: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'സ്ലോ മോഡ് പ്രവർത്തനരഹിതമാക്കി',
   'chat.cmd_slowmode_wait': 'അയയ്ക്കുന്നതിന് മുമ്പ് {{sec}} സെക്കൻഡ് കാത്തിരിക്കുക',
   'chat.cmd_notice_prefix': 'അറിയിപ്പ്',
+  'chat.cmd_notice_off': 'എല്ലാവർക്കുമായി അറിയിപ്പ് നീക്കം ചെയ്തു',
   'chat.system_sender': 'സിസ്റ്റം',
   'chat.bot_unavailable': 'BOT PRO റൂമുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
   'chat.bot_processing': 'BOT ഇത് തയ്യാറാക്കുന്നു...',
@@ -459,6 +461,7 @@ const ml: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'ഹോസ്റ്റ് പശ്ചാത്തലത്തിലാണ്. റൂം അസ്ഥിരമായേക്കാം',
   'chat.host_unresponsive_system_message': 'ഹോസ്റ്റ് ഡിവൈസ് പ്രതികരിക്കുന്നില്ല. റൂം അസ്ഥിരമായേക്കാം',
   'chat.host_back_system_message': 'ഹോസ്റ്റ് തിരിച്ചെത്തി',
+  'chat.missed_while_disconnected': 'ബന്ധം വിച്ഛേദിക്കപ്പെട്ടിരുന്നപ്പോൾ അയച്ച സന്ദേശങ്ങൾ കാണിക്കാനാകില്ല',
   'chat.pinned_close': 'അറിയിപ്പ് ഒഴിവാക്കുക',
   'chat.cmd_whisper_from': '{{name}}-ൽ നിന്നുള്ള സ്വകാര്യ സന്ദേശം',
   'chat.cmd_whisper_to': '{{name}}-നുള്ള സ്വകാര്യ സന്ദേശം',
@@ -485,7 +488,7 @@ const ml: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [സെക്കൻഡ്]',
   'chat.cmd_u_w': '/w [ഡിവൈസ്] [സന്ദേശം]',
   'chat.cmd_u_whisper': '/whisper [ഡിവൈസ്] [സന്ദേശം]',
-  'chat.cmd_u_notice': '/notice [സന്ദേശം]',
+  'chat.cmd_u_notice': '/notice [സന്ദേശം]|off',
   'chat.cmd_u_nick': '/nick [പുതിയ പേര്]',
   'chat.cmd_u_kick': '/kick [ഡിവൈസ്]',
   'chat.cmd_u_op': '/op [ഡിവൈസ്]',
@@ -512,6 +515,7 @@ const ml: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'സിസ്റ്റം ഡീബഗ് വിവരം',
   'chat.debug_copied': 'ഡീബഗ് വിവരം പകർത്തി\nഒരു ബഗ് കണ്ടെത്തിയെങ്കിൽ അത് ഡെവലപ്പർക്ക് അയയ്ക്കുക',
   'chat.seek_to': '{{time}}-ലേക്ക് പ്ലേബാക്ക് സ്ഥാനം മാറ്റുക',
+  'chat.seek_past_end': 'ഈ ട്രാക്കിന് {{time}}-നേക്കാൾ ദൈർഘ്യം കുറവാണ്',
   'chat.copied': 'ചാറ്റ് പകർത്തി',
   'chat.copy_hint': 'ഈ ചാറ്റ് സന്ദേശം പകർത്താൻ Enter അമർത്തുക',
 
@@ -533,7 +537,6 @@ const ml: Record<I18nKey, string> = {
   'youtube.fetching_info': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യുന്നു...',
   'youtube.fetch_failed': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യാനായില്ല',
   'youtube.enter_link_toast': 'ഒരു YouTube ലിങ്ക് നൽകുക',
-  'youtube.open_link': 'YouTube ലിങ്ക് തുറക്കുക',
   'youtube.tap_to_play': 'പ്ലേ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക',
   'youtube.added_to_playlist': 'പ്ലേലിസ്റ്റിൽ ചേർത്തു',
   'youtube.loading_large_playlist': 'വലിയ പ്ലേലിസ്റ്റ് ലോഡ് ചെയ്യുന്നു...',
@@ -753,6 +756,7 @@ const ml: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE അപ്‌ഡേറ്റ് ചെയ്തിട്ടുണ്ട്.\nസാധാരണ പോലെ ഉപയോഗിക്കുന്നത് തുടരാൻ പേജ് പുതുക്കുക.',
   'dialog.reconnect_ask': 'വീണ്ടും ബന്ധിപ്പിക്കണോ?',
+  'dialog.last_message_unconfirmed': 'നിങ്ങളുടെ അവസാന സന്ദേശം എത്തിയിട്ടുണ്ടാകില്ല',
   'dialog.reconnect': 'വീണ്ടും ബന്ധിപ്പിക്കുക',
   'dialog.go_back': 'തിരികെ പോകുക',
   'dialog.step_next': 'അടുത്തത്',

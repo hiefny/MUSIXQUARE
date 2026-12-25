@@ -11985,7 +11985,30 @@ async function readCanonicalAdminAnnouncementState(
     : { status: 'legacy', state: legacy };
 }
 
-function announcementPublicPayload(value: unknown) {
+/**
+ * When the text now shown was posted. Every save is a new record with a new
+ * updatedAt, so a changed expiry alone must not look like a new posting: the
+ * history (newest first) is followed back while the same text stayed up.
+ */
+function announcementPostedAt(announcement: AnnouncementRecord, history: unknown): string {
+  let posted = announcement;
+  for (const value of Array.isArray(history) ? history : []) {
+    const entry = normalizeAnnouncementRecord(value);
+    if (entry.id === posted.id) continue;
+    if (
+      !entry.enabled ||
+      entry.message !== announcement.message ||
+      !entry.updatedAt ||
+      (entry.expiresAt !== null && entry.expiresAt <= posted.updatedAt)
+    ) {
+      break;
+    }
+    posted = entry;
+  }
+  return posted.updatedAt;
+}
+
+function announcementPublicPayload(value: unknown, history: unknown) {
   const announcement = normalizeAnnouncementRecord(isJsonObject(value) ? value : {});
   if (
     !isAnnouncementActive({
@@ -11999,6 +12022,7 @@ function announcementPublicPayload(value: unknown) {
     enabled: true,
     id: announcement.id,
     message: announcement.message,
+    postedAt: announcementPostedAt(announcement, history),
     expiresAt: announcement.expiresAt,
   };
 }
@@ -12127,7 +12151,7 @@ async function handlePublicAnnouncement(
   }
   return json(
     {
-      ...announcementPublicPayload(current.state.announcement),
+      ...announcementPublicPayload(current.state.announcement, current.state.history),
       // Separate isolates can retain older snapshots for the cache TTL. The
       // public counter lets clients reject a stale withdrawal or replacement.
       revision: current.state.revision,

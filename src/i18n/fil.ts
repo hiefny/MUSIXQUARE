@@ -106,6 +106,7 @@ const fil: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Home',
+  'nav.home_new_chat': 'Home, may bagong mensahe sa chat',
   'nav.playlist': 'Playlist',
   'nav.settings': 'Mga Setting',
   'nav.help': 'Tulong',
@@ -454,6 +455,7 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Naka-off ang slow mode',
   'chat.cmd_slowmode_wait': 'Maghintay ng {{sec}} segundo bago magpadala',
   'chat.cmd_notice_prefix': 'Abiso',
+  'chat.cmd_notice_off': 'Inalis na ang abiso para sa lahat',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Sa mga PRO room lang available ang BOT',
   'chat.bot_processing': 'Pinoproseso ito ng BOT...',
@@ -487,6 +489,8 @@ const fil: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Hindi tumutugon ang host device. Maaaring hindi maging stable ang kuwarto',
   'chat.host_back_system_message': 'Bumalik na ang host',
+  'chat.missed_while_disconnected':
+    'Hindi maipapakita ang mga mensaheng ipinadala habang nakadiskonekta ka',
   'chat.pinned_close': 'Isara ang abiso',
   'chat.cmd_whisper_from': 'Pribadong mensahe mula kay {{name}}',
   'chat.cmd_whisper_to': 'Pribadong mensahe para kay {{name}}',
@@ -514,7 +518,7 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [segundo]',
   'chat.cmd_u_w': '/w [device] [mensahe]',
   'chat.cmd_u_whisper': '/whisper [device] [mensahe]',
-  'chat.cmd_u_notice': '/notice [mensahe]',
+  'chat.cmd_u_notice': '/notice [mensahe]|off',
   'chat.cmd_u_nick': '/nick [bagong pangalan]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
@@ -542,6 +546,7 @@ const fil: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Nakopya ang impormasyon sa pag-debug\nIpadala ito sa developer kung may nakita kang bug',
   'chat.seek_to': 'Pumunta sa {{time}}',
+  'chat.seek_past_end': 'Mas maikli sa {{time}} ang track na ito',
   'chat.copied': 'Nakopya ang chat',
   'chat.copy_hint': 'Pindutin ang Enter para kopyahin ang mensaheng ito',
 
@@ -564,7 +569,6 @@ const fil: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Nilo-load ang impormasyon ng video...',
   'youtube.fetch_failed': 'Hindi ma-load ang impormasyon ng video',
   'youtube.enter_link_toast': 'Maglagay ng link sa YouTube',
-  'youtube.open_link': 'Buksan ang link sa YouTube',
   'youtube.tap_to_play': 'I-TAP PARA I-PLAY',
   'youtube.added_to_playlist': 'Idinagdag sa playlist',
   'youtube.loading_large_playlist': 'Nilo-load ang malaking playlist...',
@@ -796,6 +800,7 @@ const fil: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'Na-update ang MUSIXQUARE.\nI-refresh para patuloy itong magamit nang maayos.',
   'dialog.reconnect_ask': 'Gusto mo bang kumonekta muli?',
+  'dialog.last_message_unconfirmed': 'Maaaring hindi naihatid ang huli mong mensahe',
   'dialog.reconnect': 'Kumonekta muli',
   'dialog.go_back': 'Bumalik',
   'dialog.step_next': 'Susunod',

@@ -103,6 +103,7 @@ const ur: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'ہوم',
+  'nav.home_new_chat': 'ہوم، چیٹ میں نئے پیغامات',
   'nav.playlist': 'پلے لسٹ',
   'nav.settings': 'ترتیبات',
   'nav.help': 'مدد',
@@ -434,6 +435,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'سست موڈ بند ہے',
   'chat.cmd_slowmode_wait': 'بھیجنے سے پہلے {{sec}} سیکنڈ انتظار کریں',
   'chat.cmd_notice_prefix': 'اطلاع',
+  'chat.cmd_notice_off': 'اطلاع سب کے لیے ہٹا دی گئی ہے',
   'chat.system_sender': 'سسٹم',
   'chat.bot_unavailable': 'BOT صرف PRO کمروں میں دستیاب ہے',
   'chat.bot_processing': 'BOT درخواست پر کام کر رہا ہے...',
@@ -464,6 +466,8 @@ const ur: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'میزبان کا آلہ جواب نہیں دے رہا۔ کمرہ غیر مستحکم ہو سکتا ہے',
   'chat.host_back_system_message': 'میزبان واپس آ گئے',
+  'chat.missed_while_disconnected':
+    'کنکشن منقطع ہونے کے دوران بھیجے گئے پیغامات نہیں دکھائے جا سکتے',
   'chat.pinned_close': 'اطلاع ہٹائیں',
   'chat.cmd_whisper_from': '{{name}} کی جانب سے نجی پیغام',
   'chat.cmd_whisper_to': '{{name}} کو نجی پیغام',
@@ -490,7 +494,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [seconds]',
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
-  'chat.cmd_u_notice': '/notice [message]',
+  'chat.cmd_u_notice': '/notice [message]|off',
   'chat.cmd_u_nick': '/nick [new name]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
@@ -517,6 +521,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'سسٹم ڈیبگ کی معلومات',
   'chat.debug_copied': 'ڈیبگ معلومات کاپی ہو گئیں\nاگر خرابی ملی ہے تو انہیں ڈویلپر کو بھیجیں',
   'chat.seek_to': '{{time}} پر جائیں',
+  'chat.seek_past_end': 'یہ ٹریک {{time}} سے چھوٹا ہے',
   'chat.copied': 'پیغام کاپی ہو گیا',
   'chat.copy_hint': 'یہ چیٹ پیغام کاپی کرنے کے لیے Enter دبائیں',
 
@@ -538,7 +543,6 @@ const ur: Record<I18nKey, string> = {
   'youtube.fetching_info': 'ویڈیو کی معلومات لوڈ ہو رہی ہیں...',
   'youtube.fetch_failed': 'ویڈیو کی معلومات لوڈ نہیں ہو سکیں',
   'youtube.enter_link_toast': 'YouTube لنک درج کریں',
-  'youtube.open_link': 'YouTube لنک کھولیں',
   'youtube.tap_to_play': 'چلانے کے لیے دبائیں',
   'youtube.added_to_playlist': 'پلے لسٹ میں شامل ہو گیا',
   'youtube.loading_large_playlist': 'بڑی پلے لسٹ لوڈ ہو رہی ہے...',
@@ -765,6 +769,7 @@ const ur: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'اب MUSIXQUARE اپ ڈیٹ ہو چکا ہے۔\nمعمول کے مطابق استعمال جاری رکھنے کے لیے ریفریش کریں۔',
   'dialog.reconnect_ask': 'دوبارہ منسلک ہونا چاہتے ہیں؟',
+  'dialog.last_message_unconfirmed': 'ممکن ہے آپ کا آخری پیغام نہ پہنچا ہو',
   'dialog.reconnect': 'دوبارہ جوڑیں',
   'dialog.go_back': 'واپس جائیں',
   'dialog.step_next': 'اگلا',

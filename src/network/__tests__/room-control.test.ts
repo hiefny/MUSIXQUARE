@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   broadcast: vi.fn(),
   registerHandlers: vi.fn(),
   rememberPinnedNotice: vi.fn(),
+  sendSystemMessage: vi.fn(),
   playAnnouncementSound: vi.fn(),
   getRoomContext: vi.fn(),
   isCoordinator: vi.fn(),
@@ -18,6 +19,8 @@ vi.mock('../peer-state.ts', () => ({ broadcast: mocks.broadcast }));
 vi.mock('../protocol.ts', () => ({ registerHandlers: mocks.registerHandlers }));
 vi.mock('../../chat/protocol.ts', () => ({
   rememberPinnedNotice: mocks.rememberPinnedNotice,
+  sendSystemMessage: mocks.sendSystemMessage,
+  isNoticeOff: (text: string) => text.trim().toLowerCase() === 'off',
 }));
 vi.mock('../../audio/ui-sounds.ts', () => ({
   playAnnouncementSound: mocks.playAnnouncementSound,
@@ -357,6 +360,23 @@ describe('room control plane', () => {
       expect.objectContaining({ type: MSG.CHAT_NOTICE, text: 'allowed' }),
     );
     expect(mocks.verifyPeerCapability).not.toHaveBeenCalled();
+  });
+
+  it('takes the notice down for an administrator and tells that administrator', async () => {
+    const { initRoomControl } = await import('../room-control.ts');
+    initRoomControl(vi.fn(() => null));
+    const withdrawn = vi.fn();
+    bus.on('chat:room-notice-withdrawn', withdrawn);
+    handlers[MSG.REQUEST_CHAT_COMMAND]?.({ command: 'notice', args: ['off'] }, senderConn);
+    expect(mocks.broadcast).toHaveBeenCalledExactlyOnceWith({ type: MSG.CHAT_NOTICE_CLEAR });
+    expect(withdrawn).toHaveBeenCalledOnce();
+    expect(mocks.rememberPinnedNotice).not.toHaveBeenCalled();
+    expect(mocks.sendSystemMessage).toHaveBeenCalledWith(senderConn, 'chat.cmd_notice_off');
+
+    mocks.broadcast.mockClear();
+    mocks.verifyPeerCapability.mockReturnValue(false);
+    handlers[MSG.REQUEST_CHAT_COMMAND]?.({ command: 'notice', args: ['off'] }, senderConn);
+    expect(mocks.broadcast).not.toHaveBeenCalled();
   });
 
   it('registers bounded canonical notice publication without exporting handlers', async () => {

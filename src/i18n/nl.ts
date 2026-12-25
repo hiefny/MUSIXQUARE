@@ -105,6 +105,7 @@ const nl: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'Home',
+  'nav.home_new_chat': 'Home, nieuwe chatberichten',
   'nav.playlist': 'Afspeellijst',
   'nav.settings': 'Instellingen',
   'nav.help': 'Help',
@@ -447,6 +448,7 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Langzame modus uit',
   'chat.cmd_slowmode_wait': 'Wacht {{sec}} seconden voordat je een bericht verstuurt',
   'chat.cmd_notice_prefix': 'Aankondiging',
+  'chat.cmd_notice_off': 'De aankondiging is voor iedereen verwijderd',
   'chat.system_sender': 'SYSTEEM',
   'chat.bot_unavailable': 'De BOT is alleen beschikbaar in PRO-kamers',
   'chat.bot_processing': 'BOT verwerkt het verzoek...',
@@ -478,6 +480,8 @@ const nl: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Het hostapparaat reageert niet. De kamer kan instabiel zijn',
   'chat.host_back_system_message': 'De host is terug',
+  'chat.missed_while_disconnected':
+    'Berichten die zijn verstuurd terwijl je verbinding was verbroken, kunnen niet worden getoond',
   'chat.pinned_close': 'Aankondiging sluiten',
   'chat.cmd_whisper_from': 'Privébericht van {{name}}',
   'chat.cmd_whisper_to': 'Privébericht aan {{name}}',
@@ -502,7 +506,7 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [seconden]',
   'chat.cmd_u_w': '/w [apparaat] [bericht]',
   'chat.cmd_u_whisper': '/whisper [apparaat] [bericht]',
-  'chat.cmd_u_notice': '/notice [bericht]',
+  'chat.cmd_u_notice': '/notice [bericht]|off',
   'chat.cmd_u_nick': '/nick [nieuwe naam]',
   'chat.cmd_u_kick': '/kick [apparaat]',
   'chat.cmd_u_op': '/op [apparaat]',
@@ -530,6 +534,7 @@ const nl: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Debug-info gekopieerd\nStuur dit naar de ontwikkelaar als je een fout hebt gevonden',
   'chat.seek_to': 'Spoel naar {{time}}',
+  'chat.seek_past_end': 'Deze track is korter dan {{time}}',
   'chat.copied': 'Chatbericht gekopieerd',
   'chat.copy_hint': 'Druk op Enter om dit chatbericht te kopiëren',
   'chat.peer_connected': '{{name}} neemt nu deel',
@@ -563,7 +568,6 @@ const nl: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Video-info laden...',
   'youtube.fetch_failed': 'Video-info kon niet worden geladen',
   'youtube.enter_link_toast': 'Voer een YouTube-link in',
-  'youtube.open_link': 'YouTube-link openen',
   'youtube.tap_to_play': 'TIK OM AF TE SPELEN',
   'youtube.added_to_playlist': 'Toegevoegd aan afspeellijst',
   'youtube.loading_large_playlist': 'Grote afspeellijst laden...',
@@ -796,6 +800,7 @@ const nl: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE is bijgewerkt.\nVernieuw de pagina om het normaal te blijven gebruiken.',
   'dialog.reconnect_ask': 'Opnieuw verbinden?',
+  'dialog.last_message_unconfirmed': 'Je laatste bericht is mogelijk niet bezorgd',
   'dialog.reconnect': 'Herverbinden',
   'dialog.go_back': 'Terug',
   'dialog.step_next': 'Volgende',

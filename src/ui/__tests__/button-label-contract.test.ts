@@ -3183,6 +3183,9 @@ describe('action button label contract', () => {
     const TEXT_OR_ICON =
       /^(?:color|fill|stroke|border(?:-[\w-]+)?-color|border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|outline(?:-color)?|text-decoration(?:-color)?|caret-color|--[\w-]*foreground)$/u;
     const SURFACE = /^(?:background(?:-color|-image)?|box-shadow|--[\w-]*(?:surface|hover))$/u;
+    // The new-chat dot is a small filled surface like the chat badge, drawn as a
+    // circle in the tab icon's SVG, where `fill` is its background.
+    const FILLED_SHAPE = '.nav-unread-dot { fill: var(--danger-filled) }';
     const violations: string[] = [];
     for (const { path, root } of sheets) {
       root.walkDecls((declaration) => {
@@ -3198,6 +3201,7 @@ describe('action button label contract', () => {
           return;
         }
         if (
+          `${selectors.join(', ')} { ${value} }` !== FILLED_SHAPE &&
           TEXT_OR_ICON.test(declaration.prop) &&
           /var\(--(?:danger-filled|control-danger)/u.test(declaration.value)
         ) {

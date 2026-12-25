@@ -104,6 +104,7 @@ const en: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Home',
+  'nav.home_new_chat': 'Home, new chat messages',
   'nav.playlist': 'Playlist',
   'nav.settings': 'Settings',
   'nav.help': 'Help',
@@ -438,6 +439,7 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Slow mode disabled',
   'chat.cmd_slowmode_wait': 'Wait {{sec}} seconds before sending',
   'chat.cmd_notice_prefix': 'Notice',
+  'chat.cmd_notice_off': 'The notice has been removed for everyone',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT is only available in PRO rooms',
   'chat.bot_processing': 'BOT is working on it...',
@@ -466,6 +468,7 @@ const en: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     "The host device isn't responding. The room may be unstable",
   'chat.host_back_system_message': 'The host is back',
+  'chat.missed_while_disconnected': "Messages sent while you were disconnected can't be shown",
   'chat.pinned_close': 'Close notice',
   'chat.cmd_whisper_from': 'Whisper from {{name}}',
   'chat.cmd_whisper_to': 'Whisper to {{name}}',
@@ -492,7 +495,7 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [seconds]',
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
-  'chat.cmd_u_notice': '/notice [message]',
+  'chat.cmd_u_notice': '/notice [message]|off',
   'chat.cmd_u_nick': '/nick [new name]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
@@ -519,6 +522,7 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'System debug info',
   'chat.debug_copied': 'Debug info copied\nSend it to the developer if you found a bug',
   'chat.seek_to': 'Seek to {{time}}',
+  'chat.seek_past_end': 'This track is shorter than {{time}}',
   'chat.copied': 'Chat copied',
   'chat.copy_hint': 'Press Enter to copy this chat message',
 
@@ -540,7 +544,6 @@ const en: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Loading video info...',
   'youtube.fetch_failed': 'Could not load video info',
   'youtube.enter_link_toast': 'Please enter a YouTube link',
-  'youtube.open_link': 'Open YouTube link',
   'youtube.tap_to_play': 'TAP TO PLAY',
   'youtube.added_to_playlist': 'Added to playlist',
   'youtube.loading_large_playlist': 'Loading large playlist...',
@@ -763,6 +766,7 @@ const en: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Refresh needed',
   'dialog.feature_refresh_msg': 'MUSIXQUARE has been updated.\nRefresh to keep using it normally.',
   'dialog.reconnect_ask': 'Would you like to reconnect?',
+  'dialog.last_message_unconfirmed': 'Your last message may not have been delivered',
   'dialog.reconnect': 'Reconnect',
   'dialog.go_back': 'Go back',
   'dialog.step_next': 'Next',

@@ -106,6 +106,7 @@ const ms: Record<I18nKey, string> = {
 
   // ─── Navigasi ────────────────────────────────────────────────────
   'nav.home': 'Utama',
+  'nav.home_new_chat': 'Utama, mesej sembang baharu',
   'nav.playlist': 'Senarai Main',
   'nav.settings': 'Tetapan',
   'nav.help': 'Bantuan',
@@ -449,6 +450,7 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Mod perlahan dimatikan',
   'chat.cmd_slowmode_wait': 'Tunggu {{sec}} saat sebelum menghantar',
   'chat.cmd_notice_prefix': 'Notis',
+  'chat.cmd_notice_off': 'Notis telah dialih keluar untuk semua orang',
   'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT hanya tersedia dalam bilik PRO',
   'chat.bot_processing': 'BOT sedang memprosesnya...',
@@ -478,6 +480,8 @@ const ms: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Peranti hos tidak memberikan respons. Bilik mungkin tidak stabil',
   'chat.host_back_system_message': 'Hos telah kembali',
+  'chat.missed_while_disconnected':
+    'Mesej yang dihantar semasa sambungan anda terputus tidak dapat ditunjukkan',
   'chat.pinned_close': 'Tutup notis',
   'chat.cmd_whisper_from': 'Bisikan daripada {{name}}',
   'chat.cmd_whisper_to': 'Bisikan kepada {{name}}',
@@ -505,7 +509,7 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [saat]',
   'chat.cmd_u_w': '/w [peranti] [mesej]',
   'chat.cmd_u_whisper': '/whisper [peranti] [mesej]',
-  'chat.cmd_u_notice': '/notice [mesej]',
+  'chat.cmd_u_notice': '/notice [mesej]|off',
   'chat.cmd_u_nick': '/nick [nama baharu]',
   'chat.cmd_u_kick': '/kick [peranti]',
   'chat.cmd_u_op': '/op [peranti]',
@@ -533,6 +537,7 @@ const ms: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Maklumat nyahpepijat disalin\nHantarkannya kepada pembangun jika anda menemui pepijat',
   'chat.seek_to': 'Lompat ke {{time}}',
+  'chat.seek_past_end': 'Trek ini lebih pendek daripada {{time}}',
   'chat.copied': 'Sembang disalin',
   'chat.copy_hint': 'Tekan Enter untuk menyalin mesej sembang ini',
 
@@ -554,7 +559,6 @@ const ms: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Memuatkan maklumat video...',
   'youtube.fetch_failed': 'Tidak dapat memuatkan maklumat video',
   'youtube.enter_link_toast': 'Sila masukkan pautan YouTube',
-  'youtube.open_link': 'Buka pautan YouTube',
   'youtube.tap_to_play': 'KETIK UNTUK MAIN',
   'youtube.added_to_playlist': 'Ditambahkan pada senarai main',
   'youtube.loading_large_playlist': 'Memuatkan senarai main yang besar...',
@@ -788,6 +792,7 @@ const ms: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE telah dikemas kini.\nMuat semula untuk terus menggunakannya seperti biasa.',
   'dialog.reconnect_ask': 'Adakah anda mahu menyambung semula?',
+  'dialog.last_message_unconfirmed': 'Mesej terakhir anda mungkin tidak sampai',
   'dialog.reconnect': 'Sambung semula',
   'dialog.go_back': 'Kembali',
   'dialog.step_next': 'Seterusnya',

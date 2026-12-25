@@ -103,6 +103,7 @@ const uk: Record<I18nKey, string> = {
 
   // ─── Навігація ───────────────────────────────────────────────────
   'nav.home': 'Головна',
+  'nav.home_new_chat': 'Головна, нові повідомлення в чаті',
   'nav.playlist': 'Плейліст',
   'nav.settings': 'Налаштування',
   'nav.help': 'Довідка',
@@ -443,6 +444,7 @@ const uk: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Повільний режим вимкнено',
   'chat.cmd_slowmode_wait': 'Зачекайте {{sec}} с перед надсиланням',
   'chat.cmd_notice_prefix': 'Оголошення',
+  'chat.cmd_notice_off': 'Оголошення прибрано для всіх',
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT доступний лише в кімнатах PRO',
   'chat.bot_processing': 'BOT обробляє запит...',
@@ -473,6 +475,8 @@ const uk: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Пристрій хоста не відповідає. Кімната може працювати нестабільно',
   'chat.host_back_system_message': 'Хост повернувся',
+  'chat.missed_while_disconnected':
+    'Повідомлення, надіслані під час розриву з’єднання, показати не можна',
   'chat.pinned_close': 'Закрити оголошення',
   'chat.cmd_whisper_from': 'Приватне повідомлення від {{name}}',
   'chat.cmd_whisper_to': 'Приватне повідомлення для {{name}}',
@@ -500,7 +504,7 @@ const uk: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [секунди]',
   'chat.cmd_u_w': '/w [пристрій] [повідомлення]',
   'chat.cmd_u_whisper': '/whisper [пристрій] [повідомлення]',
-  'chat.cmd_u_notice': '/notice [повідомлення]',
+  'chat.cmd_u_notice': '/notice [повідомлення]|off',
   'chat.cmd_u_nick': '/nick [нове ім’я]',
   'chat.cmd_u_kick': '/kick [пристрій]',
   'chat.cmd_u_op': '/op [пристрій]',
@@ -528,6 +532,7 @@ const uk: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Діагностичні дані скопійовано\nЯкщо ви виявили помилку, надішліть їх розробнику',
   'chat.seek_to': 'Перейти до {{time}}',
+  'chat.seek_past_end': 'Цей трек коротший за {{time}}',
   'chat.copied': 'Повідомлення скопійовано',
   'chat.copy_hint': 'Натисніть Enter, щоб скопіювати це повідомлення',
 
@@ -549,7 +554,6 @@ const uk: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Завантаження інформації про відео...',
   'youtube.fetch_failed': 'Не вдалося завантажити інформацію про відео',
   'youtube.enter_link_toast': 'Введіть посилання YouTube',
-  'youtube.open_link': 'Відкрити посилання YouTube',
   'youtube.tap_to_play': 'ТОРКНІТЬСЯ, ЩОБ ВІДТВОРИТИ',
   'youtube.added_to_playlist': 'Додано до плейліста',
   'youtube.loading_large_playlist': 'Завантаження великого плейліста...',
@@ -777,6 +781,7 @@ const uk: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE оновлено.\nЩоб і далі нормально ним користуватися, оновіть сторінку.',
   'dialog.reconnect_ask': 'Підключитися знову?',
+  'dialog.last_message_unconfirmed': 'Можливо, ваше останнє повідомлення не доставлено',
   'dialog.reconnect': 'Перепідключити',
   'dialog.go_back': 'Назад',
   'dialog.step_next': 'Далі',

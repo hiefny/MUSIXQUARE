@@ -4573,6 +4573,8 @@ describe('YouTube Player', () => {
         const protocol = await import('../../network/protocol.ts');
         const { initYouTube } = await import('../player.ts');
         initYouTube();
+        const announced = vi.fn();
+        bus.on('chat:system-message', announced);
         const handlers = vi.mocked(protocol.registerHandlers).mock.calls.at(-1)?.[0] as Record<
           string,
           ((data: Record<string, unknown>, conn: DataConnection) => void) | undefined
@@ -4598,6 +4600,8 @@ describe('YouTube Player', () => {
             }),
           ]);
         });
+        // The request named no title; the first video's would pass for the playlist's.
+        expect(announced).toHaveBeenCalledExactlyOnceWith('chat.tracks_added');
         expect(search.resolveYouTubePlaylistManifest).toHaveBeenCalledWith(
           'PL_OPERATOR',
           expect.any(AbortSignal),

@@ -101,6 +101,7 @@ const tr: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Ana sayfa',
+  'nav.home_new_chat': 'Ana sayfa, sohbette yeni mesajlar',
   'nav.playlist': 'Çalma listesi',
   'nav.settings': 'Ayarlar',
   'nav.help': 'Yardım',
@@ -435,6 +436,7 @@ const tr: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Yavaş mod kapatıldı',
   'chat.cmd_slowmode_wait': 'Göndermeden önce {{sec}} saniye bekle',
   'chat.cmd_notice_prefix': 'Duyuru',
+  'chat.cmd_notice_off': 'Duyuru herkes için kaldırıldı',
   'chat.system_sender': 'SİSTEM',
   'chat.bot_unavailable': 'BOT yalnızca PRO odalarında kullanılabilir',
   'chat.bot_processing': 'BOT isteği işliyor...',
@@ -464,6 +466,7 @@ const tr: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Oda sahibinin cihazı yanıt vermiyor. Oda kararsız olabilir',
   'chat.host_back_system_message': 'Oda sahibi geri döndü',
+  'chat.missed_while_disconnected': 'Bağlantın kopukken gönderilen mesajlar gösterilemiyor',
   'chat.pinned_close': 'Duyuruyu kapat',
   'chat.cmd_whisper_from': '{{name}} adlı katılımcıdan özel mesaj',
   'chat.cmd_whisper_to': '{{name}} adlı katılımcıya özel mesaj',
@@ -490,7 +493,7 @@ const tr: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [saniye]',
   'chat.cmd_u_w': '/w [cihaz] [mesaj]',
   'chat.cmd_u_whisper': '/whisper [cihaz] [mesaj]',
-  'chat.cmd_u_notice': '/notice [mesaj]',
+  'chat.cmd_u_notice': '/notice [mesaj]|off',
   'chat.cmd_u_nick': '/nick [yeni takma ad]',
   'chat.cmd_u_kick': '/kick [cihaz]',
   'chat.cmd_u_op': '/op [cihaz]',
@@ -518,6 +521,7 @@ const tr: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Tanılama bilgileri panoya kopyalandı\nBir hatayla karşılaştıysan geliştiriciye ilet',
   'chat.seek_to': '{{time}} konumuna git',
+  'chat.seek_past_end': 'Bu medya öğesi {{time}} süresinden kısa',
   'chat.copied': 'Sohbet mesajı kopyalandı',
   'chat.copy_hint': 'Bu sohbet mesajını kopyalamak için Enter tuşuna bas',
 
@@ -539,7 +543,6 @@ const tr: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Video bilgileri alınıyor...',
   'youtube.fetch_failed': 'Video bilgisi alınamadı',
   'youtube.enter_link_toast': 'YouTube bağlantısı gir',
-  'youtube.open_link': 'YouTube bağlantısını aç',
   'youtube.tap_to_play': 'OYNATMAK İÇİN DOKUN',
   'youtube.added_to_playlist': 'Çalma listesine eklendi',
   'youtube.loading_large_playlist': 'Büyük çalma listesi yükleniyor...',
@@ -761,6 +764,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE güncellendi.\nNormal şekilde kullanmaya devam etmek için sayfayı yenile.',
   'dialog.reconnect_ask': 'Yeniden bağlanmayı denemek istiyor musun?',
+  'dialog.last_message_unconfirmed': 'Son mesajın iletilmemiş olabilir',
   'dialog.reconnect': 'Yeniden bağlan',
   'dialog.go_back': 'Geri',
   'dialog.step_next': 'İleri',

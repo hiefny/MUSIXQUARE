@@ -104,6 +104,7 @@ const mr: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'मुख्यपृष्ठ',
+  'nav.home_new_chat': 'मुख्यपृष्ठ, चॅटमध्ये नवीन संदेश',
   'nav.playlist': 'प्लेलिस्ट',
   'nav.settings': 'सेटिंग्ज',
   'nav.help': 'मदत',
@@ -431,6 +432,7 @@ const mr: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'स्लो मोड बंद',
   'chat.cmd_slowmode_wait': 'पाठवण्यापूर्वी {{sec}} सेकंद थांबा',
   'chat.cmd_notice_prefix': 'सूचना',
+  'chat.cmd_notice_off': 'सूचना सर्वांसाठी काढून टाकली आहे',
   'chat.system_sender': 'सिस्टम',
   'chat.bot_unavailable': 'BOT फक्त PRO रूममध्ये उपलब्ध आहे',
   'chat.bot_processing': 'BOT तुमच्या विनंतीवर काम करत आहे...',
@@ -457,6 +459,7 @@ const mr: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'होस्ट पार्श्वभूमीत आहेत. रूम अस्थिर असू शकते',
   'chat.host_unresponsive_system_message': 'होस्ट डिव्हाइस प्रतिसाद देत नाही. रूम अस्थिर असू शकते',
   'chat.host_back_system_message': 'होस्ट परत आले',
+  'chat.missed_while_disconnected': 'कनेक्शन तुटलेले असताना पाठवलेले संदेश दाखवता येत नाहीत',
   'chat.pinned_close': 'सूचना बंद करा',
   'chat.cmd_whisper_from': '{{name}} यांच्याकडून खासगी संदेश',
   'chat.cmd_whisper_to': '{{name}} यांना खासगी संदेश',
@@ -481,7 +484,7 @@ const mr: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [सेकंद]',
   'chat.cmd_u_w': '/w [डिव्हाइस] [संदेश]',
   'chat.cmd_u_whisper': '/whisper [डिव्हाइस] [संदेश]',
-  'chat.cmd_u_notice': '/notice [संदेश]',
+  'chat.cmd_u_notice': '/notice [संदेश]|off',
   'chat.cmd_u_nick': '/nick [नवीन नाव]',
   'chat.cmd_u_kick': '/kick [डिव्हाइस]',
   'chat.cmd_u_op': '/op [डिव्हाइस]',
@@ -508,6 +511,7 @@ const mr: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'सिस्टम डीबग माहिती',
   'chat.debug_copied': 'डीबग माहिती कॉपी केली\nबग आढळल्यास ती विकसकाला पाठवा',
   'chat.seek_to': '{{time}} वर जा',
+  'chat.seek_past_end': 'हा ट्रॅक {{time}} पेक्षा लहान आहे',
   'chat.copied': 'चॅट कॉपी केले',
   'chat.copy_hint': 'हा चॅट संदेश कॉपी करण्यासाठी Enter दाबा',
 
@@ -529,7 +533,6 @@ const mr: Record<I18nKey, string> = {
   'youtube.fetching_info': 'व्हिडिओची माहिती लोड होत आहे...',
   'youtube.fetch_failed': 'व्हिडिओची माहिती लोड करता आली नाही',
   'youtube.enter_link_toast': 'कृपया YouTube लिंक प्रविष्ट करा',
-  'youtube.open_link': 'YouTube लिंक उघडा',
   'youtube.tap_to_play': 'प्ले करण्यासाठी टॅप करा',
   'youtube.added_to_playlist': 'प्लेलिस्टमध्ये जोडले',
   'youtube.loading_large_playlist': 'मोठी प्लेलिस्ट लोड होत आहे...',
@@ -747,6 +750,7 @@ const mr: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE अद्ययावत झाले आहे.\nनेहमीप्रमाणे वापरणे सुरू ठेवण्यासाठी रीफ्रेश करा.',
   'dialog.reconnect_ask': 'पुन्हा कनेक्ट करायचे?',
+  'dialog.last_message_unconfirmed': 'तुमचा शेवटचा संदेश कदाचित पोहोचला नसेल',
   'dialog.reconnect': 'पुन्हा कनेक्ट करा',
   'dialog.go_back': 'मागे जा',
   'dialog.step_next': 'पुढे',

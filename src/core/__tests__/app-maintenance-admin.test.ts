@@ -254,6 +254,7 @@ describe('app maintenance administration', () => {
           enabled: true,
           id: announcement.id,
           message: announcement.message,
+          postedAt: announcement.updatedAt,
           expiresAt: null,
           revision: 1,
         });

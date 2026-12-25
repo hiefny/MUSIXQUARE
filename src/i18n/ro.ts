@@ -105,6 +105,7 @@ const ro: Record<I18nKey, string> = {
 
   // ─── Navigare ────────────────────────────────────────────────────
   'nav.home': 'Acasă',
+  'nav.home_new_chat': 'Acasă, mesaje noi în chat',
   'nav.playlist': 'Listă de redare',
   'nav.settings': 'Setări',
   'nav.help': 'Ajutor',
@@ -448,6 +449,7 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Modul lent este dezactivat',
   'chat.cmd_slowmode_wait': 'Așteaptă {{sec}} secunde înainte de a trimite',
   'chat.cmd_notice_prefix': 'Anunț',
+  'chat.cmd_notice_off': 'Anunțul a fost eliminat pentru toți',
   'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT este disponibil numai în camerele PRO',
   'chat.bot_processing': 'BOT procesează cererea...',
@@ -477,6 +479,7 @@ const ro: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Dispozitivul gazdă nu răspunde. Camera poate fi instabilă',
   'chat.host_back_system_message': 'Gazda a revenit',
+  'chat.missed_while_disconnected': 'Mesajele trimise cât timp erai deconectat nu pot fi afișate',
   'chat.pinned_close': 'Închide anunțul',
   'chat.cmd_whisper_from': 'Șoaptă de la {{name}}',
   'chat.cmd_whisper_to': 'Șoaptă către {{name}}',
@@ -504,7 +507,7 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [secunde]',
   'chat.cmd_u_w': '/w [dispozitiv] [mesaj]',
   'chat.cmd_u_whisper': '/whisper [dispozitiv] [mesaj]',
-  'chat.cmd_u_notice': '/notice [mesaj]',
+  'chat.cmd_u_notice': '/notice [mesaj]|off',
   'chat.cmd_u_nick': '/nick [nume nou]',
   'chat.cmd_u_kick': '/kick [dispozitiv]',
   'chat.cmd_u_op': '/op [dispozitiv]',
@@ -532,6 +535,7 @@ const ro: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Informațiile de depanare au fost copiate\nTrimite-le dezvoltatorului dacă ai găsit o eroare',
   'chat.seek_to': 'Mergi la {{time}}',
+  'chat.seek_past_end': 'Pista durează mai puțin de {{time}}',
   'chat.copied': 'Mesaj copiat',
   'chat.copy_hint': 'Apasă Enter pentru a copia acest mesaj din chat',
 
@@ -554,7 +558,6 @@ const ro: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Se încarcă informațiile videoclipului...',
   'youtube.fetch_failed': 'Nu s-au putut încărca informațiile video',
   'youtube.enter_link_toast': 'Introdu un link YouTube',
-  'youtube.open_link': 'Deschide linkul YouTube',
   'youtube.tap_to_play': 'APASĂ PENTRU REDARE',
   'youtube.added_to_playlist': 'Adăugat în lista de redare',
   'youtube.loading_large_playlist': 'Se încarcă lista de redare mare...',
@@ -791,6 +794,7 @@ const ro: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE a fost actualizat.\nReîncarcă pagina pentru a-l folosi în continuare normal.',
   'dialog.reconnect_ask': 'Vrei să te reconectezi?',
+  'dialog.last_message_unconfirmed': 'Este posibil ca ultimul tău mesaj să nu fi fost livrat',
   'dialog.reconnect': 'Reconectează',
   'dialog.go_back': 'Înapoi',
   'dialog.step_next': 'Înainte',

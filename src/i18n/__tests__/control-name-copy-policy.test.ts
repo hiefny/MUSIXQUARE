@@ -93,6 +93,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'dialog.go_back': { kinds: ['action'] },
   'nav.connect': { kinds: ['thing'] },
   'nav.go_home': { kinds: ['action'] },
+  'nav.home_new_chat': { kinds: ['status'], allowsValueSuffix: true },
   'nav.playlist': { kinds: ['thing'] },
   'nav.settings': { kinds: ['thing', 'disclosure'] },
 
@@ -117,6 +118,10 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.not_ready_tip': { kinds: ['tip'] },
   'player.play_aria': { kinds: ['next-action'] },
   'player.play_media': { kinds: ['action'] },
+  'player.play_start': {
+    kinds: ['action', 'visible'],
+    exempt: { enSentenceCase: 'also the visible label of the add button in the YouTube window' },
+  },
   'player.playback_control_checking_tip': { kinds: ['tip'] },
   'player.playback_control_required_tip': { kinds: ['tip'] },
   'player.prev_track': { kinds: ['action'] },
@@ -207,7 +212,6 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
 
   // YouTube.
   'youtube.enter_source': { kinds: ['value'] },
-  'youtube.open_link': { kinds: ['action'] },
   'youtube.search_button': { kinds: ['action'] },
   'youtube.search_results': { kinds: ['thing'] },
   'youtube.tap_to_play': {

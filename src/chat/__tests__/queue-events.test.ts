@@ -81,6 +81,21 @@ describe('queue-add system messages', () => {
     ]);
   });
 
+  it.each([
+    'https://www.youtube.com/watch?v=VIDEO_ID_01',
+    'https://music.youtube.com/playlist?list=PL_example',
+    'youtu.be/VIDEO_ID_01',
+  ])('names no track while its title is still the address %s', (address) => {
+    const messages: string[] = [];
+    bus.on('chat:system-message', (text) => messages.push(text));
+
+    expect(broadcastTracksAdded('BOT', 1, address)).toBe(true);
+    expect(announceTracksAddedLocally('BOT', 1, address)).toBe(true);
+
+    const row = t('chat.tracks_added', { name: 'BOT', count: 1 });
+    expect(messages).toEqual([row, row]);
+  });
+
   it('renders a server-fanned-out PRO addition locally without relaying it again', () => {
     const send = vi.fn();
     const conn = { peer: 'peer-1', open: true, send } as unknown as DataConnection;

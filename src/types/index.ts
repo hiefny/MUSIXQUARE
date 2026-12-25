@@ -830,6 +830,7 @@ export interface ProtocolMap {
     /** True only for a live publish; false when hydrating a late joiner. */
     attention?: boolean;
   };
+  'chat-notice-clear': NoPayload;
   'chat-slowmode': { seconds: number };
   'chat-filter': { on: boolean };
   'chat-system': {
@@ -1398,14 +1399,24 @@ interface BaseEventMap {
   ];
   /** Withdraw only the service-owned notice with this ID, never a room notice. */
   'chat:service-notice-withdrawn': [id: string];
+  /** The room notice was taken down for everyone. */
+  'chat:room-notice-withdrawn': [];
   /**
    * Emitted by chat-render.ts when a chat/whisper message is rendered into
    * the DOM, or when a notice reaches its pinned banner. ui/chat.ts listens to
    * update the preview text and unread badge, keeping drawer state decoupled
    * from render primitives. Unread increments iff !isMine.
+   * `kind` names anything but an ordinary message: a whisper by its direction,
+   * or a notice, shown in the banner and not as a row in the list.
+   * `serviceNoticeId` is set for a MUSIXQUARE service notice only.
    */
-  /** `pinnedOnly`: a notice, shown in the banner and not as a row in the list. */
-  'chat:message-rendered': [sender: string, text: string, isMine: boolean, pinnedOnly?: boolean];
+  'chat:message-rendered': [
+    sender: string,
+    text: string,
+    isMine: boolean,
+    kind?: 'whisper-to' | 'whisper-from' | 'notice',
+    serviceNoticeId?: string,
+  ];
 
   // ── YouTube ───────────────────────────────────────────────────────
   /**
@@ -1496,7 +1507,8 @@ interface BaseEventMap {
   'youtube:search-from-input': [];
   'youtube:load-from-input': [];
   'youtube:queue-video': [videoId: string];
-  'youtube:load-from-chat': [url: string];
+  // The title the card shows, once its lookup has finished.
+  'youtube:load-from-chat': [url: string, title?: string];
   // opts.silent: caller is mid-transition to another mode and will claim
   // playback shortly, so skip the IDLE bounce and avoid a body-class flash.
   'youtube:stop-mode': [opts?: { silent?: boolean }];

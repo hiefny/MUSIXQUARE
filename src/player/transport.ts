@@ -45,6 +45,7 @@ import {
   type ProPlaybackCommitRequest,
 } from '../pro-room/playback-authority-hooks.ts';
 import { isProRoomTrackChangeIntentPending } from './track-change-intent.ts';
+import { getCachedYtDuration } from '../youtube/_state.ts';
 import {
   getRoomContext,
   hasRoomCapability,
@@ -1066,11 +1067,30 @@ export async function stopAllMediaAsync(options: StopMediaOptions = {}): Promise
 
 // ─── Seek ──────────────────────────────────────────────────────────
 
+/** Length of the selected track in seconds, or 0 while this device does not know it. */
+export function getCurrentTrackLength(): number {
+  // Loading another video clears this value.
+  if (isYouTubeOwner()) return getCachedYtDuration();
+  // A busy pipeline still holds the previous track's buffer.
+  if (isSystemAudioOwner() || isFilePipelineBusyForPlay()) return 0;
+  const resident = getState('files.current');
+  if (resident && resident.queueItemId !== getCurrentQueueItemId()) return 0;
+  const length = getCurrentAudioBuffer()?.duration ?? 0;
+  return Number.isFinite(length) && length > 0 ? length : 0;
+}
+
+/** Same limit as the host gives an administrator's request. The exact end stays allowed. */
+function limitToTrackLength(time: number): number {
+  const length = getCurrentTrackLength();
+  return length > 0 && time > length ? Math.max(0, length - 0.1) : time;
+}
+
 /**
  * Unified seek handler for every role and supported playback mode.
  */
-export function seekTo(time: number): void {
+export function seekTo(requestedTime: number): void {
   if (isGuestBlocked()) return;
+  const time = limitToTrackLength(requestedTime);
   const hostConn = getState('network.hostConn');
   const canControlPlayback = hasRoomCapability('playback.control');
   const queueItemId = getCurrentQueueItemId();
@@ -2334,7 +2354,9 @@ export function skipTime(sec: number, shouldApply?: () => boolean): void {
 
   if (isCompatIdle()) return;
   if (isSystemAudioOwner()) return; // No skip on live stream
-  const requestedSkipTarget = Math.max(0, getTrackPosition() + (Number.isFinite(sec) ? sec : 0));
+  const requestedSkipTarget = limitToTrackLength(
+    Math.max(0, getTrackPosition() + (Number.isFinite(sec) ? sec : 0)),
+  );
   if (
     routeProPlaybackCommand(
       {

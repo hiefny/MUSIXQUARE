@@ -103,6 +103,7 @@ const bn: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'হোম',
+  'nav.home_new_chat': 'হোম, চ্যাটে নতুন বার্তা',
   'nav.playlist': 'প্লেলিস্ট',
   'nav.settings': 'সেটিংস',
   'nav.help': 'সহায়তা',
@@ -434,6 +435,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'স্লো মোড বন্ধ আছে',
   'chat.cmd_slowmode_wait': 'পাঠানোর আগে {{sec}} সেকেন্ড অপেক্ষা করুন',
   'chat.cmd_notice_prefix': 'নোটিশ',
+  'chat.cmd_notice_off': 'সবার জন্য নোটিশটি সরানো হয়েছে',
   'chat.system_sender': 'সিস্টেম',
   'chat.bot_unavailable': 'BOT শুধু PRO রুমে পাওয়া যায়',
   'chat.bot_processing': 'BOT অনুরোধটি নিয়ে কাজ করছে...',
@@ -460,6 +462,7 @@ const bn: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'হোস্ট ব্যাকগ্রাউন্ডে আছেন। রুম অস্থিতিশীল হতে পারে',
   'chat.host_unresponsive_system_message': 'হোস্ট ডিভাইস সাড়া দিচ্ছে না। রুম অস্থিতিশীল হতে পারে',
   'chat.host_back_system_message': 'হোস্ট আবার ফিরে এসেছেন',
+  'chat.missed_while_disconnected': 'সংযোগ বিচ্ছিন্ন থাকার সময় পাঠানো বার্তাগুলো দেখানো যাবে না',
   'chat.pinned_close': 'নোটিশ সরান',
   'chat.cmd_whisper_from': '{{name}} থেকে ব্যক্তিগত বার্তা',
   'chat.cmd_whisper_to': '{{name}}-কে ব্যক্তিগত বার্তা',
@@ -486,7 +489,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [সেকেন্ড]',
   'chat.cmd_u_w': '/w [ডিভাইস] [বার্তা]',
   'chat.cmd_u_whisper': '/whisper [ডিভাইস] [বার্তা]',
-  'chat.cmd_u_notice': '/notice [বার্তা]',
+  'chat.cmd_u_notice': '/notice [বার্তা]|off',
   'chat.cmd_u_nick': '/nick [নতুন নাম]',
   'chat.cmd_u_kick': '/kick [ডিভাইস]',
   'chat.cmd_u_op': '/op [ডিভাইস]',
@@ -513,6 +516,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'সিস্টেম ডিবাগ তথ্য',
   'chat.debug_copied': 'ডিবাগ তথ্য কপি হয়েছে\nকোনো বাগ পেলে ডেভেলপারকে এটি পাঠান',
   'chat.seek_to': '{{time}}-এ যান',
+  'chat.seek_past_end': 'এই ট্র্যাকটি {{time}}-এর চেয়ে ছোট',
   'chat.copied': 'চ্যাট কপি হয়েছে',
   'chat.copy_hint': 'এই চ্যাট বার্তা কপি করতে Enter চাপুন',
 
@@ -534,7 +538,6 @@ const bn: Record<I18nKey, string> = {
   'youtube.fetching_info': 'ভিডিওর তথ্য লোড হচ্ছে...',
   'youtube.fetch_failed': 'ভিডিওর তথ্য লোড করা যায়নি',
   'youtube.enter_link_toast': 'একটি YouTube লিংক লিখুন',
-  'youtube.open_link': 'YouTube লিংক খুলুন',
   'youtube.tap_to_play': 'চালাতে ট্যাপ করুন',
   'youtube.added_to_playlist': 'প্লেলিস্টে যোগ করা হয়েছে',
   'youtube.loading_large_playlist': 'বড় প্লেলিস্ট লোড হচ্ছে...',
@@ -751,6 +754,7 @@ const bn: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE আপডেট হয়েছে।\nস্বাভাবিকভাবে ব্যবহার চালিয়ে যেতে রিফ্রেশ করুন।',
   'dialog.reconnect_ask': 'আবার সংযোগ করতে চান?',
+  'dialog.last_message_unconfirmed': 'আপনার শেষ বার্তাটি হয়তো পৌঁছায়নি',
   'dialog.reconnect': 'আবার সংযোগ করুন',
   'dialog.go_back': 'ফিরে যান',
   'dialog.step_next': 'পরবর্তী',

@@ -105,6 +105,7 @@ const nb: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Hjem',
+  'nav.home_new_chat': 'Hjem, nye chatmeldinger',
   'nav.playlist': 'Spilleliste',
   'nav.settings': 'Innstillinger',
   'nav.help': 'Hjelp',
@@ -444,6 +445,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Sakte modus er slått av',
   'chat.cmd_slowmode_wait': 'Vent {{sec}} sekunder før du sender',
   'chat.cmd_notice_prefix': 'Varsel',
+  'chat.cmd_notice_off': 'Varselet er fjernet for alle',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er bare tilgjengelig i PRO-rom',
   'chat.bot_processing': 'BOT jobber med saken…',
@@ -473,6 +475,7 @@ const nb: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Verten har appen i bakgrunnen. Rommet kan være ustabilt',
   'chat.host_unresponsive_system_message': 'Vertsenheten svarer ikke. Rommet kan være ustabilt',
   'chat.host_back_system_message': 'Verten er tilbake',
+  'chat.missed_while_disconnected': 'Meldinger som ble sendt mens du var frakoblet, kan ikke vises',
   'chat.pinned_close': 'Lukk varselet',
   'chat.cmd_whisper_from': 'Privat melding fra {{name}}',
   'chat.cmd_whisper_to': 'Privat melding til {{name}}',
@@ -499,7 +502,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [sekunder]',
   'chat.cmd_u_w': '/w [enhet] [melding]',
   'chat.cmd_u_whisper': '/whisper [enhet] [melding]',
-  'chat.cmd_u_notice': '/notice [melding]',
+  'chat.cmd_u_notice': '/notice [melding]|off',
   'chat.cmd_u_nick': '/nick [nytt navn]',
   'chat.cmd_u_kick': '/kick [enhet]',
   'chat.cmd_u_op': '/op [enhet]',
@@ -527,6 +530,7 @@ const nb: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Feilsøkingsinformasjonen er kopiert\nSend den til utvikleren hvis du har funnet en feil',
   'chat.seek_to': 'Spol til {{time}}',
+  'chat.seek_past_end': 'Sporet er kortere enn {{time}}',
   'chat.copied': 'Chatmelding kopiert',
   'chat.copy_hint': 'Trykk på Enter for å kopiere denne chatmeldingen',
 
@@ -548,7 +552,6 @@ const nb: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Laster inn videoinformasjon…',
   'youtube.fetch_failed': 'Kunne ikke laste inn videoinformasjon',
   'youtube.enter_link_toast': 'Skriv inn en YouTube-lenke',
-  'youtube.open_link': 'Åpne YouTube-lenken',
   'youtube.tap_to_play': 'TRYKK FOR Å SPILLE AV',
   'youtube.added_to_playlist': 'Lagt til i spillelisten',
   'youtube.loading_large_playlist': 'Laster inn en stor spilleliste…',
@@ -774,6 +777,7 @@ const nb: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE er oppdatert.\nOppdater siden for å fortsette å bruke det som vanlig.',
   'dialog.reconnect_ask': 'Vil du koble til på nytt?',
+  'dialog.last_message_unconfirmed': 'Den siste meldingen din ble kanskje ikke levert',
   'dialog.reconnect': 'Koble til igjen',
   'dialog.go_back': 'Gå tilbake',
   'dialog.step_next': 'Neste',

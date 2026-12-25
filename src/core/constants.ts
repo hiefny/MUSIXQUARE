@@ -253,6 +253,7 @@ export const MSG = {
   CHAT_CLEAR: 'chat-clear',
   CHAT_WHISPER: 'chat-whisper',
   CHAT_NOTICE: 'chat-notice',
+  CHAT_NOTICE_CLEAR: 'chat-notice-clear',
   CHAT_SLOWMODE: 'chat-slowmode',
   CHAT_FILTER: 'chat-filter',
   CHAT_SYSTEM: 'chat-system',

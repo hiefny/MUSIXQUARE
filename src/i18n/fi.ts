@@ -105,6 +105,7 @@ const fi: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Aloitus',
+  'nav.home_new_chat': 'Aloitus, uusia chat-viestejä',
   'nav.playlist': 'Soittolista',
   'nav.settings': 'Asetukset',
   'nav.help': 'Ohje',
@@ -443,6 +444,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Hidas tila pois käytöstä',
   'chat.cmd_slowmode_wait': 'Odota {{sec}} sekuntia ennen lähettämistä',
   'chat.cmd_notice_prefix': 'Ilmoitus',
+  'chat.cmd_notice_off': 'Ilmoitus on poistettu kaikilta',
   'chat.system_sender': 'JÄRJESTELMÄ',
   'chat.bot_unavailable': 'BOT on käytettävissä vain PRO-huoneissa',
   'chat.bot_processing': 'BOT käsittelee pyyntöä…',
@@ -471,6 +473,7 @@ const fi: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Isäntä on taustalla. Huone voi toimia epävakaasti',
   'chat.host_unresponsive_system_message': 'Isäntälaite ei vastaa. Huone voi toimia epävakaasti',
   'chat.host_back_system_message': 'Isäntä palasi',
+  'chat.missed_while_disconnected': 'Yhteyskatkon aikana lähetettyjä viestejä ei voi näyttää',
   'chat.pinned_close': 'Sulje ilmoitus',
   'chat.cmd_whisper_from': 'Yksityisviesti käyttäjältä {{name}}',
   'chat.cmd_whisper_to': 'Yksityisviesti käyttäjälle {{name}}',
@@ -497,7 +500,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [sekuntia]',
   'chat.cmd_u_w': '/w [laite] [viesti]',
   'chat.cmd_u_whisper': '/whisper [laite] [viesti]',
-  'chat.cmd_u_notice': '/notice [viesti]',
+  'chat.cmd_u_notice': '/notice [viesti]|off',
   'chat.cmd_u_nick': '/nick [uusi nimi]',
   'chat.cmd_u_kick': '/kick [laite]',
   'chat.cmd_u_op': '/op [laite]',
@@ -524,6 +527,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'Järjestelmän vianmääritystiedot',
   'chat.debug_copied': 'Vianmääritystiedot kopioitu\nLähetä ne kehittäjälle, jos löysit virheen',
   'chat.seek_to': 'Siirry kohtaan {{time}}',
+  'chat.seek_past_end': 'Kappale on lyhyempi kuin {{time}}',
   'chat.copied': 'Chat-viesti kopioitu',
   'chat.copy_hint': 'Kopioi tämä chat-viesti painamalla Enter',
 
@@ -545,7 +549,6 @@ const fi: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Ladataan videon tietoja…',
   'youtube.fetch_failed': 'Videon tietoja ei voitu ladata',
   'youtube.enter_link_toast': 'Anna YouTube-linkki',
-  'youtube.open_link': 'Avaa YouTube-linkki',
   'youtube.tap_to_play': 'TOISTA NAPAUTTAMALLA',
   'youtube.added_to_playlist': 'Lisätty soittolistalle',
   'youtube.loading_large_playlist': 'Ladataan suurta soittolistaa…',
@@ -774,6 +777,7 @@ const fi: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE on päivittynyt.\nPäivitä sivu, jotta voit jatkaa sen käyttöä normaalisti.',
   'dialog.reconnect_ask': 'Haluatko muodostaa yhteyden uudelleen?',
+  'dialog.last_message_unconfirmed': 'Viimeisin viestisi ei ehkä mennyt perille',
   'dialog.reconnect': 'Yhdistä taas',
   'dialog.go_back': 'Palaa takaisin',
   'dialog.step_next': 'Seuraava',

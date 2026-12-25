@@ -27,6 +27,7 @@ type ChatTestWindow = typeof window & {
     emit(type: string, ...args: unknown[]): void;
     on(type: string, callback: (...args: unknown[]) => void): void;
   };
+  __MUSIXQUARE_SET_STATE__: (path: string, value: unknown) => void;
 };
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
@@ -269,6 +270,12 @@ for (const theme of ['light', 'dark']) {
 
     const timestamp = page.locator(`${BUBBLES} .chat-timestamp`);
     expect((await timestamp.boundingBox())!.height).toBeGreaterThan(0);
+    // The link moves a track, so give the room a paused one.
+    await page.evaluate(() => {
+      const root = window as ChatTestWindow;
+      root.__MUSIXQUARE_SET_STATE__('playback.mode', 'file');
+      root.__MUSIXQUARE_SET_STATE__('playback.activity', 'paused');
+    });
     await timestamp.tap();
     await expect.poll(() => readState(page, 'player.pausedAt')).toBe(15);
     expect(await readObservation(page)).toMatchObject({

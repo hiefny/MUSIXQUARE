@@ -103,6 +103,7 @@ const cs: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Domů',
+  'nav.home_new_chat': 'Domů, nové zprávy v chatu',
   'nav.playlist': 'Seznam skladeb',
   'nav.settings': 'Nastavení',
   'nav.help': 'Nápověda',
@@ -441,6 +442,7 @@ const cs: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Pomalý režim je vypnut',
   'chat.cmd_slowmode_wait': 'Před odesláním počkejte {{sec}} s',
   'chat.cmd_notice_prefix': 'Oznámení',
+  'chat.cmd_notice_off': 'Oznámení bylo odebráno všem',
   'chat.system_sender': 'SYSTÉM',
   'chat.bot_unavailable': 'BOT je dostupný pouze v místnostech PRO',
   'chat.bot_processing': 'BOT zpracovává požadavek...',
@@ -472,6 +474,7 @@ const cs: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Zařízení hostitele neodpovídá. Místnost může být nestabilní',
   'chat.host_back_system_message': 'Hostitel je zpět',
+  'chat.missed_while_disconnected': 'Zprávy odeslané během výpadku připojení nelze zobrazit',
   'chat.pinned_close': 'Zavřít oznámení',
   'chat.cmd_whisper_from': 'Soukromá zpráva od {{name}}',
   'chat.cmd_whisper_to': 'Soukromá zpráva pro {{name}}',
@@ -499,7 +502,7 @@ const cs: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [sekundy]',
   'chat.cmd_u_w': '/w [zařízení] [zpráva]',
   'chat.cmd_u_whisper': '/whisper [zařízení] [zpráva]',
-  'chat.cmd_u_notice': '/notice [zpráva]',
+  'chat.cmd_u_notice': '/notice [zpráva]|off',
   'chat.cmd_u_nick': '/nick [nové jméno]',
   'chat.cmd_u_kick': '/kick [zařízení]',
   'chat.cmd_u_op': '/op [zařízení]',
@@ -527,6 +530,7 @@ const cs: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Ladicí informace byly zkopírovány\nPokud jste našli chybu, pošlete je vývojáři',
   'chat.seek_to': 'Přejít na {{time}}',
+  'chat.seek_past_end': 'Skladba je kratší než {{time}}',
   'chat.copied': 'Zpráva byla zkopírována',
   'chat.copy_hint': 'Stisknutím klávesy Enter zkopírujete tuto zprávu',
 
@@ -548,7 +552,6 @@ const cs: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Načítají se informace o videu...',
   'youtube.fetch_failed': 'Informace o videu se nepodařilo načíst',
   'youtube.enter_link_toast': 'Zadejte odkaz YouTube',
-  'youtube.open_link': 'Otevřít odkaz YouTube',
   'youtube.tap_to_play': 'KLEPNUTÍM PŘEHRAJETE',
   'youtube.added_to_playlist': 'Přidáno do seznamu skladeb',
   'youtube.loading_large_playlist': 'Načítá se rozsáhlý seznam videí...',
@@ -778,6 +781,7 @@ const cs: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE byl aktualizován.\nChcete-li ho dál normálně používat, načtěte stránku znovu.',
   'dialog.reconnect_ask': 'Chcete se znovu připojit?',
+  'dialog.last_message_unconfirmed': 'Vaše poslední zpráva možná nebyla doručena',
   'dialog.reconnect': 'Připojit znovu',
   'dialog.go_back': 'Zpět',
   'dialog.step_next': 'Další',

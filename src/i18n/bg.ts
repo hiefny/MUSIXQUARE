@@ -104,6 +104,7 @@ const bg: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Начало',
+  'nav.home_new_chat': 'Начало, нови съобщения в чата',
   'nav.playlist': 'Плейлист',
   'nav.settings': 'Настройки',
   'nav.help': 'Помощ',
@@ -448,6 +449,7 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Бавният режим е изключен',
   'chat.cmd_slowmode_wait': 'Изчакай {{sec}} сек преди изпращане',
   'chat.cmd_notice_prefix': 'Известие',
+  'chat.cmd_notice_off': 'Известието е премахнато за всички',
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT е достъпен само в PRO стаи',
   'chat.bot_processing': 'BOT обработва заявката...',
@@ -479,6 +481,8 @@ const bg: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Устройството на хоста не отговаря. Стаята може да е нестабилна',
   'chat.host_back_system_message': 'Хостът се върна',
+  'chat.missed_while_disconnected':
+    'Съобщенията, изпратени докато връзката ти беше прекъсната, не могат да се покажат',
   'chat.pinned_close': 'Скриване на известието',
   'chat.cmd_whisper_from': 'Лично съобщение от {{name}}',
   'chat.cmd_whisper_to': 'Лично съобщение до {{name}}',
@@ -505,7 +509,7 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [секунди]',
   'chat.cmd_u_w': '/w [устройство] [съобщение]',
   'chat.cmd_u_whisper': '/whisper [устройство] [съобщение]',
-  'chat.cmd_u_notice': '/notice [съобщение]',
+  'chat.cmd_u_notice': '/notice [съобщение]|off',
   'chat.cmd_u_nick': '/nick [ново име]',
   'chat.cmd_u_kick': '/kick [устройство]',
   'chat.cmd_u_op': '/op [устройство]',
@@ -533,6 +537,7 @@ const bg: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Диагностичната информация е копирана\nАко откриеш грешка, изпрати я на разработчика',
   'chat.seek_to': 'Превъртане до {{time}}',
+  'chat.seek_past_end': 'Песента е по-кратка от {{time}}',
   'chat.copied': 'Съобщението е копирано',
   'chat.copy_hint': 'Натисни Enter, за да копираш това съобщение',
 
@@ -555,7 +560,6 @@ const bg: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Зареждане на информацията за видеоклипа...',
   'youtube.fetch_failed': 'Информацията за видеоклипа не бе заредена',
   'youtube.enter_link_toast': 'Въведи връзка към YouTube',
-  'youtube.open_link': 'Отваряне на връзката към YouTube',
   'youtube.tap_to_play': 'ДОКОСНИ ЗА ПУСКАНЕ',
   'youtube.added_to_playlist': 'Добавено към плейлиста',
   'youtube.loading_large_playlist': 'Зареждане на голям плейлист...',
@@ -787,6 +791,7 @@ const bg: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE се обнови.\nОпресни страницата, за да продължиш да го използваш нормално.',
   'dialog.reconnect_ask': 'Искаш ли да се свържеш отново?',
+  'dialog.last_message_unconfirmed': 'Последното ти съобщение може да не е доставено',
   'dialog.reconnect': 'Свържи отново',
   'dialog.go_back': 'Назад',
   'dialog.step_next': 'Напред',

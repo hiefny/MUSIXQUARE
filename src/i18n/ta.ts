@@ -104,6 +104,7 @@ const ta: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'முகப்பு',
+  'nav.home_new_chat': 'முகப்பு, அரட்டையில் புதிய செய்திகள்',
   'nav.playlist': 'பிளேலிஸ்ட்',
   'nav.settings': 'அமைப்புகள்',
   'nav.help': 'உதவி',
@@ -435,6 +436,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'மெதுவான பயன்முறை முடக்கப்பட்டது',
   'chat.cmd_slowmode_wait': 'அனுப்புவதற்கு முன் {{sec}} வினாடிகள் காத்திருக்கவும்',
   'chat.cmd_notice_prefix': 'அறிவிப்பு',
+  'chat.cmd_notice_off': 'அறிவிப்பு அனைவருக்கும் அகற்றப்பட்டது',
   'chat.system_sender': 'சிஸ்டம்',
   'chat.bot_unavailable': 'BOT ஆனது PRO அறைகளில் மட்டுமே கிடைக்கும்',
   'chat.bot_processing': 'BOT இதைச் செயலாக்குகிறது...',
@@ -462,6 +464,7 @@ const ta: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'ஹோஸ்ட் பின்னணியில் உள்ளார். அறை நிலையற்றதாக இருக்கலாம்',
   'chat.host_unresponsive_system_message': 'ஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை. அறை நிலையற்றதாக இருக்கலாம்',
   'chat.host_back_system_message': 'ஹோஸ்ட் மீண்டும் வந்துவிட்டார்',
+  'chat.missed_while_disconnected': 'இணைப்பு துண்டிக்கப்பட்டிருந்தபோது அனுப்பப்பட்ட செய்திகளைக் காட்ட முடியாது',
   'chat.pinned_close': 'அறிவிப்பை மூடு',
   'chat.cmd_whisper_from': '{{name}} அனுப்பிய தனிச் செய்தி',
   'chat.cmd_whisper_to': '{{name}}-க்குத் தனிச் செய்தி',
@@ -488,7 +491,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [வினாடிகள்]',
   'chat.cmd_u_w': '/w [சாதனம்] [செய்தி]',
   'chat.cmd_u_whisper': '/whisper [சாதனம்] [செய்தி]',
-  'chat.cmd_u_notice': '/notice [செய்தி]',
+  'chat.cmd_u_notice': '/notice [செய்தி]|off',
   'chat.cmd_u_nick': '/nick [புதிய பெயர்]',
   'chat.cmd_u_kick': '/kick [சாதனம்]',
   'chat.cmd_u_op': '/op [சாதனம்]',
@@ -515,6 +518,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'சிஸ்டம் பிழைத்திருத்தத் தகவல்',
   'chat.debug_copied': 'பிழைத்திருத்தத் தகவல் நகலெடுக்கப்பட்டது\nபிழையைக் கண்டால் உருவாக்குநருக்கு அனுப்பவும்',
   'chat.seek_to': '{{time}}-க்குச் செல்',
+  'chat.seek_past_end': 'இந்த டிராக் {{time}}-ஐ விடக் குறுகியது',
   'chat.copied': 'அரட்டை நகலெடுக்கப்பட்டது',
   'chat.copy_hint': 'இந்த அரட்டைச் செய்தியை நகலெடுக்க Enter-ஐ அழுத்தவும்',
 
@@ -536,7 +540,6 @@ const ta: Record<I18nKey, string> = {
   'youtube.fetching_info': 'வீடியோ தகவல் ஏற்றப்படுகிறது...',
   'youtube.fetch_failed': 'வீடியோ தகவலை ஏற்ற முடியவில்லை',
   'youtube.enter_link_toast': 'YouTube இணைப்பை உள்ளிடவும்',
-  'youtube.open_link': 'YouTube இணைப்பைத் திற',
   'youtube.tap_to_play': 'இயக்கத் தட்டவும்',
   'youtube.added_to_playlist': 'பிளேலிஸ்ட்டில் சேர்க்கப்பட்டது',
   'youtube.loading_large_playlist': 'பெரிய பிளேலிஸ்ட் ஏற்றப்படுகிறது...',
@@ -761,6 +764,7 @@ const ta: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE புதுப்பிக்கப்பட்டுள்ளது.\nவழக்கம்போல் தொடர்ந்து பயன்படுத்தப் பக்கத்தை மீண்டும் ஏற்றவும்.',
   'dialog.reconnect_ask': 'மீண்டும் இணைக்க விரும்புகிறீர்களா?',
+  'dialog.last_message_unconfirmed': 'உங்கள் கடைசி செய்தி சென்றடையாமல் இருக்கலாம்',
   'dialog.reconnect': 'மீண்டும் இணை',
   'dialog.go_back': 'திரும்பிச் செல்',
   'dialog.step_next': 'அடுத்து',

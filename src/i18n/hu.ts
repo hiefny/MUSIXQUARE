@@ -103,6 +103,7 @@ const hu: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Kezdőlap',
+  'nav.home_new_chat': 'Kezdőlap, új üzenetek a csevegésben',
   'nav.playlist': 'Lejátszási lista',
   'nav.settings': 'Beállítások',
   'nav.help': 'Súgó',
@@ -444,6 +445,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Lassú mód kikapcsolva',
   'chat.cmd_slowmode_wait': 'Várj {{sec}} másodpercet a küldés előtt',
   'chat.cmd_notice_prefix': 'Közlemény',
+  'chat.cmd_notice_off': 'A közlemény mindenkinél eltávolítva',
   'chat.system_sender': 'RENDSZER',
   'chat.bot_unavailable': 'A BOT csak PRO-szobákban érhető el',
   'chat.bot_processing': 'A BOT dolgozik a kérésen...',
@@ -475,6 +477,8 @@ const hu: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'A házigazda eszköze nem válaszol. A szoba instabil lehet',
   'chat.host_back_system_message': 'A házigazda visszatért',
+  'chat.missed_while_disconnected':
+    'A kapcsolat megszakadása alatt küldött üzenetek nem jeleníthetők meg',
   'chat.pinned_close': 'Közlemény bezárása',
   'chat.cmd_whisper_from': 'Privát üzenet tőle: {{name}}',
   'chat.cmd_whisper_to': 'Privát üzenet neki: {{name}}',
@@ -502,7 +506,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [másodperc]',
   'chat.cmd_u_w': '/w [eszköz] [üzenet]',
   'chat.cmd_u_whisper': '/whisper [eszköz] [üzenet]',
-  'chat.cmd_u_notice': '/notice [üzenet]',
+  'chat.cmd_u_notice': '/notice [üzenet]|off',
   'chat.cmd_u_nick': '/nick [új név]',
   'chat.cmd_u_kick': '/kick [eszköz]',
   'chat.cmd_u_op': '/op [eszköz]',
@@ -530,6 +534,7 @@ const hu: Record<I18nKey, string> = {
   'chat.debug_copied':
     'A hibakeresési adatok kimásolva\nHa hibát találtál, küldd el őket a fejlesztőnek',
   'chat.seek_to': 'Ugrás ide: {{time}}',
+  'chat.seek_past_end': 'Ez a szám rövidebb, mint {{time}}',
   'chat.copied': 'Üzenet kimásolva',
   'chat.copy_hint': 'Az üzenet másolásához nyomd meg az Entert',
 
@@ -551,7 +556,6 @@ const hu: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Videóadatok betöltése...',
   'youtube.fetch_failed': 'Nem sikerült betölteni a videó adatait',
   'youtube.enter_link_toast': 'Adj meg egy YouTube-hivatkozást',
-  'youtube.open_link': 'YouTube-hivatkozás megnyitása',
   'youtube.tap_to_play': 'KOPPINTS A LEJÁTSZÁSHOZ',
   'youtube.added_to_playlist': 'Hozzáadva a lejátszási listához',
   'youtube.loading_large_playlist': 'Nagy lejátszási lista betöltése...',
@@ -784,6 +788,7 @@ const hu: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'A MUSIXQUARE frissült.\nA zavartalan használathoz töltsd újra az oldalt.',
   'dialog.reconnect_ask': 'Újracsatlakozol?',
+  'dialog.last_message_unconfirmed': 'Lehet, hogy az utolsó üzeneted nem érkezett meg',
   'dialog.reconnect': 'Újrakapcsolás',
   'dialog.go_back': 'Vissza',
   'dialog.step_next': 'Tovább',

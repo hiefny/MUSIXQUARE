@@ -21,14 +21,17 @@ import {
   publishBotChatResult,
   receiveProRoomRealtimeChat,
   registerChatProtocolHandlers,
+  clearLatestPinnedNotice,
   rememberPinnedNotice,
   sendLatestPinnedNotice,
+  withdrawLatestPinnedNotice,
   sendSystemMessage,
 } from '../protocol.ts';
 import {
   addChatMessage,
   addNoticeChatMessage,
   addSystemChatMessage,
+  restoreRoomNotice,
   upsertBotChatMessage,
 } from '../../ui/chat-render.ts';
 import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
@@ -46,6 +49,7 @@ vi.mock('../../ui/chat-render.ts', () => ({
   addSystemChatMessage: vi.fn(),
   addWhisperMessage: vi.fn(),
   addNoticeChatMessage: vi.fn(),
+  restoreRoomNotice: vi.fn(),
   formatChatDisplayName: (s: string) => s,
   upsertBotChatMessage: vi.fn(),
 }));
@@ -90,7 +94,13 @@ describe('unknown host translation metadata fallback', () => {
       setState('network.hostConn', host);
       for (const i18nParams of [undefined, { count: 1 }]) {
         await handleData(
-          { type, text: 'Compatible fallback', i18nKey: 'constructor', i18nParams },
+          {
+            type,
+            text: 'Compatible fallback',
+            i18nKey: 'constructor',
+            i18nParams,
+            ...(type === MSG.CHAT_NOTICE ? { attention: true } : {}),
+          },
           host,
         );
       }
@@ -265,6 +275,43 @@ describe('PRO member-level chat projection', () => {
     );
   });
 
+  it('shows the notice the server kept, and drops one that was taken down', () => {
+    const withdrawn = vi.fn();
+    bus.on('chat:room-notice-withdrawn', withdrawn);
+    const frame = (
+      channel: string,
+      payload: Record<string, unknown>,
+      participantId = 'server',
+    ): ProRealtimeRelayEnvelope => ({
+      type: 'pro-realtime',
+      version: 1,
+      roomCode: '000001',
+      coordinatorEpoch: 7,
+      eventId: 'snapshot-notice-state',
+      channel,
+      payload,
+      sender: {
+        participantId,
+        presenceIncarnationId: participantId === 'server' ? 'server-chat-state' : 'presence-x',
+        displayName: 'Owner',
+      },
+    });
+    const notice = { text: 'One request each', senderLabel: 'Owner', postedAtMs: 1_000 };
+    receiveProRoomRealtimeChat(frame('chat-notice-snapshot', { notice }, 'device-x'));
+    expect(restoreRoomNotice).not.toHaveBeenCalled();
+    receiveProRoomRealtimeChat(frame('chat-notice-snapshot', { notice }));
+    expect(restoreRoomNotice).toHaveBeenCalledExactlyOnceWith('Owner', 'One request each', 1_000);
+    receiveProRoomRealtimeChat(frame('chat-notice-snapshot', { notice: null }));
+    expect(withdrawn).toHaveBeenCalledOnce();
+
+    receiveProRoomRealtimeChat(
+      frame('chat', { kind: 'notice', text: 'Live', postedAtMs: 2_000 }, 'device-x'),
+    );
+    expect(addNoticeChatMessage).toHaveBeenCalledExactlyOnceWith('Owner', 'Live', 2_000);
+    receiveProRoomRealtimeChat(frame('chat', { kind: 'notice-clear' }, 'device-x'));
+    expect(withdrawn).toHaveBeenCalledTimes(2);
+  });
+
   it('silently applies an authenticated reconnect control projection, including OFF values', () => {
     setState('network.chatMuted', true);
     setState('network.chatFrozen', true);
@@ -338,6 +385,23 @@ describe('host chat fan-out truncation (CHAT-1)', () => {
 
     expect(relayed).toHaveLength(1);
     expect((relayed[0].text as string).length).toBe(500);
+  });
+
+  it('counts every part of a second toward the next message after a burst', async () => {
+    vi.useFakeTimers({ now: Date.now() + 60_000 });
+    try {
+      for (let index = 0; index < 10; index += 1) await sendChat('burst');
+      vi.mocked(addChatMessage).mockClear();
+      for (let index = 0; index < 14; index += 1) {
+        vi.advanceTimersByTime(700);
+        await sendChat('steady');
+      }
+      // 9.8 s at one message a second.
+      expect(addChatMessage).toHaveBeenCalledTimes(9);
+    } finally {
+      bus.emit('network:peer-disconnected', guestConn.peer);
+      vi.useRealTimers();
+    }
   });
 
   it('never renders or relays a raw sender label before the peer list is authoritative', async () => {
@@ -609,6 +673,37 @@ describe('automatic system-message channel', () => {
         attention: false,
       }),
     );
+  });
+
+  it('tells a returning guest that the notice was taken down', () => {
+    const send = vi.fn();
+    const conn = { peer: 'guest-back', open: true, send } as unknown as DataConnection;
+    rememberPinnedNotice({ type: MSG.CHAT_NOTICE, senderLabel: 'HOST', text: 'Wrong', ts: 1 });
+    withdrawLatestPinnedNotice();
+    expect(sendLatestPinnedNotice(conn)).toBe(true);
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: MSG.CHAT_NOTICE_CLEAR });
+    clearLatestPinnedNotice();
+    expect(sendLatestPinnedNotice(conn)).toBe(false);
+  });
+
+  it('accepts the withdrawal from the host only and restores a kept notice quietly', async () => {
+    const withdrawn = vi.fn();
+    bus.on('chat:room-notice-withdrawn', withdrawn);
+    const host = { peer: 'current-host', open: true } as DataConnection;
+    const other = { peer: 'other-guest', open: true } as DataConnection;
+    await handleData({ type: MSG.CHAT_NOTICE_CLEAR }, other);
+    setState('network.hostConn', host);
+    await handleData({ type: MSG.CHAT_NOTICE_CLEAR }, other);
+    expect(withdrawn).not.toHaveBeenCalled();
+    await handleData({ type: MSG.CHAT_NOTICE_CLEAR }, host);
+    expect(withdrawn).toHaveBeenCalledOnce();
+
+    await handleData(
+      { type: MSG.CHAT_NOTICE, senderLabel: 'HOST', text: 'Kept', ts: 5, attention: false },
+      host,
+    );
+    expect(restoreRoomNotice).toHaveBeenCalledWith('HOST', 'Kept', 5);
+    expect(addNoticeChatMessage).not.toHaveBeenCalled();
   });
 
   it('sends targeted automatic events as CHAT_SYSTEM rather than CHAT_NOTICE', () => {

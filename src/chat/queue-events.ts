@@ -32,6 +32,10 @@ function isQueueMetadataControl(character: string): boolean {
   );
 }
 
+// A YouTube link added before its title is known carries its address as the
+// title. The row is never corrected later, so it then names no track.
+const YOUTUBE_ADDRESS_TITLE = /^(?:https?:\/\/)?(?:[\w-]+\.)*(?:youtube\.com|youtu\.be)\/\S*$/i;
+
 /** Keep automatic rows compact and strip control/bidi characters from media metadata. */
 function normalizeQueueTrackTitle(value: unknown): string | null {
   const normalized =
@@ -41,7 +45,7 @@ function normalizeQueueTrackTitle(value: unknown): string | null {
           .join('')
           .trim()
       : '';
-  if (!normalized) return null;
+  if (!normalized || YOUTUBE_ADDRESS_TITLE.test(normalized)) return null;
   let result = '';
   for (const character of normalized) {
     if (result.length + character.length > MAX_QUEUE_ANNOUNCEMENT_TITLE_LENGTH) break;

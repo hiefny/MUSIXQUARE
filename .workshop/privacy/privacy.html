@@ -113,8 +113,10 @@
                 identifiers, nicknames and roles, coarse device-platform data, playlist metadata,
                 playback and queue state, upload metadata, and short-lived command, idempotency, and
                 rate-limit records. PRO-room chat messages and notices pass through MUSIXQUARE
-                signaling but are not retained as room chat history. Moderation state and
-                short-lived AI BOT correlation records may be stored.
+                signaling but are not retained as room chat history. Only the last notice, with the
+                name of the person who posted it and the time, is stored so that people who join
+                later can see it. Its text is deleted when the notice is taken down or the room is
+                empty. Moderation state and short-lived AI BOT correlation records may be stored.
               </dd>
             </div>
             <div>

@@ -105,6 +105,7 @@ const da: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Hjem',
+  'nav.home_new_chat': 'Hjem, nye chatbeskeder',
   'nav.playlist': 'Afspilningsliste',
   'nav.settings': 'Indstillinger',
   'nav.help': 'Hjælp',
@@ -446,6 +447,7 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Langsom tilstand er slået fra',
   'chat.cmd_slowmode_wait': 'Vent {{sec}} sekunder, før du sender',
   'chat.cmd_notice_prefix': 'Meddelelse',
+  'chat.cmd_notice_off': 'Meddelelsen er fjernet for alle',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er kun tilgængelig i PRO-rum',
   'chat.bot_processing': 'BOT arbejder på sagen…',
@@ -475,6 +477,8 @@ const da: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Værten er i baggrunden. Rummet kan være ustabilt',
   'chat.host_unresponsive_system_message': 'Værtens enhed svarer ikke. Rummet kan være ustabilt',
   'chat.host_back_system_message': 'Værten er tilbage',
+  'chat.missed_while_disconnected':
+    'Beskeder, der blev sendt, mens forbindelsen var afbrudt, kan ikke vises',
   'chat.pinned_close': 'Luk meddelelsen',
   'chat.cmd_whisper_from': 'Privat besked fra {{name}}',
   'chat.cmd_whisper_to': 'Privat besked til {{name}}',
@@ -501,7 +505,7 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [sekunder]',
   'chat.cmd_u_w': '/w [enhed] [besked]',
   'chat.cmd_u_whisper': '/whisper [enhed] [besked]',
-  'chat.cmd_u_notice': '/notice [besked]',
+  'chat.cmd_u_notice': '/notice [besked]|off',
   'chat.cmd_u_nick': '/nick [nyt navn]',
   'chat.cmd_u_kick': '/kick [enhed]',
   'chat.cmd_u_op': '/op [enhed]',
@@ -529,6 +533,7 @@ const da: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Fejlfindingsoplysningerne er kopieret\nSend dem til udvikleren, hvis du har fundet en fejl',
   'chat.seek_to': 'Spol til {{time}}',
+  'chat.seek_past_end': 'Nummeret er kortere end {{time}}',
   'chat.copied': 'Chatbesked kopieret',
   'chat.copy_hint': 'Tryk på Enter for at kopiere denne chatbesked',
 
@@ -550,7 +555,6 @@ const da: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Indlæser videooplysninger…',
   'youtube.fetch_failed': 'Kunne ikke indlæse videooplysninger',
   'youtube.enter_link_toast': 'Indtast et YouTube-link',
-  'youtube.open_link': 'Åbn YouTube-linket',
   'youtube.tap_to_play': 'TRYK FOR AT AFSPILLE',
   'youtube.added_to_playlist': 'Føjet til afspilningslisten',
   'youtube.loading_large_playlist': 'Indlæser en stor afspilningsliste…',
@@ -777,6 +781,7 @@ const da: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE er blevet opdateret.\nOpdater siden for at fortsætte med at bruge det som normalt.',
   'dialog.reconnect_ask': 'Vil du oprette forbindelse igen?',
+  'dialog.last_message_unconfirmed': 'Din sidste besked blev måske ikke leveret',
   'dialog.reconnect': 'Forbind igen',
   'dialog.go_back': 'Gå tilbage',
   'dialog.step_next': 'Næste',

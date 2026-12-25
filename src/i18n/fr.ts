@@ -106,6 +106,7 @@ const fr: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'Accueil',
+  'nav.home_new_chat': 'Accueil, nouveaux messages dans le chat',
   'nav.playlist': 'Playlist',
   'nav.settings': 'Réglages',
   'nav.help': 'Aide',
@@ -444,7 +445,6 @@ const fr: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Chargement des informations de la vidéo…',
   'youtube.fetch_failed': 'Impossible de charger les informations de la vidéo',
   'youtube.enter_link_toast': 'Veuillez saisir un lien YouTube',
-  'youtube.open_link': 'Ouvrir le lien YouTube',
   'youtube.tap_to_play': 'APPUYER POUR LANCER LA LECTURE',
   'youtube.added_to_playlist': 'Ajouté à la playlist',
   'youtube.loading_large_playlist': 'Chargement d’une playlist volumineuse…',
@@ -714,6 +714,7 @@ const fr: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE a été mis à jour.\nActualisez la page pour continuer à l’utiliser normalement.',
   'dialog.reconnect_ask': 'Voulez-vous vous reconnecter ?',
+  'dialog.last_message_unconfirmed': 'Votre dernier message n’a peut-être pas été remis',
   'dialog.reconnect': 'Se reconnecter',
   'dialog.go_back': 'Retour',
   'dialog.step_next': 'Suivant',
@@ -865,6 +866,7 @@ const fr: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Mode lent désactivé',
   'chat.cmd_slowmode_wait': 'Attendez {{sec}} secondes avant d’envoyer',
   'chat.cmd_notice_prefix': 'Annonce',
+  'chat.cmd_notice_off': 'L’annonce a été retirée pour tout le monde',
   'chat.system_sender': 'SYSTÈME',
   'chat.bot_unavailable': 'Le BOT est disponible uniquement dans les salons PRO',
   'chat.bot_processing': 'Le BOT traite la demande…',
@@ -895,6 +897,8 @@ const fr: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'L’appareil de l’hôte ne répond pas. Le salon peut être instable',
   'chat.host_back_system_message': 'L’hôte est de retour',
+  'chat.missed_while_disconnected':
+    'Les messages envoyés pendant votre déconnexion ne peuvent pas être affichés',
   'chat.pinned_close': 'Masquer l’annonce',
   'chat.cmd_whisper_from': 'Message privé de {{name}}',
   'chat.cmd_whisper_to': 'Message privé envoyé à {{name}}',
@@ -919,7 +923,7 @@ const fr: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [secondes]',
   'chat.cmd_u_w': '/w [appareil] [message]',
   'chat.cmd_u_whisper': '/whisper [appareil] [message]',
-  'chat.cmd_u_notice': '/notice [message]',
+  'chat.cmd_u_notice': '/notice [message]|off',
   'chat.cmd_u_nick': '/nick [nouveau pseudo]',
   'chat.cmd_u_kick': '/kick [appareil]',
   'chat.cmd_u_op': '/op [appareil]',
@@ -947,6 +951,7 @@ const fr: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Informations de débogage copiées\nEnvoyez-les au développeur si vous avez rencontré un problème',
   'chat.seek_to': 'Aller à {{time}}',
+  'chat.seek_past_end': 'Cette piste dure moins de {{time}}',
   'chat.copied': 'Message copié',
   'chat.copy_hint': 'Appuyez sur Entrée pour copier ce message',
   'chat.peer_connected': '{{name}} a rejoint le salon',

@@ -104,6 +104,7 @@ const ja: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'ホーム',
+  'nav.home_new_chat': 'ホーム、新しいチャットメッセージあり',
   'nav.playlist': 'プレイリスト',
   'nav.settings': '設定',
   'nav.help': 'ヘルプ',
@@ -437,7 +438,6 @@ const ja: Record<I18nKey, string> = {
   'youtube.fetching_info': '動画情報を読み込み中...',
   'youtube.fetch_failed': '動画情報を読み込めませんでした',
   'youtube.enter_link_toast': 'YouTubeリンクを入力してください',
-  'youtube.open_link': 'YouTubeリンクを開く',
   'youtube.tap_to_play': 'タップして再生',
   'youtube.added_to_playlist': 'プレイリストに追加しました',
   'youtube.loading_large_playlist': '大きなプレイリストを読み込み中...',
@@ -700,6 +700,7 @@ const ja: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUAREがアップデートされました。\n引き続き正常に利用するには、ページを再読み込みしてください。',
   'dialog.reconnect_ask': '再接続しますか？',
+  'dialog.last_message_unconfirmed': '最後に送ったメッセージは届いていない可能性があります',
   'dialog.reconnect': '再接続',
   'dialog.go_back': '戻る',
   'dialog.step_next': '次へ',
@@ -848,6 +849,7 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'スローモードを無効にしました',
   'chat.cmd_slowmode_wait': '送信する前に{{sec}}秒お待ちください',
   'chat.cmd_notice_prefix': 'お知らせ',
+  'chat.cmd_notice_off': '全員の画面からお知らせを取り下げました',
   'chat.system_sender': 'システム',
   'chat.bot_unavailable': 'BOTはPROルームでのみ利用できます',
   'chat.bot_processing': 'BOTがリクエストを処理しています…',
@@ -880,6 +882,7 @@ const ja: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'ホストデバイスが応答していません。ルームが不安定になることがあります',
   'chat.host_back_system_message': 'ホストが戻ってきました',
+  'chat.missed_while_disconnected': '接続が切れている間に届いたメッセージは表示できません',
   'chat.pinned_close': 'お知らせを閉じる',
   'chat.cmd_whisper_from': '{{name}}からの個別メッセージ',
   'chat.cmd_whisper_to': '{{name}}への個別メッセージ',
@@ -904,7 +907,7 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [秒]',
   'chat.cmd_u_w': '/w [デバイス] [メッセージ]',
   'chat.cmd_u_whisper': '/whisper [デバイス] [メッセージ]',
-  'chat.cmd_u_notice': '/notice [メッセージ]',
+  'chat.cmd_u_notice': '/notice [メッセージ]|off',
   'chat.cmd_u_nick': '/nick [新しい名前]',
   'chat.cmd_u_kick': '/kick [デバイス]',
   'chat.cmd_u_op': '/op [デバイス]',
@@ -931,6 +934,7 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'システムデバッグ情報',
   'chat.debug_copied': 'デバッグ情報をコピーしました\nバグを見つけた場合は開発者に送ってください',
   'chat.seek_to': '{{time}}へ移動',
+  'chat.seek_past_end': 'このトラックは{{time}}より短いです',
   'chat.copied': 'チャットをコピーしました',
   'chat.copy_hint': 'Enterキーを押してこのメッセージをコピー',
   'chat.peer_connected': '{{name}}が参加しました',

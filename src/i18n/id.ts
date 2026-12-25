@@ -104,6 +104,7 @@ const id: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'Beranda',
+  'nav.home_new_chat': 'Beranda, pesan chat baru',
   'nav.playlist': 'Daftar putar',
   'nav.settings': 'Pengaturan',
   'nav.help': 'Bantuan',
@@ -442,7 +443,6 @@ const id: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Memuat info video...',
   'youtube.fetch_failed': 'Tidak dapat memuat info video',
   'youtube.enter_link_toast': 'Masukkan tautan YouTube',
-  'youtube.open_link': 'Buka tautan YouTube',
   'youtube.tap_to_play': 'KETUK UNTUK MEMUTAR',
   'youtube.added_to_playlist': 'Ditambahkan ke daftar putar',
   'youtube.loading_large_playlist': 'Memuat daftar putar besar...',
@@ -701,6 +701,7 @@ const id: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE telah diperbarui.\nMuat ulang agar tetap bisa digunakan dengan normal.',
   'dialog.reconnect_ask': 'Ingin menyambung ulang?',
+  'dialog.last_message_unconfirmed': 'Pesan terakhir Anda mungkin tidak terkirim',
   'dialog.reconnect': 'Sambung ulang',
   'dialog.go_back': 'Kembali',
   'dialog.step_next': 'Berikutnya',
@@ -848,6 +849,7 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Mode lambat dinonaktifkan',
   'chat.cmd_slowmode_wait': 'Tunggu {{sec}} dtk sebelum mengirim',
   'chat.cmd_notice_prefix': 'Pengumuman',
+  'chat.cmd_notice_off': 'Pengumuman telah dihapus untuk semua orang',
   'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT hanya tersedia di ruang PRO',
   'chat.bot_processing': 'BOT sedang memproses permintaan...',
@@ -879,6 +881,8 @@ const id: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Perangkat host tidak merespons. Ruang mungkin tidak stabil',
   'chat.host_back_system_message': 'Host sudah kembali',
+  'chat.missed_while_disconnected':
+    'Pesan yang dikirim saat koneksi Anda terputus tidak dapat ditampilkan',
   'chat.pinned_close': 'Tutup pengumuman',
   'chat.cmd_whisper_from': 'Pesan pribadi dari {{name}}',
   'chat.cmd_whisper_to': 'Pesan pribadi kepada {{name}}',
@@ -903,7 +907,7 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [detik]',
   'chat.cmd_u_w': '/w [perangkat] [pesan]',
   'chat.cmd_u_whisper': '/whisper [perangkat] [pesan]',
-  'chat.cmd_u_notice': '/notice [pesan]',
+  'chat.cmd_u_notice': '/notice [pesan]|off',
   'chat.cmd_u_nick': '/nick [nama baru]',
   'chat.cmd_u_kick': '/kick [perangkat]',
   'chat.cmd_u_op': '/op [perangkat]',
@@ -930,6 +934,7 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'Info debug sistem',
   'chat.debug_copied': 'Info debug disalin\nKirimkan kepada pengembang jika Anda menemukan bug',
   'chat.seek_to': 'Pindah ke {{time}}',
+  'chat.seek_past_end': 'Media ini lebih pendek dari {{time}}',
   'chat.copied': 'Pesan chat disalin',
   'chat.copy_hint': 'Tekan Enter untuk menyalin pesan chat ini',
   'chat.peer_connected': '{{name}} bergabung',

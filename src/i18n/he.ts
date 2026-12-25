@@ -103,6 +103,7 @@ const he: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'בית',
+  'nav.home_new_chat': 'בית, הודעות חדשות בצ׳אט',
   'nav.playlist': 'רשימת השמעה',
   'nav.settings': 'הגדרות',
   'nav.help': 'עזרה',
@@ -430,6 +431,7 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'מצב איטי כבוי',
   'chat.cmd_slowmode_wait': 'יש להמתין {{sec}} שניות לפני השליחה',
   'chat.cmd_notice_prefix': 'הכרזה',
+  'chat.cmd_notice_off': 'ההכרזה הוסרה אצל כולם',
   'chat.system_sender': 'מערכת',
   'chat.bot_unavailable': 'BOT זמין רק בחדרי PRO',
   'chat.bot_processing': 'BOT מטפל בבקשה...',
@@ -457,6 +459,7 @@ const he: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'המארח נמצא ברקע. החדר עלול להיות לא יציב',
   'chat.host_unresponsive_system_message': 'מכשיר המארח אינו מגיב. החדר עלול להיות לא יציב',
   'chat.host_back_system_message': 'המארח חזר',
+  'chat.missed_while_disconnected': 'אי אפשר להציג הודעות שנשלחו בזמן שהחיבור היה מנותק',
   'chat.pinned_close': 'סגירת ההכרזה',
   'chat.cmd_whisper_from': 'הודעה פרטית מאת {{name}}',
   'chat.cmd_whisper_to': 'הודעה פרטית אל {{name}}',
@@ -483,7 +486,7 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [seconds]',
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
-  'chat.cmd_u_notice': '/notice [message]',
+  'chat.cmd_u_notice': '/notice [message]|off',
   'chat.cmd_u_nick': '/nick [new name]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
@@ -510,6 +513,7 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'פרטי ניפוי הבאגים של המערכת',
   'chat.debug_copied': 'פרטי ניפוי הבאגים הועתקו\nאם מצאתם תקלה, שלחו אותם למפתח',
   'chat.seek_to': 'מעבר אל {{time}}',
+  'chat.seek_past_end': 'הרצועה קצרה מ-{{time}}',
   'chat.copied': 'ההודעה הועתקה',
   'chat.copy_hint': 'לחצו על Enter כדי להעתיק את הודעת הצ׳אט',
 
@@ -531,7 +535,6 @@ const he: Record<I18nKey, string> = {
   'youtube.fetching_info': 'פרטי הסרטון נטענים...',
   'youtube.fetch_failed': 'לא הצלחנו לטעון את פרטי הסרטון',
   'youtube.enter_link_toast': 'יש להזין קישור YouTube',
-  'youtube.open_link': 'פתיחת קישור YouTube',
   'youtube.tap_to_play': 'לחצו להפעלה',
   'youtube.added_to_playlist': 'נוסף לרשימת ההשמעה',
   'youtube.loading_large_playlist': 'רשימת השמעה גדולה נטענת...',
@@ -746,6 +749,7 @@ const he: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'בוצע עדכון ל-MUSIXQUARE.\nכדי להמשיך להשתמש בו כרגיל, יש לרענן את הדף.',
   'dialog.reconnect_ask': 'להתחבר מחדש?',
+  'dialog.last_message_unconfirmed': 'ייתכן שההודעה האחרונה שלך לא נמסרה',
   'dialog.reconnect': 'חיבור מחדש',
   'dialog.go_back': 'חזרה',
   'dialog.step_next': 'הבא',

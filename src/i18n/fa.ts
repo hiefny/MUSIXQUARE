@@ -102,6 +102,7 @@ const fa: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'خانه',
+  'nav.home_new_chat': 'خانه، پیام‌های تازه در گفت‌وگو',
   'nav.playlist': 'فهرست پخش',
   'nav.settings': 'تنظیمات',
   'nav.help': 'راهنما',
@@ -433,6 +434,7 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'حالت آهسته خاموش است',
   'chat.cmd_slowmode_wait': 'پیش از ارسال {{sec}} ثانیه صبر کنید',
   'chat.cmd_notice_prefix': 'اعلان',
+  'chat.cmd_notice_off': 'اعلان برای همه برداشته شد',
   'chat.system_sender': 'سیستم',
   'chat.bot_unavailable': 'BOT فقط در اتاق‌های PRO در دسترس است',
   'chat.bot_processing': 'BOT در حال رسیدگی است...',
@@ -461,6 +463,8 @@ const fa: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'میزبان در پس‌زمینه است. ممکن است اتاق پایدار نباشد',
   'chat.host_unresponsive_system_message': 'دستگاه میزبان پاسخ نمی‌دهد. ممکن است اتاق پایدار نباشد',
   'chat.host_back_system_message': 'میزبان برگشت',
+  'chat.missed_while_disconnected':
+    'پیام‌هایی که هنگام قطع اتصال شما فرستاده شدند نمایش داده نمی‌شوند',
   'chat.pinned_close': 'بستن اعلان',
   'chat.cmd_whisper_from': 'پیام خصوصی از {{name}}',
   'chat.cmd_whisper_to': 'پیام خصوصی به {{name}}',
@@ -487,7 +491,7 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [seconds]',
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
-  'chat.cmd_u_notice': '/notice [message]',
+  'chat.cmd_u_notice': '/notice [message]|off',
   'chat.cmd_u_nick': '/nick [new name]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
@@ -515,6 +519,7 @@ const fa: Record<I18nKey, string> = {
   'chat.debug_copied':
     'اطلاعات اشکال‌زدایی کپی شد\nاگر اشکالی پیدا کردید آن را برای توسعه‌دهنده بفرستید',
   'chat.seek_to': 'رفتن به {{time}}',
+  'chat.seek_past_end': 'این قطعه کوتاه‌تر از {{time}} است',
   'chat.copied': 'پیام کپی شد',
   'chat.copy_hint': 'برای کپی این پیام، Enter را بزنید',
 
@@ -536,7 +541,6 @@ const fa: Record<I18nKey, string> = {
   'youtube.fetching_info': 'اطلاعات ویدیو در حال بارگیری است...',
   'youtube.fetch_failed': 'اطلاعات ویدیو بارگیری نشد',
   'youtube.enter_link_toast': 'پیوند YouTube را وارد کنید',
-  'youtube.open_link': 'باز کردن پیوند YouTube',
   'youtube.tap_to_play': 'برای پخش بزنید',
   'youtube.added_to_playlist': 'به فهرست پخش اضافه شد',
   'youtube.loading_large_playlist': 'فهرست پخش بزرگ در حال بارگیری است...',
@@ -758,6 +762,7 @@ const fa: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'برنامهٔ MUSIXQUARE به‌روزرسانی شده است.\nبرای ادامهٔ استفادهٔ عادی از آن، صفحه را تازه‌سازی کنید.',
   'dialog.reconnect_ask': 'دوباره متصل می‌شوید؟',
+  'dialog.last_message_unconfirmed': 'شاید آخرین پیام شما نرسیده باشد',
   'dialog.reconnect': 'اتصال دوباره',
   'dialog.go_back': 'بازگشت',
   'dialog.step_next': 'بعدی',

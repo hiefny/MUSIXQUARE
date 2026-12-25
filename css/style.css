@@ -5877,6 +5877,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
   }
 
+  /* New chat while another tab is open: a 6px dot beside the note, 2px right of
+     the 24px icon box and 1px below its top. It is drawn in the icon's own
+     units, outside the box, so it follows the icon in every layout and
+     language and leaves the note whole. */
+  .nav-item.has-unread svg {
+    overflow: visible;
+  }
+
+  .nav-unread-dot {
+    display: none;
+    fill: var(--danger-filled);
+  }
+
+  .nav-item.has-unread .nav-unread-dot {
+    display: inline;
+  }
+
   /* Dark mode adaptive colors */
   [data-theme='dark'] .nav-item span {
     color: #8b95a1;
@@ -9176,6 +9193,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: 1.4;
     overflow-wrap: anywhere;
     word-break: break-word;
+    /* Marks stacked on one letter stay in their own bubble instead of covering
+       the messages above. The padding leaves room for tall tone marks and for
+       the focus ring of a link in the text. */
+    overflow: hidden;
     /* When a new same-sender bubble arrives, the former last bubble changes
        from an outer round corner to a connected inner corner. Interpolate
        that regrouping instead of snapping between the two shapes. */
@@ -9305,6 +9326,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-bubble:has(.chat-youtube-btn),
   .chat-bubble.has-youtube {
     background: transparent;
+    /* The card's focus ring is drawn outside it. */
+    overflow: visible;
     padding: 0;
     display: block;
     line-height: 0;
@@ -9409,6 +9432,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The header line of command output (/help, /users, /debug). */
   .chat-group.system .chat-text strong {
     font-weight: var(--font-weight-title);
+  }
+
+  /* The date in front of the first message of a new day. */
+  .chat-date {
+    align-self: center;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: var(--font-weight-body);
+    font-variant-numeric: tabular-nums;
   }
 
   .chat-time {
@@ -10146,7 +10178,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Mobile chat grows upward from the input like a native messenger. Desktop
      keeps the conventional panel flow and starts its first message at the top. */
   @media (max-width: 1279.98px), (max-height: 719.98px) {
-    .chat-drawer-messages > .chat-group:first-child {
+    .chat-drawer-messages > :is(.chat-group, .chat-date):first-child {
       margin-top: auto;
     }
   }
@@ -10379,6 +10411,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: url('/icons/youtube/white-14.svg') center / auto 100% no-repeat;
   }
 
+  /* A press adds the link to the playlist. The app's plus, cropped to its arms. */
+  .chat-yt-play-row::after {
+    content: '';
+    flex: 0 0 12px;
+    height: 12px;
+    margin-inline-start: auto;
+    background: currentColor;
+    -webkit-mask: var(--chat-yt-plus) center / 100% no-repeat;
+    mask: var(--chat-yt-plus) center / 100% no-repeat;
+    --chat-yt-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5 5 14 14'%3E%3Cpath d='M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'/%3E%3C/svg%3E");
+  }
+
   /* Whisper cards use the same Grey and White variants as the playlist. */
   html[data-theme='light'] .chat-bubble.whisper .chat-yt-play-row::before {
     background-image: url('/icons/youtube/grey-14.svg');
@@ -10387,6 +10431,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   @media (forced-colors: active) {
     .chat-yt-play-row::before {
       background-image: url('/icons/youtube/red-14.svg') !important;
+    }
+
+    .chat-yt-play-row::after {
+      background: ButtonText;
     }
   }
 
@@ -14436,6 +14484,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .bottom-nav button svg {
       width: 18px;
       height: 18px;
+    }
+
+    /* The same 6px dot and gaps on the smaller icon (18px for 24 units). */
+    .nav-unread-dot {
+      cx: 30.7px;
+      cy: 5.3px;
+      r: 4px;
     }
 
     .bottom-nav button span {

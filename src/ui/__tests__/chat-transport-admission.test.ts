@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resetState, setState } from '../../core/state.ts';
+import { MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
+import { t } from '../../i18n/index.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import type { DataConnection } from '../../types/index.ts';
 
@@ -79,4 +81,62 @@ describe('Standard chat transport admission', () => {
       }
     },
   );
+
+  it.each([
+    ['a send that throws', true],
+    ['a link that just closed', false],
+  ])('keeps an administrator notice after %s and sends it on a retry', (label, open) => {
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['chat.notice']);
+    if (open) {
+      vi.mocked(host.send).mockImplementationOnce(() => {
+        throw new DOMException('DataChannel rejected send', 'InvalidStateError');
+      });
+    } else {
+      Object.assign(host, { open: false });
+    }
+    const draft = `/notice Keep this notice after ${label}`;
+    input.textContent = draft;
+    document.getElementById('btn-chat-send')!.click();
+    expect(input.textContent).toBe(draft);
+    expect(document.querySelector('.chat-group.system')?.textContent).toContain(
+      t('error.connect_failed'),
+    );
+
+    Object.assign(host, { open: true });
+    document.getElementById('btn-chat-send')!.click();
+    expect(host.send).toHaveBeenLastCalledWith({
+      type: MSG.REQUEST_CHAT_COMMAND,
+      command: 'notice',
+      args: [`Keep this notice after ${label}`],
+    });
+    expect(input.textContent).toBe('');
+  });
+
+  it('holds messages and whispers the host would drop for speed, and keeps the draft', () => {
+    vi.useFakeTimers({ now: Date.now() + 60_000 });
+    try {
+      const sent = () => vi.mocked(host.send).mock.calls.length;
+      const send = (text: string) => {
+        input.textContent = text;
+        document.getElementById('btn-chat-send')!.click();
+      };
+      let count = 0;
+      while (input.textContent === '' && count < 20) send(`/w #0 quick ${(count += 1)}`);
+      // The host takes ten at once; fewer leave this device.
+      expect(sent()).toBe(count - 1);
+      expect(sent()).toBeLessThan(10);
+      send('one message too many');
+      expect(input.textContent).toBe('one message too many');
+      expect(document.querySelectorAll('.chat-bubble.mine')).toHaveLength(sent());
+
+      const before = sent();
+      vi.advanceTimersByTime(1_000);
+      document.getElementById('btn-chat-send')!.click();
+      expect(sent()).toBe(before + 1);
+      expect(input.textContent).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -101,6 +101,7 @@ const ru: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Главная',
+  'nav.home_new_chat': 'Главная, новые сообщения в чате',
   'nav.playlist': 'Плейлист',
   'nav.settings': 'Настройки',
   'nav.help': 'Помощь',
@@ -446,6 +447,7 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Медленный режим отключён',
   'chat.cmd_slowmode_wait': 'Подождите {{sec}} сек. перед отправкой следующего сообщения',
   'chat.cmd_notice_prefix': 'Объявление',
+  'chat.cmd_notice_off': 'Объявление убрано для всех',
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT доступен только в PRO-комнатах',
   'chat.bot_processing': 'BOT обрабатывает запрос...',
@@ -477,6 +479,8 @@ const ru: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Устройство хоста не отвечает. Комната может работать нестабильно',
   'chat.host_back_system_message': 'Хост снова на связи',
+  'chat.missed_while_disconnected':
+    'Сообщения, отправленные во время разрыва соединения, показать нельзя',
   'chat.pinned_close': 'Закрыть объявление',
   'chat.cmd_whisper_from': 'Личное сообщение от {{name}}',
   'chat.cmd_whisper_to': 'Личное сообщение для {{name}}',
@@ -503,7 +507,7 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [секунды]',
   'chat.cmd_u_w': '/w [устройство] [сообщение]',
   'chat.cmd_u_whisper': '/whisper [устройство] [сообщение]',
-  'chat.cmd_u_notice': '/notice [сообщение]',
+  'chat.cmd_u_notice': '/notice [сообщение]|off',
   'chat.cmd_u_nick': '/nick [новый псевдоним]',
   'chat.cmd_u_kick': '/kick [устройство]',
   'chat.cmd_u_op': '/op [устройство]',
@@ -531,6 +535,7 @@ const ru: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Отладочная информация скопирована\nЕсли нашли ошибку, отправьте её разработчику',
   'chat.seek_to': 'Перейти к {{time}}',
+  'chat.seek_past_end': 'Этот материал короче {{time}}',
   'chat.copied': 'Сообщение скопировано',
   'chat.copy_hint': 'Нажмите Enter, чтобы скопировать это сообщение',
 
@@ -553,7 +558,6 @@ const ru: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Получение информации о видео...',
   'youtube.fetch_failed': 'Не удалось загрузить информацию о видео',
   'youtube.enter_link_toast': 'Вставьте ссылку на YouTube',
-  'youtube.open_link': 'Открыть ссылку на YouTube',
   'youtube.tap_to_play': 'НАЖМИТЕ, ЧТОБЫ ВОСПРОИЗВЕСТИ',
   'youtube.added_to_playlist': 'Добавлено в плейлист',
   'youtube.loading_large_playlist': 'Загрузка большого плейлиста...',
@@ -783,6 +787,7 @@ const ru: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'Приложение MUSIXQUARE обновлено.\nЧтобы оно и дальше работало как обычно, обновите страницу.',
   'dialog.reconnect_ask': 'Хотите подключиться заново?',
+  'dialog.last_message_unconfirmed': 'Возможно, ваше последнее сообщение не доставлено',
   'dialog.reconnect': 'Переподключить',
   'dialog.go_back': 'Назад',
   'dialog.step_next': 'Далее',

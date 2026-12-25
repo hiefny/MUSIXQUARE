@@ -1,5 +1,6 @@
 // Pure signaling validation; storage and socket lifecycle stay in signaling-worker.ts.
 import { isOptionalAppBuild } from './app-build-floor-contract.ts';
+import { hasVisibleTextContent } from './display-name-policy.ts';
 import { isRemoteShareActorId, isRemoteShareRequestId } from './remote-share-contract.ts';
 import { validateStandardRoomPasswordSetFrame } from './standard-room-pin-membership.ts';
 export const WS_MESSAGE_MAX_BYTES = 64 * 1024;
@@ -208,7 +209,9 @@ export type ProChatPayload =
   | { kind: 'message'; text: string; clientTs: number; botRequestId?: string }
   | { kind: 'bot-result'; requestId: string; result: ProBotResult }
   | { kind: 'system'; text: string; i18nKey: string }
-  | { kind: 'notice'; text: string }
+  // The server adds the time when it relays a notice; a client never sends it.
+  | { kind: 'notice'; text: string; postedAtMs?: number }
+  | { kind: 'notice-clear' }
   | { kind: 'clear' }
   | { kind: 'freeze' | 'filter'; on: boolean }
   | { kind: 'slowmode'; seconds: number }
@@ -374,7 +377,7 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
       typeof value.text !== 'string' ||
       value.text.length < 1 ||
       value.text.length > PRO_REALTIME_TEXT_MAX_LENGTH ||
-      !value.text.trim() ||
+      !hasVisibleTextContent(value.text) ||
       typeof value.clientTs !== 'number' ||
       !Number.isFinite(value.clientTs) ||
       value.clientTs < 0 ||
@@ -408,13 +411,13 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
   if (value.kind === 'notice') {
     return hasExactObjectKeys(value, ['kind', 'text']) &&
       typeof value.text === 'string' &&
-      value.text.trim().length > 0 &&
+      hasVisibleTextContent(value.text) &&
       value.text.length <= PRO_REALTIME_TEXT_MAX_LENGTH
       ? { kind: 'notice', text: value.text }
       : null;
   }
-  if (value.kind === 'clear') {
-    return hasExactObjectKeys(value, ['kind']) ? { kind: 'clear' } : null;
+  if (value.kind === 'clear' || value.kind === 'notice-clear') {
+    return hasExactObjectKeys(value, ['kind']) ? { kind: value.kind } : null;
   }
   if (value.kind === 'freeze' || value.kind === 'filter') {
     return hasExactObjectKeys(value, ['kind', 'on']) && typeof value.on === 'boolean'
@@ -441,7 +444,7 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
     return hasExactObjectKeys(value, ['kind', 'targetParticipantId', 'text']) &&
       isPeerId(value.targetParticipantId) &&
       typeof value.text === 'string' &&
-      value.text.trim().length > 0 &&
+      hasVisibleTextContent(value.text) &&
       value.text.length <= PRO_REALTIME_TEXT_MAX_LENGTH
       ? { kind: 'whisper', targetParticipantId: value.targetParticipantId, text: value.text }
       : null;

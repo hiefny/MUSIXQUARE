@@ -3045,6 +3045,8 @@ async function acceptAccountReconciliationSnapshot(
     accountAuthorityStatus = 'pending';
     const previousContext = controller.context;
     if (active && previousContext) applyAuthority(previousContext);
+    // The lapse closed the channel too, as in recoverTerminalSession.
+    publishSignalingReconnectAttempt(1, SIGNALING_RECOVERY_MAX_ATTEMPTS);
     const recovered = await controller.reenterAfterDetachedPresence(signal);
     if (recovered.viewer?.isAuthenticated === true) {
       // A recovery path is never authentication evidence. Refuse an
@@ -3275,6 +3277,11 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
     presenceRecoveryAbort = recoveryAbort;
     const context = controller.context;
     if (context) applyAuthority(context, 'pending');
+    // The server closed the channel with the presence, but after a sleep this
+    // answer can come before the socket's own close, which the stopped
+    // lifecycle then ignores. Report the loss here, so the recovery below is
+    // published and the chat can say that messages are missing.
+    publishSignalingReconnectAttempt(1, SIGNALING_RECOVERY_MAX_ATTEMPTS);
     resetProSystemAudioService();
     resetPlaylistRuntime();
     try {

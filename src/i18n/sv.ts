@@ -105,6 +105,7 @@ const sv: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Hem',
+  'nav.home_new_chat': 'Hem, nya chattmeddelanden',
   'nav.playlist': 'Spellista',
   'nav.settings': 'Inställningar',
   'nav.help': 'Hjälp',
@@ -446,6 +447,7 @@ const sv: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Långsamt läge är avstängt',
   'chat.cmd_slowmode_wait': 'Vänta {{sec}} sekunder innan du skickar',
   'chat.cmd_notice_prefix': 'Anslag',
+  'chat.cmd_notice_off': 'Anslaget har tagits bort för alla',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT är bara tillgänglig i PRO-rum',
   'chat.bot_processing': 'BOT arbetar med begäran…',
@@ -475,6 +477,8 @@ const sv: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Värden är i bakgrunden. Rummet kan vara instabilt',
   'chat.host_unresponsive_system_message': 'Värdenheten svarar inte. Rummet kan vara instabilt',
   'chat.host_back_system_message': 'Värden är tillbaka',
+  'chat.missed_while_disconnected':
+    'Meddelanden som skickades medan du var frånkopplad kan inte visas',
   'chat.pinned_close': 'Stäng anslaget',
   'chat.cmd_whisper_from': 'Viskning från {{name}}',
   'chat.cmd_whisper_to': 'Viskning till {{name}}',
@@ -501,7 +505,7 @@ const sv: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [sekunder]',
   'chat.cmd_u_w': '/w [enhet] [meddelande]',
   'chat.cmd_u_whisper': '/whisper [enhet] [meddelande]',
-  'chat.cmd_u_notice': '/notice [meddelande]',
+  'chat.cmd_u_notice': '/notice [meddelande]|off',
   'chat.cmd_u_nick': '/nick [nytt namn]',
   'chat.cmd_u_kick': '/kick [enhet]',
   'chat.cmd_u_op': '/op [enhet]',
@@ -529,6 +533,7 @@ const sv: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Felsökningsinformationen har kopierats\nSkicka den till utvecklaren om du har hittat ett fel',
   'chat.seek_to': 'Spola till {{time}}',
+  'chat.seek_past_end': 'Spåret är kortare än {{time}}',
   'chat.copied': 'Chattmeddelande kopierat',
   'chat.copy_hint': 'Tryck på Enter för att kopiera chattmeddelandet',
 
@@ -550,7 +555,6 @@ const sv: Record<I18nKey, string> = {
   'youtube.fetching_info': 'Läser in videoinformation…',
   'youtube.fetch_failed': 'Det gick inte att läsa in videoinformation',
   'youtube.enter_link_toast': 'Ange en YouTube-länk',
-  'youtube.open_link': 'Öppna YouTube-länken',
   'youtube.tap_to_play': 'TRYCK FÖR ATT SPELA',
   'youtube.added_to_playlist': 'Tillagd i spellistan',
   'youtube.loading_large_playlist': 'Läser in en stor spellista…',
@@ -777,6 +781,7 @@ const sv: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE har uppdaterats.\nUppdatera sidan för att fortsätta använda det som vanligt.',
   'dialog.reconnect_ask': 'Vill du ansluta igen?',
+  'dialog.last_message_unconfirmed': 'Ditt senaste meddelande kanske inte har levererats',
   'dialog.reconnect': 'Anslut igen',
   'dialog.go_back': 'Gå tillbaka',
   'dialog.step_next': 'Nästa',

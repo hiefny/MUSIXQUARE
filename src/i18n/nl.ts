@@ -206,6 +206,8 @@ const nl: Record<I18nKey, string> = {
   'settings.language_desc': 'Kies een taal of volg de systeemtaal.',
   'settings.theme_desc': 'Kies een licht of donker thema.',
   'player.visualizer_mode_hint': 'Kies hoe het geluid wordt gevisualiseerd.',
+  'player.visualizer_help':
+    'Druk op de audiovisualisatie op het startscherm om te wisselen tussen cirkel en spectrum.',
   'settings.ui_sounds_desc':
     'Schakel meldings-, binnenkomst-, vertrek- en aanraakgeluiden in of uit.',
   'settings.reverb_desc': 'Pas de galm en resonantie van het geluid aan.',

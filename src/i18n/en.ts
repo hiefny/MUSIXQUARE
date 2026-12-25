@@ -206,6 +206,8 @@ const en: Record<I18nKey, string> = {
   'settings.language_desc': 'Choose a language or follow your system language.',
   'settings.theme_desc': 'Choose a light or dark theme.',
   'player.visualizer_mode_hint': 'Choose how sound is visualized.',
+  'player.visualizer_help':
+    'Press the audio visualizer on the home screen to switch between the circle and the spectrum.',
   'settings.ui_sounds_desc': 'Turn notice, join and leave, and touch sounds on or off.',
   'settings.reverb_desc': "Adjust the sound's reverb and resonance.",
   'settings.eq_desc': 'Adjust the tone of the sound. Use it together with the volume control.',

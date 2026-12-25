@@ -208,6 +208,8 @@ const ms: Record<I18nKey, string> = {
   'settings.language_desc': 'Pilih bahasa atau ikuti bahasa sistem anda.',
   'settings.theme_desc': 'Pilih tema cerah atau gelap.',
   'player.visualizer_mode_hint': 'Pilih cara bunyi dipaparkan.',
+  'player.visualizer_help':
+    'Tekan pemapar audio di Laman Utama untuk bertukar antara bulatan dengan spektrum.',
   'settings.ui_sounds_desc':
     'Hidupkan atau matikan bunyi pemberitahuan, masuk, keluar dan sentuhan.',
   'settings.reverb_desc': 'Laraskan gema dan resonans bunyi.',

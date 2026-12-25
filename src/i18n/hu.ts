@@ -206,6 +206,8 @@ const hu: Record<I18nKey, string> = {
   'settings.language_desc': 'Válassz nyelvet, vagy használd a rendszer nyelvét.',
   'settings.theme_desc': 'Válassz világos vagy sötét témát.',
   'player.visualizer_mode_hint': 'Válaszd ki a hang megjelenítési módját.',
+  'player.visualizer_help':
+    'A kezdőlapon a hangmegjelenítőt megnyomva válthatsz a kör és a spektrum között.',
   'settings.ui_sounds_desc':
     'Kapcsold be vagy ki az értesítések, csatlakozások, leválasztások és érintések hangját.',
   'settings.reverb_desc': 'Állítsd be a hang zengetését és rezonanciáját.',

@@ -202,6 +202,8 @@ const ar: Record<I18nKey, string> = {
   'settings.language_desc': 'اختر لغة أو استخدم لغة نظامك.',
   'settings.theme_desc': 'اختر المظهر الفاتح أو الداكن.',
   'player.visualizer_mode_hint': 'اختر طريقة عرض الصوت بصريًا.',
+  'player.visualizer_help':
+    'اضغط على العرض المرئي للصوت في الرئيسية للتبديل بين الشكل الدائري والطيفي.',
   'settings.ui_sounds_desc': 'تشغيل أصوات الإشعارات والانضمام والمغادرة واللمس أو إيقافها.',
   'settings.reverb_desc': 'اضبط صدى الصوت ورنينه.',
   'settings.eq_desc': 'اضبط طابع الصوت. استخدمه مع التحكم في مستوى الصوت.',

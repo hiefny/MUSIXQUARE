@@ -206,6 +206,8 @@ const cs: Record<I18nKey, string> = {
   'settings.language_desc': 'Vyberte jazyk nebo použijte jazyk systému.',
   'settings.theme_desc': 'Vyberte světlý nebo tmavý motiv.',
   'player.visualizer_mode_hint': 'Vyberte způsob zobrazení zvuku.',
+  'player.visualizer_help':
+    'Stisknutím vizualizéru zvuku na domovské stránce přepnete mezi kruhem a spektrem.',
   'settings.ui_sounds_desc': 'Zapněte nebo vypněte zvuky oznámení, připojení, odpojení a klepnutí.',
   'settings.reverb_desc': 'Upravte dozvuk a rezonanci zvuku.',
   'settings.eq_desc': 'Upravte barvu zvuku. Nastavte ji společně s hlasitostí.',

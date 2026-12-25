@@ -204,6 +204,7 @@ const pa: Record<I18nKey, string> = {
   'settings.language_desc': 'ਕੋਈ ਭਾਸ਼ਾ ਚੁਣੋ ਜਾਂ ਆਪਣੇ ਸਿਸਟਮ ਦੀ ਭਾਸ਼ਾ ਵਰਤੋ।',
   'settings.theme_desc': 'ਹਲਕੀ ਜਾਂ ਗੂੜ੍ਹੀ ਥੀਮ ਚੁਣੋ।',
   'player.visualizer_mode_hint': 'ਚੁਣੋ ਕਿ ਆਵਾਜ਼ ਨੂੰ ਕਿਵੇਂ ਦਿਖਾਇਆ ਜਾਵੇ।',
+  'player.visualizer_help': 'ਗੋਲ ਅਤੇ ਸਪੈਕਟ੍ਰਮ ਵਿਚਕਾਰ ਬਦਲਣ ਲਈ ਮੁੱਖ ਪੰਨੇ ਉੱਤੇ ਆਡੀਓ ਵਿਜ਼ੁਅਲਾਈਜ਼ਰ ਨੂੰ ਦਬਾਓ।',
   'settings.ui_sounds_desc': 'ਸੂਚਨਾਵਾਂ, ਸ਼ਾਮਲ ਹੋਣ ਤੇ ਬਾਹਰ ਜਾਣ ਅਤੇ ਛੂਹਣ ਦੀਆਂ ਆਵਾਜ਼ਾਂ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰੋ।',
   'settings.reverb_desc': 'ਆਵਾਜ਼ ਦੀ ਗੂੰਜ ਅਤੇ ਅਨੁਨਾਦ ਨੂੰ ਬਦਲੋ।',
   'settings.eq_desc': 'ਆਵਾਜ਼ ਦੀ ਸੁਰ ਬਦਲੋ। ਇਸ ਨੂੰ ਆਵਾਜ਼ ਦੇ ਪੱਧਰ ਨਾਲ ਮਿਲਾ ਕੇ ਵਰਤੋ।',

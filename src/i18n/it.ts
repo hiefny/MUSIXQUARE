@@ -207,6 +207,8 @@ const it: Record<I18nKey, string> = {
   'settings.language_desc': 'Scegli una lingua o usa quella del sistema.',
   'settings.theme_desc': 'Scegli un tema chiaro o scuro.',
   'player.visualizer_mode_hint': 'Scegli come visualizzare l’audio.',
+  'player.visualizer_help':
+    'Premi il visualizzatore audio nella schermata principale per passare dal cerchio allo spettro e viceversa.',
   'settings.ui_sounds_desc': 'Attiva o disattiva i suoni di avviso, ingresso, uscita e tocco.',
   'settings.reverb_desc': 'Regola riverbero e risonanza del suono.',
   'settings.eq_desc': 'Regola il timbro del suono. Usalo insieme al controllo del volume.',

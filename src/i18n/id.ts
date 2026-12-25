@@ -135,6 +135,8 @@ const id: Record<I18nKey, string> = {
   'settings.language_desc': 'Pilih bahasa atau ikuti bahasa sistem.',
   'settings.theme_desc': 'Pilih tema terang atau gelap.',
   'player.visualizer_mode_hint': 'Pilih cara audio divisualisasikan.',
+  'player.visualizer_help':
+    'Tekan visualisasi audio di Beranda untuk beralih antara lingkaran dan spektrum.',
   'settings.ui_sounds_desc':
     'Aktifkan atau nonaktifkan suara pemberitahuan, masuk, keluar, dan sentuhan.',
   'settings.reverb_desc': 'Atur gema dan resonansi suara.',

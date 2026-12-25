@@ -203,6 +203,8 @@ const tr: Record<I18nKey, string> = {
   'settings.language_desc': 'Bir dil seç veya sistem dilini kullan.',
   'settings.theme_desc': 'Aydınlık veya karanlık temayı seç.',
   'player.visualizer_mode_hint': 'Sesin nasıl görselleştirileceğini seç.',
+  'player.visualizer_help':
+    'Daire ile spektrum arasında geçiş yapmak için ana sayfadaki ses görselleştiricisine bas.',
   'settings.ui_sounds_desc': 'Bildirim, giriş-çıkış ve dokunma seslerini açıp kapat.',
   'settings.reverb_desc': 'Sesin yankısını ve çınlamasını ayarla.',
   'settings.eq_desc': 'Sesin tonunu ayarla. Ses düzeyi denetimiyle birlikte kullan.',

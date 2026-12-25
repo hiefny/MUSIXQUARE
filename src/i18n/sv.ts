@@ -207,6 +207,8 @@ const sv: Record<I18nKey, string> = {
   'settings.language_desc': 'Välj ett språk eller följ systemets språk.',
   'settings.theme_desc': 'Välj ett ljust eller mörkt tema.',
   'player.visualizer_mode_hint': 'Välj hur ljudet ska visualiseras.',
+  'player.visualizer_help':
+    'Tryck på ljudvisualiseringen på startsidan för att växla mellan cirkel och spektrum.',
   'settings.ui_sounds_desc':
     'Slå på eller av ljud för aviseringar, anslutning, frånkoppling och tryck.',
   'settings.reverb_desc': 'Justera ljudets efterklang och resonans.',

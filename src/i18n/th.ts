@@ -199,6 +199,7 @@ const th: Record<I18nKey, string> = {
   'settings.language_desc': 'เลือกภาษาหรือใช้ภาษาของระบบได้',
   'settings.theme_desc': 'เลือกธีมสว่างหรือธีมมืดได้',
   'player.visualizer_mode_hint': 'เลือกรูปแบบการแสดงภาพเสียงได้',
+  'player.visualizer_help': 'กดภาพแสดงเสียงในหน้าแรกเพื่อสลับระหว่างวงกลมกับสเปกตรัม',
   'settings.ui_sounds_desc': 'เปิดหรือปิดเสียงแจ้งเตือน เสียงเข้า–ออก และเสียงสัมผัสได้',
   'settings.reverb_desc': 'ปรับเสียงก้องและความกังวาน',
   'settings.eq_desc': 'ปรับโทนเสียง ใช้ร่วมกับการควบคุมระดับเสียง',

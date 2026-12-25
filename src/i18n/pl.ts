@@ -205,6 +205,8 @@ const pl: Record<I18nKey, string> = {
   'settings.language_desc': 'Wybierz język lub używaj języka systemu.',
   'settings.theme_desc': 'Wybierz jasny lub ciemny motyw.',
   'player.visualizer_mode_hint': 'Wybierz sposób wizualizacji dźwięku.',
+  'player.visualizer_help':
+    'Naciśnij wizualizator dźwięku na stronie głównej, aby przełączać między okręgiem a spektrum.',
   'settings.ui_sounds_desc':
     'Włącz lub wyłącz dźwięki powiadomień, dołączania, wychodzenia i dotyku.',
   'settings.reverb_desc': 'Dostosuj pogłos i rezonans dźwięku.',

@@ -207,6 +207,8 @@ const fi: Record<I18nKey, string> = {
   'settings.language_desc': 'Valitse kieli tai käytä järjestelmän kieltä.',
   'settings.theme_desc': 'Valitse vaalea tai tumma teema.',
   'player.visualizer_mode_hint': 'Valitse, miten ääni visualisoidaan.',
+  'player.visualizer_help':
+    'Vaihda ympyrän ja spektrin välillä painamalla äänen visualisointia aloituksessa.',
   'settings.ui_sounds_desc':
     'Ota ilmoitus-, liittymis-, poistumis- ja kosketusäänet käyttöön tai poista ne käytöstä.',
   'settings.reverb_desc': 'Säädä äänen kaikua ja resonanssia.',

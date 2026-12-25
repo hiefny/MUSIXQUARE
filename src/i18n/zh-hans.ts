@@ -130,6 +130,7 @@ const zhHans: Record<I18nKey, string> = {
   'settings.language_desc': '可选择语言或跟随系统语言。',
   'settings.theme_desc': '可选择浅色或深色主题。',
   'player.visualizer_mode_hint': '可选择声音的可视化方式。',
+  'player.visualizer_help': '按首页上的音频可视化，可在圆形和频谱之间切换。',
   'settings.ui_sounds_desc': '可开启或关闭提示音、进出房间音和触控音。',
   'settings.reverb_desc': '调节声音的混响和共鸣。',
   'settings.eq_desc': '调节声音的音色。请配合音量控制使用。',

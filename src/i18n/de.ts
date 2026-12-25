@@ -136,6 +136,8 @@ const de: Record<I18nKey, string> = {
   'settings.language_desc': 'Eine Sprache auswählen oder die Systemsprache übernehmen.',
   'settings.theme_desc': 'Zwischen hellem und dunklem Design wählen.',
   'player.visualizer_mode_hint': 'Die Art der Audio-Visualisierung auswählen.',
+  'player.visualizer_help':
+    'Ein Druck auf die Audio-Visualisierung auf der Startseite wechselt zwischen Kreis und Spektrum.',
   'settings.ui_sounds_desc':
     'Hinweis-, Beitritts-, Austritts- und Berührungstöne ein- oder ausschalten.',
   'settings.reverb_desc': 'Nachhall und Räumlichkeit des Klangs anpassen.',

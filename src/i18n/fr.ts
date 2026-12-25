@@ -136,6 +136,8 @@ const fr: Record<I18nKey, string> = {
   'settings.language_desc': 'Choisissez une langue ou utilisez celle du système.',
   'settings.theme_desc': 'Choisissez un thème clair ou sombre.',
   'player.visualizer_mode_hint': 'Choisissez le mode de visualisation du son.',
+  'player.visualizer_help':
+    'Appuyez sur le visualiseur audio de l’accueil pour passer du cercle au spectre et inversement.',
   'settings.ui_sounds_desc':
     'Activez ou désactivez les sons des notifications, des arrivées, des départs et des interactions tactiles.',
   'settings.reverb_desc': 'Réglez la réverbération et la résonance du son.',

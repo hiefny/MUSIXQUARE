@@ -201,6 +201,8 @@ const ko = {
   'settings.language_desc': '언어를 선택하거나 시스템 언어를 따라가게 할 수 있어요.',
   'settings.theme_desc': '밝은 테마와 어두운 테마로 설정할 수 있어요.',
   'player.visualizer_mode_hint': '음향 시각화 방식을 선택할 수 있어요.',
+  'player.visualizer_help':
+    '메인 화면의 비주얼라이저를 누르면 원형과 스펙트럼 모양으로 바꿀 수 있어요.',
   'settings.ui_sounds_desc': '공지음과 입장·퇴장음, 터치음을 켜고 끌 수 있어요.',
   'settings.reverb_desc': '소리의 잔향과 울림을 조절해요.',
   'settings.eq_desc': '소리의 음색을 조절해요. 볼륨 제어와 함께 사용해 주세요.',

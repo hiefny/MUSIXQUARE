@@ -204,6 +204,8 @@ const ur: Record<I18nKey, string> = {
   'settings.language_desc': 'زبان منتخب کریں یا سسٹم کی زبان استعمال کریں۔',
   'settings.theme_desc': 'ہلکی یا گہری تھیم منتخب کریں۔',
   'player.visualizer_mode_hint': 'آواز دکھانے کا انداز منتخب کریں۔',
+  'player.visualizer_help':
+    'دائرہ نما اور اسپیکٹرم کے درمیان بدلنے کے لیے ہوم پر آڈیو ویژولائزر دبائیں۔',
   'settings.ui_sounds_desc': 'اطلاع، شامل ہونے، نکلنے اور چھونے کی آوازیں آن یا آف کریں۔',
   'settings.reverb_desc': 'آواز کی بازگشت اور گونج ایڈجسٹ کریں۔',
   'settings.eq_desc': 'آواز کا ٹون ایڈجسٹ کریں۔ اسے آواز کے کنٹرول کے ساتھ استعمال کریں۔',

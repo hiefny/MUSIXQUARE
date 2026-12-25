@@ -204,6 +204,8 @@ const fa: Record<I18nKey, string> = {
   'settings.language_desc': 'یک زبان انتخاب کنید یا از زبان سیستم پیروی کنید.',
   'settings.theme_desc': 'پوستهٔ روشن یا تیره را انتخاب کنید.',
   'player.visualizer_mode_hint': 'شیوهٔ نمایش تصویری صدا را انتخاب کنید.',
+  'player.visualizer_help':
+    'برای جابه‌جایی بین شکل دایره‌ای و طیفی، نمایشگر صوتی را در خانه فشار دهید.',
   'settings.ui_sounds_desc': 'صدای اعلان، پیوستن، خروج و لمس را روشن یا خاموش کنید.',
   'settings.reverb_desc': 'پژواک و طنین صدا را تنظیم کنید.',
   'settings.eq_desc': 'رنگ صدا را تنظیم کنید. همراه با کنترل صدا به کار ببرید.',

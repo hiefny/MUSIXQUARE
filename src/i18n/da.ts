@@ -206,6 +206,8 @@ const da: Record<I18nKey, string> = {
   'settings.language_desc': 'Vælg et sprog, eller følg systemets sprog.',
   'settings.theme_desc': 'Vælg et lyst eller mørkt tema.',
   'player.visualizer_mode_hint': 'Vælg, hvordan lyden skal visualiseres.',
+  'player.visualizer_help':
+    'Tryk på lydvisualiseringen på startsiden for at skifte mellem cirkel og spektrum.',
   'settings.ui_sounds_desc':
     'Slå lyde for meddelelser, tilslutning, afbrydelse og tryk til eller fra.',
   'settings.reverb_desc': 'Juster lydens efterklang og resonans.',

@@ -207,6 +207,8 @@ const ro: Record<I18nKey, string> = {
   'settings.language_desc': 'Alege o limbă sau folosește limba sistemului.',
   'settings.theme_desc': 'Alege o temă luminoasă sau întunecată.',
   'player.visualizer_mode_hint': 'Alege modul de vizualizare a sunetului.',
+  'player.visualizer_help':
+    'Apasă pe vizualizatorul audio din pagina principală pentru a comuta între cerc și spectru.',
   'settings.ui_sounds_desc':
     'Activează sau dezactivează sunetele pentru notificări, intrări, ieșiri și atingeri.',
   'settings.reverb_desc': 'Reglează reverberația și rezonanța sunetului.',

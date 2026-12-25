@@ -136,6 +136,8 @@ const ptBr: Record<I18nKey, string> = {
   'settings.language_desc': 'Escolha um idioma ou use o idioma do sistema.',
   'settings.theme_desc': 'Escolha entre o tema claro e o escuro.',
   'player.visualizer_mode_hint': 'Escolha como o áudio será visualizado.',
+  'player.visualizer_help':
+    'Pressione o visualizador de áudio no início para alternar entre círculo e espectro.',
   'settings.ui_sounds_desc': 'Ative ou desative sons de avisos, entrada, saída e toque.',
   'settings.reverb_desc': 'Ajuste a reverberação e a ressonância do som.',
   'settings.eq_desc': 'Ajuste o timbre do som. Use junto com o controle de volume.',

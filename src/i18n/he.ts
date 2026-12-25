@@ -204,6 +204,8 @@ const he: Record<I18nKey, string> = {
   'settings.language_desc': 'בחירת שפה או שימוש בשפת המערכת.',
   'settings.theme_desc': 'בחירת ערכת נושא בהירה או כהה.',
   'player.visualizer_mode_hint': 'בחירת אופן ההצגה החזותית של הצליל.',
+  'player.visualizer_help':
+    'לחיצה על התצוגה החזותית של השמע במסך הבית מחליפה בין צורה מעגלית לספקטרום.',
   'settings.ui_sounds_desc': 'הפעלה או כיבוי של צלילי התראות, הצטרפות, יציאה ומגע.',
   'settings.reverb_desc': 'כוונון ההדהוד והתהודה של הצליל.',
   'settings.eq_desc': 'כוונון גוון הצליל. מומלץ להשתמש יחד עם בקרת עוצמת הקול.',

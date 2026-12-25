@@ -207,6 +207,8 @@ const nb: Record<I18nKey, string> = {
   'settings.language_desc': 'Velg et språk, eller følg systemspråket.',
   'settings.theme_desc': 'Velg et lyst eller mørkt tema.',
   'player.visualizer_mode_hint': 'Velg hvordan lyden skal visualiseres.',
+  'player.visualizer_help':
+    'Trykk på lydvisualiseringen i Hjem-fanen for å bytte mellom sirkel og spektrum.',
   'settings.ui_sounds_desc':
     'Slå lyder for varsler, tilkobling, frakobling og berøring av eller på.',
   'settings.reverb_desc': 'Juster lydens romklang og resonans.',

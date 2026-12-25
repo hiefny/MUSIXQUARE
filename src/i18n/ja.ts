@@ -135,6 +135,8 @@ const ja: Record<I18nKey, string> = {
   'settings.language_desc': '言語を選ぶか、システムの言語に合わせられます。',
   'settings.theme_desc': 'ライトテーマとダークテーマを選べます。',
   'player.visualizer_mode_hint': 'サウンドの視覚化方法を選べます。',
+  'player.visualizer_help':
+    'ホームのオーディオビジュアライザーを押すと、円形とスペクトラムを切り替えられます。',
   'settings.ui_sounds_desc': '通知音、入退室音、タッチ音をオン・オフできます。',
   'settings.reverb_desc': '音の残響と響きを調整します。',
   'settings.eq_desc': '音色を調整します。音量調整と併用してください。',

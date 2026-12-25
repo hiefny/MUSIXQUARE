@@ -134,6 +134,8 @@ const vi: Record<I18nKey, string> = {
   'settings.language_desc': 'Chọn ngôn ngữ hoặc dùng ngôn ngữ hệ thống.',
   'settings.theme_desc': 'Chọn giao diện sáng hoặc tối.',
   'player.visualizer_mode_hint': 'Chọn cách hiển thị âm thanh.',
+  'player.visualizer_help':
+    'Nhấn vào phần hiển thị âm thanh ở trang chủ để chuyển giữa vòng tròn và phổ.',
   'settings.ui_sounds_desc': 'Bật hoặc tắt âm báo, âm thanh khi vào–rời phòng và âm chạm.',
   'settings.reverb_desc': 'Điều chỉnh độ vang và cộng hưởng của âm thanh.',
   'settings.eq_desc': 'Điều chỉnh âm sắc. Hãy dùng cùng với điều khiển âm lượng.',

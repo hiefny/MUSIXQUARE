@@ -129,6 +129,7 @@ const zhHant: Record<I18nKey, string> = {
   'settings.language_desc': '可選擇語言或跟隨系統語言。',
   'settings.theme_desc': '可選擇淺色或深色主題。',
   'player.visualizer_mode_hint': '可選擇聲音的視覺化方式。',
+  'player.visualizer_help': '按首頁上的音訊視覺化，可在圓形和頻譜之間切換。',
   'settings.ui_sounds_desc': '可開啟或關閉提示音、進出房間音和觸控音。',
   'settings.reverb_desc': '調節聲音的殘響和迴響。',
   'settings.eq_desc': '調節聲音的音色。請配合音量控制使用。',

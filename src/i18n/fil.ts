@@ -208,6 +208,8 @@ const fil: Record<I18nKey, string> = {
   'settings.language_desc': 'Pumili ng wika o sundin ang wika ng system mo.',
   'settings.theme_desc': 'Pumili ng maliwanag o madilim na tema.',
   'player.visualizer_mode_hint': 'Piliin kung paano ipapakita ang tunog.',
+  'player.visualizer_help':
+    'Pindutin ang visualizer ng audio sa Home para magpalit sa pagitan ng pabilog at spectrum.',
   'settings.ui_sounds_desc':
     'I-on o i-off ang mga tunog ng notification, pagsali, pag-alis, at pagpindot.',
   'settings.reverb_desc': 'Ayusin ang reverb at resonance ng tunog.',

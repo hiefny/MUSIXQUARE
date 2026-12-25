@@ -388,7 +388,13 @@ function renderValidation(): void {
   // draft can only be copied or cleared.
   proposal.readOnly = reason.readOnly = !entry;
   renderIssues([
-    ...(entry ? [] : ['The app no longer uses this phrase. Copy your text or clear the draft.']),
+    ...(entry
+      ? []
+      : [
+          draft
+            ? 'The app no longer uses this phrase. Copy your text or clear the draft.'
+            : 'The app no longer uses this phrase.',
+        ]),
     ...(needsReview ? ['References changed. Review them before submitting.'] : []),
     ...issues.map((issue) => issueMessages[issue]),
   ]);

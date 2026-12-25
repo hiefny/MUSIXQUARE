@@ -103,9 +103,13 @@ function armExpectedState(
   activity: YouTubeStableActivity,
   alwaysExpect = false,
 ): number | null {
-  if (!alwaysExpect && !shouldArmExpectation(player, activity)) return null;
-  const token = ++expectedStateSequence;
   pruneExpected(instrumentation);
+  // The player answers late: until it has reported the opposite command before
+  // this one, getPlayerState still gives the state this one asks for.
+  const newest = instrumentation.expected[instrumentation.expected.length - 1];
+  const reversesUnreported = newest !== undefined && newest.activity !== activity;
+  if (!alwaysExpect && !reversesUnreported && !shouldArmExpectation(player, activity)) return null;
+  const token = ++expectedStateSequence;
   instrumentation.expected.push({
     token,
     activity,

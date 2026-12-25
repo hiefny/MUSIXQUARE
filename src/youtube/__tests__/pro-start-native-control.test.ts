@@ -124,6 +124,8 @@ interface ProRoom {
   readonly commands: ProPlaybackUserIntent[];
   prepare(positionSeconds: number, timingMode: ProTimingMode): void;
   commit(): void;
+  /** Somebody pauses the room: the start in preparation ends and the room rests. */
+  pauseRoom(positionSeconds: number): void;
   /** The whole room starts at `positionSeconds`, then runs for `ms`. */
   start(positionSeconds: number, timingMode: ProTimingMode, ms: number): Promise<void>;
 }
@@ -172,7 +174,6 @@ async function joinPlayingRoom(
   const commands: ProPlaybackUserIntent[] = [];
   registerProPlaybackCommandHandler((intent) => {
     commands.push(intent);
-    return true;
   });
   let revision = 1;
   let transition = 0;
@@ -189,11 +190,21 @@ async function joinPlayingRoom(
     revision += 1;
     participant.controller.acceptCommit(PRO.commitEvent(revision, positionSeconds, timingMode, id));
   };
+  const pauseRoom = (positionSeconds: number): void => {
+    if (pending) participant.controller.acceptCancel(pending.id);
+    revision += 1;
+    const event = PRO.commitEvent(revision, positionSeconds, 'scheduled-control', null);
+    participant.controller.acceptCommit({
+      ...event,
+      playback: { ...event.playback, state: 'paused' },
+    });
+  };
   return {
     fake,
     commands,
     prepare,
     commit,
+    pauseRoom,
     start: async (positionSeconds, timingMode, ms) => {
       prepare(positionSeconds, timingMode);
       await vi.advanceTimersByTimeAsync(1_000);
@@ -211,6 +222,17 @@ function bufferBeforePlaying(fake: FakeYtPlayer, ms: number): void {
     report({ ...event, data: 3 });
     setTimeout(() => report(event), ms);
   };
+}
+
+/** getPlayerState answers what the iframe last reported, as the real API's cache does. */
+function answerStateWhenReported(fake: FakeYtPlayer): void {
+  let reported = fake.__state;
+  const report = fake.__onStateChange!;
+  fake.__onStateChange = (event) => {
+    reported = event.data;
+    report(event);
+  };
+  fake.getPlayerState = () => reported;
 }
 
 describe("a PRO start's own pause stays off the room", () => {
@@ -283,6 +305,34 @@ describe("a PRO start's own pause stays off the room", () => {
     expect(room.commands).toEqual([]);
   });
 
+  it.each([20, 60, 150])(
+    'leaves the room paused when a pause overtakes a start the player answers %i ms late',
+    async (delay) => {
+      const room = await joinPlayingRoom(['playback.control'], { __stateNotifyDelayMs: delay });
+      answerStateWhenReported(room.fake);
+      let position = 0;
+      for (let after = 0; after <= delay; after += 10) {
+        // The start before it is long over, so none of its records is left.
+        await room.start(position, position ? 'scheduled-control' : 'zero-start', 6_000);
+        expect(getState('playback.activity')).toBe('playing');
+
+        position += 20;
+        room.prepare(position, 'scheduled-control');
+        await vi.advanceTimersByTimeAsync(after);
+        room.pauseRoom(position);
+        await vi.advanceTimersByTimeAsync(3_000);
+
+        expect(room.commands, `paused ${after} ms after the start`).toEqual([]);
+        expect(getState('playback.activity')).toBe('paused');
+      }
+
+      // A press in the resting video still starts the room.
+      room.fake.__setState(1);
+      await vi.advanceTimersByTimeAsync(delay + 10);
+      expect(room.commands).toMatchObject([{ kind: 'play' }]);
+    },
+  );
+
   it.each([
     ['the start, reported once', 25, 1, 1],
     ['the start, reported twice', 25, 1, 2],
@@ -292,7 +342,7 @@ describe("a PRO start's own pause stays off the room", () => {
     ['lining up again, on a player that buffers first', 25, 2, 1, 200],
   ] as const)(
     'pauses the room on a press in the video just after %s',
-    async (_when, delay, starts, times, bufferingMs = 0) => {
+    async (_when, delay, starts, times, bufferingMs?: number) => {
       const room = await joinPlayingRoom(['playback.control'], { __stateNotifyDelayMs: delay });
       if (bufferingMs) bufferBeforePlaying(room.fake, bufferingMs);
       if (starts === 2) await room.start(0, 'zero-start', 3_000);
@@ -300,7 +350,7 @@ describe("a PRO start's own pause stays off the room", () => {
       await vi.advanceTimersByTimeAsync(1_000);
       room.commit();
       await vi.waitFor(() => expect(room.fake.__state).toBe(1));
-      await vi.advanceTimersByTimeAsync(delay + bufferingMs + 100);
+      await vi.advanceTimersByTimeAsync(delay + (bufferingMs ?? 0) + 100);
 
       room.fake.__setState(2);
       if (times === 2) room.fake.__onStateChange?.({ data: 2, target: room.fake });

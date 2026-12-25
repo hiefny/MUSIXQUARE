@@ -416,7 +416,12 @@ function createClearableEditorsController(
     if (editor.id === 'setup-join-code') {
       reservation = Number.parseFloat(style.paddingInlineEnd);
     } else {
-      reservation = rect.width < NARROW_EDITOR_WIDTH ? NARROW_RESERVATION : FULL_RESERVATION;
+      // The compact reservation lets the button stand out past a narrow field.
+      // The YouTube field has its search button there, so it keeps the full one.
+      reservation =
+        rect.width < NARROW_EDITOR_WIDTH && editor.id !== 'youtube-url-input'
+          ? NARROW_RESERVATION
+          : FULL_RESERVATION;
       editor.style.setProperty(RESERVED_SPACE_PROPERTY, `${reservation}px`);
     }
     const inside = Math.max(0, reservation - (FULL_RESERVATION - BUTTON_SIZE));

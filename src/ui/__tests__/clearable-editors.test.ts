@@ -462,7 +462,12 @@ describe('clear button accessibility and layout', () => {
     expect(clearButtonFor(input.id)?.style.left).toBe('116px');
   });
 
-  it('keeps the YouTube clear action inside the editor and outside the search hit area', () => {
+  // 196px is a common phone, 164px a phone 320px wide.
+  it.each([
+    [196, 'ltr'],
+    [164, 'ltr'],
+    [164, 'rtl'],
+  ])('keeps the YouTube clear action out of the search hit area at %ipx %s', (width, dir) => {
     document.body.innerHTML = `
       <div class="yt-search-input-wrapper">
         <div id="youtube-url-input" contenteditable="true">city pop</div>
@@ -471,26 +476,28 @@ describe('clear button accessibility and layout', () => {
     `;
     const editor = document.getElementById('youtube-url-input') as HTMLDivElement;
     const search = document.getElementById('youtube-search-btn') as HTMLButtonElement;
-    const editorRect = { ...RECT, width: 196, right: 216 } as DOMRect;
-    const searchRect = {
-      ...RECT,
-      x: 216,
-      left: 216,
-      width: 44,
-      right: 260,
-    } as DOMRect;
+    editor.style.direction = dir;
+    const editorRect = { ...RECT, x: 64, left: 64, width, right: 64 + width } as DOMRect;
+    const searchLeft = dir === 'rtl' ? 20 : editorRect.right;
     renderRect(editor, editorRect);
-    renderRect(search, searchRect);
+    renderRect(search, {
+      ...RECT,
+      x: searchLeft,
+      left: searchLeft,
+      width: 44,
+      right: searchLeft + 44,
+    } as DOMRect);
 
     controller = initClearableEditors();
 
     const clear = clearButtonFor(editor.id);
     expect(editor.nextElementSibling).toBe(clear);
     expect(clear?.nextElementSibling).toBe(search);
-    expect(
-      Number.parseFloat(clear?.style.left || 'NaN') +
-        Number.parseFloat(clear?.style.width || 'NaN'),
-    ).toBeLessThanOrEqual(searchRect.left);
+    const clearLeft = Number.parseFloat(clear?.style.left || 'NaN');
+    expect(clearLeft).toBeGreaterThanOrEqual(editorRect.left);
+    expect(clearLeft + Number.parseFloat(clear?.style.width || 'NaN')).toBeLessThanOrEqual(
+      editorRect.right,
+    );
     expect(editor.style.getPropertyValue('--clearable-editor-reserved-space')).toBe('48px');
   });
 });

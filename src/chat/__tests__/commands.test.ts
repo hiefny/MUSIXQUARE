@@ -60,6 +60,7 @@ import {
   executeCommand,
   getAvailableCommands,
   getCommandArgHint,
+  isWhisperCommand,
   shouldBroadcastCommand,
 } from '../commands.ts';
 
@@ -282,6 +283,22 @@ describe('parseCommand', () => {
     expect(parseCommand('')).toBeNull();
   });
 
+  it('reads the full-width slash, space and letters a Japanese keyboard types', () => {
+    expect(parseCommand('/notice\u3000お知らせ　です')).toEqual({
+      name: 'notice',
+      args: ['お知らせ', 'です'],
+      rawArgs: 'お知らせ　です',
+    });
+    const whisper = parseCommand('／ｗ　＃１　ひみつ')!;
+    expect(whisper).toMatchObject({ name: 'w', args: ['#1', 'ひみつ'] });
+    expect(isWhisperCommand(whisper)).toBe(true);
+    expect(parseCommand('／／次の曲')).toMatchObject({ name: 'bot', rawArgs: '次の曲' });
+  });
+
+  it('takes more than one space after the command name', () => {
+    expect(parseCommand('/kick  #1 ')).toMatchObject({ name: 'kick', args: ['#1'] });
+  });
+
   it('parses the compact // BOT alias without exposing its slashes to the prompt', () => {
     expect(parseCommand('//강남스타일 틀어줘')).toEqual({
       name: 'bot',
@@ -353,6 +370,84 @@ describe('executeCommand permission gating', () => {
     executeCommand({ name: 'nonsense', args: [], rawArgs: '' });
     expect(mocks.addSystemChatMessage).toHaveBeenCalledTimes(1);
     expect(mocks.cmdDebug).not.toHaveBeenCalled();
+  });
+});
+
+describe('commands that do not run', () => {
+  const broadcast = vi.fn();
+  beforeEach(() => {
+    bus.on('network:broadcast', broadcast);
+    setState('network.appRole', 'host');
+    setState('network.myId', 'host');
+    setState('network.lastKnownDeviceList', [
+      {
+        id: 'guest-1',
+        label: 'Minsu',
+        isOp: false,
+        isHost: false,
+        status: 'connected',
+        joinOrder: 1,
+      },
+    ]);
+  });
+
+  it.each([
+    '/notce Doors open at nine',
+    '/notice',
+    '/w #7 A long private message',
+    '/w #1',
+    '/kick',
+    '/mute #7',
+    '/op #7',
+    '/freeze maybe',
+    '/filter',
+    '/nick',
+    '/nick Minsu',
+    '/bot play something',
+  ])('reports %s as not run, so the composer keeps it', (text) => {
+    expect(executeCommand(parseCommand(text)!)).toBe(false);
+    expect(broadcast).not.toHaveBeenCalled();
+  });
+
+  it.each(['/help', '/users', '/freeze on', '/w #1 hello', '/w ＃１ hello', '/slowmode 0'])(
+    'does not hold back %s',
+    (text) => {
+      expect(executeCommand(parseCommand(text)!)).not.toBe(false);
+    },
+  );
+
+  it.each(['/freeze', '/filter'])('answers a bare %s with the usage the help shows', (text) => {
+    executeCommand(parseCommand(text)!);
+    const usage = getAvailableCommands(text.slice(1))[0]!.usage;
+    expect(mocks.addSystemChatMessage).toHaveBeenCalledExactlyOnceWith(
+      t('chat.cmd_usage', { usage }),
+    );
+  });
+
+  it.each(['/slowmode', '/slowmode off', '/slowmode 61', '/slowmode -5', '/slowmode 1.5'])(
+    'leaves slow mode alone after %s and says how to set it and turn it off',
+    (text) => {
+      setState('network.slowmodeSeconds', 10);
+      expect(executeCommand(parseCommand(text)!)).toBe(false);
+      expect(getState('network.slowmodeSeconds')).toBe(10);
+      expect(broadcast).not.toHaveBeenCalled();
+      expect(mocks.addSystemChatMessage).toHaveBeenCalledExactlyOnceWith(
+        t('chat.cmd_usage', {
+          usage: `${t('chat.cmd_u_slowmode')} - ${t('chat.cmd_d_slowmode')}`,
+        }),
+      );
+    },
+  );
+
+  it.each([
+    ['/slowmode 10', 10],
+    ['/slowmode １０', 10],
+    ['/slowmode 10초', 10],
+    ['/slowmode 0', 0],
+  ])('sets slow mode with %s', (text, seconds) => {
+    setState('network.slowmodeSeconds', 5);
+    executeCommand(parseCommand(text)!);
+    expect(getState('network.slowmodeSeconds')).toBe(seconds);
   });
 });
 
@@ -429,7 +524,10 @@ describe('getAvailableCommands permission filtering', () => {
     executeCommand({ name: 'deop', args: ['#1'], rawArgs: '#1' });
 
     expect(toggleOperator).not.toHaveBeenCalled();
-    expect(mocks.addSystemChatMessage).toHaveBeenCalledTimes(2);
+    expect(mocks.addSystemChatMessage.mock.calls).toEqual([
+      [t('chat.cmd_op_pro')],
+      [t('chat.cmd_op_pro')],
+    ]);
   });
 
   it('exposes only the explicitly granted standard-room administrator commands', () => {
@@ -599,7 +697,7 @@ describe('getAvailableCommands permission filtering', () => {
 });
 
 describe('/users PRO hierarchy', () => {
-  it('shows equal members without HOST or ADMIN labels', () => {
+  it('marks the owner and the administrators by their role, not by the compatibility flag', () => {
     setState('room.context', {
       kind: 'pro',
       roomId: '000001',
@@ -621,6 +719,7 @@ describe('/users PRO hierarchy', () => {
         status: 'connected',
         joinOrder: 0,
         connectionType: 'remote',
+        role: 'member',
       },
       {
         id: 'participant-friend',
@@ -630,16 +729,28 @@ describe('/users PRO hierarchy', () => {
         status: 'connected',
         joinOrder: 1,
         connectionType: 'remote',
+        role: 'owner',
+      },
+      {
+        id: 'participant-helper',
+        label: 'Helper',
+        isHost: false,
+        isOp: true,
+        status: 'connected',
+        joinOrder: 2,
+        connectionType: 'remote',
+        role: 'controller',
       },
     ]);
 
     executeCommand({ name: 'users', args: [], rawArgs: '' });
 
     const rendered = String(mocks.addSystemChatMessage.mock.calls[0]?.[0] ?? '');
-    expect(rendered).toContain('Studio');
-    expect(rendered).toContain('Friend');
-    expect(rendered).not.toContain('HOST');
-    expect(rendered).not.toContain('ADMIN');
+    expect(rendered.split('\n').slice(1)).toEqual([
+      `#0. Studio [${t('chat.cmd_users_me')}]`,
+      '#1. Friend [HOST]',
+      '#2. Helper [ADMIN]',
+    ]);
   });
 });
 
@@ -723,10 +834,13 @@ describe('/bot PRO-room command', () => {
   it('is suggested in every PRO room and fails locally elsewhere', () => {
     expect(getAvailableCommands().map((command) => command.name)).not.toContain('bot');
 
-    executeCommand({ name: 'bot', args: ['next'], rawArgs: 'next' });
+    for (const text of ['/bot next', '//next']) executeCommand(parseCommand(text)!);
 
     expect(mocks.requestActiveProRoomBotCommand).not.toHaveBeenCalled();
-    expect(mocks.addSystemChatMessage).toHaveBeenCalledOnce();
+    expect(mocks.addSystemChatMessage.mock.calls).toEqual([
+      [t('chat.bot_unavailable')],
+      [t('chat.bot_unavailable')],
+    ]);
 
     enterBotRoom('000000');
     expect(getAvailableCommands().map((command) => command.name)).toContain('bot');
@@ -940,9 +1054,23 @@ describe('/bot PRO-room command', () => {
   it('shows usage without contacting the server for an empty request', () => {
     enterBotRoom();
 
-    executeCommand({ name: 'bot', args: [], rawArgs: '   ' });
+    expect(executeCommand({ name: 'bot', args: [], rawArgs: '   ' })).toBe(false);
 
     expect(mocks.requestActiveProRoomBotCommand).not.toHaveBeenCalled();
     expect(mocks.addSystemChatMessage).toHaveBeenCalledOnce();
+  });
+
+  it('reports a request made while the BOT is still working as not run', async () => {
+    enterBotRoom();
+    let finish!: (value: unknown) => void;
+    mocks.requestActiveProRoomBotCommand.mockReturnValueOnce(
+      new Promise((resolve) => (finish = resolve)),
+    );
+    executeCommand(parseCommand('/bot first')!, { botRequestId: requestId });
+    expect(executeCommand(parseCommand('/bot second')!)).toBe(false);
+    expect(mocks.addSystemChatMessage).toHaveBeenLastCalledWith(t('chat.bot_processing'));
+    await vi.waitFor(() => expect(mocks.requestActiveProRoomBotCommand).toHaveBeenCalledOnce());
+    finish({ ok: true, summary: 'done', addedCount: 0, playbackChanged: false });
+    await vi.waitFor(() => expect(mocks.publishBotChatResult).toHaveBeenCalledOnce());
   });
 });

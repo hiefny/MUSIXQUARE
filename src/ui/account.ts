@@ -84,6 +84,8 @@ const ACCOUNT_CLIENT_ID = createAccountClientId();
 
 let _unsubscribeAccount: (() => void) | null = null;
 let _previousFocus: HTMLElement | null = null;
+/** The open login asks for a nickname change, which only an account can make. */
+let _loginForNickname = false;
 let _finishAccountDialogClose: (() => void) | null = null;
 let _profilePromptShownScope: string | null | undefined;
 let _profilePromptActive: ReturnType<typeof captureAccountMutationIntent> | null = null;
@@ -1064,7 +1066,9 @@ function renderAccountDialog(snapshot: Readonly<AccountSnapshot> = getAccountSna
     return;
   }
 
-  message.textContent = t('account.login_message');
+  message.textContent = t(
+    _loginForNickname ? 'account.login_message_nickname' : 'account.login_message',
+  );
   googleLabel.textContent = t('account.google_continue');
   google.href = buildGoogleLoginUrl();
   google.hidden = false;
@@ -1121,13 +1125,15 @@ function getPreferredAccountDialogFocus(snapshot: Readonly<AccountSnapshot>): HT
   return byId<HTMLElement>('btn-account-login-close');
 }
 
-export function openAccountDialog(): void {
+export function openAccountDialog(reason?: 'nickname'): void {
   const snapshot = getAccountSnapshot();
   const overlay = byId<HTMLElement>('account-dialog-overlay');
   if (!overlay) return;
   _finishAccountDialogClose?.();
   _finishAccountDialogClose = null;
   const openingNewEpoch = !overlay.classList.contains('show');
+  // An open dialog keeps the reason it was opened for.
+  if (openingNewEpoch || reason) _loginForNickname = reason === 'nickname';
   if (openingNewEpoch) {
     _accountStatsDialogEpoch += 1;
     // A cancelled Google sign-in opens the dialog that is already open. Focus is
@@ -1172,7 +1178,7 @@ function refreshChangedAccountSession(error: unknown): void {
 
 export function requestAccountNicknameChange(): Promise<AccountNicknameChangeOutcome> {
   if (!isAccountAuthenticated()) {
-    openAccountDialog();
+    openAccountDialog('nickname');
     return Promise.resolve('cancelled');
   }
   if (_profilePromptActive) {
@@ -1541,6 +1547,7 @@ export function __resetAccountUiForTests(): void {
   _unsubscribeAccount = null;
   _busScope.dispose();
   _previousFocus = null;
+  _loginForNickname = false;
   _profilePromptShownScope = undefined;
   _profilePromptActive = null;
   _profilePromptOperation = null;

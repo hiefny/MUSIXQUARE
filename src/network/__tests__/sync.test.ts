@@ -1608,6 +1608,25 @@ describe('standard owner-sibling chat control routing', () => {
     expect(sender.send).toHaveBeenCalledWith({ type: MSG.CHAT_FREEZE });
   });
 
+  it('changes nothing for a slow mode or filter request without a value', async () => {
+    const sender = openConnection('owner-sibling');
+    setState('network.appRole', 'host');
+    setState('network.connectedPeers', [
+      memberManagementPeer(sender.peer, sender, ['room.configure']),
+    ]);
+    setState('network.activeHostConnByPeerId', new Map([[sender.peer, sender]]));
+    setState('network.slowmodeSeconds', 10);
+    setState('network.filterEnabled', true);
+    initSync();
+
+    await handleData({ type: MSG.REQUEST_CHAT_COMMAND, command: 'slowmode', args: [] }, sender);
+    await handleData({ type: MSG.REQUEST_CHAT_COMMAND, command: 'filter', args: [] }, sender);
+
+    expect(getState('network.slowmodeSeconds')).toBe(10);
+    expect(getState('network.filterEnabled')).toBe(true);
+    expect(sender.send).not.toHaveBeenCalled();
+  });
+
   it('rejects the same request without the projected owner capability', async () => {
     const sender = openConnection('ordinary-guest');
     setState('network.appRole', 'host');

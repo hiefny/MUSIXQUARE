@@ -27,9 +27,10 @@ import {
   getAvailableCommands,
   getCommandArgHint,
 } from '../chat/commands.ts';
+import { normalizeCommandHead } from '../chat/command-syntax.ts';
 import { createProRoomIdempotencyKey } from '../pro-room/idempotency.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
-import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../rooms/authority.ts';
+import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
 import { filterProfanity } from '../chat/profanity.ts';
 import {
   CHAT_LIMIT_FLASH_HOLD_MS,
@@ -1415,7 +1416,8 @@ function resetChatEditable(input: HTMLDivElement, asEdit = true): void {
 export function sendChatMessage(): void {
   const input = getUiElement('chat-input') as HTMLDivElement | null;
   if (!input) return;
-  let text = readComposerText(input).trim();
+  // The plain slash goes out too: the server and every receiver look for it.
+  let text = normalizeCommandHead(readComposerText(input).trim());
   // Invisible characters alone would show everyone an empty bubble.
   if (!hasVisibleTextContent(text)) return;
   const submissionText = text;
@@ -1442,25 +1444,18 @@ export function sendChatMessage(): void {
   if (initialCommand && !isVisibleBotCommand) {
     text = boundChatSubmission(text);
     const command = parseCommand(text) ?? initialCommand;
-    // Only the Standard host runs every command itself. Anyone else may ask the
-    // server or the host, and a whisper always leaves the device.
-    const needsTransportAdmission =
-      getRoomContext().kind === 'pro' || isStandardRoomMember() || isWhisperCommand(command);
     showNewestChatMessages();
-    if (needsTransportAdmission) {
-      input.focus();
-      if (executeCommand(command) === false) return;
-    }
-    // A known transport failure leaves the draft and retry stamp untouched.
-    // Local validation/help commands retain their existing consume behavior.
+    input.focus();
+    // A command that did not run (a wrong name, number or value, no permission,
+    // a failed send) leaves the draft and the retry stamp untouched.
+    if (executeCommand(command) === false) return;
     _lastSentText = submissionText;
     _lastSentTs = now;
-    const restoreInputFocus = !needsTransportAdmission || document.activeElement === input;
+    const restoreInputFocus = document.activeElement === input;
     resetChatEditable(input, restoreInputFocus);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     // Commands may open an account dialog; do not steal its newly moved focus.
     if (restoreInputFocus) input.focus();
-    if (!needsTransportAdmission) executeCommand(command);
     return;
   }
 
@@ -1920,6 +1915,9 @@ export function initChat(): void {
     suggest.id = 'chat-command-suggestions';
     suggest.className = 'chat-cmd-suggest';
     suggest.setAttribute('role', 'listbox');
+    // app.ts gives it its scroll bar with the other marked lists.
+    suggest.setAttribute('data-custom-scroll', '');
+    suggest.setAttribute('data-custom-scroll-contained', '');
     suggest.hidden = true;
     if (wrapper) wrapper.appendChild(suggest);
 
@@ -2433,7 +2431,7 @@ export function initChat(): void {
     function updateGhost(): void {
       const val = getInputValue();
       // Match "/commandname " (with trailing space)
-      const match = val.match(/^\/(\w+)\s/);
+      const match = normalizeCommandHead(val).match(/^\/(\w+)\s/);
       if (match) {
         const hint = getCommandArgHint(match[1]);
         if (hint) {
@@ -2456,6 +2454,8 @@ export function initChat(): void {
     }
 
     let _suggestIdx = 0;
+    // Whether the arrows chose the row: only then does Enter take it.
+    let _suggestChosen = false;
     let _suggestItems: { name: string; usage: string; description: string }[] = [];
 
     function syncSuggestSelection(scroll = false): void {
@@ -2497,6 +2497,7 @@ export function initChat(): void {
     function showSuggest(items: { name: string; usage: string; description: string }[]): void {
       _suggestItems = items;
       _suggestIdx = 0;
+      _suggestChosen = false;
       if (!items.length) {
         hideSuggest();
         return;
@@ -2510,8 +2511,11 @@ export function initChat(): void {
       });
       Array.from(suggest.children, (row, i) => row.toggleAttribute('hidden', i >= items.length));
       suggest.hidden = false;
+      suggest.scrollTop = 0;
       chatInput!.setAttribute('aria-expanded', 'true');
       syncSuggestSelection();
+      // The bar says there is more below the last row.
+      bus.emit('ui:scrollbar-reveal', suggest);
     }
 
     function hideSuggest(): void {
@@ -2526,11 +2530,12 @@ export function initChat(): void {
       applyUserTextFontFallback(chatInput!, val);
       updateGhost();
       updateLimitGauge();
-      if (!val.startsWith('/') || val.includes(' ')) {
+      const command = normalizeCommandHead(val);
+      if (!command.startsWith('/') || /\s/.test(command)) {
         hideSuggest();
         return;
       }
-      const query = val.slice(1).toLowerCase();
+      const query = command.slice(1).toLowerCase();
       const matches = getAvailableCommands(query);
       showSuggest(matches);
     }
@@ -2717,30 +2722,39 @@ export function initChat(): void {
 
         // Autocomplete navigation
         if (_suggestItems.length && !suggest.hidden) {
-          if (e.key === 'Tab') {
+          // An input method uses these keys for its own list first.
+          const composing = e.isComposing || e.keyCode === 229;
+          if (e.key === 'Tab' && !composing) {
             e.preventDefault();
             applySuggest();
             return;
           }
-          if (e.key === 'ArrowDown') {
+          if (e.key === 'ArrowDown' && !composing) {
             e.preventDefault();
             _suggestIdx = (_suggestIdx + 1) % _suggestItems.length;
+            _suggestChosen = true;
             syncSuggestSelection(true);
             return;
           }
-          if (e.key === 'ArrowUp') {
+          if (e.key === 'ArrowUp' && !composing) {
             e.preventDefault();
             _suggestIdx = (_suggestIdx - 1 + _suggestItems.length) % _suggestItems.length;
+            _suggestChosen = true;
             syncSuggestSelection(true);
             return;
           }
           if (e.key === 'Escape') {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (composing) return;
             e.preventDefault();
             hideSuggest();
             return;
           }
           if (e.key === 'Enter') {
+            if (_suggestChosen && !e.shiftKey && !composing) {
+              e.preventDefault();
+              applySuggest();
+              return;
+            }
             hideSuggest();
             // Fall through to normal Enter send below
           }

@@ -450,7 +450,9 @@ describe('Chat Module', () => {
         const reset = ['editable:false', 'clear', 'reflow', 'editable:true'];
         expect(order).toEqual(
           mode === 'local command'
-            ? ['truncate', ...reset, 'input', 'focus']
+            ? // The composer has the focus before the command runs; one that did
+              // not run keeps both its text and the focus.
+              ['truncate', 'focus', ...reset, 'input']
             : mode === 'ordinary fallback'
               ? ['truncate', ...reset, 'focus', 'input']
               : ['truncate', 'dummy-focus', 'clear', 'focus', 'input'],
@@ -729,7 +731,7 @@ describe('Chat Module', () => {
       // In the app the account dialog also makes the composer inert, which
       // blocks focus and the command there. jsdom has no inert, so this pins
       // the argument that keeps the selection out of the composer.
-      const { sendChatMessage, input } = await mountAppComposer('/nick Alice');
+      const { sendChatMessage, input } = await mountAppComposer('/screensaver');
       setState('room.context', {
         kind: 'pro',
         roomId: '000001',
@@ -741,7 +743,7 @@ describe('Chat Module', () => {
       });
       const dialogInput = document.createElement('input');
       document.body.appendChild(dialogInput);
-      const unsubscribe = bus.on('account:open', () => dialogInput.focus());
+      const unsubscribe = bus.on('ui:open-screensaver', () => dialogInput.focus());
       const { calls } = installEditingCommands();
       const clear = vi.spyOn(input, 'replaceChildren');
       try {
@@ -2762,6 +2764,67 @@ describe('Chat Module', () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
       expect(input.getAttribute('aria-expanded')).toBe('false');
       expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+    });
+
+    it('puts the row chosen with the arrows in the composer on Enter, and sends typed text as it is', async () => {
+      renderChatShell();
+      setState('network.appRole', 'host');
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      const input = document.getElementById('chat-input')!;
+      const press = (key: string, init: KeyboardEventInit = {}) =>
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+        );
+      const type = (value: string) => {
+        input.textContent = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+
+      type('/');
+      press('ArrowDown');
+      press('Enter');
+      expect(input.textContent).toBe('/users ');
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+      expect(document.querySelector('.chat-group.system')).toBeNull();
+      press('Enter');
+      expect(input.textContent).toBe('');
+      expect(document.querySelector('.chat-group.system')?.textContent).toContain(
+        'chat.cmd_users_title',
+      );
+
+      // Typing after the arrows starts over: nothing is chosen any more.
+      type('/');
+      press('ArrowDown');
+      type('/help');
+      press('Enter');
+      expect(input.textContent).toBe('');
+      expect(document.getElementById('chat-messages')?.textContent).toContain(
+        'chat.cmd_help_title',
+      );
+    });
+
+    it('opens the command list for a full-width slash and lists it from the top', async () => {
+      renderChatShell();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      const input = document.getElementById('chat-input')!;
+      const list = document.getElementById('chat-command-suggestions')!;
+      const reveal = vi.fn();
+      bus.on('ui:scrollbar-reveal', reveal);
+      list.scrollTop = 40;
+
+      input.textContent = '／';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(input.getAttribute('aria-expanded')).toBe('true');
+      expect(list.scrollTop).toBe(0);
+      // app.ts gives every marked scroller its bar, which shows on opening.
+      expect(list.matches('[data-custom-scroll][data-custom-scroll-contained]')).toBe(true);
+      expect(reveal).toHaveBeenCalledWith(list);
+
+      input.textContent = '/notice\u3000';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(input.getAttribute('aria-expanded')).toBe('false');
     });
 
     it('removes no node while a command is typed, so Ctrl+Z takes back the whole text', async () => {
@@ -5416,6 +5479,43 @@ describe('Chat Module', () => {
       return document.getElementById('chat-input') as HTMLDivElement;
     }
 
+    it.each([
+      ['host', '/notce Doors open at nine'],
+      ['host', '/w #7 A long private message'],
+      ['guest', '/w #7 A long private message'],
+      ['guest', '/kick #0'],
+    ] as const)('keeps a %s command that did not run in the composer: %s', async (role, text) => {
+      const input = renderSendShell(text);
+      setState('network.appRole', role);
+      if (role === 'guest') {
+        setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      }
+      const { sendChatMessage } = await import('../chat.ts');
+      sendChatMessage();
+      expect(input.textContent).toBe(text);
+      expect(document.querySelectorAll('.chat-group.system')).toHaveLength(1);
+      expect(document.querySelector('.chat-bubble.mine')).toBeNull();
+    });
+
+    it('whispers with the full-width characters of a Japanese keyboard, never to everyone', async () => {
+      const input = renderSendShell('／w　＃０　ひみつ　です');
+      setState('network.appRole', 'guest');
+      setState('network.myId', 'guest-1');
+      setState('network.myJoinOrder', 1);
+      setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      const { sendChatMessage } = await import('../chat.ts');
+      const { MSG } = await import('../../core/constants.ts');
+      sendChatMessage();
+      expect(sendToHost).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          type: MSG.CHAT_WHISPER,
+          targetId: 'host-1',
+          text: 'ひみつ　です',
+        }),
+      );
+      expect(input.textContent).toBe('');
+    });
+
     it('goes down to the answer to an own command or blocked message, not to room events', async () => {
       const input = renderSendShell('/help');
       const messages = document.getElementById('chat-messages')!;
@@ -5716,7 +5816,8 @@ describe('Chat Module', () => {
         bus.on('account:open', () => dialogInput.focus());
         const { sendChatMessage } = await import('../chat.ts');
         sendChatMessage();
-        expect(input.textContent).toBe('');
+        // The name waits in the composer for after the sign-in.
+        expect(input.textContent).toBe('/nick Alice');
         expect(document.activeElement).toBe(dialogInput);
       });
 

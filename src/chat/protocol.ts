@@ -53,7 +53,7 @@ let _latestPinnedNotice: PinnedNoticePayload | null | undefined;
 
 /** `/notice off` takes the notice down instead of posting the word. */
 export function isNoticeOff(text: string): boolean {
-  return text.trim().toLowerCase() === 'off';
+  return text.normalize('NFKC').trim().toLowerCase() === 'off';
 }
 
 function isNoticeParams(value: unknown): value is Record<string, string | number> {

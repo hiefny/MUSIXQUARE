@@ -1237,7 +1237,7 @@ interface SetupGuestJoinFailure {
 }
 
 interface BaseEventMap {
-  'account:open': [];
+  'account:open': [reason?: 'nickname'];
   'account:deleted': [];
   'account:deletion-pending': [];
   // ── Audio ─────────────────────────────────────────────────────────

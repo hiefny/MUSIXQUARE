@@ -937,6 +937,7 @@ describe('Translation key integrity', () => {
       'account.login_failed',
       'account.welcome_back',
       'account.login_message',
+      'account.login_message_nickname',
       'account.google_continue',
       'account.terms',
       'account.privacy',

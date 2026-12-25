@@ -15,6 +15,7 @@ import type { DataConnection } from '../types/index.ts';
 import { registerHandlers } from './protocol.ts';
 import { broadcast } from './peer-state.ts';
 import { isNoticeOff, rememberPinnedNotice, sendSystemMessage } from '../chat/protocol.ts';
+import { parseSlowmodeSeconds } from '../chat/command-syntax.ts';
 import { playAnnouncementSound } from '../audio/ui-sounds.ts';
 import { getRoomContext, isCoordinator, verifyPeerCapability } from '../rooms/authority.ts';
 
@@ -134,8 +135,8 @@ function resolveChatTargetForHost(arg: string): { peerId: string; label: string 
     return null;
   }
 
-  const lower = arg.toLowerCase();
-  const peer = peers.find((candidate) => candidate.label.toLowerCase() === lower);
+  const nameKey = (name: string): string => name.normalize('NFKC').toLowerCase();
+  const peer = peers.find((candidate) => nameKey(candidate.label) === nameKey(arg));
   return peer ? { peerId: peer.id, label: peer.label } : null;
 }
 
@@ -198,8 +199,8 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
       bus.emit('chat:clear-all');
       break;
     case 'slowmode': {
-      const seconds = parseInt(args[0] || '0', 10);
-      if (Number.isNaN(seconds) || seconds < 0 || seconds > 60) return;
+      const seconds = parseSlowmodeSeconds(args[0]);
+      if (seconds === null) return;
       setState('network.slowmodeSeconds', seconds);
       broadcast({ type: MSG.CHAT_SLOWMODE, seconds });
       bus.emit(
@@ -209,7 +210,9 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
       break;
     }
     case 'filter': {
-      const on = args[0]?.toLowerCase() === 'on';
+      const flag = args[0]?.toLowerCase();
+      if (flag !== 'on' && flag !== 'off') return;
+      const on = flag === 'on';
       setState('network.filterEnabled', on);
       broadcast({ type: MSG.CHAT_FILTER, on });
       bus.emit('chat:system-message', on ? t('chat.cmd_filter_on') : t('chat.cmd_filter_off'));

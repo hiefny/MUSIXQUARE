@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
+import { t } from '../../i18n/index.ts';
 import {
   __resetAccountStateForTests,
   applyAccountSession,
@@ -192,6 +193,20 @@ describe('optional account UI', () => {
     overlay.dispatchEvent(end);
     await settled;
     expect(observed).toHaveBeenCalledOnce();
+  });
+
+  it('says that a nickname change needs the sign-in when that is what opened it', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({ configured: true, authenticated: false, account: null }),
+    );
+    initAccount();
+    const message = document.getElementById('account-dialog-message')!;
+    bus.emit('account:open', 'nickname');
+    await vi.waitFor(() => expect(message.textContent).toBe(t('account.login_message_nickname')));
+
+    document.getElementById('btn-account-login-close')!.click();
+    openAccountDialog();
+    expect(message.textContent).toBe(t('account.login_message'));
   });
 
   it('cancels the old account close when reopened', async () => {

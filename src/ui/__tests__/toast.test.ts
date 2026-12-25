@@ -937,6 +937,26 @@ describe('toast withdrawn by its signal', () => {
   });
 });
 
+describe('toast of normal work over the screensaver', () => {
+  it('is left out, while a problem still shows', () => {
+    const screensaver = document.createElement('div');
+    screensaver.id = 'screensaver-overlay';
+    screensaver.className = 'active';
+    document.body.appendChild(screensaver);
+    const toast = document.getElementById('toast')!;
+    try {
+      showToast('Preparing audio', { skipOverScreensaver: true });
+      expect(toast.classList.contains('show')).toBe(false);
+      showToast('Connection lost');
+      expect(toast.classList.contains('show')).toBe(true);
+    } finally {
+      screensaver.remove();
+    }
+    showToast('Preparing audio', { skipOverScreensaver: true });
+    expect(document.getElementById('toast-msg')!.innerText).toBe('Preparing audio');
+  });
+});
+
 describe('toast stylesheet', () => {
   const declarationsOf = async (selector: string): Promise<Record<string, string>> => {
     const found: Record<string, string> = {};

@@ -8,7 +8,7 @@ import { t } from '../i18n/index.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
 import { isHostSilentFor } from '../network/host-presence.ts';
 import type { StandardOperatorFileUplinkProgress } from '../types/index.ts';
-import { isCenteredWindowOpen, onOverlayStackChange } from './dom.ts';
+import { isCenteredWindowOpen, isScreensaverOpen, onOverlayStackChange } from './dom.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 
 // Authored toast copy is shown in full: a long line wraps instead of being cut
@@ -1036,6 +1036,11 @@ interface ToastOptions {
    * opens later, from something else the person does, it runs out as usual.
    */
   afterWindow?: () => boolean;
+  /**
+   * Leaves the toast out while the screensaver is open. For a notice of normal
+   * work that comes with every track: from across the room it reads as a fault.
+   */
+  skipOverScreensaver?: boolean;
 }
 
 interface ToastRequest {
@@ -1099,6 +1104,7 @@ function hideToast(): void {
 
 export function showToast(msg: unknown, options: ToastOptions = {}): void {
   if (options.signal?.aborted) return;
+  if (options.skipOverScreensaver && isScreensaverOpen()) return;
   try {
     const t = document.getElementById('toast');
     const msgEl = document.getElementById('toast-msg');

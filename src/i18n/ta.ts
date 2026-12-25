@@ -131,7 +131,7 @@ const ta: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'பிளேபேக் கட்டுப்பாட்டு அனுமதி தேவை',
   'player.media_management_required_tip': 'மீடியா நிர்வாக அனுமதி தேவை',
   'player.not_ready_tip': 'இன்னும் தயாராகவில்லை',
-  'player.volume_locked_tip': 'அறை நிர்வாகிகள் மட்டுமே ஆடியோ அமைப்புகளை மாற்ற முடியும்',
+  'player.volume_locked_tip': 'இந்தச் சாதனத்தை மட்டும் மாற்ற, அமைப்புகள் ஒத்திசைவை முடக்கவும்',
   'player.playback_control_checking_tip': 'பிளேபேக் கட்டுப்பாட்டு அனுமதி சரிபார்க்கப்படுகிறது',
   'player.media_management_checking_tip': 'மீடியா நிர்வாக அனுமதி சரிபார்க்கப்படுகிறது',
   'player.admin_permission_checking_tip': 'நிர்வாகி அனுமதி சரிபார்க்கப்படுகிறது',
@@ -194,7 +194,7 @@ const ta: Record<I18nKey, string> = {
   'settings.sync_settings': 'அமைப்புகள் ஒத்திசைவு',
   'settings.sync_settings_desc':
     'இந்த அமைப்பு இயக்கப்பட்டுள்ள சாதனங்களின் ஒலியளவும் ஆடியோ விளைவுகளும் ஒத்திசைக்கப்படும்.',
-  'settings.audio_locked_desc': 'அறை நிர்வாகிகள் மட்டுமே ஆடியோ அமைப்புகளை மாற்ற முடியும்.',
+  'settings.audio_locked_desc': 'இந்தச் சாதனத்தை மட்டும் மாற்ற, அமைப்புகள் ஒத்திசைவை முடக்கவும்.',
   'settings.audio_lock_checking_desc': 'நிர்வாகி அனுமதி சரிபார்க்கப்படுகிறது.',
   'settings.virtual_effects_title': 'விர்ச்சுவல் விளைவுகள்',
   'settings.virtual_effects_desc':
@@ -260,6 +260,7 @@ const ta: Record<I18nKey, string> = {
   'settings.default_01s': 'இயல்புநிலை 0.1s',
   'settings.default_20khz': 'இயல்புநிலை 20.0kHz',
   'settings.default_20hz': 'இயல்புநிலை 20Hz',
+  'settings.default_120hz': 'இயல்புநிலை 120Hz',
   'settings.default_5s': 'இயல்புநிலை 5.0s',
   'settings.invite_code': 'அழைப்புக் குறியீடு',
   'settings.leave_session': 'அமர்விலிருந்து வெளியேறு',
@@ -585,7 +586,7 @@ const ta: Record<I18nKey, string> = {
   'toast.email_copied': 'மின்னஞ்சல் முகவரி நகலெடுக்கப்பட்டது!',
   'toast.settings_sync_enabled': 'அமைப்புகள் ஒத்திசைவு இயக்கப்பட்டுள்ளது',
   'toast.settings_sync_admin_required':
-    'அமைப்புகள் ஒத்திசைவு இயக்கப்பட்டுள்ளது\nஅறை நிர்வாகிகள் மட்டுமே ஆடியோ அமைப்புகளை மாற்ற முடியும்',
+    'அமைப்புகள் ஒத்திசைவு இயக்கப்பட்டுள்ளது\nஇதில் மட்டும் மாற்ற, அமைப்புகளில் முடக்கவும்',
   'toast.virtual_bass_on': 'விர்ச்சுவல் பேஸ் இயக்கப்பட்டுள்ளது',
   'toast.virtual_bass_off': 'விர்ச்சுவல் பேஸ் முடக்கப்பட்டுள்ளது',
   'toast.virtual_treble_on': 'விர்ச்சுவல் டிரெபிள் இயக்கப்பட்டுள்ளது',

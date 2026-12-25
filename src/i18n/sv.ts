@@ -132,7 +132,8 @@ const sv: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Behörighet att styra uppspelningen krävs',
   'player.media_management_required_tip': 'Behörighet att hantera media krävs',
   'player.not_ready_tip': 'Inte klart ännu',
-  'player.volume_locked_tip': 'Bara rumsadministratörer kan ändra ljudinställningar',
+  'player.volume_locked_tip':
+    'Stäng av synkronisering av inställningar för att bara ändra den här enheten',
   'player.playback_control_checking_tip': 'Kontrollerar behörighet att styra uppspelningen',
   'player.media_management_checking_tip': 'Kontrollerar behörighet att hantera media',
   'player.admin_permission_checking_tip': 'Kontrollerar administratörsbehörighet',
@@ -196,7 +197,8 @@ const sv: Record<I18nKey, string> = {
   'settings.sync_settings': 'Synkronisera inställningar',
   'settings.sync_settings_desc':
     'Enheter med den här inställningen aktiverad synkroniserar volym och ljudeffekter.',
-  'settings.audio_locked_desc': 'Bara rumsadministratörer kan ändra ljudinställningar.',
+  'settings.audio_locked_desc':
+    'Stäng av synkronisering av inställningar för att bara ändra den här enheten.',
   'settings.audio_lock_checking_desc': 'Kontrollerar administratörsbehörighet.',
   'settings.virtual_effects_title': 'Virtuella effekter',
   'settings.virtual_effects_desc':
@@ -265,6 +267,7 @@ const sv: Record<I18nKey, string> = {
   'settings.default_01s': 'Standard 0,1 s',
   'settings.default_20khz': 'Standard 20,0 kHz',
   'settings.default_20hz': 'Standard 20 Hz',
+  'settings.default_120hz': 'Standard 120 Hz',
   'settings.default_5s': 'Standard 5,0 s',
   'settings.invite_code': 'Inbjudningskod',
   'settings.leave_session': 'Lämna sessionen',
@@ -597,7 +600,7 @@ const sv: Record<I18nKey, string> = {
   'toast.email_copied': 'E-postadressen har kopierats!',
   'toast.settings_sync_enabled': 'Synkronisering av inställningar är på',
   'toast.settings_sync_admin_required':
-    'Synkronisering av inställningar är på\nBara rumsadministratörer kan ändra ljudinställningar',
+    'Synkronisering av inställningar är på\nBara på den här enheten: stäng av i Inställningar',
   'toast.virtual_bass_on': 'Virtuell bas är på',
   'toast.virtual_bass_off': 'Virtuell bas är av',
   'toast.virtual_treble_on': 'Virtuell diskant är på',

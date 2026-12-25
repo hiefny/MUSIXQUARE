@@ -131,7 +131,7 @@ const en: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Playback control permission required',
   'player.media_management_required_tip': 'Media management permission required',
   'player.not_ready_tip': 'Not ready yet',
-  'player.volume_locked_tip': 'Only room admins can change audio settings',
+  'player.volume_locked_tip': 'Turn off settings sync to change only this device',
   'player.playback_control_checking_tip': 'Checking playback control permission',
   'player.media_management_checking_tip': 'Checking media management permission',
   'player.admin_permission_checking_tip': 'Checking administrator permissions',
@@ -195,7 +195,7 @@ const en: Record<I18nKey, string> = {
   'settings.sync_settings': 'Settings sync',
   'settings.sync_settings_desc':
     'Devices with this setting on sync their volume and audio effects.',
-  'settings.audio_locked_desc': 'Only room admins can change audio settings.',
+  'settings.audio_locked_desc': 'Turn off settings sync to change only this device.',
   'settings.audio_lock_checking_desc': 'Checking administrator permissions.',
   'settings.virtual_effects_title': 'Virtual effects',
   'settings.virtual_effects_desc':
@@ -261,6 +261,7 @@ const en: Record<I18nKey, string> = {
   'settings.default_01s': 'Default 0.1s',
   'settings.default_20khz': 'Default 20.0kHz',
   'settings.default_20hz': 'Default 20Hz',
+  'settings.default_120hz': 'Default 120Hz',
   'settings.default_5s': 'Default 5.0s',
   'settings.invite_code': 'Invite code',
   'settings.leave_session': 'Leave Session',
@@ -589,7 +590,7 @@ const en: Record<I18nKey, string> = {
   'toast.email_copied': 'Email address copied!',
   'toast.settings_sync_enabled': 'Settings sync is on',
   'toast.settings_sync_admin_required':
-    'Settings sync is on\nOnly room admins can change audio settings',
+    'Settings sync is on\nFor this device only, turn it off in Settings',
   'toast.virtual_bass_on': 'Virtual bass is on',
   'toast.virtual_bass_off': 'Virtual bass is off',
   'toast.virtual_treble_on': 'Virtual treble is on',

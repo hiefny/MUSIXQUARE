@@ -131,7 +131,7 @@ const ml: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'പ്ലേബാക്ക് നിയന്ത്രണ അനുമതി ആവശ്യം',
   'player.media_management_required_tip': 'മീഡിയ കൈകാര്യം ചെയ്യാനുള്ള അനുമതി ആവശ്യം',
   'player.not_ready_tip': 'ഇതുവരെ തയ്യാറായിട്ടില്ല',
-  'player.volume_locked_tip': 'റൂം അഡ്മിനുകൾക്ക് മാത്രമേ ഓഡിയോ ക്രമീകരണങ്ങൾ മാറ്റാനാകൂ',
+  'player.volume_locked_tip': 'ഈ ഡിവൈസ് മാത്രം മാറ്റാൻ ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓഫ് ചെയ്യുക',
   'player.playback_control_checking_tip': 'പ്ലേബാക്ക് നിയന്ത്രണ അനുമതി പരിശോധിക്കുന്നു',
   'player.media_management_checking_tip': 'മീഡിയ കൈകാര്യം ചെയ്യാനുള്ള അനുമതി പരിശോധിക്കുന്നു',
   'player.admin_permission_checking_tip': 'അഡ്മിൻ അനുമതി പരിശോധിക്കുന്നു',
@@ -194,7 +194,7 @@ const ml: Record<I18nKey, string> = {
   'settings.sync_settings': 'ക്രമീകരണങ്ങളുടെ സിങ്ക്',
   'settings.sync_settings_desc':
     'ഈ ക്രമീകരണം ഓൺ ചെയ്തിരിക്കുന്ന ഡിവൈസുകളുടെ ശബ്ദനിലയും ഓഡിയോ ഇഫക്റ്റുകളും സിങ്ക് ചെയ്യും.',
-  'settings.audio_locked_desc': 'റൂം അഡ്മിനുകൾക്ക് മാത്രമേ ഓഡിയോ ക്രമീകരണങ്ങൾ മാറ്റാനാകൂ.',
+  'settings.audio_locked_desc': 'ഈ ഡിവൈസ് മാത്രം മാറ്റാൻ ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓഫ് ചെയ്യുക.',
   'settings.audio_lock_checking_desc': 'അഡ്മിൻ അനുമതി പരിശോധിക്കുന്നു.',
   'settings.virtual_effects_title': 'വിർച്വൽ ഇഫക്റ്റുകൾ',
   'settings.virtual_effects_desc':
@@ -259,6 +259,7 @@ const ml: Record<I18nKey, string> = {
   'settings.default_01s': 'ഡിഫോൾട്ട് 0.1s',
   'settings.default_20khz': 'ഡിഫോൾട്ട് 20.0kHz',
   'settings.default_20hz': 'ഡിഫോൾട്ട് 20Hz',
+  'settings.default_120hz': 'ഡിഫോൾട്ട് 120Hz',
   'settings.default_5s': 'ഡിഫോൾട്ട് 5.0s',
   'settings.invite_code': 'ക്ഷണ കോഡ്',
   'settings.leave_session': 'സെഷനിൽ നിന്ന് പുറത്തുകടക്കുക',
@@ -580,7 +581,7 @@ const ml: Record<I18nKey, string> = {
   'toast.email_copied': 'ഇമെയിൽ വിലാസം പകർത്തി!',
   'toast.settings_sync_enabled': 'ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓണാണ്',
   'toast.settings_sync_admin_required':
-    'ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓണാണ്\nറൂം അഡ്മിനുകൾക്ക് മാത്രമേ ഓഡിയോ ക്രമീകരണങ്ങൾ മാറ്റാനാകൂ',
+    'ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓണാണ്\nഈ ഡിവൈസിന് മാത്രം, ക്രമീകരണങ്ങളിൽ ഓഫ് ചെയ്യുക',
   'toast.virtual_bass_on': 'വിർച്വൽ ബാസ് ഓണാണ്',
   'toast.virtual_bass_off': 'വിർച്വൽ ബാസ് ഓഫാണ്',
   'toast.virtual_treble_on': 'വിർച്വൽ ട്രെബിൾ ഓണാണ്',

@@ -184,6 +184,23 @@ describe('a volume that settings sync locks', () => {
   });
 });
 
+describe('the player speaker on a touch screen', () => {
+  it("has the demo speaker's touch target and stays off the start of the rail", () => {
+    const icon = '.volume-icon-button .volume-icon';
+    const [block, inline] = ['inset-block', 'inset-inline'].map((side) =>
+      only('#vol-icon-btn::before', side)
+        .split(' ')
+        .map((value) => Math.abs(px(value))),
+    );
+    const [toTransport, toRail] = inline!;
+    expect(toRail).toBe(0);
+    expect(px(only(icon, 'width')) + toTransport!).toBe(px(only('#demo-vol-icon-btn', 'width')));
+    expect(px(only(icon, 'height')) + 2 * block![0]!).toBe(
+      px(only('#demo-vol-icon-btn', 'height')),
+    );
+  });
+});
+
 describe('the player volume on narrow phones', () => {
   // Owner report (2026-12-08): on phones narrower than 327 px the volume ran
   // past the end of the seek rail, and off the screen below 303 px. The

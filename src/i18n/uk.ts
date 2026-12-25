@@ -131,7 +131,7 @@ const uk: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Потрібен дозвіл на керування відтворенням',
   'player.media_management_required_tip': 'Потрібен дозвіл на керування медіа',
   'player.not_ready_tip': 'Ще не готово',
-  'player.volume_locked_tip': 'Змінювати звукові параметри можуть лише адміністратори кімнати',
+  'player.volume_locked_tip': 'Вимкніть синхронізацію налаштувань, щоб змінювати лише цей пристрій',
   'player.playback_control_checking_tip': 'Перевірка дозволу на керування відтворенням',
   'player.media_management_checking_tip': 'Перевірка дозволу на керування медіа',
   'player.admin_permission_checking_tip': 'Перевірка прав адміністратора',
@@ -195,7 +195,8 @@ const uk: Record<I18nKey, string> = {
   'settings.sync_settings': 'Синхронізація налаштувань',
   'settings.sync_settings_desc':
     'Пристрої з увімкненим параметром синхронізують гучність і звукові ефекти.',
-  'settings.audio_locked_desc': 'Змінювати звукові параметри можуть лише адміністратори кімнати.',
+  'settings.audio_locked_desc':
+    'Вимкніть синхронізацію налаштувань, щоб змінювати лише цей пристрій.',
   'settings.audio_lock_checking_desc': 'Перевіряємо права адміністратора.',
   'settings.virtual_effects_title': 'Віртуальні ефекти',
   'settings.virtual_effects_desc':
@@ -263,6 +264,7 @@ const uk: Record<I18nKey, string> = {
   'settings.default_01s': 'За замовчуванням: 0.1 с',
   'settings.default_20khz': 'За замовчуванням: 20.0 kHz',
   'settings.default_20hz': 'За замовчуванням: 20 Hz',
+  'settings.default_120hz': 'За замовчуванням: 120 Hz',
   'settings.default_5s': 'За замовчуванням: 5.0 с',
   'settings.invite_code': 'Код запрошення',
   'settings.leave_session': 'Вийти із сеансу',
@@ -597,7 +599,7 @@ const uk: Record<I18nKey, string> = {
   'toast.email_copied': 'Адресу електронної пошти скопійовано!',
   'toast.settings_sync_enabled': 'Синхронізацію налаштувань увімкнено',
   'toast.settings_sync_admin_required':
-    'Синхронізацію налаштувань увімкнено\nЗмінювати звукові параметри можуть лише адміністратори кімнати',
+    'Синхронізацію налаштувань увімкнено\nДля цього пристрою вимкніть її в Налаштуваннях',
   'toast.virtual_bass_on': 'Віртуальний бас увімкнено',
   'toast.virtual_bass_off': 'Віртуальний бас вимкнено',
   'toast.virtual_treble_on': 'Віртуальні високі частоти увімкнено',

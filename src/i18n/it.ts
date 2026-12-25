@@ -130,7 +130,8 @@ const it: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Permesso richiesto per controllare la riproduzione',
   'player.media_management_required_tip': 'Permesso richiesto per gestire i contenuti',
   'player.not_ready_tip': 'Non ancora pronto',
-  'player.volume_locked_tip': 'Solo gli admin della stanza possono cambiare le impostazioni audio',
+  'player.volume_locked_tip':
+    'Disattiva la sincronizzazione impostazioni per modificare solo questo dispositivo',
   'player.playback_control_checking_tip': 'Verifica del permesso per controllare la riproduzione',
   'player.media_management_checking_tip': 'Verifica del permesso per gestire i contenuti',
   'player.admin_permission_checking_tip': 'Verifica dei permessi di amministratore',
@@ -196,7 +197,7 @@ const it: Record<I18nKey, string> = {
   'settings.sync_settings_desc':
     'I dispositivi con questa impostazione attiva sincronizzano volume ed effetti audio.',
   'settings.audio_locked_desc':
-    'Solo gli admin della stanza possono cambiare le impostazioni audio.',
+    'Disattiva la sincronizzazione impostazioni per modificare solo questo dispositivo.',
   'settings.audio_lock_checking_desc': 'Stiamo verificando i permessi di amministratore.',
   'settings.virtual_effects_title': 'Effetti virtuali',
   'settings.virtual_effects_desc':
@@ -264,6 +265,7 @@ const it: Record<I18nKey, string> = {
   'settings.default_01s': 'Predefinito 0,1 s',
   'settings.default_20khz': 'Predefinito 20,0 kHz',
   'settings.default_20hz': 'Predefinito 20 Hz',
+  'settings.default_120hz': 'Predefinito 120 Hz',
   'settings.default_5s': 'Predefinito 5,0 s',
   'settings.invite_code': 'Codice d’invito',
   'settings.leave_session': 'Esci dalla stanza',
@@ -608,7 +610,7 @@ const it: Record<I18nKey, string> = {
   'toast.email_copied': 'Indirizzo email copiato negli appunti!',
   'toast.settings_sync_enabled': 'La sincronizzazione delle impostazioni è attiva',
   'toast.settings_sync_admin_required':
-    'La sincronizzazione delle impostazioni è attiva\nSolo gli admin della stanza possono cambiarle',
+    'La sincronizzazione delle impostazioni è attiva\nPer questo dispositivo disattivala in Impostazioni',
   'toast.virtual_bass_on': 'I bassi virtuali sono attivi',
   'toast.virtual_bass_off': 'I bassi virtuali sono disattivati',
   'toast.virtual_treble_on': 'Gli alti virtuali sono attivi',

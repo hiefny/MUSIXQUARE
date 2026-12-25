@@ -31,7 +31,13 @@ import { isYouTubeStartArmBusy } from '../youtube/start-ownership.ts';
 import { isProPlaybackTrackSelectionPending } from '../pro-room/playback-authority-hooks.ts';
 import type { ProPlaybackUiControlPendingEvent, QueueItemId } from '../types/index.ts';
 import { setControlUnavailable } from './control-hint.ts';
-import { getRangeKeyboardStep, moveRangeValue, syncRangeProgress } from './range-drag.ts';
+import {
+  awaitsDragDirection,
+  cancelRangeDrag,
+  getRangeKeyboardStep,
+  moveRangeValue,
+  syncRangeProgress,
+} from './range-drag.ts';
 import { showToast } from './toast.ts';
 
 type SeekUnavailableReason = 'no-media' | 'not-ready' | 'permission' | 'system-audio';
@@ -193,6 +199,12 @@ function renderCanonicalSeekPosition(slider: HTMLInputElement): void {
   syncRangeProgress(slider);
 }
 
+function renderCurrentTimeline(slider: HTMLInputElement): void {
+  const timelineReason = getTimelineUnavailableReason();
+  if (timelineReason) renderUnavailableTimeline(timelineReason);
+  else renderCanonicalSeekPosition(slider);
+}
+
 function showSeekUnavailableFeedback(reason: SeekUnavailableReason): void {
   if (_seekDenialFeedbackActive) return;
   _seekDenialFeedbackActive = true;
@@ -207,9 +219,7 @@ function rejectSeekInteraction(slider: HTMLInputElement, announce = true): boole
   const reason = getSeekUnavailableReason();
   if (!reason && !_seekGestureCancelled) return false;
   cancelSeekGesture();
-  const timelineReason = getTimelineUnavailableReason();
-  if (timelineReason) renderUnavailableTimeline(timelineReason);
-  else renderCanonicalSeekPosition(slider);
+  renderCurrentTimeline(slider);
   syncSeekAvailability(slider);
   if (announce && reason) showSeekUnavailableFeedback(reason);
   return true;
@@ -310,13 +320,13 @@ function initSeekBarInput(signal?: AbortSignal): void {
   _lastSeekValue = Number(slider.value);
 
   let activePointerId: number | null = null;
-  const beginPointerDraft = (event: Event) => {
+  const beginPointerDraft = (event: Event, announce = true) => {
     // The pointer takes over a position that the keys have not seeked to yet.
     dropSeekKeyTarget();
     beginSeekGesture();
     _seekKeyGesture = false;
     _seekDenialFeedbackActive = false;
-    if (rejectSeekInteraction(slider)) {
+    if (rejectSeekInteraction(slider, announce)) {
       event.preventDefault();
       return;
     }
@@ -327,7 +337,9 @@ function initSeekBarInput(signal?: AbortSignal): void {
     (event) => {
       if (event.button !== 0 || activePointerId !== null) return;
       activePointerId = event.pointerId;
-      beginPointerDraft(event);
+      // A finger may only be scrolling the page: a tap or a drag explains the
+      // unavailable bar through the input or change it goes on to send.
+      beginPointerDraft(event, !awaitsDragDirection(slider, event));
     },
     { signal },
   );
@@ -389,8 +401,17 @@ function initSeekBarInput(signal?: AbortSignal): void {
   const finishPointerDraft = (event: PointerEvent) => {
     if (activePointerId === null || event.pointerId !== activePointerId) return;
     activePointerId = null;
-    if (event.type === 'pointercancel') finishSeekDraft(slider);
-    else scheduleSeekDraftRelease(slider);
+    if (event.type !== 'pointercancel') {
+      scheduleSeekDraftRelease(slider);
+      return;
+    }
+    // The browser or the system took the touch away. Drop the drag before the
+    // range guard commits it, so the room stays where it was.
+    const moved = slider.classList.contains('is-dragging');
+    cancelRangeDrag(slider);
+    if (moved) renderCurrentTimeline(slider);
+    finishSeekDraft(slider);
+    endSeekGesture();
   };
   const finishLegacyDraft = (event: Event) => {
     if (typeof PointerEvent !== 'undefined') return;
@@ -404,7 +425,8 @@ function initSeekBarInput(signal?: AbortSignal): void {
     passive: true,
     signal,
   });
-  slider.addEventListener('pointercancel', finishPointerDraft, { signal });
+  // Capture runs ahead of the range guard, whichever was installed first.
+  slider.addEventListener('pointercancel', finishPointerDraft, { capture: true, signal });
   slider.addEventListener('touchcancel', finishLegacyDraft, {
     passive: true,
     signal,

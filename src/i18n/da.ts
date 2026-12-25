@@ -131,7 +131,8 @@ const da: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Tilladelse til at styre afspilningen kræves',
   'player.media_management_required_tip': 'Tilladelse til at administrere medier kræves',
   'player.not_ready_tip': 'Ikke klar endnu',
-  'player.volume_locked_tip': 'Kun rumadministratorer kan ændre lydindstillingerne',
+  'player.volume_locked_tip':
+    'Slå synkronisering af indstillinger fra for kun at ændre denne enhed',
   'player.playback_control_checking_tip': 'Tjekker tilladelse til at styre afspilningen',
   'player.media_management_checking_tip': 'Tjekker tilladelse til at administrere medier',
   'player.admin_permission_checking_tip': 'Tjekker administratorrettigheder',
@@ -195,7 +196,8 @@ const da: Record<I18nKey, string> = {
   'settings.sync_settings': 'Synkronisering af indstillinger',
   'settings.sync_settings_desc':
     'Enheder med denne indstilling slået til synkroniserer lydstyrke og lydeffekter.',
-  'settings.audio_locked_desc': 'Kun rumadministratorer kan ændre lydindstillingerne.',
+  'settings.audio_locked_desc':
+    'Slå synkronisering af indstillinger fra for kun at ændre denne enhed.',
   'settings.audio_lock_checking_desc': 'Tjekker administratorrettigheder.',
   'settings.virtual_effects_title': 'Virtuelle effekter',
   'settings.virtual_effects_desc':
@@ -261,6 +263,7 @@ const da: Record<I18nKey, string> = {
   'settings.default_01s': 'Standard 0,1 s',
   'settings.default_20khz': 'Standard 20,0 kHz',
   'settings.default_20hz': 'Standard 20 Hz',
+  'settings.default_120hz': 'Standard 120 Hz',
   'settings.default_5s': 'Standard 5,0 s',
   'settings.invite_code': 'Invitationskode',
   'settings.leave_session': 'Forlad sessionen',
@@ -596,7 +599,7 @@ const da: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mailadressen er kopieret!',
   'toast.settings_sync_enabled': 'Synkronisering af indstillinger er slået til',
   'toast.settings_sync_admin_required':
-    'Synkronisering af indstillinger er slået til\nKun rumadministratorer kan ændre lydindstillingerne',
+    'Synkronisering af indstillinger er slået til\nKun på denne enhed: Slå det fra i Indstillinger',
   'toast.virtual_bass_on': 'Virtuel bas er slået til',
   'toast.virtual_bass_off': 'Virtuel bas er slået fra',
   'toast.virtual_treble_on': 'Virtuel diskant er slået til',

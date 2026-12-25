@@ -132,7 +132,8 @@ const ro: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Necesită permisiunea de control al redării',
   'player.media_management_required_tip': 'Necesită permisiunea de gestionare media',
   'player.not_ready_tip': 'Încă nu este gata',
-  'player.volume_locked_tip': 'Numai administratorii camerei pot schimba setările audio',
+  'player.volume_locked_tip':
+    'Dezactivează sincronizarea setărilor pentru a schimba doar acest dispozitiv',
   'player.playback_control_checking_tip': 'Se verifică permisiunea de control al redării',
   'player.media_management_checking_tip': 'Se verifică permisiunea de gestionare media',
   'player.admin_permission_checking_tip': 'Se verifică drepturile de administrator',
@@ -196,7 +197,8 @@ const ro: Record<I18nKey, string> = {
   'settings.sync_settings': 'Sincronizarea setărilor',
   'settings.sync_settings_desc':
     'Dispozitivele care au această opțiune activă își sincronizează volumul și efectele audio.',
-  'settings.audio_locked_desc': 'Numai administratorii camerei pot schimba setările audio.',
+  'settings.audio_locked_desc':
+    'Dezactivează sincronizarea setărilor pentru a schimba doar acest dispozitiv.',
   'settings.audio_lock_checking_desc': 'Se verifică drepturile de administrator.',
   'settings.virtual_effects_title': 'Efecte virtuale',
   'settings.virtual_effects_desc':
@@ -265,6 +267,7 @@ const ro: Record<I18nKey, string> = {
   'settings.default_01s': 'Implicit 0,1 s',
   'settings.default_20khz': 'Implicit 20,0 kHz',
   'settings.default_20hz': 'Implicit 20 Hz',
+  'settings.default_120hz': 'Implicit 120 Hz',
   'settings.default_5s': 'Implicit 5,0 s',
   'settings.invite_code': 'Cod de invitație',
   'settings.leave_session': 'Părăsește sesiunea',
@@ -601,7 +604,7 @@ const ro: Record<I18nKey, string> = {
   'toast.email_copied': 'Adresa de e-mail a fost copiată!',
   'toast.settings_sync_enabled': 'Sincronizarea setărilor este activată',
   'toast.settings_sync_admin_required':
-    'Sincronizarea setărilor este activată\nNumai administratorii camerei pot schimba setările audio',
+    'Sincronizarea setărilor este activată\nDoar pe acest dispozitiv: dezactiveaz-o în Setări',
   'toast.virtual_bass_on': 'Basul virtual este activat',
   'toast.virtual_bass_off': 'Basul virtual este dezactivat',
   'toast.virtual_treble_on': 'Înaltele virtuale sunt activate',

@@ -125,7 +125,8 @@ const de: Record<I18nKey, string> = {
   'settings.sync_settings': 'Einstellungen synchronisieren',
   'settings.sync_settings_desc':
     'Geräte mit aktivierter Einstellung synchronisieren Lautstärke und Audioeffekte.',
-  'settings.audio_locked_desc': 'Nur Raumadmins können Audioeinstellungen ändern.',
+  'settings.audio_locked_desc':
+    'Einstellungssynchronisierung ausschalten, um nur dieses Gerät zu ändern.',
   'settings.audio_lock_checking_desc': 'Administratorrechte werden geprüft.',
   'settings.virtual_effects_title': 'Virtuelle Effekte',
   'settings.virtual_effects_desc':
@@ -192,6 +193,7 @@ const de: Record<I18nKey, string> = {
   'settings.default_01s': 'Standard 0,1 s',
   'settings.default_20khz': 'Standard 20,0 kHz',
   'settings.default_20hz': 'Standard 20 Hz',
+  'settings.default_120hz': 'Standard 120 Hz',
   'settings.default_5s': 'Standard 5,0 s',
   'settings.invite_code': 'Einladungscode',
   'settings.leave_session': 'Raum verlassen',
@@ -223,7 +225,8 @@ const de: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Berechtigung zur Wiedergabesteuerung erforderlich',
   'player.media_management_required_tip': 'Berechtigung zur Medienverwaltung erforderlich',
   'player.not_ready_tip': 'Noch nicht bereit',
-  'player.volume_locked_tip': 'Nur Raumadmins können Audioeinstellungen ändern',
+  'player.volume_locked_tip':
+    'Einstellungssynchronisierung ausschalten, um nur dieses Gerät zu ändern',
   'player.playback_control_checking_tip': 'Berechtigung zur Wiedergabesteuerung wird geprüft',
   'player.media_management_checking_tip': 'Berechtigung zur Medienverwaltung wird geprüft',
   'player.admin_permission_checking_tip': 'Administratorrechte werden geprüft',
@@ -569,7 +572,7 @@ const de: Record<I18nKey, string> = {
   'toast.email_copied': 'E-Mail-Adresse kopiert!',
   'toast.settings_sync_enabled': 'Die Einstellungssynchronisierung ist aktiviert',
   'toast.settings_sync_admin_required':
-    'Die Einstellungssynchronisierung ist aktiviert\nNur Raumadmins können Audioeinstellungen ändern',
+    'Die Einstellungssynchronisierung ist aktiviert\nNur für dieses Gerät: in Einstellungen ausschalten',
   'toast.virtual_bass_on': 'Virtueller Bass ist aktiviert',
   'toast.virtual_bass_off': 'Virtueller Bass ist deaktiviert',
   'toast.virtual_treble_on': 'Virtuelle Höhen sind aktiviert',

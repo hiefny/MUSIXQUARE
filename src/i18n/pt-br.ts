@@ -125,7 +125,7 @@ const ptBr: Record<I18nKey, string> = {
   'settings.sync_settings_desc':
     'Os dispositivos com esta configuração ativada sincronizam o volume e os efeitos de áudio.',
   'settings.audio_locked_desc':
-    'Só administradores da sala podem alterar as configurações de áudio.',
+    'Desative a sincronização de configurações para alterar só este dispositivo.',
   'settings.audio_lock_checking_desc': 'Verificando a permissão de administrador.',
   'settings.virtual_effects_title': 'Efeitos virtuais',
   'settings.virtual_effects_desc':
@@ -193,6 +193,7 @@ const ptBr: Record<I18nKey, string> = {
   'settings.default_01s': 'Padrão 0,1 s',
   'settings.default_20khz': 'Padrão 20,0 kHz',
   'settings.default_20hz': 'Padrão 20 Hz',
+  'settings.default_120hz': 'Padrão 120 Hz',
   'settings.default_5s': 'Padrão 5,0 s',
   'settings.invite_code': 'Código de convite',
   'settings.leave_session': 'Sair da sala',
@@ -224,7 +225,8 @@ const ptBr: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Requer permissão para controlar a reprodução',
   'player.media_management_required_tip': 'Requer permissão para gerenciar mídia',
   'player.not_ready_tip': 'Ainda não está pronto',
-  'player.volume_locked_tip': 'Só administradores da sala podem alterar as configurações de áudio',
+  'player.volume_locked_tip':
+    'Desative a sincronização de configurações para alterar só este dispositivo',
   'player.playback_control_checking_tip': 'Verificando a permissão para controlar a reprodução',
   'player.media_management_checking_tip': 'Verificando a permissão para gerenciar mídia',
   'player.admin_permission_checking_tip': 'Verificando a permissão de administrador',
@@ -569,7 +571,7 @@ const ptBr: Record<I18nKey, string> = {
   'toast.email_copied': 'Endereço de e-mail copiado!',
   'toast.settings_sync_enabled': 'A sincronização de configurações está ativada',
   'toast.settings_sync_admin_required':
-    'A sincronização de configurações está ativada\nSó administradores da sala podem alterar o áudio',
+    'A sincronização de configurações está ativada\nSó neste dispositivo: desative em Configurações',
   'toast.virtual_bass_on': 'Os graves virtuais estão ativados',
   'toast.virtual_bass_off': 'Os graves virtuais estão desativados',
   'toast.virtual_treble_on': 'Os agudos virtuais estão ativados',

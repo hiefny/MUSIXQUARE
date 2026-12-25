@@ -132,7 +132,8 @@ const el: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Απαιτείται δικαίωμα ελέγχου αναπαραγωγής',
   'player.media_management_required_tip': 'Απαιτείται δικαίωμα διαχείρισης πολυμέσων',
   'player.not_ready_tip': 'Δεν είναι ακόμα έτοιμο',
-  'player.volume_locked_tip': 'Μόνο οι διαχειριστές μπορούν να αλλάξουν τον ήχο',
+  'player.volume_locked_tip':
+    'Κλείστε τον συγχρονισμό ρυθμίσεων για να αλλάξετε μόνο αυτή τη συσκευή',
   'player.playback_control_checking_tip': 'Ελέγχεται το δικαίωμα ελέγχου αναπαραγωγής',
   'player.media_management_checking_tip': 'Ελέγχεται το δικαίωμα διαχείρισης πολυμέσων',
   'player.admin_permission_checking_tip': 'Ελέγχονται τα δικαιώματα διαχειριστή',
@@ -196,7 +197,8 @@ const el: Record<I18nKey, string> = {
   'settings.sync_settings': 'Συγχρονισμός ρυθμίσεων',
   'settings.sync_settings_desc':
     'Οι συσκευές με ενεργή αυτή την επιλογή συγχρονίζουν την ένταση και τα ηχητικά εφέ.',
-  'settings.audio_locked_desc': 'Μόνο οι διαχειριστές μπορούν να αλλάξουν τον ήχο.',
+  'settings.audio_locked_desc':
+    'Κλείστε τον συγχρονισμό ρυθμίσεων για να αλλάξετε μόνο αυτή τη συσκευή.',
   'settings.audio_lock_checking_desc': 'Ελέγχονται τα δικαιώματα διαχειριστή.',
   'settings.virtual_effects_title': 'Εικονικά εφέ',
   'settings.virtual_effects_desc':
@@ -265,6 +267,7 @@ const el: Record<I18nKey, string> = {
   'settings.default_01s': 'Προεπιλογή 0,1 δευτ.',
   'settings.default_20khz': 'Προεπιλογή 20,0 kHz',
   'settings.default_20hz': 'Προεπιλογή 20 Hz',
+  'settings.default_120hz': 'Προεπιλογή 120 Hz',
   'settings.default_5s': 'Προεπιλογή 5,0 δευτ.',
   'settings.invite_code': 'Κωδικός πρόσκλησης',
   'settings.leave_session': 'Έξοδος από συνεδρία',
@@ -609,7 +612,7 @@ const el: Record<I18nKey, string> = {
   'toast.email_copied': 'Η διεύθυνση email αντιγράφηκε!',
   'toast.settings_sync_enabled': 'Ο συγχρονισμός ρυθμίσεων είναι ενεργός',
   'toast.settings_sync_admin_required':
-    'Ο συγχρονισμός ρυθμίσεων είναι ενεργός\nΜόνο οι διαχειριστές μπορούν να αλλάξουν τον ήχο',
+    'Ο συγχρονισμός ρυθμίσεων είναι ενεργός\nΓια αυτή τη συσκευή, κλείστε τον στις Ρυθμίσεις',
   'toast.virtual_bass_on': 'Τα εικονικά μπάσα είναι ενεργά',
   'toast.virtual_bass_off': 'Τα εικονικά μπάσα είναι ανενεργά',
   'toast.virtual_treble_on': 'Τα εικονικά πρίμα είναι ενεργά',

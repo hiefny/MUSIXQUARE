@@ -589,6 +589,67 @@ describe('initSeekBar playback mode gates', () => {
     expect(getState('player.isSeeking')).toBe(false);
   });
 
+  it('drops a seek drag that the system cancels and shows the current position again', () => {
+    vi.stubGlobal('PointerEvent', MouseEvent);
+    try {
+      setState('playback.mode', 'file');
+      setState('playback.activity', 'playing');
+      vi.mocked(getTrackPosition).mockReturnValue(3);
+      // The range guard may be installed before a re-initialized seek bar.
+      installRangeDragGuard();
+      initSeekBar();
+      const slider = document.getElementById('seek-slider') as HTMLInputElement;
+      vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, 40));
+      slider.dispatchEvent(seekPointer('pointerdown', 1, 200));
+      slider.dispatchEvent(seekPointer('pointermove', 1, 300));
+      expect(slider.value).toBe('90');
+      slider.dispatchEvent(seekPointer('pointercancel', 1, 300));
+
+      expect(seekTo).not.toHaveBeenCalled();
+      expect(getState('player.isSeeking')).toBe(false);
+      expect(slider.value).toBe('3');
+      expect(slider.classList.contains('is-dragging')).toBe(false);
+
+      // Assistive tools change the bar without a pointer; nothing is left over.
+      slider.value = '50';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(50);
+    } finally {
+      clearAllManagedTimers();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('explains an unavailable seek bar to a tap, not to a swipe that scrolls past it', () => {
+    vi.stubGlobal('PointerEvent', MouseEvent);
+    const consoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const toasts = () => consoleInfo.mock.calls.filter(([channel]) => channel === '[Toast]').length;
+    try {
+      setState('playback.mode', 'system-audio');
+      setState('playback.activity', 'playing');
+      initSeekBar();
+      installRangeDragGuard();
+      const slider = document.getElementById('seek-slider') as HTMLInputElement;
+      const touch = (type: string, pointerId: number) =>
+        Object.defineProperty(seekPointer(type, pointerId), 'pointerType', { value: 'touch' });
+
+      slider.dispatchEvent(touch('pointerdown', 1));
+      slider.dispatchEvent(touch('pointercancel', 1));
+      expect(toasts()).toBe(0);
+
+      slider.dispatchEvent(touch('pointerdown', 2));
+      slider.dispatchEvent(touch('pointerup', 2));
+      expect(toasts()).toBe(1);
+      expect(seekTo).not.toHaveBeenCalled();
+    } finally {
+      clearAllManagedTimers();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('retires an old seek drag when a different queue occurrence becomes current', () => {
     vi.stubGlobal('PointerEvent', MouseEvent);
     try {

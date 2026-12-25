@@ -75,7 +75,7 @@ test.describe('Audio Effects', () => {
         await expect.poll(() => readState(page, 'audio.reverbPreDelay')).toBe(predelay);
         await expect(page.locator('#reverb-decay-slider')).toHaveValue(String(decay));
         await expect(page.locator('#reverb-predelay-slider')).toHaveValue(String(predelay));
-        await expect(page.locator('#val-rvb-decay')).toHaveText(`${decay}s`);
+        await expect(page.locator('#val-rvb-decay')).toHaveText(`${decay.toFixed(1)}s`);
         await expect(page.locator('#val-rvb-predelay')).toHaveText(`${predelay}s`);
       }
     };
@@ -480,9 +480,9 @@ test.describe('Audio Effects', () => {
     const volumeSlider = pair.guestPage.locator('#volume-slider');
     const muteButton = pair.guestPage.locator('#vol-icon-btn');
     const toast = pair.guestPage.locator('#toast');
-    const denial = 'Settings sync is on\nOnly room admins can change audio settings';
+    const denial = 'Settings sync is on\nFor this device only, turn it off in Settings';
     // The hint and description name the lock in one phrase; the tap keeps the toast.
-    const lockReason = 'Only room admins can change audio settings';
+    const lockReason = 'Turn off settings sync to change only this device';
     await expect(volumeGroup).toBeVisible();
     await expect(volumeGroup).toHaveAttribute('tabindex', '0');
     // The group keeps its name; the lock reason is its hint and description.

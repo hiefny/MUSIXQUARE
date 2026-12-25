@@ -130,8 +130,8 @@ describe('range drag direction', () => {
     dispatchPointer(range, 'pointerdown', 140, 1, 'touch');
     dispatchPointer(range, 'pointerdown', 260, 2, 'touch');
     dispatchPointer(range, 'pointermove', 280, 2, 'touch');
-    expect(range.value).toBe('20');
-    expect(input).toHaveBeenCalledTimes(1);
+    expect(range.value).toBe('50');
+    expect(input).not.toHaveBeenCalled();
 
     dispatchPointer(range, 'pointermove', 180, 1, 'touch');
     expect(range.value).toBe('40');
@@ -153,6 +153,7 @@ describe('range drag direction', () => {
     installRangeDragGuard();
 
     dispatchPointer(range, 'pointerdown', 140, 1, 'touch');
+    dispatchPointer(range, 'pointermove', 160, 1, 'touch');
     dispatchPointer(range, 'pointerdown', 260, 2, 'touch');
     dispatchPointer(range, 'pointerup', 260, 2, 'touch');
     dispatchPointer(range, 'lostpointercapture', 260, 2, 'touch');
@@ -166,6 +167,94 @@ describe('range drag direction', () => {
     expect(change).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['scrolls the page', 142, 60, 'pointercancel'],
+    ['ends without a scroll', 142, 60, 'pointerup'],
+  ])(
+    'keeps the value when an upward swipe that starts on the slider %s',
+    async (_name, x, y, terminalEvent) => {
+      vi.useFakeTimers();
+      try {
+        const range = renderRange('ltr');
+        const input = vi.fn();
+        const change = vi.fn();
+        range.addEventListener('input', input);
+        range.addEventListener('change', change);
+        installRangeDragGuard();
+
+        dispatchPointer(range, 'pointerdown', 140, 1, 'touch', 100);
+        range.dispatchEvent(new Event('touchstart'));
+        // Chromium's own touch slider moves with the finger on touchstart.
+        range.value = '20';
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(range.value).toBe('50');
+        dispatchPointer(range, 'pointermove', x, 1, 'touch', y);
+        expect(range.classList.contains('is-dragging')).toBe(false);
+        dispatchPointer(range, terminalEvent, x, 1, 'touch', y);
+        // It also reports a change once the finger lifts, however late.
+        range.dispatchEvent(new Event('touchend'));
+        range.dispatchEvent(new Event('change', { bubbles: true }));
+
+        expect(range.value).toBe('50');
+        expect(input).not.toHaveBeenCalled();
+        expect(change).not.toHaveBeenCalled();
+
+        // A value set without a pointer, as assistive tools do, works again.
+        await vi.runAllTimersAsync();
+        range.value = '70';
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+        range.dispatchEvent(new Event('change', { bubbles: true }));
+        expect(range.value).toBe('70');
+        expect(input).toHaveBeenCalledOnce();
+        expect(change).toHaveBeenCalledOnce();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it('sets the value of a finger tap that drifts a little', () => {
+    const range = renderRange('ltr');
+    const change = vi.fn();
+    range.addEventListener('change', change);
+    installRangeDragGuard();
+
+    dispatchPointer(range, 'pointerdown', 140, 1, 'touch', 20);
+    dispatchPointer(range, 'pointermove', 141, 1, 'touch', 14);
+    dispatchPointer(range, 'pointerup', 141, 1, 'touch', 14);
+
+    expect(range.value).toBe('21');
+    expect(change).toHaveBeenCalledOnce();
+    expect(range.classList.contains('is-dragging')).toBe(false);
+  });
+
+  it('starts a finger drag once it moves sideways and follows it from there', () => {
+    const range = renderRange('ltr');
+    installRangeDragGuard();
+
+    dispatchPointer(range, 'pointerdown', 140, 1, 'touch', 20);
+    dispatchPointer(range, 'pointermove', 144, 1, 'touch', 20);
+    expect(range.value).toBe('50');
+    dispatchPointer(range, 'pointermove', 160, 1, 'touch', 24);
+    expect(range.value).toBe('30');
+    expect(range.classList.contains('is-dragging')).toBe(true);
+    // Once dragging, drifting off the rail keeps it.
+    dispatchPointer(range, 'pointermove', 180, 1, 'touch', 120);
+    expect(range.value).toBe('40');
+    dispatchPointer(range, 'pointerup', 180, 1, 'touch', 120);
+    expect(range.classList.contains('is-dragging')).toBe(false);
+  });
+
+  it('answers a finger on a vertical equalizer band at once', () => {
+    const range = renderRange('ltr');
+    range.classList.add('eq-slider');
+    installRangeDragGuard();
+
+    dispatchPointer(range, 'pointerdown', 200, 1, 'touch', 8);
+    expect(range.value).toBe('75');
+    expect(range.classList.contains('is-dragging')).toBe(true);
+  });
+
   it.each(['pointercancel', 'lostpointercapture'])(
     'releases the owning drag on %s so the next gesture works',
     (type) => {
@@ -175,7 +264,8 @@ describe('range drag direction', () => {
       installRangeDragGuard();
 
       dispatchPointer(range, 'pointerdown', 140, 1, 'touch');
-      dispatchPointer(range, type, 140, 1, 'touch');
+      dispatchPointer(range, 'pointermove', 160, 1, 'touch');
+      dispatchPointer(range, type, 160, 1, 'touch');
       expect(range.classList.contains('is-dragging')).toBe(false);
       expect(change).toHaveBeenCalledTimes(1);
       dispatchPointer(range, 'pointerdown', 260, 2, 'touch');

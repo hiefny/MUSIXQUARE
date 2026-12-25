@@ -1380,6 +1380,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
   }
 
+  /* The player's speaker is an 18px icon beside the rail. Its touch target is
+     the demo pill's 32 x 44px: it grows up, down and toward the transport,
+     never over the start of the rail. */
+  #vol-icon-btn {
+    position: relative;
+  }
+
+  #vol-icon-btn::before {
+    content: '';
+    position: absolute;
+    inset-block: -13px;
+    inset-inline: -14px 0;
+  }
+
   .volume-icon-button .volume-icon {
     display: block;
     width: 18px;
@@ -2572,8 +2586,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* Preserve a 32px touch target around the thinner visual track. */
     height: 32px;
     margin: 0;
-    /* Slider drags must not become page scroll or back-swipe gestures. */
-    touch-action: none !important;
+    /* A sideways drag must not become a back swipe, while an up or down swipe
+       that starts on a slider still scrolls the page (src/ui/range-drag.ts). */
+    touch-action: pan-y !important;
     overflow: visible;
   }
 
@@ -4565,6 +4580,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       visibility 0s;
   }
 
+  /* A panel that settings sync locks is dimmed like the buttons above it. */
+  .reveal-panel.host-ctrl-locked:not(.collapsed) {
+    opacity: 0.4;
+  }
+
   .reveal-panel > * {
     min-height: 0;
     min-width: 0;
@@ -4629,6 +4649,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* This is physical centering, independent of the document's writing direction. */
     margin-left: -50px;
     margin-top: -16px;
+    /* A band is dragged along the scroll direction, so its drags keep it all. */
+    touch-action: none !important;
   }
 
   /* Track */
@@ -12496,6 +12518,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-sub);
     font-weight: var(--font-weight-body);
     margin-inline-start: 4px;
+  }
+
+  /* A slider's default is a button that puts it back: the hint's look, with a
+     touch target that stops short of the sliders above and below. */
+  .slider-default-btn {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    line-height: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .slider-default-btn::before {
+    content: '';
+    position: absolute;
+    inset: -10px -8px -8px;
+  }
+
+  :where(html[data-hover-pointer]) .slider-default-btn:hover {
+    color: var(--text-main);
   }
 
   /* SVG color utilities used by inline icons */

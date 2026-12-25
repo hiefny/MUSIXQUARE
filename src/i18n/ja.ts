@@ -124,7 +124,7 @@ const ja: Record<I18nKey, string> = {
   'settings.sync_settings': '設定の同期',
   'settings.sync_settings_desc':
     'この設定をオンにしたデバイス同士で、音量とオーディオ効果が同期されます。',
-  'settings.audio_locked_desc': '音響設定を変更できるのはルーム管理者だけです。',
+  'settings.audio_locked_desc': 'このデバイスだけ変更するには、設定の同期をオフにしてください。',
   'settings.audio_lock_checking_desc': '管理者権限を確認しています。',
   'settings.virtual_effects_title': 'バーチャルエフェクト',
   'settings.virtual_effects_desc':
@@ -192,6 +192,7 @@ const ja: Record<I18nKey, string> = {
   'settings.default_01s': '初期値 0.1秒',
   'settings.default_20khz': '初期値 20.0kHz',
   'settings.default_20hz': '初期値 20Hz',
+  'settings.default_120hz': '初期値 120Hz',
   'settings.default_5s': '初期値 5.0秒',
   'settings.invite_code': '招待コード',
   'settings.leave_session': 'ルームを退出',
@@ -222,7 +223,7 @@ const ja: Record<I18nKey, string> = {
   'player.playback_control_required_tip': '再生操作権限が必要',
   'player.media_management_required_tip': 'メディア管理権限が必要',
   'player.not_ready_tip': 'まだ準備中',
-  'player.volume_locked_tip': '音響設定はルーム管理者のみ変更可能',
+  'player.volume_locked_tip': '設定の同期をオフにすると、このデバイスだけ変更可能',
   'player.playback_control_checking_tip': '再生操作権限を確認中',
   'player.media_management_checking_tip': 'メディア管理権限を確認中',
   'player.admin_permission_checking_tip': '管理者権限を確認中',
@@ -556,7 +557,7 @@ const ja: Record<I18nKey, string> = {
   'toast.email_copied': 'メールアドレスをコピーしました！',
   'toast.settings_sync_enabled': '設定の同期がオンです',
   'toast.settings_sync_admin_required':
-    '設定の同期がオンです\n音響設定を変更できるのはルーム管理者だけです',
+    '設定の同期がオンです\nこのデバイスだけ変更するには、設定でオフにしてください',
   'toast.virtual_bass_on': 'バーチャルベースがオンになりました',
   'toast.virtual_bass_off': 'バーチャルベースがオフになりました',
   'toast.virtual_treble_on': 'バーチャルトレブルがオンになりました',

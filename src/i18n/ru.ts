@@ -129,7 +129,8 @@ const ru: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'Требуется право на управление воспроизведением',
   'player.media_management_required_tip': 'Требуется право на управление медиа',
   'player.not_ready_tip': 'Ещё не готово',
-  'player.volume_locked_tip': 'Только администраторы комнаты могут менять звук',
+  'player.volume_locked_tip':
+    'Отключите синхронизацию настроек, чтобы менять только это устройство',
   'player.playback_control_checking_tip': 'Проверка права на управление воспроизведением',
   'player.media_management_checking_tip': 'Проверка права на управление медиа',
   'player.admin_permission_checking_tip': 'Проверка прав администратора',
@@ -195,7 +196,8 @@ const ru: Record<I18nKey, string> = {
   'settings.sync_settings': 'Синхронизация настроек',
   'settings.sync_settings_desc':
     'На устройствах, где включена эта настройка, синхронизируются громкость и звуковые эффекты.',
-  'settings.audio_locked_desc': 'Только администраторы комнаты могут менять звук.',
+  'settings.audio_locked_desc':
+    'Отключите синхронизацию настроек, чтобы менять только это устройство.',
   'settings.audio_lock_checking_desc': 'Проверяем права администратора.',
   'settings.virtual_effects_title': 'Виртуальные эффекты',
   'settings.virtual_effects_desc':
@@ -263,6 +265,7 @@ const ru: Record<I18nKey, string> = {
   'settings.default_01s': 'По умолчанию: 0,1 с',
   'settings.default_20khz': 'По умолчанию: 20,0 kHz',
   'settings.default_20hz': 'По умолчанию: 20 Hz',
+  'settings.default_120hz': 'По умолчанию: 120 Hz',
   'settings.default_5s': 'По умолчанию: 5,0 с',
   'settings.invite_code': 'Код приглашения',
   'settings.leave_session': 'Выйти из комнаты',
@@ -600,7 +603,7 @@ const ru: Record<I18nKey, string> = {
   'toast.email_copied': 'Адрес электронной почты скопирован в буфер обмена!',
   'toast.settings_sync_enabled': 'Синхронизация настроек включена',
   'toast.settings_sync_admin_required':
-    'Синхронизация настроек включена\nТолько администраторы комнаты могут менять звук',
+    'Синхронизация настроек включена\nДля этого устройства отключите её в Настройках',
   'toast.virtual_bass_on': 'Виртуальный бас включён',
   'toast.virtual_bass_off': 'Виртуальный бас выключен',
   'toast.virtual_treble_on': 'Виртуальные высокие частоты включены',

@@ -131,7 +131,7 @@ const bn: Record<I18nKey, string> = {
   'player.playback_control_required_tip': 'প্লেব্যাক নিয়ন্ত্রণের অনুমতি প্রয়োজন',
   'player.media_management_required_tip': 'মিডিয়া পরিচালনার অনুমতি প্রয়োজন',
   'player.not_ready_tip': 'এখনো প্রস্তুত নয়',
-  'player.volume_locked_tip': 'শুধু রুম অ্যাডমিন অডিও সেটিংস পরিবর্তন করতে পারবেন',
+  'player.volume_locked_tip': 'শুধু এই ডিভাইসে বদলাতে সেটিংস সিঙ্ক বন্ধ করুন',
   'player.playback_control_checking_tip': 'প্লেব্যাক নিয়ন্ত্রণের অনুমতি যাচাই করা হচ্ছে',
   'player.media_management_checking_tip': 'মিডিয়া পরিচালনার অনুমতি যাচাই করা হচ্ছে',
   'player.admin_permission_checking_tip': 'অ্যাডমিন অনুমতি যাচাই করা হচ্ছে',
@@ -194,7 +194,7 @@ const bn: Record<I18nKey, string> = {
   'settings.sync_settings': 'সেটিংস সিঙ্ক',
   'settings.sync_settings_desc':
     'যেসব ডিভাইসে এই সেটিং চালু আছে, সেগুলোর ভলিউম ও অডিও ইফেক্ট সিঙ্ক হবে।',
-  'settings.audio_locked_desc': 'শুধু রুম অ্যাডমিন অডিও সেটিংস পরিবর্তন করতে পারবেন।',
+  'settings.audio_locked_desc': 'শুধু এই ডিভাইসে বদলাতে সেটিংস সিঙ্ক বন্ধ করুন।',
   'settings.audio_lock_checking_desc': 'অ্যাডমিন অনুমতি যাচাই করা হচ্ছে।',
   'settings.virtual_effects_title': 'ভার্চুয়াল ইফেক্ট',
   'settings.virtual_effects_desc':
@@ -259,6 +259,7 @@ const bn: Record<I18nKey, string> = {
   'settings.default_01s': 'ডিফল্ট 0.1s',
   'settings.default_20khz': 'ডিফল্ট 20.0kHz',
   'settings.default_20hz': 'ডিফল্ট 20Hz',
+  'settings.default_120hz': 'ডিফল্ট 120Hz',
   'settings.default_5s': 'ডিফল্ট 5.0s',
   'settings.invite_code': 'আমন্ত্রণ কোড',
   'settings.leave_session': 'সেশন ছেড়ে যান',
@@ -582,7 +583,7 @@ const bn: Record<I18nKey, string> = {
   'toast.email_copied': 'ইমেইল ঠিকানা কপি হয়েছে!',
   'toast.settings_sync_enabled': 'সেটিংস সিঙ্ক চালু আছে',
   'toast.settings_sync_admin_required':
-    'সেটিংস সিঙ্ক চালু আছে\nশুধু রুম অ্যাডমিন অডিও সেটিংস পরিবর্তন করতে পারবেন',
+    'সেটিংস সিঙ্ক চালু আছে\nশুধু এই ডিভাইসে বদলাতে সেটিংসে এটি বন্ধ করুন',
   'toast.virtual_bass_on': 'ভার্চুয়াল বেস চালু আছে',
   'toast.virtual_bass_off': 'ভার্চুয়াল বেস বন্ধ আছে',
   'toast.virtual_treble_on': 'ভার্চুয়াল ট্রেবল চালু আছে',

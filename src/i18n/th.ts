@@ -86,6 +86,7 @@ const th: Record<I18nKey, string> = {
   'common.previous': 'ก่อนหน้า',
   'common.next_desc': 'ถัดไป',
   'common.volume_percent': 'ระดับเสียง: {{val}}%',
+  'common.youtube_device_volume': 'ใช้ปุ่มปรับระดับเสียงของอุปกรณ์เพื่อปรับระดับเสียง YouTube',
   'common.muted': 'ปิดเสียง',
   'common.original': 'ต้นฉบับ',
   'common.left': 'ซ้าย',

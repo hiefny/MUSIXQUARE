@@ -90,6 +90,7 @@ const pa: Record<I18nKey, string> = {
   'common.previous': 'ਪਿੱਛੇ',
   'common.next_desc': 'ਅੱਗੇ',
   'common.volume_percent': 'ਆਵਾਜ਼: {{val}}%',
+  'common.youtube_device_volume': 'YouTube ਦੀ ਆਵਾਜ਼ ਦਾ ਪੱਧਰ ਡਿਵਾਈਸ ਦੇ ਵਾਲੀਅਮ ਬਟਨਾਂ ਨਾਲ ਬਦਲੋ',
   'common.muted': 'ਆਵਾਜ਼ ਬੰਦ',
   'common.original': 'ਮੂਲ',
   'common.left': 'ਖੱਬਾ',

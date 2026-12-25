@@ -90,6 +90,8 @@ const da: Record<I18nKey, string> = {
   'common.previous': 'Forrige',
   'common.next_desc': 'Næste',
   'common.volume_percent': 'Lydstyrke: {{val}} %',
+  'common.youtube_device_volume':
+    'Brug enhedens lydstyrkeknapper til at justere lydstyrken på YouTube',
   'common.muted': 'Lyd slået fra',
   'common.original': 'Original',
   'common.left': 'Venstre',

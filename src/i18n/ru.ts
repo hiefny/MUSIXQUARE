@@ -87,6 +87,7 @@ const ru: Record<I18nKey, string> = {
   'common.previous': 'Назад',
   'common.next_desc': 'Далее',
   'common.volume_percent': 'Громкость: {{val}}%',
+  'common.youtube_device_volume': 'Регулируйте громкость YouTube кнопками громкости на устройстве',
   'common.muted': 'Без звука',
   'common.original': 'Оригинал',
   'common.left': 'Левый',

@@ -11,7 +11,7 @@ import { getState } from '../core/state.ts';
 import { MAX_SYSTEM_AUDIO_DEVICES, MSG, PLAYBACK_STATE } from '../core/constants.ts';
 import { safeSend } from '../network/peer.ts';
 import { formatSystemAudioProfileLabel } from '../core/system-audio-profile.ts';
-import { IS_ANDROID, IS_IOS, canCaptureSystemAudio } from '../core/platform.ts';
+import { IS_ANDROID, IS_IOS, IS_IPHONE, canCaptureSystemAudio } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
 import type { I18nKey } from '../i18n/index.ts';
@@ -457,7 +457,14 @@ function onVolChange(val: number): void {
     syncVolumeSlider();
     return;
   }
-  showToast(t('common.volume_percent', { val: Math.round(val) }));
+  const percent = Math.round(val);
+  showToast(
+    // An iPhone changes the volume of a video with its own buttons alone, so
+    // there the slider can only turn YouTube off.
+    IS_IPHONE && percent > 0 && isPlaybackModeYouTube()
+      ? t('common.youtube_device_volume')
+      : t('common.volume_percent', { val: percent }),
+  );
   if (isSettingsSyncEnabled() && canPublishSynchronizedSettings()) {
     bus.emit('settings-sync:publish-local');
   }

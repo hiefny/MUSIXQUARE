@@ -89,6 +89,8 @@ const bg: Record<I18nKey, string> = {
   'common.previous': 'Назад',
   'common.next_desc': 'Напред',
   'common.volume_percent': 'Сила на звука: {{val}}%',
+  'common.youtube_device_volume':
+    'Регулирай звука на YouTube с бутоните за сила на звука на устройството',
   'common.muted': 'Без звук',
   'common.original': 'Оригинал',
   'common.left': 'Ляво',

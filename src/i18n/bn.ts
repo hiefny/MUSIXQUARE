@@ -89,6 +89,7 @@ const bn: Record<I18nKey, string> = {
   'common.previous': 'আগেরটি',
   'common.next_desc': 'পরবর্তী',
   'common.volume_percent': 'ভলিউম: {{val}}%',
+  'common.youtube_device_volume': 'YouTube-এর ভলিউম ডিভাইসের ভলিউম বোতাম দিয়ে সামঞ্জস্য করুন',
   'common.muted': 'মিউট করা',
   'common.original': 'আসল',
   'common.left': 'বাম',

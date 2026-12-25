@@ -90,6 +90,7 @@ const ml: Record<I18nKey, string> = {
   'common.previous': 'മുമ്പത്തേത്',
   'common.next_desc': 'അടുത്തത്',
   'common.volume_percent': 'ശബ്ദനില: {{val}}%',
+  'common.youtube_device_volume': 'YouTube ശബ്ദനില ഡിവൈസിലെ വോളിയം ബട്ടണുകൾ ഉപയോഗിച്ച് ക്രമീകരിക്കുക',
   'common.muted': 'നിശ്ശബ്ദമാക്കി',
   'common.original': 'യഥാർത്ഥം',
   'common.left': 'ഇടത്',

@@ -89,6 +89,7 @@ const uk: Record<I18nKey, string> = {
   'common.previous': 'Назад',
   'common.next_desc': 'Далі',
   'common.volume_percent': 'Гучність: {{val}}%',
+  'common.youtube_device_volume': 'Регулюйте гучність YouTube кнопками гучності на пристрої',
   'common.muted': 'Звук вимкнено',
   'common.original': 'Оригінал',
   'common.left': 'Лівий',

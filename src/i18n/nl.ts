@@ -90,6 +90,8 @@ const nl: Record<I18nKey, string> = {
   'common.previous': 'Vorige',
   'common.next_desc': 'Volgende',
   'common.volume_percent': 'Volume: {{val}}%',
+  'common.youtube_device_volume':
+    'Gebruik de volumeknoppen van het apparaat om het YouTube-volume aan te passen',
   'common.muted': 'Gedempt',
   'common.original': 'Origineel',
   'common.left': 'Links',

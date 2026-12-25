@@ -88,6 +88,8 @@ const it: Record<I18nKey, string> = {
   'common.previous': 'Precedente',
   'common.next_desc': 'Successivo',
   'common.volume_percent': 'Volume: {{val}}%',
+  'common.youtube_device_volume':
+    'Usa i pulsanti del volume del dispositivo per regolare il volume di YouTube',
   'common.muted': 'Silenziato',
   'common.original': 'Originale',
   'common.left': 'Sinistra',

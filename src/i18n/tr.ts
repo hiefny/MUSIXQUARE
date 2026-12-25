@@ -87,6 +87,7 @@ const tr: Record<I18nKey, string> = {
   'common.previous': 'Önceki',
   'common.next_desc': 'Sonraki',
   'common.volume_percent': 'Ses düzeyi: %{{val}}',
+  'common.youtube_device_volume': 'YouTube ses düzeyini cihazın ses düğmeleriyle ayarla',
   'common.muted': 'Sessiz',
   'common.original': 'Orijinal',
   'common.left': 'Sol',

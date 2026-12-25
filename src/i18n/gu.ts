@@ -90,6 +90,7 @@ const gu: Record<I18nKey, string> = {
   'common.previous': 'પાછળ',
   'common.next_desc': 'આગળ',
   'common.volume_percent': 'અવાજ: {{val}}%',
+  'common.youtube_device_volume': 'YouTube ના અવાજનું સ્તર ડિવાઇસના અવાજના બટનથી ગોઠવો',
   'common.muted': 'અવાજ બંધ',
   'common.original': 'મૂળ',
   'common.left': 'ડાબું',

@@ -90,6 +90,7 @@ const hi: Record<I18nKey, string> = {
   'common.previous': 'पिछला',
   'common.next_desc': 'अगला',
   'common.volume_percent': 'वॉल्यूम: {{val}}%',
+  'common.youtube_device_volume': 'YouTube का वॉल्यूम डिवाइस के वॉल्यूम बटन से समायोजित करें',
   'common.muted': 'म्यूट',
   'common.original': 'मूल',
   'common.left': 'बायाँ',

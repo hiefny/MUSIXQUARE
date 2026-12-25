@@ -90,6 +90,7 @@ const ja: Record<I18nKey, string> = {
   'common.previous': '前へ',
   'common.next_desc': '次へ',
   'common.volume_percent': '音量：{{val}}%',
+  'common.youtube_device_volume': 'YouTubeの音量はデバイスの音量ボタンで調整してください',
   'common.muted': 'ミュート中',
   'common.original': 'オリジナル',
   'common.left': '左',

@@ -91,6 +91,8 @@ const ms: Record<I18nKey, string> = {
   'common.previous': 'Sebelumnya',
   'common.next_desc': 'Seterusnya',
   'common.volume_percent': 'Kelantangan: {{val}}%',
+  'common.youtube_device_volume':
+    'Gunakan butang kelantangan peranti untuk melaraskan kelantangan YouTube',
   'common.muted': 'Dibisukan',
   'common.original': 'Asal',
   'common.left': 'Kiri',

@@ -88,6 +88,7 @@ const fa: Record<I18nKey, string> = {
   'common.previous': 'قبلی',
   'common.next_desc': 'بعدی',
   'common.volume_percent': 'صدا: {{val}}%',
+  'common.youtube_device_volume': 'میزان صدای YouTube را با دکمه‌های صدای دستگاه تنظیم کنید',
   'common.muted': 'بی‌صدا',
   'common.original': 'اصلی',
   'common.left': 'چپ',

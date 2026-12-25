@@ -90,6 +90,8 @@ const fi: Record<I18nKey, string> = {
   'common.previous': 'Edellinen',
   'common.next_desc': 'Seuraava',
   'common.volume_percent': 'Äänenvoimakkuus: {{val}} %',
+  'common.youtube_device_volume':
+    'Säädä YouTuben äänenvoimakkuutta laitteen äänenvoimakkuuspainikkeilla',
   'common.muted': 'Mykistetty',
   'common.original': 'Alkuperäinen',
   'common.left': 'Vasen',

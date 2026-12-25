@@ -90,6 +90,8 @@ const el: Record<I18nKey, string> = {
   'common.previous': 'Προηγούμενο',
   'common.next_desc': 'Επόμενο',
   'common.volume_percent': 'Ένταση: {{val}}%',
+  'common.youtube_device_volume':
+    'Ρυθμίστε την ένταση του YouTube με τα κουμπιά έντασης της συσκευής',
   'common.muted': 'Σε σίγαση',
   'common.original': 'Αρχικό',
   'common.left': 'Αριστερό',

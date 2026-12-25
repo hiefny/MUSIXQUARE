@@ -90,6 +90,7 @@ const te: Record<I18nKey, string> = {
   'common.previous': 'మునుపటి',
   'common.next_desc': 'తదుపరి',
   'common.volume_percent': 'వాల్యూమ్: {{val}}%',
+  'common.youtube_device_volume': 'YouTube వాల్యూమ్‌ను పరికరంలోని వాల్యూమ్ బటన్‌లతో సర్దుబాటు చేయండి',
   'common.muted': 'మ్యూట్ చేయబడింది',
   'common.original': 'అసలు',
   'common.left': 'ఎడమ',

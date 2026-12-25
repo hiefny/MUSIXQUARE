@@ -87,6 +87,7 @@ const pl: Record<I18nKey, string> = {
   'common.previous': 'Poprzedni',
   'common.next_desc': 'Następny',
   'common.volume_percent': 'Głośność: {{val}}%',
+  'common.youtube_device_volume': 'Głośność YouTube zmienisz przyciskami głośności na urządzeniu',
   'common.muted': 'Wyciszono',
   'common.original': 'Oryginał',
   'common.left': 'Lewy',

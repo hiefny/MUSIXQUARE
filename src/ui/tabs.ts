@@ -191,7 +191,8 @@ export function initTabs(): void {
     // Arrow key navigation following WAI-ARIA tabs pattern, over the tabs the
     // layout shows. An arrow goes to the tab on its side of the screen, so a
     // right-to-left row runs the other way. Up and Down move only through the
-    // stacked tabs; beside a row they go on scrolling the page.
+    // stacked tabs; beside a row they go on scrolling the page. Past either end
+    // of the stack the key stays with the browser, to leave the tabs on a TV.
     el.addEventListener('keydown', (e: KeyboardEvent) => {
       const shown = navItems.filter(isShownTab);
       const idx = shown.indexOf(el);
@@ -209,7 +210,8 @@ export function initTabs(): void {
         case 'ArrowDown':
         case 'ArrowUp':
           if (!el.parentElement || !isTabListVertical(el.parentElement)) return;
-          targetIdx = (idx + (e.key === 'ArrowDown' ? 1 : -1) + len) % len;
+          targetIdx = idx + (e.key === 'ArrowDown' ? 1 : -1);
+          if (targetIdx < 0 || targetIdx >= len) return;
           break;
         case 'Home':
           targetIdx = 0;

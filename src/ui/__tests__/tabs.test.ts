@@ -303,6 +303,11 @@ describe('tabs the layout hides', () => {
     expect(press('ArrowDown')).toEqual(['settings', true]);
     expect(press('ArrowUp')).toEqual(['play', true]);
 
+    // Past either end the key stays with the browser, so a TV remote can leave.
+    expect(press('ArrowUp')).toEqual(['play', false]);
+    expect(press('End')).toEqual(['devices', true]);
+    expect(press('ArrowDown')).toEqual(['devices', false]);
+
     nav.style.flexDirection = '';
     window.dispatchEvent(new Event('resize'));
     expect(nav.hasAttribute('aria-orientation')).toBe(false);

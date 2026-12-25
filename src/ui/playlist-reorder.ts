@@ -263,7 +263,11 @@ export function createPlaylistReorderController(
     all.forEach((entry, index) => {
       const position = index + 1;
       entry.dataset.playlistIndex = String(index);
-      entry.querySelector<HTMLElement>('.track-idx')?.replaceChildren(String(position));
+      // Writing the same number again would lay out every row of a long list.
+      const number = entry.querySelector<HTMLElement>('.track-idx');
+      if (number && number.textContent !== String(position)) {
+        number.replaceChildren(String(position));
+      }
       const handle = entry.querySelector<HTMLElement>(HANDLE_SELECTOR);
       const queueItemId = getEntryId(entry);
       if (!handle || !queueItemId) return;

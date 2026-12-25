@@ -1291,6 +1291,9 @@ describe('playlist queue identity rendering and actions', () => {
       [FILE_C, -1],
     ];
     const replaceChildren = vi.spyOn(list, 'replaceChildren');
+    const numbers = () =>
+      Array.from(list.querySelectorAll('.track-idx'), (number) => number.firstChild);
+    const renderedNumbers = numbers();
     const title = list.querySelector<HTMLElement>(`.track-name[data-queue-item-id="${FILE_C}"]`)!;
     title.focus();
     playlistTitleMarqueeMocks.schedule.mockClear();
@@ -1302,6 +1305,9 @@ describe('playlist queue identity rendering and actions', () => {
       inPlace.push(markup());
     }
     expect(replaceChildren).not.toHaveBeenCalled();
+    // A number written again makes the browser work out its row again.
+    expect(renderedNumbers).toHaveLength(3);
+    numbers().forEach((number, index) => expect(number).toBe(renderedNumbers[index]));
     expect(document.activeElement).toBe(title);
     expect(title.getAttribute('aria-current')).toBe('true');
     expect(title.querySelector('.playlist-current-leading.is-current-playing')).not.toBeNull();

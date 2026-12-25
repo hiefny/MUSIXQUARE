@@ -10,14 +10,18 @@ The network controls distinguish user input from internal offset corrections.
 Plus/minus inputs update the displayed value immediately and wait one second
 after the last input before touching the iframe. Numeric confirmation and Reset
 commit immediately. Internal callers that omit the input mode retain the
-immediate correction path, including the end-of-media guard.
+immediate correction path, including the end-of-media guard. That guard moves
+only the iframe back to the room position; the displayed offset stays and the
+next track starts with it.
 
 Waiting for input does not reserve the playback gate. Once a transaction starts,
 the gate owns its iframe commands through verification or recovery. Further user
 edits retain only the latest value and start after the active transaction
 settles. They cannot cancel a preparation halfway through or overwrite the
 physically verified offset. The pending value is fenced by player, session,
-room generation, queue occurrence, video, and playlist sub-index.
+room generation, queue occurrence, video, and playlist sub-index. A room start
+or seek reads the displayed value itself, so it takes over a value that is still
+waiting instead of letting it run inside that start.
 
 ## Host-only rendezvous
 
@@ -37,8 +41,10 @@ timeline broadcast to guests.
 
 Preparation has a two-second acknowledgement limit. A play callback arriving
 more than 150 milliseconds after its deadline must not play the obsolete
-target. Missing readiness, late execution, and media-end conflicts enter the
-existing verified rollback path. Media replacement or authority loss cancels
+target. After missing readiness or late execution, the runtime puts the offset
+from before the edit back once, within the same limits, and tells the host. If
+that also fails, or there was no earlier offset, the existing verified rollback
+ends at zero. A media-end conflict rolls back only the iframe. Media replacement or authority loss cancels
 the plan and its timer without issuing a command to replacement media.
 
 ## PRO participant offsets and Reset

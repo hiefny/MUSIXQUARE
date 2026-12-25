@@ -388,6 +388,7 @@ import {
   resetYouTubeSyncState,
 } from './sync.ts';
 import {
+  adoptPendingManualOffsetInput,
   cancelStandardHostManualOffsetTransaction,
   isStandardHostManualOffsetTransactionPending,
 } from './standard-host-manual-offset-gate.ts';
@@ -544,6 +545,7 @@ function resolveCoordinatorLocalTarget(
   // Its explicit canonical target is now the source of truth.
   clearProCoordinatorYouTubeNudgeAnchor();
   clearStandardHostYouTubeEndHold();
+  adoptPendingManualOffsetInput();
   const duration = getYouTubeDuration(player);
   const outputSeconds =
     playing && isStandardHostYouTubeManualOffsetEndpoint()
@@ -565,11 +567,8 @@ function resolveCoordinatorLocalTarget(
     requestedTarget.effectiveOffset,
     requestedTarget.automaticOffset,
   );
+  // Only this target ignores the setting; the next track applies it again.
   const target = shouldNeutralize ? resolveTarget(0) : requestedTarget;
-  if (shouldNeutralize) {
-    setState('sync.youtubeLocalOffset', 0);
-    bus.emit('sync:display-update');
-  }
   setState('sync.youtubeCoordinatorAppliedOffset', target.effectiveOffset);
   recordStandardHostYouTubeAutomaticOffset(target.automaticOffset);
   return target;
@@ -734,6 +733,7 @@ function tryBeginYouTubeZeroStart(videoId: string, subIndex: number | null): boo
   clearManagedTimer('yt-clock-action');
   clearManagedTimer('yt-seek-play');
   setYtAutoplayIntent(true);
+  adoptPendingManualOffsetInput();
   return beginYouTubeZeroStart({ queueItemId, videoId, subIndex });
 }
 
@@ -1978,6 +1978,11 @@ export function initYouTube(): void {
     Map<string, ProPlaylistResolutionAttempt>
   >();
   let zeroStartAppliedGuestOffset = 0;
+  // A very short video: this start leaves the setting out, from its first
+  // neutralized target to its release. The setting itself stays.
+  let zeroStartHostOffsetNeutralized = false;
+  const getZeroStartRequestedOffset = (): number =>
+    zeroStartHostOffsetNeutralized ? 0 : getState('sync.youtubeLocalOffset') || 0;
   let zeroStartAuthoritySignature = '';
   let zeroStartHostConnection = getState('network.hostConn');
   // The guest's local recovery (zero-start-recovery.ts, registry RO-33): its
@@ -2073,7 +2078,7 @@ export function initYouTube(): void {
     const duration = player ? getYouTubeDuration(player) : 0;
     const target = resolveYouTubePlaybackStartTarget(
       canonicalPositionSec,
-      getState('sync.youtubeLocalOffset') || 0,
+      getZeroStartRequestedOffset(),
       duration,
     );
     if (
@@ -2084,8 +2089,7 @@ export function initYouTube(): void {
         target.effectiveOffset,
       )
     ) {
-      setState('sync.youtubeLocalOffset', 0);
-      bus.emit('sync:display-update');
+      zeroStartHostOffsetNeutralized = true;
       return 0;
     }
     return target.localStartDelayMs;
@@ -2100,7 +2104,7 @@ export function initYouTube(): void {
     if (context.role === 'host' && isCanonicalYouTubeManualOffsetEndpoint()) {
       const requestedTarget = resolveProCoordinatorYouTubeTarget(
         canonicalPositionSec,
-        getState('sync.youtubeLocalOffset') || 0,
+        getZeroStartRequestedOffset(),
         duration,
       );
       const shouldNeutralize = shouldNeutralizeStandardHostYouTubeOffsetAtEnd(
@@ -2112,10 +2116,7 @@ export function initYouTube(): void {
       const target = shouldNeutralize
         ? resolveProCoordinatorYouTubeTarget(canonicalPositionSec, 0, duration)
         : requestedTarget;
-      if (shouldNeutralize) {
-        setState('sync.youtubeLocalOffset', 0);
-        bus.emit('sync:display-update');
-      }
+      if (shouldNeutralize) zeroStartHostOffsetNeutralized = true;
       setState('sync.youtubeCoordinatorAppliedOffset', target.effectiveOffset);
       return target.localTime;
     }
@@ -2173,6 +2174,7 @@ export function initYouTube(): void {
       clearPendingReplacementFallback();
       hostRecovery.cancel();
       zeroStartAppliedGuestOffset = 0;
+      zeroStartHostOffsetNeutralized = false;
       clearManagedTimer('yt-clock-action');
       clearManagedTimer('yt-seek-play');
       setLocalYouTubePaused(false);
@@ -2282,9 +2284,7 @@ export function initYouTube(): void {
         const appliedOffset =
           (getState('sync.youtubeCoordinatorAppliedOffset') || 0) + scheduledAdvance;
         setState('sync.youtubeCoordinatorAppliedOffset', appliedOffset);
-        recordStandardHostYouTubeAutomaticOffset(
-          appliedOffset - (getState('sync.youtubeLocalOffset') || 0),
-        );
+        recordStandardHostYouTubeAutomaticOffset(appliedOffset - getZeroStartRequestedOffset());
       }
       log.debug('[YouTube ZeroStart] Playback released', {
         role: getYouTubeZeroStartRole(),

@@ -24,7 +24,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
-import { resetState } from '../../core/state.ts';
+import { getState, resetState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { broadcast, leaveSession, safeSend, sendToHost } from '../../network/peer.ts';
 import { initMediaSession } from '../../player/media-session.ts';
@@ -40,6 +40,7 @@ import {
   frameRoutes,
   makeMediaCommandsSlow,
   makeReleaseStall,
+  opNames,
   opTrace,
   predicateFlags,
   runStandardScenario,
@@ -228,6 +229,29 @@ function holds(): string {
     position === null ? 'null' : position.toFixed(3)
   }`;
 }
+
+describe('Standard host with a sync edit still waiting when a zero-start begins', () => {
+  it('starts with the edit and never runs it again inside the start', async () => {
+    const current = await startRig('host');
+    await runStandardScenario(current, {
+      ...SCENARIOS.hostAllReady,
+      steps: [
+        {
+          at: 50,
+          run: () => bus.emit('youtube:set-coordinator-manual-offset', 0.3, 'debounced'),
+        },
+        // The edit's own second would end inside the start.
+        { at: 400, run: () => bus.emit('youtube:toggle-play') },
+      ],
+      endAt: 8_000,
+    });
+    expect(current.iframe().getPlayerState()).toBe(1);
+    // The warm-up and the release; the waiting edit would pause and play a third time.
+    expect(opNames(current.iframe()).filter((op) => op === 'playVideo')).toHaveLength(2);
+    expect(getState('sync.youtubeLocalOffset')).toBe(0.3);
+    expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(0.3, 2);
+  });
+});
 
 describe('Standard host at a -5 s local offset in a zero-start run (pinned 2026-10-30)', () => {
   /** The host's release (+6422, after its 5 s speaker hold) buffers and never reports PLAYING. */

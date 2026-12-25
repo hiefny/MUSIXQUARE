@@ -4,6 +4,7 @@ import { MSG } from '../../core/constants.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { broadcast } from '../../network/peer.ts';
+import { showToast } from '../../ui/toast.ts';
 import { setPlaybackYouTubePaused, setPlaybackYouTubePlaying } from '../../player/ownership.ts';
 import type { YouTubePlayerInstance } from '../_state.ts';
 import {
@@ -43,6 +44,7 @@ vi.mock('../../i18n/index.ts', () => ({ t: vi.fn((key: string) => key) }));
 vi.mock('../../network/peer.ts', () => ({ broadcast: vi.fn() }));
 vi.mock('../../network/protocol.ts', () => ({ registerHandlers: vi.fn() }));
 vi.mock('../search.ts', () => ({ fetchPlaylistSubTitles: vi.fn() }));
+vi.mock('../../ui/toast.ts', () => ({ showToast: vi.fn() }));
 // zero-start.ts stays real: this suite never initializes a controller, so its
 // facades answer false (no run) and keep answering whatever owns them next.
 const latency = vi.hoisted(() => ({ output: 0 }));
@@ -497,6 +499,47 @@ describe.each([0, 250])('Standard-host local scheduled rendezvous (output %ims)'
     expect(getManagedTimer(PLAY_TIMER)).toBeNull();
   });
 
+  it('puts the earlier setting back when a new edit cannot be applied, and says so once', async () => {
+    const fixture = makePlayer();
+    await installPlayer(fixture);
+    bus.emit('youtube:set-coordinator-manual-offset', -0.4, 'committed');
+    vi.advanceTimersByTime(3_000);
+    expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(-0.4 + output / 1000, 5);
+    expect(showToast).not.toHaveBeenCalled();
+
+    // The edit's release timer runs far too late, so that edit fails.
+    bus.emit('youtube:set-coordinator-manual-offset', 0.25, 'committed');
+    vi.advanceTimersByTime(500);
+    vi.setSystemTime(Date.now() + 2_500);
+    vi.advanceTimersByTime(4_000);
+
+    expect(isStandardHostManualOffsetTransactionPending()).toBe(false);
+    expect(getState('sync.youtubeLocalOffset')).toBe(-0.4);
+    expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(-0.4 + output / 1000, 5);
+    expect(fixture.player.getPlayerState()).toBe(1);
+    expect(toCanonicalYouTubeTime(fixture.player.getCurrentTime(), 120)).toBeCloseTo(
+      10 + (Date.now() - EPOCH) / 1000,
+      5,
+    );
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('toast.yt_rendezvous_timeout');
+  });
+
+  it('gives a waiting edit to a room start instead of running it inside that start', async () => {
+    const fixture = makePlayer();
+    await installPlayer(fixture);
+    platform.android = output === 250;
+    const { scheduleYtAutoSync } = await import('../player.ts');
+    bus.emit('youtube:set-coordinator-manual-offset', 0.25, 'debounced');
+    vi.advanceTimersByTime(500);
+    scheduleYtAutoSync(20);
+    vi.advanceTimersByTime(5_000);
+    // The start's own seek carries the edit; no second pause and seek follow.
+    expect(fixture.player.seekTo).toHaveBeenCalledExactlyOnceWith(20.25 + output / 1000, true);
+    expect(fixture.player.pauseVideo).not.toHaveBeenCalled();
+    expect(getState('sync.youtubeLocalOffset')).toBe(0.25);
+    expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(0.25 + output / 1000, 5);
+  });
+
   it('resumes promptly when an internal zero replaces a prepared scheduled round', async () => {
     const fixture = makePlayer();
     await installPlayer(fixture);
@@ -518,7 +561,8 @@ describe.each([0, 250])('Standard-host local scheduled rendezvous (output %ims)'
     expect(fixture.player.loadVideoById).not.toHaveBeenCalled();
     expect(fixture.player.getPlayerState()).toBe(1);
     expect(isStandardHostManualOffsetTransactionPending()).toBe(false);
-    expect(getState('sync.youtubeLocalOffset')).toBe(0);
+    // Only this track's iframe left the setting out.
+    expect(getState('sync.youtubeLocalOffset')).toBe(0.25);
     expect(toCanonicalYouTubeTime(fixture.player.getCurrentTime(), 120)).toBeCloseTo(13, 5);
   });
 
@@ -527,7 +571,7 @@ describe.each([0, 250])('Standard-host local scheduled rendezvous (output %ims)'
     await installPlayer(fixture);
     bus.emit('youtube:set-coordinator-manual-offset', 0.25, 'committed');
     vi.advanceTimersByTime(100);
-    expect(getState('sync.youtubeLocalOffset')).toBe(0);
+    expect(getState('sync.youtubeLocalOffset')).toBe(0.25);
     expect(fixture.player.seekTo).toHaveBeenCalledExactlyOnceWith(
       expect.closeTo(116.9 + output / 1000, 5),
       true,

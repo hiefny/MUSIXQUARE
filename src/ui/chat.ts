@@ -1405,6 +1405,8 @@ function initChatEventDelegation(): void {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
       e.stopPropagation();
+      // A held key seeks once.
+      if (e.repeat) return;
       const sec = Number(target.getAttribute('data-seek'));
       if (Number.isFinite(sec)) seekTo(sec);
     },

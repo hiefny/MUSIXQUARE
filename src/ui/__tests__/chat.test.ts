@@ -4097,6 +4097,16 @@ describe('Chat Module', () => {
       expect(playerTransportMocks.seekTo).toHaveBeenNthCalledWith(1, 65);
       expect(playerTransportMocks.seekTo).toHaveBeenNthCalledWith(2, 65);
       expect(playerTransportMocks.seekTo).toHaveBeenNthCalledWith(3, 65);
+
+      // A held key repeats; the room moves once.
+      const held = new KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        key: 'Enter',
+        repeat: true,
+      });
+      timestamp.dispatchEvent(held);
+      expect(held.defaultPrevented).toBe(true);
       expect(playerTransportMocks.seekTo).toHaveBeenCalledTimes(3);
     });
 

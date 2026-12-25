@@ -869,16 +869,28 @@ function moveLateNamedLive(
   isCurrent: () => boolean,
   overrides: YouTubeAutoSyncOverrides & { videoId: string },
 ): boolean {
-  setUnresolvedFreshYouTubeStart(null);
   const playedTo = player.getCurrentTime();
   const lateLiveStart = resolveYouTubeLiveStart(player, playedTo, overrides.videoId);
-  if (lateLiveStart === null || lateLiveStart === playedTo) return false;
+  // Not named yet: the mark stays, and the UI loop asks again.
+  if (lateLiveStart === null) return false;
+  setUnresolvedFreshYouTubeStart(null);
+  if (lateLiveStart === playedTo) return false;
   const restart = (): void => {
     if (!isCurrent()) return;
     scheduleYtAutoSync(lateLiveStart, { ...overrides, skipSeek: false, freshStart: false });
   };
   if (!deferPastStandardHostManualOffset(restart)) restart();
   return true;
+}
+
+/** The UI loop's answer to a live the iframe names after its start's own check. */
+function joinLateNamedLive(): void {
+  const player = getYouTubePlayer();
+  if (!player || getRoomContext().kind !== 'standard' || getState('network.hostConn')) return;
+  moveLateNamedLive(player, captureYouTubeAutoSyncFence(player), {
+    videoId: player.getVideoData?.()?.video_id || '',
+    subIndex: getState('youtube.currentSubIndex') ?? undefined,
+  });
 }
 
 // ─── YouTube Auto-Sync (SharedClock) ──────────────────────────────
@@ -3167,6 +3179,8 @@ export function initYouTube(): void {
 
   bus.on('youtube:load', (videoId, playlistId, queueItemId, autoplay, subIndex, restored) => {
     if (queueItemId !== getCurrentQueueItemId()) return;
+    // The iframe is reused, so a start of its last video says nothing here.
+    setUnresolvedFreshYouTubeStart(null);
     const playlistIdStr = playlistId as string | null;
     const cachedEntry = playlistIdStr
       ? getPlaylistSubItems(getQueueItemById(queueItemId))
@@ -3276,7 +3290,12 @@ export function initYouTube(): void {
         isStandardHostYouTubeLocalStartPending() ||
         isStandardHostYouTubeEndHoldActive();
       if (targetPlaying === playing) {
-        if (!targetPlaying && isShownPlayingYouTubeUnstarted(player)) {
+        // Neither a refused video nor one that still buffers for the last Play
+        // reads as playing, yet the room is on its way: a Pause must end that.
+        if (
+          !targetPlaying &&
+          (isShownPlayingYouTubeUnstarted(player) || isYouTubeAutoSyncPendingOwned())
+        ) {
           scheduleYtAutoSync(currentTime, { state: 2, skipSeek: true });
         }
         return;
@@ -4888,6 +4907,7 @@ configureYouTubePlayerRuntimeHooks({
   consumePendingAutoSyncOnReady: consumePendingAutoSyncOnReadyOwned,
   getPendingAutoSyncState,
   isYouTubeAutoSyncPending: isYouTubeAutoSyncPendingOwned,
+  joinLateNamedLive,
 });
 
 // The start owners' live queries, which the start ledger calls each time it

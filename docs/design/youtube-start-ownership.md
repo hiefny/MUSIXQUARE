@@ -71,7 +71,7 @@ reads nothing:
 | `isYouTubeStartTimelineHeld`   | inFlight       | pending             | never               | never     | never        | `sync.ts`: the small-drift sample, the guest heartbeat and the auxiliary state that holds this speaker's iframe timeline                                                                                                                                                                                                                                                                                                            |
 | `isYouTubeStartArmBusy`        | inFlight       | never               | never               | never     | never        | `src/ui/seekbar.ts` (the seek gate) and `iframe.ts`'s UI loop                                                                                                                                                                                                                                                                                                                                                                       |
 | `isYouTubeStartRecoveryActive` | never          | active              | never               | never     | never        | `iframe.ts`'s state router (the recovery owns the iframe's events)                                                                                                                                                                                                                                                                                                                                                                  |
-| `isYouTubeStartRoomStateHeld`  | protocolActive | never               | stage2Pending       | never     | never        | `iframe.ts`'s auxiliary `YOUTUBE_STATE` hold on a host                                                                                                                                                                                                                                                                                                                                                                              |
+| `isYouTubeStartRoomStateHeld`  | protocolActive | never               | stage2Pending       | never     | never        | `iframe.ts`'s auxiliary `YOUTUBE_STATE` hold on a host, and its UI loop's late live check                                                                                                                                                                                                                                                                                                                                           |
 
 The order is the operand order of the composites these queries replace, so every reader calls the
 same owner queries in the same order with the same short-circuit: `isYouTubeZeroStartSyncOwned`
@@ -88,10 +88,11 @@ where it needs them, and no statement outside the ledger asks two start claims, 
 exceptions that read a claim's own query:
 
 - the legacy rendezvous's Stage-2 wait, which `sync.ts`'s heartbeat hold, `iframe.ts`'s
-  sub-video advance check and `native-control-authority.ts` (`hasProtectedTransitionOwner`) ask
+  sub-video advance check, `native-control-authority.ts` (`hasProtectedTransitionOwner`) and the
+  Pause handler of `src/player/media-session.ts` (beside the bridge's `isYouTubeStartUnderWay`) ask
   through `player-runtime-bridge.ts`'s `isYouTubeAutoSyncPending`. `player.ts` answers it with the
   live query the `legacy-rendezvous` claim registers (`isYouTubeAutoSyncPendingOwned`), so a
-  change to that claim moves these three readers too;
+  change to that claim moves these four readers too;
 - the seek's mid-sync check in `player.ts` (`seekYouTubeFromApp`), which asks
   `isYouTubeStartSyncOwned` and the legacy claim's own `'yt-auto-sync'` timer in one statement,
   beside the host's local start, end hold and manual-offset transaction. It is the one statement

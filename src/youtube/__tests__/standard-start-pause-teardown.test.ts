@@ -33,7 +33,12 @@ import type { QueueItemId } from '../../types/index.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { isStandardHostYouTubeLocalStartPending } from '../local-offset.ts';
 import { stopYouTubeMode } from '../player.ts';
-import { isYouTubeStartUnderWay } from '../player-runtime-bridge.ts';
+import { STAGE2_RENDEZVOUS_BROADCAST_MS } from '../constants.ts';
+import { isYouTubeAutoSyncPending, isYouTubeStartUnderWay } from '../player-runtime-bridge.ts';
+import {
+  isStandardHostManualOffsetTransactionPending,
+  prepareStandardHostManualOffsetRuntimeForTests,
+} from '../standard-host-manual-offset-gate.ts';
 import { resetYouTubeModuleState } from '../_state.ts';
 import { resetYouTubeSyncState } from '../sync.ts';
 import { getYouTubeZeroStartPendingCanonicalPosition } from '../zero-start.ts';
@@ -297,6 +302,256 @@ describe('Standard host pausing the next track while its prepared iframe already
     expect(fake.__state).toBe(1);
     expect(getState('playback.activity')).toBe('playing');
   });
+});
+
+describe('Standard host pausing while an earlier press still settles', () => {
+  /** A playing room whose iframe reports changes only, and later, as a real one does. */
+  async function playingHost() {
+    const session = installMediaSession();
+    const current = await startRig('host', { iframeInit: { __stateNotifyDelayMs: 0 } });
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(8_000);
+    expect(getState('playback.activity')).toBe('playing');
+    return { session, current };
+  }
+
+  async function wait(current: StandardRig, ms: number): Promise<void> {
+    await current.advanceTo(current.now() + ms);
+  }
+
+  /** Room states and alignments sent from frameIndex on, as '<type> <state>'. */
+  function roomStates(current: StandardRig, frameIndex: number): string[] {
+    return current.sent
+      .slice(frameIndex)
+      .filter(({ type }) => type === MSG.YOUTUBE_STATE || type === MSG.YOUTUBE_SYNC)
+      .map(({ type, frame }) => `${type} ${String(frame.state)}`);
+  }
+
+  /** Play buffers for a while before the iframe plays, unless a pause comes first. */
+  function makePlaySlow(current: StandardRig, ms: number): void {
+    const fake = current.iframe();
+    const play = fake.playVideo;
+    fake.playVideo = () => {
+      if (fake.__state === 1) return;
+      fake.__setState(3);
+      setTimeout(() => {
+        if (fake.__state === 3) play();
+      }, ms);
+    };
+  }
+
+  /** The iframe's own PAUSED, BUFFERING, PLAYING of a seek; a pauseVideo() ends it paused. */
+  async function reportSeek(current: StandardRig, position?: number): Promise<void> {
+    const fake = current.iframe();
+    const commands = fake.__log.length;
+    fake.__setState(2);
+    if (position !== undefined) fake.__currentTime = position;
+    for (const state of [3, 1]) {
+      await wait(current, 60);
+      if (fake.__log.slice(commands).some(({ op }) => op === 'pauseVideo')) return;
+      fake.__setState(state);
+    }
+    await wait(current, 60);
+  }
+
+  /** The room played on from frameIndex, and its guests were aligned. */
+  function expectRoomPlayedOn(current: StandardRig, frameIndex: number): void {
+    expect(roomStates(current, frameIndex).filter((sent) => sent.endsWith(' 2'))).toEqual([]);
+    expect(roomStates(current, frameIndex)).toContain(`${MSG.YOUTUBE_SYNC} 1`);
+    expect(current.iframe().__state).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
+  }
+
+  /** A sync edit under way that a Pause ends. */
+  async function pauseDuringEdit(current: StandardRig): Promise<void> {
+    await prepareStandardHostManualOffsetRuntimeForTests();
+    bus.emit('youtube:set-coordinator-manual-offset', 0.3, 'committed');
+    await wait(current, 100);
+    expect(isStandardHostManualOffsetTransactionPending()).toBe(true);
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 800);
+    expect(current.iframe().__state).toBe(2);
+  }
+
+  it('aligns the guests after a Play that follows a Pause made during a sync edit', async () => {
+    const { current } = await playingHost();
+    await pauseDuringEdit(current);
+
+    const frameIndex = current.sent.length;
+    bus.emit('youtube:toggle-play', true);
+    await wait(current, STAGE2_RENDEZVOUS_BROADCAST_MS + 50);
+
+    expect(roomStates(current, frameIndex)).toContain(`${MSG.YOUTUBE_SYNC} 1`);
+  });
+
+  it('plays the room on a Play inside the video soon after such a Pause', async () => {
+    const { current } = await playingHost();
+    await pauseDuringEdit(current);
+    await wait(current, 400);
+
+    const frameIndex = current.sent.length;
+    current.iframe().__setState(1);
+    await wait(current, 100);
+
+    expect(roomStates(current, frameIndex)[0]).toBe(`${MSG.YOUTUBE_STATE} 1`);
+    await wait(current, STAGE2_RENDEZVOUS_BROADCAST_MS);
+    expect(roomStates(current, frameIndex)).toContain(`${MSG.YOUTUBE_SYNC} 1`);
+    expect(current.iframe().__state).toBe(1);
+  });
+
+  it.each([
+    ['Play', 100],
+    ['Play', 1_700],
+    ['a seek', 1_200],
+  ])('pauses the room on a Pause inside the video after %s (%i ms)', async (press, gap) => {
+    const { current } = await playingHost();
+    if (press === 'Play') {
+      bus.emit('youtube:toggle-play', false);
+      await wait(current, 1_500);
+      bus.emit('youtube:toggle-play', true);
+    } else {
+      current.iframe().__seekStateSequence = [3, 1];
+      bus.emit('youtube:seek-to', 60);
+      current.iframe().__seekStateSequence = [];
+    }
+    await wait(current, gap);
+    expect(isYouTubeAutoSyncPending()).toBe(true);
+
+    const frameIndex = current.sent.length;
+    current.iframe().__setState(2);
+    await wait(current, 100);
+    expect(roomStates(current, frameIndex)).toContain(`${MSG.YOUTUBE_STATE} 2`);
+    expect(isYouTubeAutoSyncPending()).toBe(false);
+
+    await wait(current, 6_000);
+    expect(roomStates(current, frameIndex).filter((sent) => sent.endsWith(' 1'))).toEqual([]);
+    expect(getState('playback.activity')).toBe('paused');
+  });
+
+  it('keeps the room playing through a late pause that belongs to the seek', async () => {
+    const { current } = await playingHost();
+    bus.emit('youtube:seek-to', 60);
+    await wait(current, 1_300);
+    const frameIndex = current.sent.length;
+    current.iframe().__setState(2);
+    await wait(current, 100);
+    current.iframe().__setState(1);
+    await wait(current, 2_000);
+    expect(roomStates(current, frameIndex)).not.toContain(`${MSG.YOUTUBE_STATE} 2`);
+    expect(roomStates(current, frameIndex)).toContain(`${MSG.YOUTUBE_SYNC} 1`);
+  });
+
+  it.each([
+    ['Play', 1_200],
+    ['a track change', 3_000],
+  ])('keeps the room playing through a seek inside the video after %s', async (start, gap) => {
+    const { current } = await playingHost();
+    if (start === 'Play') {
+      bus.emit('youtube:toggle-play', false);
+      await wait(current, 1_500);
+      bus.emit('youtube:toggle-play', true);
+    } else {
+      bus.emit('youtube:auto-play', { isTrackTransition: true, zeroStart: false, targetTime: 0 });
+    }
+    await wait(current, gap);
+    expect(isYouTubeAutoSyncPending()).toBe(true);
+
+    const frameIndex = current.sent.length;
+    await reportSeek(current, 90);
+    await wait(current, 6_000);
+    expectRoomPlayedOn(current, frameIndex);
+    expect(current.iframe().getCurrentTime()).toBeGreaterThan(90);
+  });
+
+  it('pauses the room on a Pause inside the video after such a seek', async () => {
+    const { current } = await playingHost();
+    bus.emit('youtube:auto-play', { isTrackTransition: true, zeroStart: false, targetTime: 0 });
+    await wait(current, 2_500);
+    await reportSeek(current, 90);
+    await wait(current, 300);
+    expect(isYouTubeAutoSyncPending()).toBe(true);
+
+    const frameIndex = current.sent.length;
+    current.iframe().__setState(2);
+    await wait(current, 100);
+    expect(roomStates(current, frameIndex)).toContain(`${MSG.YOUTUBE_STATE} 2`);
+    expect(getState('playback.activity')).toBe('paused');
+  });
+
+  it('pauses the room on a Pause inside the video after a Play that seeks again', async () => {
+    const { current } = await playingHost();
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 500);
+    bus.emit('youtube:seek-to', 60);
+    await wait(current, 500);
+    bus.emit('youtube:auto-play', { targetTime: 60, skipSeek: false, state: 1 });
+    await wait(current, 1_200);
+    expect(isYouTubeAutoSyncPending()).toBe(true);
+
+    current.iframe().__setState(2);
+    await wait(current, 100);
+    expect(getState('playback.activity')).toBe('paused');
+  });
+
+  it.each([0, 200])(
+    'keeps the room playing when the sync offset changes %i ms after a seek',
+    async (gap) => {
+      const { current } = await playingHost();
+      await prepareStandardHostManualOffsetRuntimeForTests();
+      const frameIndex = current.sent.length;
+      bus.emit('youtube:seek-to', 60);
+      await wait(current, gap);
+      bus.emit('youtube:set-coordinator-manual-offset', 0.01, 'debounced');
+      await wait(current, 50);
+      await reportSeek(current);
+      await wait(current, 6_000);
+      expectRoomPlayedOn(current, frameIndex);
+    },
+  );
+
+  it('keeps the room playing through two quick seeks to the same position', async () => {
+    const { current } = await playingHost();
+    const frameIndex = current.sent.length;
+    bus.emit('youtube:skip-time', -10);
+    await wait(current, 100);
+    bus.emit('youtube:skip-time', -10);
+    await reportSeek(current);
+    await reportSeek(current);
+    await wait(current, 6_000);
+    expectRoomPlayedOn(current, frameIndex);
+  });
+
+  it('keeps the room playing through the pause a track change makes itself', async () => {
+    const { current } = await playingHost();
+    const frameIndex = current.sent.length;
+    bus.emit('youtube:auto-play', { isTrackTransition: true, zeroStart: false, targetTime: 0 });
+    await wait(current, 6_000);
+    expect(roomStates(current, frameIndex).filter((sent) => sent.endsWith(' 2'))).toEqual([]);
+    expect(current.iframe().__state).toBe(1);
+  });
+
+  it.each(['media key', 'explicit Pause'])(
+    'ends a Play whose video still buffers (%s)',
+    async (by) => {
+      const { session, current } = await playingHost();
+      bus.emit('youtube:toggle-play', false);
+      await wait(current, 1_500);
+      makePlaySlow(current, 1_500);
+      bus.emit('youtube:toggle-play', true);
+      await wait(current, 100);
+      expect(current.iframe().__state).toBe(3);
+
+      const frameIndex = current.sent.length;
+      if (by === 'media key') session.trigger('pause');
+      else bus.emit('youtube:toggle-play', false);
+      await wait(current, 6_000);
+
+      expect(roomStates(current, frameIndex)[0]).toBe(`${MSG.YOUTUBE_STATE} 2`);
+      expect(roomStates(current, frameIndex).filter((sent) => sent.endsWith(' 1'))).toEqual([]);
+      expect(current.iframe().__state).toBe(2);
+      expect(getState('playback.activity')).toBe('paused');
+    },
+  );
 });
 
 describe('Standard host at a -5 s local offset in a zero-start run (pinned 2026-10-30)', () => {

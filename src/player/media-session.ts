@@ -31,7 +31,10 @@ import {
   isStandardRoomMember,
 } from '../rooms/authority.ts';
 import { isLocalYouTubePaused } from '../youtube/_state.ts';
-import { isYouTubeStartUnderWay } from '../youtube/player-runtime-bridge.ts';
+import {
+  isYouTubeAutoSyncPending,
+  isYouTubeStartUnderWay,
+} from '../youtube/player-runtime-bridge.ts';
 import {
   beginPlaybackScopeRecoveryFromGesture,
   finishPlaybackScopeRecoveryFromGesture,
@@ -336,8 +339,11 @@ export function initMediaSession(): void {
         bus.emit('youtube:set-local-paused', true);
         return;
       }
-      // The iframe rests while a shared start is prepared; Pause cancels it.
-      if (!isPlaybackPlayingYouTube() && !isYouTubeStartUnderWay()) return;
+      // The iframe rests while a shared start is prepared, and buffers after a
+      // Play whose guests are not aligned yet; Pause cancels either.
+      if (!isPlaybackPlayingYouTube() && !isYouTubeStartUnderWay() && !isYouTubeAutoSyncPending()) {
+        return;
+      }
       togglePlay({ desiredPlaying: false });
       return;
     }

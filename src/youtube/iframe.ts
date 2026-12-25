@@ -118,6 +118,7 @@ import {
 import {
   consumePendingAutoSyncOnReadyFromIframe,
   isYouTubeAutoSyncPending,
+  joinLateNamedYouTubeLive,
 } from './player-runtime-bridge.ts';
 import { isYouTubePauseGateHeld, readYouTubeAppAudio } from './iframe-audio.ts';
 import {
@@ -127,7 +128,7 @@ import {
 } from './native-control-authority.ts';
 import { consumeYouTubeStartOwnedState } from './native-control-origin.ts';
 import { applyYouTubeCaptionPolicy } from './caption-policy.ts';
-import { isYouTubeLive } from './live-start.ts';
+import { isUnresolvedFreshYouTubeStart, isYouTubeLive } from './live-start.ts';
 import {
   RetainedYouTubePlayerController,
   type RetainedPlayerHandoffRequest,
@@ -3734,6 +3735,17 @@ function updateYouTubeUI(): void {
 
     if (!_ifr.isScrapingPlaylist) {
       updateLiveStreamDetection(rawDuration, state);
+    }
+
+    // A start from the top asks once whether the video is a live; a slow iframe
+    // can name it later. A start still aligning its guests asks by itself.
+    if (
+      state === 1 &&
+      isUnresolvedFreshYouTubeStart(player) &&
+      !isYouTubeStartRoomStateHeld() &&
+      readVideoData()?.isLive
+    ) {
+      joinLateNamedYouTubeLive();
     }
 
     // ── Host-side title sync (mirrors guest's handleYouTubeState path) ──

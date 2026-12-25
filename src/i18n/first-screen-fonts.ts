@@ -21,14 +21,14 @@
  */
 
 /** The localStorage key. bootstrap.ts keeps a copy; first-screen-fonts-bootstrap.test.ts pins it. */
-export const FIRST_SCREEN_FONTS_KEY = 'musixquare-first-screen-fonts';
+const FIRST_SCREEN_FONTS_KEY = 'musixquare-first-screen-fonts';
 
 /**
  * At most this many faces are listed, one font file each, so a visit that went
  * on to a screen with much more text cannot slow the next start. The Japanese
  * start screen, the largest, uses 23.
  */
-export const FIRST_SCREEN_FACES_MAX = 40;
+const FIRST_SCREEN_FACES_MAX = 40;
 
 interface FirstScreenFontSheet {
   /** The style sheet's path. */
@@ -39,7 +39,7 @@ interface FirstScreenFontSheet {
   readonly faces: readonly number[];
 }
 
-export interface FirstScreenFonts {
+interface FirstScreenFonts {
   /** App build, page language and browser languages (firstScreenFontsContext). */
   readonly context: string;
   /** In the order they were asked for. */
@@ -47,7 +47,7 @@ export interface FirstScreenFonts {
 }
 
 /** A declared sheet, its family and the family's faces in document order. */
-export interface DeclaredFontSheet {
+interface DeclaredFontSheet {
   readonly link: HTMLLinkElement | null;
   readonly family: string;
   readonly faces: readonly FontFace[];

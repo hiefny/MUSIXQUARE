@@ -3,17 +3,17 @@ import { JSDOM } from 'jsdom';
 import { transformWithEsbuild } from 'vite';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import {
-  FIRST_SCREEN_FONTS_KEY,
-  rememberFirstScreenFonts,
-  type DeclaredFontSheet,
-  type FirstScreenFonts,
-} from '../first-screen-fonts.ts';
+import { rememberFirstScreenFonts } from '../first-screen-fonts.ts';
 
 // The page's first script (bootstrap.ts, block 6) on the list the app left on
 // an earlier visit (first-screen-fonts.ts). The two halves meet in localStorage
 // only and the script keeps its own copy of the key and of the context, so the
 // list these visits start from is one the app's own code wrote.
+
+type DeclaredFontSheet = Parameters<typeof rememberFirstScreenFonts>[0][number];
+
+/** Read here where the app writes and written where the first script reads: both must use this key. */
+const LIST_KEY = 'musixquare-first-screen-fonts';
 
 const BUILD = 'v900';
 const LANGUAGES = ['ko-KR', 'en-US'];
@@ -92,7 +92,7 @@ function appRecord(): string | null {
     }),
   );
   vi.unstubAllGlobals();
-  return window.localStorage.getItem(FIRST_SCREEN_FONTS_KEY);
+  return window.localStorage.getItem(LIST_KEY);
 }
 
 /** A later visit of the page, its first script run. */
@@ -102,7 +102,7 @@ function visit({ record = appRecord(), ...rest }: Visit = {}) {
   /** The faces declared so far, which the browser keeps in document order. */
   const faces: { family: string; load: () => Promise<unknown> }[] = [];
   Object.defineProperty(window.document, 'fonts', { value: faces });
-  if (record) window.localStorage.setItem(FIRST_SCREEN_FONTS_KEY, record);
+  if (record) window.localStorage.setItem(LIST_KEY, record);
   window.eval(block);
 
   const page = window.document;
@@ -196,7 +196,7 @@ describe("the first script's use of the last start screen's fonts", () => {
   });
 
   it('asks for nothing but built sheets of this site', () => {
-    const record: FirstScreenFonts = {
+    const record = {
       context: CONTEXT,
       sheets: [
         'https://example.com/assets/a.css',
@@ -212,7 +212,7 @@ describe("the first script's use of the last start screen's fonts", () => {
   });
 
   it('skips a face the sheet no longer has', () => {
-    const record: FirstScreenFonts = {
+    const record = {
       context: CONTEXT,
       sheets: [{ path: INTER, family: 'Inter', faces: [2, 9] }],
     };

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { APP_FONT_SHEETS } from '../app-font-contract.ts';
-import type { DeclaredFontSheet } from '../first-screen-fonts.ts';
+import type { rememberFirstScreenFonts } from '../first-screen-fonts.ts';
 import {
   FONT_PREFETCH_BATCH_FACES,
   FONT_PREFETCH_IDLE_FALLBACK_MS,
@@ -66,7 +66,7 @@ vi.mock('../retryable-stylesheet.ts', () => ({
 }));
 
 vi.mock('../first-screen-fonts.ts', () => ({
-  rememberFirstScreenFonts: (declared: readonly DeclaredFontSheet[]) => {
+  rememberFirstScreenFonts: (declared: Parameters<typeof rememberFirstScreenFonts>[0]) => {
     sheets.remembered.push(
       declared.map(({ link, faces }) => ({
         sheet: link?.id,

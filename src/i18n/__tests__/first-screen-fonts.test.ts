@@ -1,20 +1,22 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  FIRST_SCREEN_FACES_MAX,
-  FIRST_SCREEN_FONTS_KEY,
-  rememberFirstScreenFonts,
-  type DeclaredFontSheet,
-  type FirstScreenFonts,
-} from '../first-screen-fonts.ts';
+import { rememberFirstScreenFonts } from '../first-screen-fonts.ts';
 
 // What the app leaves for the next visit. first-screen-fonts-bootstrap.test.ts
 // runs the page's first script on it.
 
 const BUILD = 'v900';
+const LIST_KEY = 'musixquare-first-screen-fonts';
+const MOST_FACES = 40;
 
+type DeclaredFontSheet = Parameters<typeof rememberFirstScreenFonts>[0][number];
 type FaceStatus = FontFace['status'];
+
+interface StoredList {
+  context: string;
+  sheets: { path: string; family: string; faces: number[] }[];
+}
 
 /** A declared sheet and each of its faces' status. */
 function sheet(name: string, statuses: readonly FaceStatus[]): DeclaredFontSheet {
@@ -23,8 +25,8 @@ function sheet(name: string, statuses: readonly FaceStatus[]): DeclaredFontSheet
   return { link, family: name, faces: statuses.map((status) => ({ status }) as FontFace) };
 }
 
-function stored(): FirstScreenFonts | null {
-  return JSON.parse(localStorage.getItem(FIRST_SCREEN_FONTS_KEY) ?? 'null') as FirstScreenFonts;
+function stored(): StoredList | null {
+  return JSON.parse(localStorage.getItem(LIST_KEY) ?? 'null') as StoredList | null;
 }
 
 beforeEach(() => {
@@ -74,7 +76,7 @@ describe('the list a start screen leaves', () => {
 
   it.each<[string, () => void]>([
     ['another page language', () => (document.documentElement.lang = 'en')],
-    ['an unreadable list', () => localStorage.setItem(FIRST_SCREEN_FONTS_KEY, '{')],
+    ['an unreadable list', () => localStorage.setItem(LIST_KEY, '{')],
   ])('is written anew after %s', (_label, change) => {
     rememberFirstScreenFonts([sheet('font-inter', ['loaded', 'unloaded'])]);
     change();
@@ -105,20 +107,16 @@ describe('the list a start screen leaves', () => {
     expect(stored()?.sheets.map(({ family }) => family)).toEqual(['font-inter']);
   });
 
-  it(`names at most ${FIRST_SCREEN_FACES_MAX} faces, and every sheet`, () => {
+  it(`names at most ${MOST_FACES} faces, and every sheet`, () => {
     const loaded = (count: number) => Array.from({ length: count }, () => 'loaded' as const);
 
     rememberFirstScreenFonts([
       sheet('font-inter', loaded(2)),
-      sheet('font-noto-jp', loaded(FIRST_SCREEN_FACES_MAX)),
+      sheet('font-noto-jp', loaded(MOST_FACES)),
       sheet('font-noto-kr', loaded(1)),
     ]);
 
-    expect(stored()?.sheets.map(({ faces }) => faces.length)).toEqual([
-      2,
-      FIRST_SCREEN_FACES_MAX - 2,
-      0,
-    ]);
+    expect(stored()?.sheets.map(({ faces }) => faces.length)).toEqual([2, MOST_FACES - 2, 0]);
   });
 
   it('is not written without a build number, and a storage that refuses is not an error', () => {

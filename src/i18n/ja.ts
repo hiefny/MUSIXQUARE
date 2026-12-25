@@ -842,7 +842,7 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'スローモードを無効にしました',
   'chat.cmd_slowmode_wait': '送信する前に{{sec}}秒お待ちください',
   'chat.cmd_notice_prefix': 'お知らせ',
-  'chat.cmd_notice_off': '全員のお知らせを取り下げました',
+  'chat.cmd_notice_off': '全員の画面からお知らせを取り下げました',
   'chat.system_sender': 'システム',
   'chat.bot_unavailable': 'BOTはPROルームでのみ利用できます',
   'chat.bot_processing': 'BOTがリクエストを処理しています…',

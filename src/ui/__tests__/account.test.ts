@@ -2807,6 +2807,8 @@ describe('optional account UI', () => {
       stylesheet.match(/\.account-dialog-login-actions\s*\{([^}]*)\}/)?.[1] ?? '';
     const statsRules = stylesheet.match(/\.account-dialog-stats\s*\{([^}]*)\}/)?.[1] ?? '';
     const statRowRules = stylesheet.match(/\.account-dialog-stat-row\s*\{([^}]*)\}/)?.[1] ?? '';
+    const statNameRules =
+      [...stylesheet.matchAll(/\.account-dialog-stat-row dt\s*\{([^}]*)\}/g)].at(-1)?.[1] ?? '';
     const statValueRules =
       [...stylesheet.matchAll(/\.account-dialog-stat-row dd\s*\{([^}]*)\}/g)].at(-1)?.[1] ?? '';
     const accountActionsRules =
@@ -2883,7 +2885,11 @@ describe('optional account UI', () => {
     expect(statsRules).toContain('overflow-y: auto');
     expect(statsRules).not.toContain('border-top');
     expect(statsRules).not.toContain('border-bottom');
-    expect(statRowRules).toContain('grid-template-columns: minmax(0, 1fr) auto');
+    // The value moves under a name whose longest word has no room beside it.
+    expect(statRowRules).toContain('flex-wrap: wrap');
+    expect(statNameRules).toContain('width: min-content');
+    expect(statNameRules).toContain('flex: 1 1 auto');
+    expect(statNameRules).toContain('overflow-wrap: break-word');
     expect(statRowRules).toContain('border-bottom: 1px solid var(--divider)');
     expect(statValueRules).toContain('font-variant-numeric: tabular-nums');
     expect(statValueRules).toContain('white-space: nowrap');
@@ -2979,6 +2985,46 @@ describe('optional account UI', () => {
     );
     expect(shortRules).toContain('max-height: var(--dialog-available-height)');
     expect(shortRules).not.toContain('align-items');
+    // The signed-in view shows all three statistics there: smaller rows and
+    // margins, with a scrollbar where even those do not fit.
+    expect(shortRules).toMatch(
+      /\.account-dialog-stats:not\(\[hidden\]\) \{\s*margin-block: 8px 10px;/,
+    );
+    expect(shortRules).toMatch(/\.account-dialog-stat-row \{\s*min-height: 40px;/);
+    expect(
+      parsed.querySelector(
+        '#account-dialog-stats[data-custom-scroll][data-custom-scroll-contained]',
+      ),
+    ).not.toBeNull();
+  });
+
+  it('lines the text up with the title and the actions on very short screens', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const start = stylesheet.indexOf(
+      '@media (max-height: 350px) {\n    html:not(.keyboard-open) .dialog.account-dialog',
+    );
+    expect(start).toBeGreaterThan(-1);
+    const shortRules = stylesheet.slice(start, stylesheet.indexOf('\n  }\n', start));
+
+    expect(shortRules).toMatch(/\.account-dialog-content \{\s*padding-inline: 24px;/);
+    expect(shortRules).toMatch(/\.account-dialog-actions \{\s*padding: 0 24px 12px;/);
+  });
+
+  it('leaves the shared space above Close and Retry', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    // 10px under the text and 14px here: the 24px of the shared message.
+    expect(stylesheet).toMatch(
+      /\.account-dialog-login-actions\.adaptive-action-group \{\s*padding-top: 14px;/,
+    );
+  });
+
+  it('shows the account and administrator windows at once with reduced motion', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    // A window still hidden by a transition cannot take the opening focus, and
+    // its shown rule outranks a plain transition: none.
+    expect(stylesheet).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.account-dialog-overlay,\s*\.account-dialog-overlay \*,\s*\.administrator-permissions-overlay,\s*\.administrator-permissions-overlay \* \{[^}]*transition: none !important;/,
+    );
   });
 
   it('inverts the borderless Google button against the active app theme', async () => {

@@ -6357,12 +6357,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overscroll-behavior: contain;
   }
 
+  /* The name takes the room its value leaves and wraps between words. Where
+     even its longest word has no room beside the value, the value moves to
+     the line below. */
   .account-dialog-stat-row {
     min-height: 52px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 4px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 20px;
+    align-content: center;
+    gap: 2px 20px;
     border-bottom: 1px solid var(--divider);
   }
 
@@ -6377,14 +6382,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .account-dialog-stat-row dt {
+    width: min-content;
+    flex: 1 1 auto;
     color: var(--text-sub);
     font-size: 14px;
     font-weight: var(--font-weight-label);
     line-height: 1.35;
-    overflow-wrap: anywhere;
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
   .account-dialog-stat-row dd {
+    margin-inline-start: auto;
     color: var(--text-main);
     font-size: 15px;
     font-weight: var(--font-weight-body);
@@ -6500,6 +6509,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-top: 0;
   }
 
+  /* The text above leaves 10px for the Google pill, which adds its own margin.
+     The pair adds the rest of the 24px every other dialog leaves there. */
+  .account-dialog-login-actions.adaptive-action-group {
+    padding-top: 14px;
+  }
+
   .account-legal-links,
   .language-translate-link {
     margin-top: 16px;
@@ -6558,10 +6573,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   @media (prefers-reduced-motion: reduce) {
     .account-dialog-overlay,
-    .dialog.account-dialog,
+    .account-dialog-overlay *,
     .administrator-permissions-overlay,
-    .dialog.administrator-permissions-dialog {
-      transition: none;
+    .administrator-permissions-overlay * {
+      /* Opening focus needs visible content, without a visibility transition. */
+      transition: none !important;
     }
 
     /* A closing dialog hides at once, as it did before it had an exit. */
@@ -6584,6 +6600,26 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .dialog.administrator-permissions-dialog {
       max-height: var(--dialog-available-height);
     }
+
+    /* The signed-in view gives up empty space so that all three statistics
+       show on a phone held sideways. Its actions keep their size. */
+    html:not(.keyboard-open)
+      .dialog.account-dialog[data-account-view='account']
+      .account-dialog-header {
+      padding-top: 12px;
+    }
+
+    html:not(.keyboard-open) .account-dialog-stats:not([hidden]) {
+      margin-block: 8px 10px;
+    }
+
+    html:not(.keyboard-open) .account-dialog-stat-row {
+      min-height: 40px;
+    }
+
+    html:not(.keyboard-open) .account-dialog-actions {
+      padding-bottom: 22px;
+    }
   }
 
   /* Very short screens are the one place the account actions leave the shared
@@ -6593,6 +6629,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   @media (max-height: 350px) {
     html:not(.keyboard-open) .dialog.account-dialog .account-dialog-header {
       padding: 12px 12px 0;
+    }
+
+    /* The text starts where the title and the actions do, and the scrollbar
+       keeps its place outside the text. */
+    html:not(.keyboard-open) .account-dialog-content {
+      padding-inline: 24px;
+    }
+
+    html:not(.keyboard-open) .account-dialog > .cscroll-track {
+      right: 16px;
     }
 
     html:not(.keyboard-open) .account-dialog-stats:not([hidden]) {

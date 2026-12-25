@@ -2277,7 +2277,7 @@ describe('canonical effect state projection', () => {
     setState('audio.subFreq', 90);
 
     expect(document.querySelector<HTMLInputElement>('#cutoff-slider')!.value).toBe('90');
-    expect(document.getElementById('val-cutoff')!.innerText).toBe('90 Hz');
+    expect(document.getElementById('val-cutoff')!.innerText).toBe('90Hz');
   });
 
   it('preserves the temporary Center presentation while system audio is captured', () => {

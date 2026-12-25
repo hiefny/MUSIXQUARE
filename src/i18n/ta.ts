@@ -883,7 +883,7 @@ const ta: Record<I18nKey, string> = {
   'pro.upload.cancel_file': '{{name}} பதிவேற்றத்தை ரத்துசெய்',
   'pro.upload.confirming_file': '{{name}} பதிவேற்றம் முடிக்கப்படுகிறது',
   'pro.downloading': 'கோப்பு ஏற்றப்படுகிறது...',
-  'pro.playlist_changing': 'பிளேலிஸ்ட் புதுப்பிக்கப்படுகிறது...',
+  'pro.playlist_changing': 'பிளேலிஸ்ட் மாறுகிறது...',
   'pro.quota_exceeded': 'இந்த PRO அறை அதன் 1 GB சேமிப்பக வரம்பை எட்டிவிட்டது',
   'pro.file_too_large': 'இந்தக் கோப்பு ஒரு கோப்புக்கான 200 MB வரம்பைவிடப் பெரியது',
   'pro.room_state_limit':

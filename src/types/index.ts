@@ -640,6 +640,8 @@ export interface ProtocolMap {
       | 'invalid-source'
       | 'queue-full'
       | 'resolution-failed'
+      | 'playlist-refused'
+      | 'playlist-too-long'
       | 'internal-error';
   };
   'request-setting':
@@ -1591,6 +1593,8 @@ interface BaseEventMap {
       | 'invalid-source'
       | 'queue-full'
       | 'resolution-failed'
+      | 'playlist-refused'
+      | 'playlist-too-long'
       | 'internal-error',
   ];
 

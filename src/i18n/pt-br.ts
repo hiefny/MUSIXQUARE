@@ -441,6 +441,7 @@ const ptBr: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Não foi possível carregar as informações do vídeo',
   'youtube.link_refused':
     'Não é possível adicionar este link\nEle pode ser privado, ter sido excluído ou não ser permitido fora do YouTube',
+  'youtube.playlist_too_long': 'A playlist é longa demais\nÉ possível adicionar até 5.000 vídeos',
   'youtube.playlist_name_unknown': 'Nome da playlist indisponível, mas dá para adicionar',
   'youtube.playlist_refused_video_added':
     'Não foi possível carregar a playlist, adicionando só este vídeo',
@@ -454,7 +455,9 @@ const ptBr: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Pressione Enter ou “Buscar” para encontrar vídeos',
   'youtube.searching': 'Buscando no YouTube...',
   'youtube.search_no_results': 'Nenhum vídeo encontrado',
-  'youtube.search_failed': 'A busca do YouTube está indisponível',
+  'youtube.search_failed': 'Não foi possível buscar no YouTube\nTente novamente em instantes',
+  'youtube.search_limited':
+    'A busca não está disponível agora\nCole um link do YouTube para adicionar',
   'youtube.search_selected': 'Vídeo selecionado pronto para adicionar',
   'youtube.search_results': 'Resultados da busca do YouTube',
   'youtube.live_sync_warning': 'Transmissões ao vivo são difíceis de sincronizar com precisão',

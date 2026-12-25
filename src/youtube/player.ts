@@ -50,6 +50,7 @@ import {
 import {
   acceptStandardQueueMutationRequest,
   recordStandardQueueMutationSettlement,
+  onStandardQueueMutationEnd,
   sendStandardQueueMutationRequest,
   settleStandardQueueMutationRequest,
   type StandardQueueMutationResultCode,
@@ -298,6 +299,7 @@ import {
   getYouTubeInputIntent,
   getPrefetchedYouTubePlaylistManifest,
   getSelectedYouTubeSearchResult,
+  isPreviewedYouTubePlaylistRefused,
   searchYouTubeFromInput,
   resolveYouTubePlaylistManifest,
   clearYouTubeInputState,
@@ -306,10 +308,12 @@ import {
 } from './search.ts';
 import type { YouTubePlaylistManifest } from './search.ts';
 import { fetchOEmbedTitle } from './oembed.ts';
+import { getPlaylistAddFailureKey, getPlaylistLookupFailureKey } from './lookup-failure.ts';
 import {
   getAddablePlaylistId,
   getYouTubeSourceUrl,
   YouTubePlaylistRefusedError,
+  YouTubePlaylistTooLongError,
 } from './playlist-source.ts';
 import type {
   DataConnection,
@@ -2427,13 +2431,23 @@ export function initYouTube(): void {
       return true;
     }
     const normalizedTitle = (title.trim() || sourceUrl).slice(0, 512);
+    const requestId = createQueueItemId();
     sendStandardQueueMutationRequest({
       type: MSG.REQUEST_PLAYLIST_ADD_YOUTUBE,
-      requestId: createQueueItemId(),
+      requestId,
       baseRevision: getState('playlist.revision'),
       sourceUrl,
       title: normalizedTitle,
     });
+    // The host reads a whole list before it answers. Its one video is added
+    // at once and needs no waiting sign.
+    if (
+      getAddablePlaylistId(extractYouTubeVideoId(sourceUrl), extractYouTubePlaylistId(sourceUrl))
+    ) {
+      const loaderId = `youtube-operator-playlist:${requestId}`;
+      showLoader(true, t('youtube.fetching_info'), loaderId);
+      onStandardQueueMutationEnd(requestId, () => showLoader(false, undefined, loaderId));
+    }
     return true;
   }
 
@@ -2484,7 +2498,7 @@ export function initYouTube(): void {
       }
     | {
         ok: false;
-        code: 'invalid-source' | 'resolution-failed';
+        code: 'invalid-source' | 'resolution-failed' | 'playlist-refused' | 'playlist-too-long';
       }
     | {
         ok: false;
@@ -2568,13 +2582,25 @@ export function initYouTube(): void {
           title: data.title === data.sourceUrl ? entry.title : data.title,
           videoIds: [...entry.videoIds],
         }))
-        .catch((error): PreparedStandardOperatorYouTubeAdd => {
+        .catch(async (error): Promise<PreparedStandardOperatorYouTubeAdd> => {
           if (signal.aborted) return { ok: false, code: 'cancelled' };
           log.warn('[YouTube] Standard operator playlist resolution failed:', error);
-          if (videoId && error instanceof YouTubePlaylistRefusedError) {
-            return { ok: true, videoId, playlistId: null, title: data.title };
+          if (!(error instanceof YouTubePlaylistRefusedError)) {
+            return { ok: false, code: 'resolution-failed' };
           }
-          return { ok: false, code: 'resolution-failed' };
+          if (videoId) {
+            // The title that came with the request can name the list.
+            const videoTitle = await fetchOEmbedTitle(getYouTubeSourceUrl(videoId, null));
+            if (signal.aborted) return { ok: false, code: 'cancelled' };
+            return { ok: true, videoId, playlistId: null, title: videoTitle ?? data.title };
+          }
+          return {
+            ok: false,
+            code:
+              error instanceof YouTubePlaylistTooLongError
+                ? 'playlist-too-long'
+                : 'playlist-refused',
+          };
         });
     }
 
@@ -2615,7 +2641,7 @@ export function initYouTube(): void {
         resolved.videoId,
         resolved.playlistId,
         resolved.title,
-        data.sourceUrl,
+        getYouTubeSourceUrl(resolved.videoId, resolved.playlistId),
         actorName,
         resolved.videoIds,
       );
@@ -3641,17 +3667,23 @@ export function initYouTube(): void {
 
   /** A list YouTube refuses still leaves the link's own video to add. The
    *  notice comes last: it says more than the plain "added" one. */
-  function addVideoOfRefusedPlaylist(
+  async function addVideoOfRefusedPlaylist(
     videoId: string,
-    title: string,
-    sourceUrl: string,
+    isCurrent: () => boolean,
     proMediaHookSession?: ProRoomMediaHookSession,
-  ): void {
+  ): Promise<void> {
     const videoUrl = getYouTubeSourceUrl(videoId, null);
+    // The title at hand can name the list.
+    const videoTitle = await fetchOEmbedTitle(videoUrl);
+    if (!isCurrent()) return;
+    if (!proMediaHookSession && !canAppendPlaylistItems()) {
+      showToast(t('playlist.queue_full'));
+      return;
+    }
     _addYouTubeToPlaylist(
       videoId,
       null,
-      title && title !== sourceUrl ? title : videoUrl,
+      videoTitle ?? videoUrl,
       videoUrl,
       localQueueActorName(),
       undefined,
@@ -3702,14 +3734,10 @@ export function initYouTube(): void {
       .catch((error) => {
         if (scope.aborted) return;
         log.warn('[YouTube] Standard playlist manifest resolution failed:', error);
-        const refused = error instanceof YouTubePlaylistRefusedError;
-        if (refused && requestedVideoId) {
-          if (canAppendPlaylistItems()) {
-            addVideoOfRefusedPlaylist(requestedVideoId, title, sourceUrl);
-          } else showToast(t('playlist.queue_full'));
-          return;
+        if (requestedVideoId && error instanceof YouTubePlaylistRefusedError) {
+          return addVideoOfRefusedPlaylist(requestedVideoId, () => !scope.aborted);
         }
-        showToast(t(refused ? 'youtube.link_refused' : 'youtube.fetch_failed'));
+        showToast(t(getPlaylistAddFailureKey(error)));
       })
       .finally(() => scope.dispose());
   }
@@ -3824,12 +3852,10 @@ export function initYouTube(): void {
       .catch((error) => {
         if (!attemptStillCurrent()) return;
         log.warn('[YouTube] PRO playlist entry resolution failed:', error);
-        const refused = error instanceof YouTubePlaylistRefusedError;
-        if (refused && requestedVideoId) {
-          addVideoOfRefusedPlaylist(requestedVideoId, title, sourceUrl, session);
-          return;
+        if (requestedVideoId && error instanceof YouTubePlaylistRefusedError) {
+          return addVideoOfRefusedPlaylist(requestedVideoId, attemptStillCurrent, session);
         }
-        showToast(t(refused ? 'youtube.link_refused' : 'youtube.fetch_failed'));
+        showToast(t(getPlaylistAddFailureKey(error)));
       })
       .finally(() => {
         settleAttempt();
@@ -3938,6 +3964,8 @@ export function initYouTube(): void {
       return;
     } else {
       playlistId = getAddablePlaylistId(videoId, playlistId);
+      // The sheet has already said that it adds only the video.
+      if (videoId && playlistId && isPreviewedYouTubePlaylistRefused(playlistId)) playlistId = null;
       // The field can hold words around the link; the row keeps the link.
       sourceUrl = getYouTubeSourceUrl(videoId, playlistId);
       const previewTitle = document.getElementById('youtube-preview-title');
@@ -4142,7 +4170,7 @@ export function initYouTube(): void {
         .catch((error) => {
           if (scope.aborted) return;
           log.warn('[YouTube] Complete sub-item acquisition failed:', error);
-          showToast(t('youtube.fetch_failed'));
+          showToast(t(getPlaylistLookupFailureKey(error)));
         })
         .finally(() => scope.dispose());
       return;

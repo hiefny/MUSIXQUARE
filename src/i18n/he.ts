@@ -529,6 +529,7 @@ const he: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'לא הצלחנו לטעון את פרטי הסרטון',
   'youtube.link_refused':
     'אי אפשר להוסיף את הקישור הזה\nייתכן שהוא פרטי, נמחק או לא מותר מחוץ ל-YouTube',
+  'youtube.playlist_too_long': 'רשימת ההשמעה ארוכה מדי\nאפשר להוסיף עד 5,000 סרטונים',
   'youtube.playlist_name_unknown': 'שם רשימת ההשמעה לא זמין, אבל אפשר להוסיף אותה',
   'youtube.playlist_refused_video_added': 'לא הצלחנו לטעון את רשימת ההשמעה, רק הסרטון הזה יתווסף',
   'youtube.enter_link_toast': 'יש להזין קישור YouTube',
@@ -541,7 +542,8 @@ const he: Record<I18nKey, string> = {
   'youtube.search_prompt': 'לחצו על Enter או על חיפוש כדי למצוא סרטונים',
   'youtube.searching': 'מתבצע חיפוש ב-YouTube...',
   'youtube.search_no_results': 'לא נמצאו סרטונים',
-  'youtube.search_failed': 'החיפוש ב-YouTube אינו זמין',
+  'youtube.search_failed': 'החיפוש ב-YouTube נכשל\nכדאי לנסות שוב בעוד רגע',
+  'youtube.search_limited': 'החיפוש לא זמין כרגע\nאפשר להדביק קישור YouTube כדי להוסיף אותו',
   'youtube.search_selected': 'הסרטון שנבחר מוכן להוספה',
   'youtube.search_results': 'תוצאות חיפוש ב-YouTube',
   'youtube.live_sync_warning': 'קשה לסנכרן שידורים חיים בדיוק רב',

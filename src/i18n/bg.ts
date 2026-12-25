@@ -549,6 +549,7 @@ const bg: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Информацията за видеоклипа не бе заредена',
   'youtube.link_refused':
     'Тази връзка не може да се добави\nМоже да е частна, изтрита или недостъпна извън YouTube',
+  'youtube.playlist_too_long': 'Плейлистът е твърде дълъг\nМоже да съдържа до 5 000 видеоклипа',
   'youtube.playlist_name_unknown': 'Името на плейлиста е неизвестно, но може да се добави',
   'youtube.playlist_refused_video_added': 'Плейлистът не бе зареден, добавя се само този видеоклип',
   'youtube.enter_link_toast': 'Въведи връзка към YouTube',
@@ -561,7 +562,9 @@ const bg: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Натисни Enter или „Търсене“, за да намериш видеоклипове',
   'youtube.searching': 'Търсене в YouTube...',
   'youtube.search_no_results': 'Няма намерени видеоклипове',
-  'youtube.search_failed': 'Търсенето в YouTube не е достъпно',
+  'youtube.search_failed': 'Търсенето в YouTube не бе успешно\nОпитай след малко',
+  'youtube.search_limited':
+    'Търсенето не е достъпно в момента\nПостави връзка към YouTube, за да я добавиш',
   'youtube.search_selected': 'Избраният видеоклип е готов за добавяне',
   'youtube.search_results': 'Резултати от търсенето в YouTube',
   'youtube.live_sync_warning': 'Предаванията на живо се синхронизират трудно с висока точност',

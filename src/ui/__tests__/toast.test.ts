@@ -578,6 +578,14 @@ describe('standard queue mutation feedback', () => {
       'Media management permission required',
     );
   });
+
+  it('tells a list YouTube refuses from one that is too long', () => {
+    bus.emit('standard-room:queue-mutation-failed', 'rejected', 'playlist-refused');
+    expect(document.getElementById('toast-msg')!.innerText).toContain("This link can't be added");
+
+    bus.emit('standard-room:queue-mutation-failed', 'rejected', 'playlist-too-long');
+    expect(document.getElementById('toast-msg')!.innerText).toContain('This playlist is too long');
+  });
 });
 
 describe('showToast', () => {

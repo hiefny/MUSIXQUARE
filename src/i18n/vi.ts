@@ -432,6 +432,7 @@ const vi: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Không thể tải thông tin video',
   'youtube.link_refused':
     'Không thể thêm liên kết này\nCó thể liên kết là riêng tư, đã bị xóa hoặc không được phép phát ngoài YouTube',
+  'youtube.playlist_too_long': 'Danh sách phát quá dài\nCó thể thêm tối đa 5.000 video',
   'youtube.playlist_name_unknown': 'Không có tên danh sách phát, nhưng vẫn có thể thêm',
   'youtube.playlist_refused_video_added': 'Không thể tải danh sách phát, chỉ thêm video này',
   'youtube.enter_link_toast': 'Vui lòng nhập liên kết YouTube',
@@ -444,7 +445,8 @@ const vi: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Nhấn Enter hoặc Tìm kiếm để tìm video',
   'youtube.searching': 'Đang tìm trên YouTube...',
   'youtube.search_no_results': 'Không tìm thấy video',
-  'youtube.search_failed': 'Tìm kiếm YouTube không khả dụng',
+  'youtube.search_failed': 'Không thể tìm kiếm trên YouTube\nHãy thử lại sau',
+  'youtube.search_limited': 'Hiện không thể tìm kiếm\nDán liên kết YouTube để thêm',
   'youtube.search_selected': 'Video đã chọn sẵn sàng để thêm',
   'youtube.search_results': 'Kết quả tìm kiếm YouTube',
   'youtube.live_sync_warning': 'Luồng phát trực tiếp khó đồng bộ chính xác',

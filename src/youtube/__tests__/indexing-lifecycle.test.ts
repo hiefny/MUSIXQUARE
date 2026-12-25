@@ -83,6 +83,7 @@ vi.mock('../search.ts', () => ({
   getPrefetchedYouTubePlaylistManifest: vi.fn(() => null),
   resolveYouTubePlaylistManifest: vi.fn(),
   getSelectedYouTubeSearchResult: vi.fn(() => null),
+  isPreviewedYouTubePlaylistRefused: vi.fn(() => false),
   searchYouTubeFromInput: vi.fn(),
   clearYouTubeInputState: vi.fn(),
   fetchYouTubePreview: vi.fn(),

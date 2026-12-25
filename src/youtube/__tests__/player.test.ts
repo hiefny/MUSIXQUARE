@@ -69,6 +69,7 @@ vi.mock('../../network/peer.ts', () => ({
 }));
 
 vi.mock('../../network/protocol.ts', () => ({
+  registerHandler: vi.fn(),
   registerHandlers: vi.fn(),
   verifyOperator: vi.fn(() => true),
 }));
@@ -102,6 +103,7 @@ vi.mock('../search.ts', () => ({
   getYouTubeInputIntent: vi.fn(() => ({ kind: 'invalid-url' })),
   getPrefetchedYouTubePlaylistManifest: vi.fn(() => null),
   getSelectedYouTubeSearchResult: vi.fn(() => null),
+  isPreviewedYouTubePlaylistRefused: vi.fn(() => false),
   searchYouTubeFromInput: vi.fn(),
   resolveYouTubePlaylistManifest: vi.fn(async (playlistId: string) => ({
     playlistId,
@@ -3644,6 +3646,57 @@ describe('YouTube Player', () => {
       },
     );
 
+    function connectOperator(connected: boolean): DataConnection {
+      const conn = {
+        peer: 'operator-one-video',
+        open: true,
+        send: vi.fn(),
+      } as unknown as DataConnection;
+      if (!connected) return conn;
+      setState('network.appRole', 'host');
+      setState('network.activeHostConnByPeerId', new Map([[conn.peer, conn]]));
+      setState('network.connectedPeers', [
+        {
+          id: conn.peer,
+          slot: 1,
+          label: 'Operator',
+          conn,
+          isOp: true,
+          preloadedQueueItemIds: new Set(),
+          status: 'connected',
+          isDataTarget: true,
+          joinOrder: 1,
+          connectionType: 'local',
+          lastHeartbeat: Date.now(),
+        },
+      ]);
+      return conn;
+    }
+    const sentTo = (conn: DataConnection): unknown[] =>
+      vi.mocked(conn.send).mock.calls.map(([message]) => message);
+
+    async function requestOperatorAdd(
+      conn: DataConnection,
+      sourceUrl: string,
+      title: string,
+    ): Promise<void> {
+      const protocol = await import('../../network/protocol.ts');
+      const handlers = vi.mocked(protocol.registerHandlers).mock.calls.at(-1)?.[0] as Record<
+        string,
+        ((data: Record<string, unknown>, conn: DataConnection) => void) | undefined
+      >;
+      handlers[MSG.REQUEST_PLAYLIST_ADD_YOUTUBE]!(
+        {
+          type: MSG.REQUEST_PLAYLIST_ADD_YOUTUBE,
+          requestId: '88888888-8888-4888-8888-888888888888',
+          baseRevision: 0,
+          sourceUrl,
+          title,
+        },
+        conn,
+      );
+    }
+
     it.each(['standard', 'pro', 'operator'] as const)(
       'adds the one video of a link whose list cannot be read (%s)',
       async (path) => {
@@ -3656,11 +3709,7 @@ describe('YouTube Player', () => {
           new YouTubePlaylistRefusedError('unreadable'),
         );
         const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
-        const conn = {
-          peer: 'operator-one-video',
-          open: true,
-          send: vi.fn(),
-        } as unknown as DataConnection;
+        const conn = connectOperator(path === 'operator');
         if (path === 'pro') {
           registerProRoomMediaHooks(proMediaHooks({ addYouTube }));
           setState('room.context', {
@@ -3672,44 +3721,11 @@ describe('YouTube Player', () => {
             snapshotRevision: 1,
             capabilities: ['media.add'],
           });
-        } else if (path === 'operator') {
-          setState('network.appRole', 'host');
-          setState('network.activeHostConnByPeerId', new Map([[conn.peer, conn]]));
-          setState('network.connectedPeers', [
-            {
-              id: conn.peer,
-              slot: 1,
-              label: 'Operator',
-              conn,
-              isOp: true,
-              preloadedQueueItemIds: new Set(),
-              status: 'connected',
-              isDataTarget: true,
-              joinOrder: 1,
-              connectionType: 'local',
-              lastHeartbeat: Date.now(),
-            },
-          ]);
         }
-        const protocol = await import('../../network/protocol.ts');
         const { initYouTube } = await import('../player.ts');
         initYouTube();
-        if (path === 'operator') {
-          const handlers = vi.mocked(protocol.registerHandlers).mock.calls.at(-1)?.[0] as Record<
-            string,
-            ((data: Record<string, unknown>, conn: DataConnection) => void) | undefined
-          >;
-          handlers[MSG.REQUEST_PLAYLIST_ADD_YOUTUBE]!(
-            {
-              type: MSG.REQUEST_PLAYLIST_ADD_YOUTUBE,
-              requestId: '88888888-8888-4888-8888-888888888888',
-              baseRevision: 0,
-              sourceUrl,
-              title: 'Linked video',
-            },
-            conn,
-          );
-        } else bus.emit('youtube:load-from-chat', sourceUrl);
+        if (path === 'operator') await requestOperatorAdd(conn, sourceUrl, 'Linked video');
+        else bus.emit('youtube:load-from-chat', sourceUrl);
 
         if (path === 'pro') {
           await vi.waitFor(() => expect(addYouTube).toHaveBeenCalledOnce());
@@ -3732,6 +3748,130 @@ describe('YouTube Player', () => {
         else expect(showToast).toHaveBeenCalledWith('youtube.playlist_refused_video_added');
       },
     );
+
+    it.each(['standard', 'pro', 'operator'] as const)(
+      'names the one video by its own title, not by the title of its list (%s)',
+      async (path) => {
+        const search = await import('../search.ts');
+        const oembed = await import('../oembed.ts');
+        const { YouTubePlaylistRefusedError } = await import('../playlist-source.ts');
+        const sourceUrl = 'https://www.youtube.com/watch?v=AAAAAAAAAAA&list=PL_LONG';
+        vi.mocked(oembed.fetchOEmbedTitle).mockImplementation(async (url) =>
+          url.includes('list=') ? 'List name' : 'Video name',
+        );
+        vi.mocked(search.extractYouTubePlaylistId).mockImplementation((url) =>
+          url.includes('list=') ? 'PL_LONG' : null,
+        );
+        vi.mocked(search.resolveYouTubePlaylistManifest).mockRejectedValue(
+          new YouTubePlaylistRefusedError('unreadable'),
+        );
+        const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+        const conn = connectOperator(path === 'operator');
+        if (path === 'pro') {
+          registerProRoomMediaHooks(proMediaHooks({ addYouTube }));
+          setState('room.context', {
+            kind: 'pro',
+            roomId: '000001',
+            role: 'member',
+            coordinatorId: null,
+            epoch: 1,
+            snapshotRevision: 1,
+            capabilities: ['media.add'],
+          });
+        }
+        const { initYouTube } = await import('../player.ts');
+        initYouTube();
+        try {
+          if (path === 'operator') await requestOperatorAdd(conn, sourceUrl, 'List name');
+          else {
+            const input = document.createElement('div');
+            input.id = 'youtube-url-input';
+            input.textContent = sourceUrl;
+            const preview = document.createElement('p');
+            preview.id = 'youtube-preview-title';
+            preview.textContent = 'List name';
+            document.body.append(input, preview);
+            vi.mocked(search.getYouTubeInputIntent).mockReturnValueOnce({
+              kind: 'video-url',
+              raw: sourceUrl,
+              videoId: 'AAAAAAAAAAA',
+              playlistId: 'PL_LONG',
+              query: null,
+            });
+            bus.emit('youtube:load-from-input');
+          }
+          const added = { videoId: 'AAAAAAAAAAA', playlistId: null, name: 'Video name' };
+          if (path === 'pro') {
+            await vi.waitFor(() => expect(addYouTube).toHaveBeenCalledOnce());
+            expect(addYouTube.mock.calls[0]![0]).toMatchObject(added);
+          } else {
+            await vi.waitFor(() => expect(getState('playlist.items')).toHaveLength(1));
+            expect(getState('playlist.items')[0]).toMatchObject(added);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(getState('playlist.items')[0]).toMatchObject(added);
+            // Not even for the moment before a title refresh, which chat repeats.
+            const peer = await import('../../network/peer.ts');
+            expect(JSON.stringify(vi.mocked(peer.broadcast).mock.calls)).not.toContain('List name');
+          }
+        } finally {
+          vi.mocked(oembed.fetchOEmbedTitle).mockImplementation(async () => 'Test Title');
+        }
+      },
+    );
+
+    it('adds the video inside the press when the sheet already knows that its list is refused', async () => {
+      const search = await import('../search.ts');
+      const sourceUrl = 'https://www.youtube.com/watch?v=AAAAAAAAAAA&list=PL_REFUSED';
+      vi.mocked(search.getYouTubeInputIntent).mockReturnValueOnce({
+        kind: 'video-url',
+        raw: sourceUrl,
+        videoId: 'AAAAAAAAAAA',
+        playlistId: 'PL_REFUSED',
+        query: null,
+      });
+      vi.mocked(search.isPreviewedYouTubePlaylistRefused).mockReturnValueOnce(true);
+      const input = document.createElement('div');
+      input.id = 'youtube-url-input';
+      input.textContent = sourceUrl;
+      document.body.appendChild(input);
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      bus.emit('youtube:load-from-input');
+      expect(getState('playlist.items')).toEqual([
+        expect.objectContaining({ videoId: 'AAAAAAAAAAA', playlistId: null }),
+      ]);
+      expect(search.resolveYouTubePlaylistManifest).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a refused list', 'refused', 'playlist-refused'],
+      ['a list that is too long', 'too-long', 'playlist-too-long'],
+      ['a passing failure', 'failed', 'resolution-failed'],
+    ] as const)('tells an administrator why %s was not added', async (_name, failure, code) => {
+      const search = await import('../search.ts');
+      const { YouTubePlaylistRefusedError, YouTubePlaylistTooLongError } =
+        await import('../playlist-source.ts');
+      vi.mocked(search.extractYouTubePlaylistId).mockReturnValue('PL_NO');
+      vi.mocked(search.resolveYouTubePlaylistManifest).mockRejectedValue(
+        failure === 'refused'
+          ? new YouTubePlaylistRefusedError('no')
+          : failure === 'too-long'
+            ? new YouTubePlaylistTooLongError('no')
+            : new Error('no'),
+      );
+      const peer = await import('../../network/peer.ts');
+      const conn = connectOperator(true);
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      await requestOperatorAdd(conn, 'https://www.youtube.com/playlist?list=PL_NO', 'List');
+      await vi.waitFor(() =>
+        expect([
+          ...vi.mocked(peer.safeSend).mock.calls.map(([, m]) => m),
+          ...sentTo(conn),
+        ]).toContainEqual(expect.objectContaining({ phase: 'settled', outcome: 'rejected', code })),
+      );
+      expect(getState('playlist.items')).toEqual([]);
+    });
 
     it('adds the video of a Watch later link without asking for the private list', async () => {
       const search = await import('../search.ts');
@@ -4409,6 +4549,39 @@ describe('YouTube Player', () => {
       expect(addYouTube).not.toHaveBeenCalled();
       expect(getState('playlist.items')).toEqual([existing]);
       expect(getState('playlist.currentQueueItemId')).toBe(existing.queueItemId);
+    });
+
+    it('shows an administrator that a list is being read until the host answers', async () => {
+      const conn = { peer: 'host', open: true, send: vi.fn() } as unknown as DataConnection;
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', conn);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['media.add']);
+      const search = await import('../search.ts');
+      vi.mocked(search.extractYouTubePlaylistId).mockImplementation((url) =>
+        url.includes('list=') ? 'PL_WAIT' : null,
+      );
+      const { showLoader } = await import('../../ui/toast.ts');
+      const { initStandardQueueMutationAuthority } =
+        await import('../../network/queue-mutation-authority.ts');
+      initStandardQueueMutationAuthority();
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+
+      // One video is added at once, so nothing waits.
+      bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=AAAAAAAAAAA');
+      expect(showLoader).not.toHaveBeenCalled();
+
+      bus.emit('youtube:load-from-chat', 'https://www.youtube.com/playlist?list=PL_WAIT');
+      expect(showLoader).toHaveBeenCalledExactlyOnceWith(
+        true,
+        'youtube.fetching_info',
+        expect.any(String),
+      );
+      const loaderId = vi.mocked(showLoader).mock.calls[0]![2];
+      // Leaving, a lost connection or permission drops the request without an answer.
+      setState('network.isOperator', false);
+      expect(showLoader).toHaveBeenLastCalledWith(false, undefined, loaderId);
     });
 
     it('routes a standard operator add to the host without a guest-local commit', async () => {

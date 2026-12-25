@@ -544,6 +544,7 @@ const nb: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Kunne ikke laste inn videoinformasjon',
   'youtube.link_refused':
     'Denne lenken kan ikke legges til\nDen kan være privat, slettet eller ikke tillatt utenfor YouTube',
+  'youtube.playlist_too_long': 'Spillelisten er for lang\nOpptil 5 000 videoer kan legges til',
   'youtube.playlist_name_unknown': 'Navnet på spillelisten er ukjent, men den kan legges til',
   'youtube.playlist_refused_video_added':
     'Kunne ikke laste inn spillelisten, bare denne videoen legges til',
@@ -557,7 +558,9 @@ const nb: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Trykk på Enter eller Søk for å finne videoer',
   'youtube.searching': 'Søker på YouTube…',
   'youtube.search_no_results': 'Fant ingen videoer',
-  'youtube.search_failed': 'YouTube-søk er utilgjengelig',
+  'youtube.search_failed': 'Kunne ikke søke på YouTube\nPrøv igjen om litt',
+  'youtube.search_limited':
+    'Søk er ikke tilgjengelig akkurat nå\nLim inn en YouTube-lenke for å legge den til',
   'youtube.search_selected': 'Den valgte videoen er klar til å legges til',
   'youtube.search_results': 'Søkeresultater fra YouTube',
   'youtube.live_sync_warning': 'Direktesendinger er vanskelige å synkronisere nøyaktig',

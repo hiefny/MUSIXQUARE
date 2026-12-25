@@ -549,6 +549,7 @@ const ru: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Не удалось загрузить информацию о видео',
   'youtube.link_refused':
     'Эту ссылку нельзя добавить\nВозможно, доступ закрыт, видео удалено или запрещено вне YouTube',
+  'youtube.playlist_too_long': 'Плейлист слишком длинный\nМожно добавить не более 5 000 видео',
   'youtube.playlist_name_unknown': 'Название плейлиста неизвестно, но его можно добавить',
   'youtube.playlist_refused_video_added':
     'Не удалось загрузить плейлист, добавляется только это видео',
@@ -562,7 +563,9 @@ const ru: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Нажмите Enter или «Поиск», чтобы найти видео',
   'youtube.searching': 'Поиск на YouTube...',
   'youtube.search_no_results': 'Результаты поиска не найдены',
-  'youtube.search_failed': 'Поиск на YouTube в данный момент недоступен',
+  'youtube.search_failed': 'Не удалось выполнить поиск на YouTube\nПопробуйте ещё раз через минуту',
+  'youtube.search_limited':
+    'Поиск сейчас недоступен\nВставьте ссылку на YouTube, чтобы добавить её',
   'youtube.search_selected': 'Выбранное видео готово к добавлению в очередь',
   'youtube.search_results': 'Результаты поиска на YouTube',
   'youtube.live_sync_warning': 'Точная синхронизация прямых трансляций может быть нестабильной',

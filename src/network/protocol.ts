@@ -884,6 +884,8 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
         d.code === 'invalid-source' ||
         d.code === 'queue-full' ||
         d.code === 'resolution-failed' ||
+        d.code === 'playlist-refused' ||
+        d.code === 'playlist-too-long' ||
         d.code === 'internal-error')
     );
   },

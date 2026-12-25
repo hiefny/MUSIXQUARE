@@ -442,6 +442,8 @@ const es: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'No se pudo cargar la información del video',
   'youtube.link_refused':
     'No se puede añadir este enlace\nPuede ser privado, estar eliminado o no estar permitido fuera de YouTube',
+  'youtube.playlist_too_long':
+    'La lista de reproducción es demasiado larga\nSe pueden añadir hasta 5.000 videos',
   'youtube.playlist_name_unknown':
     'No se conoce el nombre de la lista de reproducción, pero se puede añadir',
   'youtube.playlist_refused_video_added':
@@ -456,7 +458,9 @@ const es: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Presiona Enter o Buscar para encontrar videos',
   'youtube.searching': 'Buscando en YouTube...',
   'youtube.search_no_results': 'No se encontraron videos',
-  'youtube.search_failed': 'La búsqueda de YouTube no está disponible',
+  'youtube.search_failed': 'No se pudo buscar en YouTube\nInténtalo de nuevo en un momento',
+  'youtube.search_limited':
+    'La búsqueda no está disponible ahora\nPega un enlace de YouTube para añadirlo',
   'youtube.search_selected': 'El video seleccionado está listo para añadir',
   'youtube.search_results': 'Resultados de búsqueda de YouTube',
   'youtube.live_sync_warning':

@@ -534,6 +534,8 @@ const fa: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'اطلاعات ویدیو بارگیری نشد',
   'youtube.link_refused':
     'این پیوند را نمی‌توان افزود\nشاید خصوصی یا حذف‌شده باشد یا خارج از YouTube مجاز نباشد',
+  'youtube.playlist_too_long':
+    'فهرست پخش بیش از حد طولانی است\nحداکثر ۵٬۰۰۰ ویدیو را می‌توان افزود',
   'youtube.playlist_name_unknown': 'نام فهرست پخش در دسترس نیست، اما می‌توان آن را افزود',
   'youtube.playlist_refused_video_added': 'فهرست پخش بارگیری نشد، فقط همین ویدیو افزوده می‌شود',
   'youtube.enter_link_toast': 'پیوند YouTube را وارد کنید',
@@ -546,7 +548,9 @@ const fa: Record<I18nKey, string> = {
   'youtube.search_prompt': 'برای یافتن ویدیو، Enter یا جست‌وجو را بزنید',
   'youtube.searching': 'در حال جست‌وجو در YouTube...',
   'youtube.search_no_results': 'ویدیویی پیدا نشد',
-  'youtube.search_failed': 'جست‌وجوی YouTube در دسترس نیست',
+  'youtube.search_failed': 'جست‌وجو در YouTube انجام نشد\nکمی بعد دوباره تلاش کنید',
+  'youtube.search_limited':
+    'جست‌وجو اکنون در دسترس نیست\nبرای افزودن، یک پیوند YouTube جای‌گذاری کنید',
   'youtube.search_selected': 'ویدیوی انتخاب‌شده آمادهٔ افزودن است',
   'youtube.search_results': 'نتایج جست‌وجوی YouTube',
   'youtube.live_sync_warning': 'همگام‌سازی دقیق پخش زنده دشوار است',

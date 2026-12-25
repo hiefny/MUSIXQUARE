@@ -542,6 +542,7 @@ const fi: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Videon tietoja ei voitu ladata',
   'youtube.link_refused':
     'Tätä linkkiä ei voi lisätä\nSe voi olla yksityinen, poistettu tai estetty YouTuben ulkopuolella',
+  'youtube.playlist_too_long': 'Soittolista on liian pitkä\nEnintään 5 000 videota voi lisätä',
   'youtube.playlist_name_unknown': 'Soittolistan nimeä ei saatu, mutta sen voi lisätä',
   'youtube.playlist_refused_video_added': 'Soittolistaa ei voitu ladata, vain tämä video lisätään',
   'youtube.enter_link_toast': 'Anna YouTube-linkki',
@@ -554,7 +555,9 @@ const fi: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Etsi videoita painamalla Enter tai Hae',
   'youtube.searching': 'Haetaan YouTubesta…',
   'youtube.search_no_results': 'Videoita ei löytynyt',
-  'youtube.search_failed': 'YouTube-haku ei ole käytettävissä',
+  'youtube.search_failed': 'YouTube-haku epäonnistui\nYritä hetken kuluttua uudelleen',
+  'youtube.search_limited':
+    'Haku ei ole juuri nyt käytettävissä\nLisää video liittämällä YouTube-linkki',
   'youtube.search_selected': 'Valittu video voidaan lisätä',
   'youtube.search_results': 'YouTube-haun tulokset',
   'youtube.live_sync_warning': 'Suoria lähetyksiä on vaikea synkronoida tarkasti',

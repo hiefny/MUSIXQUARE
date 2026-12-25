@@ -13,6 +13,7 @@ import { getQueueItemById } from '../player/queue-model.ts';
 import type { QueueItemId } from '../types/index.ts';
 import { showLoader, showToast } from '../ui/toast.ts';
 import { updateSubItemIds } from './_state.ts';
+import { getPlaylistLookupFailureKey } from './lookup-failure.ts';
 import {
   getPrefetchedYouTubePlaylistManifest,
   resolveYouTubePlaylistManifest,
@@ -132,7 +133,7 @@ export async function prepareStandardPlaylistSelection(
     if (applyingSelection) throw error;
     if (current()) {
       log.warn('[YouTube] Could not resolve complete playlist before selection:', error);
-      showToast(t('youtube.fetch_failed'));
+      showToast(t(getPlaylistLookupFailureKey(error)));
     }
     return false;
   } finally {

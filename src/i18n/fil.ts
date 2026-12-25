@@ -559,6 +559,8 @@ const fil: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Hindi ma-load ang impormasyon ng video',
   'youtube.link_refused':
     'Hindi maidaragdag ang link na ito\nMaaaring pribado, binura, o hindi pinapayagan sa labas ng YouTube',
+  'youtube.playlist_too_long':
+    'Masyadong mahaba ang playlist\nHanggang 5,000 video ang puwedeng idagdag',
   'youtube.playlist_name_unknown':
     'Hindi makuha ang pangalan ng playlist, pero puwede itong idagdag',
   'youtube.playlist_refused_video_added':
@@ -573,7 +575,9 @@ const fil: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Pindutin ang Enter o Maghanap para makakita ng mga video',
   'youtube.searching': 'Naghahanap sa YouTube...',
   'youtube.search_no_results': 'Walang nakitang video',
-  'youtube.search_failed': 'Hindi available ang paghahanap sa YouTube',
+  'youtube.search_failed': 'Hindi makapaghanap sa YouTube\nSubukan muli maya-maya',
+  'youtube.search_limited':
+    'Hindi available ang paghahanap ngayon\nMag-paste ng link sa YouTube para idagdag ito',
   'youtube.search_selected': 'Handa nang idagdag ang napiling video',
   'youtube.search_results': 'Mga resulta ng paghahanap sa YouTube',
   'youtube.live_sync_warning': 'Mahirap i-sync nang eksakto ang mga live stream',

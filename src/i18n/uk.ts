@@ -546,6 +546,7 @@ const uk: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Не вдалося завантажити інформацію про відео',
   'youtube.link_refused':
     'Це посилання не можна додати\nМожливо, воно приватне, видалене або заборонене поза YouTube',
+  'youtube.playlist_too_long': 'Плейліст задовгий\nМожна додати не більше 5 000 відео',
   'youtube.playlist_name_unknown': 'Назва плейліста недоступна, але його можна додати',
   'youtube.playlist_refused_video_added':
     'Не вдалося завантажити плейліст, додається лише це відео',
@@ -559,7 +560,8 @@ const uk: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Натисніть Enter або «Пошук», щоб знайти відео',
   'youtube.searching': 'Пошук на YouTube...',
   'youtube.search_no_results': 'Відео не знайдено',
-  'youtube.search_failed': 'Пошук на YouTube недоступний',
+  'youtube.search_failed': 'Не вдалося виконати пошук на YouTube\nСпробуйте трохи пізніше',
+  'youtube.search_limited': 'Пошук зараз недоступний\nВставте посилання YouTube, щоб додати його',
   'youtube.search_selected': 'Вибране відео готове до додавання',
   'youtube.search_results': 'Результати пошуку на YouTube',
   'youtube.live_sync_warning': 'Прямі трансляції складно синхронізувати точно',

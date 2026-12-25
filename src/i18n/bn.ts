@@ -532,6 +532,7 @@ const bn: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'ভিডিওর তথ্য লোড করা যায়নি',
   'youtube.link_refused':
     'এই লিংকটি যোগ করা যাবে না\nএটি ব্যক্তিগত, মুছে ফেলা বা YouTube-এর বাইরে অনুমোদিত নয় এমন হতে পারে',
+  'youtube.playlist_too_long': 'প্লেলিস্টটি খুব বড়\nসর্বোচ্চ ৫,০০০টি ভিডিও যোগ করা যায়',
   'youtube.playlist_name_unknown': 'প্লেলিস্টের নাম জানা যায়নি, তবে যোগ করা যাবে',
   'youtube.playlist_refused_video_added': 'প্লেলিস্ট লোড করা যায়নি, শুধু এই ভিডিওটি যোগ করা হচ্ছে',
   'youtube.enter_link_toast': 'একটি YouTube লিংক লিখুন',
@@ -544,7 +545,8 @@ const bn: Record<I18nKey, string> = {
   'youtube.search_prompt': 'ভিডিও খুঁজতে Enter বা “খুঁজুন” চাপুন',
   'youtube.searching': 'YouTube-এ খোঁজা হচ্ছে...',
   'youtube.search_no_results': 'কোনো ভিডিও পাওয়া যায়নি',
-  'youtube.search_failed': 'YouTube-এ খোঁজা যাচ্ছে না',
+  'youtube.search_failed': 'YouTube-এ খোঁজা যায়নি\nএকটু পর আবার চেষ্টা করুন',
+  'youtube.search_limited': 'এখন খোঁজা যাচ্ছে না\nযোগ করতে একটি YouTube লিংক পেস্ট করুন',
   'youtube.search_selected': 'নির্বাচিত ভিডিওটি যোগ করার জন্য প্রস্তুত',
   'youtube.search_results': 'YouTube-এ খোঁজার ফলাফল',
   'youtube.live_sync_warning': 'লাইভ স্ট্রিম নিখুঁতভাবে সিঙ্ক করা কঠিন',

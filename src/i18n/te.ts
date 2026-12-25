@@ -526,6 +526,7 @@ const te: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'వీడియో సమాచారం లోడ్ కాలేదు',
   'youtube.link_refused':
     'ఈ లింక్‌ను జోడించడం సాధ్యం కాదు\nఇది ప్రైవేట్, తొలగించబడినది లేదా YouTube వెలుపల అనుమతి లేనిది కావచ్చు',
+  'youtube.playlist_too_long': 'ప్లేలిస్ట్ చాలా పొడవుగా ఉంది\nగరిష్ఠంగా 5,000 వీడియోలను జోడించవచ్చు',
   'youtube.playlist_name_unknown': 'ప్లేలిస్ట్ పేరు అందుబాటులో లేదు, కానీ జోడించవచ్చు',
   'youtube.playlist_refused_video_added': 'ప్లేలిస్ట్ లోడ్ కాలేదు, ఈ వీడియో మాత్రమే జోడించబడుతోంది',
   'youtube.enter_link_toast': 'YouTube లింక్‌ను నమోదు చేయండి',
@@ -538,7 +539,8 @@ const te: Record<I18nKey, string> = {
   'youtube.search_prompt': 'వీడియోల కోసం Enter లేదా సెర్చ్ నొక్కండి',
   'youtube.searching': 'YouTubeలో వెతుకుతోంది...',
   'youtube.search_no_results': 'వీడియోలు ఏవీ కనిపించలేదు',
-  'youtube.search_failed': 'YouTube సెర్చ్ అందుబాటులో లేదు',
+  'youtube.search_failed': 'YouTubeలో సెర్చ్ చేయడం సాధ్యం కాలేదు\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
+  'youtube.search_limited': 'ప్రస్తుతం సెర్చ్ అందుబాటులో లేదు\nజోడించడానికి YouTube లింక్‌ను పేస్ట్ చేయండి',
   'youtube.search_selected': 'ఎంచుకున్న వీడియో జోడించడానికి సిద్ధంగా ఉంది',
   'youtube.search_results': 'YouTube సెర్చ్ ఫలితాలు',
   'youtube.live_sync_warning': 'లైవ్ స్ట్రీమ్‌లను ఖచ్చితంగా సింక్ చేయడం కష్టం',

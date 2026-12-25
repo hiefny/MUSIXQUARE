@@ -547,6 +547,7 @@ const cs: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Informace o videu se nepodařilo načíst',
   'youtube.link_refused':
     'Tento odkaz nelze přidat\nMůže být soukromý, smazaný nebo nepovolený mimo YouTube',
+  'youtube.playlist_too_long': 'Seznam videí je příliš dlouhý\nPřidat lze nejvýše 5 000 videí',
   'youtube.playlist_name_unknown': 'Název seznamu videí není k dispozici, ale lze ho přidat',
   'youtube.playlist_refused_video_added':
     'Seznam videí se nepodařilo načíst, přidá se jen toto video',
@@ -560,7 +561,8 @@ const cs: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Videa vyhledáte stisknutím Enter nebo tlačítka Hledat',
   'youtube.searching': 'Vyhledávání na YouTube...',
   'youtube.search_no_results': 'Nebyla nalezena žádná videa',
-  'youtube.search_failed': 'Vyhledávání na YouTube není dostupné',
+  'youtube.search_failed': 'Na YouTube se nepodařilo vyhledávat\nZkuste to za chvíli',
+  'youtube.search_limited': 'Vyhledávání teď není dostupné\nVložte odkaz YouTube a přidejte ho',
   'youtube.search_selected': 'Vybrané video je připravené k přidání',
   'youtube.search_results': 'Výsledky vyhledávání na YouTube',
   'youtube.live_sync_warning': 'Živé přenosy je obtížné synchronizovat přesně',

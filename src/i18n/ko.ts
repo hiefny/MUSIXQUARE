@@ -531,6 +531,7 @@ const ko = {
   'youtube.fetch_failed': '영상 정보를 불러올 수 없어요',
   'youtube.link_refused':
     '이 링크는 추가할 수 없어요\n비공개이거나 삭제됐거나 YouTube에서만 볼 수 있는 링크일 수 있어요',
+  'youtube.playlist_too_long': '플레이리스트가 너무 길어요\n영상 5,000개까지 추가할 수 있어요',
   'youtube.playlist_name_unknown': '플레이리스트 이름은 알 수 없지만 추가할 수 있어요',
   'youtube.playlist_refused_video_added': '플레이리스트를 불러올 수 없어 이 영상만 추가해요',
   'youtube.enter_link_toast': 'YouTube 링크를 입력하세요',
@@ -543,7 +544,8 @@ const ko = {
   'youtube.search_prompt': 'Enter 또는 검색을 눌러 영상을 찾아보세요',
   'youtube.searching': 'YouTube 검색 중...',
   'youtube.search_no_results': '검색 결과가 없어요',
-  'youtube.search_failed': 'YouTube 검색을 사용할 수 없어요',
+  'youtube.search_failed': '검색하지 못했어요\n잠시 후 다시 시도해 주세요',
+  'youtube.search_limited': '지금은 검색할 수 없어요\nYouTube 링크를 붙여 넣으면 추가할 수 있어요',
   'youtube.search_selected': '선택한 영상을 재생목록에 추가할 수 있어요',
   'youtube.search_results': 'YouTube 검색 결과',
   'youtube.live_sync_warning': '라이브 스트림은 정밀 동기화가 어려워요',

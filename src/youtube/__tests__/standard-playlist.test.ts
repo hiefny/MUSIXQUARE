@@ -81,6 +81,9 @@ describe('complete Standard playlist selection', () => {
     expect(getState('playback.activity')).toBe('playing');
     expect(getState('youtube.subItemsMap').PL_FULL.ids).toHaveLength(200);
     expect(showToast).toHaveBeenCalledWith('youtube.fetch_failed');
+    vi.mocked(resolveYouTubePlaylistManifest).mockRejectedValueOnce(new TypeError('no network'));
+    expect(await prepareStandardPlaylistSelection(TARGET)).toBe(false);
+    expect(showToast).toHaveBeenLastCalledWith('error.network_issue');
     vi.mocked(resolveYouTubePlaylistManifest).mockResolvedValueOnce(manifest);
     expect(await prepareStandardPlaylistSelection(TARGET)).toBe(true);
   });

@@ -557,6 +557,8 @@ const nl: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Video-info kon niet worden geladen',
   'youtube.link_refused':
     'Deze link kan niet worden toegevoegd\nMisschien is hij privé, verwijderd of niet toegestaan buiten YouTube',
+  'youtube.playlist_too_long':
+    "De afspeellijst is te lang\nJe kunt maximaal 5.000 video's toevoegen",
   'youtube.playlist_name_unknown': 'Naam van de afspeellijst onbekend, maar je kunt hem toevoegen',
   'youtube.playlist_refused_video_added':
     'Afspeellijst kon niet worden geladen, alleen deze video wordt toegevoegd',
@@ -570,7 +572,9 @@ const nl: Record<I18nKey, string> = {
   'youtube.search_prompt': "Druk op Enter of Zoeken om video's te vinden",
   'youtube.searching': 'Zoeken op YouTube...',
   'youtube.search_no_results': "Geen video's gevonden",
-  'youtube.search_failed': 'Zoeken op YouTube is niet beschikbaar',
+  'youtube.search_failed': 'Zoeken op YouTube is mislukt\nProbeer het zo opnieuw',
+  'youtube.search_limited':
+    'Zoeken is nu niet beschikbaar\nPlak een YouTube-link om die toe te voegen',
   'youtube.search_selected': 'Gekozen video klaar om toe te voegen',
   'youtube.search_results': 'YouTube-zoekresultaten',
   'youtube.live_sync_warning': 'Livestreams zijn moeilijk precies te synchroniseren',

@@ -535,6 +535,8 @@ const ur: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'ویڈیو کی معلومات لوڈ نہیں ہو سکیں',
   'youtube.link_refused':
     'یہ لنک شامل نہیں کیا جا سکتا\nیہ نجی، حذف شدہ یا YouTube سے باہر ممنوع ہو سکتا ہے',
+  'youtube.playlist_too_long':
+    'پلے لسٹ بہت لمبی ہے\nزیادہ سے زیادہ 5,000 ویڈیوز شامل کی جا سکتی ہیں',
   'youtube.playlist_name_unknown': 'پلے لسٹ کا نام دستیاب نہیں، لیکن اسے شامل کیا جا سکتا ہے',
   'youtube.playlist_refused_video_added': 'پلے لسٹ لوڈ نہیں ہو سکی، صرف یہ ویڈیو شامل ہو رہی ہے',
   'youtube.enter_link_toast': 'YouTube لنک درج کریں',
@@ -547,7 +549,8 @@ const ur: Record<I18nKey, string> = {
   'youtube.search_prompt': 'ویڈیوز ڈھونڈنے کے لیے Enter یا تلاش دبائیں',
   'youtube.searching': 'YouTube پر تلاش ہو رہی ہے...',
   'youtube.search_no_results': 'کوئی ویڈیو نہیں ملی',
-  'youtube.search_failed': 'YouTube تلاش دستیاب نہیں',
+  'youtube.search_failed': 'YouTube پر تلاش نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
+  'youtube.search_limited': 'تلاش ابھی دستیاب نہیں\nشامل کرنے کے لیے YouTube لنک پیسٹ کریں',
   'youtube.search_selected': 'منتخب ویڈیو شامل کرنے کے لیے تیار ہے',
   'youtube.search_results': 'YouTube تلاش کے نتائج',
   'youtube.live_sync_warning': 'لائیو اسٹریم کو درست طور پر سنک کرنا مشکل ہے',

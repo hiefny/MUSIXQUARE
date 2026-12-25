@@ -537,6 +537,7 @@ const tr: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Video bilgisi alınamadı',
   'youtube.link_refused':
     'Bu bağlantı eklenemez\nGizli, silinmiş veya YouTube dışında izin verilmeyen bir bağlantı olabilir',
+  'youtube.playlist_too_long': 'Çalma listesi çok uzun\nEn fazla 5.000 video eklenebilir',
   'youtube.playlist_name_unknown': 'Çalma listesinin adı alınamadı ama ekleyebilirsin',
   'youtube.playlist_refused_video_added': 'Çalma listesi yüklenemedi, yalnızca bu video ekleniyor',
   'youtube.enter_link_toast': 'YouTube bağlantısı gir',
@@ -549,7 +550,9 @@ const tr: Record<I18nKey, string> = {
   'youtube.search_prompt': "Video bulmak için Enter'a veya 'Ara'ya bas",
   'youtube.searching': 'YouTube üzerinde aranıyor...',
   'youtube.search_no_results': 'Sonuç bulunamadı',
-  'youtube.search_failed': 'YouTube arama işlevi şu anda kullanılamıyor',
+  'youtube.search_failed': "YouTube'da arama yapılamadı\nBirazdan tekrar dene",
+  'youtube.search_limited':
+    'Arama şu anda kullanılamıyor\nEklemek için bir YouTube bağlantısı yapıştır',
   'youtube.search_selected': 'Seçilen videoyu sıraya ekleyebilirsin',
   'youtube.search_results': 'YouTube Arama Sonuçları',
   'youtube.live_sync_warning': 'Canlı yayınların tam olarak senkronize edilmesi zor olabilir',

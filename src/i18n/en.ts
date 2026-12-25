@@ -538,6 +538,7 @@ const en: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Could not load video info',
   'youtube.link_refused':
     "This link can't be added\nIt may be private, deleted, or not allowed outside YouTube",
+  'youtube.playlist_too_long': 'This playlist is too long\nUp to 5,000 videos can be added',
   'youtube.playlist_name_unknown': 'Playlist name unavailable, but you can add it',
   'youtube.playlist_refused_video_added': "Couldn't load the playlist, adding only this video",
   'youtube.enter_link_toast': 'Please enter a YouTube link',
@@ -550,7 +551,8 @@ const en: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Press Enter or Search to find videos',
   'youtube.searching': 'Searching YouTube...',
   'youtube.search_no_results': 'No videos found',
-  'youtube.search_failed': 'YouTube search is unavailable',
+  'youtube.search_failed': "Couldn't search YouTube\nTry again in a moment",
+  'youtube.search_limited': "Search isn't available right now\nPaste a YouTube link to add it",
   'youtube.search_selected': 'Selected video ready to add',
   'youtube.search_results': 'YouTube search results',
   'youtube.live_sync_warning': 'Live streams are difficult to sync precisely',

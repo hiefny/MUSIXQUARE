@@ -551,6 +551,7 @@ const pl: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Nie udało się pobrać informacji o wideo',
   'youtube.link_refused':
     'Nie można dodać tego linku\nMoże być prywatny, usunięty lub niedozwolony poza YouTube',
+  'youtube.playlist_too_long': 'Playlista jest za długa\nMożna dodać maksymalnie 5 000 wideo',
   'youtube.playlist_name_unknown': 'Nazwa playlisty jest niedostępna, ale można ją dodać',
   'youtube.playlist_refused_video_added': 'Nie udało się pobrać playlisty, dodajemy tylko to wideo',
   'youtube.enter_link_toast': 'Wklej link z YouTube',
@@ -563,7 +564,9 @@ const pl: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Naciśnij Enter lub Szukaj, aby znaleźć wideo',
   'youtube.searching': 'Wyszukiwanie w YouTube…',
   'youtube.search_no_results': 'Brak wyników wyszukiwania',
-  'youtube.search_failed': 'Wyszukiwanie w YouTube jest obecnie niedostępne',
+  'youtube.search_failed': 'Nie udało się wyszukać w YouTube\nSpróbuj ponownie za chwilę',
+  'youtube.search_limited':
+    'Wyszukiwanie jest teraz niedostępne\nWklej link z YouTube, aby go dodać',
   'youtube.search_selected': 'Wybrane wideo gotowe do dodania do playlisty',
   'youtube.search_results': 'Wyniki wyszukiwania w YouTube',
   'youtube.live_sync_warning': 'Precyzyjna synchronizacja transmisji na żywo jest trudna',

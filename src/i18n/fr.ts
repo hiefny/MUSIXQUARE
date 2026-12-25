@@ -439,6 +439,8 @@ const fr: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Impossible de charger les informations de la vidéo',
   'youtube.link_refused':
     'Impossible d’ajouter ce lien\nIl est peut-être privé, supprimé ou non autorisé hors de YouTube',
+  'youtube.playlist_too_long':
+    'La playlist est trop longue\nVous pouvez ajouter jusqu’à 5 000 vidéos',
   'youtube.playlist_name_unknown': 'Nom de la playlist indisponible, mais vous pouvez l’ajouter',
   'youtube.playlist_refused_video_added':
     'Impossible de charger la playlist, seule cette vidéo est ajoutée',
@@ -452,7 +454,9 @@ const fr: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Appuyez sur Entrée ou Rechercher pour trouver des vidéos',
   'youtube.searching': 'Recherche sur YouTube…',
   'youtube.search_no_results': 'Aucune vidéo trouvée',
-  'youtube.search_failed': 'La recherche YouTube est indisponible',
+  'youtube.search_failed': 'Impossible de rechercher sur YouTube\nRéessayez dans un instant',
+  'youtube.search_limited':
+    'La recherche est indisponible pour le moment\nCollez un lien YouTube pour l’ajouter',
   'youtube.search_selected': 'La vidéo sélectionnée est prête à être ajoutée',
   'youtube.search_results': 'Résultats de recherche YouTube',
   'youtube.live_sync_warning': 'Les directs sont difficiles à synchroniser précisément',

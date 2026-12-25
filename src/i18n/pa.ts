@@ -526,6 +526,7 @@ const pa: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ',
   'youtube.link_refused':
     'ਇਹ ਲਿੰਕ ਜੋੜਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ\nਇਹ ਨਿੱਜੀ, ਮਿਟਾਇਆ ਹੋਇਆ ਜਾਂ YouTube ਤੋਂ ਬਾਹਰ ਵਰਜਿਤ ਹੋ ਸਕਦਾ ਹੈ',
+  'youtube.playlist_too_long': 'ਪਲੇਲਿਸਟ ਬਹੁਤ ਲੰਮੀ ਹੈ\nਵੱਧ ਤੋਂ ਵੱਧ 5,000 ਵੀਡੀਓ ਜੋੜੀਆਂ ਜਾ ਸਕਦੀਆਂ ਹਨ',
   'youtube.playlist_name_unknown': 'ਪਲੇਲਿਸਟ ਦਾ ਨਾਮ ਉਪਲਬਧ ਨਹੀਂ, ਪਰ ਇਸਨੂੰ ਜੋੜਿਆ ਜਾ ਸਕਦਾ ਹੈ',
   'youtube.playlist_refused_video_added': 'ਪਲੇਲਿਸਟ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ, ਸਿਰਫ਼ ਇਹ ਵੀਡੀਓ ਜੋੜੀ ਜਾ ਰਹੀ ਹੈ',
   'youtube.enter_link_toast': 'ਕਿਰਪਾ ਕਰਕੇ YouTube ਲਿੰਕ ਦਾਖਲ ਕਰੋ',
@@ -538,7 +539,8 @@ const pa: Record<I18nKey, string> = {
   'youtube.search_prompt': 'ਵੀਡੀਓ ਲੱਭਣ ਲਈ Enter ਦਬਾਓ ਜਾਂ ਖੋਜੋ ਚੁਣੋ',
   'youtube.searching': 'YouTube ਉੱਤੇ ਖੋਜ ਹੋ ਰਹੀ ਹੈ...',
   'youtube.search_no_results': 'ਕੋਈ ਵੀਡੀਓ ਨਹੀਂ ਮਿਲੀ',
-  'youtube.search_failed': 'YouTube ਖੋਜ ਉਪਲਬਧ ਨਹੀਂ ਹੈ',
+  'youtube.search_failed': "YouTube 'ਤੇ ਖੋਜਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+  'youtube.search_limited': 'ਖੋਜ ਹੁਣੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ\nਜੋੜਨ ਲਈ YouTube ਲਿੰਕ ਪੇਸਟ ਕਰੋ',
   'youtube.search_selected': 'ਚੁਣੀ ਵੀਡੀਓ ਜੋੜਨ ਲਈ ਤਿਆਰ ਹੈ',
   'youtube.search_results': 'YouTube ਖੋਜ ਨਤੀਜੇ',
   'youtube.live_sync_warning': 'ਲਾਈਵ ਸਟ੍ਰੀਮਾਂ ਨੂੰ ਸਹੀ ਤਰ੍ਹਾਂ ਸਿੰਕ ਕਰਨਾ ਔਖਾ ਹੁੰਦਾ ਹੈ',

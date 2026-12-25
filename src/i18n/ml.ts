@@ -531,6 +531,7 @@ const ml: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യാനായില്ല',
   'youtube.link_refused':
     'ഈ ലിങ്ക് ചേർക്കാനാകില്ല\nഇത് സ്വകാര്യമോ ഇല്ലാതാക്കിയതോ YouTube-ന് പുറത്ത് അനുവദിക്കാത്തതോ ആകാം',
+  'youtube.playlist_too_long': 'പ്ലേലിസ്റ്റ് വളരെ വലുതാണ്\nപരമാവധി 5,000 വീഡിയോകൾ ചേർക്കാം',
   'youtube.playlist_name_unknown': 'പ്ലേലിസ്റ്റിന്റെ പേര് ലഭ്യമല്ല, പക്ഷേ ചേർക്കാം',
   'youtube.playlist_refused_video_added': 'പ്ലേലിസ്റ്റ് ലോഡ് ചെയ്യാനായില്ല, ഈ വീഡിയോ മാത്രം ചേർക്കുന്നു',
   'youtube.enter_link_toast': 'ഒരു YouTube ലിങ്ക് നൽകുക',
@@ -543,7 +544,8 @@ const ml: Record<I18nKey, string> = {
   'youtube.search_prompt': 'വീഡിയോകൾ കണ്ടെത്താൻ Enter അമർത്തുക അല്ലെങ്കിൽ തിരയുക',
   'youtube.searching': 'YouTube-ൽ തിരയുന്നു...',
   'youtube.search_no_results': 'വീഡിയോകളൊന്നും കണ്ടെത്തിയില്ല',
-  'youtube.search_failed': 'YouTube തിരയൽ ലഭ്യമല്ല',
+  'youtube.search_failed': 'YouTube-ൽ തിരയാനായില്ല\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+  'youtube.search_limited': 'തിരയൽ ഇപ്പോൾ ലഭ്യമല്ല\nചേർക്കാൻ ഒരു YouTube ലിങ്ക് ഒട്ടിക്കുക',
   'youtube.search_selected': 'തിരഞ്ഞെടുത്ത വീഡിയോ ചേർക്കാൻ തയ്യാറാണ്',
   'youtube.search_results': 'YouTube തിരയൽ ഫലങ്ങൾ',
   'youtube.live_sync_warning': 'തത്സമയ സ്ട്രീമുകൾ കൃത്യമായി സിങ്ക് ചെയ്യുന്നത് പ്രയാസമാണ്',

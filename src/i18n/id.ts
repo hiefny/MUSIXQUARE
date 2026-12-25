@@ -439,6 +439,8 @@ const id: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Tidak dapat memuat info video',
   'youtube.link_refused':
     'Tautan ini tidak dapat ditambahkan\nMungkin pribadi, sudah dihapus, atau tidak diizinkan di luar YouTube',
+  'youtube.playlist_too_long':
+    'Daftar putar terlalu panjang\nMaksimal 5.000 video dapat ditambahkan',
   'youtube.playlist_name_unknown': 'Nama daftar putar tidak tersedia, tetapi dapat ditambahkan',
   'youtube.playlist_refused_video_added':
     'Tidak dapat memuat daftar putar, hanya video ini yang ditambahkan',
@@ -452,7 +454,9 @@ const id: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Tekan Enter atau Cari untuk menemukan video',
   'youtube.searching': 'Mencari di YouTube...',
   'youtube.search_no_results': 'Tidak ada video yang ditemukan',
-  'youtube.search_failed': 'Pencarian YouTube tidak tersedia',
+  'youtube.search_failed': 'Tidak dapat mencari di YouTube\nCoba lagi sebentar lagi',
+  'youtube.search_limited':
+    'Pencarian sedang tidak tersedia\nTempel tautan YouTube untuk menambahkannya',
   'youtube.search_selected': 'Video terpilih siap ditambahkan',
   'youtube.search_results': 'Hasil pencarian YouTube',
   'youtube.live_sync_warning': 'Siaran langsung sulit disinkronkan secara presisi',

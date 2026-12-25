@@ -535,6 +535,7 @@ const ta: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'வீடியோ தகவலை ஏற்ற முடியவில்லை',
   'youtube.link_refused':
     'இந்த இணைப்பைச் சேர்க்க முடியாது\nஇது தனிப்பட்டதாகவோ, நீக்கப்பட்டதாகவோ, YouTube-க்கு வெளியே அனுமதிக்கப்படாததாகவோ இருக்கலாம்',
+  'youtube.playlist_too_long': 'பிளேலிஸ்ட் மிக நீளமாக உள்ளது\nஅதிகபட்சம் 5,000 வீடியோக்களைச் சேர்க்கலாம்',
   'youtube.playlist_name_unknown': 'பிளேலிஸ்ட்டின் பெயர் கிடைக்கவில்லை, ஆனால் சேர்க்கலாம்',
   'youtube.playlist_refused_video_added':
     'பிளேலிஸ்ட்டை ஏற்ற முடியவில்லை, இந்த வீடியோ மட்டும் சேர்க்கப்படுகிறது',
@@ -548,7 +549,8 @@ const ta: Record<I18nKey, string> = {
   'youtube.search_prompt': 'வீடியோக்களைக் கண்டறிய Enter அல்லது தேடு என்பதை அழுத்தவும்',
   'youtube.searching': 'YouTube-இல் தேடுகிறது...',
   'youtube.search_no_results': 'வீடியோக்கள் எதுவும் கிடைக்கவில்லை',
-  'youtube.search_failed': 'YouTube தேடல் கிடைக்கவில்லை',
+  'youtube.search_failed': 'YouTube-இல் தேட முடியவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
+  'youtube.search_limited': 'தேடல் இப்போது கிடைக்கவில்லை\nசேர்க்க YouTube இணைப்பை ஒட்டவும்',
   'youtube.search_selected': 'தேர்ந்தெடுத்த வீடியோ சேர்க்கத் தயாராக உள்ளது',
   'youtube.search_results': 'YouTube தேடல் முடிவுகள்',
   'youtube.live_sync_warning': 'நேரலைகளைத் துல்லியமாக ஒத்திசைப்பது கடினம்',

@@ -545,6 +545,8 @@ const da: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Kunne ikke indlæse videooplysninger',
   'youtube.link_refused':
     'Dette link kan ikke tilføjes\nDet kan være privat, slettet eller ikke tilladt uden for YouTube',
+  'youtube.playlist_too_long':
+    'Afspilningslisten er for lang\nDer kan tilføjes op til 5.000 videoer',
   'youtube.playlist_name_unknown': 'Afspilningslistens navn er ukendt, men den kan tilføjes',
   'youtube.playlist_refused_video_added':
     'Afspilningslisten kunne ikke indlæses, kun denne video tilføjes',
@@ -558,7 +560,9 @@ const da: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Tryk på Enter eller Søg for at finde videoer',
   'youtube.searching': 'Søger på YouTube…',
   'youtube.search_no_results': 'Der blev ikke fundet nogen videoer',
-  'youtube.search_failed': 'YouTube-søgning er ikke tilgængelig',
+  'youtube.search_failed': 'Kunne ikke søge på YouTube\nPrøv igen om lidt',
+  'youtube.search_limited':
+    'Søgning er ikke tilgængelig lige nu\nIndsæt et YouTube-link for at tilføje det',
   'youtube.search_selected': 'Den valgte video er klar til at blive tilføjet',
   'youtube.search_results': 'Søgeresultater fra YouTube',
   'youtube.live_sync_warning': 'Livestreams er vanskelige at synkronisere præcist',

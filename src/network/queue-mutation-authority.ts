@@ -68,6 +68,7 @@ interface PendingGuestMutation {
 
 const requestsByConnection = new WeakMap<DataConnection, Map<string, HostMutationRecord>>();
 const pendingGuestMutations = new Map<string, PendingGuestMutation>();
+const guestMutationEndings = new Map<string, () => void>();
 let guestLifecycleScope: SessionScope | null = null;
 let guestMutationScope: SessionScope | null = null;
 
@@ -79,16 +80,34 @@ function settleTimerKey(requestId: string): string {
   return `operator-queue-settle-${requestId}`;
 }
 
+function runGuestMutationEnding(requestId: string): void {
+  const ending = guestMutationEndings.get(requestId);
+  guestMutationEndings.delete(requestId);
+  ending?.();
+}
+
 function clearGuestMutation(requestId: string): void {
   pendingGuestMutations.delete(requestId);
   guestMutationScope?.clearTimer(acceptTimerKey(requestId));
   guestMutationScope?.clearTimer(settleTimerKey(requestId));
+  runGuestMutationEnding(requestId);
 }
 
 function cancelAllGuestMutations(): void {
   pendingGuestMutations.clear();
   guestMutationScope?.dispose();
   guestMutationScope = null;
+  for (const requestId of [...guestMutationEndings.keys()]) runGuestMutationEnding(requestId);
+}
+
+/**
+ * Run once when a request this guest sent stops being pending, however it
+ * ends: applied, refused, timed out, or dropped with its connection or
+ * permission. A request that is not pending has already ended.
+ */
+export function onStandardQueueMutationEnd(requestId: string, onEnd: () => void): void {
+  if (pendingGuestMutations.has(requestId)) guestMutationEndings.set(requestId, onEnd);
+  else onEnd();
 }
 
 function ensureGuestMutationScope(): SessionScope {

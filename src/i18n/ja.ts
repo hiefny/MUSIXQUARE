@@ -435,6 +435,7 @@ const ja: Record<I18nKey, string> = {
   'youtube.fetch_failed': '動画情報を読み込めませんでした',
   'youtube.link_refused':
     'このリンクは追加できません\n非公開、削除済み、またはYouTube以外では再生できない可能性があります',
+  'youtube.playlist_too_long': 'プレイリストが長すぎます\n追加できる動画は5,000本までです',
   'youtube.playlist_name_unknown': 'プレイリスト名は取得できませんが、追加できます',
   'youtube.playlist_refused_video_added':
     'プレイリストを読み込めないため、この動画だけを追加します',
@@ -448,7 +449,8 @@ const ja: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Enterまたは検索を押して動画を探してください',
   'youtube.searching': 'YouTubeを検索中...',
   'youtube.search_no_results': '動画が見つかりません',
-  'youtube.search_failed': 'YouTube検索を利用できません',
+  'youtube.search_failed': 'YouTubeを検索できませんでした\nしばらくしてからもう一度お試しください',
+  'youtube.search_limited': '現在、検索を利用できません\nYouTubeリンクを貼り付けると追加できます',
   'youtube.search_selected': '選択した動画を追加できます',
   'youtube.search_results': 'YouTube検索結果',
   'youtube.live_sync_warning': 'ライブ配信は正確な同期が難しい場合があります',

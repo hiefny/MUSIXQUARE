@@ -547,6 +547,7 @@ const hu: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Nem sikerült betölteni a videó adatait',
   'youtube.link_refused':
     'Ez a hivatkozás nem adható hozzá\nLehet, hogy privát, törölték, vagy a YouTube-on kívül nem engedélyezett',
+  'youtube.playlist_too_long': 'A lejátszási lista túl hosszú\nLegfeljebb 5 000 videó adható hozzá',
   'youtube.playlist_name_unknown': 'A lejátszási lista neve nem elérhető, de hozzáadható',
   'youtube.playlist_refused_video_added':
     'Nem sikerült betölteni a lejátszási listát, csak ez a videó kerül be',
@@ -560,7 +561,9 @@ const hu: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Videók kereséséhez nyomd meg az Entert vagy a Keresés gombot',
   'youtube.searching': 'Keresés a YouTube-on...',
   'youtube.search_no_results': 'Nem található videó',
-  'youtube.search_failed': 'A YouTube-keresés nem érhető el',
+  'youtube.search_failed': 'Nem sikerült keresni a YouTube-on\nPróbáld újra egy pillanat múlva',
+  'youtube.search_limited':
+    'A keresés most nem érhető el\nIllessz be egy YouTube-hivatkozást a hozzáadáshoz',
   'youtube.search_selected': 'A kiválasztott videó hozzáadható',
   'youtube.search_results': 'YouTube-keresési eredmények',
   'youtube.live_sync_warning': 'Az élő közvetítések nehezen szinkronizálhatók pontosan',

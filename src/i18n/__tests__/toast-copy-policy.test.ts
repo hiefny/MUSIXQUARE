@@ -150,6 +150,7 @@ const SHARED_TOAST_KEYS = [
   'youtube.load_timeout',
   'youtube.loading_large_playlist',
   'youtube.playlist_refused_video_added',
+  'youtube.playlist_too_long',
   'youtube.ready',
   'youtube.video_unavailable',
 ] as const;
@@ -215,9 +216,12 @@ const UNDER_FIELD_KEYS = [
   'youtube.search_no_results',
   'youtube.invalid_link',
   'youtube.search_failed',
+  'youtube.search_limited',
   'youtube.fetch_failed',
   'youtube.link_refused',
+  'youtube.playlist_too_long',
   'youtube.playlist_name_unknown',
+  'youtube.playlist_refused_video_added',
   ...PIN_REFUSAL_KEYS,
 ] as const;
 
@@ -380,7 +384,7 @@ describe('toast copy policy', () => {
 
   it('keeps every line under a field free of sentence-final periods, one sentence per line', () => {
     expect(new Set(UNDER_FIELD_KEYS).size).toBe(UNDER_FIELD_KEYS.length);
-    expect(UNDER_FIELD_KEYS).toHaveLength(49);
+    expect(UNDER_FIELD_KEYS).toHaveLength(52);
     const texts = copyTexts(UNDER_FIELD_KEYS);
     // Every key reaches the line in every locale; the two wait messages also
     // have plural forms, which the line shows the same way.

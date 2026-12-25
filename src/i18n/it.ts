@@ -554,6 +554,8 @@ const it: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Impossibile recuperare le informazioni del video',
   'youtube.link_refused':
     'Impossibile aggiungere questo link\nPotrebbe essere privato, eliminato o non consentito fuori da YouTube',
+  'youtube.playlist_too_long':
+    'La playlist è troppo lunga\nSi possono aggiungere fino a 5.000 video',
   'youtube.playlist_name_unknown': 'Nome della playlist non disponibile, ma puoi aggiungerla',
   'youtube.playlist_refused_video_added':
     'Impossibile caricare la playlist, viene aggiunto solo questo video',
@@ -567,7 +569,9 @@ const it: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Premi Invio o “Cerca” per trovare un video',
   'youtube.searching': 'Ricerca su YouTube...',
   'youtube.search_no_results': 'Nessun risultato trovato',
-  'youtube.search_failed': 'La ricerca su YouTube non è disponibile',
+  'youtube.search_failed': 'Impossibile cercare su YouTube\nRiprova tra qualche istante',
+  'youtube.search_limited':
+    'La ricerca non è disponibile al momento\nIncolla un link di YouTube per aggiungerlo',
   'youtube.search_selected': 'Puoi aggiungere il video selezionato alla coda',
   'youtube.search_results': 'Risultati di ricerca su YouTube',
   'youtube.live_sync_warning': 'Le dirette sono difficili da sincronizzare con precisione',

@@ -529,6 +529,7 @@ const kn: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'ವೀಡಿಯೊ ಮಾಹಿತಿ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
   'youtube.link_refused':
     'ಈ ಲಿಂಕ್ ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ\nಇದು ಖಾಸಗಿ, ಅಳಿಸಲಾದ ಅಥವಾ YouTube ಹೊರಗೆ ಅನುಮತಿ ಇಲ್ಲದಿರಬಹುದು',
+  'youtube.playlist_too_long': 'ಪ್ಲೇಲಿಸ್ಟ್ ತುಂಬಾ ಉದ್ದವಾಗಿದೆ\nಗರಿಷ್ಠ 5,000 ವೀಡಿಯೊಗಳನ್ನು ಸೇರಿಸಬಹುದು',
   'youtube.playlist_name_unknown': 'ಪ್ಲೇಲಿಸ್ಟ್ ಹೆಸರು ಲಭ್ಯವಿಲ್ಲ, ಆದರೆ ಸೇರಿಸಬಹುದು',
   'youtube.playlist_refused_video_added': 'ಪ್ಲೇಲಿಸ್ಟ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ, ಈ ವೀಡಿಯೊ ಮಾತ್ರ ಸೇರಿಸಲಾಗುತ್ತಿದೆ',
   'youtube.enter_link_toast': 'ದಯವಿಟ್ಟು YouTube ಲಿಂಕ್ ನಮೂದಿಸಿ',
@@ -541,7 +542,8 @@ const kn: Record<I18nKey, string> = {
   'youtube.search_prompt': 'ವೀಡಿಯೊ ಹುಡುಕಲು Enter ಒತ್ತಿರಿ ಅಥವಾ ಹುಡುಕಿ ಆಯ್ಕೆಮಾಡಿ',
   'youtube.searching': 'YouTube ನಲ್ಲಿ ಹುಡುಕಲಾಗುತ್ತಿದೆ...',
   'youtube.search_no_results': 'ಯಾವುದೇ ವೀಡಿಯೊ ಕಂಡುಬಂದಿಲ್ಲ',
-  'youtube.search_failed': 'YouTube ಹುಡುಕಾಟ ಲಭ್ಯವಿಲ್ಲ',
+  'youtube.search_failed': 'YouTube ನಲ್ಲಿ ಹುಡುಕಲಾಗಲಿಲ್ಲ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  'youtube.search_limited': 'ಸದ್ಯ ಹುಡುಕಾಟ ಲಭ್ಯವಿಲ್ಲ\nಸೇರಿಸಲು YouTube ಲಿಂಕ್ ಅಂಟಿಸಿ',
   'youtube.search_selected': 'ಆರಿಸಿದ ವೀಡಿಯೊ ಸೇರಿಸಲು ಸಿದ್ಧವಾಗಿದೆ',
   'youtube.search_results': 'YouTube ಹುಡುಕಾಟ ಫಲಿತಾಂಶಗಳು',
   'youtube.live_sync_warning': 'ನೇರ ಪ್ರಸಾರಗಳನ್ನು ನಿಖರವಾಗಿ ಸಿಂಕ್ ಮಾಡುವುದು ಕಷ್ಟ',

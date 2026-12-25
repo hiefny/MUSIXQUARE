@@ -551,6 +551,7 @@ const ms: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Tidak dapat memuatkan maklumat video',
   'youtube.link_refused':
     'Pautan ini tidak boleh ditambah\nIa mungkin peribadi, telah dipadam atau tidak dibenarkan di luar YouTube',
+  'youtube.playlist_too_long': 'Senarai main terlalu panjang\nSehingga 5,000 video boleh ditambah',
   'youtube.playlist_name_unknown': 'Nama senarai main tidak tersedia, tetapi boleh ditambah',
   'youtube.playlist_refused_video_added':
     'Tidak dapat memuatkan senarai main, hanya video ini ditambah',
@@ -564,7 +565,9 @@ const ms: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Tekan Enter atau Cari untuk mencari video',
   'youtube.searching': 'Mencari di YouTube...',
   'youtube.search_no_results': 'Tiada video ditemui',
-  'youtube.search_failed': 'Carian YouTube tidak tersedia',
+  'youtube.search_failed': 'Tidak dapat mencari di YouTube\nCuba lagi sebentar nanti',
+  'youtube.search_limited':
+    'Carian tidak tersedia sekarang\nTampal pautan YouTube untuk menambahnya',
   'youtube.search_selected': 'Video yang dipilih sedia untuk ditambah',
   'youtube.search_results': 'Hasil carian YouTube',
   'youtube.live_sync_warning': 'Strim langsung sukar disegerakkan dengan tepat',

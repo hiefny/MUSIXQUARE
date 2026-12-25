@@ -526,6 +526,7 @@ const ar: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'تعذّر تحميل معلومات الفيديو',
   'youtube.link_refused':
     'لا يمكن إضافة هذا الرابط\nقد يكون خاصًا أو محذوفًا أو غير مسموح به خارج YouTube',
+  'youtube.playlist_too_long': 'قائمة التشغيل طويلة جدًا\nيمكن إضافة ما يصل إلى 5,000 فيديو',
   'youtube.playlist_name_unknown': 'تعذّر معرفة اسم قائمة التشغيل، لكن يمكن إضافتها',
   'youtube.playlist_refused_video_added': 'تعذّر تحميل قائمة التشغيل، وستتم إضافة هذا الفيديو فقط',
   'youtube.enter_link_toast': 'يرجى إدخال رابط YouTube',
@@ -538,7 +539,8 @@ const ar: Record<I18nKey, string> = {
   'youtube.search_prompt': 'اضغط Enter أو «بحث» للعثور على فيديوهات',
   'youtube.searching': 'جارٍ البحث في YouTube...',
   'youtube.search_no_results': 'لم يُعثر على فيديوهات',
-  'youtube.search_failed': 'البحث في YouTube غير متاح',
+  'youtube.search_failed': 'تعذّر البحث في YouTube\nحاول مجددًا بعد قليل',
+  'youtube.search_limited': 'البحث غير متاح الآن\nالصق رابط YouTube لإضافته',
   'youtube.search_selected': 'الفيديو المحدد جاهز للإضافة',
   'youtube.search_results': 'نتائج البحث في YouTube',
   'youtube.live_sync_warning': 'يصعب مزامنة البث المباشر بدقة',

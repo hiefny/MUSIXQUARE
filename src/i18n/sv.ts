@@ -546,6 +546,7 @@ const sv: Record<I18nKey, string> = {
   'youtube.fetch_failed': 'Det gick inte att läsa in videoinformation',
   'youtube.link_refused':
     'Länken kan inte läggas till\nDen kan vara privat, borttagen eller inte tillåten utanför YouTube',
+  'youtube.playlist_too_long': 'Spellistan är för lång\nHögst 5 000 videor kan läggas till',
   'youtube.playlist_name_unknown': 'Spellistans namn är okänt, men den kan läggas till',
   'youtube.playlist_refused_video_added':
     'Spellistan kunde inte läsas in, bara den här videon läggs till',
@@ -559,7 +560,9 @@ const sv: Record<I18nKey, string> = {
   'youtube.search_prompt': 'Tryck på Enter eller Sök för att hitta videor',
   'youtube.searching': 'Söker på YouTube…',
   'youtube.search_no_results': 'Inga videor hittades',
-  'youtube.search_failed': 'YouTube-sökning är inte tillgänglig',
+  'youtube.search_failed': 'Det gick inte att söka på YouTube\nFörsök igen om en stund',
+  'youtube.search_limited':
+    'Sökningen är inte tillgänglig just nu\nKlistra in en YouTube-länk för att lägga till den',
   'youtube.search_selected': 'Den valda videon kan nu läggas till',
   'youtube.search_results': 'Sökresultat från YouTube',
   'youtube.live_sync_warning': 'Liveströmmar är svåra att synkronisera exakt',

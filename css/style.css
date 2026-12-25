@@ -12632,8 +12632,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     [data-i18n='youtube.search_no_results'],
     [data-i18n='youtube.invalid_link'],
     [data-i18n='youtube.search_failed'],
+    [data-i18n='youtube.search_limited'],
     [data-i18n='youtube.fetch_failed'],
-    [data-i18n='youtube.link_refused']
+    [data-i18n='youtube.link_refused'],
+    [data-i18n='youtube.playlist_too_long'],
+    [data-i18n='error.network_issue']
   ) {
     font-weight: var(--font-weight-label);
   }

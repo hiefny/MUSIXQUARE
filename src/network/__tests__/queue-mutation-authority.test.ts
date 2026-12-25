@@ -6,6 +6,7 @@ import type { ConnectedPeer, DataConnection, ProtocolMsg } from '../../types/ind
 import {
   acceptStandardQueueMutationRequest,
   initStandardQueueMutationAuthority,
+  onStandardQueueMutationEnd,
   recordStandardQueueMutationSettlement,
   sendStandardQueueMutationRequest,
   settleStandardQueueMutationRequest,
@@ -302,6 +303,48 @@ describe('standard queue mutation result fence', () => {
       }
     },
   );
+
+  it.each([
+    'applied',
+    'playlist-refused',
+    'playlist-too-long',
+    'timeout',
+    'connection',
+    'permission',
+    'reinit',
+  ] as const)('ends what a request shows while it waits exactly once (%s)', async (ending) => {
+    const conn = connection('host');
+    configureGuest(conn);
+    const ended = vi.fn();
+    sendStandardQueueMutationRequest(addYoutubeRequest());
+    onStandardQueueMutationEnd(REQUEST_ID, ended);
+    const answer = {
+      type: MSG.OPERATOR_QUEUE_MUTATION_RESULT,
+      requestId: REQUEST_ID,
+      revision: 0,
+    } as const;
+    await handleData({ ...answer, phase: 'accepted', outcome: null, code: null }, conn);
+    expect(ended).not.toHaveBeenCalled();
+
+    if (ending === 'applied') {
+      await handleData({ ...answer, phase: 'settled', outcome: 'applied', code: null }, conn);
+    } else if (ending === 'timeout') {
+      vi.advanceTimersByTime(standardQueueMutationTimingForTests.youtubeAddSettleTimeoutMs);
+    } else if (ending === 'connection') setState('network.hostConn', null);
+    else if (ending === 'permission') setState('network.standardRoomCapabilities', []);
+    else if (ending === 'reinit') initStandardQueueMutationAuthority();
+    else await handleData({ ...answer, phase: 'settled', outcome: 'rejected', code: ending }, conn);
+    expect(ended).toHaveBeenCalledOnce();
+
+    initStandardQueueMutationAuthority();
+    expect(ended).toHaveBeenCalledOnce();
+  });
+
+  it('ends at once for a request that never became pending', () => {
+    const ended = vi.fn();
+    onStandardQueueMutationEnd(REQUEST_ID, ended);
+    expect(ended).toHaveBeenCalledOnce();
+  });
 
   it('silently cancels pending feedback when the authority connection changes', () => {
     const conn = connection('host');

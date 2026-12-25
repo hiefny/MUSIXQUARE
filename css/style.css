@@ -7400,9 +7400,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-decoration: underline;
   }
 
-  /* Strictly below 420px, including fractional viewport heights. */
+  /* Strictly below 420px, including fractional viewport heights. The playlist
+     switcher's storage line shares the class for its look only and stays. */
   @media not all and (min-height: 420px) {
-    .language-translate-link {
+    .language-translate-link:not(.playlist-storage-usage) {
       display: none;
     }
   }
@@ -7639,8 +7640,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  /* The switcher's explanation gives its lines to the list where its storage
-     line does; it still describes the window to a screen reader. */
+  /* The switcher's explanation gives its lines to the list on low screens; it
+     still describes the window to a screen reader. */
   @media not all and (min-height: 420px) {
     .playlist-slots-dialog .dialog-message {
       display: none;

@@ -118,6 +118,18 @@ describe('playlist list on a short screen', () => {
     },
   );
 
+  it('keeps the storage line where the language window drops its link', () => {
+    const line = document.getElementById('playlist-storage-usage')!;
+    const css = readFileSync(resolve('css/style.css'), 'utf8');
+    const start = css.indexOf('@media not all and (min-height: 420px) {\n    .language-translate');
+    expect(start).toBeGreaterThan(-1);
+    const [, selector] = css.slice(start).match(/\{\s*([^{]+?)\s*\{\s*display: none;/)!;
+
+    expect(selector).toContain('.language-translate-link');
+    expect(line.matches('.language-translate-link')).toBe(true);
+    expect(line.matches(selector!)).toBe(false);
+  });
+
   it('opens at the top of the list and fades the ends that have more', async () => {
     const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
     const list = document.getElementById('playlist-slots-list')!;

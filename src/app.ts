@@ -122,7 +122,6 @@ import {
   fullscreenSurfaceHost,
   hasOpenWindow,
   initOverlayObservers,
-  isAnyOverlayShown,
   offerBackToTopWindow,
   onFullscreenSurfaceHostChange,
   onOverlayStackChange,
@@ -145,6 +144,7 @@ import { initVisualizer } from './ui/visualizer.ts';
 import { initChat } from './ui/chat.ts';
 import { initPlaylistView } from './ui/playlist-view.ts';
 import { initHoverPointer } from './ui/hover-pointer.ts';
+import { initKeyboardShortcuts } from './ui/keyboard-shortcuts.ts';
 import { initPlayerControls } from './ui/player-controls.ts';
 import { initKeepOpenNotice } from './ui/keep-open-notice.ts';
 import { initGlobalFileDrop } from './ui/file-drop.ts';
@@ -193,42 +193,6 @@ function checkSystemCompatibility(): void {
   if (allPassed) {
     log.info('[App] System compatibility check passed');
   }
-}
-
-// ── Keyboard Shortcuts ──
-
-function initKeyboardShortcuts(): void {
-  window.addEventListener('keydown', (e: KeyboardEvent) => {
-    // If another handler already claimed this key, don't also treat it as a global shortcut
-    if (e.defaultPrevented) return;
-
-    // Modal/fullscreen surfaces own keyboard interaction. Global playback
-    // and chat shortcuts must not fire through a dialog whose focused control
-    // happens not to be an input (for example a confirmation button).
-    if (isAnyOverlayShown()) return;
-
-    // Don't intercept when focused on text input elements
-    const active = document.activeElement;
-    const activeTag = active?.tagName;
-    if (activeTag && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
-    if (active && (active as HTMLElement).isContentEditable) return;
-
-    // Don't hijack Space on interactive controls (important for a11y)
-    const interactive = (e.target as Element)?.closest?.(
-      'button, a, [role="button"], input, textarea, select, [contenteditable="true"]',
-    );
-    if ((e.key === ' ' || e.code === 'Space') && interactive) return;
-
-    // Don't intercept modifier key combos (Ctrl+S, Cmd+P, etc.)
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-    if (e.key === ' ' || e.code === 'Space') {
-      e.preventDefault();
-      bus.emit('player:toggle-play', e.isTrusted);
-    }
-  });
-
-  log.info('[App] Keyboard shortcuts registered');
 }
 
 // ── Wake Lock & visibility recovery wiring ──

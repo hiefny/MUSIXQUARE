@@ -42,8 +42,9 @@
  *   gets no ring.
  * Every pointer press, mouse, pen or touch, turns it `off` again; moving a
  * pointer does not. Other keys leave it as it is, so a keyboard user keeps
- * every ring: Space and Enter press the focused control or, on the page or a
- * panel, play or pause; Escape closes the top window, whose owner puts focus
+ * every ring: Space and Enter press the focused control, and Space on the
+ * page, a panel, a slider or a control that a pointer pressed plays or pauses
+ * (src/ui/keyboard-shortcuts.ts); Escape closes the top window, whose owner puts focus
  * back; typing edits a field; and a key held with Ctrl or Cmd is a shortcut,
  * as is Alt with an arrow (Back and Forward).
  *
@@ -112,7 +113,20 @@ function setHoverPointer(on: boolean): void {
   }
 }
 
+/** What pointer presses landed on, with its ancestors, since a key last navigated. */
+let pressedElements = new WeakSet<Element>();
+
+/**
+ * Whether this control has focus because a pointer pressed it. A control that
+ * a screen reader reached without a key was never pressed, so unlike the
+ * `off` mark above this stays false there.
+ */
+export function isPointerFocused(control: Element): boolean {
+  return pressedElements.has(control);
+}
+
 function setKeyboardNavigation(on: boolean): void {
+  if (on) pressedElements = new WeakSet();
   const value = on ? 'on' : 'off';
   if (document.documentElement.getAttribute('data-keyboard-navigation') !== value) {
     document.documentElement.setAttribute('data-keyboard-navigation', value);
@@ -176,7 +190,7 @@ const ARROW_WIDGET = [
   .map((role) => `[role='${role}']`)
   .join(', ');
 
-function isTextEntry(element: Element): boolean {
+export function isTextEntry(element: Element): boolean {
   if (element instanceof HTMLTextAreaElement) return true;
   if (element instanceof HTMLInputElement) return TEXT_INPUT_TYPES.has(element.type);
   return element instanceof HTMLElement && element.isContentEditable;
@@ -276,6 +290,8 @@ export function initHoverPointer(): void {
       }
       releaseKey();
       setKeyboardNavigation(false);
+      let pressed = event.target instanceof Element ? event.target : null;
+      for (; pressed; pressed = pressed.parentElement) pressedElements.add(pressed);
     },
     { passive: true, capture: true },
   );
@@ -310,10 +326,18 @@ export function initHoverPointer(): void {
   // focus move the key makes in its own task.
   document.addEventListener('scroll', releaseKey, { capture: true, passive: true });
   window.addEventListener('blur', releaseKey);
+  let lastFocused: Element | null = null;
   document.addEventListener(
     'focusin',
-    () => {
+    (event) => {
       if (heldKey !== null) setKeyboardNavigation(true);
+      const focused = event.target instanceof Element ? event.target : null;
+      // A render that replaces a pressed control (a playlist row) hands its
+      // focus to the new one, and the press with it.
+      if (focused && lastFocused && !lastFocused.isConnected && isPointerFocused(lastFocused)) {
+        pressedElements.add(focused);
+      }
+      lastFocused = focused;
     },
     { capture: true },
   );

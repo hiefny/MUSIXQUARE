@@ -832,12 +832,10 @@ describe('app UX markup contract', () => {
   });
 
   it('keeps Space as the only unmodified single-key playback shortcut', () => {
-    const shortcutStart = appRuntimeSource.indexOf('function initKeyboardShortcuts');
-    const shortcutEnd = appRuntimeSource.indexOf('\nfunction ', shortcutStart + 1);
-    const shortcutSource = appRuntimeSource.slice(shortcutStart, shortcutEnd);
+    const shortcutSource = readFileSync(resolve('src/ui/keyboard-shortcuts.ts'), 'utf8');
 
-    expect(shortcutSource).toContain("e.code === 'Space'");
-    expect(shortcutSource).not.toMatch(/e\.key === ['"][pPsScC]['"]/u);
+    expect(shortcutSource).toContain("event.code === 'Space'");
+    expect(shortcutSource).not.toMatch(/\.key === ['"][pPsScC]['"]/u);
   });
 
   it('publishes a cached-navigation launch as degraded bootstrap readiness', () => {

@@ -144,6 +144,11 @@ interface ChatPreview {
 
 /** The newest message, whisper or room notice; null shows the starter text. */
 let _messagePreview: ChatPreview | null = null;
+/** The newest join or leave, shown until a message replaces it. */
+let _presencePreview: {
+  i18nKey: EventMap['chat:presence-changed'][0];
+  name: string;
+} | null = null;
 /**
  * The room notice that can still be taken down: the preview it replaced, and
  * the counts it still takes part in.
@@ -179,6 +184,13 @@ function renderChatPreview(): void {
   const previewText = getUiElement('chat-preview-btn')?.querySelector('.chat-preview-text');
   if (!(previewText instanceof HTMLElement)) return;
 
+  if (_presencePreview && !_serviceNotice?.preview) {
+    const { i18nKey, name } = _presencePreview;
+    previewText.removeAttribute('data-i18n');
+    previewText.textContent = t(i18nKey, { name: `\u2068${name}\u2069` });
+    applyUserTextFontFallback(previewText, name);
+    return;
+  }
   const preview = _serviceNotice?.preview ?? _messagePreview;
   if (!preview) {
     // Only the starter text follows the language through its translation key.
@@ -2872,6 +2884,7 @@ export function initChat(): void {
     if (serviceNoticeId === undefined) {
       const before = _messagePreview;
       _messagePreview = preview;
+      _presencePreview = null;
       if (_serviceNotice) _serviceNotice.preview = null;
       const unread = !isMine && incrementUnread();
       if (kind === 'notice') {
@@ -2989,6 +3002,15 @@ export function initChat(): void {
     addSystemChatMessage(text);
   });
 
+  // A phone's main tab shows the chat only as this one line, so a join and a
+  // leave appear there. They count as nothing unread and never cover a message
+  // that is still unread. The own arrival is no news.
+  _busScope.on('chat:presence-changed', (i18nKey, name) => {
+    if (_unreadCount > 0 || name === getState('network.myDeviceLabel')) return;
+    _presencePreview = { i18nKey, name };
+    renderChatPreview();
+  });
+
   // Notice messages (host-side for OP-initiated notices)
   _busScope.on('chat:notice-message', (sender, text, timestamp, service) => {
     addNoticeChatMessage(sender, text, timestamp, service);
@@ -3048,6 +3070,7 @@ export function initChat(): void {
     resetUnread();
     // A service notice is not part of the room's chat and stays, as its banner does.
     _messagePreview = null;
+    _presencePreview = null;
     _roomNotice = null;
     renderChatPreview();
     withdrawLatestPinnedNotice();

@@ -1394,6 +1394,11 @@ interface BaseEventMap {
   'ui:ui-sounds-changed': [enabled: boolean];
   'i18n:changed': [lang: string];
   'chat:system-message': [text: string];
+  /** Someone joined or left, for the chat line on the main tab. */
+  'chat:presence-changed': [
+    i18nKey: 'chat.peer_connected' | 'chat.peer_disconnected',
+    name: string,
+  ];
   'chat:notice-message': [
     sender: string,
     text: string,

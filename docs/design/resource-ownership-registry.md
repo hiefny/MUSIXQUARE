@@ -2505,7 +2505,9 @@ RO-58 owner-in-place
   `standard-host-manual-offset-runtime.ts` (sub-plan in `standard-host-rendezvous.ts`). Other
   machines check the fail-closed query `isStandardHostManualOffsetTransactionPending`
   (`player.ts`, `sync.ts`, `iframe.ts`, `handlers.ts`, `native-control-authority.ts`,
-  `src/player/playlist.ts`); deferred actions wait on settlement listeners; the transaction retires
+  `src/player/playlist.ts`); deferred actions wait on settlement listeners, among them the
+  playback commands pressed or requested during the edit, which run in order afterwards unless the
+  video changed (`deferPastStandardHostManualOffset`); the transaction retires
   the end hold, and the Standard host's local start wait through the runtime bridge's retire port
   (`cancelPendingYouTubeStartFromSync`, which `player.ts` answers with `cancelYtAutoSync`; since
   Phase 6 6D-3 that wait is one primitive of the legacy rendezvous, RO-02); the PRO orchestrator
@@ -2521,7 +2523,8 @@ RO-58 owner-in-place
     work behind a rapid follow-up transaction"; `manual-offset-apply.test.ts` "retires an older
     apply while a newer nudge is still being debounced".
   - User pause/stop: `src/youtube/__tests__/host-local-rendezvous.test.ts` "keeps paused-origin
-    input paused and performs no scheduled resume".
+    input paused and performs no scheduled resume"; `standard-host-manual-offset-gate.test.ts` "runs
+    kept playback commands in press order unless the video changed (%s)".
   - Teardown: `standard-host-manual-offset-gate.test.ts` "discards deferred work on a hard media
     transition".
   - Visibility: `src/youtube/__tests__/youtube-owner-visibility.test.ts` "RO-13: a Standard host

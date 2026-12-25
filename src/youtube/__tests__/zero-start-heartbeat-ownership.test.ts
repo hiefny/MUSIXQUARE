@@ -163,6 +163,7 @@ beforeEach(() => {
   configureYouTubePlayerRuntimeHooks({
     cancelPendingAutoSync: cancelPendingHook,
     consumePendingAutoSyncOnReady: () => null,
+    getPendingAutoSyncState: () => null,
     setPendingAutoSyncOnReady: () => undefined,
     isYouTubeAutoSyncPending: () => false,
   });

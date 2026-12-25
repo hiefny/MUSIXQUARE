@@ -115,6 +115,7 @@ import {
   observeYouTubeNativeControlPosition,
   preserveNativeControllerPlayBeforeAutoplayGuard,
 } from './native-control-authority.ts';
+import { consumeYouTubeStartOwnedState } from './native-control-origin.ts';
 import { applyYouTubeCaptionPolicy } from './caption-policy.ts';
 import {
   RetainedYouTubePlayerController,
@@ -2515,8 +2516,8 @@ function createYouTubePlayer(
         // _pollScrapePlaylist → _finishScrape to clear isScrapingPlaylist +
         // ytLoadInProgress. If CUED never fires (cued-listener race, iframe
         // resumed playback directly without re-entering CUED, etc.) the
-        // flags would stay pinned and the next youtube:toggle-play would
-        // be silently dropped by isYtLoadInProgress() guards. Force-clear
+        // flags would stay pinned and a youtube:toggle-play would only
+        // change the pending start that nothing consumes. Force-clear
         // after the maximum scrape window (15 polls × 300ms ≈ 4.5s, plus
         // generous slack). _finishScrape clears this timer on the happy
         // path so we don't double-clear.
@@ -3204,7 +3205,10 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
   // healthy CUED target longer than the load deadline while consuming events,
   // so the reused-feedback check runs first, before any start owner is asked.
   const staleReusedFeedback = isStaleReusedPlayerFeedback(player, state);
-  if (routeYouTubeStartPlayerState(state)) return;
+  if (routeYouTubeStartPlayerState(state)) {
+    consumeYouTubeStartOwnedState(player, state);
+    return;
+  }
 
   if (!isPlaybackModeYouTube() && !indexing) return;
   if (staleReusedFeedback) return;

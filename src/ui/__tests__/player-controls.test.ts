@@ -3028,6 +3028,41 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(toggle).toHaveBeenLastCalledWith({ displayedPlaying: true });
   });
 
+  it('reads any press as Pause while a shared YouTube start is prepared', () => {
+    renderPlaybackControls();
+    setActiveStandardHost();
+    setState('playback.mode', 'youtube');
+    setState('playback.activity', 'paused');
+    initPlayerControls();
+    const toggle = vi.spyOn(fileTransport, 'togglePlay').mockImplementation(() => undefined);
+
+    zeroStartFacade.inFlight = true;
+    bus.emit('player:toggle-play');
+    expect(toggle).toHaveBeenLastCalledWith({ displayedPlaying: true });
+
+    zeroStartFacade.inFlight = false;
+    bus.emit('player:toggle-play');
+    expect(toggle).toHaveBeenLastCalledWith({ displayedPlaying: false });
+  });
+
+  it('shows loading on the play button, not over the video, while this YouTube player loads', () => {
+    renderPlaybackControls();
+    setActiveStandardHost();
+    setState('playback.mode', 'youtube');
+    initPlayerControls();
+    const button = document.getElementById('play-btn')!;
+    try {
+      setYtLoadInProgress(true);
+      expect(button.classList).toContain('is-loading');
+      expect(button.getAttribute('aria-busy')).toBe('true');
+      expectYouTubeSyncOverlay(false);
+    } finally {
+      setYtLoadInProgress(false);
+    }
+    expect(button.classList).not.toContain('is-loading');
+    expect(button.getAttribute('aria-busy')).toBe('false');
+  });
+
   it('keeps a keyboard toggle inert while a PRO endpoint shows its loading spinner', () => {
     renderPlaybackControls();
     setState('room.context', {

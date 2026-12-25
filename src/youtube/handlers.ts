@@ -16,7 +16,7 @@ import { getYouTubePlayer, setLocalYouTubePaused, setYouTubeSubIndex } from './_
 import { YOUTUBE_FRESH_START_MAX_SEC } from './constants.ts';
 import { adoptResidentYouTubeOccurrence, loadYouTubeVideo } from './iframe.ts';
 import { toCanonicalYouTubeTime } from './local-offset.ts';
-import { isStandardHostManualOffsetTransactionPending } from './standard-host-manual-offset-gate.ts';
+import { deferPastStandardHostManualOffset } from './standard-host-manual-offset-gate.ts';
 import { cancelIncomingFileTransfer } from '../storage/transfer-receive.ts';
 import { cancelRemoteShareWait } from '../share/remote-share.ts';
 import {
@@ -31,9 +31,6 @@ import {
 } from '../player/queue-model.ts';
 import type { DataConnection, QueueItemId } from '../types/index.ts';
 
-import type { YTNamespace } from './_state.ts';
-declare const YT: YTNamespace;
-
 export interface YouTubeAutoSyncOverrides {
   subIndex?: number;
   videoId?: string;
@@ -43,8 +40,13 @@ export interface YouTubeAutoSyncOverrides {
 }
 
 interface YouTubeHandlerRuntimeHooks {
+  /** Change the state stored for a load that is not ready yet; false without one. */
+  applyToPendingYouTubeStart(playing: boolean): boolean;
   cancelYtAutoSync(): void;
+  isStandardHostRoomPlaying(): boolean;
   scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSyncOverrides): void;
+  /** Bring one device to the playing room without touching the others. */
+  sendRoomPlaybackTo(conn: DataConnection, needsVideo: boolean): void;
   tryBeginYouTubeZeroStart(videoId: string, subIndex: number | null): boolean;
 }
 
@@ -219,6 +221,25 @@ export function handleRequestYouTubePlay(
   conn: DataConnection,
 ): void {
   if (!guardHostRequest(data, conn, 'request-youtube-play')) return;
+  if (deferPastStandardHostManualOffset(() => handleRequestYouTubePlay(data, conn))) return;
+
+  if (!isPlaybackModeYouTube()) {
+    // Nothing holds the selected video here: load and start it, as this
+    // device's own Play does. The demo puts the room's video back itself.
+    if (!getState('demo.active')) {
+      bus.emit('playlist:play-track', data.queueItemId as QueueItemId, undefined, {
+        explicitPlaybackIntent: true,
+      });
+    }
+    return;
+  }
+
+  const hooks = requireRuntimeHooks();
+  const needsVideo = data.needsVideo === true;
+  const playing = hooks.isStandardHostRoomPlaying();
+  // The room already plays: only the device that asked is brought in.
+  if (playing || needsVideo) hooks.sendRoomPlaybackTo(conn, needsVideo);
+  if (playing || hooks.applyToPendingYouTubeStart(true)) return;
 
   const player = getYouTubePlayer();
   if (player?.getCurrentTime) {
@@ -242,6 +263,8 @@ export function handleRequestYouTubePause(
   conn: DataConnection,
 ): void {
   if (!guardHostRequest(data, conn, 'request-youtube-pause')) return;
+  if (deferPastStandardHostManualOffset(() => handleRequestYouTubePause(data, conn))) return;
+  if (requireRuntimeHooks().applyToPendingYouTubeStart(false)) return;
 
   const player = getYouTubePlayer();
   if (player?.pauseVideo) {
@@ -259,34 +282,11 @@ export function handleRequestYouTubeToggle(
 ): void {
   if (!guardHostRequest(data, conn, 'request-youtube-toggle')) return;
 
-  const player = getYouTubePlayer();
-  if (!player) return;
-  try {
-    const state = player.getPlayerState();
-    if (state === YT.PlayerState.PLAYING) {
-      const time = toCanonicalYouTubeTime(
-        player.getCurrentTime?.() || 0,
-        player.getDuration?.() || 0,
-      );
-      scheduleYtAutoSync(time, { state: 2 });
-    } else {
-      // Play
-      const currentTime = toCanonicalYouTubeTime(
-        player.getCurrentTime?.() || 0,
-        player.getDuration?.() || 0,
-      );
-      const videoId = player.getVideoData?.()?.video_id || '';
-      if (
-        currentTime <= YOUTUBE_FRESH_START_MAX_SEC &&
-        tryBeginYouTubeZeroStart(videoId, getState('youtube.currentSubIndex') ?? null)
-      ) {
-        return;
-      }
-      scheduleYtAutoSync(currentTime);
-    }
-  } catch (e) {
-    log.error('[YouTube] Toggle error:', e);
-  }
+  if (deferPastStandardHostManualOffset(() => handleRequestYouTubeToggle(data, conn))) return;
+
+  if (!getYouTubePlayer()) return;
+  if (requireRuntimeHooks().isStandardHostRoomPlaying()) handleRequestYouTubePause(data, conn);
+  else handleRequestYouTubePlay(data, conn);
 }
 
 export function handleRequestYouTubeSubSeek(
@@ -294,7 +294,7 @@ export function handleRequestYouTubeSubSeek(
   conn: DataConnection,
 ): void {
   if (!guardHostRequest(data, conn, 'request-youtube-sub-seek', false)) return;
-  if (isStandardHostManualOffsetTransactionPending()) return;
+  if (deferPastStandardHostManualOffset(() => handleRequestYouTubeSubSeek(data, conn))) return;
 
   const subIdx = data.subIdx as number;
   const queueItemId = data.queueItemId as QueueItemId;

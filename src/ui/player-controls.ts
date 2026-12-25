@@ -56,6 +56,7 @@ import {
 import { primeYouTubePlayer, waitForPendingYouTubePrimeBounce } from '../youtube/iframe.ts';
 import { YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS } from '../youtube/constants.ts';
 import { getYouTubePlayer, isYtLoadInProgress } from '../youtube/_state.ts';
+import { isYouTubeStartUnderWay } from '../youtube/player-runtime-bridge.ts';
 import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
 import { initSeekBar } from './seekbar.ts';
 import { installRangeDragGuard, syncRangeProgress } from './range-drag.ts';
@@ -203,7 +204,12 @@ function syncPlayButtonLoadingClass(): void {
     _ytPlayButtonLoading || _proPlaybackControlLoading || _proPlaybackTransitionLoading;
   const systemAudioPendingLoading =
     isPlaybackModeSystemAudio() && getState('playback.activity') === 'pending';
-  const loading = iframeOwnedLoading || _filePlayButtonLoading || systemAudioPendingLoading;
+  // Like a file being prepared. The iframe keeps its own loader, so this one
+  // stays on the button; the load's deadline ends it. PRO shows its own wait.
+  const youtubeLoading =
+    isPlaybackModeYouTube() && getRoomContext().kind !== 'pro' && isYtLoadInProgress();
+  const loading =
+    iframeOwnedLoading || _filePlayButtonLoading || systemAudioPendingLoading || youtubeLoading;
   if (btn) {
     btn.classList.toggle('is-loading', loading);
     btn.setAttribute('aria-busy', String(loading));
@@ -228,8 +234,9 @@ function syncPlayButtonLoadingClass(): void {
 
 /** A decoded first file can remain pending until the user asks to play. */
 export function isPlaybackControlReady(): boolean {
-  // Standard toggles are ignored during an iframe load. PRO dispatches to the
-  // room server before consulting the local player.
+  // An explicit command waits for a Standard iframe load, whose activity is not
+  // settled yet. PRO dispatches to the room server before consulting the local
+  // player.
   if (isPlaybackModeYouTube() && getRoomContext().kind !== 'pro' && isYtLoadInProgress())
     return false;
   return (
@@ -2050,6 +2057,8 @@ export function initPlayerControls(): void {
     syncMainSyncButtonState();
   });
 
+  _busScope.on('youtube:load-progress-changed', syncPlayButtonLoadingClass);
+
   // Coordinator-free PRO playback has a server-owned PREPARE barrier rather
   // than the legacy YouTube rendezvous. Reflect that shared wait on every
   // participant, including file transitions and devices that did not initiate
@@ -2182,7 +2191,10 @@ export function initPlayerControls(): void {
     ) {
       bus.emit('audio:file-play-gesture');
     }
-    togglePlay({ displayedPlaying: _playIconShowsPlaying });
+    // The keyboard reaches the button behind its spinner. A press while a shared
+    // YouTube start is under way always cancels it.
+    const startUnderWay = isPlaybackModeYouTube() && isYouTubeStartUnderWay();
+    togglePlay({ displayedPlaying: _playIconShowsPlaying || startUnderWay });
   });
 
   // Playlist actions

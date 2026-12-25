@@ -4,14 +4,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
-import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
+import { PLAYBACK_STATE } from '../../core/constants.ts';
 import {
   createSystemAudioTrackMeta,
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
+  setPlaybackYouTubePaused,
   setPlaybackYouTubePlaying,
 } from '../ownership.ts';
+import { registerYouTubeStartClaim } from '../../youtube/start-ownership.ts';
 
 // Mock transport.ts to avoid browser Web Audio setup.
 vi.mock('../transport.ts', () => ({
@@ -497,7 +499,9 @@ describe('initMediaSession', () => {
     });
   });
 
-  it('routes an idle operator guest’s hardware Play to the host, never to local playback', () => {
+  it('asks for Play without selecting the track again on an idle operator guest', () => {
+    // The room may be playing while only this device is silent. Selecting the
+    // current track again would restart it for everyone.
     const local = vi.fn();
     const send = vi.fn();
     bus.on('playlist:play-track', local);
@@ -517,14 +521,59 @@ describe('initMediaSession', () => {
     ]);
     setState('playlist.currentQueueItemId', CURRENT_QUEUE_ITEM_ID);
     _handlers['play']();
-    expect(send).toHaveBeenCalledExactlyOnceWith({
-      type: MSG.REQUEST_TRACK_CHANGE,
-      queueItemId: CURRENT_QUEUE_ITEM_ID,
-    });
-    setState('network.hostConn', null);
-    _handlers['play']();
-    expect(send).toHaveBeenCalledOnce();
+    expect(togglePlay).toHaveBeenCalledExactlyOnceWith({ desiredPlaying: true });
+    expect(send).not.toHaveBeenCalled();
     expect(local).not.toHaveBeenCalled();
+  });
+
+  it('asks for Play without selecting the track again on an idle PRO controller', () => {
+    const select = vi.fn();
+    bus.on('playlist:play-track', select);
+    setPlaybackIdle();
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['playback.control'],
+    });
+    setState('playlist.items', [
+      {
+        queueItemId: CURRENT_QUEUE_ITEM_ID,
+        type: 'file',
+        name: 'a.wav',
+        videoId: null,
+        playlistId: null,
+      },
+    ]);
+    setState('playlist.currentQueueItemId', CURRENT_QUEUE_ITEM_ID);
+    _handlers['play']();
+    expect(togglePlay).toHaveBeenCalledExactlyOnceWith({ desiredPlaying: true });
+    expect(select).not.toHaveBeenCalled();
+  });
+
+  it('names the target of a YouTube Play and Pause, also while a shared start is prepared', () => {
+    setState('network.appRole', 'host');
+    setPlaybackYouTubePlaying();
+    _handlers['pause']();
+    expect(togglePlay).toHaveBeenLastCalledWith({ desiredPlaying: false });
+
+    setPlaybackYouTubePaused();
+    _handlers['pause']();
+    expect(togglePlay).toHaveBeenCalledOnce();
+    _handlers['play']();
+    expect(togglePlay).toHaveBeenLastCalledWith({ desiredPlaying: true });
+
+    const no = () => false;
+    registerYouTubeStartClaim('standard-run', [() => true, no, no]);
+    try {
+      _handlers['pause']();
+      expect(togglePlay).toHaveBeenLastCalledWith({ desiredPlaying: false });
+    } finally {
+      registerYouTubeStartClaim('standard-run', [no, no, no]);
+    }
   });
 
   // Non-OP guests must still be able to pause/resume their OWN local pause —

@@ -176,6 +176,33 @@ function initSmoothAnchor(): void {
   });
 }
 
+/**
+ * Copies from a hidden field while the tap is still being handled, as the
+ * app does (copyTextToClipboard in src/ui/dom.ts): the browser inside some
+ * apps refuses the Clipboard API. This page loads none of the app's modules,
+ * so it carries its own copy.
+ */
+function copyFromField(text: string): boolean {
+  if (typeof document.execCommand !== 'function') return false;
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.readOnly = true;
+  field.setAttribute('aria-hidden', 'true');
+  field.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+  document.body.appendChild(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    active?.focus({ preventScroll: true });
+  }
+}
+
 function initCopyLink(): void {
   const btn = document.getElementById('lp-copy-link');
   const toast = document.getElementById('lp-toast');
@@ -195,7 +222,7 @@ function initCopyLink(): void {
   const copyLink = async (): Promise<void> => {
     const url = 'https://musixquare.com';
     try {
-      await navigator.clipboard.writeText(url);
+      if (!copyFromField(url)) await navigator.clipboard.writeText(url);
       flash(translateLanding('code.toast_success', 'Link copied'));
     } catch {
       flash(translateLanding('code.toast_fail', 'Copy failed'));

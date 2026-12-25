@@ -11,7 +11,7 @@ import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import { SW_CONTROLLER_CONFIRMED_KEY, SW_UPDATE_KEY } from '../core/navigation-contract.ts';
-import { onWindowBack, syncOverlayState } from './dom.ts';
+import { copyTextToClipboard, onWindowBack, syncOverlayState } from './dom.ts';
 
 const OVERLAY_ID = 'onboarding-diagnostics-overlay';
 const TIMELINE_STORAGE_KEY = 'mxqr:diagnostics:lifecycle-v1';
@@ -669,15 +669,12 @@ export function openOnboardingDiagnostics(): void {
 
   copyButton.addEventListener('click', () => {
     if (!snapshot) return;
-    const clipboard = navigator.clipboard;
-    if (!clipboard?.writeText) {
-      status.textContent = 'Copy unavailable • long-press the text to select';
-      return;
-    }
-    clipboard
-      .writeText(snapshot)
-      .then(() => {
-        if (!disposed) status.textContent = 'Copied • send this snapshot to support';
+    copyTextToClipboard(snapshot)
+      .then((copied) => {
+        if (disposed) return;
+        status.textContent = copied
+          ? 'Copied • send this snapshot to support'
+          : 'Copy unavailable • long-press the text to select';
       })
       .catch(() => {
         if (!disposed) status.textContent = 'Copy unavailable • long-press the text to select';

@@ -1143,12 +1143,42 @@ function downloadProGrantVoucherExport(
   return true;
 }
 
+/**
+ * Copies from a hidden field while the click is still being handled, as the
+ * app does (copyTextToClipboard in src/ui/dom.ts): some browsers refuse the
+ * Clipboard API. A classic script cannot import it.
+ */
+function copyFromField(text: string): boolean {
+  if (typeof document.execCommand !== 'function') return false;
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.readOnly = true;
+  field.setAttribute('aria-hidden', 'true');
+  field.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+  document.body.appendChild(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    active?.focus({ preventScroll: true });
+  }
+}
+
+async function copyAdminText(text: string): Promise<void> {
+  if (!copyFromField(text)) await navigator.clipboard.writeText(text);
+}
+
 async function copyProGrantVoucherExport(
   batch: ProGrantVoucherBatch | null = pendingProGrantVoucherExport,
 ): Promise<boolean> {
-  if (!batch || !navigator.clipboard?.writeText) return false;
+  if (!batch) return false;
   const text = batch.vouchers.map((voucher) => `${voucher.roomCode}\t${voucher.code}`).join('\n');
-  await navigator.clipboard.writeText(text);
+  await copyAdminText(text);
   return true;
 }
 
@@ -7369,12 +7399,11 @@ function bindProGrantCampaignEvents(): void {
   proGrantCampaignLinkCopyBtn?.addEventListener('click', () => {
     const campaign = selectedProGrantCampaign()?.campaign || selectedProGrantCampaign();
     const value = campaign?.slug ? proGrantCampaignPublicUrl(campaign.slug) : '';
-    if (!value || !navigator.clipboard?.writeText) {
+    if (!value) {
       setProGrantCampaignMessage('Clipboard access is unavailable.', true);
       return;
     }
-    navigator.clipboard
-      .writeText(value)
+    copyAdminText(value)
       .then(() => setProGrantCampaignMessage('Copied the event page address.'))
       .catch(() => setProGrantCampaignMessage('The address could not be copied.', true));
   });

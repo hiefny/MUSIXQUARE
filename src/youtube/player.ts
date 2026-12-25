@@ -3551,7 +3551,10 @@ export function initYouTube(): void {
         completeManifestVideoIds,
         () => {
           // An entry that starts playing right away is told by its playback.
-          if (!isIdle) showToast(t('youtube.added_to_playlist'), { afterWindow: () => true });
+          // Only a device that may control playback starts the first entry.
+          if (!isIdle || !hasRoomCapability('playback.control')) {
+            showToast(t('youtube.added_to_playlist'), { afterWindow: () => true });
+          }
           warnAboutLiveStream(url);
         },
       );

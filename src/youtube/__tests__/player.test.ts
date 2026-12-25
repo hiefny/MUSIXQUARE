@@ -3454,6 +3454,35 @@ describe('YouTube Player', () => {
       }
     });
 
+    it.each([
+      { capabilities: ['media.add'] as const, toasts: ['youtube.added_to_playlist'] },
+      { capabilities: ['media.add', 'playback.control'] as const, toasts: [] },
+    ])(
+      'tells the first PRO add only when this device cannot start it ($capabilities)',
+      async ({ capabilities, toasts }) => {
+        const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
+        registerProRoomMediaHooks(proMediaHooks({ addYouTube }));
+        setState('room.context', {
+          kind: 'pro',
+          roomId: '000001',
+          role: 'member',
+          coordinatorId: 'coordinator-1',
+          epoch: 1,
+          snapshotRevision: 1,
+          capabilities: [...capabilities],
+        });
+        const { showToast } = await import('../../ui/toast.ts');
+        const { initYouTube } = await import('../player.ts');
+        initYouTube();
+        vi.mocked(showToast).mockClear();
+
+        bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=VIDEO_ID_01');
+        addYouTube.mock.calls[0]![3]!();
+
+        expect(vi.mocked(showToast).mock.calls.map(([message]) => message)).toEqual(toasts);
+      },
+    );
+
     it('does not transfer a stale PRO title lookup to a replacement hook session', async () => {
       const addA = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
       const updateA = vi.fn<ProRoomMediaHooks['updateTrackMetadata']>(() => true);

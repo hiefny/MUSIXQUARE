@@ -1956,7 +1956,10 @@ describe('member-level connection and administrator UI', () => {
       .click();
 
     await vi.waitFor(() => expect(mockedShowDialog).toHaveBeenCalledOnce());
-    const { title, message } = mockedShowDialog.mock.calls[0]![0];
+    const { title, message } = mockedShowDialog.mock.calls[0]![0] as {
+      title: string;
+      message: string;
+    };
     expect(title).toBe(t('connect.administrator_revoke_title', { name: 'Admin' }));
     expect(title).toContain('Admin');
     expect(message).toBe(t('connect.administrator_revoke_message'));

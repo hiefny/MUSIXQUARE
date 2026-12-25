@@ -6065,6 +6065,7 @@ describe('Cloudflare app worker admin dashboard', () => {
       enabled: true,
       id: saved.announcement?.id,
       message: 'Maintenance starts in five minutes.',
+      postedAt: '2026-06-18T12:00:00.000Z',
       expiresAt: '2026-06-18T13:00:00.000Z',
       revision: 1,
     });
@@ -6518,6 +6519,56 @@ describe('Cloudflare app worker admin dashboard', () => {
       }),
     ).toMatchObject({ status: 'ok' });
     expect(await read(envA)).toEqual({ enabled: false, revision: 2 });
+  });
+
+  it('publishes when an announcement was posted, also after only its expiry changed', async () => {
+    vi.useFakeTimers();
+    const now = Date.UTC(2030, 0, 1, 8);
+    const hour = 3_600_000;
+    vi.setSystemTime(now);
+    const env = { MUSIXQUARE_SERVICE_CONTROL: createAnnouncementControlBinding() };
+    const readPostedAt = async () => {
+      const response = await appWorker.fetch(
+        new Request('https://musixquare.com/api/announcement/current'),
+        env,
+      );
+      return ((await response.json()) as { postedAt?: string }).postedAt;
+    };
+    let revision = 0;
+    const save = async (message: string, enabled: boolean, expiresAt: string | null) => {
+      expect(
+        await updateAdminAnnouncementControl(env, {
+          message,
+          enabled,
+          expiresAt,
+          expectedRevision: revision,
+          requestId: `announcement-posted-at-${revision}`,
+          baseHistory: [],
+        }),
+      ).toMatchObject({ status: 'ok' });
+      revision += 1;
+    };
+    const at = (time: number) => new Date(time).toISOString();
+
+    await save('Maintenance in thirty minutes', true, null);
+    expect(await readPostedAt()).toBe(at(now));
+    vi.setSystemTime(now + hour);
+    await save('Maintenance in thirty minutes', true, at(now + 2 * hour));
+    expect(await readPostedAt()).toBe(at(now));
+
+    // Another text, and the same text put up again, are posted anew.
+    vi.setSystemTime(now + 3 * hour);
+    await save('Maintenance in thirty minutes', true, null);
+    expect(await readPostedAt()).toBe(at(now + 3 * hour));
+    vi.setSystemTime(now + 4 * hour);
+    await save('Maintenance in thirty minutes', false, null);
+    expect(await readPostedAt()).toBeUndefined();
+    vi.setSystemTime(now + 5 * hour);
+    await save('Maintenance in thirty minutes', true, null);
+    expect(await readPostedAt()).toBe(at(now + 5 * hour));
+    vi.setSystemTime(now + 6 * hour);
+    await save('Maintenance is over', true, null);
+    expect(await readPostedAt()).toBe(at(now + 6 * hour));
   });
 
   it('returns an uncacheable unavailable response during a healthy announcement mutation', async () => {

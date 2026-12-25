@@ -314,6 +314,39 @@ describe('guest setup QR scanner', () => {
     expect(document.activeElement).toBe(input);
   });
 
+  it.each([
+    ['NotAllowedError', 'permission-denied'],
+    ['NotFoundError', 'camera-not-found'],
+  ])('leaves one log line for a camera that did not open: %s', async (error, reason) => {
+    getUserMedia.mockRejectedValue(cameraError(error));
+    initGuestQrScanner({ isCurrent: () => true, onCode: vi.fn(), onError: vi.fn() });
+
+    document.getElementById('btn-setup-qr-scan')?.click();
+    await flushScannerStart();
+
+    expect(mocks.warn).toHaveBeenCalledExactlyOnceWith('[Setup QR] Camera did not open', {
+      reason,
+      error,
+    });
+  });
+
+  it('leaves one log line where the browser has no camera API', async () => {
+    const mediaDevices = navigator.mediaDevices;
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined });
+    try {
+      initGuestQrScanner({ isCurrent: () => true, onCode: vi.fn(), onError: vi.fn() });
+      document.getElementById('btn-setup-qr-scan')?.click();
+      await flushScannerStart();
+    } finally {
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: mediaDevices });
+    }
+
+    expect(mocks.warn).toHaveBeenCalledExactlyOnceWith('[Setup QR] Camera did not open', {
+      reason: 'camera-unavailable',
+      error: 'no camera API',
+    });
+  });
+
   it('classifies a synchronous getUserMedia throw without leaking the camera UI', async () => {
     getUserMedia.mockImplementation(() => {
       throw cameraError('NotAllowedError');
@@ -817,6 +850,10 @@ describe('a QR decoder that could not load', () => {
 
     await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
     expect(onError).toHaveBeenCalledWith('network-unavailable');
+    expect(mocks.warn).toHaveBeenCalledExactlyOnceWith(
+      '[Setup QR] Scan did not start',
+      expect.objectContaining({ reason: 'network-unavailable' }),
+    );
     expect(camera.stop).toHaveBeenCalledOnce();
     expect(document.getElementById('setup-qr-camera')?.hidden).toBe(true);
   });

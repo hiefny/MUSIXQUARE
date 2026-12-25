@@ -82,12 +82,14 @@ function extractInviteCode(value: string): string | null {
   return INVITE_QR_RE.exec(value.trim())?.[1] ?? null;
 }
 
-function classifyAcquisitionError(error: unknown): GuestQrScannerError {
-  const name =
-    typeof error === 'object' && error !== null && 'name' in error
-      ? String((error as { name?: unknown }).name ?? '')
-      : '';
+function errorName(error: unknown): string {
+  return typeof error === 'object' && error !== null && 'name' in error
+    ? String((error as { name?: unknown }).name ?? '')
+    : '';
+}
 
+function classifyAcquisitionError(error: unknown): GuestQrScannerError {
+  const name = errorName(error);
   if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
     return 'permission-denied';
   }
@@ -206,6 +208,11 @@ function logFinalStartStall(
   video: HTMLVideoElement,
 ): void {
   log.warn('[Setup QR] Camera start stalled', cameraStartSnapshot(attempt, phase, stream, video));
+}
+
+/** One line for the setup diagnostics, which may be all that support receives. */
+function logCameraNotOpened(reason: GuestQrScannerError, error: string): void {
+  log.warn('[Setup QR] Camera did not open', { reason, error });
 }
 
 export function stopGuestQrScanner(): void {
@@ -455,6 +462,7 @@ async function prepareCameraWithRetry(
           logFinalStartStall(attempt, 'acquire-error', null, elements.video);
           reportScannerError(generation, currentCallbacks, 'camera-start-stalled');
         } else {
+          logCameraNotOpened(reason, errorName(acquisition.error));
           reportScannerError(generation, currentCallbacks, reason);
         }
         return null;
@@ -646,6 +654,7 @@ async function startGuestQrScanner(): Promise<void> {
   setGuestQrScanBusy(elements.button, true);
 
   if (!navigator.mediaDevices?.getUserMedia) {
+    logCameraNotOpened('camera-unavailable', 'no camera API');
     reportScannerError(generation, currentCallbacks, 'camera-unavailable');
     return;
   }
@@ -673,18 +682,17 @@ async function startGuestQrScanner(): Promise<void> {
       return;
     }
     beginQrFrameScan(readyCamera, generation, currentCallbacks, elements, decodeQr);
-  } catch {
+  } catch (error) {
     readyCamera.cleanupActive?.();
     releaseAttemptStream(readyCamera.stream, elements);
     // Offline room guidance: the decoder is not in the install precache, so
     // offline its import can fail although the camera works. That failure
     // names the network; anything that fails after the decoder loaded stays a
     // camera failure.
-    reportScannerError(
-      generation,
-      currentCallbacks,
-      !decoderLoaded && isBrowserReportedOffline() ? 'network-unavailable' : 'camera-unavailable',
-    );
+    const reason =
+      !decoderLoaded && isBrowserReportedOffline() ? 'network-unavailable' : 'camera-unavailable';
+    log.warn('[Setup QR] Scan did not start', { reason, error: errorName(error) });
+    reportScannerError(generation, currentCallbacks, reason);
   }
 }
 

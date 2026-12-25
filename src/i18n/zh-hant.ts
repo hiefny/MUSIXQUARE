@@ -525,7 +525,7 @@ const zhHant: Record<I18nKey, string> = {
   'toast.copy_failed': '無法複製',
   'toast.email_copied': '電子郵件地址已複製！',
   'toast.settings_sync_enabled': '設定同步已開啟',
-  'toast.settings_sync_admin_required': '設定同步已開啟\n如只想變更此裝置，請在設定中將其關閉',
+  'toast.settings_sync_admin_required': '設定同步已開啟\n只想變更此裝置，請在設定中關閉',
   'toast.virtual_bass_on': '虛擬低音已開啟',
   'toast.virtual_bass_off': '虛擬低音已關閉',
   'toast.virtual_treble_on': '虛擬高音已開啟',

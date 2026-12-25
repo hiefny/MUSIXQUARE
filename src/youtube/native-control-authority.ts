@@ -11,7 +11,7 @@ import { getLastObservedBackgroundReturn } from '../core/background-resume-guard
 import { MSG, type PlaybackActivityValue } from '../core/constants.ts';
 import { bus, createBusScope, type BusScope } from '../core/events.ts';
 import { log } from '../core/log.ts';
-import { IS_IOS } from '../core/platform.ts';
+import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { getState } from '../core/state.ts';
 import { getPlaylistSubItems } from './queue-manifest.ts';
 import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
@@ -57,7 +57,7 @@ import {
   type NativeYouTubeMediaAction,
 } from './native-control-policy.ts';
 import { getLocalYouTubeAudibleOutputDelayMs } from './play-latency.ts';
-import { isYouTubeAutoSyncPending } from './player-runtime-bridge.ts';
+import { isYouTubeAutoSyncPending, isYouTubeLoadStatePending } from './player-runtime-bridge.ts';
 
 const RECENT_NATIVE_ACTION_MS = 2_500;
 const LOCAL_REJOIN_FALLBACK_MS = 250;
@@ -99,14 +99,22 @@ let nativeSeek: { player: YouTubePlayerInstance; state: number; expiresAt: numbe
 let seekFeedback: { player: YouTubePlayerInstance; state: number } | null = null;
 let hostAdActive = false;
 
-// A Standard guest's browser stop belongs to the page's return from hidden
-// (registry RO-05). Only WebKit on iPhone and iPad stops a hidden page's
-// iframe by itself, and its PAUSED can be processed while hidden or just after
-// the page shows again. Elsewhere every unowned PAUSE stays the participant's.
+// A browser stop belongs to the page's return from hidden (registry RO-05), not
+// to the room. WebKit on iPhone and iPad stops a hidden page's iframe by itself,
+// and its PAUSED can be processed while hidden or just after the page shows
+// again. Chromium on Android stops it too and can play it again on the return;
+// that is taken into account for a participant with playback control, whose
+// observations would otherwise move the whole room. Elsewhere, and on a Standard
+// host, whose iframe is the room's timeline, an unowned PAUSE stays the
+// participant's.
 // The hidden period is the background resume guard's measurement; this route
 // keeps only per-return flags, which the next hidden event resets.
 /** A stop processed while hidden, handed to the return once visible. */
 let hiddenBrowserStop = false;
+/** The browser stopped the iframe in this hidden period or on its return. */
+let browserStopTaken = false;
+/** The participant played the iframe again while hidden: the next PAUSE is theirs. */
+let playedWhileHidden = false;
 /** This return's stop was handed already: one per return. */
 let returnStopHanded = false;
 /** The participant moved focus into the YouTube iframe after this return. */
@@ -155,6 +163,7 @@ function handBrowserStopToReturn(): void {
 
 function forgetBrowserStop(): void {
   hiddenBrowserStop = false;
+  browserStopTaken = false;
   browserStopGeneration++;
 }
 
@@ -163,40 +172,57 @@ function handleVisibilityChange(): void {
   if (document.visibilityState === 'hidden') {
     returnStopHanded = false;
     returnTouched = false;
+    browserStopTaken = false;
+    playedWhileHidden = false;
     return;
   }
   if (document.visibilityState !== 'visible' || !hiddenBrowserStop) return;
   hiddenBrowserStop = false;
-  handBrowserStopToReturn();
+  // A PRO room re-applies its checkpoint on every return by itself; only the
+  // bit is this route's to lower.
+  if (getRoomContext().kind === 'pro') setLocalYouTubePaused(false);
+  else handBrowserStopToReturn();
+}
+
+/** Just after the return the guard observed, before a touch on the iframe. */
+function isUntouchedRecentReturn(): boolean {
+  const observed = getLastObservedBackgroundReturn();
+  return (
+    document.visibilityState === 'visible' &&
+    observed !== null &&
+    !returnTouched &&
+    Date.now() - observed.visibleAt < BACKGROUND_STOP_RETURN_GRACE_MS
+  );
 }
 
 /**
- * Whether a Standard guest's unowned PAUSE is the browser's stop of its
- * hidden iframe rather than the participant's own pause. On iPhone and iPad
- * only: processed while hidden, it waits for the return; processed within
- * BACKGROUND_STOP_RETURN_GRACE_MS after the return the guard observed, before
- * the participant touched the iframe, it is handed to that return now. Either
- * way it publishes no pause intent, and the return aligns the guest after it.
+ * Whether an unowned PAUSE is the browser's stop of its hidden iframe rather
+ * than the participant's own pause: processed while hidden, it waits for the
+ * return; processed within BACKGROUND_STOP_RETURN_GRACE_MS after the return the
+ * guard observed, before the participant touched the iframe, it is handed to
+ * that return now. Either way it publishes no pause intent, and the return
+ * aligns this device after it. A participant with playback control who played
+ * the iframe again while hidden pauses the room with the next PAUSE.
  */
-function takeStandardBrowserStop(): boolean {
-  if (!IS_IOS) return false;
+function takeBrowserStop(roomKind: 'standard' | 'pro', controlsRoom: boolean): boolean {
+  if (!IS_IOS && !(IS_ANDROID && controlsRoom)) return false;
   if (document.visibilityState === 'hidden') {
+    if (controlsRoom && playedWhileHidden) return false;
     // Until the page shows again the bit keeps heartbeats off the stopped iframe.
     setLocalYouTubePaused(true);
+    browserStopTaken = true;
     hiddenBrowserStop = true;
     return true;
   }
-  const observed = getLastObservedBackgroundReturn();
-  if (
-    document.visibilityState !== 'visible' ||
-    observed === null ||
-    returnStopHanded ||
-    returnTouched ||
-    Date.now() - observed.visibleAt >= BACKGROUND_STOP_RETURN_GRACE_MS
-  ) {
-    return false;
+  if (returnStopHanded || !isUntouchedRecentReturn()) return false;
+  browserStopTaken = true;
+  if (roomKind === 'standard') handBrowserStopToReturn();
+  else {
+    // That checkpoint may already be back, so ask for it once more.
+    returnStopHanded = true;
+    setLocalYouTubePaused(false);
+    bus.emit('playback:local-output-rejoin', { reason: 'media-session-play', mode: 'youtube' });
   }
-  handBrowserStopToReturn();
   return true;
 }
 
@@ -265,6 +291,7 @@ function hasProtectedTransitionOwner(): boolean {
   // coordinator nudge (RO-13, owner-in-place) is still read by name.
   return (
     isYtLoadInProgress() ||
+    isYouTubeLoadStatePending() ||
     isYtIndexing() ||
     isYtPriming() ||
     isYtPrimeBouncePending() ||
@@ -518,14 +545,31 @@ function routeNativeAction(
   const positionSeconds = readCanonicalPosition(player);
   rememberNativeAction(action, queueItemId);
 
-  if (route === 'local-pause') {
-    // On iPhone and iPad, a Standard guest's stop processed while hidden or
-    // just after the page shows again is the browser's: it publishes no pause
-    // intent, and the return aligns the guest after it (RO-05).
-    if (room.kind === 'standard' && takeStandardBrowserStop()) {
-      log.info('[YouTube Native Control] Took the PAUSE for a browser stop of the hidden iframe');
+  const controlsRoom = route === 'pro-controller' || route === 'standard-controller';
+  // A stop processed while hidden or just after the page shows again is the
+  // browser's: it publishes no pause intent, and the return aligns this device
+  // after it (RO-05). A PRO listener's stop is already local below.
+  if (
+    action === 'pause' &&
+    (controlsRoom || (route === 'local-pause' && room.kind === 'standard')) &&
+    takeBrowserStop(room.kind, controlsRoom)
+  ) {
+    log.info('[YouTube Native Control] Took the PAUSE for a browser stop of the hidden iframe');
+    return;
+  }
+  if (action === 'play' && controlsRoom) {
+    if (document.visibilityState === 'hidden') {
+      playedWhileHidden = true;
+      hiddenBrowserStop = false;
+    } else if (IS_ANDROID && browserStopTaken && isUntouchedRecentReturn()) {
+      // The browser plays what it stopped. The room may have paused meanwhile.
+      queueLocalRejoin(player, queueItemId);
+      log.info('[YouTube Native Control] Rejoining the room after the browser resumed the iframe');
       return;
     }
+  }
+
+  if (route === 'local-pause') {
     setLocalYouTubePaused(true);
     // A visible Standard guest's own iframe PAUSE is an explicit pause, like
     // a lock-screen or media-key PAUSE: publish the same intent so pending
@@ -659,6 +703,8 @@ export function initYouTubeNativeControlAuthority(): void {
       clearYouTubeStableControlExpectations(player);
       pendingLocalRejoin = null;
       recentNativeAction = null;
+      // The stopped video is gone, so no return is left to lower its bit.
+      if (hiddenBrowserStop) setLocalYouTubePaused(false);
       forgetBrowserStop();
       clearManagedTimer(LOCAL_REJOIN_TIMER);
     } else {

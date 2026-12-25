@@ -29,6 +29,9 @@ const zeroStartFacade = vi.hoisted(() => ({ accepted: false }));
 const queueItemFacade = vi.hoisted(() => ({ playlistId: null as string | null }));
 const scheduleYtAutoSync = vi.hoisted(() => vi.fn());
 const cancelYtAutoSync = vi.hoisted(() => vi.fn());
+const applyToPendingYouTubeStart = vi.hoisted(() => vi.fn((_playing: boolean) => false));
+const isStandardHostRoomPlaying = vi.hoisted(() => vi.fn(() => false));
+const sendRoomPlaybackTo = vi.hoisted(() => vi.fn());
 const tryBeginYouTubeZeroStart = vi.hoisted(() => vi.fn(() => zeroStartFacade.accepted));
 const setYouTubeSubIndex = vi.hoisted(() => vi.fn());
 
@@ -64,6 +67,7 @@ vi.mock('../../share/remote-share.ts', () => ({ cancelRemoteShareWait: vi.fn() }
 vi.mock('../../player/ownership.ts', () => ({
   getPlaybackSelectionTrackMeta: vi.fn((meta) => meta),
   isPlaybackModeYouTube: vi.fn(() => true),
+  isSystemAudioOwner: vi.fn(() => false),
   setPlaybackTrackMeta: vi.fn(),
   updatePlaybackTrackDetails: vi.fn(),
 }));
@@ -91,10 +95,74 @@ import {
   handleRequestYouTubeToggle,
 } from '../handlers.ts';
 import { adoptResidentYouTubeOccurrence, loadYouTubeVideo } from '../iframe.ts';
-import { updatePlaybackTrackDetails } from '../../player/ownership.ts';
+import {
+  isPlaybackModeYouTube,
+  isSystemAudioOwner,
+  updatePlaybackTrackDetails,
+} from '../../player/ownership.ts';
 
 const operatorConnection = { peer: 'operator-peer', open: true } as never;
 const request = { queueItemId: QUEUE_ITEM_ID };
+
+describe('YouTube operator requests while the room already plays', () => {
+  beforeEach(() => {
+    resetState();
+    vi.clearAllMocks();
+    bus.clear();
+    queueFacade.currentQueueItemId = QUEUE_ITEM_ID;
+    applyToPendingYouTubeStart.mockReturnValue(false);
+    isStandardHostRoomPlaying.mockReturnValue(true);
+    configureYouTubeHandlerRuntimeHooks({
+      applyToPendingYouTubeStart,
+      cancelYtAutoSync,
+      isStandardHostRoomPlaying,
+      scheduleYtAutoSync,
+      sendRoomPlaybackTo,
+      tryBeginYouTubeZeroStart,
+    });
+  });
+
+  it.each([undefined, true])(
+    'answers Play to the sender alone and leaves the room (needsVideo=%s)',
+    (needsVideo) => {
+      handleRequestYouTubePlay({ ...request, needsVideo }, operatorConnection);
+      expect(sendRoomPlaybackTo).toHaveBeenCalledExactlyOnceWith(
+        operatorConnection,
+        needsVideo === true,
+      );
+      expect(tryBeginYouTubeZeroStart).not.toHaveBeenCalled();
+      expect(scheduleYtAutoSync).not.toHaveBeenCalled();
+    },
+  );
+
+  it('pauses on a toggle although the host iframe itself is not playing', () => {
+    playerFacade.state = 3;
+    handleRequestYouTubeToggle(request, operatorConnection);
+    expect(scheduleYtAutoSync).toHaveBeenCalledExactlyOnceWith(expect.any(Number), { state: 2 });
+  });
+
+  it('starts a stopped room whose selected video nothing holds', () => {
+    isStandardHostRoomPlaying.mockReturnValue(false);
+    vi.mocked(isPlaybackModeYouTube).mockReturnValueOnce(false);
+    const play = vi.fn();
+    bus.on('playlist:play-track', play);
+    handleRequestYouTubePlay({ ...request, needsVideo: true }, operatorConnection);
+    expect(play).toHaveBeenCalledExactlyOnceWith(QUEUE_ITEM_ID, undefined, {
+      explicitPlaybackIntent: true,
+    });
+    expect(sendRoomPlaybackTo).not.toHaveBeenCalled();
+  });
+
+  it('keeps the host system audio share when an operator device asks for the video', () => {
+    vi.mocked(isPlaybackModeYouTube).mockReturnValueOnce(false);
+    vi.mocked(isSystemAudioOwner).mockReturnValueOnce(true);
+    const play = vi.fn();
+    bus.on('playlist:play-track', play);
+    handleRequestYouTubePlay({ ...request, needsVideo: true }, operatorConnection);
+    expect(play).not.toHaveBeenCalled();
+    expect(sendRoomPlaybackTo).not.toHaveBeenCalled();
+  });
+});
 
 describe('YouTube operator handler zero-start dispatch', () => {
   beforeEach(() => {
@@ -108,9 +176,14 @@ describe('YouTube operator handler zero-start dispatch', () => {
     zeroStartFacade.accepted = false;
     queueItemFacade.playlistId = null;
     bus.clear();
+    applyToPendingYouTubeStart.mockReturnValue(false);
+    isStandardHostRoomPlaying.mockImplementation(() => playerFacade.state === 1);
     configureYouTubeHandlerRuntimeHooks({
+      applyToPendingYouTubeStart,
       cancelYtAutoSync,
+      isStandardHostRoomPlaying,
       scheduleYtAutoSync,
+      sendRoomPlaybackTo,
       tryBeginYouTubeZeroStart,
     });
     setState('youtube.currentSubIndex', 0);

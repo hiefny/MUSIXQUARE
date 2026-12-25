@@ -20,6 +20,11 @@ import {
   YOUTUBE_LIVE_HEAD_TOLERANCE_SEC,
   YOUTUBE_LIVE_START_BEHIND_HEAD_SEC,
 } from '../constants.ts';
+import {
+  isStandardHostManualOffsetTransactionPending,
+  prepareStandardHostManualOffsetRuntimeForTests,
+} from '../standard-host-manual-offset-gate.ts';
+import { isYouTubeStartUnderWay } from '../player-runtime-bridge.ts';
 import { makeIframeLive } from './__helpers__/live-iframe.ts';
 import {
   createFakeClockStarter,
@@ -151,6 +156,27 @@ describe('a Standard room starts a live at the broadcast’s current point', () 
     expect(sentTimes(current, MSG.YOUTUBE_STATE).at(-1)).toBeGreaterThan(39 * 60);
   });
 
+  it('replaces it after a sync edit that runs at that moment', async () => {
+    const current = await startHost(false);
+    const fake = current.iframe();
+    const live = makeIframeLive(fake, {
+      ageSec: 40 * 60,
+      rewindSec: 12 * HOUR,
+      knownAfterMs: 1_000,
+    });
+    await prepareStandardHostManualOffsetRuntimeForTests();
+
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(950);
+    bus.emit('youtube:set-coordinator-manual-offset', 0.3, 'debounced');
+    await current.advanceTo(1_990);
+    expect(isStandardHostManualOffsetTransactionPending()).toBe(true);
+    await current.advanceTo(14_000);
+
+    expect(isStandardHostManualOffsetTransactionPending()).toBe(false);
+    expectNow(fake.getCurrentTime(), live.head());
+  });
+
   it('keeps a live the user dragged to its beginning there', async () => {
     const current = await startHost(true);
     const fake = current.iframe();
@@ -168,6 +194,89 @@ describe('a Standard room starts a live at the broadcast’s current point', () 
 
     expect(fake.__state).toBe(1);
     expect(fake.getCurrentTime()).toBeLessThan(10);
+  });
+
+  describe('after a Pause pressed before the live plays', () => {
+    /** PLAY buffers this long at the cued position before it joins the live. */
+    const JOIN_MS = 700;
+    function joinSlowly(fake: ReturnType<StandardRig['iframe']>): void {
+      const join = fake.playVideo;
+      fake.playVideo = () => {
+        if (fake.__state === 1) return;
+        fake.__setState(3);
+        setTimeout(() => {
+          if (fake.__state === 3) join();
+        }, JOIN_MS);
+      };
+    }
+
+    it.each([
+      ['one that no longer rewinds to 0:00', 30 * HOUR, 4 * HOUR],
+      ['one that still rewinds to 0:00', 40 * 60, 12 * HOUR],
+    ])('while the devices prepare together, for %s', async (_case, ageSec, rewindSec) => {
+      const current = await startHost(true);
+      const fake = current.iframe();
+      const live = makeIframeLive(fake, { ageSec, rewindSec });
+      joinSlowly(fake);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(300);
+      expect(isYouTubeStartUnderWay()).toBe(true);
+
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(2_000);
+      expect(fake.__state).toBe(2);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(9_000);
+
+      expect(fake.__state).toBe(1);
+      expectNow(fake.getCurrentTime(), live.head());
+    });
+
+    it('while the iframe does not name the live yet', async () => {
+      const current = await startHost(false);
+      const fake = current.iframe();
+      const live = makeIframeLive(fake, {
+        ageSec: 40 * 60,
+        rewindSec: 12 * HOUR,
+        knownAfterMs: 1_000,
+      });
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(500);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(2_000);
+      expect(fake.__state).toBe(2);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(9_000);
+      expectNow(fake.getCurrentTime(), live.head());
+    });
+
+    it('while the video loads', async () => {
+      const current = await startHost(false);
+      const fake = current.iframe();
+      const live = makeIframeLive(fake, { ageSec: 40 * 60, rewindSec: 12 * HOUR });
+      bus.emit('youtube:auto-play', { zeroStart: true, targetTime: 0, state: 2 });
+      await current.advanceTo(500);
+      expect(fake.__state).toBe(2);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(6_000);
+      expectNow(fake.getCurrentTime(), live.head());
+    });
+
+    it('but keeps a position chosen after that Pause', async () => {
+      const current = await startHost(false);
+      const fake = current.iframe();
+      makeIframeLive(fake, { ageSec: 40 * 60, rewindSec: 12 * HOUR, knownAfterMs: 1_000 });
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(500);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(2_000);
+      bus.emit('youtube:seek-to', 600);
+      await current.advanceTo(2_500);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(9_000);
+      expect(fake.getCurrentTime()).toBeGreaterThanOrEqual(600);
+      expect(fake.getCurrentTime()).toBeLessThan(620);
+    });
   });
 
   it('returns to the current point when the previous button restarts the live', async () => {

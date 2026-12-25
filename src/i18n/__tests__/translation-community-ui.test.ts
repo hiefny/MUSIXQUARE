@@ -59,6 +59,7 @@ const suggestion: Suggestion = {
   applied: false,
 };
 const html = readFileSync('.workshop/translate/translate.html', 'utf8');
+const styles = readFileSync('.workshop/translate/translate.css', 'utf8');
 let dom: JSDOM;
 let community: ReturnType<typeof initCommunity>;
 let selected: Draft | undefined;
@@ -903,8 +904,11 @@ describe('translation editor submission integration', () => {
     button('clear-draft').click();
     expect(dom.window.document.querySelectorAll('#phrases button')).toHaveLength(0);
     expect(stored()).toMatchObject([{ locale: 'fr' }]);
+    // The cleared field holds no text to copy and no draft to clear.
+    expect(issues()).toBe('The app no longer uses this phrase.');
     button('clear-draft').click();
     expect(stored()).toHaveLength(2);
+    expect(issues()).toBe('The app no longer uses this phrase. Copy your text or clear the draft.');
     expect(field('proposal').value).toBe('Frase melhor.');
   });
 
@@ -1209,6 +1213,17 @@ describe('translation page language and phrase address', () => {
     await editorShown();
     expect(drafts().disabled).toBe(false);
     expect(languageSelect().value).toBe('ja');
+  });
+
+  it('dims the whole draft filter and draws no empty list while no catalog is loaded', () => {
+    expect(styles).toMatch(
+      /\.translation-doc \.translation-checkbox:has\(:disabled\) \{\s*cursor: default;\s*opacity: 0\.45;/u,
+    );
+    // The box would look fainter than its text if both rules dimmed it.
+    expect(styles).toMatch(
+      /\.translation-doc \.translation-checkbox input:disabled \{\s*cursor: default;\s*opacity: 1;/u,
+    );
+    expect(styles).toMatch(/\.translation-phrases:empty \{\s*display: none;/u);
   });
 
   it('scrolls the list alone to the address phrase, and leaves it alone otherwise', async () => {

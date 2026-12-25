@@ -824,6 +824,20 @@ describe('toast stylesheet', () => {
     expect(colors.length).toBeGreaterThan(0);
     for (const { selector, value } of colors) expect(value, selector).toBe('var(--text-main)');
   });
+
+  it('keeps Korean words whole and leaves every other language as it breaks', async () => {
+    const breaks: string[] = [];
+    parseCss(await readFile('css/style.css', 'utf8')).walkRules((rule) => {
+      if (!/\.toast\s*>\s*span\b/u.test(rule.selector)) return;
+      rule.walkDecls(/^(?:word-break|overflow-wrap)$/u, ({ prop, value }) => {
+        breaks.push(`${rule.selector} ${prop}: ${value}`);
+      });
+    });
+    expect(breaks).toEqual([
+      'html:lang(ko) .toast > span word-break: keep-all',
+      'html:lang(ko) .toast > span overflow-wrap: anywhere',
+    ]);
+  });
 });
 
 describe('showLoader', () => {

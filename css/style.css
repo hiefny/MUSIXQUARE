@@ -1971,6 +1971,30 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
+  /* Malayalam's "Settings" is one long word that ran into the invite code
+     beside it on phones under 390px. */
+  @media (max-width: 389px) {
+    .tab-header .tab-title:lang(ml) {
+      font-size: 24px;
+    }
+  }
+
+  /* On the narrowest phones a smaller title leaves room for what shares its
+     row: the playlist actions, or the invite code in Settings. */
+  @media (max-width: 359px) {
+    .tab-header .tab-title {
+      font-size: 24px;
+    }
+
+    .tab-header .tab-title:lang(ml) {
+      font-size: 20px;
+    }
+
+    .tab-header-spread {
+      gap: 8px;
+    }
+  }
+
   /* With several playlists the title is one large button, like the first-run
      "Hello" language button: the active playlist's name and a chevron. Its
      -4px margins cancel 4px of padding, so the header row sees the title's
@@ -4977,6 +5001,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .slider-header {
     display: flex;
     justify-content: space-between;
+    gap: 8px;
     margin-bottom: 8px;
     font-size: 14px;
     font-weight: var(--font-weight-label);
@@ -4984,10 +5009,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* Subdued label color to make the slider/value stand out */
   }
 
+  /* The space before a default belongs to the name, so a default that wraps
+     under the name starts at the name's edge. */
+  .slider-header > span:first-child > span:first-child {
+    margin-inline-end: 4px;
+  }
+
   /* A slider's value is a display value in every layout. */
   .val-disp {
     color: var(--primary);
     font-weight: var(--font-weight-title);
+  }
+
+  /* Only the name and the default give way in a narrow header: a number never
+     parts from its unit or from the header's edge. */
+  .slider-header > .val-disp {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   /* ── Device List Row (playlist-unified) ─────────────────────────── */
@@ -5871,6 +5909,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     max-width: min(calc(100vw - 48px), 560px);
     text-align: center;
     white-space: pre-line;
+  }
+
+  /* Korean words stay whole, as in the header's status; a word longer than
+     the line still wraps. */
+  html:lang(ko) .toast > span {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 
   .toast.show {
@@ -12770,7 +12815,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 10px;
     color: var(--text-sub);
     font-weight: var(--font-weight-body);
-    margin-inline-start: 4px;
   }
 
   /* A slider's default is a button that puts it back: the hint's look, with a

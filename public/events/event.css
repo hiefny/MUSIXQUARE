@@ -412,8 +412,13 @@ a:focus-visible {
   text-transform: uppercase;
 }
 
+/* The example code stays whole too: it is 19.3em wide, and 96px are the step's
+   side padding (56px), the field's border (4px) and its padding (36px). */
 .redeem-input::placeholder {
-  font-size: 15px;
+  font-size: min(
+    15px,
+    calc((min(100vw, 520px) - var(--safe-left) - var(--safe-right) - 96px) / 19.6)
+  );
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -421,7 +426,10 @@ a:focus-visible {
 /* Size the empty field like its hint. Chromium sets the placeholder on the
    typed text's baseline, so the smaller hint sat 1.5–2.5px below center. */
 .redeem-input:placeholder-shown {
-  font-size: 15px;
+  font-size: min(
+    15px,
+    calc((min(100vw, 520px) - var(--safe-left) - var(--safe-right) - 96px) / 19.6)
+  );
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -572,6 +580,12 @@ html[data-theme='light'] .google-button {
   width: 18px;
   height: 18px;
   display: block;
+}
+
+/* The button that asks for a nickname signs nobody in. The empty place keeps
+   its label centered. */
+.google-button.is-nickname .google-mark {
+  visibility: hidden;
 }
 
 .google-label {
@@ -755,7 +769,8 @@ html[data-theme='light'] .google-button {
 }
 
 /* A phone held sideways: the code field has to fit between the header and the
-   button without scrolling. */
+   button without scrolling. No free space is left above the buttons there, so
+   the toast stands at the end of the header, beside the logo and the name. */
 @media (max-height: 440px) {
   .step-scroll {
     padding-top: 8px;
@@ -771,6 +786,18 @@ html[data-theme='light'] .google-button {
 
   .stage-copy > p {
     margin-top: 4px;
+  }
+
+  .toast {
+    top: calc(var(--safe-top) + 32px);
+    right: calc(50% - min(50vw, 260px) + var(--safe-right) + 28px);
+    bottom: auto;
+    left: auto;
+    transform: translate(0, calc(-50% - 10px));
+  }
+
+  .toast.is-visible {
+    transform: translate(0, -50%);
   }
 }
 

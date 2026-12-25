@@ -1673,6 +1673,42 @@ describe('Chat Module', () => {
       expect(top).toBe(260);
     });
 
+    it('shows the caret again once the clear button has narrowed the composer', async () => {
+      const { input } = mountComposer();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      input.focus();
+      let top = 0;
+      let width = 322;
+      let height = 220;
+      Object.defineProperties(input, {
+        clientWidth: { configurable: true, get: () => width },
+        scrollHeight: { configurable: true, get: () => height },
+        scrollTop: { configurable: true, get: () => top, set: (value: number) => (top = value) },
+      });
+      const frames: FrameRequestCallback[] = [];
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+        frames.push(callback),
+      );
+      const runFrames = (): void => frames.splice(0).forEach((callback) => callback(0));
+      try {
+        pasted(input, 'word '.repeat(50));
+        expect(top).toBe(220);
+        width = 274;
+        height = 260;
+        runFrames();
+        expect(top).toBe(260);
+
+        // The button is there already: the next frame leaves the view alone.
+        pasted(input, 'more ');
+        top = 40;
+        runFrames();
+        expect(top).toBe(40);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it('keeps the words of inserted lines apart', async () => {
       const { input, status } = mountComposer();
       setState('network.appRole', 'host');

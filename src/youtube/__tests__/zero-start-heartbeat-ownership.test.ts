@@ -163,6 +163,7 @@ beforeEach(() => {
   configureYouTubePlayerRuntimeHooks({
     cancelPendingAutoSync: cancelPendingHook,
     consumePendingAutoSyncOnReady: () => null,
+    getPendingAutoSyncState: () => null,
     isYouTubeAutoSyncPending: () => false,
   });
   // player.ts does not load here: the start ledger reads the real run's two

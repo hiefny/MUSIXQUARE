@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
-import { resetState } from '../../core/state.ts';
+import { resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import type { YouTubePlayerInstance } from '../_state.ts';
 import {
   afterStandardHostManualOffsetTransaction,
   cancelStandardHostManualOffsetTransaction,
+  deferPastStandardHostManualOffset,
   prepareStandardHostManualOffsetRuntimeForTests,
   requestStandardHostManualOffsetTransaction,
   resetStandardHostManualOffsetTransaction,
@@ -50,6 +51,29 @@ describe('Standard-host manual-offset eager gate', () => {
 
     expect(listener).toHaveBeenCalledTimes(1);
   });
+
+  it.each([false, true])(
+    'runs kept playback commands in press order unless the video changed (%s)',
+    async (videoChanged) => {
+      const ran: string[] = [];
+      expect(deferPastStandardHostManualOffset(() => ran.push('early'))).toBe(false);
+      setState('youtube.currentSubIndex', 0);
+
+      requestStandardHostManualOffsetTransaction({} as YouTubePlayerInstance, 0.5);
+      await prepareStandardHostManualOffsetRuntimeForTests();
+      expect(deferPastStandardHostManualOffset(() => ran.push('seek'))).toBe(true);
+      expect(deferPastStandardHostManualOffset(() => ran.push('pause'))).toBe(true);
+      if (videoChanged) setState('youtube.currentSubIndex', 1);
+
+      const lease = runtime.begin.mock.calls.at(-1)?.[0] as {
+        commit(action: () => void): boolean;
+      };
+      expect(lease.commit(() => undefined)).toBe(true);
+      expect(ran).toEqual([]);
+      await Promise.resolve();
+      expect(ran).toEqual(videoChanged ? [] : ['seek', 'pause']);
+    },
+  );
 
   it('discards deferred work on a hard media transition', async () => {
     const player = {} as YouTubePlayerInstance;

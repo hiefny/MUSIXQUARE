@@ -661,7 +661,8 @@ export interface ProtocolMap {
   /** Authenticated PRO controller request; the server re-authorizes the target. */
   'request-kick-device': { targetPeerId: string };
   'request-kick-physical-device': { targetPeerId: string };
-  'request-youtube-play': { queueItemId: QueueItemId };
+  /** needsVideo: the sender has no YouTube player for this row and must load it. */
+  'request-youtube-play': { queueItemId: QueueItemId; needsVideo?: boolean };
   'request-youtube-pause': { queueItemId: QueueItemId };
   'request-youtube-toggle': { queueItemId: QueueItemId };
   'request-youtube-sub-seek': { subIdx: number; queueItemId: QueueItemId };
@@ -1482,6 +1483,8 @@ interface BaseEventMap {
    * for this event before starting rendezvous sync on a fresh player.
    */
   'youtube:player-ready': [];
+  /** This device's iframe load began or ended; read isYtLoadInProgress(). */
+  'youtube:load-progress-changed': [];
   'youtube:zero-start-readiness-changed': [];
   'youtube:broadcast-sync': [];
   'youtube:apply-manual-sync': [options?: { suppressProgressToast?: boolean }];

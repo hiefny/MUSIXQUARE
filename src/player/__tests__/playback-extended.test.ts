@@ -623,6 +623,28 @@ describe('handleRequestPlay file pipeline guard', () => {
     );
   });
 
+  it('loads the selected file again on an operator Play when the host no longer holds it', async () => {
+    const playTrack = vi.fn().mockResolvedValue(undefined);
+    lazyPlaylistMocks.loadPlaylistModule.mockResolvedValueOnce({ playTrack });
+    setState('network.appRole', 'host');
+    setState('playlist.items', [playlistItem(QID_OLD, 'first.mp3', 'First')]);
+    setState('playlist.currentQueueItemId', QID_OLD);
+    const opConn = dataConnection('op-1');
+    setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
+    setState('network.connectedPeers', [
+      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+    ]);
+
+    initPlayback();
+    await handleData({ type: MSG.REQUEST_PLAY, time: 0, queueItemId: QID_OLD }, opConn);
+
+    await vi.waitFor(() =>
+      expect(playTrack).toHaveBeenCalledWith(QID_OLD, undefined, {
+        explicitPlaybackIntent: true,
+      }),
+    );
+  });
+
   it('drops OP REQUEST_PLAY while the next file is decoding', async () => {
     setState('playlist.items', [
       playlistItem(QID_OLD, 'old.mp3', 'Old'),

@@ -2009,6 +2009,13 @@ export function initChat(): void {
         }
         runEditingCommand('insertText', fitted);
         revealCaret();
+        // The clear button joins an empty composer in the next frame and
+        // narrows it, which wraps the new text into more lines. Its frame was
+        // requested by the edit above, so it runs before this one.
+        const width = chatInput!.clientWidth;
+        requestAnimationFrame(() => {
+          if (chatInput!.clientWidth !== width) revealCaret();
+        });
       }
       if (fitted.length === text.length) return false;
       return text.slice(fitted.length).trim() !== '' || value.slice(target.end).trim() !== '';

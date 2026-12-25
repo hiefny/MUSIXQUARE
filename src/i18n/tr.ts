@@ -590,7 +590,7 @@ const tr: Record<I18nKey, string> = {
   'toast.email_copied': 'E-posta adresi panoya kopyalandı!',
   'toast.settings_sync_enabled': 'Ayar senkronizasyonu açık',
   'toast.settings_sync_admin_required':
-    'Ayar senkronizasyonu açık\nYalnızca bu cihaz için Ayarlar bölümünden kapat',
+    "Ayar senkronizasyonu açık\nSadece bu cihaz için Ayarlar'dan kapat",
   'toast.virtual_bass_on': 'Sanal bas açık',
   'toast.virtual_bass_off': 'Sanal bas kapalı',
   'toast.virtual_treble_on': 'Sanal tiz açık',

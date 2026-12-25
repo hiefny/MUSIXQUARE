@@ -8,9 +8,11 @@ import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { MSG } from '../../core/constants.ts';
 import { broadcast, safeSend } from '../../network/peer.ts';
+import { verifyOperator } from '../../network/protocol.ts';
 import type { DataConnection } from '../../types/index.ts';
 import type { YouTubePlayerInstance } from '../_state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
+import { SCRIPT_LOAD_TIMEOUT_MS } from '../constants.ts';
 import { makeFakeYtPlayer } from './__helpers__/fake-yt-player.ts';
 import { setPlaybackYouTubePaused, setPlaybackSystemAudioPlaying } from '../../player/ownership.ts';
 
@@ -620,7 +622,7 @@ describe('a newcomer during a video switch', () => {
     setState('network.activeHostConnByPeerId', new Map([[newcomer.peer, newcomer]]));
     h.player.__setState(1, false);
     bus.emit('network:peer-connected', newcomer);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(SCRIPT_LOAD_TIMEOUT_MS + 1_000);
     expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
     expect(framesTo(MSG.YOUTUBE_PLAY)).toMatchObject([
       { queueItemId: B, videoId: VID_B, autoplay: false },
@@ -714,11 +716,13 @@ it.each(['local-pause', 'operator-pause', 'stop', 'system-audio'] as const)(
       bus.emit('youtube:stop-mode', { silent: true });
       setPlaybackSystemAudioPlaying();
     }
-    expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
+    // An operator's Pause keeps the video at the new position, held paused.
+    expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(action === 'operator-pause');
     h.player.__log.length = 0;
     broadcastMock.mockClear();
     h.yt.fireStateChange(5);
     await vi.advanceTimersByTimeAsync(9000);
+    expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
     expect(h.player.__log.filter((call) => call.op === 'playVideo')).toHaveLength(0);
     expect(
       broadcastMock.mock.calls
@@ -728,6 +732,89 @@ it.each(['local-pause', 'operator-pause', 'stop', 'system-audio'] as const)(
     if (action === 'system-audio') expect(getState('playback.mode')).toBe('system-audio');
   },
 );
+
+it.each(['pause', 'pause-then-play', 'headset-pause'] as const)(
+  'keeps a %s pressed while the next video loads',
+  async (presses) => {
+    const h = await fixture();
+    const { togglePlay } = await import('../../player/transport.ts');
+    await h.playTrack(B, 0, { explicitPlaybackIntent: true });
+    const icon = vi.fn();
+    bus.on('ui:update-play-state', icon);
+
+    togglePlay(
+      presses === 'headset-pause' ? { desiredPlaying: false } : { displayedPlaying: true },
+    );
+    expect(getState('playback.activity')).toBe('paused');
+    expect(icon).toHaveBeenLastCalledWith(false);
+    if (presses === 'pause-then-play') togglePlay({ displayedPlaying: false });
+
+    broadcastMock.mockClear();
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(9000);
+    const plays = presses === 'pause-then-play';
+    expect(h.player.getVideoData().video_id).toBe(VID_B);
+    expect(h.player.getPlayerState()).toBe(plays ? 1 : 2);
+    expect(getState('playback.activity')).toBe(plays ? 'playing' : 'paused');
+    // Guests get the held position too, not only the host's own silence.
+    const states = broadcastMock.mock.calls
+      .map((call) => call[0])
+      .filter((frame) => frame.type === MSG.YOUTUBE_STATE)
+      .map((frame) => frame.state);
+    expect(states).not.toHaveLength(0);
+    expect(states.at(-1)).toBe(plays ? 1 : 2);
+    if (!plays) expect(states).not.toContain(1);
+  },
+);
+
+it.each([
+  'host-pause',
+  'host-seek',
+  'host-skip',
+  'operator-pause',
+  'operator-seek',
+  'revoked-operator-pause',
+] as const)('carries out a %s made while the host sets its YouTube timing', async (command) => {
+  const h = await fixture();
+  const { togglePlay } = await import('../../player/transport.ts');
+  const { isStandardHostManualOffsetTransactionPending } =
+    await import('../standard-host-manual-offset-gate.ts');
+  const { handleRequestYouTubePause } = await import('../handlers.ts');
+  // A single video is in no iframe playlist.
+  h.player.getPlaylistIndex = () => -1;
+  togglePlay({ desiredPlaying: true });
+  await vi.advanceTimersByTimeAsync(6000);
+  expect(h.player.getPlayerState()).toBe(1);
+  bus.emit('youtube:set-coordinator-manual-offset', 0.25, 'committed');
+  expect(isStandardHostManualOffsetTransactionPending()).toBe(true);
+  broadcastMock.mockClear();
+
+  const operator = { peer: 'operator', open: true } as DataConnection;
+  if (command === 'host-pause') togglePlay({ displayedPlaying: true });
+  else if (command === 'host-seek') h.seekTo(70);
+  else if (command === 'host-skip') bus.emit('youtube:skip-time', 60);
+  else if (command === 'operator-seek') {
+    (await import('../../player/playback.ts')).initPlayback();
+    registered.get(MSG.REQUEST_SEEK)!({ queueItemId: A, time: 70 }, operator);
+  } else handleRequestYouTubePause({ queueItemId: A }, operator);
+  if (command === 'revoked-operator-pause') vi.mocked(verifyOperator).mockReturnValue(false);
+
+  await vi.advanceTimersByTimeAsync(9000);
+  vi.mocked(verifyOperator).mockReturnValue(true);
+  expect(isStandardHostManualOffsetTransactionPending()).toBe(false);
+  expect(getState('sync.youtubeLocalOffset')).toBe(0.25);
+  const pauses = command === 'host-pause' || command === 'operator-pause';
+  expect(h.player.getPlayerState()).toBe(pauses ? 2 : 1);
+  const states = broadcastMock.mock.calls
+    .map((call) => call[0])
+    .filter((frame) => frame.type === MSG.YOUTUBE_STATE)
+    .map((frame) => frame.state);
+  if (pauses) expect(states).toContain(2);
+  else expect(states).not.toContain(2);
+  if (command.endsWith('seek') || command.endsWith('skip'))
+    expect(h.player.getCurrentTime()).toBeGreaterThan(65);
+  else expect(h.player.getCurrentTime()).toBeLessThan(45);
+});
 
 it('does not lend a superseded seek to a new queue occurrence', async () => {
   const h = await fixture();
@@ -753,6 +840,72 @@ it('healthy control: new seek after completed CUED/start remains at the latest t
   await vi.advanceTimersByTimeAsync(2500);
   expect(h.player.getCurrentTime()).toBeGreaterThanOrEqual(70);
   expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
+});
+
+describe.each([5, -1])('a next video the browser refused to start, left in state %i', (state) => {
+  async function refusedNextVideo() {
+    const native = await import('../native-control-authority.ts');
+    const h = await fixture();
+    // The listener does not watch a player that carries mocked methods.
+    Object.assign(h.player, { loadPlaylist: () => {}, cuePlaylist: () => {} });
+    const { playVideo, pauseVideo } = h.player;
+    let refused = true;
+    h.player.playVideo = () => {
+      if (!refused) playVideo();
+    };
+    // A pause changes nothing before the video has started.
+    h.player.pauseVideo = () => {
+      if ([1, 2, 3].includes(h.player.__state)) pauseVideo();
+    };
+    h.player.loadVideoById = (id) => {
+      h.player.__videoId = id;
+      h.player.__currentTime = 0;
+      h.player.__setState(5);
+    };
+    h.player.cueVideoById = h.player.loadVideoById;
+    native.initYouTubeNativeControlAuthority();
+    await h.playTrack(B, 0, { explicitPlaybackIntent: true });
+    await vi.advanceTimersByTimeAsync(6_000);
+    h.player.__state = state;
+    expect(h.player.getVideoData().video_id).toBe(VID_B);
+    expect(getState('playback.activity')).toBe('playing');
+    broadcastMock.mockClear();
+    return { ...h, allowPlay: () => (refused = false) };
+  }
+
+  it('shows Play after a press on Pause, and starts with the next press', async () => {
+    const { togglePlay } = await import('../../player/transport.ts');
+    const h = await refusedNextVideo();
+    const shown = vi.fn();
+    bus.on('ui:update-play-state', shown);
+    const skipped = vi.fn();
+    bus.on('youtube:try-next-internal', skipped);
+
+    togglePlay({ displayedPlaying: true });
+    expect(getState('playback.activity')).toBe('paused');
+    expect(shown).toHaveBeenLastCalledWith(false);
+    const pauses = broadcastMock.mock.calls.filter(
+      ([message]) => message.type === MSG.YOUTUBE_STATE,
+    );
+    expect(pauses).toEqual([[expect.objectContaining({ queueItemId: B, state: 2 })]]);
+    // A video that was paused on purpose is not taken for an unavailable one.
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(skipped).not.toHaveBeenCalled();
+    expect(getState('playback.activity')).toBe('paused');
+
+    h.allowPlay();
+    togglePlay({ displayedPlaying: false });
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(h.player.getPlayerState()).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
+  });
+
+  it('shows Play after an operator paused the room', async () => {
+    await refusedNextVideo();
+    const operator = { peer: 'operator-peer', open: true } as DataConnection;
+    await registered.get(MSG.REQUEST_YOUTUBE_PAUSE)!({ queueItemId: B }, operator);
+    expect(getState('playback.activity')).toBe('paused');
+  });
 });
 
 describe('a paused room restoration', () => {

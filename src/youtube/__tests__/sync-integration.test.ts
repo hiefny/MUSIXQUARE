@@ -3164,7 +3164,7 @@ describe('YouTube Sync — Regression Integration', () => {
       { scenario: 'on time', releaseLate: 0, expected: 0 },
       { scenario: '30ms late release', releaseLate: 30, expected: 0 },
       { scenario: '150ms late release', releaseLate: 150, expected: 0 },
-      { scenario: '151ms late release aborts', releaseLate: 151, expected: 0 },
+      { scenario: '151ms late release joins the live position', releaseLate: 151, expected: 0 },
       { scenario: '100ms late observation', observationLate: 100, expected: 0 },
       {
         scenario: 'real100ms media delay plus30ms callback',
@@ -3222,12 +3222,16 @@ describe('YouTube Sync — Regression Integration', () => {
       try {
         const { guestRendezvousSync } = await importSync();
         expect(guestRendezvousSync({ silent: true }).status).toBe('started');
+        const beganAt = Date.now();
         await vi.advanceTimersByTimeAsync(3_000);
         expect(releaseDelayed).toBe(true);
-        expect(player.__log.filter((call) => call.op === 'seekTo')).toHaveLength(1);
-        expect(player.__log.filter((call) => call.op === 'playVideo')).toHaveLength(
-          releaseLate > 150 ? 0 : 1,
-        );
+        const seeks = player.__log.filter((call) => call.op === 'seekTo');
+        expect(seeks).toHaveLength(releaseLate > 150 ? 2 : 1);
+        // Too late for the planned target: play where the host is now instead
+        // of staying silent until the next heartbeat.
+        if (releaseLate > 150)
+          expect(seeks[1]!.args![0]).toBeCloseTo(10 + (seeks[1]!.at - beganAt) / 1000, 5);
+        expect(player.__log.filter((call) => call.op === 'playVideo')).toHaveLength(1);
         const observations = getStandardStartObservations().playback;
         const sample = observations.find((entry) => entry.kind === 'youtube-rendezvous-sample');
         if (releaseLate > 150) {

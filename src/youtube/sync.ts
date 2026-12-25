@@ -582,6 +582,10 @@ interface GuestRendezvousAttempt {
   interruptedPosition?: number;
   interruptedAtMs?: number;
   pausedByAttempt?: boolean;
+  /** Whoever waits for this attempt to play again, late or on time. */
+  completions?: Array<() => void>;
+  /** Playback is released; only the calibration sample is still due. */
+  released?: true;
   player: YouTubePlayerInstance;
   hostConn: DataConnection;
   queueItemId: string | null;
@@ -679,6 +683,8 @@ interface PendingManualOffsetApply extends GuestRendezvousAttempt {
   until: number;
   requestedOffset: number;
   locallyPaused: boolean;
+  /** This edit released the participant's own pause; put it back if nothing starts. */
+  releasedLocalPause: boolean;
   waitingForSnapshot: boolean;
 }
 
@@ -779,7 +785,9 @@ function restoreInterruptedRendezvous(
   } catch (error) {
     log.warn('[Rendezvous] Could not restore interrupted local timeline:', error);
   }
-  if (isCurrentRendezvous(attempt)) finishRendezvous(attempt);
+  if (!isCurrentRendezvous(attempt)) return;
+  finishRendezvous(attempt);
+  completeRendezvous(attempt);
 }
 
 /** A host snapshot describes the same video/sub-index as the guest occurrence. */
@@ -1069,6 +1077,8 @@ function queueManualOffsetApplyRetry(): void {
 }
 
 function requestManualOffsetApplyRendezvous(): void {
+  const releasedLocalPause =
+    isLocalYouTubePaused() || _pendingManualOffsetApply?.releasedLocalPause === true;
   clearPendingManualOffsetApply();
   const player = getYouTubePlayer();
   const hostConn = getState('network.hostConn');
@@ -1084,6 +1094,8 @@ function requestManualOffsetApplyRendezvous(): void {
     guestRendezvousSync();
     return;
   }
+  // Applying the edit plays the video again, so the own pause ends with it.
+  setLocalYouTubePaused(false);
   _pendingManualOffsetApply = {
     player,
     hostConn,
@@ -1092,7 +1104,8 @@ function requestManualOffsetApplyRendezvous(): void {
     subIndex: getState('youtube.currentSubIndex'),
     videoId,
     requestedOffset: getYouTubeManualOffsetSec(),
-    locallyPaused: isLocalYouTubePaused(),
+    locallyPaused: false,
+    releasedLocalPause,
     // A negatively offset host may still be in its bounded zero-start hold
     // after this guest has started. Its first ordinary heartbeat can arrive
     // later than the usual readiness/cooldown allowance.
@@ -1115,6 +1128,7 @@ function runManualOffsetApplyRendezvous(): void {
   }
   if (performance.now() >= pending.until) {
     clearPendingManualOffsetApply();
+    if (pending.releasedLocalPause) setLocalYouTubePaused(true);
     if (pending.waitingForSnapshot) showToast(t('toast.yt_rendezvous_no_data'));
     return;
   }
@@ -1133,6 +1147,7 @@ function runManualOffsetApplyRendezvous(): void {
   }
 
   clearPendingManualOffsetApply();
+  if (pending.releasedLocalPause && !didGuestRendezvousStart(result)) setLocalYouTubePaused(true);
 }
 
 function setCoordinatorManualYouTubeOffset(
@@ -1734,6 +1749,12 @@ interface GuestRendezvousOptions {
    */
   realign?: 'follow-up' | 'automatic';
   automaticAdmission?: SmallDriftSample;
+  /**
+   * The participant pressed Sync: it also ends their own pause, as a media-key
+   * PLAY does. Automatic alignments leave that pause alone.
+   */
+  releaseLocalPause?: true;
+  /** Playback runs again, precisely or late. A press during a running attempt waits for that one. */
   onComplete?: () => void;
 }
 
@@ -1746,9 +1767,29 @@ interface GuestRendezvousResult {
   /** Busy only until a newer host snapshot: the host was BUFFERING/CUED, or
    *  its snapshot names another occurrence. Polling cannot change that. */
   awaitHostSnapshot?: true;
+  /** Busy because of another alignment: 'running' will call `onComplete`,
+   *  'recent' already played within the cooldown. */
+  alignment?: 'running' | 'recent';
+}
+
+function didGuestRendezvousStart(result: GuestRendezvousResult): boolean {
+  return result.status === 'started' || result.status === 'completed';
 }
 
 export function guestRendezvousSync(opts: GuestRendezvousOptions = {}): GuestRendezvousResult {
+  if (!opts.releaseLocalPause || !isLocalYouTubePaused()) return startGuestRendezvous(opts);
+  setLocalYouTubePaused(false);
+  const result = startGuestRendezvous(opts);
+  // Busy keeps the wish to play: retry once the cooldown or the host allows it.
+  // A running attempt plays by itself.
+  if (result.status === 'busy') {
+    if (result.alignment !== 'running')
+      deferManualRendezvousUntilReady('local-play', result.retryAfterMs);
+  } else if (!didGuestRendezvousStart(result)) setLocalYouTubePaused(true);
+  return result;
+}
+
+function startGuestRendezvous(opts: GuestRendezvousOptions): GuestRendezvousResult {
   if (
     opts.realign === 'automatic' &&
     (!opts.automaticAdmission || !isAutomaticAdmissionCurrent(opts.automaticAdmission))
@@ -1782,14 +1823,22 @@ export function guestRendezvousSync(opts: GuestRendezvousOptions = {}): GuestRen
 
   // Debounce: cooldown prevents rapid-fire calls that crash YouTube iframe
   const now = performance.now();
-  if (_rt.rendezvous) {
+  const running = _rt.rendezvous;
+  if (running) {
     log.debug('[Rendezvous] Debounced: in progress');
-    return { status: 'busy', retryAfterMs: MANUAL_RENDEZVOUS_RETRY_MS };
+    if (opts.onComplete && !running.released) (running.completions ??= []).push(opts.onComplete);
+    return {
+      status: 'busy',
+      retryAfterMs: MANUAL_RENDEZVOUS_RETRY_MS,
+      ...(opts.onComplete
+        ? { alignment: running.released ? ('recent' as const) : ('running' as const) }
+        : {}),
+    };
   }
   const cooldownRemaining = RENDEZVOUS_COOLDOWN_MS - (now - _rt.lastRendezvousAt);
   if (cooldownRemaining > 0) {
     log.debug('[Rendezvous] Debounced: cooldown');
-    return { status: 'busy', retryAfterMs: cooldownRemaining + 10 };
+    return { status: 'busy', retryAfterMs: cooldownRemaining + 10, alignment: 'recent' };
   }
 
   // Need a fresh-enough host snapshot
@@ -1807,7 +1856,10 @@ export function guestRendezvousSync(opts: GuestRendezvousOptions = {}): GuestRen
   if (snapshot.hostState === 3 || snapshot.hostState === 5) {
     return { status: 'busy', retryAfterMs: MANUAL_RENDEZVOUS_RETRY_MS, awaitHostSnapshot: true };
   }
-  if (snapshot.hostState !== 1 && snapshot.hostState !== 2) return { status: 'not-ready' };
+  if (snapshot.hostState !== 1 && snapshot.hostState !== 2) {
+    notify(t('toast.sync_not_ready'));
+    return { status: 'not-ready' };
+  }
   let duration: number;
   let videoId: string;
   try {
@@ -1828,6 +1880,7 @@ export function guestRendezvousSync(opts: GuestRendezvousOptions = {}): GuestRen
     sessionId: getCurrentSessionId(),
     videoId,
     subIndex,
+    ...(opts.onComplete ? { completions: [opts.onComplete] } : {}),
     ...(opts.automaticAdmission
       ? {
           clockLease: opts.automaticAdmission.clockLease,
@@ -1858,7 +1911,7 @@ export function guestRendezvousSync(opts: GuestRendezvousOptions = {}): GuestRen
     }
     if (!isCurrentRendezvous(attempt)) return { status: 'not-ready' };
     notifyProgress(t('toast.yt_rendezvous_host_paused'));
-    opts.onComplete?.();
+    completeRendezvous(attempt);
     finishRendezvous(attempt);
     return { status: 'completed' };
   }
@@ -2007,16 +2060,7 @@ export function guestRendezvousSync(opts: GuestRendezvousOptions = {}): GuestRen
           // the old future seek would lose both elapsed time and output lead.
           const liveHostTime =
             snapshot.hostPosition + (operationHostNow() - snapshot.hostClockAt) / 1000;
-          finishRendezvous(attempt);
-          const fallback = makeGuestStateAction(p);
-          executeImmediate(p, 1, liveHostTime, duration, fallback);
-          // That start is late by YouTube's own seek->play latency, and drift
-          // correction ignores anything under DRIFT_SEEK_THRESHOLD_SEC. Owe one
-          // silent precision retry once the live position has buffered. A
-          // module-started re-alignment never owes another (one per chain).
-          if (!opts.realign && isCurrentStateAction(fallback)) {
-            scheduleRendezvousFollowUp(attempt, liveHostTime, duration);
-          }
+          joinLiveHostPosition(attempt, liveHostTime, duration, opts);
           return;
         } catch (e) {
           log.warn('[Rendezvous] fallback playVideo threw:', e);
@@ -2033,6 +2077,53 @@ export function guestRendezvousSync(opts: GuestRendezvousOptions = {}): GuestRen
 
   setManagedTimer('yt-rendezvous-buffer', checkBuffer, RENDEZVOUS_BUFFER_CHECK_INTERVAL_MS);
   return { status: 'started' };
+}
+
+/** Playback runs again: tell the attempt's own caller and everyone who joined it. */
+function completeRendezvous(attempt: GuestRendezvousAttempt): void {
+  attempt.released = true;
+  const completions = attempt.completions ?? [];
+  attempt.completions = [];
+  for (const complete of completions) complete();
+}
+
+/** The planned release cannot happen: play from the host's present position now. */
+function joinLiveHostPosition(
+  attempt: GuestRendezvousAttempt,
+  liveHostTime: number,
+  duration: number,
+  opts: GuestRendezvousOptions,
+): void {
+  finishRendezvous(attempt);
+  const fallback = makeGuestStateAction(attempt.player);
+  executeImmediate(attempt.player, 1, liveHostTime, duration, fallback);
+  if (!isCurrentStateAction(fallback)) return;
+  // That start is late by YouTube's own seek->play latency, and drift
+  // correction ignores anything under DRIFT_SEEK_THRESHOLD_SEC. Owe one
+  // silent precision retry once the live position has buffered. A
+  // module-started re-alignment never owes another (one per chain).
+  if (!opts.realign) scheduleRendezvousFollowUp(attempt, liveHostTime, duration);
+  completeRendezvous(attempt);
+}
+
+/**
+ * The host's present position for a release that came too late, or null when
+ * it must not play: no fresh PLAYING snapshot of this occurrence, or a
+ * position at the end of the video on either timeline.
+ */
+function readLateReleaseHostTime(attempt: GuestRendezvousAttempt, duration: number): number | null {
+  const snapshot = _rt.lastHostSnapshot;
+  if (
+    snapshot?.hostState !== 1 ||
+    !snapshotMatchesOccurrence(snapshot, attempt.videoId, attempt.subIndex)
+  )
+    return null;
+  const ageMs = getHostNow() - snapshot.hostClockAt;
+  if (ageMs > RENDEZVOUS_SNAPSHOT_MAX_AGE_MS) return null;
+  const hostTime = snapshot.hostPosition + Math.max(0, ageMs) / 1000;
+  return hostTime < duration && resolveGuestPlayingTarget(hostTime, duration).localTime < duration
+    ? hostTime
+    : null;
 }
 
 function scheduleRendezvousPlay(
@@ -2075,13 +2166,20 @@ function scheduleRendezvousPlay(
           return;
         }
         if (
-          operationHostNow() - playCallAtHostClock > RENDEZVOUS_BUFFER_DEADLINE_OFFSET_MS ||
           playerState === 0 ||
           !Number.isFinite(duration) ||
           duration <= 0 ||
           targetPosition >= duration
         ) {
           finishRendezvous(attempt);
+          return;
+        }
+        if (operationHostNow() - playCallAtHostClock > RENDEZVOUS_BUFFER_DEADLINE_OFFSET_MS) {
+          // Never the old target. Staying paused would leave this guest silent
+          // until the next heartbeat.
+          const liveHostTime = readLateReleaseHostTime(attempt, duration);
+          if (liveHostTime === null) finishRendezvous(attempt);
+          else joinLiveHostPosition(attempt, liveHostTime, duration, opts);
           return;
         }
         setYtAutoplayIntent(true); // authorize this play past pause-back guard
@@ -2096,7 +2194,7 @@ function scheduleRendezvousPlay(
       bus.emit('youtube:sync-loading', false, RENDEZVOUS_LOADING_OWNER);
       if (!isCurrentRendezvous(attempt)) return;
       notifyProgress(t('toast.yt_rendezvous_done'));
-      opts.onComplete?.();
+      completeRendezvous(attempt);
       if (!isCurrentRendezvous(attempt)) return;
 
       // Step 3: self-calibrate guestPlayLatency from measured drift (~800ms later)
@@ -2404,11 +2502,25 @@ function handleYouTubeState(data: Record<string, unknown>, conn?: DataConnection
 
   if (!player || !isPlaybackModeYouTube()) return;
 
-  setLocalYouTubePaused(false);
-
   // Host sent a new command — cancel the guest ENDED fallback timer.
   // (Guest defers IDLE transition on video end to wait for this message.)
   cancelGuestEndedFallbackFromSync();
+
+  // The host iframe's own BUFFERING/PLAYING feedback is not a host action. It
+  // must not start a guest that paused itself; a new video still does.
+  if (
+    !isExplicitTransportAction &&
+    isLocalYouTubePaused() &&
+    _rt.lastHostSnapshot &&
+    snapshotMatchesOccurrence(
+      _rt.lastHostSnapshot,
+      player.getVideoData?.()?.video_id || '',
+      getState('youtube.currentSubIndex'),
+    )
+  ) {
+    return;
+  }
+  setLocalYouTubePaused(false);
 
   // PAUSE/STOP always takes priority — cancel any pending auto-sync
   if (state === 2 || state === 0 || state === -1) {

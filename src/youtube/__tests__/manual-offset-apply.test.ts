@@ -8,12 +8,14 @@ import { setPlaybackYouTubePlaying } from '../../player/ownership.ts';
 import type { DataConnection } from '../../types/index.ts';
 import {
   incrementSessionId,
+  isLocalYouTubePaused,
   resetYouTubeModuleState,
   setLocalYouTubePaused,
   setYouTubePlayer,
   type YouTubePlayerInstance,
 } from '../_state.ts';
 import {
+  guestRendezvousSync,
   initYouTubeSync,
   invalidateGuestYouTubeTimeline,
   isGuestYouTubeTransitionPending,
@@ -200,6 +202,26 @@ describe('accepted guest manual offsets waiting for a host snapshot', () => {
     expect(isGuestYouTubeTransitionPending()).toBe(false);
   });
 
+  it('plays the video again when a guest that paused itself commits an edit', () => {
+    heartbeat();
+    setLocalYouTubePaused(true);
+    player.pauseVideo();
+    commitOffset(0.25);
+    expect(isLocalYouTubePaused()).toBe(false);
+    vi.advanceTimersByTime(4000);
+    expect(player.getPlayerState()).toBe(1);
+    expect(player.getCurrentTime() - 14).toBeCloseTo(0.25, 5);
+  });
+
+  it('gives a guest its own pause back when the edit never finds host data', () => {
+    setLocalYouTubePaused(true);
+    commitOffset(0.25);
+    vi.advanceTimersByTime(20000);
+    expect(getManagedTimer(RETRY_TIMER)).toBeNull();
+    expect(isLocalYouTubePaused()).toBe(true);
+    expect(player.__log).toHaveLength(0);
+  });
+
   it('retires an older apply while a newer nudge is still being debounced', () => {
     commitOffset(0.25);
     setState('sync.youtubeLocalOffset', -0.5);
@@ -266,4 +288,86 @@ describe('accepted guest manual offsets waiting for a host snapshot', () => {
       expect(showToast).not.toHaveBeenCalledWith('toast.yt_rendezvous_no_data');
     },
   );
+});
+
+describe('the guest Sync button', () => {
+  const press = (onComplete = vi.fn()) => ({
+    onComplete,
+    result: guestRendezvousSync({
+      suppressProgressToast: true,
+      releaseLocalPause: true,
+      onComplete,
+    }),
+  });
+
+  it('plays a guest that paused itself and reports back once it plays', () => {
+    heartbeat();
+    setLocalYouTubePaused(true);
+    player.pauseVideo();
+    const { result, onComplete } = press();
+    expect(result.status).toBe('started');
+    vi.advanceTimersByTime(4000);
+    expect(player.getPlayerState()).toBe(1);
+    expect(isLocalYouTubePaused()).toBe(false);
+    expect(onComplete).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the own pause when there is no host position to join', () => {
+    setLocalYouTubePaused(true);
+    expect(press().result.status).toBe('no-data');
+    expect(isLocalYouTubePaused()).toBe(true);
+  });
+
+  it('plays after the cooldown when the guest paused right after an alignment', () => {
+    heartbeat();
+    press();
+    vi.advanceTimersByTime(2500);
+    setLocalYouTubePaused(true);
+    player.pauseVideo();
+    expect(press().result).toMatchObject({ status: 'busy', alignment: 'recent' });
+    vi.advanceTimersByTime(4000);
+    expect(player.getPlayerState()).toBe(1);
+  });
+
+  it('tells a second press when the running alignment plays', () => {
+    heartbeat();
+    guestRendezvousSync({ silent: true });
+    const { result, onComplete } = press();
+    expect(result).toMatchObject({ status: 'busy', alignment: 'running' });
+    expect(onComplete).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2000);
+    expect(onComplete).toHaveBeenCalledOnce();
+    expect(player.__log.filter((call) => call.op === 'seekTo')).toHaveLength(1);
+  });
+
+  it('still reports back when buffering makes the alignment join late', () => {
+    heartbeat();
+    vi.spyOn(player, 'getPlayerState').mockReturnValue(3);
+    const { onComplete } = press();
+    vi.advanceTimersByTime(4000);
+    expect(onComplete).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a guest that paused itself', () => {
+  beforeEach(() => {
+    heartbeat();
+    setLocalYouTubePaused(true);
+    player.pauseVideo();
+    player.__log.length = 0;
+  });
+
+  it.each([3, 1])('stays paused through the host iframe feedback %s', (state) => {
+    handlers[MSG.YOUTUBE_STATE](snapshot({ state }), host);
+    vi.advanceTimersByTime(3000);
+    expect(isLocalYouTubePaused()).toBe(true);
+    expect(player.__log).toHaveLength(0);
+  });
+
+  it('plays again on a host play command', () => {
+    handlers[MSG.YOUTUBE_STATE](snapshot({ state: 1, hostPlayAt: 0 }), host);
+    vi.advanceTimersByTime(3000);
+    expect(isLocalYouTubePaused()).toBe(false);
+    expect(player.getPlayerState()).toBe(1);
+  });
 });

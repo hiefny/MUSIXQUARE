@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { readFileSync } from 'node:fs';
+import { parse as parseCss } from 'postcss';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   acceptCanonicalRoomSettings,
@@ -188,6 +189,47 @@ it('writes each value the way its default is written', async () => {
   } finally {
     await switchLanguage('en');
   }
+});
+
+it('writes the cutoff the same way while dragging, after release and at its default', async () => {
+  const cutoff = document.getElementById('cutoff-slider') as HTMLInputElement;
+  const shown = document.getElementById('val-cutoff')!;
+  const move = (type: 'input' | 'change') => {
+    cutoff.value = '158';
+    cutoff.dispatchEvent(new Event(type, { bubbles: true }));
+    return shown.innerText;
+  };
+  try {
+    expect([move('input'), move('change')]).toEqual(['158Hz', '158Hz']);
+    document.getElementById('cutoff-default-btn')!.click();
+    expect(shown.innerText).toBe('120Hz');
+    await switchLanguage('fr');
+    expect([move('input'), move('change')]).toEqual(['158 Hz', '158 Hz']);
+  } finally {
+    await switchLanguage('en');
+  }
+});
+
+it('keeps a value whole at the edge while the name and its default wrap from one edge', () => {
+  const rules: Record<string, Record<string, string>> = {};
+  parseCss(readFileSync('css/style.css', 'utf8')).walkRules((rule) => {
+    rule.walkDecls(({ prop, value }) => {
+      for (const selector of rule.selectors) (rules[selector] ??= {})[prop] = value;
+    });
+  });
+  expect(rules['.slider-header > .val-disp']).toMatchObject({
+    'flex-shrink': '0',
+    'white-space': 'nowrap',
+  });
+  expect(rules['.slider-header']).toHaveProperty('gap');
+  // A margin on the default itself would indent it when it wraps.
+  expect(rules['.role-hint-label']).not.toHaveProperty('margin-inline-start');
+  expect(rules['.slider-default-btn']).not.toHaveProperty('margin-inline-start');
+  const name = '.slider-header > span:first-child > span:first-child';
+  expect(rules[name]).toEqual({ 'margin-inline-end': '4px' });
+  const defaults = document.querySelectorAll('.slider-default-btn');
+  expect(defaults.length).toBeGreaterThan(0);
+  for (const button of defaults) expect(button.previousElementSibling!.matches(name)).toBe(true);
 });
 
 it('puts a slider back to its default from the text beside it, and not on a double click', () => {

@@ -575,7 +575,7 @@ const pa: Record<I18nKey, string> = {
   'toast.copy_failed': 'ਕਾਪੀ ਨਹੀਂ ਹੋ ਸਕੀ',
   'toast.email_copied': 'ਈਮੇਲ ਪਤਾ ਕਾਪੀ ਹੋ ਗਿਆ!',
   'toast.settings_sync_enabled': 'ਸੈਟਿੰਗਾਂ ਦਾ ਸਿੰਕ ਚਾਲੂ ਹੈ',
-  'toast.settings_sync_admin_required': 'ਸੈਟਿੰਗਾਂ ਦਾ ਸਿੰਕ ਚਾਲੂ ਹੈ\nਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ ਲਈ ਇਸਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬੰਦ ਕਰੋ',
+  'toast.settings_sync_admin_required': 'ਸੈਟਿੰਗਾਂ ਦਾ ਸਿੰਕ ਚਾਲੂ ਹੈ\nਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ ਲਈ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬੰਦ ਕਰੋ',
   'toast.virtual_bass_on': 'ਵਰਚੁਅਲ ਬੇਸ ਚਾਲੂ ਹੈ',
   'toast.virtual_bass_off': 'ਵਰਚੁਅਲ ਬੇਸ ਬੰਦ ਹੈ',
   'toast.virtual_treble_on': 'ਵਰਚੁਅਲ ਟਰੈਬਲ ਚਾਲੂ ਹੈ',

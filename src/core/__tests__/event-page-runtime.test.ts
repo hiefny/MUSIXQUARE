@@ -462,6 +462,21 @@ describe('the event page after a redemption', () => {
     await vi.waitFor(() => expect(page.view()).toBe('login'));
     expect(lift()).toBe('128px');
     expect(eventCss).toMatch(/\.toast \{[^}]*bottom: calc\(var\(--step-actions-height/u);
+
+    // A shorter button row leaves the toast where it is, and the next toast measures again.
+    current = session(redeemed(true));
+    page.pulse({ id: 'refresh:event-page-0002' });
+    await vi.waitFor(() => expect(page.view()).toBe('success'));
+    expect(lift()).toBe('128px');
+    page.el('copy-room').click();
+    await vi.waitFor(() => expect(lift()).toBe('94px'));
+  });
+
+  it('holds the toast at the end of the header on a phone held sideways', () => {
+    const low = eventCss.slice(eventCss.indexOf('@media (max-height: 440px)'));
+    expect(low).toMatch(
+      /\n {2}\.toast \{\s*top: calc\(var\(--safe-top\) \+ 32px\);\s*right: [^;]*;\s*bottom: auto;\s*left: auto;/u,
+    );
   });
 
   it('tells a refused setup link apart from too many requests', async () => {
@@ -477,6 +492,23 @@ describe('the event page after a redemption', () => {
 });
 
 describe('signing in on the event page', () => {
+  it('shows the Google mark only while the button signs in with Google', async () => {
+    let current = session(noProfile);
+    const page = openEventPage(() => current);
+    const asksNickname = () => page.el('account-action').classList.contains('is-nickname');
+    await vi.waitFor(() => expect(page.view()).toBe('login'));
+    expect(page.text('account-action-label')).toBe('닉네임 설정하기');
+    expect(asksNickname()).toBe(true);
+    // Hidden without giving up its place, which keeps the label centered.
+    expect(eventCss).toMatch(
+      /\.google-button\.is-nickname \.google-mark \{\s*visibility: hidden;\s*\}/u,
+    );
+    current = session(signedOut);
+    page.pulse();
+    await vi.waitFor(() => expect(page.text('account-action-label')).toBe('Google로 계속하기'));
+    expect(asksNickname()).toBe(false);
+  });
+
   it('brings the open login window forward instead of starting a second sign-in', async () => {
     const page = openEventPage(() => session(signedOut));
     await vi.waitFor(() => expect(page.view()).toBe('login'));

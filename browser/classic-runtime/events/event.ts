@@ -161,6 +161,7 @@
   let sessionGeneration = 0;
   let sessionMutationRevision = 0;
   let toastTimer = 0;
+  let toastLift = 0;
   let authChannel: BroadcastChannel | null = null;
   const accountClientId = createClientId();
 
@@ -226,17 +227,23 @@
     if (hidden > 0) scroller.scrollTop += Math.ceil(hidden);
   }
 
-  /** Tells the stylesheet how much room the buttons of this step take below the toast. */
-  function placeToast(): void {
+  /**
+   * Tells the stylesheet how much room the buttons of this step take below the toast.
+   * A toast that already shows only makes way for taller buttons. Shorter ones leave it in place.
+   */
+  function placeToast(isNew: boolean): void {
     const actions = document.querySelector<HTMLElement>('.step.is-active .step-actions');
     // The step that only loads has no buttons, and the next step is on its way.
     if (!actions) return;
-    toast.style.setProperty('--step-actions-height', actions.offsetHeight + 'px');
+    const height = actions.offsetHeight;
+    if (!isNew && height <= toastLift) return;
+    toastLift = height;
+    toast.style.setProperty('--step-actions-height', height + 'px');
   }
 
   function showToast(message: string): void {
     window.clearTimeout(toastTimer);
-    placeToast();
+    placeToast(true);
     toast.textContent = message;
     toast.classList.add('is-visible');
     toastTimer = window.setTimeout(function () {
@@ -262,7 +269,7 @@
         // aria-hidden and pointer-events remain the compatibility fallback.
       }
     });
-    placeToast();
+    placeToast(false);
     if (focus === false) return;
     window.requestAnimationFrame(function () {
       if (generation !== viewGeneration || nicknameDialog.open) return;
@@ -475,6 +482,7 @@
 
   function renderLogin(profileIncomplete: boolean): void {
     needsProfile = profileIncomplete;
+    accountAction.classList.toggle('is-nickname', profileIncomplete);
     if (profileIncomplete) {
       loginDescription.textContent = '이벤트에 참여하려면 닉네임 설정을 마쳐 주세요.';
       accountActionLabel.textContent = '닉네임 설정하기';

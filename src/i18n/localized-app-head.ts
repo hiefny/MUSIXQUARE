@@ -53,7 +53,7 @@ function isExpectedDocument(source: Document, code: LanguageCode): boolean {
   );
 }
 
-function applyLocalizedHead(source: Document, forceDocumentTitle: boolean): boolean {
+function applyLocalizedHead(source: Document): boolean {
   const metaPairs = META_SELECTORS.map(
     (selector) =>
       [
@@ -80,8 +80,7 @@ function applyLocalizedHead(source: Document, forceDocumentTitle: boolean): bool
   const previousPageTitle = document
     .querySelector<HTMLMetaElement>('meta[property="og:title"]')
     ?.content.trim();
-  const pageOwnsTitle =
-    forceDocumentTitle || !previousPageTitle || document.title === previousPageTitle;
+  const pageOwnsTitle = !previousPageTitle || document.title === previousPageTitle;
   for (const [target, content] of metaPairs) target!.content = content!;
   targetCanonical.href = sourceCanonical.href;
   targetAlternates.forEach((target, index) => (target.content = sourceAlternates[index]));
@@ -97,7 +96,6 @@ function applyLocalizedHead(source: Document, forceDocumentTitle: boolean): bool
 export async function synchronizeLocalizedAppHead(
   code: LanguageCode,
   isCurrent: () => boolean,
-  options: { forceDocumentTitle?: boolean } = {},
 ): Promise<boolean> {
   cancelLocalizedAppHeadSync();
   // Partial/embedded documents cannot accept the complete localized head, so
@@ -128,7 +126,7 @@ export async function synchronizeLocalizedAppHead(
     ) {
       return false;
     }
-    return applyLocalizedHead(source, options.forceDocumentTitle === true);
+    return applyLocalizedHead(source);
   } catch {
     return false;
   } finally {

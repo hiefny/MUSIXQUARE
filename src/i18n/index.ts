@@ -22,8 +22,7 @@ import type { I18nKey } from './ko.ts';
 import { loadLocaleRecovery, type LocaleModule } from './locale-recovery.ts';
 import {
   currentAppPathLanguage,
-  currentAppPathMatchesLanguage,
-  updateKnownLocalizedAppUrlMetadata,
+  restoreRootAppHead,
   updateLocalizedAppPath,
 } from './localized-app-document.ts';
 import {
@@ -222,18 +221,13 @@ function _loadLocalizedAppHead(): Promise<LocalizedAppHead | undefined> {
     }));
 }
 
-function _synchronizeLocalizedHead(
-  documentLanguage: LanguageCode,
-  intent: number,
-  options: { forceDocumentTitle?: boolean } = {},
-): void {
+function _synchronizeLocalizedHead(documentLanguage: LanguageCode, intent: number): void {
   void _loadLocalizedAppHead()
     .then((head) => {
       if (!head || intent !== _localizedHeadIntent) return;
       return head.synchronizeLocalizedAppHead(
         documentLanguage,
         () => intent === _localizedHeadIntent,
-        options,
       );
     })
     .catch(() => {
@@ -245,26 +239,13 @@ function _synchronizeLocalizedHead(
 /** Restore canonical app metadata after an invite-room URL is cleaned in place. */
 export function synchronizeCurrentLocalizedAppHead(): void {
   // Root metadata belongs to the shared app, even when its visible UI uses a
-  // saved or browser language. Explicit locale entries keep their own head.
-  const documentLanguage =
-    currentAppPathLanguage() ?? (currentAppPathMatchesLanguage('en') ? 'en' : null);
-  if (!documentLanguage) return;
-
-  updateKnownLocalizedAppUrlMetadata(documentLanguage);
-  const headIntent = ++_localizedHeadIntent;
-  _localizedAppHead?.cancelLocalizedAppHeadSync();
-  if (_dicts[documentLanguage]) {
-    _synchronizeLocalizedHead(documentLanguage, headIntent, { forceDocumentTitle: true });
-  }
+  // saved or browser language.
+  restoreRootAppHead();
 }
 
 async function _setLanguageMode(mode: string): Promise<void> {
-  // A shared-root UI change must not cancel its pending room-metadata cleanup:
-  // that English head still belongs to `/`, regardless of the selected UI language.
-  const keepsRootMetadata =
-    currentAppPathLanguage() === null && currentAppPathMatchesLanguage('en');
-  const headIntent = keepsRootMetadata ? _localizedHeadIntent : ++_localizedHeadIntent;
-  if (!keepsRootMetadata) _localizedAppHead?.cancelLocalizedAppHeadSync();
+  const headIntent = ++_localizedHeadIntent;
+  _localizedAppHead?.cancelLocalizedAppHeadSync();
   const normalizedMode = _normalizeLanguageMode(mode);
   const resolved = normalizedMode === 'system' ? _resolveSystem() : normalizedMode;
   _mode = normalizedMode;

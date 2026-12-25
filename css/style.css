@@ -6726,7 +6726,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     /* The signed-in view gives up empty space so that all three statistics
-       show on a phone held sideways. Its actions keep their size. */
+       show on a phone held sideways. The usual two rows of actions keep their
+       size: they share the height of two 56px pills. Where a long language
+       stacks all three, they take the shared dialogs' 48px. */
     html:not(.keyboard-open)
       .dialog.account-dialog[data-account-view='account']
       .account-dialog-header {
@@ -6742,7 +6744,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     html:not(.keyboard-open) .account-dialog-actions {
+      min-height: 146px;
       padding-bottom: 22px;
+    }
+
+    html:not(.keyboard-open) .account-dialog-actions > button {
+      min-height: 48px;
     }
   }
 
@@ -6776,6 +6783,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     html:not(.keyboard-open) .account-dialog-actions {
       padding: 0 24px 12px;
       gap: 6px;
+      min-height: 0;
     }
 
     html:not(.keyboard-open) .account-dialog-login-actions {

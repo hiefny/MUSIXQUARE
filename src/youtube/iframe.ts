@@ -4022,6 +4022,8 @@ function showYouTubeSyncOverlay(show: boolean): void {
     if (!overlay) {
       const overlayButton = document.createElement('button');
       overlayButton.type = 'button';
+      // Declared keys, so the prompt follows a language change while it waits.
+      overlayButton.setAttribute('data-i18n-aria-label', 'youtube.tap_to_play');
       overlayButton.setAttribute('aria-label', t('youtube.tap_to_play'));
       overlay = overlayButton;
       overlay.id = overlayId;
@@ -4125,7 +4127,12 @@ function showYouTubeSyncOverlay(show: boolean): void {
       path.setAttribute('d', 'M8 5v14l11-7z');
       icon.appendChild(path);
 
-      chip.append(icon, document.createTextNode(t('youtube.tap_to_play')));
+      // The key replaces its element's whole text, so the icon stays outside it.
+      const label = document.createElement('span');
+      label.dataset.i18n = 'youtube.tap_to_play';
+      label.textContent = t('youtube.tap_to_play');
+
+      chip.append(icon, label);
       overlay.replaceChildren(chip);
       const wrapper = document.querySelector('.video-wrapper');
       if (wrapper) wrapper.appendChild(overlay);

@@ -783,6 +783,7 @@ export function restoreRoomNotice(sender: string, text: string, timestamp: numbe
 // ─── Pinned Notice Banner ────────────────────────────────────────
 
 interface PinnedNotice {
+  /** Empty for a notice without one; it takes the current language's name. */
   sender: string;
   text: string;
   timestamp: number;
@@ -811,10 +812,7 @@ function createPinnedNotice(
   order: number,
   serviceId?: string,
 ): PinnedNotice {
-  // Keep an empty-sender fallback for older system-originated pinned notices.
-  // New automatic application events use gray CHAT_SYSTEM rows instead.
-  const displayName = sender || t('chat.system_sender');
-  return { sender: displayName, text, timestamp, order, serviceId, closed: false, shown: false };
+  return { sender, text, timestamp, order, serviceId, closed: false, shown: false };
 }
 
 function pinNotice(notice: PinnedNotice): void {
@@ -833,7 +831,14 @@ function pinNotice(notice: PinnedNotice): void {
 
   // Notices live only in the pinned banner. Keep preview/unread behavior
   // so users still notice a room-wide announcement while the drawer is closed.
-  bus.emit('chat:message-rendered', notice.sender, notice.text, false, 'notice', notice.serviceId);
+  bus.emit(
+    'chat:message-rendered',
+    noticeSenderName(notice.sender),
+    notice.text,
+    false,
+    'notice',
+    notice.serviceId,
+  );
 }
 
 /** True while a newer room notice keeps this service notice off the banner. */
@@ -844,6 +849,22 @@ export function isServiceNoticeCovered(serviceId: string): boolean {
 function cancelNoticeDialog(): void {
   noticeDialogController?.abort();
   noticeDialogController = null;
+}
+
+function noticeSenderName(sender: string): string {
+  // Keep an empty-sender fallback for older system-originated pinned notices.
+  // New automatic application events use gray CHAT_SYSTEM rows instead.
+  return sender || t('chat.system_sender');
+}
+
+/** Rewrites only the banner's label and time: a language change is not a new notice. */
+export function refreshPinnedNoticeLabel(): void {
+  const label = document.getElementById('chat-pinned-notice-label');
+  if (!label || !topNotice || topNotice.closed) return;
+  const displayName = noticeSenderName(topNotice.sender);
+  label.textContent = `${t('chat.cmd_notice_prefix')} · ${displayName}`;
+  applyUserTextFontFallback(label, label.textContent || displayName);
+  renderNoticeTime();
 }
 
 /** Reading a notice does not dismiss its pinned banner. */
@@ -857,7 +878,7 @@ export function showPinnedNotice(): void {
     title: () =>
       [
         t('chat.cmd_notice_prefix'),
-        `\u2068${notice.sender}\u2069`,
+        `\u2068${noticeSenderName(notice.sender)}\u2069`,
         formatNoticeTime(notice.timestamp),
       ]
         .filter(Boolean)
@@ -916,9 +937,7 @@ function showTopNotice(notice: PinnedNotice | null): void {
   const label = document.getElementById('chat-pinned-notice-label');
   const body = document.getElementById('chat-pinned-notice-text');
   if (!banner || !label || !body) return;
-  label.textContent = `${t('chat.cmd_notice_prefix')} · ${notice.sender}`;
-  applyUserTextFontFallback(label, label.textContent || notice.sender);
-  renderNoticeTime();
+  refreshPinnedNoticeLabel();
   body.textContent = notice.text;
   applyUserTextFontFallback(body, notice.text);
   notice.shown = true;

@@ -11,6 +11,9 @@ const cs: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Proměňte telefony, tablety a počítače v jeden synchronizovaný bezdrátový audiosystém. Přehrávejte společně hudbu, obsah z YouTube a systémový zvuk přímo v prohlížeči. Není nutná instalace.',
+  'app.start_failed': 'Aplikaci se nepodařilo spustit.',
+  'app.javascript_required':
+    'MUSIXQUARE vyžaduje JavaScript. Povolte JavaScript v nastavení prohlížeče a zkuste to znovu.',
 
   // ─── General ─────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -88,8 +91,8 @@ const cs: Record<I18nKey, string> = {
     'Přezdívka, relace přihlášení a oprávnění k místnostem propojená s účtem budou smazána. Na obsah sdílený v místnosti se vztahují její pravidla uchovávání.',
   'account.delete_pending':
     'Účet se maže\nOprávnění PRO se bezpečně odebírají a odstranění se dokončí automaticky',
-  'common.previous': 'Předchozí',
-  'common.next_desc': 'Další',
+  'common.previous': 'Předchozí snímek',
+  'common.next_desc': 'Další snímek',
   'common.volume_percent': 'Hlasitost: {{val}} %',
   'common.youtube_device_volume': 'Hlasitost YouTube upravte tlačítky hlasitosti na zařízení',
   'common.muted': 'Ztlumeno',
@@ -153,6 +156,8 @@ const cs: Record<I18nKey, string> = {
   'player.play_speakers': 'Použít jako reproduktor',
   'player.auto_sync_label': 'Automaticky (ms)',
   'player.manual_sync_label': 'Ruční synchronizace (ms)',
+  'player.manual_sync_hint':
+    'Stiskněte +, když se zvuk tohoto zařízení opožďuje, nebo -, když předbíhá',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Přejít na právě přehrávanou skladbu',
@@ -236,7 +241,7 @@ const cs: Record<I18nKey, string> = {
   'settings.light': 'Světlý',
   'player.visualizer_circular': 'Kruhový',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Jazyk',
+  'settings.language': 'Jazyk · Language',
   'settings.language_select': 'Vybrat',
   'settings.language_system': 'Systém',
   'settings.language_dialog_title': 'Vyberte jazyk',
@@ -311,7 +316,7 @@ const cs: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Odebrat všechna zařízení připojená jako {{name}}?',
   'connect.device_toggle': 'Připojená zařízení pro {{name}}',
   'connect.device_label': 'Zařízení {{platform}} ({{code}})',
-  'connect.platform_other': 'Jiné',
+  'connect.device_label_other': 'Jiné zařízení ({{code}})',
   'connect.current_device': 'Toto zařízení',
   'connect.no_session': 'Nejprve vytvořte místnost',
   'connect.generating_qr': 'Generuje se QR kód...',
@@ -472,7 +477,7 @@ const cs: Record<I18nKey, string> = {
     'Soubor této skladby je velmi velký a na některých zařízeních se nemusí přehrát.',
   'chat.device_track_unavailable_system_message': 'Toto zařízení nemůže přehrát aktuální skladbu.',
   'chat.system_audio_started_system_message':
-    'Sdílení systémového zvuku bylo spuštěno. Mírné zpoždění mezi zařízením hostitele a zařízeními účastníků je běžné. Doporučujeme snížit hlasitost zařízení hostitele, aby nevznikala ozvěna.',
+    'Sdílení systémového zvuku bylo spuštěno. Mírné zpoždění mezi zařízením hostitele a zařízeními účastníků je běžné. Doporučujeme co nejvíce snížit hlasitost zařízení hostitele, aby nevznikala ozvěna.',
   'chat.system_audio_stopped_system_message':
     'Sdílení systémového zvuku skončilo. Hostitel může znovu zvýšit hlasitost svého zařízení, aby mohlo opět fungovat jako reproduktor.',
   'chat.remote_upload_limited_system_message':
@@ -492,14 +497,14 @@ const cs: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Soukromá zpráva pro {{name}}',
   'chat.cmd_target_not_found': 'Zařízení nebylo nalezeno: {{target}}',
   'chat.cmd_no_permission': 'Nemáte oprávnění',
-  'chat.cmd_nick_changed': 'Jméno bylo změněno na {{name}}',
+  'chat.cmd_nick_changed': 'Přezdívka byla změněna na {{name}}',
   'chat.cmd_already_op': '{{name}} už má oprávnění správce',
   'chat.cmd_not_op': '{{name}} nemá oprávnění správce',
   'chat.cmd_help_title': 'Dostupné příkazy',
   'chat.cmd_help_target_hint': '* [zařízení] je jedinečné číslo (např. #1)',
   'chat.cmd_unknown': 'Neznámý příkaz: /{{cmd}}',
   'chat.cmd_usage': 'Použití: {{usage}}',
-  'chat.cmd_users_title': 'Připojení uživatelé',
+  'chat.cmd_users_title': 'Připojení účastníci',
 
   'chat.cmd_users_me': 'já',
 
@@ -522,7 +527,7 @@ const cs: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [zařízení]',
   'chat.cmd_u_unmute': '/unmute [zařízení]',
   'chat.cmd_d_help': 'Seznam příkazů',
-  'chat.cmd_d_users': 'Zobrazit připojené uživatele',
+  'chat.cmd_d_users': 'Zobrazit připojené účastníky',
   'chat.cmd_d_bot': 'Požádat AI o správu seznamu skladeb',
   'chat.cmd_d_clear': 'Vymazat historii chatu',
   'chat.cmd_d_screensaver': 'Otevřít spořič obrazovky',
@@ -554,7 +559,7 @@ const cs: Record<I18nKey, string> = {
   'youtube.watch_together': 'Sledovat YouTube společně',
   'youtube.ready': 'YouTube je připraven!\nStiskněte Přehrát',
   'youtube.thumbnail': 'Náhledový obrázek YouTube',
-  'youtube.load_fail': 'API YouTube se nepodařilo načíst\nZkontrolujte připojení!',
+  'youtube.load_fail': 'YouTube se nepodařilo načíst\nZkontrolujte připojení k internetu',
   'youtube.video_unavailable': 'Video není dostupné, přechází se na další skladbu',
   'youtube.load_timeout': 'Vypršel časový limit načítání YouTube\nZkuste to znovu',
   'youtube.invalid_link': 'Neplatný odkaz YouTube',
@@ -627,6 +632,7 @@ const cs: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Synchronizace nastavení je zapnutá',
   'toast.settings_sync_admin_required':
     'Synchronizace nastavení je zapnutá\nJen pro toto zařízení ji vypněte v Nastavení',
+  'toast.language_load_failed': 'Jazyk se nepodařilo načíst\nZkontrolujte připojení k internetu',
   'toast.virtual_bass_on': 'Virtuální basy jsou zapnuté',
   'toast.virtual_bass_off': 'Virtuální basy jsou vypnuté',
   'toast.virtual_treble_on': 'Virtuální výšky jsou zapnuté',
@@ -659,7 +665,7 @@ const cs: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Žádné podporované zvukové soubory k přidání',
   'dialog.large_room_file.title': 'Sdílení souborů ve velké místnosti',
   'dialog.large_room_file.message':
-    'Ve stejné síti je přímý přenos souborů stabilní až pro 8 zařízení účastníků bez započtení hostitele. Ve větších místních místnostech mohou být soubory distribuovány přes Cloudflare R2.\n\nPokračovat?',
+    'Ve stejné síti je více než 8 zařízení účastníků, a proto se soubory posílají přes internetový server. Může to trvat déle a soubory větší než 200 MB nelze poslat.\n\nPokračovat?',
   'dialog.continue': 'Pokračovat',
   'toast.sync_reset': 'Posun synchronizace byl vynulován',
   'toast.stop_sent': 'Požadavek na zastavení byl odeslán',
@@ -682,7 +688,7 @@ const cs: Record<I18nKey, string> = {
     'Právě proběhl pokus o automatickou synchronizaci\nPokud stále vnímáte zpoždění, upravte nyní hodnotu',
   'toast.playlist_ended': 'Poslední položka médií skončila',
   'toast.connection_closing': 'Připojení bylo ztraceno, nastavení se nesynchronizovalo',
-  'toast.host_changed_setting': 'Nastavení bylo změněno',
+  'toast.host_changed_setting': 'Hlasitost nebo zvukové efekty místnosti se změnily',
   'toast.session_mismatch': 'Relace se neshodují\nPřenos souboru se zopakuje',
 
   // ─── Transfer ────────────────────────────────────────────────────
@@ -740,18 +746,18 @@ const cs: Record<I18nKey, string> = {
   'error.host_disconnected': 'Spojení s hostitelem bylo přerušeno',
   'error.host_conn_error': 'Při připojování k hostiteli došlo k chybě',
   'error.connect_failed': 'Připojení se nezdařilo',
-  'error.peer_not_ready': 'Připojení peer-to-peer zatím není připraveno',
+  'error.peer_not_ready': 'Propojení zařízení zatím není připravené',
   'error.network_init_failed': 'Inicializace sítě se nezdařila',
   'error.no_host_id': 'ID hostitele nebylo nalezeno',
   'error.peer_unavailable': 'Místnost se nepodařilo najít\nZnovu zkontrolujte kód',
   'error.host_left': 'Hostitel pravděpodobně opustil místnost',
   'error.network_issue': 'Došlo k problému se sítí\nZkontrolujte připojení k internetu',
-  'error.signal_server_fail': 'Signalizační server není dostupný\nZkuste to za chvíli znovu',
+  'error.signal_server_fail': 'Server místnosti není dostupný\nZkuste to za chvíli znovu',
   'error.server_disconnected': 'Připojení k serveru bylo přerušeno',
   'error.session_id_unavailable': 'ID místnosti není dostupné\nZkuste to znovu',
-  'error.webrtc_failed': 'Připojení WebRTC se nezdařilo\nZkontrolujte nastavení prohlížeče',
+  'error.webrtc_failed': 'Zařízení se nepodařilo propojit\nZkuste jinou síť nebo prohlížeč',
   'error.browser_unsupported':
-    'Tento prohlížeč neumí vytvářet připojení v reálném čase\nZkuste Chrome nebo Safari',
+    'Tento prohlížeč neumí vytvářet připojení v reálném čase\nZkuste nejnovější verzi Chromu nebo Safari',
   'error.ssl_required': 'Je vyžadováno zabezpečené připojení (HTTPS)',
   'error.room_password_required': 'Tato místnost vyžaduje heslo.',
   'error.room_password_invalid': 'Heslo místnosti nesouhlasí.',
@@ -851,7 +857,7 @@ const cs: Record<I18nKey, string> = {
     'Tato místnost je propojena s jiným účtem. Pokud potřebujete účet změnit, požádejte správce o převod vlastnictví.',
   'pro.claim_account_capacity_title': 'Tento účet nemůže propojit další místnost',
   'pro.claim_account_capacity_message':
-    'Účet dosáhl limitu propojených místností PRO. Odeberte existující propojení a poté si vyžádejte nové.',
+    'Účet dosáhl limitu propojených místností PRO. Odeberte z účtu některou propojenou místnost a poté si vyžádejte nový odkaz.',
   'pro.claim_failed_title': 'Požadavek se nepodařilo dokončit',
   'pro.claim_failed_message':
     'Z bezpečnostních důvodů nebyl odkaz použit znovu. Požádejte správce místnosti o nový odkaz.',
@@ -932,17 +938,17 @@ const cs: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'Líbí se vám MUSIXQUARE? Můžete si ho nainstalovat jako aplikaci.<ul class="help-list"><li><strong>iOS:</strong> Sdílet → Přidat na plochu</li><li><strong>Android:</strong> Nabídka → Nainstalovat aplikaci</li><li><strong>Windows:</strong> Ikona instalace v adresním řádku</li><li><strong>macOS:</strong> Sdílet → Přidat do Docku</li></ul>',
+    'Líbí se vám MUSIXQUARE? Můžete si ho nainstalovat jako aplikaci.<ul class="help-list"><li><strong>iOS:</strong> Sdílet → Přidat na plochu</li><li><strong>Android:</strong> Nabídka → Nainstalovat aplikaci</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Ikona instalace v adresním řádku</li><li><strong>macOS (Safari):</strong> Sdílet → Přidat do Docku</li></ul>',
   'help.local_recommended_html':
-    'Sdílení zvuku je nejstabilnější ve stejné síti.<ul class="help-list"><li>Vzdálení účastníci mohou používat stejné funkce.</li><li>Vzdálení účastníci používají trasy Cloudflare, takže se podle podmínek sítě může zvýšit latence nebo může selhat příjem.</li><li>VPN nebo omezená síť může způsobit nestabilní připojení.</li></ul>',
+    'Sdílení zvuku je nejstabilnější ve stejné síti.<ul class="help-list"><li>Vzdálení účastníci mohou používat stejné funkce.</li><li>Vzdálení účastníci se připojují přes internet, takže podle podmínek sítě může zvuk přicházet se zpožděním nebo vůbec.</li><li>VPN nebo omezená síť může způsobit nestabilní připojení.</li></ul>',
   'setup.how_to_connect_html':
     'Připojte se zadáním <strong>šestimístného kódu</strong> od hostitele.<ul class="help-list"><li><strong>Hostitel:</strong> „Vytvořit místnost“ → zobrazit kód</li><li><strong>Účastník:</strong> „Připojit se k místnosti“ → zadat kód</li><li>Připojit se může až <strong>100 zařízení včetně hostitele</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Každý účastník si vybere <strong>roli (výstupní kanál)</strong>.<ul class="help-list"><li><strong>Střed:</strong> stereofonní výstup (výchozí)</li><li><strong>Levý:</strong> výstup kanálu <bdi dir="ltr">L</bdi></li><li><strong>Pravý:</strong> výstup kanálu <bdi dir="ltr">R</bdi></li><li><strong>Basy:</strong> smíšený výstup nízkých frekvencí</li></ul>Role můžete kdykoli změnit v <strong>Nastavení</strong>.',
+    'Každý účastník si vybere <strong>roli</strong>.<ul class="help-list"><li><strong>Střed:</strong> levý i pravý zvuk (výchozí)</li><li><strong>Levý:</strong> jen levý zvuk</li><li><strong>Pravý:</strong> jen pravý zvuk</li><li><strong>Basy:</strong> jen hluboké tóny</li></ul>Role můžete kdykoli změnit v <strong>Nastavení</strong>.',
   'player.play_media_action_html':
-    'Hostitel má 3 možnosti.<ul class="help-list"><li><strong>Načíst místní soubor:</strong> vyberte hudbu ze zařízení. Podporuje přesnou synchronizaci</li><li><strong>YouTube společně:</strong> podporuje videa a seznamy videí. Bez rozdělení kanálů a zvukových efektů</li><li><strong>Sdílení systémového zvuku:</strong> dostupné, když hostitel používá na počítači prohlížeč založený na platformě Chromium</li></ul>',
+    'Média může vybírat hostitel nebo vlastník místnosti a správci s oprávněním „Spravovat média“.<ul class="help-list"><li><strong>Načíst místní soubor:</strong> vyberte hudební soubory ze zařízení. Synchronizují se přesně.</li><li><strong>YouTube:</strong> vyberte video nebo seznam videí. Rozdělení levého a pravého zvuku ani zvukové efekty nejsou dostupné.</li><li><strong>Systémový zvuk:</strong> jen pro hostitele nebo vlastníka místnosti, na počítači v prohlížeči založeném na platformě Chromium. Připojit se mohou nejvýše 4 zařízení včetně toho, které sdílí.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Zadali jste kód, ale nemůžete se připojit:</strong> zkontrolujte kód a zkuste to za chvíli. Firemní, školní nebo VPN sítě mohou připojení omezovat.</li><li><strong>Nestabilní připojení:</strong> místní účastníci by se měli přiblížit k routeru a vzdálení účastníci použít stabilní připojení k internetu.</li><li><strong>Další potíže:</strong> zkontrolujte stav sítě a restartujte aplikaci na všech zařízeních. Pokud máte dotazy, podívejte se do <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> nebo nás kontaktujte na e-mailové adrese úplně dole.</li></ul>',
+    '<ul class="help-list"><li><strong>Zadali jste kód, ale nemůžete se připojit:</strong> zkontrolujte kód a zkuste to za chvíli. Firemní, školní nebo VPN sítě mohou připojení omezovat.</li><li><strong>Nestabilní připojení:</strong> místní účastníci by se měli přiblížit k routeru a vzdálení účastníci použít stabilní připojení k internetu.</li><li><strong>Není slyšet zvuk:</strong> zesilte hlasitost v zařízení i v aplikaci. Na iPhonu vypněte také tichý režim.</li><li><strong>Zařízení nehrají současně:</strong> stiskněte „Sladit“. Pokud se některé zařízení stále opožďuje nebo předbíhá, upravte jeho hodnotu v okně, které se otevře.</li><li><strong>Další potíže:</strong> zkontrolujte stav sítě a restartujte aplikaci na všech zařízeních. Zda služba funguje, zjistíte na <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">stránce se stavem služby</a>. Pokud máte dotazy, podívejte se do <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> nebo nás kontaktujte na e-mailové adrese úplně dole.</li></ul>',
   'chat.peer_connected': 'Připojeno: {{name}}',
   'chat.tracks_added': '{{name}} – přidáno skladeb: {{count}}',
   'chat.track_added_named': '{{name}} – přidána skladba: {{title}}',
@@ -979,11 +985,11 @@ const cs: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'Připojení systémového zvuku zařízení {{name}} je nestabilní\nProbíhá opětovné připojení',
   'system_audio.capture_denied': 'Sdílení zvuku bylo zrušeno',
-  'system_audio.no_audio_track': 'Nebyla zapnuta volba „Sdílet zvuk“\nZkuste to znovu',
+  'system_audio.no_audio_track': 'V okně sdílení nebyl zapnutý zvuk\nZapněte ho a zkuste to znovu',
   'system_audio.stop': 'Ukončit sdílení',
   'system_audio.stop_compact': 'Zastavit',
   'system_audio.started':
-    'Systémový zvuk může mít mírné zpoždění\nPokud je to možné, snižte hlasitost zdroje',
+    'Systémový zvuk může mít mírné zpoždění\nCo nejvíce snižte hlasitost tohoto zařízení',
   'system_audio.stopped':
     'Sdílení systémového zvuku skončilo\nObnovuje se přehrávání seznamu skladeb',
   'system_audio.host_channel_locked': 'Během sdílení systémového zvuku nelze měnit role',
@@ -1005,7 +1011,7 @@ const cs: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Informace o službě',
   'legal.content_html':
-    '<strong>Zásady ochrany osobních údajů</strong><br><span data-legal-standard-storage>V rámci stejné sítě se většina obsahu relace přenáší přímo mezi zařízeními. Signalizační server pouze krátce zpracovává data potřebná k provozu místnosti, ověřování a opětovnému připojení; některá data vzdálených nebo rozsáhlých relací procházejí přes Cloudflare. Vzdálené soubory se uchovávají nejvýše 24 hodin v soukromém úložišti Cloudflare; dočasný přístup ke stažení získají pouze účastníci místnosti. MUSIXQUARE přistupuje k datům, analyzuje je nebo uchovává pouze za účelem poskytování, provozu a zabezpečení služby.</span><span data-legal-pro-storage>Místnosti PRO ukládají v Cloudflare stav relace, členů, seznamu skladeb, přehrávání a nahrávání potřebný k provozu. Původní soubory ze seznamu skladeb zůstávají v soukromém úložišti Cloudflare; stahovat je mohou pouze účastníci místnosti prostřednictvím krátkodobých adres URL. Soubory se smažou, když je správce místnosti odebere ze seznamu skladeb nebo když provozovatel smaže data místnosti. MUSIXQUARE přistupuje k datům, analyzuje je nebo uchovává pouze za účelem poskytování, provozu a zabezpečení služby.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Další informace</a><br><br><strong>Upozornění na autorská práva</strong><br>Obsah sdílený prostřednictvím MUSIXQUARE patří příslušným držitelům práv. Sdílení systémového zvuku a souborů je určeno k osobnímu použití. Za neoprávněné šíření nebo veřejný přenos obsahu chráněného autorským právem odpovídají uživatelé. Sdílení z YouTube používá oficiální způsob přehrávání a zhlédnutí i správa práv se řídí zásadami této služby a nastavením držitelů práv. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Další informace</a><br><br><strong>Vyloučení odpovědnosti</strong><br>MUSIXQUARE je poskytován zdarma. Některé funkce závisejí na externích službách, jako jsou YouTube nebo Cloudflare, takže při jejich změně nebo výpadku může dojít k dočasným omezením. Kvalita synchronizace zvuku v reálném čase a vzdáleného sdílení se může výrazně lišit podle sítě, zásad prohlížeče a výkonu zařízení. Při připojení mimo Wi-Fi mohou být účtovány poplatky za mobilní data. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Další informace</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">O službě</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historie</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Překlad</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Zásady ochrany osobních údajů</strong><br><span data-legal-standard-storage>V rámci stejné sítě se většina obsahu relace přenáší přímo mezi zařízeními. Signalizační server pouze krátce zpracovává data potřebná k provozu místnosti, ověřování a opětovnému připojení; některá data vzdálených nebo rozsáhlých relací procházejí přes Cloudflare. Vzdálené soubory se uchovávají nejvýše 24 hodin v soukromém úložišti Cloudflare; dočasný přístup ke stažení získají pouze účastníci místnosti. MUSIXQUARE přistupuje k datům, analyzuje je nebo uchovává pouze za účelem poskytování, provozu a zabezpečení služby.</span><span data-legal-pro-storage>Místnosti PRO ukládají v Cloudflare stav relace, členů, seznamu skladeb, přehrávání a nahrávání potřebný k provozu. Původní soubory ze seznamu skladeb zůstávají v soukromém úložišti Cloudflare; stahovat je mohou pouze účastníci místnosti prostřednictvím krátkodobých adres URL. Soubory se smažou, když je správce místnosti odebere ze seznamu skladeb nebo když provozovatel smaže data místnosti. MUSIXQUARE přistupuje k datům, analyzuje je nebo uchovává pouze za účelem poskytování, provozu a zabezpečení služby.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Další informace</a><br><br><strong>Upozornění na autorská práva</strong><br>Obsah sdílený prostřednictvím MUSIXQUARE patří příslušným držitelům práv. Sdílení systémového zvuku a souborů je určeno k osobnímu použití. Za neoprávněné šíření nebo veřejný přenos obsahu chráněného autorským právem odpovídají uživatelé. Sdílení z YouTube používá oficiální způsob přehrávání a zhlédnutí i správa práv se řídí zásadami této služby a nastavením držitelů práv. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Další informace</a><br><br><strong>Vyloučení odpovědnosti</strong><br>MUSIXQUARE je poskytován zdarma. Některé funkce závisejí na externích službách, jako jsou YouTube nebo Cloudflare, takže při jejich změně nebo výpadku může dojít k dočasným omezením. Kvalita synchronizace zvuku v reálném čase a vzdáleného sdílení se může výrazně lišit podle sítě, zásad prohlížeče a výkonu zařízení. Při připojení mimo Wi-Fi mohou být účtovány poplatky za mobilní data. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Další informace</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">O službě</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Stav</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historie</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Překlad</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default cs;

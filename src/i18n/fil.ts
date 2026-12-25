@@ -11,6 +11,9 @@ const fil: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Gawing iisang naka-sync na wireless audio system ang mga phone, tablet, at computer. Mag-play ng musika, YouTube, at system audio nang magkakasama sa browser nang walang kailangang i-install.',
+  'app.start_failed': 'Hindi masimulan ang app.',
+  'app.javascript_required':
+    'Kailangan ng MUSIXQUARE ang JavaScript. I-on ang JavaScript sa mga setting ng browser mo at subukan muli.',
 
   // ─── Pangkalahatan ───────────────────────────────────────────────
   'common.ok': 'OK',
@@ -90,8 +93,8 @@ const fil: Record<I18nKey, string> = {
     'Made-delete ang palayaw mo, mga session sa pag-sign in, at mga pahintulot sa kuwarto na naka-link sa account. Ang content na ibinahagi sa isang kuwarto ay sumusunod sa patakaran sa pagpapanatili ng kuwartong iyon.',
   'account.delete_pending':
     'Dine-delete na ang account mo\nLigtas na nililinis ang mga pahintulot sa PRO at awtomatikong matatapos ang pag-delete',
-  'common.previous': 'Nakaraan',
-  'common.next_desc': 'Susunod',
+  'common.previous': 'Nakaraang slide',
+  'common.next_desc': 'Susunod na slide',
   'common.volume_percent': 'Volume: {{val}}%',
   'common.youtube_device_volume':
     'Gamitin ang mga volume button ng device para ayusin ang volume ng YouTube',
@@ -157,6 +160,7 @@ const fil: Record<I18nKey, string> = {
   'player.play_speakers': 'Gamitin bilang Speaker',
   'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Manu-manong pag-sync (ms)',
+  'player.manual_sync_hint': 'Pindutin ang + kung huli ang tunog ng device na ito, o - kung nauuna',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Pumunta sa track na kasalukuyang nagpe-play',
@@ -321,13 +325,13 @@ const fil: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Alisin ang lahat ng device na nakakonekta bilang {{name}}?',
   'connect.device_toggle': 'Mga nakakonektang device ni {{name}}',
   'connect.device_label': 'Device na {{platform}} ({{code}})',
-  'connect.platform_other': 'Iba pa',
+  'connect.device_label_other': 'Ibang device ({{code}})',
   'connect.current_device': 'Kasalukuyang device',
   'connect.no_session': 'Magsimula muna ng session',
   'connect.generating_qr': 'Ginagawa ang QR code...',
   'connect.qr_load_failed': 'Hindi ma-load ang QR code',
   'connect.kick_title': 'Alisin ang device',
-  'connect.kick_message': 'Alisin si {{name}} sa session?',
+  'connect.kick_message': 'Alisin ang {{name}} sa session?',
   'connect.kick_yes': 'Alisin',
   'connect.kick_no': 'Hindi',
   'connect.kicked_title': 'Inalis',
@@ -487,7 +491,7 @@ const fil: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Hindi ma-play ng device na ito ang kasalukuyang track.',
   'chat.system_audio_started_system_message':
-    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng host at mga bisitang device. Hinaan hangga’t maaari ang volume ng host device para maiwasan ang echo.',
+    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng device ng host at ng mga kalahok. Inirerekomenda naming hinaan hangga’t maaari ang volume ng host device para maiwasan ang echo.',
   'chat.system_audio_stopped_system_message':
     'Natapos na ang pagbabahagi ng system audio. Host, pakilakasan ulit ang volume para magamit muli ang device mo bilang speaker.',
   'chat.remote_upload_limited_system_message':
@@ -508,14 +512,14 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Pribadong mensahe para kay {{name}}',
   'chat.cmd_target_not_found': 'Hindi nakita ang target: {{target}}',
   'chat.cmd_no_permission': 'Wala kang pahintulot',
-  'chat.cmd_nick_changed': 'Ang bagong pangalan ay {{name}}',
+  'chat.cmd_nick_changed': 'Ang bago mong palayaw ay {{name}}',
   'chat.cmd_already_op': 'Administrator na si {{name}}',
   'chat.cmd_not_op': 'Hindi administrator si {{name}}',
   'chat.cmd_help_title': 'Mga Available na Command',
   'chat.cmd_help_target_hint': '* Ang [device] ay natatanging numero (hal. #1)',
   'chat.cmd_unknown': 'Hindi kilalang command: /{{cmd}}',
   'chat.cmd_usage': 'Paggamit: {{usage}}',
-  'chat.cmd_users_title': 'Mga Nakakonektang User',
+  'chat.cmd_users_title': 'Mga Nakakonektang Kalahok',
 
   'chat.cmd_users_me': 'ako',
 
@@ -538,7 +542,7 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'Listahan ng command',
-  'chat.cmd_d_users': 'Tingnan ang mga nakakonektang user',
+  'chat.cmd_d_users': 'Tingnan ang mga nakakonektang kalahok',
   'chat.cmd_d_bot': 'Hilingin sa AI na pamahalaan ang playlist',
   'chat.cmd_d_clear': 'Burahin ang history ng chat',
   'chat.cmd_d_screensaver': 'Buksan ang screensaver',
@@ -570,7 +574,7 @@ const fil: Record<I18nKey, string> = {
   'youtube.watch_together': 'Sabay-sabay na manood sa YouTube',
   'youtube.ready': 'Handa na ang YouTube!\nPindutin ang I-play',
   'youtube.thumbnail': 'Thumbnail ng preview sa YouTube',
-  'youtube.load_fail': 'Hindi ma-load ang YouTube API\nSuriin ang koneksyon mo!',
+  'youtube.load_fail': 'Hindi ma-load ang YouTube\nSuriin ang koneksyon mo sa internet',
   'youtube.video_unavailable': 'Hindi available ang video, lilipat sa susunod na track',
   'youtube.load_timeout': 'Nag-timeout ang pag-load ng YouTube\nPakisubukan muli',
   'youtube.invalid_link': 'Hindi valid ang link sa YouTube',
@@ -646,6 +650,7 @@ const fil: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Naka-on ang pag-sync ng mga setting',
   'toast.settings_sync_admin_required':
     'Naka-on ang pag-sync ng mga setting\nSa device na ito lang: i-off sa Mga Setting',
+  'toast.language_load_failed': 'Hindi ma-load ang wika\nSuriin ang koneksyon mo sa internet',
   'toast.virtual_bass_on': 'Naka-on ang virtual bass',
   'toast.virtual_bass_off': 'Naka-off ang virtual bass',
   'toast.virtual_treble_on': 'Naka-on ang virtual treble',
@@ -681,7 +686,7 @@ const fil: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Walang sinusuportahang audio file na maidaragdag',
   'dialog.large_room_file.title': 'Pagbabahagi ng file sa malaking kuwarto',
   'dialog.large_room_file.message':
-    'Sa iisang network, maaasahan ang direktang paglilipat ng file para sa hanggang 8 bisitang device, hindi kasama ang host. Sa mas malalaking lokal na kuwarto, maaaring ipamahagi ang mga file sa pamamagitan ng Cloudflare R2.\n\nMagpatuloy?',
+    'Mahigit 8 device ng mga kalahok ang nasa iisang network, kaya dumadaan sa isang internet server ang mga file. Maaari itong magtagal, at hindi maipapadala ang mga file na lampas sa 200 MB.\n\nMagpatuloy?',
   'dialog.continue': 'Magpatuloy',
   'toast.sync_reset': 'Na-reset ang sync offset',
   'toast.stop_sent': 'Ipinadala ang hiling na huminto',
@@ -702,7 +707,7 @@ const fil: Record<I18nKey, string> = {
     'Kakasubok lang ng awtomatikong pag-sync\nKung may delay pa rin, ayusin ang value ngayon',
   'toast.playlist_ended': 'Natapos na ang huling media item',
   'toast.connection_closing': 'Nawala ang koneksyon, hindi na-sync ang setting',
-  'toast.host_changed_setting': 'Binago ang mga setting',
+  'toast.host_changed_setting': 'Binago ang volume o mga audio effect ng kuwarto',
   'toast.session_mismatch': 'Hindi tugma ang session\nSusubukan muli ang paglilipat ng file',
 
   // ─── Paglilipat ──────────────────────────────────────────────────
@@ -759,18 +764,18 @@ const fil: Record<I18nKey, string> = {
   'error.host_disconnected': 'Nadiskonekta sa host',
   'error.host_conn_error': 'Nagkaroon ng error habang kumokonekta sa host',
   'error.connect_failed': 'Hindi makakonekta',
-  'error.peer_not_ready': 'Hindi pa handa ang peer connection',
+  'error.peer_not_ready': 'Hindi pa handang kumonekta ang mga device',
   'error.network_init_failed': 'Hindi masimulan ang network',
   'error.no_host_id': 'Walang nakitang host ID',
   'error.peer_unavailable': 'Hindi makita ang session\nPakisuri muli ang code',
   'error.host_left': 'Mukhang umalis na ang host sa session',
   'error.network_issue': 'May problema sa network\nSuriin ang koneksyon mo sa internet',
-  'error.signal_server_fail': 'Hindi maabot ang signaling server\nPakisubukan muli maya-maya',
+  'error.signal_server_fail': 'Hindi maabot ang server ng kuwarto\nPakisubukan muli maya-maya',
   'error.server_disconnected': 'Nadiskonekta sa server',
   'error.session_id_unavailable': 'Hindi available ang session ID\nPakisubukan muli',
-  'error.webrtc_failed': 'Hindi makakonekta sa WebRTC\nSuriin ang mga setting ng browser',
+  'error.webrtc_failed': 'Hindi maikonekta ang mga device\nSubukan ang ibang network o browser',
   'error.browser_unsupported':
-    'Hindi makagawa ng real-time na koneksyon ang browser na ito\nSubukan ang Chrome o Safari',
+    'Hindi makagawa ng real-time na koneksyon ang browser na ito\nSubukan ang pinakabagong Chrome o Safari',
   'error.ssl_required': 'Kailangan ang ligtas na koneksyon (HTTPS)',
   'error.room_password_required': 'Kailangan ng password sa kuwartong ito.',
   'error.room_password_invalid': 'Hindi tugma ang password ng kuwarto.',
@@ -875,7 +880,7 @@ const fil: Record<I18nKey, string> = {
     'Naka-link ang kuwartong ito sa ibang account. Hilingin sa administrator na ilipat ang pagmamay-ari kung kailangan mo itong baguhin.',
   'pro.claim_account_capacity_title': 'Hindi na makakapag-link ng kuwarto ang account na ito',
   'pro.claim_account_capacity_message':
-    'Naabot na ng account na ito ang limitasyon sa pag-link ng PRO room. Alisin ang isang kasalukuyang link, saka humiling ng bago.',
+    'Naabot na ng account na ito ang limitasyon sa mga nakakonektang PRO room. Mag-alis ng nakakonektang kuwarto sa account na ito, saka humiling ng bagong link.',
   'pro.claim_failed_title': 'Hindi makumpleto ang hiling na ito',
   'pro.claim_failed_message':
     'Para sa kaligtasan, hindi sinubukan muli ang link na ito. Humingi ng bagong link sa administrator ng kuwarto.',
@@ -958,17 +963,17 @@ const fil: Record<I18nKey, string> = {
 
   // ─── Mga HTML Block (ginagamit sa data-i18n-html) ────────────────
   'help.install_app_html':
-    'Gusto mo ang MUSIXQUARE? Maaari mo itong i-install bilang app.<ul class="help-list"><li><strong>iOS:</strong> Ibahagi → Idagdag sa Home Screen</li><li><strong>Android:</strong> Menu → I-install ang app</li><li><strong>Windows:</strong> Icon ng pag-install sa address bar</li><li><strong>macOS:</strong> Ibahagi → Idagdag sa Dock</li></ul>',
+    'Gusto mo ang MUSIXQUARE? Maaari mo itong i-install bilang app.<ul class="help-list"><li><strong>iOS:</strong> Ibahagi → Idagdag sa Home Screen</li><li><strong>Android:</strong> Menu → I-install ang app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Icon ng pag-install sa address bar</li><li><strong>macOS (Safari):</strong> Ibahagi → Idagdag sa Dock</li></ul>',
   'help.local_recommended_html':
-    'Pinaka-stable ang pagbabahagi ng audio sa iisang network.<ul class="help-list"><li>Magagamit ng mga kalahok na nakakonekta sa malayo ang parehong mga feature.</li><li>Gumagamit ng mga Cloudflare path ang mga kalahok na nakakonekta sa malayo, kaya maaaring tumaas ang latency o hindi makatanggap depende sa kondisyon ng network.</li><li>Maaaring maging hindi stable ang koneksyon sa VPN o pinaghihigpitang network.</li></ul>',
+    'Pinaka-stable ang pagbabahagi ng audio sa iisang network.<ul class="help-list"><li>Magagamit ng mga kalahok na nakakonekta sa malayo ang parehong mga feature.</li><li>Sa internet kumokonekta ang mga kalahok na nakakonekta sa malayo, kaya maaaring mahuli o hindi dumating ang tunog depende sa network.</li><li>Maaaring maging hindi stable ang koneksyon sa VPN o pinaghihigpitang network.</li></ul>',
   'setup.how_to_connect_html':
     'Ilagay ang <strong>6-digit na code</strong> mula sa host para kumonekta.<ul class="help-list"><li><strong>Host:</strong> “Gumawa ng Kuwarto” → tingnan ang code</li><li><strong>Kalahok:</strong> “Sumali sa Kuwarto” → ilagay ang code</li><li>Hanggang <strong>100 device, kasama ang host</strong>, ang maaaring kumonekta.</li></ul>',
   'player.play_speakers_html':
-    'Pumipili ang bawat kalahok ng <strong>gampanin (output channel)</strong>.<ul class="help-list"><li><strong>Gitna:</strong> Stereo (default) na output</li><li><strong>Kaliwa:</strong> Output ng <bdi dir="ltr">L</bdi> channel</li><li><strong>Kanan:</strong> Output ng <bdi dir="ltr">R</bdi> channel</li><li><strong>Bass:</strong> Output ng low-frequency mix</li></ul>Maaari mong palitan ang mga gampanin anumang oras sa <strong>Mga Setting</strong>.',
+    'Pumipili ang bawat kalahok ng <strong>gampanin</strong>.<ul class="help-list"><li><strong>Gitna:</strong> Magkasamang tunog ng kaliwa at kanan (default)</li><li><strong>Kaliwa:</strong> Tunog ng kaliwa lang</li><li><strong>Kanan:</strong> Tunog ng kanan lang</li><li><strong>Bass:</strong> Mababang tunog lang</li></ul>Maaari mong palitan ang mga gampanin anumang oras sa <strong>Mga Setting</strong>.',
   'player.play_media_action_html':
-    'May 3 opsyon ang host.<ul class="help-list"><li><strong>Mag-load ng lokal na file:</strong> Pumili ng musika mula sa device mo. Sinusuportahan ang tumpak na pag-sync</li><li><strong>Sabay-sabay na manood sa YouTube:</strong> Sinusuportahan ang mga video at playlist. Walang channel split o audio effect</li><li><strong>Pagbabahagi ng System Audio:</strong> Available kapag gumagamit ang host ng Chromium-based na browser sa computer</li></ul>',
+    'Makakapili ng media ang host o may-ari ng kuwarto, at ang mga administrator na may pahintulot na “Pamahalaan ang media”.<ul class="help-list"><li><strong>Mag-load ng local file:</strong> Pumili ng mga music file mula sa device mo. Tumpak ang pag-sync ng mga ito.</li><li><strong>YouTube:</strong> Pumili ng video o playlist. Hindi magagamit ang paghihiwalay ng tunog ng kaliwa at kanan at ang mga audio effect.</li><li><strong>System Audio:</strong> Para lang sa host o may-ari ng kuwarto, sa Chromium-based na browser sa computer. Hanggang 4 na device ang maaaring nakakonekta, kasama ang nagbabahagi.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Inilagay ang code pero hindi makakonekta:</strong> Suriin ang code at subukan muli maya-maya. Maaaring paghigpitan ng network sa kumpanya, paaralan, o VPN ang koneksyon.</li><li><strong>Hindi stable ang koneksyon:</strong> Dapat lumapit sa router ang mga lokal na kalahok, at gumamit ng stable na internet ang mga kalahok na nakakonekta sa malayo.</li><li><strong>Iba pang problema:</strong> Suriin ang status ng network at i-restart ang app sa lahat ng device. Kung mayroon kang tanong, tingnan ang <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> o makipag-ugnayan sa amin gamit ang email sa pinakailalim.</li></ul>',
+    '<ul class="help-list"><li><strong>Inilagay ang code pero hindi makakonekta:</strong> Suriin ang code at subukan muli maya-maya. Maaaring paghigpitan ng network sa kumpanya, paaralan, o VPN ang koneksyon.</li><li><strong>Hindi stable ang koneksyon:</strong> Dapat lumapit sa router ang mga lokal na kalahok, at gumamit ng stable na internet ang mga kalahok na nakakonekta sa malayo.</li><li><strong>Walang tunog:</strong> Lakasan ang volume sa device at sa app. Sa iPhone, i-off din ang silent mode.</li><li><strong>Hindi sabay ang mga device:</strong> Pindutin ang “I-sync”. Kung huli o nauuna pa rin ang isang device, ayusin ang value nito sa window na bubukas.</li><li><strong>Iba pang problema:</strong> Suriin ang status ng network at i-restart ang app sa lahat ng device. Tingnan sa <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">status page</a> kung gumagana ang serbisyo. Kung mayroon kang tanong, tingnan ang <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> o makipag-ugnayan sa amin gamit ang email sa pinakailalim.</li></ul>',
   'chat.peer_connected': 'Sumali si {{name}}',
   'chat.tracks_added': 'Nagdagdag si {{name}} ng {{count}} track',
   'chat.track_added_named': 'Nagdagdag si {{name}} ng 1 track: {{title}}',
@@ -1005,16 +1010,17 @@ const fil: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'Hindi stable ang koneksyon sa system audio ni {{name}}\nSinusubukang kumonekta muli',
   'system_audio.capture_denied': 'Kinansela ang pagbabahagi ng audio',
-  'system_audio.no_audio_track': 'Hindi naka-on ang “Ibahagi ang audio”\nPakisubukan muli',
+  'system_audio.no_audio_track':
+    'Hindi naka-on ang audio sa window ng pagbabahagi\nI-on ito at subukan muli',
   'system_audio.stop': 'Ihinto ang Pagbabahagi',
   'system_audio.stop_compact': 'Ihinto',
   'system_audio.started':
-    'Maaaring magkaroon ng kaunting latency ang system audio\nHinaan ang source volume kung maaari',
+    'Maaaring magkaroon ng kaunting latency ang system audio\nHinaan hangga’t maaari ang volume ng device na ito',
   'system_audio.stopped': 'Natapos ang pagbabahagi ng system audio\nIpinagpapatuloy ang playlist',
   'system_audio.host_channel_locked':
     'Hindi mapapalitan ang mga gampanin habang ibinabahagi ang system audio',
   'system_audio.effects_guest_only':
-    'Aktibo ang system audio\nSa mga bisitang device lang nalalapat ang mga audio effect',
+    'Aktibo ang system audio\nSa mga device ng kalahok lang nalalapat ang mga audio effect',
   'system_audio.desktop_only':
     'Available lang sa mga computer na gumagamit ng Chromium-based na browser (Chrome, Edge, atbp.)',
   'system_audio.receive_failed':
@@ -1031,7 +1037,7 @@ const fil: Record<I18nKey, string> = {
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'Mga tala tungkol sa serbisyo',
   'legal.content_html':
-    '<strong>Patakaran sa Privacy</strong><br><span data-legal-standard-storage>Sa iisang network, direktang ipinapadala sa pagitan ng mga device ang karamihan ng content sa session. Saglit lang na pinoproseso ng signaling server ang data para sa pagpapatakbo ng kuwarto, authentication, at muling pagkonekta; dumadaan sa Cloudflare ang ilang data mula sa malayuan o malalaking session. Itinatago nang hanggang 24 oras ang mga malayuang file sa pribadong Cloudflare storage; mga kalahok lang ng kuwarto ang nakakakuha ng pansamantalang access sa pag-download. Ina-access, sinusuri, o pinapanatili lang ng MUSIXQUARE ang data upang ibigay, patakbuhin, at panatilihing ligtas ang serbisyo.</span><span data-legal-pro-storage>Nag-iimbak ang mga PRO room sa Cloudflare ng status ng session, miyembro, playlist, pag-play, at upload na kailangan sa pagpapatakbo. Nananatili ang mga orihinal na playlist file sa pribadong Cloudflare storage; mga kalahok lang ng kuwarto ang makakapag-download ng mga ito sa pamamagitan ng mga URL na panandalian lang gumagana. Binubura ang mga file kapag inalis ng administrator ng kuwarto ang mga ito sa playlist o binura ng operator ang data ng kuwarto. Ina-access, sinusuri, o pinapanatili lang ng MUSIXQUARE ang data upang ibigay, patakbuhin, at panatilihing ligtas ang serbisyo.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Matuto pa</a><br><br><strong>Abiso sa Copyright</strong><br>Pagmamay-ari ng kani-kanilang may-hawak ng karapatan ang content na ibinabahagi sa MUSIXQUARE. Para sa personal na paggamit ang pagbabahagi ng system audio at mga file. Pananagutan ng mga user ang hindi awtorisadong pamamahagi o pampublikong pagpapadala ng content na may copyright. Ginagamit ng pagbabahagi sa YouTube ang opisyal na paraan ng pag-play, at sumusunod ang pagbilang ng view at pamamahala sa mga karapatan sa mga patakaran ng serbisyong iyon at setting ng may-hawak ng karapatan. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Matuto pa</a><br><br><strong>Disclaimer</strong><br>Libre ang MUSIXQUARE. Umaasa ang ilang feature sa mga external na serbisyo gaya ng YouTube o Cloudflare, kaya maaaring magkaroon ng pansamantalang limitasyon kung magbago o mag-offline ang mga serbisyong iyon. Maaaring lubhang mag-iba ang kalidad ng real-time na audio sync at malayuang pagbabahagi depende sa network, patakaran ng browser, at performance ng device. Maaaring may singil sa mobile data kapag hindi gumagamit ng Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Matuto pa</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tungkol Dito</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Kasaysayan</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Patakaran sa Privacy</strong><br><span data-legal-standard-storage>Sa iisang network, direktang ipinapadala sa pagitan ng mga device ang karamihan ng content sa session. Saglit lang na pinoproseso ng signaling server ang data para sa pagpapatakbo ng kuwarto, authentication, at muling pagkonekta; dumadaan sa Cloudflare ang ilang data mula sa malayuan o malalaking session. Itinatago nang hanggang 24 oras ang mga malayuang file sa pribadong Cloudflare storage; mga kalahok lang ng kuwarto ang nakakakuha ng pansamantalang access sa pag-download. Ina-access, sinusuri, o pinapanatili lang ng MUSIXQUARE ang data upang ibigay, patakbuhin, at panatilihing ligtas ang serbisyo.</span><span data-legal-pro-storage>Nag-iimbak ang mga PRO room sa Cloudflare ng status ng session, miyembro, playlist, pag-play, at upload na kailangan sa pagpapatakbo. Nananatili ang mga orihinal na playlist file sa pribadong Cloudflare storage; mga kalahok lang ng kuwarto ang makakapag-download ng mga ito sa pamamagitan ng mga URL na panandalian lang gumagana. Binubura ang mga file kapag inalis ng administrator ng kuwarto ang mga ito sa playlist o binura ng operator ang data ng kuwarto. Ina-access, sinusuri, o pinapanatili lang ng MUSIXQUARE ang data upang ibigay, patakbuhin, at panatilihing ligtas ang serbisyo.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Matuto pa</a><br><br><strong>Abiso sa Copyright</strong><br>Pagmamay-ari ng kani-kanilang may-hawak ng karapatan ang content na ibinabahagi sa MUSIXQUARE. Para sa personal na paggamit ang pagbabahagi ng system audio at mga file. Pananagutan ng mga user ang hindi awtorisadong pamamahagi o pampublikong pagpapadala ng content na may copyright. Ginagamit ng pagbabahagi sa YouTube ang opisyal na paraan ng pag-play, at sumusunod ang pagbilang ng view at pamamahala sa mga karapatan sa mga patakaran ng serbisyong iyon at setting ng may-hawak ng karapatan. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Matuto pa</a><br><br><strong>Disclaimer</strong><br>Libre ang MUSIXQUARE. Umaasa ang ilang feature sa mga external na serbisyo gaya ng YouTube o Cloudflare, kaya maaaring magkaroon ng pansamantalang limitasyon kung magbago o mag-offline ang mga serbisyong iyon. Maaaring lubhang mag-iba ang kalidad ng real-time na audio sync at malayuang pagbabahagi depende sa network, patakaran ng browser, at performance ng device. Maaaring may singil sa mobile data kapag hindi gumagamit ng Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Matuto pa</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tungkol Dito</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Kasaysayan</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default fil;

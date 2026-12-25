@@ -288,7 +288,10 @@ const downloading = () => ({ loading: true, text: t('pro.downloading') });
 function connectingOpens(): number {
   return vi
     .mocked(showLoader)
-    .mock.calls.filter(([show, text]) => show && text === t('pro.connecting_server')).length;
+    .mock.calls.filter(
+      ([show, text]) =>
+        show && (typeof text === 'function' ? text() : text) === t('pro.connecting_server'),
+    ).length;
 }
 
 function setVisibility(state: DocumentVisibilityState): void {

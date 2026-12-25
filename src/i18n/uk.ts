@@ -11,6 +11,9 @@ const uk: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Перетворіть телефони, планшети й комп’ютери на єдину синхронізовану бездротову аудіосистему. Відтворюйте разом музику, відео з YouTube і системне аудіо просто в браузері, без інсталяції.',
+  'app.start_failed': 'Не вдалося запустити застосунок.',
+  'app.javascript_required':
+    'Для роботи MUSIXQUARE потрібен JavaScript. Увімкніть JavaScript у налаштуваннях браузера й повторіть спробу.',
 
   // ─── Загальні ────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -88,8 +91,8 @@ const uk: Record<I18nKey, string> = {
     'Ваш псевдонім, сеанси входу та пов’язані з обліковим записом дозволи кімнат буде видалено. До вмісту, наданого в кімнаті, застосовується політика зберігання цієї кімнати.',
   'account.delete_pending':
     'Обліковий запис видаляється\nДозволи PRO безпечно очищуються, а видалення завершиться автоматично',
-  'common.previous': 'Назад',
-  'common.next_desc': 'Далі',
+  'common.previous': 'Попередній слайд',
+  'common.next_desc': 'Наступний слайд',
   'common.volume_percent': 'Гучність: {{val}}%',
   'common.youtube_device_volume': 'Регулюйте гучність YouTube кнопками гучності на пристрої',
   'common.muted': 'Звук вимкнено',
@@ -107,9 +110,9 @@ const uk: Record<I18nKey, string> = {
   'nav.home': 'Головна',
   'nav.home_new_chat': 'Головна, нові повідомлення в чаті',
   'nav.playlist': 'Плейліст',
-  'nav.settings': 'Налаштування',
+  'nav.settings': 'Параметри',
   'nav.help': 'Довідка',
-  'nav.connect': 'Підключення',
+  'nav.connect': 'Зв’язок',
   'nav.playlist_compact': 'Плейліст',
   'nav.connect_compact': 'Зв’язок',
   'nav.settings_compact': 'Параметри',
@@ -153,6 +156,8 @@ const uk: Record<I18nKey, string> = {
   'player.play_speakers': 'Використовувати як динамік',
   'player.auto_sync_label': 'Авто (ms)',
   'player.manual_sync_label': 'Ручна синхронізація (ms)',
+  'player.manual_sync_hint':
+    'Натисніть +, якщо звук цього пристрою відстає, або -, якщо випереджає',
 
   // ─── Плейліст ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Перейти до поточного треку',
@@ -313,7 +318,7 @@ const uk: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Вилучити всі пристрої, підключені під іменем {{name}}?',
   'connect.device_toggle': 'Підключені пристрої користувача {{name}}',
   'connect.device_label': 'Пристрій ({{platform}}, {{code}})',
-  'connect.platform_other': 'інша платформа',
+  'connect.device_label_other': 'Інший пристрій ({{code}})',
   'connect.current_device': 'Поточний пристрій',
   'connect.no_session': 'Спочатку створіть кімнату',
   'connect.generating_qr': 'Створення QR-коду...',
@@ -388,7 +393,7 @@ const uk: Record<I18nKey, string> = {
   'demo.session_body_alone': 'Зараз підключено лише цей пристрій.\nЗапросіть ще один пристрій.',
   'demo.effects_step_title': 'Створіть своє преміальне звучання.',
   'demo.effects_step_subtitle':
-    'Ці розширені акустичні параметри можна будь-коли точно налаштувати в розділі «Налаштування».',
+    'Ці розширені налаштування звуку можна будь-коли уточнити в розділі «Параметри».',
   'demo.finish_step_title': 'Усе готово!',
   'demo.finish_step_subtitle': 'Починайте й відтворюйте разом.',
   'demo.track_list_label': 'Список демонстраційних треків',
@@ -399,7 +404,7 @@ const uk: Record<I18nKey, string> = {
   'setup.how_to_connect': 'Як підключитися',
   'setup.set_role': 'Задайте роль цього пристрою',
   'setup.what_sound': 'Що має відтворювати цей пристрій?',
-  'setup.change_later': 'Це можна будь-коли змінити в налаштуваннях.',
+  'setup.change_later': 'Це можна будь-коли змінити в розділі «Параметри».',
   'setup.welcome_title': 'Вітаємо',
   'setup.join_session_subtitle': 'Ви приєднаєтеся до кімнати {{code}}.',
   'setup.select_role': 'Виберіть роль',
@@ -473,7 +478,7 @@ const uk: Record<I18nKey, string> = {
     'Цей файл дуже великий і може не відтворюватися на деяких пристроях.',
   'chat.device_track_unavailable_system_message': 'Цей пристрій не може відтворити поточний трек.',
   'chat.system_audio_started_system_message':
-    'Розпочато трансляцію системного аудіо. Невелика затримка між пристроями хоста й гостей є нормальною. Щоб уникнути відлуння, зробіть гучність пристрою хоста якомога нижчою.',
+    'Розпочато трансляцію системного аудіо. Невелика затримка між пристроями хоста й учасників є нормальною. Щоб уникнути відлуння, радимо якомога більше зменшити гучність пристрою хоста.',
   'chat.system_audio_stopped_system_message':
     'Трансляцію системного аудіо завершено. Хост може повернути гучність, щоб його пристрій знову працював як динамік.',
   'chat.remote_upload_limited_system_message':
@@ -494,14 +499,14 @@ const uk: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Приватне повідомлення для {{name}}',
   'chat.cmd_target_not_found': 'Пристрій не знайдено: {{target}}',
   'chat.cmd_no_permission': 'У вас немає дозволу',
-  'chat.cmd_nick_changed': 'Ім’я змінено на {{name}}',
+  'chat.cmd_nick_changed': 'Псевдонім змінено на {{name}}',
   'chat.cmd_already_op': '{{name}} уже має права адміністратора',
   'chat.cmd_not_op': '{{name}} не має прав адміністратора',
   'chat.cmd_help_title': 'Доступні команди',
   'chat.cmd_help_target_hint': '* [пристрій]: унікальний номер (наприклад, #1)',
   'chat.cmd_unknown': 'Невідома команда: /{{cmd}}',
   'chat.cmd_usage': 'Використання: {{usage}}',
-  'chat.cmd_users_title': 'Підключені користувачі',
+  'chat.cmd_users_title': 'Підключені учасники',
 
   'chat.cmd_users_me': 'я',
 
@@ -524,7 +529,7 @@ const uk: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [пристрій]',
   'chat.cmd_u_unmute': '/unmute [пристрій]',
   'chat.cmd_d_help': 'Список команд',
-  'chat.cmd_d_users': 'Переглянути підключених користувачів',
+  'chat.cmd_d_users': 'Переглянути підключених учасників',
   'chat.cmd_d_bot': 'Попросити ШІ керувати плейлістом',
   'chat.cmd_d_clear': 'Очистити історію чату',
   'chat.cmd_d_screensaver': 'Відкрити заставку',
@@ -627,6 +632,7 @@ const uk: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Синхронізацію налаштувань увімкнено',
   'toast.settings_sync_admin_required':
     'Синхронізацію налаштувань увімкнено\nДля цього пристрою вимкніть її в Налаштуваннях',
+  'toast.language_load_failed': 'Не вдалося завантажити мову\nПеревірте інтернет-з’єднання',
   'toast.virtual_bass_on': 'Віртуальний бас увімкнено',
   'toast.virtual_bass_off': 'Віртуальний бас вимкнено',
   'toast.virtual_treble_on': 'Віртуальні високі частоти увімкнено',
@@ -660,7 +666,7 @@ const uk: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Немає підтримуваних аудіофайлів для додавання',
   'dialog.large_room_file.title': 'Обмін файлами у великій кімнаті',
   'dialog.large_room_file.message':
-    'В одній мережі пряме передавання файлів стабільно працює щонайбільше з 8 гостьовими пристроями, не враховуючи хоста. У більших локальних кімнатах файли можуть поширюватися через Cloudflare R2.\n\nПродовжити?',
+    'В одній мережі більше ніж 8 пристроїв учасників, тому файли надсилаються через інтернет-сервер. Це може тривати довше, а файли понад 200 МБ надіслати не можна.\n\nПродовжити?',
   'dialog.continue': 'Продовжити',
   'toast.sync_reset': 'Зміщення синхронізації скинуто',
   'toast.stop_sent': 'Запит на зупинку надіслано',
@@ -681,7 +687,7 @@ const uk: Record<I18nKey, string> = {
     'Щойно виконано автоматичну синхронізацію\nЯкщо затримка досі відчувається, налаштуйте значення зараз',
   'toast.playlist_ended': 'Відтворення останнього медіаелемента завершено',
   'toast.connection_closing': 'З’єднання втрачено, параметр не синхронізовано',
-  'toast.host_changed_setting': 'Налаштування змінено',
+  'toast.host_changed_setting': 'Гучність або звукові ефекти кімнати змінено',
   'toast.session_mismatch': 'Дані кімнати не збігаються\nПередавання файла буде повторено',
 
   // ─── Передавання ─────────────────────────────────────────────────
@@ -738,7 +744,7 @@ const uk: Record<I18nKey, string> = {
   'error.host_disconnected': 'З’єднання з хостом втрачено',
   'error.host_conn_error': 'Під час підключення до хоста сталася помилка',
   'error.connect_failed': 'Не вдалося підключитися',
-  'error.peer_not_ready': 'Однорангове з’єднання ще не готове',
+  'error.peer_not_ready': 'З’єднання між пристроями ще не готове',
   'error.network_init_failed': 'Не вдалося ініціалізувати мережу',
   'error.no_host_id': 'Ідентифікатор хоста не знайдено',
   'error.peer_unavailable': 'Не вдалося знайти кімнату\nПеревірте код ще раз',
@@ -747,9 +753,9 @@ const uk: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Немає зв’язку із сервером кімнати\nСпробуйте трохи пізніше',
   'error.server_disconnected': 'З’єднання із сервером втрачено',
   'error.session_id_unavailable': 'Ідентифікатор кімнати недоступний\nСпробуйте ще раз',
-  'error.webrtc_failed': 'Не вдалося встановити з’єднання WebRTC\nПеревірте налаштування браузера',
+  'error.webrtc_failed': 'Не вдалося з’єднати пристрої\nСпробуйте іншу мережу або браузер',
   'error.browser_unsupported':
-    'Цей браузер не підтримує з’єднання в реальному часі\nСкористайтеся Chrome або Safari',
+    'Цей браузер не підтримує з’єднання в реальному часі\nСпробуйте найновішу версію Chrome або Safari',
   'error.ssl_required': 'Потрібне безпечне з’єднання (HTTPS)',
   'error.room_password_required': 'Для цієї кімнати потрібен пароль.',
   'error.room_password_invalid': 'Пароль кімнати не збігається.',
@@ -933,17 +939,17 @@ const uk: Record<I18nKey, string> = {
 
   // ─── HTML-блоки (для data-i18n-html) ─────────────────────────────
   'help.install_app_html':
-    'Подобається MUSIXQUARE? Його можна встановити як застосунок.<ul class="help-list"><li><strong>iOS:</strong> Поділитися → На початковий екран</li><li><strong>Android:</strong> Меню → Установити застосунок</li><li><strong>Windows:</strong> Значок установлення в адресному рядку</li><li><strong>macOS:</strong> Поділитися → Додати в Dock</li></ul>',
+    'Подобається MUSIXQUARE? Його можна встановити як застосунок.<ul class="help-list"><li><strong>iOS:</strong> Поділитися → На початковий екран</li><li><strong>Android:</strong> Меню → Установити застосунок</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Значок установлення в адресному рядку</li><li><strong>macOS (Safari):</strong> Поділитися → Додати в Dock</li></ul>',
   'help.local_recommended_html':
-    'Найстабільніше обмін аудіо працює в одній мережі.<ul class="help-list"><li>Віддалені учасники можуть користуватися тими самими функціями.</li><li>Віддалені учасники використовують маршрути Cloudflare, тому залежно від стану мережі затримка може зрости, а отримання даних може завершитися помилкою.</li><li>VPN або мережа з обмеженнями може зробити з’єднання нестабільним.</li></ul>',
+    'Найстабільніше обмін аудіо працює в одній мережі.<ul class="help-list"><li>Віддалені учасники можуть користуватися тими самими функціями.</li><li>Віддалені учасники підключаються через інтернет, тому залежно від стану мережі звук може запізнюватися або не надходити.</li><li>VPN або мережа з обмеженнями може зробити з’єднання нестабільним.</li></ul>',
   'setup.how_to_connect_html':
     'Щоб підключитися, введіть <strong>6-значний код</strong> хоста.<ul class="help-list"><li><strong>Хост:</strong> «Створити кімнату» → переглянути код</li><li><strong>Учасник:</strong> «Приєднатися до кімнати» → ввести код</li><li>Можна підключити до <strong>100 пристроїв разом із хостом</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Кожен учасник вибирає <strong>роль (вихідний канал)</strong>.<ul class="help-list"><li><strong>Центр:</strong> стереовихід (за замовчуванням)</li><li><strong>Лівий:</strong> вихід каналу <bdi dir="ltr">L</bdi></li><li><strong>Правий:</strong> вихід каналу <bdi dir="ltr">R</bdi></li><li><strong>Бас:</strong> вихід міксу низьких частот</li></ul>Роль можна будь-коли змінити в <strong>налаштуваннях</strong>.',
+    'Кожен учасник вибирає <strong>роль</strong>.<ul class="help-list"><li><strong>Центр:</strong> лівий і правий звук разом (за замовчуванням)</li><li><strong>Лівий:</strong> лише лівий звук</li><li><strong>Правий:</strong> лише правий звук</li><li><strong>Бас:</strong> лише низькі звуки</li></ul>Роль можна будь-коли змінити в розділі <strong>«Параметри»</strong>.',
   'player.play_media_action_html':
-    'Хост має 3 варіанти.<ul class="help-list"><li><strong>Завантажити локальний файл:</strong> вибрати музику на пристрої. Підтримується точна синхронізація</li><li><strong>YouTube разом:</strong> підтримуються відео й плейлісти. Без розділення каналів і звукових ефектів</li><li><strong>Трансляція системного аудіо:</strong> доступна, якщо хост використовує на комп’ютері браузер на основі Chromium</li></ul>',
+    'Вибирати медіа можуть хост або власник кімнати й адміністратори з правом «Керування медіа».<ul class="help-list"><li><strong>Локальний файл:</strong> виберіть музичні файли на пристрої. Вони точно синхронізуються.</li><li><strong>YouTube:</strong> виберіть відео або плейлист. Розділення лівого й правого звуку та звукові ефекти недоступні.</li><li><strong>Системне аудіо:</strong> лише для хоста або власника кімнати, на комп’ютері в браузері на основі Chromium. Можна підключити до 4 пристроїв разом із тим, що транслює.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Ввели код, але не можете підключитися:</strong> перевірте код і спробуйте трохи пізніше. Мережа компанії, навчального закладу або VPN може обмежувати з’єднання.</li><li><strong>Нестабільне з’єднання:</strong> локальним учасникам варто наблизитися до маршрутизатора, а віддаленим варто використовувати стабільне інтернет-з’єднання.</li><li><strong>Інші проблеми:</strong> перевірте стан мережі й перезапустіть застосунок на всіх пристроях. Якщо у вас є запитання, перегляньте <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">поширені запитання</a> або напишіть нам на адресу електронної пошти в самому низу.</li></ul>',
+    '<ul class="help-list"><li><strong>Ввели код, але не можете підключитися:</strong> перевірте код і спробуйте трохи пізніше. Мережа компанії, навчального закладу або VPN може обмежувати з’єднання.</li><li><strong>Нестабільне з’єднання:</strong> локальним учасникам варто наблизитися до маршрутизатора, а віддаленим варто використовувати стабільне інтернет-з’єднання.</li><li><strong>Немає звуку:</strong> збільште гучність на пристрої та в застосунку. На iPhone вимкніть також беззвучний режим.</li><li><strong>Пристрої звучать неузгоджено:</strong> натисніть «Синхр.». Якщо якийсь пристрій досі відстає або випереджає інші, налаштуйте його значення у вікні, що відкриється.</li><li><strong>Інші проблеми:</strong> перевірте стан мережі й перезапустіть застосунок на всіх пристроях. Чи працює сервіс, можна дізнатися на <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">сторінці стану</a>. Якщо у вас є запитання, перегляньте <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">поширені запитання</a> або напишіть нам на адресу електронної пошти в самому низу.</li></ul>',
   'chat.peer_connected': '{{name}} тепер у кімнаті',
   'chat.tracks_added': '{{name}}: додано треків: {{count}}',
   'chat.track_added_named': '{{name}}: додано 1 трек: {{title}}',
@@ -980,16 +986,17 @@ const uk: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'З’єднання системного аудіо користувача {{name}} нестабільне\nТриває повторне підключення',
   'system_audio.capture_denied': 'Трансляцію аудіо скасовано',
-  'system_audio.no_audio_track': 'Параметр «Поділитися аудіо» не ввімкнено\nСпробуйте ще раз',
+  'system_audio.no_audio_track':
+    'У вікні трансляції не було ввімкнено звук\nУвімкніть його та спробуйте ще раз',
   'system_audio.stop': 'Зупинити трансляцію',
   'system_audio.stop_compact': 'Зупинити',
   'system_audio.started':
-    'Системне аудіо може мати невелику затримку\nЗробіть гучність джерела якомога нижчою',
+    'Системне аудіо може мати невелику затримку\nЯкомога більше зменште гучність цього пристрою',
   'system_audio.stopped':
     'Трансляцію системного аудіо завершено\nВідтворення плейліста продовжується',
   'system_audio.host_channel_locked': 'Під час трансляції системного аудіо ролі змінювати не можна',
   'system_audio.effects_guest_only':
-    'Системне аудіо активне\nЗвукові ефекти застосовуються лише на гостьових пристроях',
+    'Системне аудіо активне\nЗвукові ефекти застосовуються лише на пристроях учасників',
   'system_audio.desktop_only':
     'Доступно лише на комп’ютерах із браузером на основі Chromium (Chrome, Edge тощо)',
   'system_audio.receive_failed':
@@ -1006,7 +1013,7 @@ const uk: Record<I18nKey, string> = {
   // ─── Правова інформація ──────────────────────────────────────────
   'legal.title': 'Примітки щодо сервісу',
   'legal.content_html':
-    '<strong>Політика конфіденційності</strong><br><span data-legal-standard-storage>У межах однієї мережі більшість вмісту сеансу передається безпосередньо між пристроями. Сервер сигналізації лише короткочасно обробляє дані для роботи кімнати, автентифікації й повторного підключення; частина даних віддалених або великих сеансів передається через Cloudflare. Віддалені файли зберігаються до 24 годин у приватному сховищі Cloudflare; лише учасники кімнати отримують тимчасовий доступ до завантаження. MUSIXQUARE отримує доступ до даних, аналізує або зберігає їх лише для надання, роботи й захисту сервісу.</span><span data-legal-pro-storage>Кімнати PRO зберігають у Cloudflare потрібний для роботи стан сеансу, учасників, плейліста, відтворення й завантажень. Оригінальні файли плейліста залишаються в приватному сховищі Cloudflare; лише учасники кімнати можуть завантажувати їх за короткочасними URL-адресами. Файли видаляються, коли адміністратор кімнати вилучає їх із плейліста або оператор видаляє дані кімнати. MUSIXQUARE отримує доступ до даних, аналізує або зберігає їх лише для надання, роботи й захисту сервісу.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Докладніше</a><br><br><strong>Повідомлення про авторські права</strong><br>Права на вміст, який поширюється через MUSIXQUARE, належать відповідним правовласникам. Трансляція системного аудіо й обмін файлами призначені для особистого використання. Користувачі несуть відповідальність за несанкціоноване розповсюдження або публічну передачу захищеного авторським правом вмісту. Для спільного перегляду YouTube використовується офіційний спосіб відтворення, а облік переглядів і керування правами здійснюються відповідно до політик сервісу й налаштувань правовласників. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Докладніше</a><br><br><strong>Відмова від відповідальності</strong><br>MUSIXQUARE надається безкоштовно. Деякі функції залежать від зовнішніх сервісів, зокрема YouTube і Cloudflare, тому в разі їх змін або збоїв можуть виникати тимчасові обмеження. Якість синхронізації звуку в реальному часі й віддаленого обміну може суттєво відрізнятися залежно від мережі, політик браузера та продуктивності пристрою. Якщо Wi-Fi не використовується, оператор може стягувати плату за мобільні дані. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Докладніше</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Про сервіс</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Історія</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Дизайн</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Переклад</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Політика конфіденційності</strong><br><span data-legal-standard-storage>У межах однієї мережі більшість вмісту сеансу передається безпосередньо між пристроями. Сервер сигналізації лише короткочасно обробляє дані для роботи кімнати, автентифікації й повторного підключення; частина даних віддалених або великих сеансів передається через Cloudflare. Віддалені файли зберігаються до 24 годин у приватному сховищі Cloudflare; лише учасники кімнати отримують тимчасовий доступ до завантаження. MUSIXQUARE отримує доступ до даних, аналізує або зберігає їх лише для надання, роботи й захисту сервісу.</span><span data-legal-pro-storage>Кімнати PRO зберігають у Cloudflare потрібний для роботи стан сеансу, учасників, плейліста, відтворення й завантажень. Оригінальні файли плейліста залишаються в приватному сховищі Cloudflare; лише учасники кімнати можуть завантажувати їх за короткочасними URL-адресами. Файли видаляються, коли адміністратор кімнати вилучає їх із плейліста або оператор видаляє дані кімнати. MUSIXQUARE отримує доступ до даних, аналізує або зберігає їх лише для надання, роботи й захисту сервісу.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Докладніше</a><br><br><strong>Повідомлення про авторські права</strong><br>Права на вміст, який поширюється через MUSIXQUARE, належать відповідним правовласникам. Трансляція системного аудіо й обмін файлами призначені для особистого використання. Користувачі несуть відповідальність за несанкціоноване розповсюдження або публічну передачу захищеного авторським правом вмісту. Для спільного перегляду YouTube використовується офіційний спосіб відтворення, а облік переглядів і керування правами здійснюються відповідно до політик сервісу й налаштувань правовласників. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Докладніше</a><br><br><strong>Відмова від відповідальності</strong><br>MUSIXQUARE надається безкоштовно. Деякі функції залежать від зовнішніх сервісів, зокрема YouTube і Cloudflare, тому в разі їх змін або збоїв можуть виникати тимчасові обмеження. Якість синхронізації звуку в реальному часі й віддаленого обміну може суттєво відрізнятися залежно від мережі, політик браузера та продуктивності пристрою. Якщо Wi-Fi не використовується, оператор може стягувати плату за мобільні дані. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Докладніше</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Про сервіс</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Стан</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Історія</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Дизайн</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Переклад</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default uk;

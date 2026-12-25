@@ -83,13 +83,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'common.pause': { kinds: ['next-action'] },
   'common.previous': { kinds: ['action'] },
   'common.sync': { kinds: ['action'] },
-  'common.youtube_video': {
-    kinds: ['thing', 'visible'],
-    exempt: {
-      enSentenceCase:
-        'also the visible subtitle and search fallback title, which keep the 9.0.18 English',
-    },
-  },
+  'common.youtube_video': { kinds: ['thing', 'visible'] },
   'dialog.go_back': { kinds: ['action'] },
   'nav.connect': { kinds: ['thing'] },
   'nav.go_home': { kinds: ['action'] },
@@ -107,6 +101,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.add_media': { kinds: ['action'] },
   'player.admin_permission_checking_tip': { kinds: ['tip'] },
   'player.fullscreen': { kinds: ['toggle'] },
+  'player.manual_sync_hint': { kinds: ['visible', 'description'] },
   'player.manual_sync_label': { kinds: ['value'] },
   'player.media_management_checking_tip': { kinds: ['tip'] },
   'player.media_management_required_tip': { kinds: ['tip'] },
@@ -138,14 +133,8 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.visualizer_spectrum': { kinds: ['cycle'] },
   'player.volume': { kinds: ['value'] },
   'player.volume_locked_tip': { kinds: ['tip'] },
-  'system_audio.sharing': {
-    kinds: ['visible', 'tip'],
-    exempt: { enSentenceCase: 'the visible System Audio title family' },
-  },
-  'system_audio.stop': {
-    kinds: ['visible', 'action'],
-    exempt: { enSentenceCase: 'the visible System Audio button family' },
-  },
+  'system_audio.sharing': { kinds: ['visible', 'tip'] },
+  'system_audio.stop': { kinds: ['visible', 'action'] },
 
   // Playlist.
   'playlist.item_tracks_aria': { kinds: ['disclosure'] },
@@ -757,13 +746,12 @@ describe('hint and accessible-name copy policy', () => {
     expect(misses).toEqual([]);
   });
 
-  it('keeps the visible English of a name that is also screen text', () => {
-    // Owner decision (2026-10-27, late evening): this train changes no English
-    // screen text. common.youtube_video names the YouTube frame and is also
-    // the subtitle of a YouTube track without an artist and the title of a
-    // search result without one, so it keeps 9.0.18's 'YouTube Video'.
-    expect(en['common.youtube_video']).toBe('YouTube Video');
-    expect(REGISTRY['common.youtube_video']?.exempt?.enSentenceCase).toBeTruthy();
+  it('writes the English of a name that is also screen text in sentence case', () => {
+    // common.youtube_video names the YouTube frame and is also the subtitle of
+    // a YouTube track without an artist and the title of a search result
+    // without one. English titles and buttons capitalize only the first word.
+    expect(en['common.youtube_video']).toBe('YouTube video');
+    expect(REGISTRY['common.youtube_video']?.exempt?.enSentenceCase).toBeUndefined();
   });
 
   it('keeps the 9.0.18 Korean of the visible labels the owner kept', () => {

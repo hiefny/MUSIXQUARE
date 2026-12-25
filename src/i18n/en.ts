@@ -12,6 +12,9 @@ const en: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Turn phones, tablets, and computers into one synchronized wireless audio system. Play music, YouTube, and system audio together in your browser, with no installation required.',
+  'app.start_failed': "The app couldn't start.",
+  'app.javascript_required':
+    'MUSIXQUARE requires JavaScript. Enable JavaScript in your browser settings and try again.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -56,7 +59,7 @@ const en: Record<I18nKey, string> = {
   // ─── Account ─────────────────────────────────────────────────────
   'account.login_title': 'Sign in',
   'account.login_cancelled': 'Sign-in was cancelled',
-  'account.login_failed': 'Could not sign in\nPlease try again',
+  'account.login_failed': "Couldn't sign in\nPlease try again",
   'account.welcome_back': 'Welcome back\n{{name}}',
   'account.login_message':
     'Sign in with Google to keep your nickname across rooms. You can continue without signing in.',
@@ -83,7 +86,7 @@ const en: Record<I18nKey, string> = {
   'account.nickname_whitespace': 'Nicknames cannot contain spaces or invisible characters',
   'account.nickname_taken': 'That nickname is already in use',
   'account.nickname_saved': 'Nickname changed to {{name}}',
-  'account.action_failed': 'Could not update your account\nPlease try again',
+  'account.action_failed': "Couldn't update your account\nPlease try again",
   'account.delete_confirm_title': 'Delete your account?',
   'account.delete_confirm_message':
     "Your nickname, sign-in sessions, and account-linked room permissions will be deleted. Content shared in a room follows that room's retention policy.",
@@ -101,7 +104,7 @@ const en: Record<I18nKey, string> = {
   'common.revoke': 'Revoke',
   'common.system': 'System',
   'common.unknown': 'Unknown',
-  'common.youtube_video': 'YouTube Video',
+  'common.youtube_video': 'YouTube video',
   'common.peer': 'Peer',
 
   // ─── Navigation ──────────────────────────────────────────────────
@@ -147,12 +150,13 @@ const en: Record<I18nKey, string> = {
   'player.play_media_compact': 'Media',
   'player.play_media_action': 'Play media',
   'player.add_media': 'Add media',
-  'player.play_start': 'Add to Playlist',
+  'player.play_start': 'Add to playlist',
   'player.select_media': 'Select media to play',
-  'player.play_together': 'Play Together',
-  'player.play_speakers': 'Use as Speaker',
+  'player.play_together': 'Play together',
+  'player.play_speakers': 'Use as speaker',
   'player.auto_sync_label': 'Auto sync (ms)',
   'player.manual_sync_label': 'Manual sync (ms)',
+  'player.manual_sync_hint': 'Press + if this device sounds late, or - if it sounds early',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Jump to currently playing track',
@@ -167,11 +171,11 @@ const en: Record<I18nKey, string> = {
   'playlist.reorder_cancelled':
     'Reordering cancelled. {{title}}, position {{position}} of {{total}}',
   'playlist.reorder_failed': "Couldn't move the track",
-  'playlist.repeat_all': 'Repeat all tracks enabled',
-  'playlist.repeat_one': 'Repeat current track enabled',
-  'playlist.repeat_off': 'Repeat disabled',
-  'playlist.shuffle_on': 'Shuffle enabled',
-  'playlist.shuffle_off': 'Shuffle disabled',
+  'playlist.repeat_all': 'Repeat all is on',
+  'playlist.repeat_one': 'Repeat current track is on',
+  'playlist.repeat_off': 'Repeat is off',
+  'playlist.shuffle_on': 'Shuffle is on',
+  'playlist.shuffle_off': 'Shuffle is off',
   'playlist.empty_hint': 'No media yet',
   'playlist.loading_info': 'Loading track info...',
   'playlist.sub_load_failed': "Couldn't load video info",
@@ -203,7 +207,7 @@ const en: Record<I18nKey, string> = {
 
   // ─── Settings ────────────────────────────────────────────────────
   'settings.theme': 'Theme',
-  'settings.ui_sounds': 'UI Sounds',
+  'settings.ui_sounds': 'UI sounds',
   'settings.sync_settings': 'Settings sync',
   'settings.sync_settings_desc':
     'Devices with this setting on sync their volume and audio effects.',
@@ -236,10 +240,10 @@ const en: Record<I18nKey, string> = {
   'settings.light': 'Light',
   'player.visualizer_circular': 'Circular',
   'player.visualizer_spectrum': 'Spectrum',
-  'settings.language': 'Language Settings',
+  'settings.language': 'Language settings',
   'settings.language_select': 'Select',
   'settings.language_system': 'System',
-  'settings.language_dialog_title': 'Select Language',
+  'settings.language_dialog_title': 'Select language',
   'settings.help_translate': 'Help translate',
   'settings.language_select_aria': 'Open language list',
   'settings.language_manual_aria': 'Select language manually',
@@ -266,10 +270,10 @@ const en: Record<I18nKey, string> = {
   'settings.eq_off': 'Off',
   'settings.lowpass': 'Low-pass',
   'settings.highpass': 'High-pass',
-  'settings.surround_title': 'Virtual Surround',
-  'settings.bass_title': 'Virtual Bass',
-  'settings.exciter_title': 'Virtual Treble',
-  'settings.subwoofer_adjust': 'Subwoofer Cutoff',
+  'settings.surround_title': 'Virtual surround',
+  'settings.bass_title': 'Virtual bass',
+  'settings.exciter_title': 'Virtual treble',
+  'settings.subwoofer_adjust': 'Subwoofer cutoff',
   'settings.subwoofer_cutoff': 'Subwoofer cutoff frequency',
   'settings.default_0pct': 'Default 0%',
   'settings.default_01s': 'Default 0.1s',
@@ -278,20 +282,20 @@ const en: Record<I18nKey, string> = {
   'settings.default_120hz': 'Default 120Hz',
   'settings.default_5s': 'Default 5.0s',
   'settings.invite_code': 'Invite code',
-  'settings.leave_session': 'Leave Session',
+  'settings.leave_session': 'Leave session',
   'connect.rename_reserved': 'This nickname is reserved',
   'connect.rename_profanity': 'Inappropriate words detected',
-  'settings.invite_share': 'Invite & Share',
+  'settings.invite_share': 'Invite & share',
   'settings.subtab.general': 'General',
   'settings.subtab.audio': 'Audio',
   'settings.subtab.connect': 'Connect',
   'settings.subtab.help': 'Help',
 
   // ─── Connect ───────────────────────────────────────────────────
-  'connect.qr_title': 'Invite via QR or Link',
+  'connect.qr_title': 'Invite via QR or link',
   'connect.invite_qr_aria': 'Invite QR code',
-  'connect.device_list': '{{count}} Connected Devices',
-  'connect.administrator_list': '{{count}} Administrators',
+  'connect.device_list': '{{count}} connected devices',
+  'connect.administrator_list': '{{count}} administrators',
   'connect.room_owner_role': 'Room owner',
   'connect.administrator_role': 'Administrator',
   'connect.administrator_settings_aria': 'Edit administrator permissions for {{name}}',
@@ -301,7 +305,7 @@ const en: Record<I18nKey, string> = {
   'connect.kick_device_aria': 'Kick {{name}}',
   'connect.administrator_revoke_title': 'Revoke administrator?',
   'connect.administrator_revoke_message': 'Revoke administrator permissions from {{name}}?',
-  'connect.permissions_title': '{{name}}’s permissions',
+  'connect.permissions_title': "{{name}}'s permissions",
   'connect.permission_media_add': 'Manage media',
   'connect.permission_playback_control': 'Playback control',
   'connect.permission_members_kick': 'Kick members',
@@ -310,7 +314,7 @@ const en: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Remove every device connected as {{name}}?',
   'connect.device_toggle': 'Connected devices for {{name}}',
   'connect.device_label': '{{platform}} device ({{code}})',
-  'connect.platform_other': 'Other',
+  'connect.device_label_other': 'Other device ({{code}})',
   'connect.current_device': 'Current device',
   'connect.no_session': 'Start a session first',
   'connect.generating_qr': 'Generating QR code...',
@@ -353,22 +357,22 @@ const en: Record<I18nKey, string> = {
   'connect.signaling_new_room': 'Start a new room',
 
   // ─── Setup ───────────────────────────────────────────────────────
-  'setup.host_button': 'Create a Room',
-  'setup.guest_button': 'Join a Room',
-  'setup.demo_button': 'Take a Tour',
+  'setup.host_button': 'Create a room',
+  'setup.guest_button': 'Join a room',
+  'setup.demo_button': 'Take a tour',
   'demo.prompt_title': 'Experience MUSIXQUARE',
   'demo.prompt_message': 'Welcome! Ready for a quick tour of our features?',
-  'demo.prompt_cta': 'Start Tour',
+  'demo.prompt_cta': 'Start tour',
   'demo.prompt_later': 'Later',
   'demo.try_later_toast': 'You can try it anytime from the Help tab',
   'demo.track_info': 'Track info',
-  'demo.exit': 'Exit Tour',
+  'demo.exit': 'Exit tour',
   'demo.credit': 'Demo track',
   'demo.role_title': "Set this device's role",
   'demo.effects_title': 'Try effects',
   'demo.reverb': 'Reverb',
-  'demo.bass_boost': 'Bass Boost',
-  'demo.treble_boost': 'Treble Boost',
+  'demo.bass_boost': 'Bass boost',
+  'demo.treble_boost': 'Treble boost',
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Center',
@@ -400,24 +404,24 @@ const en: Record<I18nKey, string> = {
   'setup.select_role_alt': 'Please select a role',
   'setup.greeting': 'Hello!',
   'setup.hello_select_role': 'Create a room or join one.',
-  'setup.enter_code': 'Enter 6-digit invitation code',
-  'setup.enter_host_code': 'Enter invitation code',
+  'setup.enter_code': 'Enter 6-digit invite code',
+  'setup.enter_host_code': 'Enter invite code',
   'setup.enter_host_code_alt': 'Scan the QR code or enter the code.',
   'setup.scan_qr': 'Scan QR code',
   'setup.camera_permission_denied': 'Camera permission is denied',
   'setup.camera_not_found': 'No usable camera found',
-  'setup.camera_unavailable': 'Could not start the camera',
+  'setup.camera_unavailable': "Couldn't start the camera",
   'setup.camera_stream_stalled':
     'Camera preview did not start\nOpen in the browser or enter the code',
   'setup.connect_devices': 'Connect your other devices to begin.',
-  'setup.enter_code_connect': 'Invitation code',
+  'setup.enter_code_connect': 'Invite code',
   'setup.last_step': "Let's get started!",
   'setup.joining': 'Joining...',
   'setup.six_digit_enter': 'Enter the 6-digit number',
 
   // ─── Help ────────────────────────────────────────────────────────
   'help.need_help': 'Need help?',
-  'help.install_app': 'Install Web App',
+  'help.install_app': 'Install web app',
   'help.local_recommended': 'Local network recommended',
   'help.connect_all_wifi': 'Same-network connections are the most reliable',
   'help.local_file': 'Choose local file',
@@ -444,10 +448,10 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_muted': '{{name}} can no longer send chat messages',
   'chat.cmd_unmuted': '{{name}} can send chat messages again',
   'chat.cmd_clear': 'Chat has been cleared',
-  'chat.cmd_filter_on': 'Profanity filter enabled',
-  'chat.cmd_filter_off': 'Profanity filter disabled',
+  'chat.cmd_filter_on': 'Profanity filter is on',
+  'chat.cmd_filter_off': 'Profanity filter is off',
   'chat.cmd_slowmode_on': 'Slow mode: {{sec}} seconds between messages',
-  'chat.cmd_slowmode_off': 'Slow mode disabled',
+  'chat.cmd_slowmode_off': 'Slow mode is off',
   'chat.cmd_slowmode_wait': 'Wait {{sec}} seconds before sending',
   'chat.cmd_notice_prefix': 'Notice',
   'chat.cmd_notice_off': 'The notice has been removed for everyone',
@@ -455,7 +459,7 @@ const en: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT is only available in PRO rooms',
   'chat.bot_processing': 'BOT is working on it...',
   'chat.bot_completed': 'BOT request completed',
-  'chat.bot_failed': 'BOT could not complete the request',
+  'chat.bot_failed': "BOT couldn't complete the request",
   'chat.bot_added_tracks': 'Tracks added by BOT: {{count}}',
   'chat.bot_added_and_playing': 'Tracks added by BOT: {{count}}. Playback started',
   'chat.bot_rate_limited': 'BOT request limit reached. Wait {{duration}} and try again',
@@ -464,9 +468,9 @@ const en: Record<I18nKey, string> = {
     'This track has a very large file size, so you may experience delays while using it.',
   'chat.large_local_track_system_message':
     'This track has a very large file size and may not play on some devices.',
-  'chat.device_track_unavailable_system_message': 'This device can’t play the current track.',
+  'chat.device_track_unavailable_system_message': "This device can't play the current track.",
   'chat.system_audio_started_system_message':
-    "System audio sharing has started. A slight latency between host and guest devices is normal. Lower the host device's volume as far as possible to avoid echoes.",
+    "System audio sharing has started. A slight latency between host and participant devices is normal. Lower the host device's volume as far as possible to avoid echoes.",
   'chat.system_audio_stopped_system_message':
     'System audio sharing has ended. Host, please turn your volume back up so your device can act as a speaker again.',
   'chat.remote_upload_limited_system_message':
@@ -485,14 +489,14 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Whisper to {{name}}',
   'chat.cmd_target_not_found': 'Target not found: {{target}}',
   'chat.cmd_no_permission': 'You do not have permission',
-  'chat.cmd_nick_changed': 'Name changed to {{name}}',
+  'chat.cmd_nick_changed': 'Nickname changed to {{name}}',
   'chat.cmd_already_op': '{{name}} is already an administrator',
   'chat.cmd_not_op': '{{name}} is not an administrator',
-  'chat.cmd_help_title': 'Available Commands',
+  'chat.cmd_help_title': 'Available commands',
   'chat.cmd_help_target_hint': '* [device] is a unique number (e.g. #1)',
   'chat.cmd_unknown': 'Unknown command: /{{cmd}}',
   'chat.cmd_usage': 'Usage: {{usage}}',
-  'chat.cmd_users_title': 'Connected Users',
+  'chat.cmd_users_title': 'Connected participants',
   'chat.cmd_users_me': 'me',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -507,14 +511,14 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
   'chat.cmd_u_notice': '/notice [message]|off',
-  'chat.cmd_u_nick': '/nick [new name]',
+  'chat.cmd_u_nick': '/nick [new nickname]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
   'chat.cmd_u_deop': '/deop [device]',
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'Command list',
-  'chat.cmd_d_users': 'View connected users',
+  'chat.cmd_d_users': 'View connected participants',
   'chat.cmd_d_bot': 'Ask AI to manage the playlist',
   'chat.cmd_d_clear': 'Clear chat history',
   'chat.cmd_d_screensaver': 'Open screensaver',
@@ -553,7 +557,7 @@ const en: Record<I18nKey, string> = {
   'youtube.enter_link_placeholder': 'Enter a video or playlist link',
   'youtube.enter_source_toast': 'Enter a YouTube link or search term',
   'youtube.fetching_info': 'Loading video info...',
-  'youtube.fetch_failed': 'Could not load video info',
+  'youtube.fetch_failed': "Couldn't load video info",
   'youtube.link_refused':
     "This link can't be added\nIt may be private, deleted, or not allowed outside YouTube",
   'youtube.playlist_too_long': 'This playlist is too long\nUp to 5,000 videos can be added',
@@ -615,6 +619,7 @@ const en: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Settings sync is on',
   'toast.settings_sync_admin_required':
     'Settings sync is on\nFor this device only, turn it off in Settings',
+  'toast.language_load_failed': "Couldn't load the language\nPlease check your internet connection",
   'toast.virtual_bass_on': 'Virtual bass is on',
   'toast.virtual_bass_off': 'Virtual bass is off',
   'toast.virtual_treble_on': 'Virtual treble is on',
@@ -648,7 +653,7 @@ const en: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'No supported audio files to add',
   'dialog.large_room_file.title': 'File sharing in a large room',
   'dialog.large_room_file.message':
-    'On the same network, direct file transfer is stable for up to 8 guest devices, excluding the host. In larger local rooms, files may be distributed through Cloudflare R2.\n\nContinue?',
+    "More than 8 participant devices are on this network, so files are sent through an internet server. This can take longer, and files over 200 MB can't be sent.\n\nContinue?",
   'dialog.continue': 'Continue',
   'toast.sync_reset': 'Sync offset reset',
   'toast.stop_sent': 'Stop request sent',
@@ -668,7 +673,7 @@ const en: Record<I18nKey, string> = {
     'Automatic sync was just attempted\nIf it still feels delayed, adjust the value now',
   'toast.playlist_ended': 'The last media item has ended',
   'toast.connection_closing': 'Connection lost, setting not synced',
-  'toast.host_changed_setting': 'Settings were changed',
+  'toast.host_changed_setting': 'Room volume or audio effects changed',
   'toast.session_mismatch': 'Session mismatch\nFile transfer will retry',
 
   // ─── Transfer ────────────────────────────────────────────────────
@@ -710,7 +715,7 @@ const en: Record<I18nKey, string> = {
   // ─── Error ───────────────────────────────────────────────────────
   'error.https_required': 'HTTPS required: works only on a secure connection',
   'error.browser_update': 'Please update your browser to a recent version.',
-  'error.load_failed': 'Load Failed: {{msg}}',
+  'error.load_failed': 'Load failed: {{msg}}',
   'error.audio_decode_fail': 'Audio decode failed!',
   'error.audio_memory': 'Loading audio into memory...',
   'error.all_tracks_failed': 'No playable tracks in the playlist',
@@ -718,12 +723,12 @@ const en: Record<I18nKey, string> = {
   'error.session_create_fail': "Couldn't create session",
   'error.network_generic': 'A network error occurred',
   'error.session_handshake_failed':
-    'Could not complete the session connection. Refresh both devices and try again.',
+    "Couldn't complete the session connection. Refresh both devices and try again.",
   'error.host_unreachable': 'The host appears to have left the session',
   'error.host_disconnected': 'Disconnected from the host',
   'error.host_conn_error': 'An error occurred while connecting to the host',
   'error.connect_failed': 'Connection failed',
-  'error.peer_not_ready': 'Peer connection is not ready yet',
+  'error.peer_not_ready': 'Not ready to connect yet',
   'error.network_init_failed': 'Network initialization failed',
   'error.no_host_id': 'No host ID found',
   'error.peer_unavailable': "Couldn't find the session\nPlease check the code again",
@@ -732,7 +737,7 @@ const en: Record<I18nKey, string> = {
   'error.signal_server_fail': "Can't reach the room server\nPlease try again shortly",
   'error.server_disconnected': 'Disconnected from the server',
   'error.session_id_unavailable': 'Session ID is unavailable\nPlease try again',
-  'error.webrtc_failed': 'WebRTC connection failed\nCheck your browser settings',
+  'error.webrtc_failed': "Couldn't connect the devices\nTry another network or browser",
   'error.browser_unsupported':
     "This browser can't make real-time connections\nTry the latest Chrome or Safari",
   'error.ssl_required': 'A secure connection (HTTPS) is required',
@@ -744,7 +749,7 @@ const en: Record<I18nKey, string> = {
   'dialog.file_drop.title': 'Add local files',
   'dialog.file_drop.message': 'Add {{count}} files?',
   'dialog.file_drop.unsupported_notice': "{{count}} unsupported files won't be added.",
-  'dialog.return_home_title': 'Leave Session',
+  'dialog.return_home_title': 'Leave session',
   'dialog.return_home_msg': 'Return to the start screen?',
   'dialog.return_home_detail': 'You will be disconnected from the current session.',
   'dialog.return_home_host_detail': 'Leaving ends the room and disconnects everyone.',
@@ -790,7 +795,7 @@ const en: Record<I18nKey, string> = {
   'dialog.go_back': 'Go back',
   'dialog.step_next': 'Next',
   'dialog.step_back': 'Back',
-  'dialog.room_password_title': 'Enter Room Password',
+  'dialog.room_password_title': 'Enter room password',
   'dialog.room_password_msg': 'A password is required to join this room.',
   'dialog.room_password_retry_msg': 'That password did not match',
   'dialog.room_password_timeout_msg':
@@ -814,7 +819,7 @@ const en: Record<I18nKey, string> = {
   'pro.activation_account_continue': 'Register',
   'pro.activation_account_switch': 'Another account',
   'pro.activation_account_unavailable':
-    'We couldn’t verify your account. Please try again shortly.',
+    "We couldn't verify your account. Please try again shortly.",
   'pro.claim_retry_title': 'Try the PRO link again?',
   'pro.claim_retry_message':
     'The connection was interrupted. The link is kept safely on this screen, so you can retry.',
@@ -835,7 +840,7 @@ const en: Record<I18nKey, string> = {
   'pro.claim_account_capacity_title': 'This account cannot link another room',
   'pro.claim_account_capacity_message':
     'This account has reached its PRO room connection limit. Remove a room connection from this account, then request a new link.',
-  'pro.claim_failed_title': 'This request could not be completed',
+  'pro.claim_failed_title': "This request couldn't be completed",
   'pro.claim_failed_message':
     'For safety, this link was not retried. Ask the room administrator for a new link.',
   'pro.new_link_message':
@@ -849,7 +854,7 @@ const en: Record<I18nKey, string> = {
   'pro.connecting_server': 'Connecting to the server...',
   'pro.pin_title': 'Enter room password',
   'pro.pin_message': 'Enter the 8-digit password for this PRO room.',
-  'pro.pin_retry_message': 'That password is not correct',
+  'pro.pin_retry_message': 'That password did not match',
   'pro.pin_change_title': 'Change room password',
   'pro.pin_change_message': 'Set a new 8-digit password.',
   'pro.pin_changed': 'Room password changed',
@@ -873,7 +878,7 @@ const en: Record<I18nKey, string> = {
   'pro.device_removed_message':
     'Another device signed in to your account disconnected this device from the room.',
   'pro.owner_only': 'Only the room owner can do that',
-  'pro.connect_failed': 'Could not connect to the PRO room',
+  'pro.connect_failed': "Couldn't connect to the PRO room",
   'pro.track_load_failed': "Couldn't load the track",
   'pro.room_full': 'This PRO room is full',
   'pro.room_full_detail': 'Up to 100 devices, owner included\nThe owner always keeps one spot',
@@ -884,7 +889,7 @@ const en: Record<I18nKey, string> = {
   'pro.active_tab_replaced': 'This PRO room is already open in another tab',
   'pro.use_this_tab': 'Continue here',
   'pro.upload.retry_unavailable': 'This upload can no longer be completed. Select the file again.',
-  'pro.upload.failed_retryable': 'The upload could not be completed. Please try again.',
+  'pro.upload.failed_retryable': "The upload couldn't be completed. Please try again.",
   'pro.upload.empty_file': 'An empty file cannot be uploaded.',
   'pro.upload.file_too_large': 'This file is larger than the 200 MB per-file limit.',
   'pro.upload.quota_exceeded': 'This PRO room has reached its 1 GB storage limit.',
@@ -900,7 +905,7 @@ const en: Record<I18nKey, string> = {
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Finishing upload {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Uploading tracks {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Some tracks couldn’t be uploaded',
+  'pro.upload.batch_failed_title': "Some tracks couldn't be uploaded",
   'pro.upload.batch_failed_message':
     "We couldn't upload {{failed}} of the {{total}} tracks you requested.",
   'pro.upload.cancel_file': 'Cancel upload of {{name}}',
@@ -914,17 +919,17 @@ const en: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows:</strong> Install icon in the address bar</li><li><strong>macOS:</strong> Share → Add to Dock</li></ul>',
+    'Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Install icon in the address bar</li><li><strong>macOS (Safari):</strong> Share → Add to Dock</li></ul>',
   'help.local_recommended_html':
-    'Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features.</li><li>Remote participants use Cloudflare paths, so latency may increase or reception may fail depending on network conditions.</li><li>A VPN or restricted network may make the connection unstable.</li></ul>',
+    'Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features.</li><li>Remote participants connect over the internet, so sound may arrive late or not at all depending on the network.</li><li>A VPN or restricted network may make the connection unstable.</li></ul>',
   'setup.how_to_connect_html':
-    'Enter the <strong>6-digit code</strong> from the host to connect.<ul class="help-list"><li><strong>Host:</strong> “Create a Room” → check code</li><li><strong>Participant:</strong> “Join a Room” → enter code</li><li>Up to <strong>100 devices, including the host</strong>, can connect.</li></ul>',
+    'Enter the <strong>6-digit code</strong> from the host to connect.<ul class="help-list"><li><strong>Host:</strong> “Create a room” → check code</li><li><strong>Participant:</strong> “Join a room” → enter code</li><li>Up to <strong>100 devices, including the host</strong>, can connect.</li></ul>',
   'player.play_speakers_html':
-    'Each participant selects a <strong>role (output channel)</strong>.<ul class="help-list"><li><strong>Center:</strong> Stereo (default) output</li><li><strong>Left:</strong> <bdi dir="ltr">L</bdi> channel output</li><li><strong>Right:</strong> <bdi dir="ltr">R</bdi> channel output</li><li><strong>Bass:</strong> Low-frequency mix output</li></ul>You can change roles anytime in <strong>Settings</strong>.',
+    'Each participant selects a <strong>role</strong>.<ul class="help-list"><li><strong>Center:</strong> Left and right sound together (default)</li><li><strong>Left:</strong> Left sound only</li><li><strong>Right:</strong> Right sound only</li><li><strong>Bass:</strong> Low sounds only</li></ul>You can change roles anytime in <strong>Settings</strong>.',
   'player.play_media_action_html':
-    'The host has 3 options.<ul class="help-list"><li><strong>Load local file:</strong> Pick music from your device. Precise sync supported</li><li><strong>Watch YouTube together:</strong> Videos and playlists supported. No channel split or audio effects</li><li><strong>System Audio Sharing:</strong> Available when the host uses a Chromium-based browser on a computer</li></ul>',
+    'The host or room owner, and administrators with the “Manage media” permission, can pick media.<ul class="help-list"><li><strong>Load local file:</strong> Pick music files from your device. They sync precisely.</li><li><strong>YouTube:</strong> Pick a video or playlist. Splitting left and right sound and audio effects are not available.</li><li><strong>System audio:</strong> Only for the host or room owner, in a Chromium-based browser on a computer. Up to 4 devices can be connected, including the one sharing.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Entered the code but can\'t connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul>',
+    '<ul class="help-list"><li><strong>Entered the code but can\'t connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>No sound:</strong> Turn up the volume on the device and in the app. On an iPhone, turn off silent mode too.</li><li><strong>Out of sync:</strong> Press “Sync”. If a device is still late or early, adjust its value in the window that opens.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. See the <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">status page</a> to check whether the service is working. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul>',
   'chat.peer_connected': '{{name}} joined',
   'chat.tracks_added': '{{name}} added {{count}} tracks',
   'chat.track_added_named': '{{name}} added 1 track: {{title}}',
@@ -938,7 +943,7 @@ const en: Record<I18nKey, string> = {
   'chat.limit_reached': 'Message length limit reached',
   'chat.scroll_to_bottom': 'Scroll to bottom',
   'setup.invite_share_desc_html':
-    'Connect multiple devices wirelessly<br>to create a massive audio system.<br>Use a 6-digit invitation code to connect.',
+    'Connect multiple devices wirelessly<br>to create a massive audio system.<br>Use a 6-digit invite code to connect.',
   'setup.play_together_desc_html':
     'When the host plays media,<br>all connected devices play in sync.<br>Press the sync button to align.',
   'setup.spatial_audio_desc_html':
@@ -948,32 +953,32 @@ const en: Record<I18nKey, string> = {
   'youtube.enter_link_desc_html': "Private videos and playlists can't be played.",
 
   // ─── System Audio Sharing ─────────────────────────────────────
-  'system_audio.button': 'System Audio',
+  'system_audio.button': 'System audio',
   'system_audio.button_preparing': 'Preparing to share...',
-  'system_audio.sharing': 'Sharing System Audio',
-  'system_audio.receiving': 'Receiving System Audio',
+  'system_audio.sharing': 'Sharing system audio',
+  'system_audio.receiving': 'Receiving system audio',
   'system_audio.owner_active': '{{name}} is sharing system audio',
   'system_audio.owner_preparing': '{{name}} is preparing to share system audio',
   'system_audio.pro_preparing': 'Preparing to share system audio',
-  'system_audio.pro_publish_failed': 'Could not start system audio sharing',
+  'system_audio.pro_publish_failed': "Couldn't start system audio sharing",
   'system_audio.coordinator_update_required':
     'Update the device managing this room to share system audio',
   'system_audio.connection_unstable':
     "{{name}}'s system audio connection is unstable\nTrying to reconnect",
   'system_audio.capture_denied': 'Audio sharing was cancelled',
-  'system_audio.no_audio_track': '"Share audio" was not enabled\nPlease try again',
-  'system_audio.stop': 'Stop Sharing',
+  'system_audio.no_audio_track': 'Audio was off in the sharing window\nTurn it on and try again',
+  'system_audio.stop': 'Stop sharing',
   'system_audio.stop_compact': 'Stop',
   'system_audio.started':
     'System audio may have slight latency\nLower the source volume as much as possible',
   'system_audio.stopped': 'System audio sharing ended\nResuming playlist',
   'system_audio.host_channel_locked': 'Cannot change roles during system audio sharing',
   'system_audio.effects_guest_only':
-    'System audio active\nAudio effects apply to guest devices only',
+    'System audio active\nAudio effects apply to participant devices only',
   'system_audio.desktop_only':
     'Only available on computers using a Chromium-based browser (Chrome, Edge, etc.)',
   'system_audio.receive_failed':
-    'Could not receive system audio\nAsk the host to start sharing again',
+    "Couldn't receive system audio\nAsk the host to start sharing again",
   'system_audio.remote_receive_limit':
     'System audio reception ended after 2 hours\nRejoin the room to continue listening',
   'system_audio.device_limit':
@@ -985,7 +990,7 @@ const en: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Service notes',
   'legal.content_html':
-    '<strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service\'s policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service\'s policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default en;

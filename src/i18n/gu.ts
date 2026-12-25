@@ -12,6 +12,9 @@ const gu: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ફોન, ટૅબ્લેટ અને કમ્પ્યુટરોને એક સિંક થયેલી વાયરલેસ ઑડિયો સિસ્ટમમાં ફેરવો. કંઈ પણ ઇન્સ્ટૉલ કર્યા વગર બ્રાઉઝરમાં સંગીત, YouTube અને સિસ્ટમ ઑડિયો એકસાથે ચલાવો.',
+  'app.start_failed': 'ઍપ શરૂ થઈ શકી નથી.',
+  'app.javascript_required':
+    'MUSIXQUARE માટે JavaScript જરૂરી છે. તમારા બ્રાઉઝરના સેટિંગ્સમાં JavaScript ચાલુ કરો અને ફરી પ્રયાસ કરો.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ઠીક છે',
@@ -89,8 +92,8 @@ const gu: Record<I18nKey, string> = {
     'તમારું ઉપનામ, સાઇન-ઇન સત્રો અને ખાતા સાથે જોડાયેલી રૂમ પરવાનગીઓ કાઢી નાખવામાં આવશે. રૂમમાં શેર કરેલી સામગ્રી પર તે રૂમની સંગ્રહ નીતિ લાગુ રહેશે.',
   'account.delete_pending':
     'તમારું ખાતું કાઢી નાખવામાં આવી રહ્યું છે\nPRO પરવાનગીઓ સુરક્ષિત રીતે સાફ થઈ રહી છે અને પ્રક્રિયા આપમેળે પૂર્ણ થશે',
-  'common.previous': 'પાછળ',
-  'common.next_desc': 'આગળ',
+  'common.previous': 'પાછલી સ્લાઇડ',
+  'common.next_desc': 'આગલી સ્લાઇડ',
   'common.volume_percent': 'અવાજ: {{val}}%',
   'common.youtube_device_volume': 'YouTube ના અવાજનું સ્તર ડિવાઇસના અવાજના બટનથી ગોઠવો',
   'common.muted': 'અવાજ બંધ',
@@ -112,7 +115,7 @@ const gu: Record<I18nKey, string> = {
   'nav.help': 'મદદ',
   'nav.connect': 'જોડાણ',
   'nav.playlist_compact': 'પ્લેલિસ્ટ',
-  'nav.connect_compact': 'જોડાવો',
+  'nav.connect_compact': 'જોડાણ',
   'nav.settings_compact': 'સેટિંગ્સ',
   'nav.go_home': 'મુખ્ય પાને જાઓ',
 
@@ -153,6 +156,7 @@ const gu: Record<I18nKey, string> = {
   'player.play_speakers': 'સ્પીકર તરીકે વાપરો',
   'player.auto_sync_label': 'આપમેળે (ms)',
   'player.manual_sync_label': 'મેન્યુઅલ સિંક (ms)',
+  'player.manual_sync_hint': 'આ ડિવાઇસનો અવાજ મોડો આવે તો + અને વહેલો આવે તો - દબાવો',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'હમણાં ચાલી રહેલા ટ્રૅક પર જાઓ',
@@ -232,7 +236,7 @@ const gu: Record<I18nKey, string> = {
   'settings.light': 'આછો',
   'player.visualizer_circular': 'વર્તુળાકાર',
   'player.visualizer_spectrum': 'સ્પેક્ટ્રમ',
-  'settings.language': 'ભાષા સેટિંગ્સ',
+  'settings.language': 'ભાષા · Language',
   'settings.language_select': 'પસંદ કરો',
   'settings.language_system': 'સિસ્ટમ',
   'settings.language_dialog_title': 'ભાષા પસંદ કરો',
@@ -306,13 +310,13 @@ const gu: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}} તરીકે જોડાયેલા બધા ડિવાઇસ દૂર કરવા છે?',
   'connect.device_toggle': '{{name}} ના જોડાયેલા ડિવાઇસ',
   'connect.device_label': '{{platform}} ડિવાઇસ ({{code}})',
-  'connect.platform_other': 'અન્ય',
+  'connect.device_label_other': 'અન્ય ડિવાઇસ ({{code}})',
   'connect.current_device': 'હાલનું ડિવાઇસ',
   'connect.no_session': 'પહેલા સત્ર શરૂ કરો',
   'connect.generating_qr': 'QR કોડ બની રહ્યો છે...',
   'connect.qr_load_failed': 'QR કોડ લોડ કરી શકાયો નથી',
   'connect.kick_title': 'ડિવાઇસ દૂર કરો',
-  'connect.kick_message': '{{name}} ને સત્રમાંથી દૂર કરવા છે?',
+  'connect.kick_message': '{{name}} ને સત્રમાંથી દૂર કરવું છે?',
   'connect.kick_yes': 'દૂર કરો',
   'connect.kick_no': 'ના',
   'connect.kicked_title': 'સત્રમાંથી દૂર કર્યા',
@@ -457,7 +461,7 @@ const gu: Record<I18nKey, string> = {
     'આ ટ્રૅકની ફાઇલ બહુ મોટી છે અને કેટલાક ડિવાઇસ પર કદાચ નહીં ચાલે.',
   'chat.device_track_unavailable_system_message': 'આ ડિવાઇસ હાલનો ટ્રૅક ચલાવી શકતું નથી.',
   'chat.system_audio_started_system_message':
-    'સિસ્ટમ ઑડિયો શેરિંગ શરૂ થયું છે. હોસ્ટ અને મહેમાન ડિવાઇસ વચ્ચે થોડો વિલંબ સામાન્ય છે. પડઘો ટાળવા હોસ્ટ ડિવાઇસનો અવાજ ઘટાડવાની ભલામણ છે.',
+    'સિસ્ટમ ઑડિયો શેરિંગ શરૂ થયું છે. હોસ્ટ અને સહભાગીઓના ડિવાઇસ વચ્ચે થોડો વિલંબ સામાન્ય છે. પડઘો ટાળવા હોસ્ટ ડિવાઇસનો અવાજ શક્ય એટલો ઘટાડવાની ભલામણ છે.',
   'chat.system_audio_stopped_system_message':
     'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું છે. હોસ્ટ, તમારું ડિવાઇસ ફરી સ્પીકર બની શકે તે માટે તેનો અવાજ ફરી વધારો.',
   'chat.remote_upload_limited_system_message':
@@ -475,14 +479,14 @@ const gu: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': '{{name}} ને ખાનગી સંદેશ',
   'chat.cmd_target_not_found': 'ડિવાઇસ મળ્યું નથી: {{target}}',
   'chat.cmd_no_permission': 'તમારી પાસે પરવાનગી નથી',
-  'chat.cmd_nick_changed': 'નામ બદલીને {{name}} કર્યું',
+  'chat.cmd_nick_changed': 'ઉપનામ બદલીને {{name}} કર્યું',
   'chat.cmd_already_op': '{{name}} પહેલેથી સંચાલક છે',
   'chat.cmd_not_op': '{{name}} સંચાલક નથી',
   'chat.cmd_help_title': 'ઉપલબ્ધ કમાન્ડ',
   'chat.cmd_help_target_hint': '* [ડિવાઇસ] દરેક ડિવાઇસનો અનન્ય નંબર છે (દા.ત. #1)',
   'chat.cmd_unknown': 'અજાણી કમાન્ડ: /{{cmd}}',
   'chat.cmd_usage': 'વપરાશ: {{usage}}',
-  'chat.cmd_users_title': 'જોડાયેલા વપરાશકર્તાઓ',
+  'chat.cmd_users_title': 'જોડાયેલા સહભાગીઓ',
   'chat.cmd_users_me': 'હું',
   'chat.cmd_u_help': '/help',
   'chat.cmd_u_users': '/users',
@@ -502,7 +506,7 @@ const gu: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [ડિવાઇસ]',
   'chat.cmd_u_unmute': '/unmute [ડિવાઇસ]',
   'chat.cmd_d_help': 'કમાન્ડની યાદી',
-  'chat.cmd_d_users': 'જોડાયેલા વપરાશકર્તા જુઓ',
+  'chat.cmd_d_users': 'જોડાયેલા સહભાગીઓ જુઓ',
   'chat.cmd_d_bot': 'પ્લેલિસ્ટ સંભાળવા AI ને કહો',
   'chat.cmd_d_clear': 'ચૅટનો ઇતિહાસ સાફ કરો',
   'chat.cmd_d_screensaver': 'સ્ક્રીનસેવર ખોલો',
@@ -533,7 +537,7 @@ const gu: Record<I18nKey, string> = {
   'youtube.watch_together': 'સાથે YouTube જુઓ',
   'youtube.ready': 'YouTube તૈયાર છે!\nચલાવો બટન દબાવો',
   'youtube.thumbnail': 'YouTube પૂર્વદર્શન થંબનેલ',
-  'youtube.load_fail': 'YouTube API લોડ થઈ શક્યું નથી\nતમારું જોડાણ તપાસો!',
+  'youtube.load_fail': 'YouTube લોડ થઈ શક્યું નથી\nતમારું ઇન્ટરનેટ જોડાણ તપાસો',
   'youtube.video_unavailable': 'વિડિયો ઉપલબ્ધ નથી; આગળના ટ્રૅક પર જઈ રહ્યા છીએ',
   'youtube.load_timeout': 'YouTube લોડ થવાનો સમય પૂરો થયો\nફરી પ્રયાસ કરો',
   'youtube.invalid_link': 'અમાન્ય YouTube લિંક',
@@ -578,7 +582,7 @@ const gu: Record<I18nKey, string> = {
   'toast.device_kicked': '{{name}} ને દૂર કરવામાં આવ્યા',
   'toast.remote_decode_device_wait':
     'એક ડિવાઇસ આ ટ્રૅકને ડિકોડ કરી શક્યું નથી\nબાકીના બધા માટે પ્લેબૅક ચાલુ છે',
-  'toast.invite_code_info': '{{count}} જોડાયેલા | કોડ {{code}}',
+  'toast.invite_code_info': 'જોડાયેલા ડિવાઇસ: {{count}} | કોડ {{code}}',
   'toast.added_tracks': '{{count}} ટ્રૅક ઉમેર્યા',
   'toast.deleted_tracks': '{{count}} ટ્રૅક કાઢી નાખ્યા',
   'toast.copied_tracks': '{{count}} ટ્રૅક કૉપિ કર્યા',
@@ -598,6 +602,7 @@ const gu: Record<I18nKey, string> = {
   'toast.email_copied': 'ઈમેલ સરનામું કૉપિ થયું!',
   'toast.settings_sync_enabled': 'સેટિંગ્સ સિંક ચાલુ છે',
   'toast.settings_sync_admin_required': 'સેટિંગ્સ સિંક ચાલુ છે\nફક્ત આ ડિવાઇસ માટે તેને સેટિંગ્સમાં બંધ કરો',
+  'toast.language_load_failed': 'ભાષા લોડ થઈ શકી નથી\nતમારું ઇન્ટરનેટ જોડાણ તપાસો',
   'toast.virtual_bass_on': 'વર્ચ્યુઅલ બેસ ચાલુ છે',
   'toast.virtual_bass_off': 'વર્ચ્યુઅલ બેસ બંધ છે',
   'toast.virtual_treble_on': 'વર્ચ્યુઅલ ટ્રેબલ ચાલુ છે',
@@ -630,7 +635,7 @@ const gu: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'ઉમેરવા માટે કોઈ સમર્થિત ઑડિયો ફાઇલ નથી',
   'dialog.large_room_file.title': 'મોટા રૂમમાં ફાઇલ શેરિંગ',
   'dialog.large_room_file.message':
-    'એક જ નેટવર્ક પર, હોસ્ટને છોડીને વધુમાં વધુ 8 મહેમાન ડિવાઇસ માટે સીધી ફાઇલ ટ્રાન્સફર સ્થિર રહે છે. મોટા સ્થાનિક રૂમમાં ફાઇલો Cloudflare R2 દ્વારા વહેંચાઈ શકે છે.\n\nઆગળ વધવું છે?',
+    'એક જ નેટવર્ક પર સહભાગીઓના 8થી વધુ ડિવાઇસ છે, તેથી ફાઇલો ઇન્ટરનેટ સર્વર દ્વારા મોકલાય છે. આમાં વધુ સમય લાગી શકે છે અને 200 MBથી મોટી ફાઇલો મોકલી શકાતી નથી.\n\nઆગળ વધવું છે?',
   'dialog.continue': 'આગળ વધો',
   'toast.sync_reset': 'સિંક ઑફસેટ મૂળ સ્થિતિમાં લાવ્યો',
   'toast.stop_sent': 'રોકવાની વિનંતી મોકલી',
@@ -649,7 +654,7 @@ const gu: Record<I18nKey, string> = {
   'toast.yt_manual_sync_prompt': 'હમણાં આપમેળે સિંકનો પ્રયાસ થયો\nહજી પણ વિલંબ લાગે તો મૂલ્ય હવે ગોઠવો',
   'toast.playlist_ended': 'પ્લેલિસ્ટનો છેલ્લો મીડિયા ઘટક પૂરો થયો',
   'toast.connection_closing': 'જોડાણ તૂટ્યું; સેટિંગ સિંક થયું નથી',
-  'toast.host_changed_setting': 'સેટિંગ્સ બદલાઈ છે',
+  'toast.host_changed_setting': 'રૂમના અવાજનું સ્તર અથવા ઑડિયો ઇફેક્ટ બદલવામાં આવી છે',
   'toast.session_mismatch': 'સત્ર મેળ ખાતું નથી\nફાઇલ ટ્રાન્સફર ફરી પ્રયાસ કરશે',
 
   // ─── Transfer ────────────────────────────────────────────────────
@@ -704,17 +709,18 @@ const gu: Record<I18nKey, string> = {
   'error.host_disconnected': 'હોસ્ટ સાથેનું જોડાણ તૂટ્યું',
   'error.host_conn_error': 'હોસ્ટ સાથે જોડાતાં ભૂલ થઈ',
   'error.connect_failed': 'જોડાણ નિષ્ફળ',
-  'error.peer_not_ready': 'પીઅર જોડાણ હજી તૈયાર નથી',
+  'error.peer_not_ready': 'ડિવાઇસ વચ્ચેનું જોડાણ હજી તૈયાર નથી',
   'error.network_init_failed': 'નેટવર્ક શરૂ કરવામાં નિષ્ફળતા',
   'error.no_host_id': 'હોસ્ટ ID મળ્યું નથી',
   'error.peer_unavailable': 'સત્ર મળ્યું નથી\nકોડ ફરી તપાસો',
   'error.host_left': 'લાગે છે કે હોસ્ટે સત્ર છોડી દીધું છે',
   'error.network_issue': 'નેટવર્કમાં સમસ્યા છે\nતમારું ઇન્ટરનેટ જોડાણ તપાસો',
-  'error.signal_server_fail': 'સિગ્નલિંગ સર્વર સુધી પહોંચી શકાતું નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',
+  'error.signal_server_fail': 'રૂમ સર્વર સુધી પહોંચી શકાતું નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',
   'error.server_disconnected': 'સર્વર સાથેનું જોડાણ તૂટ્યું',
   'error.session_id_unavailable': 'સત્ર ID ઉપલબ્ધ નથી\nફરી પ્રયાસ કરો',
-  'error.webrtc_failed': 'WebRTC જોડાણ નિષ્ફળ\nતમારા બ્રાઉઝરની સેટિંગ્સ તપાસો',
-  'error.browser_unsupported': 'આ બ્રાઉઝર રિઅલ-ટાઇમ જોડાણ કરી શકતું નથી\nChrome અથવા Safari અજમાવો',
+  'error.webrtc_failed': 'ડિવાઇસ જોડી શકાયા નહીં\nબીજા નેટવર્ક અથવા બ્રાઉઝરમાં પ્રયાસ કરો',
+  'error.browser_unsupported':
+    'આ બ્રાઉઝર રિઅલ-ટાઇમ જોડાણ કરી શકતું નથી\nChrome અથવા Safari ની નવી આવૃત્તિ અજમાવો',
   'error.ssl_required': 'સુરક્ષિત જોડાણ (HTTPS) જરૂરી છે',
   'error.room_password_required': 'આ રૂમ માટે પાસવર્ડ જરૂરી છે.',
   'error.room_password_invalid': 'રૂમનો પાસવર્ડ મેળ ખાતો નથી.',
@@ -810,7 +816,7 @@ const gu: Record<I18nKey, string> = {
     'આ રૂમ બીજા ખાતા સાથે જોડાયેલો છે. તેને બદલવો હોય તો માલિકી હસ્તાંતરિત કરવા સંચાલકને કહો.',
   'pro.claim_account_capacity_title': 'આ ખાતું બીજો રૂમ જોડી શકતું નથી',
   'pro.claim_account_capacity_message':
-    'આ ખાતું PRO રૂમ લિંકની મર્યાદા સુધી પહોંચી ગયું છે. હાલની એક લિંક દૂર કરો, પછી નવી લિંક માગો.',
+    'આ ખાતું જોડેલા PRO રૂમની મર્યાદા સુધી પહોંચી ગયું છે. આ ખાતામાંથી એક જોડેલો રૂમ દૂર કરો, પછી નવી લિંક માગો.',
   'pro.claim_failed_title': 'આ વિનંતી પૂર્ણ થઈ શકી નથી',
   'pro.claim_failed_message': 'સુરક્ષા માટે આ લિંકનો ફરી પ્રયાસ થયો નથી. રૂમના સંચાલક પાસેથી નવી લિંક માગો.',
   'pro.new_link_message':
@@ -886,17 +892,17 @@ const gu: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ──────────────────────
   'help.install_app_html':
-    'MUSIXQUARE ગમે છે? તેને ઍપ તરીકે ઇન્સ્ટૉલ કરી શકો છો.<ul class="help-list"><li><strong>iOS:</strong> શેર → હોમ સ્ક્રીન પર ઉમેરો</li><li><strong>Android:</strong> મેનૂ → ઍપ ઇન્સ્ટૉલ કરો</li><li><strong>Windows:</strong> ઍડ્રેસ બારમાં ઇન્સ્ટૉલ ચિહ્ન</li><li><strong>macOS:</strong> શેર → Dock માં ઉમેરો</li></ul>',
+    'MUSIXQUARE ગમે છે? તેને ઍપ તરીકે ઇન્સ્ટૉલ કરી શકો છો.<ul class="help-list"><li><strong>iOS:</strong> શેર → હોમ સ્ક્રીન પર ઉમેરો</li><li><strong>Android:</strong> મેનૂ → ઍપ ઇન્સ્ટૉલ કરો</li><li><strong>Windows / macOS (Chrome, Edge):</strong> ઍડ્રેસ બારમાં ઇન્સ્ટૉલ ચિહ્ન</li><li><strong>macOS (Safari):</strong> શેર → Dock માં ઉમેરો</li></ul>',
   'help.local_recommended_html':
-    'એક જ નેટવર્ક પર ઑડિયો શેરિંગ સૌથી સ્થિર હોય છે.<ul class="help-list"><li>દૂરસ્થ સહભાગીઓ પણ એ જ સુવિધાઓ વાપરી શકે છે.</li><li>દૂરસ્થ સહભાગીઓ Cloudflare માર્ગ વાપરે છે, તેથી નેટવર્કની સ્થિતિ પ્રમાણે વિલંબ વધી શકે અથવા ઑડિયો મળવામાં નિષ્ફળતા આવી શકે છે.</li><li>VPN અથવા નિયંત્રિત નેટવર્ક જોડાણને અસ્થિર બનાવી શકે છે.</li></ul>',
+    'એક જ નેટવર્ક પર ઑડિયો શેરિંગ સૌથી સ્થિર હોય છે.<ul class="help-list"><li>દૂરસ્થ સહભાગીઓ પણ એ જ સુવિધાઓ વાપરી શકે છે.</li><li>દૂરસ્થ સહભાગીઓ ઇન્ટરનેટ દ્વારા જોડાય છે, તેથી નેટવર્કની સ્થિતિ પ્રમાણે અવાજ મોડો આવી શકે અથવા ન પણ આવે.</li><li>VPN અથવા નિયંત્રિત નેટવર્ક જોડાણને અસ્થિર બનાવી શકે છે.</li></ul>',
   'setup.how_to_connect_html':
     'જોડાવા માટે હોસ્ટનો <strong>6-અંકનો કોડ</strong> દાખલ કરો.<ul class="help-list"><li><strong>હોસ્ટ:</strong> “રૂમ બનાવો” → કોડ તપાસો</li><li><strong>સહભાગી:</strong> “રૂમમાં જોડાઓ” → કોડ દાખલ કરો</li><li><strong>હોસ્ટ સહિત વધુમાં વધુ 100 ડિવાઇસ</strong> જોડાઈ શકે છે.</li></ul>',
   'player.play_speakers_html':
-    'દરેક સહભાગી એક <strong>ભૂમિકા (આઉટપુટ ચૅનલ)</strong> પસંદ કરે છે.<ul class="help-list"><li><strong>મધ્ય:</strong> સ્ટીરિયો (મૂળભૂત) આઉટપુટ</li><li><strong>ડાબું:</strong> <bdi dir="ltr">L</bdi> ચૅનલ આઉટપુટ</li><li><strong>જમણું:</strong> <bdi dir="ltr">R</bdi> ચૅનલ આઉટપુટ</li><li><strong>બેસ:</strong> ઓછી આવર્તનનું મિશ્રિત આઉટપુટ</li></ul><strong>સેટિંગ્સ</strong>માં ભૂમિકા ગમે ત્યારે બદલી શકો છો.',
+    'દરેક સહભાગી એક <strong>ભૂમિકા</strong> પસંદ કરે છે.<ul class="help-list"><li><strong>મધ્ય:</strong> ડાબો અને જમણો અવાજ સાથે (મૂળભૂત)</li><li><strong>ડાબું:</strong> ફક્ત ડાબો અવાજ</li><li><strong>જમણું:</strong> ફક્ત જમણો અવાજ</li><li><strong>બેસ:</strong> ફક્ત ઘેરા, નીચા અવાજ</li></ul><strong>સેટિંગ્સ</strong>માં ભૂમિકા ગમે ત્યારે બદલી શકો છો.',
   'player.play_media_action_html':
-    'હોસ્ટ પાસે 3 વિકલ્પ છે.<ul class="help-list"><li><strong>સ્થાનિક ફાઇલ લોડ કરો:</strong> તમારા ડિવાઇસમાંથી સંગીત પસંદ કરો. ચોક્કસ સિંક સમર્થિત</li><li><strong>સાથે YouTube:</strong> વિડિયો અને પ્લેલિસ્ટ સમર્થિત. ચૅનલ વિભાજન કે ઑડિયો ઇફેક્ટ નથી</li><li><strong>સિસ્ટમ ઑડિયો શેરિંગ:</strong> હોસ્ટ કમ્પ્યુટર પર Chromium-આધારિત બ્રાઉઝર વાપરે ત્યારે ઉપલબ્ધ</li></ul>',
+    'હોસ્ટ અથવા રૂમનો માલિક અને “મીડિયા સંચાલન” પરવાનગી ધરાવતા સંચાલકો મીડિયા પસંદ કરી શકે છે.<ul class="help-list"><li><strong>સ્થાનિક ફાઇલ લોડ કરો:</strong> તમારા ડિવાઇસમાંથી સંગીતની ફાઇલો પસંદ કરો. તે ચોકસાઈથી સિંક થાય છે.</li><li><strong>YouTube:</strong> વિડિયો અથવા પ્લેલિસ્ટ પસંદ કરો. ડાબો અને જમણો અવાજ અલગ કરવો કે ઑડિયો ઇફેક્ટ વાપરવી શક્ય નથી.</li><li><strong>સિસ્ટમ ઑડિયો:</strong> ફક્ત હોસ્ટ અથવા રૂમના માલિક માટે, કમ્પ્યુટર પર Chromium-આધારિત બ્રાઉઝરમાં. શેર કરતા ડિવાઇસ સહિત વધુમાં વધુ 4 ડિવાઇસ જોડાઈ શકે છે.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>કોડ દાખલ કર્યો છતાં જોડાઈ શકાતું નથી:</strong> કોડ તપાસો અને થોડી વારમાં ફરી પ્રયાસ કરો. કંપની, શાળા અથવા VPN નેટવર્ક જોડાણને નિયંત્રિત કરી શકે છે.</li><li><strong>અસ્થિર જોડાણ:</strong> સ્થાનિક સહભાગીઓએ રાઉટરની નજીક રહેવાનો પ્રયાસ કરવો અને દૂરસ્થ સહભાગીઓએ સ્થિર ઇન્ટરનેટ જોડાણ વાપરવું.</li><li><strong>અન્ય સમસ્યાઓ:</strong> નેટવર્કની સ્થિતિ તપાસો અને બધા ડિવાઇસ પર ઍપ ફરી શરૂ કરો. કોઈ પ્રશ્ન હોય તો <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> જુઓ અથવા સૌથી નીચે આપેલા ઈમેલથી અમારો સંપર્ક કરો.</li></ul>',
+    '<ul class="help-list"><li><strong>કોડ દાખલ કર્યો છતાં જોડાઈ શકાતું નથી:</strong> કોડ તપાસો અને થોડી વારમાં ફરી પ્રયાસ કરો. કંપની, શાળા અથવા VPN નેટવર્ક જોડાણને નિયંત્રિત કરી શકે છે.</li><li><strong>અસ્થિર જોડાણ:</strong> સ્થાનિક સહભાગીઓએ રાઉટરની નજીક રહેવાનો પ્રયાસ કરવો અને દૂરસ્થ સહભાગીઓએ સ્થિર ઇન્ટરનેટ જોડાણ વાપરવું.</li><li><strong>અવાજ આવતો નથી:</strong> ડિવાઇસ અને ઍપમાં અવાજ વધારો. iPhone પર સાયલન્ટ મોડ પણ બંધ કરો.</li><li><strong>ડિવાઇસ સિંકમાં નથી:</strong> “સિંક” દબાવો. હજી પણ કોઈ ડિવાઇસ મોડું કે વહેલું વાગે તો ખૂલતી વિન્ડોમાં તેનું મૂલ્ય ગોઠવો.</li><li><strong>અન્ય સમસ્યાઓ:</strong> નેટવર્કની સ્થિતિ તપાસો અને બધા ડિવાઇસ પર ઍપ ફરી શરૂ કરો. સેવા ચાલે છે કે નહીં તે <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">સ્થિતિ પેજ</a> પર જુઓ. કોઈ પ્રશ્ન હોય તો <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> જુઓ અથવા સૌથી નીચે આપેલા ઈમેલથી અમારો સંપર્ક કરો.</li></ul>',
   'chat.peer_connected': '{{name}} જોડાયા',
   'chat.tracks_added': '{{name}} એ {{count}} ટ્રૅક ઉમેર્યા',
   'chat.track_added_named': '{{name}} એ 1 ટ્રૅક ઉમેર્યો: {{title}}',
@@ -932,14 +938,14 @@ const gu: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     '{{name}} નું સિસ્ટમ ઑડિયો જોડાણ અસ્થિર છે\nફરી જોડવાનો પ્રયાસ થઈ રહ્યો છે',
   'system_audio.capture_denied': 'ઑડિયો શેરિંગ રદ થયું',
-  'system_audio.no_audio_track': '“ઑડિયો શેર કરો” ચાલુ કર્યું ન હતું\nફરી પ્રયાસ કરો',
+  'system_audio.no_audio_track': 'શેર કરવાની વિન્ડોમાં ઑડિયો ચાલુ ન હતો\nતેને ચાલુ કરીને ફરી પ્રયાસ કરો',
   'system_audio.stop': 'શેરિંગ બંધ કરો',
   'system_audio.stop_compact': 'રોકો',
-  'system_audio.started': 'સિસ્ટમ ઑડિયોમાં થોડો વિલંબ થઈ શકે છે\nશક્ય હોય તો સ્રોતનો અવાજ ઘટાડો',
+  'system_audio.started': 'સિસ્ટમ ઑડિયોમાં થોડો વિલંબ થઈ શકે છે\nઆ ડિવાઇસનો અવાજ શક્ય એટલો ઘટાડો',
   'system_audio.stopped': 'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું\nપ્લેલિસ્ટ ફરી શરૂ થઈ રહી છે',
   'system_audio.host_channel_locked': 'સિસ્ટમ ઑડિયો શેર થતો હોય ત્યારે ભૂમિકાઓ બદલી શકાતી નથી',
   'system_audio.effects_guest_only':
-    'સિસ્ટમ ઑડિયો સક્રિય છે\nઑડિયો ઇફેક્ટ ફક્ત મહેમાન ડિવાઇસ પર લાગુ થાય છે',
+    'સિસ્ટમ ઑડિયો સક્રિય છે\nઑડિયો ઇફેક્ટ ફક્ત સહભાગીઓના ડિવાઇસ પર લાગુ થાય છે',
   'system_audio.desktop_only':
     'ફક્ત Chromium-આધારિત બ્રાઉઝર (Chrome, Edge વગેરે) વાપરતા કમ્પ્યુટર પર ઉપલબ્ધ',
   'system_audio.receive_failed': 'સિસ્ટમ ઑડિયો મળી શક્યો નથી\nહોસ્ટને ફરી શેરિંગ શરૂ કરવા કહો',
@@ -953,7 +959,7 @@ const gu: Record<I18nKey, string> = {
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'સેવા વિશેની નોંધ',
   'legal.content_html':
-    '<strong>ગોપનીયતા નીતિ</strong><br><span data-legal-standard-storage>એક જ નેટવર્ક પર સત્રની મોટાભાગની સામગ્રી સીધી ડિવાઇસ વચ્ચે જાય છે. સિગ્નલિંગ સર્વર રૂમનું સંચાલન, પ્રમાણીકરણ અને ફરી જોડાવાના ડેટા પર ફક્ત થોડા સમય માટે પ્રક્રિયા કરે છે; કેટલાક દૂરસ્થ અથવા મોટા સત્રનો ડેટા Cloudflare મારફતે જાય છે. દૂરસ્થ ફાઇલો ખાનગી Cloudflare સંગ્રહમાં વધુમાં વધુ 24 કલાક રાખવામાં આવે છે; ફક્ત રૂમના સહભાગીઓને કામચલાઉ ડાઉનલોડ પ્રવેશ મળે છે. MUSIXQUARE સેવા પૂરી પાડવા, ચલાવવા અને સુરક્ષિત રાખવા સિવાય બીજા કોઈ હેતુ માટે ડેટા જોતું, તેનું વિશ્લેષણ કરતું કે તેને જાળવતું નથી.</span><span data-legal-pro-storage>PRO રૂમ ચલાવવા જરૂરી સત્ર, સભ્ય, પ્લેલિસ્ટ, પ્લેબૅક અને અપલોડની સ્થિતિ Cloudflare પર સંગ્રહાય છે. મૂળ પ્લેલિસ્ટ ફાઇલો ખાનગી Cloudflare સંગ્રહમાં રહે છે; ફક્ત રૂમના સહભાગીઓ ટૂંકા સમય માટે માન્ય URL દ્વારા તેને ડાઉનલોડ કરી શકે છે. રૂમનો સંચાલક પ્લેલિસ્ટમાંથી ફાઇલ દૂર કરે અથવા સેવા સંચાલક રૂમનો ડેટા કાઢી નાખે ત્યારે ફાઇલો ભૂંસી નાખવામાં આવે છે. MUSIXQUARE સેવા પૂરી પાડવા, ચલાવવા અને સુરક્ષિત રાખવા સિવાય બીજા કોઈ હેતુ માટે ડેટા જોતું, તેનું વિશ્લેષણ કરતું કે તેને જાળવતું નથી.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">વધુ જાણો</a><br><br><strong>કૉપિરાઇટ સૂચના</strong><br>MUSIXQUARE દ્વારા શેર કરેલી સામગ્રી તેના સંબંધિત હકધારકોની છે. સિસ્ટમ ઑડિયો શેરિંગ અને ફાઇલ શેરિંગ વ્યક્તિગત ઉપયોગ માટે છે. કૉપિરાઇટ ધરાવતી સામગ્રીનું અનધિકૃત વિતરણ અથવા જાહેર પ્રસારણ કરવાની જવાબદારી વપરાશકર્તાની છે. YouTube શેરિંગ અધિકૃત પ્લેબૅક પદ્ધતિ વાપરે છે અને જોવાયાની સંખ્યા તથા હકોનું સંચાલન તે સેવાની નીતિઓ અને હકધારકની સેટિંગ્સ પ્રમાણે થાય છે. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">વધુ જાણો</a><br><br><strong>અસ્વીકરણ</strong><br>MUSIXQUARE નિઃશુલ્ક આપવામાં આવે છે. કેટલીક સુવિધાઓ YouTube અથવા Cloudflare જેવી બાહ્ય સેવાઓ પર આધાર રાખે છે, તેથી એ સેવાઓ બદલાય કે ઑફલાઇન થાય તો કામચલાઉ મર્યાદાઓ આવી શકે છે. નેટવર્ક, બ્રાઉઝરની નીતિ અને ડિવાઇસની કાર્યક્ષમતા પ્રમાણે રિઅલ-ટાઇમ ઑડિયો સિંક અને દૂરસ્થ શેરિંગની ગુણવત્તામાં ઘણો ફેર પડી શકે છે. Wi-Fi વપરાતું ન હોય ત્યારે મોબાઇલ ડેટા શુલ્ક લાગી શકે છે. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">વધુ જાણો</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">પરિચય</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ઇતિહાસ</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ડિઝાઇન</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">અનુવાદ</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>ગોપનીયતા નીતિ</strong><br><span data-legal-standard-storage>એક જ નેટવર્ક પર સત્રની મોટાભાગની સામગ્રી સીધી ડિવાઇસ વચ્ચે જાય છે. સિગ્નલિંગ સર્વર રૂમનું સંચાલન, પ્રમાણીકરણ અને ફરી જોડાવાના ડેટા પર ફક્ત થોડા સમય માટે પ્રક્રિયા કરે છે; કેટલાક દૂરસ્થ અથવા મોટા સત્રનો ડેટા Cloudflare મારફતે જાય છે. દૂરસ્થ ફાઇલો ખાનગી Cloudflare સંગ્રહમાં વધુમાં વધુ 24 કલાક રાખવામાં આવે છે; ફક્ત રૂમના સહભાગીઓને કામચલાઉ ડાઉનલોડ પ્રવેશ મળે છે. MUSIXQUARE સેવા પૂરી પાડવા, ચલાવવા અને સુરક્ષિત રાખવા સિવાય બીજા કોઈ હેતુ માટે ડેટા જોતું, તેનું વિશ્લેષણ કરતું કે તેને જાળવતું નથી.</span><span data-legal-pro-storage>PRO રૂમ ચલાવવા જરૂરી સત્ર, સભ્ય, પ્લેલિસ્ટ, પ્લેબૅક અને અપલોડની સ્થિતિ Cloudflare પર સંગ્રહાય છે. મૂળ પ્લેલિસ્ટ ફાઇલો ખાનગી Cloudflare સંગ્રહમાં રહે છે; ફક્ત રૂમના સહભાગીઓ ટૂંકા સમય માટે માન્ય URL દ્વારા તેને ડાઉનલોડ કરી શકે છે. રૂમનો સંચાલક પ્લેલિસ્ટમાંથી ફાઇલ દૂર કરે અથવા સેવા સંચાલક રૂમનો ડેટા કાઢી નાખે ત્યારે ફાઇલો ભૂંસી નાખવામાં આવે છે. MUSIXQUARE સેવા પૂરી પાડવા, ચલાવવા અને સુરક્ષિત રાખવા સિવાય બીજા કોઈ હેતુ માટે ડેટા જોતું, તેનું વિશ્લેષણ કરતું કે તેને જાળવતું નથી.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">વધુ જાણો</a><br><br><strong>કૉપિરાઇટ સૂચના</strong><br>MUSIXQUARE દ્વારા શેર કરેલી સામગ્રી તેના સંબંધિત હકધારકોની છે. સિસ્ટમ ઑડિયો શેરિંગ અને ફાઇલ શેરિંગ વ્યક્તિગત ઉપયોગ માટે છે. કૉપિરાઇટ ધરાવતી સામગ્રીનું અનધિકૃત વિતરણ અથવા જાહેર પ્રસારણ કરવાની જવાબદારી વપરાશકર્તાની છે. YouTube શેરિંગ અધિકૃત પ્લેબૅક પદ્ધતિ વાપરે છે અને જોવાયાની સંખ્યા તથા હકોનું સંચાલન તે સેવાની નીતિઓ અને હકધારકની સેટિંગ્સ પ્રમાણે થાય છે. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">વધુ જાણો</a><br><br><strong>અસ્વીકરણ</strong><br>MUSIXQUARE નિઃશુલ્ક આપવામાં આવે છે. કેટલીક સુવિધાઓ YouTube અથવા Cloudflare જેવી બાહ્ય સેવાઓ પર આધાર રાખે છે, તેથી એ સેવાઓ બદલાય કે ઑફલાઇન થાય તો કામચલાઉ મર્યાદાઓ આવી શકે છે. નેટવર્ક, બ્રાઉઝરની નીતિ અને ડિવાઇસની કાર્યક્ષમતા પ્રમાણે રિઅલ-ટાઇમ ઑડિયો સિંક અને દૂરસ્થ શેરિંગની ગુણવત્તામાં ઘણો ફેર પડી શકે છે. Wi-Fi વપરાતું ન હોય ત્યારે મોબાઇલ ડેટા શુલ્ક લાગી શકે છે. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">વધુ જાણો</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">પરિચય</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">સ્થિતિ</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ઇતિહાસ</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ડિઝાઇન</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">અનુવાદ</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default gu;
@@ -968,30 +974,16 @@ export const pluralMessages = {
   'demo.session_body_connected': {
     one: 'હમણાં જોડાયેલા ડિવાઇસની સંખ્યા: {{count}}.\nદરેક ડિવાઇસની ભૂમિકા નક્કી કરો.',
   },
-  'chat.tracks_added': {
-    one: '{{name}} એ ઉમેરેલા ટ્રૅકની સંખ્યા: {{count}}',
-  },
-  'chat.tracks_added_named': {
-    one: '{{name}} એ {{title}} સહિત ઉમેરેલા ટ્રૅકની સંખ્યા: {{count}}',
-  },
-  'toast.added_tracks': {
-    one: 'ઉમેરેલા ટ્રૅકની સંખ્યા: {{count}}',
-  },
-  'toast.deleted_tracks': {
-    one: 'કાઢી નાખેલા ટ્રૅકની સંખ્યા: {{count}}',
-  },
+  'chat.tracks_added': { one: '{{name}} એ {{count}} ટ્રૅક ઉમેર્યો' },
+  'chat.tracks_added_named': { one: '{{name}} એ {{title}} સહિત {{count}} ટ્રૅક ઉમેર્યો' },
+  'toast.added_tracks': { one: '{{count}} ટ્રૅક ઉમેર્યો' },
+  'toast.deleted_tracks': { one: '{{count}} ટ્રૅક કાઢી નાખ્યો' },
   'playlist.slot_tracks': { one: '{{count}} ટ્રૅક' },
   'playlist.move_title': { one: 'ટ્રૅક ખસેડો ({{count}})' },
-  'toast.copied_tracks': { one: 'કૉપિ કરેલા ટ્રૅકની સંખ્યા: {{count}}' },
-  'toast.moved_tracks': { one: 'ખસેડેલા ટ્રૅકની સંખ્યા: {{count}}' },
-  'toast.unsupported_files_excluded': {
-    one: 'છોડી દેવાયેલી અસમર્થિત ફાઇલોની સંખ્યા: {{count}}',
-  },
-  'dialog.file_drop.message': {
-    one: 'ઉમેરવાની ફાઇલોની સંખ્યા {{count}} છે. આગળ વધવું છે?',
-  },
-  'dialog.file_drop.unsupported_notice': {
-    one: 'ઉમેરવામાં નહીં આવે એવી અસમર્થિત ફાઇલોની સંખ્યા: {{count}}.',
-  },
+  'toast.copied_tracks': { one: '{{count}} ટ્રૅક કૉપિ કર્યો' },
+  'toast.moved_tracks': { one: '{{count}} ટ્રૅક ખસેડ્યો' },
+  'toast.unsupported_files_excluded': { one: 'અસમર્થિત ફાઇલ છોડી: {{count}}' },
+  'dialog.file_drop.message': { one: '{{count}} ફાઇલ ઉમેરવી છે?' },
+  'dialog.file_drop.unsupported_notice': { one: '{{count}} અસમર્થિત ફાઇલ ઉમેરાશે નહીં.' },
   'dialog.return_home_uploads': { one: 'અપલોડ થઈ રહેલો {{count}} ટ્રૅક રદ થશે.' },
 } satisfies LocalePluralMessages;

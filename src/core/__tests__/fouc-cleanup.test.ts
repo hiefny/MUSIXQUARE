@@ -1,10 +1,13 @@
 import { resolve } from 'node:path';
 import vm from 'node:vm';
+import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 import {
   CLASSIC_RUNTIME_ASSETS,
   compileClassicRuntimeAsset,
 } from '../../../scripts/classic-runtime-assets.ts';
+import { APP_DICTIONARIES } from '../../i18n/catalogs.ts';
+import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';
 
 async function foucCleanupRuntime(): Promise<string> {
   const asset = CLASSIC_RUNTIME_ASSETS.find(
@@ -57,6 +60,34 @@ describe('FOUC cleanup fallback', () => {
     expect(rootAdd).toHaveBeenCalledWith('setup-boot-failed');
     expect(rootRemove).toHaveBeenCalledWith('setup-boot-block');
   });
+
+  it.each(LANGUAGE_OPTIONS)(
+    'says in $code that the app could not start, without a dictionary',
+    async ({ code, htmlLang }) => {
+      // A room link and `/` are served in English; bootstrap.js sets the language.
+      const { window } = new JSDOM(
+        `<!doctype html><html lang="${htmlLang}" class="setup-boot-block"><body>
+          <div id="bootstrap-failure"><p>The app couldn't start.</p>
+          <button id="bootstrap-retry">Retry</button></div></body></html>`,
+        { runScripts: 'outside-only' },
+      );
+      window.requestAnimationFrame = vi.fn(() => 1);
+      window.eval(await foucCleanupRuntime());
+      const script = window.document.createElement('script');
+      script.src = 'https://musixquare.com/assets/main-deadbeef.js';
+      window.document.body.append(script);
+      script.dispatchEvent(new window.Event('error'));
+
+      expect(window.document.documentElement.classList).toContain('setup-boot-failed');
+      expect(window.document.querySelector('#bootstrap-failure p')?.textContent).toBe(
+        APP_DICTIONARIES[code]['app.start_failed'],
+      );
+      expect(window.document.getElementById('bootstrap-retry')?.textContent).toBe(
+        APP_DICTIONARIES[code]['common.retry'],
+      );
+      window.close();
+    },
+  );
 
   it('stops polling for CSS after the timeout reveals the page', async () => {
     const frames: Array<() => void> = [];

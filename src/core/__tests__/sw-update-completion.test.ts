@@ -90,7 +90,7 @@ describe('service-worker update completion marker', () => {
 
     document.documentElement.lang = 'ko';
     recordServiceWorkerUpdateCompletion();
-    expect(sessionStorage.getItem('mxqr-swu')).toBe('업데이트가 적용되었어요');
+    expect(sessionStorage.getItem('mxqr-swu')).toBe('업데이트가 적용됐어요');
   });
 
   it('keeps the English fallback for an unsupported document language', () => {

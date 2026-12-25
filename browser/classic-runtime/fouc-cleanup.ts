@@ -13,9 +13,28 @@
  * this script only toggles the reveal class.
  */
 
+/**
+ * The failure screen's sentence and Retry label by html[lang], from the App
+ * dictionaries at build time (scripts/classic-runtime-assets.ts). A room link
+ * and `/` are served in English, and no dictionary may load when this shows.
+ */
+declare const __MXQR_START_FAILURE_COPY__: Readonly<
+  Record<string, readonly [message: string, retry: string]>
+>;
+
 (function installFoucCleanup() {
   let revealed = false;
   let timedOut = false;
+
+  function translateStartFailure(): void {
+    // bootstrap.js has already resolved the language into html[lang].
+    const copy = __MXQR_START_FAILURE_COPY__[document.documentElement.lang];
+    if (!copy) return;
+    const message = document.querySelector('#bootstrap-failure p');
+    const retry = document.getElementById('bootstrap-retry');
+    if (message) message.textContent = copy[0];
+    if (retry) retry.textContent = copy[1];
+  }
 
   function failOpenSetupBootGuard(): void {
     const root = document.documentElement;
@@ -23,7 +42,9 @@
     if (document.getElementById('setup-overlay')?.classList.contains('active')) return;
     root.classList.add('setup-boot-failed');
     root.classList.remove('setup-boot-block');
+    translateStartFailure();
     // The parser may still be waiting for CSS before it reaches Retry.
+    document.addEventListener('DOMContentLoaded', translateStartFailure);
     // A touch enters the button before pressing, just as a pen or mouse does.
     document.addEventListener('pointerover', (event) => {
       if (!(event.target instanceof Element) || event.target.id !== 'bootstrap-retry') return;

@@ -120,22 +120,32 @@ export function updateLocalizedAppPath(resolved: LanguageCode): LocalizedAppPath
   const nextPath = localizedAppEntryPath(resolved);
   if (window.location.pathname === nextPath) return 'unchanged';
 
-  const search = window.location.search;
-  const hash = window.location.hash;
-  const href = `${nextPath}${search}${hash}`;
+  const href = `${nextPath}${window.location.search}${window.location.hash}`;
+  if (replaceLocalizedAppPath(resolved, href)) return 'replaced';
+  return requestFullDocumentNavigation(href) ? 'navigating' : 'unchanged';
+}
+
+function replaceLocalizedAppPath(resolved: LanguageCode, href: string): boolean {
   try {
     window.history.replaceState(window.history.state, '', href);
-    if (
-      window.location.pathname === nextPath &&
-      window.location.search === search &&
-      window.location.hash === hash
-    ) {
-      updateKnownLocalizedAppUrlMetadata(resolved);
-      return 'replaced';
-    }
+    const { pathname, search, hash } = window.location;
+    if (`${pathname}${search}${hash}` !== href) return false;
+    updateKnownLocalizedAppUrlMetadata(resolved);
+    return true;
   } catch {
-    /* Fall through to a full document navigation. */
+    return false;
   }
+}
 
-  return requestFullDocumentNavigation(href) ? 'navigating' : 'unchanged';
+/**
+ * Give a history entry written before a language change the current language's
+ * path. The entry's state (the Back guard's markers) stays, and a path no
+ * language owns is left alone. A failed History call is not worth a document
+ * load here: only a reload of this one entry would show the old language.
+ */
+export function restoreLocalizedAppPath(resolved: LanguageCode): void {
+  const currentLanguage = currentAppPathLanguage();
+  if (currentLanguage === null || currentLanguage === resolved) return;
+  const { search, hash } = window.location;
+  replaceLocalizedAppPath(resolved, `${localizedAppEntryPath(resolved)}${search}${hash}`);
 }

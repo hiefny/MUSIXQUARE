@@ -387,7 +387,7 @@ describe('account completion localization', () => {
 
     const failed = await renderCompletion('en', '?accountAuth=error&accountClient=tab-12345678');
     expect(failed.window.document.getElementById('account-complete-message')?.textContent).toBe(
-      'Could not sign in. Please try again.',
+      "Couldn't sign in. Please try again.",
     );
     const failedPulse = JSON.parse(
       failed.window.localStorage.getItem('mxqr-account-refresh') || '{}',

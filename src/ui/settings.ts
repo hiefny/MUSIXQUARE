@@ -20,15 +20,14 @@ import {
 import { isPlaybackModeSystemAudio } from '../player/ownership.ts';
 import {
   getLanguageMode,
-  getResolvedLanguage,
+  getSelectedLanguage,
   getSupportedSystemLanguage,
   LANGUAGE_OPTIONS,
   setLanguageMode,
   t,
+  translateEntryPath,
   type I18nKey,
-  type LanguageCode,
 } from '../i18n/index.ts';
-import { resolvePreferredLanguage } from '../i18n/language-match.ts';
 import { getStandardRolePreset } from './player-controls.ts';
 import { cancelRangeDrag, syncRangeProgress } from './range-drag.ts';
 import { showToast } from './toast.ts';
@@ -851,7 +850,7 @@ const _busScope = createBusScope();
 
 function refreshLanguageControls(): void {
   const mode = getLanguageMode();
-  const resolved = getResolvedLanguage();
+  const selected = getSelectedLanguage();
 
   const activeModeId = mode === 'system' ? 'btn-language-system' : 'btn-language-select';
   syncExclusivePressedState(
@@ -860,20 +859,14 @@ function refreshLanguageControls(): void {
   );
 
   document.querySelectorAll<HTMLElement>('.language-option[data-lang]').forEach((option) => {
-    const active = option.dataset.lang === resolved;
+    const active = option.dataset.lang === selected;
     setPressedState(option, active);
   });
 
-  // Translators start on the language they see here. When the page would pick the same
-  // language from the browser, the link stays queryless so the analytics loader counts it.
+  // Translators start on the language they see here.
   document
     .querySelector<HTMLAnchorElement>('#language-dialog-overlay .language-translate-link a')
-    ?.setAttribute(
-      'href',
-      resolved === resolvePreferredLanguage(navigator)
-        ? '/translate'
-        : `/translate?locale=${encodeURIComponent(resolved)}`,
-    );
+    ?.setAttribute('href', translateEntryPath());
 }
 
 function renderLanguageOptions(): void {
@@ -1021,7 +1014,7 @@ export function openLanguageDialog(): void {
     () => {
       const active =
         document.querySelector<HTMLElement>(
-          `.language-option[data-lang="${getResolvedLanguage() as LanguageCode}"]`,
+          `.language-option[data-lang="${getSelectedLanguage()}"]`,
         ) || document.querySelector<HTMLElement>('.language-option');
       active?.focus();
       bus.emit('ui:scrollbar-relayout');

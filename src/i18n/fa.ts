@@ -10,6 +10,9 @@ const fa: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'تلفن‌ها، تبلت‌ها و رایانه‌ها را به یک سیستم صوتی بی‌سیم و همگام تبدیل کنید. موسیقی، YouTube و صدای سیستم را بدون نیاز به نصب، مستقیماً در مرورگر با هم پخش کنید.',
+  'app.start_failed': 'برنامه اجرا نشد.',
+  'app.javascript_required':
+    'MUSIXQUARE به JavaScript نیاز دارد. JavaScript را در تنظیمات مرورگر فعال کنید و دوباره تلاش کنید.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'تأیید',
@@ -87,8 +90,8 @@ const fa: Record<I18nKey, string> = {
     'نام مستعار، نشست‌های ورود و مجوزهای اتاق مرتبط با حساب حذف می‌شوند. محتوای به‌اشتراک‌گذاشته‌شده در هر اتاق تابع سیاست نگه‌داری همان اتاق است.',
   'account.delete_pending':
     'حساب شما در حال حذف است\nمجوزهای PRO به‌صورت ایمن پاک‌سازی می‌شوند و حذف به‌طور خودکار پایان می‌یابد',
-  'common.previous': 'قبلی',
-  'common.next_desc': 'بعدی',
+  'common.previous': 'اسلاید قبلی',
+  'common.next_desc': 'اسلاید بعدی',
   'common.volume_percent': 'صدا: {{val}}%',
   'common.youtube_device_volume': 'میزان صدای YouTube را با دکمه‌های صدای دستگاه تنظیم کنید',
   'common.muted': 'بی‌صدا',
@@ -152,6 +155,7 @@ const fa: Record<I18nKey, string> = {
   'player.play_speakers': 'استفاده به‌عنوان بلندگو',
   'player.auto_sync_label': 'خودکار (ms)',
   'player.manual_sync_label': 'همگام‌سازی دستی (ms)',
+  'player.manual_sync_hint': 'اگر صدای این دستگاه عقب است + و اگر جلو است - را بزنید',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'رفتن به قطعهٔ در حال پخش',
@@ -232,7 +236,7 @@ const fa: Record<I18nKey, string> = {
   'settings.light': 'روشن',
   'player.visualizer_circular': 'دایره‌ای',
   'player.visualizer_spectrum': 'طیفی',
-  'settings.language': 'تنظیمات زبان',
+  'settings.language': 'زبان · Language',
   'settings.language_select': 'انتخاب',
   'settings.language_system': 'سیستم',
   'settings.language_dialog_title': 'انتخاب زبان',
@@ -306,7 +310,7 @@ const fa: Record<I18nKey, string> = {
   'connect.kick_member_message': 'همهٔ دستگاه‌های متصل با نام {{name}} حذف شوند؟',
   'connect.device_toggle': 'دستگاه‌های متصل با نام {{name}}',
   'connect.device_label': 'دستگاه {{platform}} ({{code}})',
-  'connect.platform_other': 'سایر',
+  'connect.device_label_other': 'دستگاه دیگر ({{code}})',
   'connect.current_device': 'دستگاه فعلی',
   'connect.no_session': 'ابتدا یک جلسه شروع کنید',
   'connect.generating_qr': 'در حال ساخت کد QR...',
@@ -462,7 +466,7 @@ const fa: Record<I18nKey, string> = {
     'حجم فایل این قطعه بسیار زیاد است و ممکن است در بعضی دستگاه‌ها پخش نشود.',
   'chat.device_track_unavailable_system_message': 'این دستگاه نمی‌تواند قطعهٔ فعلی را پخش کند.',
   'chat.system_audio_started_system_message':
-    'اشتراک‌گذاری صدای سیستم آغاز شد. کمی تأخیر میان دستگاه میزبان و مهمان‌ها طبیعی است. برای جلوگیری از پژواک، صدای دستگاه میزبان را تا حد ممکن کم کنید.',
+    'اشتراک‌گذاری صدای سیستم آغاز شد. کمی تأخیر میان دستگاه میزبان و شرکت‌کنندگان طبیعی است. برای جلوگیری از پژواک، صدای دستگاه میزبان را تا حد ممکن کم کنید.',
   'chat.system_audio_stopped_system_message':
     'اشتراک‌گذاری صدای سیستم پایان یافت. میزبان صدای دستگاه خود را دوباره زیاد کند تا دستگاهش باز هم به‌عنوان بلندگو کار کند.',
   'chat.remote_upload_limited_system_message':
@@ -481,14 +485,14 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'پیام خصوصی به {{name}}',
   'chat.cmd_target_not_found': 'دستگاه موردنظر پیدا نشد: {{target}}',
   'chat.cmd_no_permission': 'مجوز لازم را ندارید',
-  'chat.cmd_nick_changed': 'نام به {{name}} تغییر کرد',
+  'chat.cmd_nick_changed': 'نام مستعار به {{name}} تغییر کرد',
   'chat.cmd_already_op': '{{name}} از قبل مدیر است',
   'chat.cmd_not_op': '{{name}} مدیر نیست',
   'chat.cmd_help_title': 'فرمان‌های موجود',
   'chat.cmd_help_target_hint': '* [device] شمارهٔ یکتای دستگاه است (مثلاً #1)',
   'chat.cmd_unknown': 'فرمان ناشناخته: ‎/{{cmd}}',
   'chat.cmd_usage': 'روش استفاده: ‎{{usage}}‎',
-  'chat.cmd_users_title': 'کاربران متصل',
+  'chat.cmd_users_title': 'شرکت‌کنندگان متصل',
   'chat.cmd_users_me': 'من',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -503,14 +507,14 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
   'chat.cmd_u_notice': '/notice [message]|off',
-  'chat.cmd_u_nick': '/nick [new name]',
+  'chat.cmd_u_nick': '/nick [new nickname]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
   'chat.cmd_u_deop': '/deop [device]',
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'فهرست فرمان‌ها',
-  'chat.cmd_d_users': 'نمایش کاربران متصل',
+  'chat.cmd_d_users': 'نمایش شرکت‌کنندگان متصل',
   'chat.cmd_d_bot': 'درخواست مدیریت فهرست پخش از هوش مصنوعی',
   'chat.cmd_d_clear': 'پاک کردن سابقهٔ گفت‌وگو',
   'chat.cmd_d_screensaver': 'باز کردن محافظ صفحه',
@@ -614,6 +618,7 @@ const fa: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'همگام‌سازی تنظیمات روشن است',
   'toast.settings_sync_admin_required':
     'همگام‌سازی تنظیمات روشن است\nفقط برای این دستگاه، آن را در تنظیمات خاموش کنید',
+  'toast.language_load_failed': 'زبان بارگیری نشد\nاتصال اینترنت را بررسی کنید',
   'toast.virtual_bass_on': 'بیس مجازی روشن است',
   'toast.virtual_bass_off': 'بیس مجازی خاموش است',
   'toast.virtual_treble_on': 'تریبل مجازی روشن است',
@@ -644,7 +649,7 @@ const fa: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'فایل صوتی پشتیبانی‌شده‌ای برای افزودن نیست',
   'dialog.large_room_file.title': 'اشتراک‌گذاری فایل در اتاق بزرگ',
   'dialog.large_room_file.message':
-    'در یک شبکه، انتقال مستقیم فایل تا 8 دستگاه مهمان، بدون احتساب میزبان، پایدار است. در اتاق‌های محلی بزرگ‌تر ممکن است فایل‌ها از طریق Cloudflare R2 توزیع شوند.\n\nادامه می‌دهید؟',
+    'بیش از 8 دستگاه شرکت‌کننده در یک شبکه هستند، بنابراین فایل‌ها از طریق یک سرور اینترنتی ارسال می‌شوند. ممکن است بیشتر طول بکشد و فایل‌های بزرگ‌تر از 200 MB قابل ارسال نیستند.\n\nادامه می‌دهید؟',
   'dialog.continue': 'ادامه',
   'toast.sync_reset': 'اختلاف همگام‌سازی بازنشانی شد',
   'toast.stop_sent': 'درخواست توقف فرستاده شد',
@@ -664,7 +669,7 @@ const fa: Record<I18nKey, string> = {
     'همین حالا همگام‌سازی خودکار امتحان شد\nاگر هنوز تأخیر حس می‌کنید، مقدار را تنظیم کنید',
   'toast.playlist_ended': 'آخرین رسانه پایان یافت',
   'toast.connection_closing': 'اتصال از دست رفت؛ تنظیم همگام نشد',
-  'toast.host_changed_setting': 'تنظیمات تغییر کرد',
+  'toast.host_changed_setting': 'میزان صدا یا جلوه‌های صوتی اتاق تغییر کرد',
   'toast.session_mismatch': 'جلسه همخوانی ندارد\nانتقال فایل دوباره امتحان می‌شود',
 
   // ─── Transfer ────────────────────────────────────────────────────
@@ -720,7 +725,7 @@ const fa: Record<I18nKey, string> = {
   'error.host_disconnected': 'اتصال به میزبان قطع شد',
   'error.host_conn_error': 'هنگام اتصال به میزبان خطایی رخ داد',
   'error.connect_failed': 'اتصال انجام نشد',
-  'error.peer_not_ready': 'اتصال همتا هنوز آماده نیست',
+  'error.peer_not_ready': 'اتصال میان دستگاه‌ها هنوز آماده نیست',
   'error.network_init_failed': 'راه‌اندازی شبکه انجام نشد',
   'error.no_host_id': 'شناسهٔ میزبان پیدا نشد',
   'error.peer_unavailable': 'جلسه پیدا نشد\nکد را دوباره بررسی کنید',
@@ -729,7 +734,7 @@ const fa: Record<I18nKey, string> = {
   'error.signal_server_fail': 'دسترسی به سرور اتاق ممکن نیست\nکمی بعد دوباره تلاش کنید',
   'error.server_disconnected': 'اتصال به سرور قطع شد',
   'error.session_id_unavailable': 'شناسهٔ جلسه در دسترس نیست\nدوباره تلاش کنید',
-  'error.webrtc_failed': 'اتصال WebRTC انجام نشد\nتنظیمات مرورگر را بررسی کنید',
+  'error.webrtc_failed': 'دستگاه‌ها به هم متصل نشدند\nشبکه یا مرورگر دیگری را امتحان کنید',
   'error.browser_unsupported':
     'این مرورگر از اتصال بی‌درنگ پشتیبانی نمی‌کند\nجدیدترین نسخهٔ Chrome یا Safari را امتحان کنید',
   'error.ssl_required': 'اتصال امن (HTTPS) لازم است',
@@ -911,17 +916,17 @@ const fa: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ─────────────────────
   'help.install_app_html':
-    'MUSIXQUARE را دوست دارید؟ می‌توانید آن را به‌صورت برنامه نصب کنید.<ul class="help-list"><li><strong>iOS:</strong> اشتراک‌گذاری ← افزودن به صفحهٔ اصلی</li><li><strong>Android:</strong> منو ← نصب برنامه</li><li><strong>Windows:</strong> نماد نصب در نوار نشانی</li><li><strong>macOS:</strong> اشتراک‌گذاری ← افزودن به Dock</li></ul>',
+    'MUSIXQUARE را دوست دارید؟ می‌توانید آن را به‌صورت برنامه نصب کنید.<ul class="help-list"><li><strong>iOS:</strong> اشتراک‌گذاری ← افزودن به صفحهٔ اصلی</li><li><strong>Android:</strong> منو ← نصب برنامه</li><li><strong>Windows / macOS (Chrome, Edge):</strong> نماد نصب در نوار نشانی</li><li><strong>macOS (Safari):</strong> اشتراک‌گذاری ← افزودن به Dock</li></ul>',
   'help.local_recommended_html':
-    'اشتراک‌گذاری صدا در یک شبکهٔ مشترک پایدارتر است.<ul class="help-list"><li>شرکت‌کنندگان راه دور می‌توانند از همان امکانات استفاده کنند.</li><li>شرکت‌کنندگان راه دور از مسیرهای Cloudflare استفاده می‌کنند؛ بنابراین بسته به وضعیت شبکه ممکن است تأخیر افزایش یابد یا دریافت انجام نشود.</li><li>VPN یا شبکهٔ محدود ممکن است اتصال را ناپایدار کند.</li></ul>',
+    'اشتراک‌گذاری صدا در یک شبکهٔ مشترک پایدارتر است.<ul class="help-list"><li>شرکت‌کنندگان راه دور می‌توانند از همان امکانات استفاده کنند.</li><li>شرکت‌کنندگان راه دور از طریق اینترنت متصل می‌شوند؛ بنابراین بسته به وضعیت شبکه ممکن است صدا دیر برسد یا نرسد.</li><li>VPN یا شبکهٔ محدود ممکن است اتصال را ناپایدار کند.</li></ul>',
   'setup.how_to_connect_html':
     'برای اتصال، <strong>کد 6 رقمی</strong> میزبان را وارد کنید.<ul class="help-list"><li><strong>میزبان:</strong> «ساخت اتاق» ← مشاهدهٔ کد</li><li><strong>شرکت‌کننده:</strong> «پیوستن به اتاق» ← وارد کردن کد</li><li>تا <strong>100 دستگاه، با احتساب میزبان</strong> می‌توانند متصل شوند.</li></ul>',
   'player.play_speakers_html':
-    'هر شرکت‌کننده یک <strong>نقش (کانال خروجی)</strong> انتخاب می‌کند.<ul class="help-list"><li><strong>مرکز:</strong> خروجی استریو (پیش‌فرض)</li><li><strong>چپ:</strong> خروجی کانال <bdi dir="ltr">L</bdi></li><li><strong>راست:</strong> خروجی کانال <bdi dir="ltr">R</bdi></li><li><strong>بیس:</strong> خروجی میکس فرکانس‌های پایین</li></ul>هر زمان خواستید می‌توانید نقش‌ها را در <strong>تنظیمات</strong> تغییر دهید.',
+    'هر شرکت‌کننده یک <strong>نقش</strong> انتخاب می‌کند.<ul class="help-list"><li><strong>مرکز:</strong> صدای چپ و راست با هم (پیش‌فرض)</li><li><strong>چپ:</strong> فقط صدای چپ</li><li><strong>راست:</strong> فقط صدای راست</li><li><strong>بیس:</strong> فقط صداهای بم</li></ul>هر زمان خواستید می‌توانید نقش‌ها را در <strong>تنظیمات</strong> تغییر دهید.',
   'player.play_media_action_html':
-    'میزبان 3 گزینه دارد.<ul class="help-list"><li><strong>بارگیری فایل محلی:</strong> موسیقی را از دستگاه انتخاب کنید. همگام‌سازی دقیق پشتیبانی می‌شود</li><li><strong>تماشای گروهی YouTube:</strong> ویدیو و فهرست پخش پشتیبانی می‌شود. جداسازی کانال و جلوهٔ صوتی ندارد</li><li><strong>اشتراک‌گذاری صدای سیستم:</strong> وقتی میزبان با رایانه از مرورگری مبتنی بر Chromium استفاده کند در دسترس است</li></ul>',
+    'میزبان یا مالک اتاق و مدیرانی که مجوز «مدیریت رسانه» دارند می‌توانند رسانه انتخاب کنند.<ul class="help-list"><li><strong>بارگیری فایل محلی:</strong> فایل‌های موسیقی را از دستگاه انتخاب کنید. این فایل‌ها دقیق همگام می‌شوند.</li><li><strong>YouTube:</strong> یک ویدیو یا فهرست پخش انتخاب کنید. جدا کردن صدای چپ و راست و جلوه‌های صوتی در دسترس نیست.</li><li><strong>صدای سیستم:</strong> فقط برای میزبان یا مالک اتاق، در مرورگری مبتنی بر Chromium روی رایانه. تا 4 دستگاه، با احتساب دستگاه اشتراک‌گذارنده، می‌توانند متصل باشند.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>کد را وارد کردید اما متصل نمی‌شود:</strong> کد را بررسی کنید و کمی بعد دوباره تلاش کنید. شبکه‌های شرکت، مدرسه یا VPN ممکن است اتصال را محدود کنند.</li><li><strong>اتصال ناپایدار:</strong> شرکت‌کنندگان محلی به مسیریاب نزدیک‌تر شوند و شرکت‌کنندگان راه دور از اینترنت پایدار استفاده کنند.</li><li><strong>مشکل دیگر:</strong> وضعیت شبکه را بررسی و برنامه را در همهٔ دستگاه‌ها دوباره راه‌اندازی کنید. برای پرسش‌های بیشتر، <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">پرسش‌های متداول</a> را ببینید یا با ایمیل پایین صفحه تماس بگیرید.</li></ul>',
+    '<ul class="help-list"><li><strong>کد را وارد کردید اما متصل نمی‌شود:</strong> کد را بررسی کنید و کمی بعد دوباره تلاش کنید. شبکه‌های شرکت، مدرسه یا VPN ممکن است اتصال را محدود کنند.</li><li><strong>اتصال ناپایدار:</strong> شرکت‌کنندگان محلی به مسیریاب نزدیک‌تر شوند و شرکت‌کنندگان راه دور از اینترنت پایدار استفاده کنند.</li><li><strong>صدایی پخش نمی‌شود:</strong> صدای دستگاه و برنامه را زیاد کنید. در iPhone حالت بی‌صدا را هم خاموش کنید.</li><li><strong>دستگاه‌ها هماهنگ نیستند:</strong> «سینک» را بزنید. اگر دستگاهی هنوز عقب یا جلو است، مقدار آن را در پنجره‌ای که باز می‌شود تنظیم کنید.</li><li><strong>مشکل دیگر:</strong> وضعیت شبکه را بررسی و برنامه را در همهٔ دستگاه‌ها دوباره راه‌اندازی کنید. برای دیدن اینکه سرویس کار می‌کند یا نه، به <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">صفحهٔ وضعیت</a> سر بزنید. برای پرسش‌های بیشتر، <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">پرسش‌های متداول</a> را ببینید یا با ایمیل پایین صفحه تماس بگیرید.</li></ul>',
   'chat.peer_connected': '{{name}} پیوست',
   'chat.tracks_added': '{{name}} تعداد {{count}} قطعه اضافه کرد',
   'chat.track_added_named': '{{name}} یک قطعه اضافه کرد: {{title}}',
@@ -937,7 +942,7 @@ const fa: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'چند دستگاه را بی‌سیم متصل کنید<br>و یک سیستم صوتی بزرگ بسازید.<br>برای اتصال از کد دعوت 6 رقمی استفاده کنید.',
   'setup.play_together_desc_html':
-    'وقتی میزبان رسانه‌ای را پخش می‌کند،<br>همهٔ دستگاه‌های متصل همگام با آن پخش می‌کنند.<br>برای هماهنگی، دکمهٔ همگام‌سازی را بزنید.',
+    'وقتی میزبان رسانه‌ای را پخش می‌کند،<br>همهٔ دستگاه‌های متصل همگام با آن پخش می‌کنند.<br>برای هماهنگی، دکمهٔ «سینک» را بزنید.',
   'setup.spatial_audio_desc_html':
     'برای هر دستگاه یک نقش تعیین کنید.<br>صدای چپ و راست را جداگانه پخش کنید<br>و بیس عمیق ساب‌ووفر را حس کنید.',
   'setup.advanced_audio_desc_html':
@@ -958,15 +963,16 @@ const fa: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'اتصال صدای سیستم {{name}} پایدار نیست\nاتصال دوباره در حال انجام است',
   'system_audio.capture_denied': 'اشتراک‌گذاری صدا لغو شد',
-  'system_audio.no_audio_track': 'گزینهٔ «اشتراک‌گذاری صدا» روشن نبود\nدوباره تلاش کنید',
+  'system_audio.no_audio_track':
+    'صدا در پنجرهٔ اشتراک‌گذاری روشن نبود\nآن را روشن کنید و دوباره تلاش کنید',
   'system_audio.stop': 'توقف اشتراک‌گذاری',
   'system_audio.stop_compact': 'توقف',
   'system_audio.started':
-    'ممکن است صدای سیستم کمی تأخیر داشته باشد\nصدای منبع را تا حد ممکن کم کنید',
+    'ممکن است صدای سیستم کمی تأخیر داشته باشد\nصدای این دستگاه را تا حد ممکن کم کنید',
   'system_audio.stopped': 'اشتراک‌گذاری صدای سیستم پایان یافت\nپخش فهرست ادامه می‌یابد',
   'system_audio.host_channel_locked': 'هنگام اشتراک‌گذاری صدای سیستم نمی‌توان نقش‌ها را تغییر داد',
   'system_audio.effects_guest_only':
-    'صدای سیستم فعال است\nجلوه‌های صوتی فقط روی دستگاه‌های مهمان اعمال می‌شوند',
+    'صدای سیستم فعال است\nجلوه‌های صوتی فقط روی دستگاه‌های شرکت‌کنندگان اعمال می‌شوند',
   'system_audio.desktop_only':
     'فقط در رایانه‌هایی با مرورگر مبتنی بر Chromium ‏(Chrome، Edge و موارد مشابه) در دسترس است',
   'system_audio.receive_failed':
@@ -983,7 +989,7 @@ const fa: Record<I18nKey, string> = {
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'نکات سرویس',
   'legal.content_html':
-    '<strong>سیاست حریم خصوصی</strong><br><span data-legal-standard-storage>در یک شبکهٔ مشترک، بیشتر محتوای جلسه مستقیم میان دستگاه‌ها جابه‌جا می‌شود. سرور سیگنال فقط برای مدتی کوتاه داده‌های مربوط به کارکرد اتاق، احراز هویت و اتصال دوباره را پردازش می‌کند؛ بخشی از داده‌های کاربران راه دور یا جلسه‌های بزرگ از Cloudflare می‌گذرد. فایل‌های راه دور تا 24 ساعت در فضای خصوصی Cloudflare نگه‌داری می‌شوند و فقط شرکت‌کنندگان اتاق دسترسی موقت برای دریافت آن‌ها دارند. MUSIXQUARE جز برای ارائه، اداره و ایمن‌سازی سرویس، به داده‌ها دسترسی پیدا نمی‌کند و آن‌ها را تحلیل یا نگه‌داری نمی‌کند.</span><span data-legal-pro-storage>اتاق‌های PRO اطلاعات لازم برای کارکرد اتاق، شامل وضعیت جلسه، اعضا، فهرست پخش، پخش و بارگذاری را در Cloudflare ذخیره می‌کنند. فایل‌های اصلی فهرست پخش در فضای خصوصی Cloudflare می‌مانند و فقط شرکت‌کنندگان اتاق می‌توانند آن‌ها را با پیوندهای کوتاه‌مدت دریافت کنند. فایل‌ها وقتی پاک می‌شوند که مدیر اتاق آن‌ها را از فهرست پخش بردارد یا گردانندهٔ سرویس داده‌های اتاق را حذف کند. MUSIXQUARE جز برای ارائه، اداره و ایمن‌سازی سرویس، به داده‌ها دسترسی پیدا نمی‌کند و آن‌ها را تحلیل یا نگه‌داری نمی‌کند.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اطلاعات بیشتر</a><br><br><strong>اطلاعیهٔ حق نشر</strong><br>محتوای به‌اشتراک‌گذاشته‌شده در MUSIXQUARE متعلق به صاحبان حقوق مربوط است. اشتراک صدای سیستم و فایل برای استفادهٔ شخصی در نظر گرفته شده است. مسئولیت توزیع بدون مجوز یا پخش عمومی محتوای دارای حق نشر بر عهدهٔ کاربران است. اشتراک‌گذاری YouTube از روش رسمی پخش استفاده می‌کند و شمارش بازدید و مدیریت حقوق تابع سیاست‌های آن سرویس و تنظیمات صاحبان حقوق است. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اطلاعات بیشتر</a><br><br><strong>سلب مسئولیت</strong><br>MUSIXQUARE رایگان ارائه می‌شود. برخی امکانات به سرویس‌های بیرونی مانند YouTube یا Cloudflare وابسته‌اند؛ بنابراین در صورت تغییر یا قطع آن سرویس‌ها ممکن است محدودیت موقت پیش بیاید. کیفیت همگام‌سازی بی‌درنگ صدا و اشتراک‌گذاری راه دور بسته به شبکه، سیاست مرورگر و توان دستگاه می‌تواند بسیار متفاوت باشد. هنگام استفاده نکردن از Wi-Fi ممکن است هزینهٔ اینترنت همراه اعمال شود. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اطلاعات بیشتر</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">درباره</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">تاریخچه</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">طراحی</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ترجمه</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>سیاست حریم خصوصی</strong><br><span data-legal-standard-storage>در یک شبکهٔ مشترک، بیشتر محتوای جلسه مستقیم میان دستگاه‌ها جابه‌جا می‌شود. سرور سیگنال فقط برای مدتی کوتاه داده‌های مربوط به کارکرد اتاق، احراز هویت و اتصال دوباره را پردازش می‌کند؛ بخشی از داده‌های کاربران راه دور یا جلسه‌های بزرگ از Cloudflare می‌گذرد. فایل‌های راه دور تا 24 ساعت در فضای خصوصی Cloudflare نگه‌داری می‌شوند و فقط شرکت‌کنندگان اتاق دسترسی موقت برای دریافت آن‌ها دارند. MUSIXQUARE جز برای ارائه، اداره و ایمن‌سازی سرویس، به داده‌ها دسترسی پیدا نمی‌کند و آن‌ها را تحلیل یا نگه‌داری نمی‌کند.</span><span data-legal-pro-storage>اتاق‌های PRO اطلاعات لازم برای کارکرد اتاق، شامل وضعیت جلسه، اعضا، فهرست پخش، پخش و بارگذاری را در Cloudflare ذخیره می‌کنند. فایل‌های اصلی فهرست پخش در فضای خصوصی Cloudflare می‌مانند و فقط شرکت‌کنندگان اتاق می‌توانند آن‌ها را با پیوندهای کوتاه‌مدت دریافت کنند. فایل‌ها وقتی پاک می‌شوند که مدیر اتاق آن‌ها را از فهرست پخش بردارد یا گردانندهٔ سرویس داده‌های اتاق را حذف کند. MUSIXQUARE جز برای ارائه، اداره و ایمن‌سازی سرویس، به داده‌ها دسترسی پیدا نمی‌کند و آن‌ها را تحلیل یا نگه‌داری نمی‌کند.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اطلاعات بیشتر</a><br><br><strong>اطلاعیهٔ حق نشر</strong><br>محتوای به‌اشتراک‌گذاشته‌شده در MUSIXQUARE متعلق به صاحبان حقوق مربوط است. اشتراک صدای سیستم و فایل برای استفادهٔ شخصی در نظر گرفته شده است. مسئولیت توزیع بدون مجوز یا پخش عمومی محتوای دارای حق نشر بر عهدهٔ کاربران است. اشتراک‌گذاری YouTube از روش رسمی پخش استفاده می‌کند و شمارش بازدید و مدیریت حقوق تابع سیاست‌های آن سرویس و تنظیمات صاحبان حقوق است. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اطلاعات بیشتر</a><br><br><strong>سلب مسئولیت</strong><br>MUSIXQUARE رایگان ارائه می‌شود. برخی امکانات به سرویس‌های بیرونی مانند YouTube یا Cloudflare وابسته‌اند؛ بنابراین در صورت تغییر یا قطع آن سرویس‌ها ممکن است محدودیت موقت پیش بیاید. کیفیت همگام‌سازی بی‌درنگ صدا و اشتراک‌گذاری راه دور بسته به شبکه، سیاست مرورگر و توان دستگاه می‌تواند بسیار متفاوت باشد. هنگام استفاده نکردن از Wi-Fi ممکن است هزینهٔ اینترنت همراه اعمال شود. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اطلاعات بیشتر</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">درباره</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">وضعیت</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">تاریخچه</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">طراحی</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ترجمه</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default fa;

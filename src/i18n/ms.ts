@@ -11,6 +11,9 @@ const ms: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Jadikan telefon, tablet dan komputer sebagai satu sistem audio tanpa wayar yang disegerakkan. Mainkan muzik, YouTube dan audio sistem bersama-sama dalam pelayar tanpa pemasangan.',
+  'app.start_failed': 'Aplikasi tidak dapat dimulakan.',
+  'app.javascript_required':
+    'MUSIXQUARE memerlukan JavaScript. Dayakan JavaScript dalam tetapan pelayar anda dan cuba lagi.',
 
   // ─── Umum ────────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -90,8 +93,8 @@ const ms: Record<I18nKey, string> = {
     'Nama panggilan, sesi log masuk dan kebenaran bilik yang dipautkan dengan akaun anda akan dipadamkan. Kandungan yang dikongsi dalam bilik tertakluk pada dasar penyimpanan bilik tersebut.',
   'account.delete_pending':
     'Akaun anda sedang dipadamkan\nKebenaran PRO sedang dibersihkan dengan selamat dan pemadaman akan selesai secara automatik',
-  'common.previous': 'Sebelumnya',
-  'common.next_desc': 'Seterusnya',
+  'common.previous': 'Slaid sebelumnya',
+  'common.next_desc': 'Slaid seterusnya',
   'common.volume_percent': 'Kelantangan: {{val}}%',
   'common.youtube_device_volume':
     'Gunakan butang kelantangan peranti untuk melaraskan kelantangan YouTube',
@@ -156,6 +159,7 @@ const ms: Record<I18nKey, string> = {
   'player.play_speakers': 'Gunakan sebagai Pembesar Suara',
   'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Penyegerakan manual (ms)',
+  'player.manual_sync_hint': 'Tekan + jika bunyi peranti ini lewat, atau - jika terlalu awal',
 
   // ─── Senarai Main ────────────────────────────────────────────────
   'playlist.jump_to_current': 'Lompat ke trek yang sedang dimainkan',
@@ -242,7 +246,7 @@ const ms: Record<I18nKey, string> = {
   'settings.light': 'Cerah',
   'player.visualizer_circular': 'Bulatan',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Tetapan Bahasa',
+  'settings.language': 'Bahasa · Language',
   'settings.language_select': 'Pilih',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Pilih Bahasa',
@@ -317,7 +321,7 @@ const ms: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Keluarkan semua peranti yang disambungkan sebagai {{name}}?',
   'connect.device_toggle': 'Peranti yang disambungkan untuk {{name}}',
   'connect.device_label': 'Peranti {{platform}} ({{code}})',
-  'connect.platform_other': 'Lain-lain',
+  'connect.device_label_other': 'Peranti lain ({{code}})',
   'connect.current_device': 'Peranti semasa',
   'connect.no_session': 'Mulakan sesi terlebih dahulu',
   'connect.generating_qr': 'Menjana kod QR...',
@@ -479,7 +483,7 @@ const ms: Record<I18nKey, string> = {
     'Saiz fail trek ini sangat besar dan mungkin tidak dapat dimainkan pada sesetengah peranti.',
   'chat.device_track_unavailable_system_message': 'Peranti ini tidak dapat memainkan trek semasa.',
   'chat.system_audio_started_system_message':
-    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan tetamu adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos direndahkan serendah mungkin untuk mengelakkan gema.',
+    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan peserta adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos dikecilkan seboleh mungkin untuk mengelakkan gema.',
   'chat.system_audio_stopped_system_message':
     'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti hos berfungsi sebagai pembesar suara semula.',
   'chat.remote_upload_limited_system_message':
@@ -499,14 +503,14 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Bisikan kepada {{name}}',
   'chat.cmd_target_not_found': 'Peranti tidak ditemui: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak mempunyai kebenaran',
-  'chat.cmd_nick_changed': 'Nama ditukar kepada {{name}}',
+  'chat.cmd_nick_changed': 'Nama panggilan ditukar kepada {{name}}',
   'chat.cmd_already_op': '{{name}} sudah menjadi pentadbir',
   'chat.cmd_not_op': '{{name}} bukan pentadbir',
   'chat.cmd_help_title': 'Perintah yang Tersedia',
   'chat.cmd_help_target_hint': '* [peranti] ialah nombor unik (cth. #1)',
   'chat.cmd_unknown': 'Perintah tidak diketahui: /{{cmd}}',
   'chat.cmd_usage': 'Cara guna: {{usage}}',
-  'chat.cmd_users_title': 'Pengguna Disambungkan',
+  'chat.cmd_users_title': 'Peserta Disambungkan',
 
   'chat.cmd_users_me': 'saya',
 
@@ -529,7 +533,7 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [peranti]',
   'chat.cmd_u_unmute': '/unmute [peranti]',
   'chat.cmd_d_help': 'Senarai perintah',
-  'chat.cmd_d_users': 'Lihat pengguna yang disambungkan',
+  'chat.cmd_d_users': 'Lihat peserta yang disambungkan',
   'chat.cmd_d_bot': 'Minta AI menguruskan senarai main',
   'chat.cmd_d_clear': 'Kosongkan sejarah sembang',
   'chat.cmd_d_screensaver': 'Buka penyelamat skrin',
@@ -561,7 +565,7 @@ const ms: Record<I18nKey, string> = {
   'youtube.watch_together': 'Tonton YouTube bersama',
   'youtube.ready': 'YouTube sudah sedia!\nTekan Main',
   'youtube.thumbnail': 'Imej kecil pratonton YouTube',
-  'youtube.load_fail': 'Gagal memuatkan API YouTube\nPeriksa sambungan anda!',
+  'youtube.load_fail': 'Gagal memuatkan YouTube\nSila periksa sambungan internet anda',
   'youtube.video_unavailable': 'Video tidak tersedia, melangkau ke trek seterusnya',
   'youtube.load_timeout': 'Masa memuatkan YouTube tamat\nSila cuba lagi',
   'youtube.invalid_link': 'Pautan YouTube tidak sah',
@@ -635,6 +639,7 @@ const ms: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Penyegerakan tetapan dihidupkan',
   'toast.settings_sync_admin_required':
     'Penyegerakan tetapan dihidupkan\nUntuk peranti ini sahaja, matikan dalam Tetapan',
+  'toast.language_load_failed': 'Gagal memuatkan bahasa\nSila periksa sambungan internet anda',
   'toast.virtual_bass_on': 'Bass maya dihidupkan',
   'toast.virtual_bass_off': 'Bass maya dimatikan',
   'toast.virtual_treble_on': 'Trebel maya dihidupkan',
@@ -668,7 +673,7 @@ const ms: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Tiada fail audio yang disokong untuk ditambah',
   'dialog.large_room_file.title': 'Perkongsian fail dalam bilik besar',
   'dialog.large_room_file.message':
-    'Pada rangkaian yang sama, pemindahan fail terus stabil untuk sehingga 8 peranti tetamu, tidak termasuk hos. Dalam bilik setempat yang lebih besar, fail mungkin diedarkan melalui Cloudflare R2.\n\nTeruskan?',
+    'Terdapat lebih daripada 8 peranti peserta pada rangkaian yang sama, jadi fail dihantar melalui pelayan internet. Ini mungkin mengambil masa lebih lama, dan fail melebihi 200 MB tidak dapat dihantar.\n\nTeruskan?',
   'dialog.continue': 'Teruskan',
   'toast.sync_reset': 'Ofset penyegerakan ditetapkan semula',
   'toast.stop_sent': 'Permintaan berhenti dihantar',
@@ -690,7 +695,7 @@ const ms: Record<I18nKey, string> = {
     'Penyegerakan automatik baru sahaja dicuba\nJika masih terasa lewat, laraskan nilainya sekarang',
   'toast.playlist_ended': 'Item media terakhir telah tamat',
   'toast.connection_closing': 'Sambungan terputus, tetapan tidak disegerakkan',
-  'toast.host_changed_setting': 'Tetapan telah diubah',
+  'toast.host_changed_setting': 'Kelantangan atau kesan audio bilik telah diubah',
   'toast.session_mismatch': 'Sesi tidak sepadan\nPemindahan fail akan dicuba semula',
 
   // ─── Pemindahan ──────────────────────────────────────────────────
@@ -754,12 +759,12 @@ const ms: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Tidak dapat menemui sesi\nSila semak kod sekali lagi',
   'error.host_left': 'Hos nampaknya telah meninggalkan sesi',
   'error.network_issue': 'Terdapat masalah rangkaian\nSila periksa sambungan internet anda',
-  'error.signal_server_fail': 'Tidak dapat mencapai pelayan isyarat\nSila cuba lagi sebentar nanti',
+  'error.signal_server_fail': 'Tidak dapat mencapai pelayan bilik\nSila cuba lagi sebentar nanti',
   'error.server_disconnected': 'Terputus daripada pelayan',
   'error.session_id_unavailable': 'ID sesi tidak tersedia\nSila cuba lagi',
-  'error.webrtc_failed': 'Sambungan WebRTC gagal\nPeriksa tetapan pelayar anda',
+  'error.webrtc_failed': 'Peranti tidak dapat disambungkan\nCuba rangkaian atau pelayar lain',
   'error.browser_unsupported':
-    'Pelayar ini tidak boleh membuat sambungan masa nyata\nCuba Chrome atau Safari',
+    'Pelayar ini tidak boleh membuat sambungan masa nyata\nCuba versi terkini Chrome atau Safari',
   'error.ssl_required': 'Sambungan selamat (HTTPS) diperlukan',
   'error.room_password_required': 'Bilik ini memerlukan kata laluan.',
   'error.room_password_invalid': 'Kata laluan bilik tidak sepadan.',
@@ -864,7 +869,7 @@ const ms: Record<I18nKey, string> = {
     'Bilik ini dipautkan kepada akaun lain. Minta pentadbir memindahkan pemilikan jika anda perlu mengubahnya.',
   'pro.claim_account_capacity_title': 'Akaun ini tidak boleh memautkan bilik lain',
   'pro.claim_account_capacity_message':
-    'Akaun ini telah mencapai had pautan bilik PRO. Alih keluar pautan sedia ada, kemudian minta pautan baharu.',
+    'Akaun ini telah mencapai had bilik PRO yang disambungkan. Alih keluar sambungan sebuah bilik daripada akaun ini, kemudian minta pautan baharu.',
   'pro.claim_failed_title': 'Permintaan ini tidak dapat diselesaikan',
   'pro.claim_failed_message':
     'Demi keselamatan, pautan ini tidak dicuba semula. Minta pautan baharu daripada pentadbir bilik.',
@@ -948,17 +953,17 @@ const ms: Record<I18nKey, string> = {
 
   // ─── Blok HTML (digunakan dengan data-i18n-html) ─────────────────
   'help.install_app_html':
-    'Suka MUSIXQUARE? Anda boleh memasangnya sebagai aplikasi.<ul class="help-list"><li><strong>iOS:</strong> Kongsi → Tambah ke Skrin Utama</li><li><strong>Android:</strong> Menu → Pasang aplikasi</li><li><strong>Windows:</strong> Ikon pasang dalam bar alamat</li><li><strong>macOS:</strong> Kongsi → Tambah ke Dock</li></ul>',
+    'Suka MUSIXQUARE? Anda boleh memasangnya sebagai aplikasi.<ul class="help-list"><li><strong>iOS:</strong> Kongsi → Tambah ke Skrin Utama</li><li><strong>Android:</strong> Menu → Pasang aplikasi</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Ikon pasang dalam bar alamat</li><li><strong>macOS (Safari):</strong> Kongsi → Tambah ke Dock</li></ul>',
   'help.local_recommended_html':
-    'Perkongsian audio paling stabil pada rangkaian yang sama.<ul class="help-list"><li>Peserta jarak jauh boleh menggunakan ciri yang sama.</li><li>Peserta jarak jauh menggunakan laluan Cloudflare, jadi kependaman mungkin meningkat atau penerimaan mungkin gagal bergantung pada keadaan rangkaian.</li><li>VPN atau rangkaian terhad boleh menyebabkan sambungan tidak stabil.</li></ul>',
+    'Perkongsian audio paling stabil pada rangkaian yang sama.<ul class="help-list"><li>Peserta jarak jauh boleh menggunakan ciri yang sama.</li><li>Peserta jarak jauh disambungkan melalui internet, jadi bunyi mungkin lewat atau tidak sampai bergantung pada keadaan rangkaian.</li><li>VPN atau rangkaian terhad boleh menyebabkan sambungan tidak stabil.</li></ul>',
   'setup.how_to_connect_html':
     'Masukkan <strong>kod 6 digit</strong> daripada hos untuk menyambung.<ul class="help-list"><li><strong>Hos:</strong> “Cipta Bilik” → semak kod</li><li><strong>Peserta:</strong> “Sertai Bilik” → masukkan kod</li><li>Sehingga <strong>100 peranti, termasuk hos</strong>, boleh disambungkan.</li></ul>',
   'player.play_speakers_html':
-    'Setiap peserta memilih <strong>peranan (saluran output)</strong>.<ul class="help-list"><li><strong>Tengah:</strong> Output stereo (lalai)</li><li><strong>Kiri:</strong> Output saluran <bdi dir="ltr">L</bdi></li><li><strong>Kanan:</strong> Output saluran <bdi dir="ltr">R</bdi></li><li><strong>Bass:</strong> Output campuran frekuensi rendah</li></ul>Anda boleh menukar peranan pada bila-bila masa dalam <strong>Tetapan</strong>.',
+    'Setiap peserta memilih <strong>peranan</strong>.<ul class="help-list"><li><strong>Tengah:</strong> Bunyi kiri dan kanan bersama (lalai)</li><li><strong>Kiri:</strong> Bunyi kiri sahaja</li><li><strong>Kanan:</strong> Bunyi kanan sahaja</li><li><strong>Bass:</strong> Bunyi rendah sahaja</li></ul>Anda boleh menukar peranan pada bila-bila masa dalam <strong>Tetapan</strong>.',
   'player.play_media_action_html':
-    'Hos mempunyai 3 pilihan.<ul class="help-list"><li><strong>Muatkan fail setempat:</strong> Pilih muzik daripada peranti anda. Penyegerakan tepat disokong</li><li><strong>YouTube Bersama:</strong> Video dan senarai main disokong. Tiada pemisahan saluran atau kesan audio</li><li><strong>Perkongsian Audio Sistem:</strong> Tersedia apabila hos menggunakan pelayar berasaskan Chromium pada komputer</li></ul>',
+    'Hos atau pemilik bilik, serta pentadbir dengan kebenaran “Urus media”, boleh memilih media.<ul class="help-list"><li><strong>Muatkan fail setempat:</strong> Pilih fail muzik daripada peranti anda. Penyegerakannya tepat.</li><li><strong>YouTube:</strong> Pilih video atau senarai main. Pemisahan bunyi kiri dan kanan serta kesan audio tidak tersedia.</li><li><strong>Audio Sistem:</strong> Hanya untuk hos atau pemilik bilik, dalam pelayar berasaskan Chromium pada komputer. Sehingga 4 peranti boleh disambungkan, termasuk yang berkongsi.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Sudah memasukkan kod tetapi tidak dapat menyambung:</strong> Semak kod dan cuba lagi sebentar nanti. Rangkaian syarikat, sekolah atau VPN mungkin menyekat sambungan.</li><li><strong>Sambungan tidak stabil:</strong> Peserta setempat perlu cuba berada lebih dekat dengan penghala, manakala peserta jarak jauh perlu menggunakan sambungan internet yang stabil.</li><li><strong>Masalah lain:</strong> Semak status rangkaian dan mulakan semula aplikasi pada semua peranti. Jika anda mempunyai pertanyaan, sila rujuk <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> atau hubungi kami melalui e-mel di bahagian paling bawah.</li></ul>',
+    '<ul class="help-list"><li><strong>Sudah memasukkan kod tetapi tidak dapat menyambung:</strong> Semak kod dan cuba lagi sebentar nanti. Rangkaian syarikat, sekolah atau VPN mungkin menyekat sambungan.</li><li><strong>Sambungan tidak stabil:</strong> Peserta setempat perlu cuba berada lebih dekat dengan penghala, manakala peserta jarak jauh perlu menggunakan sambungan internet yang stabil.</li><li><strong>Tiada bunyi:</strong> Kuatkan kelantangan pada peranti dan dalam aplikasi. Pada iPhone, matikan juga mod senyap.</li><li><strong>Peranti tidak segerak:</strong> Tekan “Segerak”. Jika sesuatu peranti masih lewat atau terlalu awal, laraskan nilainya dalam tetingkap yang dibuka.</li><li><strong>Masalah lain:</strong> Semak status rangkaian dan mulakan semula aplikasi pada semua peranti. Lihat <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">halaman status</a> untuk mengetahui sama ada perkhidmatan berfungsi. Jika anda mempunyai pertanyaan, sila rujuk <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> atau hubungi kami melalui e-mel di bahagian paling bawah.</li></ul>',
   'chat.peer_connected': '{{name}} telah menyertai',
   'chat.tracks_added': '{{name}} menambah {{count}} trek',
   'chat.track_added_named': '{{name}} menambah 1 trek: {{title}}',
@@ -995,15 +1000,16 @@ const ms: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'Sambungan audio sistem {{name}} tidak stabil\nSedang cuba menyambung semula',
   'system_audio.capture_denied': 'Perkongsian audio dibatalkan',
-  'system_audio.no_audio_track': '“Kongsi audio” tidak dihidupkan\nSila cuba lagi',
+  'system_audio.no_audio_track':
+    'Audio tidak dihidupkan dalam tetingkap perkongsian\nHidupkannya dan cuba lagi',
   'system_audio.stop': 'Hentikan Perkongsian',
   'system_audio.stop_compact': 'Henti',
   'system_audio.started':
-    'Audio sistem mungkin mengalami sedikit kependaman\nKecilkan kelantangan sumber jika boleh',
+    'Audio sistem mungkin mengalami sedikit kependaman\nKecilkan kelantangan peranti ini seboleh mungkin',
   'system_audio.stopped': 'Perkongsian audio sistem telah tamat\nMenyambung semula senarai main',
   'system_audio.host_channel_locked': 'Peranan tidak boleh ditukar semasa audio sistem dikongsi',
   'system_audio.effects_guest_only':
-    'Audio sistem aktif\nKesan audio hanya digunakan pada peranti tetamu',
+    'Audio sistem aktif\nKesan audio hanya digunakan pada peranti peserta',
   'system_audio.desktop_only':
     'Hanya tersedia pada komputer yang menggunakan pelayar berasaskan Chromium (Chrome, Edge dan sebagainya)',
   'system_audio.receive_failed':
@@ -1020,7 +1026,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Perundangan ─────────────────────────────────────────────────
   'legal.title': 'Catatan perkhidmatan',
   'legal.content_html':
-    '<strong>Dasar Privasi</strong><br><span data-legal-standard-storage>Pada rangkaian yang sama, kebanyakan kandungan sesi dihantar terus antara peranti. Pelayan isyarat hanya memproses data pengendalian bilik, pengesahan dan penyambungan semula untuk tempoh yang singkat; sesetengah data sesi jarak jauh atau berskala besar dihantar melalui Cloudflare. Fail jarak jauh disimpan sehingga 24 jam dalam storan Cloudflare peribadi; hanya peserta bilik diberikan akses muat turun sementara. MUSIXQUARE mengakses, menganalisis atau menyimpan data hanya untuk menyediakan, mengendalikan dan melindungi perkhidmatan.</span><span data-legal-pro-storage>Bilik PRO menyimpan di Cloudflare keadaan sesi, ahli, senarai main, main balik dan muat naik yang diperlukan untuk pengendalian. Fail asal senarai main kekal dalam storan Cloudflare peribadi; hanya peserta bilik boleh memuat turunnya melalui URL berjangka pendek. Fail dipadamkan apabila pentadbir bilik mengalih keluarnya daripada senarai main atau pengendali memadamkan data bilik. MUSIXQUARE mengakses, menganalisis atau menyimpan data hanya untuk menyediakan, mengendalikan dan melindungi perkhidmatan.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Ketahui lebih lanjut</a><br><br><strong>Notis Hak Cipta</strong><br>Kandungan yang dikongsi melalui MUSIXQUARE dimiliki oleh pemegang hak masing-masing. Perkongsian audio sistem dan perkongsian fail adalah untuk kegunaan peribadi. Pengguna bertanggungjawab terhadap pengedaran tanpa kebenaran atau penghantaran awam kandungan berhak cipta. Perkongsian YouTube menggunakan kaedah main balik rasmi, manakala pengiraan tontonan dan pengurusan hak tertakluk pada dasar perkhidmatan tersebut serta tetapan pemegang hak. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Ketahui lebih lanjut</a><br><br><strong>Penafian</strong><br>MUSIXQUARE disediakan secara percuma. Sesetengah ciri bergantung pada perkhidmatan luar seperti YouTube atau Cloudflare, maka batasan sementara mungkin berlaku jika perkhidmatan tersebut berubah atau tidak tersedia. Kualiti penyegerakan audio masa nyata dan perkongsian jarak jauh boleh berbeza dengan ketara bergantung pada rangkaian, dasar pelayar dan prestasi peranti. Caj data mudah alih mungkin dikenakan apabila Wi-Fi tidak digunakan. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Ketahui lebih lanjut</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Perihal</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Sejarah</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Reka Bentuk</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Terjemah</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Dasar Privasi</strong><br><span data-legal-standard-storage>Pada rangkaian yang sama, kebanyakan kandungan sesi dihantar terus antara peranti. Pelayan isyarat hanya memproses data pengendalian bilik, pengesahan dan penyambungan semula untuk tempoh yang singkat; sesetengah data sesi jarak jauh atau berskala besar dihantar melalui Cloudflare. Fail jarak jauh disimpan sehingga 24 jam dalam storan Cloudflare peribadi; hanya peserta bilik diberikan akses muat turun sementara. MUSIXQUARE mengakses, menganalisis atau menyimpan data hanya untuk menyediakan, mengendalikan dan melindungi perkhidmatan.</span><span data-legal-pro-storage>Bilik PRO menyimpan di Cloudflare keadaan sesi, ahli, senarai main, main balik dan muat naik yang diperlukan untuk pengendalian. Fail asal senarai main kekal dalam storan Cloudflare peribadi; hanya peserta bilik boleh memuat turunnya melalui URL berjangka pendek. Fail dipadamkan apabila pentadbir bilik mengalih keluarnya daripada senarai main atau pengendali memadamkan data bilik. MUSIXQUARE mengakses, menganalisis atau menyimpan data hanya untuk menyediakan, mengendalikan dan melindungi perkhidmatan.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Ketahui lebih lanjut</a><br><br><strong>Notis Hak Cipta</strong><br>Kandungan yang dikongsi melalui MUSIXQUARE dimiliki oleh pemegang hak masing-masing. Perkongsian audio sistem dan perkongsian fail adalah untuk kegunaan peribadi. Pengguna bertanggungjawab terhadap pengedaran tanpa kebenaran atau penghantaran awam kandungan berhak cipta. Perkongsian YouTube menggunakan kaedah main balik rasmi, manakala pengiraan tontonan dan pengurusan hak tertakluk pada dasar perkhidmatan tersebut serta tetapan pemegang hak. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Ketahui lebih lanjut</a><br><br><strong>Penafian</strong><br>MUSIXQUARE disediakan secara percuma. Sesetengah ciri bergantung pada perkhidmatan luar seperti YouTube atau Cloudflare, maka batasan sementara mungkin berlaku jika perkhidmatan tersebut berubah atau tidak tersedia. Kualiti penyegerakan audio masa nyata dan perkongsian jarak jauh boleh berbeza dengan ketara bergantung pada rangkaian, dasar pelayar dan prestasi peranti. Caj data mudah alih mungkin dikenakan apabila Wi-Fi tidak digunakan. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Ketahui lebih lanjut</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Perihal</a> · <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Sejarah</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Reka Bentuk</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Terjemah</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default ms;

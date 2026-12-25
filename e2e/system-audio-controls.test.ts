@@ -153,8 +153,8 @@ for (const viewport of [
     // The picker closes once the capture holds live audio, a frame or two later.
     await expect(page.locator('#media-source-overlay')).not.toHaveClass(/\bactive\b/);
     await expect(row).toHaveAttribute('data-sharing', 'true');
-    await expect(media).toHaveAccessibleName('Stop Sharing');
-    await expect(stopContent.locator('.play-action-label')).toHaveText('Stop Sharing');
+    await expect(media).toHaveAccessibleName('Stop sharing');
+    await expect(stopContent.locator('.play-action-label')).toHaveText('Stop sharing');
     await expect(stopContent).toBeVisible();
     await expect(stopContent).toHaveCSS('opacity', '1');
     await expect(media.locator('.play-action-media-content')).toHaveCSS('opacity', '0');
@@ -191,7 +191,7 @@ for (const viewport of [
     await media.click();
     await expect.poll(async () => (await readSyntheticSystemAudio(page)).activeCaptures).toBe(0);
     await expect(row).toHaveAttribute('data-sharing', 'false');
-    await expect(media).not.toHaveAccessibleName('Stop Sharing');
+    await expect(media).not.toHaveAccessibleName('Stop sharing');
     await expect(media.locator('.play-action-media-content')).toHaveCSS('opacity', '1');
     await expect(stopContent).toHaveCSS('opacity', '0');
     await expect(sync).toHaveJSProperty('disabled', false);
@@ -256,7 +256,7 @@ test('sharing surfaces do not acquire hover merely by expanding under a stationa
   const stopContent = media.locator('.play-action-stop-content');
   await expect(stopContent).toBeVisible();
   await expect(stopContent).toHaveCSS('opacity', '1');
-  await expect(stopContent.locator('.play-action-label')).toHaveText('Stop Sharing');
+  await expect(stopContent.locator('.play-action-label')).toHaveText('Stop sharing');
   // Stop sharing reads the danger foreground, #ff3b30 in both default palettes
   // (owner decision 2026-10-27, evening).
   await expect(stopContent.locator('.play-action-label')).toHaveCSS('color', 'rgb(255, 59, 48)');
@@ -795,7 +795,7 @@ test('keeps the media picker open with the preparing label while the share windo
   await expect(page.getByRole('status').filter({ hasText: advice })).toHaveCount(1);
   // The title reads the share over its profile label, and the row under the
   // title never emptied on the way (owner decision 2026-11-18).
-  await expect(page.locator('#track-title')).toHaveText('Sharing System Audio');
+  await expect(page.locator('#track-title')).toHaveText('Sharing system audio');
   await expect(page.locator('#track-artist')).toHaveText('≤256 kbps · DISPLAY');
   expect(
     (await readTrackTitleRecord(page)).filter(({ emptied, shown }) => emptied || !shown),
@@ -825,7 +825,7 @@ test('a cancelled share dialog keeps the picker open and the option ready again'
   await expect(option).toHaveAttribute('aria-busy', 'false');
   await expect(overlay).toHaveClass(/\bactive\b/);
   await expect(label).toHaveAttribute('data-i18n', 'system_audio.button');
-  await expect(label).toHaveText('System Audio');
+  await expect(label).toHaveText('System audio');
   await expect(option).not.toHaveAttribute('aria-disabled');
   await expect(option).toBeFocused();
   await expect(page.locator('#toast')).toContainText('Audio sharing was cancelled');
@@ -1366,7 +1366,7 @@ function playTabMove(from: PlayTabLayout, to: PlayTabLayout): number {
 }
 
 const PREPARING_TITLE = 'Preparing to share...';
-const SHARING_TITLE = 'Sharing System Audio';
+const SHARING_TITLE = 'Sharing system audio';
 const PROFILE_LABEL = '≤256 kbps · DISPLAY';
 
 // Owner decision 2026-11-17: once the browser's share window returns a capture
@@ -1505,7 +1505,7 @@ test.describe('the play tab while a captured share gets ready', () => {
     await waitForViewTransitionEnd(page);
 
     room.answer('acquire', 'refuse');
-    await expect(page.locator('#toast')).toContainText('Could not start system audio sharing');
+    await expect(page.locator('#toast')).toContainText("Couldn't start system audio sharing");
     await expect(title).toHaveText(before.title);
     await expect(subtitle).toHaveText(before.subtitle);
     await expect(option).toHaveAttribute('aria-busy', 'false');
@@ -1705,7 +1705,7 @@ async function endShareFromBrowserBar(page: Page): Promise<void> {
 }
 
 test.describe('a PRO share pressed again while the paused video it replaced comes back', () => {
-  for (const end of ['the browser bar', 'Stop Sharing'] as const) {
+  for (const end of ['the browser bar', 'Stop sharing'] as const) {
     test(`starts after a share that ended from ${end}, with the share window open for 3 s`, async ({
       page,
     }) => {

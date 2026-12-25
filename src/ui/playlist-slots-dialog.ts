@@ -14,7 +14,7 @@ import { setPressedState } from '../core/aria-state.ts';
 import { bus } from '../core/events.ts';
 import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
-import { getResolvedLanguage, t } from '../i18n/index.ts';
+import { getDisplayedLanguage, t } from '../i18n/index.ts';
 import { switchPlaylist, transferTracks } from '../player/playlist.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
@@ -51,7 +51,7 @@ let _onTransferred: (() => void) | null = null;
 let _previousFocus: HTMLElement | null = null;
 let _bound = false;
 
-/** "12.3 MiB" in the reader's number format. */
+/** "12.3 MiB" with the reader's decimal mark and the digits of the count beside it. */
 function formatPlaylistBytes(bytes: number): string {
   const units = ['B', 'KiB', 'MiB', 'GiB'];
   let value = bytes;
@@ -60,7 +60,8 @@ function formatPlaylistBytes(bytes: number): string {
     value /= 1024;
     unit += 1;
   }
-  const number = new Intl.NumberFormat(getResolvedLanguage(), {
+  const number = new Intl.NumberFormat(getDisplayedLanguage(), {
+    numberingSystem: 'latn',
     maximumFractionDigits: unit === 0 || value >= 100 ? 0 : 1,
   }).format(value);
   return `${number} ${units[unit]}`;

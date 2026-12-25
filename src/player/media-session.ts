@@ -251,10 +251,10 @@ export function initMediaSession(): void {
       if (isStandardRoomMember()) {
         // A newer PAUSE also owns the interval while PLAY awaits a sync reply.
         setLocalFilePaused(true);
-        pause(undefined, { showToast: false });
+        pause();
       } else if (isCoordinator()) {
         if (isPlaybackPlayingFile()) bus.emit('demo:toggle-play');
-        else pause(undefined, { showToast: false });
+        else pause();
       }
       return true;
     }
@@ -340,7 +340,7 @@ export function initMediaSession(): void {
       // PLAY can be waiting for host time while the output is still paused.
       // Preserve a newer PAUSE so the delayed PONG/reconciliation cannot resume it.
       setLocalFilePaused(true);
-      pause(undefined, { showToast: false });
+      pause();
       return;
     }
     if (isPlaybackPlayingFile()) {
@@ -348,7 +348,7 @@ export function initMediaSession(): void {
     } else if (isPlaybackModeFile() && getRoomContext().kind === 'standard' && isCoordinator()) {
       // Host PLAY can still be awaiting native resume/init while activity is
       // paused. Revoke that start even though there is no source to stop yet.
-      pause(undefined, { showToast: false });
+      pause();
     }
   });
 

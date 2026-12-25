@@ -114,7 +114,7 @@ afterEach(() => {
 const takeoverActions = [
   {
     name: 'pause',
-    apply: () => pause(10, { showToast: false }),
+    apply: () => pause(10),
   },
   {
     name: 'YouTube engine ownership',

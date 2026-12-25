@@ -1313,7 +1313,7 @@ async function prepareLargeFileStart(
     if (!abort.signal.aborted && isCurrent()) {
       log.warn('[LargeFile] Could not prepare requested position', error);
       if (!preserveCurrentOutput()) {
-        pause(getTrackPosition(), { showToast: false });
+        pause(getTrackPosition());
         onTerminalFailure(error);
       }
       showToast(t('error.audio_decode_fail'));
@@ -1716,7 +1716,7 @@ async function _internalPlay(
                 return;
               log.error('[LargeFile] Decoding failed during playback', error);
               const position = getTrackPosition();
-              pause(position, { showToast: false });
+              pause(position);
               if (!recoveryOutputIsCurrent()) return;
               showToast(t('error.audio_decode_fail'));
               if (isActiveStandardRoomCoordinator()) {
@@ -1848,10 +1848,7 @@ async function _internalPlay(
 
 // ─── Pause ─────────────────────────────────────────────────────────
 
-export function pause(
-  forcedTime?: number,
-  opts?: { holdVisualizer?: boolean; showToast?: boolean },
-): void {
+export function pause(forcedTime?: number, opts?: { holdVisualizer?: boolean }): void {
   // PAUSE is newer than any node start waiting behind the play lock. Revoke
   // the complete intent before checking concrete media ownership so a late
   // unlock cannot resurrect audio after an authoritative pause.
@@ -1884,10 +1881,6 @@ export function pause(
       queueItemId: getCurrentQueueItemId(),
       endOfPlaylist: false,
     });
-  }
-
-  if (opts?.showToast ?? true) {
-    showToast(t('common.pause'));
   }
 }
 

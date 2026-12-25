@@ -135,7 +135,7 @@ describe('public cancellation while Standard host resumes a paused file', () => 
       expect(audio.start).not.toHaveBeenCalled();
       if (cancel === 'hardware-pause') action('pause');
       if (cancel === 'hardware-stop') action('stop');
-      if (cancel === 'transport-pause') pause(undefined, { showToast: false });
+      if (cancel === 'transport-pause') pause();
       if (cancel === 'paused-seek') seekTo(42);
       if (cancel === 'youtube-takeover') {
         stopAllMedia({ silent: true, cancelInFlight: true });
@@ -172,7 +172,7 @@ describe('public cancellation while Standard host resumes a paused file', () => 
     await flush();
     expect(await play(20)).toBe(false);
     expect(getPendingPlayTime()).toBe(20);
-    pause(30, { showToast: false });
+    pause(30);
     held.resolve();
     await first;
     await flush();

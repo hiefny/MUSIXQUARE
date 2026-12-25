@@ -319,6 +319,16 @@ describe('pause', () => {
     expect(getState('playback.activity')).toBe('paused');
   });
 
+  it('shows no toast: the play button already tells that it is paused', () => {
+    vi.mocked(showToast).mockClear();
+    setPlaybackFilePlaying();
+
+    pause();
+
+    expect(getState('playback.activity')).toBe('paused');
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
   it('does not hold the visualizer for programmatic rendezvous pauses', () => {
     const hold = vi.fn();
     bus.on('visualizer:hold-frame', hold);

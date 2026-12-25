@@ -262,7 +262,7 @@ describe('the local-file PLAY clock check after a foreground return (real owners
 
     // The healthy sample consumed that one incident: the next PLAY starts at
     // once, even on a frozen clock, because nothing is left to check.
-    transport.pause(4, { showToast: false });
+    transport.pause(4);
     fake.freezeClock();
     const second = transport.play(4);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -446,7 +446,7 @@ describe('the local-file PLAY clock check after a foreground return (real owners
 
     // The incident was kept for a later PLAY: with conclusive samples, the
     // next PLAY checks it and finds the frozen clock.
-    transport.pause(6, { showToast: false });
+    transport.pause(6);
     fake.freezeClock();
     const second = transport.play(6);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -1068,7 +1068,7 @@ describe('the background output inspection beside these owners (real owners)', (
 
     // The inspection consumed the incident: the next PLAY starts at once,
     // even on a frozen clock, because nothing is left to check.
-    transport.pause(3, { showToast: false });
+    transport.pause(3);
     fake.freezeClock();
     const again = transport.play(3);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -1100,7 +1100,7 @@ describe('the background output inspection beside these owners (real owners)', (
 
     // The newer incident is left to the next PLAY, which finds the frozen
     // clock: one native suspend and one request.
-    transport.pause(3, { showToast: false });
+    transport.pause(3);
     fake.freezeClock();
     const again = transport.play(3);
     await vi.advanceTimersByTimeAsync(1_000);

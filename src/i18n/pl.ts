@@ -557,6 +557,11 @@ const pl: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Wpisz hasło wyszukiwania lub link z YouTube',
   'youtube.fetching_info': 'Pobieranie informacji o wideo…',
   'youtube.fetch_failed': 'Nie udało się pobrać informacji o wideo',
+  'youtube.link_refused':
+    'Nie można dodać tego linku\nMoże być prywatny, usunięty lub niedozwolony poza YouTube',
+  'youtube.playlist_too_long': 'Playlista jest za długa\nMożna dodać maksymalnie 5 000 wideo',
+  'youtube.playlist_name_unknown': 'Nazwa playlisty jest niedostępna, ale można ją dodać',
+  'youtube.playlist_refused_video_added': 'Nie udało się pobrać playlisty, dodajemy tylko to wideo',
   'youtube.enter_link_toast': 'Wklej link z YouTube',
   'youtube.tap_to_play': 'DOTKNIJ, ABY ODTWORZYĆ',
   'youtube.added_to_playlist': 'Dodano do playlisty',
@@ -564,9 +569,13 @@ const pl: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analiza playlisty w toku…',
   'youtube.search_button': 'Szukaj',
   'youtube.search_prompt': 'Naciśnij Enter lub Szukaj, aby znaleźć wideo',
+  'youtube.search_prompt_long':
+    'Naciśnij Enter lub Szukaj, aby wyszukać według pierwszych 120 znaków',
   'youtube.searching': 'Wyszukiwanie w YouTube…',
   'youtube.search_no_results': 'Brak wyników wyszukiwania',
-  'youtube.search_failed': 'Wyszukiwanie w YouTube jest obecnie niedostępne',
+  'youtube.search_failed': 'Nie udało się wyszukać w YouTube\nSpróbuj ponownie za chwilę',
+  'youtube.search_limited':
+    'Wyszukiwanie jest teraz niedostępne\nWklej link z YouTube, aby go dodać',
   'youtube.search_selected': 'Wybrane wideo gotowe do dodania do playlisty',
   'youtube.search_results': 'Wyniki wyszukiwania w YouTube',
   'youtube.live_sync_warning': 'Precyzyjna synchronizacja transmisji na żywo jest trudna',
@@ -954,7 +963,7 @@ const pl: Record<I18nKey, string> = {
     'Ustaw rolę dla każdego urządzenia.<br>Odtwarzaj lewy i prawy dźwięk osobno<br>i poczuj głęboki bas dzięki subwooferowi.',
   'setup.advanced_audio_desc_html':
     'Synchronizuj ustawienia z hostem<br>i zastosuj w całym systemie pogłos, korektor,<br>efekty wirtualne i wiele więcej.',
-  'youtube.enter_link_desc_html': 'Można odtwarzać tylko publiczne wideo lub playlisty.',
+  'youtube.enter_link_desc_html': 'Prywatnych wideo i playlist nie można odtwarzać.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Dźwięk systemowy',

@@ -524,6 +524,10 @@ const th: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'ใส่ลิงก์ YouTube หรือคำค้นหา',
   'youtube.fetching_info': 'กำลังโหลดข้อมูลวิดีโอ...',
   'youtube.fetch_failed': 'โหลดข้อมูลวิดีโอไม่ได้',
+  'youtube.link_refused': 'เพิ่มลิงก์นี้ไม่ได้\nอาจเป็นส่วนตัว ถูกลบ หรือไม่อนุญาตให้เล่นนอก YouTube',
+  'youtube.playlist_too_long': 'เพลย์ลิสต์ยาวเกินไป\nเพิ่มได้สูงสุด 5,000 วิดีโอ',
+  'youtube.playlist_name_unknown': 'ไม่ทราบชื่อเพลย์ลิสต์ แต่เพิ่มได้',
+  'youtube.playlist_refused_video_added': 'โหลดเพลย์ลิสต์ไม่ได้ จึงเพิ่มเฉพาะวิดีโอนี้',
   'youtube.enter_link_toast': 'ใส่ลิงก์ YouTube',
   'youtube.tap_to_play': 'แตะเพื่อเล่น',
   'youtube.added_to_playlist': 'เพิ่มลงเพลย์ลิสต์แล้ว',
@@ -531,9 +535,11 @@ const th: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'กำลังวิเคราะห์รายการในเพลย์ลิสต์...',
   'youtube.search_button': 'ค้นหา',
   'youtube.search_prompt': 'กด Enter หรือปุ่มค้นหาเพื่อหาวิดีโอ',
+  'youtube.search_prompt_long': 'กด Enter หรือปุ่มค้นหาเพื่อค้นหาด้วย 120 อักขระแรก',
   'youtube.searching': 'กำลังค้นหา YouTube...',
   'youtube.search_no_results': 'ไม่พบวิดีโอ',
-  'youtube.search_failed': 'ใช้การค้นหา YouTube ไม่ได้',
+  'youtube.search_failed': 'ค้นหาใน YouTube ไม่สำเร็จ\nลองอีกครั้งภายหลัง',
+  'youtube.search_limited': 'ขณะนี้ใช้การค้นหาไม่ได้\nวางลิงก์ YouTube เพื่อเพิ่ม',
   'youtube.search_selected': 'วิดีโอที่เลือกพร้อมเพิ่มแล้ว',
   'youtube.search_results': 'ผลการค้นหา YouTube',
   'youtube.live_sync_warning': 'ไลฟ์สตรีมซิงก์ให้แม่นยำได้ยาก',
@@ -872,7 +878,7 @@ const th: Record<I18nKey, string> = {
     'กำหนดบทบาทให้แต่ละอุปกรณ์<br>เล่นเสียงซ้ายและขวาแยกกัน<br>และสัมผัสเบสลึกจากวูฟเฟอร์',
   'setup.advanced_audio_desc_html':
     'ใช้การตั้งค่าของเจ้าของห้องร่วมกัน<br>ทั้งเสียงก้อง EQ เอฟเฟกต์เสมือน<br>และอื่น ๆ ทั่วทั้งระบบ',
-  'youtube.enter_link_desc_html': 'เล่นได้เฉพาะวิดีโอหรือเพลย์ลิสต์สาธารณะเท่านั้น',
+  'youtube.enter_link_desc_html': 'เล่นวิดีโอและเพลย์ลิสต์ส่วนตัวไม่ได้',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'เสียงระบบ',

@@ -134,7 +134,12 @@ describe('ordered chat text and YouTube bubbles', () => {
     }
 
     expect(document.querySelector('#chat-messages .chat-text')?.textContent).toBe('야 ** 뭐야');
-    expect(rendered).toHaveBeenCalledExactlyOnceWith('Peer', '야 ** 뭐야', isSent);
+    expect(rendered).toHaveBeenCalledExactlyOnceWith(
+      'Peer',
+      '야 ** 뭐야',
+      isSent,
+      isSent ? 'whisper-to' : 'whisper-from',
+    );
   });
 
   it('renders adjacent cards without empty whitespace bubbles', () => {

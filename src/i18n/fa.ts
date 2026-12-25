@@ -540,6 +540,12 @@ const fa: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'پیوند YouTube یا عبارت جست‌وجو را وارد کنید',
   'youtube.fetching_info': 'اطلاعات ویدیو در حال بارگیری است...',
   'youtube.fetch_failed': 'اطلاعات ویدیو بارگیری نشد',
+  'youtube.link_refused':
+    'این پیوند را نمی‌توان افزود\nشاید خصوصی یا حذف‌شده باشد یا خارج از YouTube مجاز نباشد',
+  'youtube.playlist_too_long':
+    'فهرست پخش بیش از حد طولانی است\nحداکثر ۵٬۰۰۰ ویدیو را می‌توان افزود',
+  'youtube.playlist_name_unknown': 'نام فهرست پخش در دسترس نیست، اما می‌توان آن را افزود',
+  'youtube.playlist_refused_video_added': 'فهرست پخش بارگیری نشد، فقط همین ویدیو افزوده می‌شود',
   'youtube.enter_link_toast': 'پیوند YouTube را وارد کنید',
   'youtube.tap_to_play': 'برای پخش بزنید',
   'youtube.added_to_playlist': 'به فهرست پخش اضافه شد',
@@ -547,9 +553,12 @@ const fa: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'موارد فهرست پخش در حال تحلیل‌اند...',
   'youtube.search_button': 'جست‌وجو',
   'youtube.search_prompt': 'برای یافتن ویدیو، Enter یا جست‌وجو را بزنید',
+  'youtube.search_prompt_long': 'برای جست‌وجو با 120 نویسهٔ اول، Enter یا جست‌وجو را بزنید',
   'youtube.searching': 'در حال جست‌وجو در YouTube...',
   'youtube.search_no_results': 'ویدیویی پیدا نشد',
-  'youtube.search_failed': 'جست‌وجوی YouTube در دسترس نیست',
+  'youtube.search_failed': 'جست‌وجو در YouTube انجام نشد\nکمی بعد دوباره تلاش کنید',
+  'youtube.search_limited':
+    'جست‌وجو اکنون در دسترس نیست\nبرای افزودن، یک پیوند YouTube جای‌گذاری کنید',
   'youtube.search_selected': 'ویدیوی انتخاب‌شده آمادهٔ افزودن است',
   'youtube.search_results': 'نتایج جست‌وجوی YouTube',
   'youtube.live_sync_warning': 'همگام‌سازی دقیق پخش زنده دشوار است',
@@ -921,7 +930,7 @@ const fa: Record<I18nKey, string> = {
     'برای هر دستگاه یک نقش تعیین کنید.<br>صدای چپ و راست را جداگانه پخش کنید<br>و بیس عمیق ساب‌ووفر را حس کنید.',
   'setup.advanced_audio_desc_html':
     'مطابق تنظیمات میزبان، ریورب،<br>اکولایزر، جلوه‌های مجازی و موارد دیگر<br>را روی کل سیستم اعمال کنید.',
-  'youtube.enter_link_desc_html': 'فقط ویدیوها یا فهرست‌های پخش عمومی قابل پخش‌اند.',
+  'youtube.enter_link_desc_html': 'ویدیوها و فهرست‌های پخش خصوصی قابل پخش نیستند.',
 
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'صدای سیستم',

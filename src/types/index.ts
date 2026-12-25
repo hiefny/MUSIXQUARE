@@ -640,6 +640,8 @@ export interface ProtocolMap {
       | 'invalid-source'
       | 'queue-full'
       | 'resolution-failed'
+      | 'playlist-refused'
+      | 'playlist-too-long'
       | 'internal-error';
   };
   'request-setting':
@@ -1507,7 +1509,10 @@ interface BaseEventMap {
   ];
   'youtube:preview': [url: string];
   'youtube:search-from-input': [];
+  'youtube:search-results-shown': [];
+  'youtube:link-preview-ready': [];
   'youtube:load-from-input': [];
+  'youtube:input-accepted': [];
   'youtube:queue-video': [videoId: string];
   // The title the card shows, once its lookup has finished.
   'youtube:load-from-chat': [url: string, title?: string];
@@ -1613,6 +1618,8 @@ interface BaseEventMap {
       | 'invalid-source'
       | 'queue-full'
       | 'resolution-failed'
+      | 'playlist-refused'
+      | 'playlist-too-long'
       | 'internal-error',
   ];
 

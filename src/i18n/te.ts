@@ -531,6 +531,11 @@ const te: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube లింక్ లేదా సెర్చ్ పదాన్ని నమోదు చేయండి',
   'youtube.fetching_info': 'వీడియో సమాచారం లోడ్ అవుతోంది...',
   'youtube.fetch_failed': 'వీడియో సమాచారం లోడ్ కాలేదు',
+  'youtube.link_refused':
+    'ఈ లింక్‌ను జోడించడం సాధ్యం కాదు\nఇది ప్రైవేట్, తొలగించబడినది లేదా YouTube వెలుపల అనుమతి లేనిది కావచ్చు',
+  'youtube.playlist_too_long': 'ప్లేలిస్ట్ చాలా పొడవుగా ఉంది\nగరిష్ఠంగా 5,000 వీడియోలను జోడించవచ్చు',
+  'youtube.playlist_name_unknown': 'ప్లేలిస్ట్ పేరు అందుబాటులో లేదు, కానీ జోడించవచ్చు',
+  'youtube.playlist_refused_video_added': 'ప్లేలిస్ట్ లోడ్ కాలేదు, ఈ వీడియో మాత్రమే జోడించబడుతోంది',
   'youtube.enter_link_toast': 'YouTube లింక్‌ను నమోదు చేయండి',
   'youtube.tap_to_play': 'ప్లే చేయడానికి ట్యాప్ చేయండి',
   'youtube.added_to_playlist': 'ప్లేలిస్ట్‌కు జోడించబడింది',
@@ -538,9 +543,11 @@ const te: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'ప్లేలిస్ట్ అంశాలు విశ్లేషించబడుతున్నాయి...',
   'youtube.search_button': 'సెర్చ్',
   'youtube.search_prompt': 'వీడియోల కోసం Enter లేదా సెర్చ్ నొక్కండి',
+  'youtube.search_prompt_long': 'మొదటి 120 అక్షరాలతో వెతకడానికి Enter లేదా సెర్చ్ నొక్కండి',
   'youtube.searching': 'YouTubeలో వెతుకుతోంది...',
   'youtube.search_no_results': 'వీడియోలు ఏవీ కనిపించలేదు',
-  'youtube.search_failed': 'YouTube సెర్చ్ అందుబాటులో లేదు',
+  'youtube.search_failed': 'YouTubeలో సెర్చ్ చేయడం సాధ్యం కాలేదు\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
+  'youtube.search_limited': 'ప్రస్తుతం సెర్చ్ అందుబాటులో లేదు\nజోడించడానికి YouTube లింక్‌ను పేస్ట్ చేయండి',
   'youtube.search_selected': 'ఎంచుకున్న వీడియో జోడించడానికి సిద్ధంగా ఉంది',
   'youtube.search_results': 'YouTube సెర్చ్ ఫలితాలు',
   'youtube.live_sync_warning': 'లైవ్ స్ట్రీమ్‌లను ఖచ్చితంగా సింక్ చేయడం కష్టం',
@@ -890,7 +897,7 @@ const te: Record<I18nKey, string> = {
     'ప్రతి పరికరానికి పాత్రను సెట్ చేయండి.<br>ఎడమ, కుడి ఆడియోను విడిగా ప్లే చేసి<br>వూఫర్ నుండి లోతైన బేస్‌ను అనుభవించండి.',
   'setup.advanced_audio_desc_html':
     'రీవర్బ్, EQ, వర్చువల్ ఎఫెక్ట్‌లు మరియు<br>ఇతర సెట్టింగ్‌లను మొత్తం సిస్టమ్‌లో<br>హోస్ట్ సెట్టింగ్‌లకు సరిపోయేలా చేయండి.',
-  'youtube.enter_link_desc_html': 'పబ్లిక్ వీడియోలు లేదా ప్లేలిస్ట్‌లను మాత్రమే ప్లే చేయవచ్చు.',
+  'youtube.enter_link_desc_html': 'ప్రైవేట్ వీడియోలు, ప్లేలిస్ట్‌లను ప్లే చేయలేరు.',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'సిస్టమ్ ఆడియో',

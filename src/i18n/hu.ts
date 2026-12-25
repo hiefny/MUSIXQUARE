@@ -555,6 +555,12 @@ const hu: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Adj meg YouTube-hivatkozást vagy keresőkifejezést',
   'youtube.fetching_info': 'Videóadatok betöltése...',
   'youtube.fetch_failed': 'Nem sikerült betölteni a videó adatait',
+  'youtube.link_refused':
+    'Ez a hivatkozás nem adható hozzá\nLehet, hogy privát, törölték, vagy a YouTube-on kívül nem engedélyezett',
+  'youtube.playlist_too_long': 'A lejátszási lista túl hosszú\nLegfeljebb 5 000 videó adható hozzá',
+  'youtube.playlist_name_unknown': 'A lejátszási lista neve nem elérhető, de hozzáadható',
+  'youtube.playlist_refused_video_added':
+    'Nem sikerült betölteni a lejátszási listát, csak ez a videó kerül be',
   'youtube.enter_link_toast': 'Adj meg egy YouTube-hivatkozást',
   'youtube.tap_to_play': 'KOPPINTS A LEJÁTSZÁSHOZ',
   'youtube.added_to_playlist': 'Hozzáadva a lejátszási listához',
@@ -562,9 +568,13 @@ const hu: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Lejátszásilista-elemek elemzése...',
   'youtube.search_button': 'Keresés',
   'youtube.search_prompt': 'Videók kereséséhez nyomd meg az Entert vagy a Keresés gombot',
+  'youtube.search_prompt_long':
+    'Az első 120 karakterrel való kereséshez nyomd meg az Entert vagy a Keresés gombot',
   'youtube.searching': 'Keresés a YouTube-on...',
   'youtube.search_no_results': 'Nem található videó',
-  'youtube.search_failed': 'A YouTube-keresés nem érhető el',
+  'youtube.search_failed': 'Nem sikerült keresni a YouTube-on\nPróbáld újra egy pillanat múlva',
+  'youtube.search_limited':
+    'A keresés most nem érhető el\nIllessz be egy YouTube-hivatkozást a hozzáadáshoz',
   'youtube.search_selected': 'A kiválasztott videó hozzáadható',
   'youtube.search_results': 'YouTube-keresési eredmények',
   'youtube.live_sync_warning': 'Az élő közvetítések nehezen szinkronizálhatók pontosan',
@@ -950,7 +960,7 @@ const hu: Record<I18nKey, string> = {
     'Állítsd be minden eszköz szerepét.<br>Játszd le külön a bal és jobb csatornát,<br>és érezd a mélynyomó erőteljes basszusát.',
   'setup.advanced_audio_desc_html':
     'A házigazda beállításai szerint<br>zengetés, hangszínszabályzó, virtuális effektusok<br>és még sok más érvényesül az egész rendszerben.',
-  'youtube.enter_link_desc_html': 'Csak nyilvános videók vagy lejátszási listák játszhatók le.',
+  'youtube.enter_link_desc_html': 'Privát videók és lejátszási listák nem játszhatók le.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Rendszerhang',

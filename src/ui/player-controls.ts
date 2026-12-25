@@ -20,6 +20,7 @@ import { bindDemoInlineControls } from './demo-inline-controls.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setControlUnavailable } from './control-hint.ts';
 import { switchTab } from './tabs.ts';
+import { revealWithin } from './scroll-viewport.ts';
 import {
   cycleFocusWithin,
   getUiElement,
@@ -27,8 +28,11 @@ import {
   animateTransition,
   copyTextToClipboard,
   updateTitleWithMarquee,
+  bindPlainTextDrop,
+  isInputOutsideComposition,
   normalizeEmptyContentEditable,
   refuseTextFormatting,
+  toSingleLineText,
   onWindowBack,
   onFullscreenSurfaceHostChange,
   beginBackSurfaceTransition,
@@ -1769,6 +1773,7 @@ export function initPlayerControls(): void {
     ytInput.addEventListener(
       'input',
       (e) => {
+        if (isInputOutsideComposition(e)) composing = false;
         invalidateYouTubeGestureSubmit();
         youtubePrimaryRanSearch = false;
         // Stray-<br> placeholder restore — shared helper, see dom.ts.
@@ -1820,8 +1825,18 @@ export function initPlayerControls(): void {
           clipboard?.getData('text/uri-list') ||
           clipboard?.getData('URL') ||
           '';
-        document.execCommand('insertText', false, text);
+        document.execCommand('insertText', false, toSingleLineText(text));
       },
+      { signal: domSignal },
+    );
+    // A dragged link carries its title as text in some browsers, so the
+    // address comes first here.
+    bindPlainTextDrop(
+      ytInput,
+      (data) =>
+        toSingleLineText(
+          data.getData('text/uri-list') || data.getData('URL') || data.getData('text/plain'),
+        ),
       { signal: domSignal },
     );
 
@@ -1864,13 +1879,18 @@ export function initPlayerControls(): void {
   $on('btn-yt-cancel', 'click', () => closeYouTubePopup());
   if (ytInput) {
     $on('youtube-search-btn', 'click', () => submitYouTubeSearch(ytInput));
-    // The big button searches while it reads Search (src/youtube/search.ts
-    // sets data-mode) and adds otherwise.
+    // The big button searches while it reads Search and looks the link up
+    // again while it reads Retry (src/youtube/search.ts sets data-mode). It
+    // adds otherwise.
     $on('youtube-play-btn', 'click', (event) => {
       const playButton = event.currentTarget as HTMLElement;
       if (playButton.dataset.mode === 'search') {
         youtubePrimaryRanSearch = true;
         submitYouTubeSearch(ytInput);
+        return;
+      }
+      if (playButton.dataset.mode === 'retry') {
+        bus.emit('youtube:preview', ytInput.textContent || '');
         return;
       }
       const repeat = youtubePrimaryRanSearch && (event as MouseEvent).detail >= 2;
@@ -1895,6 +1915,17 @@ export function initPlayerControls(): void {
 
   // Keep vertical band drags from scrolling the containing tab on Android.
   installAndroidRangeScrollFix(domSignal);
+
+  // A short screen starts the list or the link's card below its edge. The Add
+  // button already acts on the first row or the card, so bring it into view.
+  const revealInYouTubeSheet = (selector: string): void => {
+    const sheet = getUiElement('youtube-url-overlay');
+    const target = sheet?.querySelector<HTMLElement>(selector);
+    if (sheet && target) revealWithin(target, sheet);
+  };
+  _busScope.on('youtube:search-results-shown', () => revealInYouTubeSheet('.yt-search-result'));
+  _busScope.on('youtube:link-preview-ready', () => revealInYouTubeSheet('.yt-preview-card'));
+  _busScope.on('youtube:input-accepted', () => closeYouTubePopup());
 
   // Volume sync
   _busScope.on('audio:volume-changed', () => {

@@ -542,6 +542,12 @@ const ur: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube لنک یا تلاش کی اصطلاح درج کریں',
   'youtube.fetching_info': 'ویڈیو کی معلومات لوڈ ہو رہی ہیں...',
   'youtube.fetch_failed': 'ویڈیو کی معلومات لوڈ نہیں ہو سکیں',
+  'youtube.link_refused':
+    'یہ لنک شامل نہیں کیا جا سکتا\nیہ نجی، حذف شدہ یا YouTube سے باہر ممنوع ہو سکتا ہے',
+  'youtube.playlist_too_long':
+    'پلے لسٹ بہت لمبی ہے\nزیادہ سے زیادہ 5,000 ویڈیوز شامل کی جا سکتی ہیں',
+  'youtube.playlist_name_unknown': 'پلے لسٹ کا نام دستیاب نہیں، لیکن اسے شامل کیا جا سکتا ہے',
+  'youtube.playlist_refused_video_added': 'پلے لسٹ لوڈ نہیں ہو سکی، صرف یہ ویڈیو شامل ہو رہی ہے',
   'youtube.enter_link_toast': 'YouTube لنک درج کریں',
   'youtube.tap_to_play': 'چلانے کے لیے دبائیں',
   'youtube.added_to_playlist': 'پلے لسٹ میں شامل ہو گیا',
@@ -549,9 +555,11 @@ const ur: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'پلے لسٹ کے آئٹمز کا تجزیہ ہو رہا ہے...',
   'youtube.search_button': 'تلاش',
   'youtube.search_prompt': 'ویڈیوز ڈھونڈنے کے لیے Enter یا تلاش دبائیں',
+  'youtube.search_prompt_long': 'پہلے 120 حروف سے تلاش کرنے کے لیے Enter یا تلاش دبائیں',
   'youtube.searching': 'YouTube پر تلاش ہو رہی ہے...',
   'youtube.search_no_results': 'کوئی ویڈیو نہیں ملی',
-  'youtube.search_failed': 'YouTube تلاش دستیاب نہیں',
+  'youtube.search_failed': 'YouTube پر تلاش نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
+  'youtube.search_limited': 'تلاش ابھی دستیاب نہیں\nشامل کرنے کے لیے YouTube لنک پیسٹ کریں',
   'youtube.search_selected': 'منتخب ویڈیو شامل کرنے کے لیے تیار ہے',
   'youtube.search_results': 'YouTube تلاش کے نتائج',
   'youtube.live_sync_warning': 'لائیو اسٹریم کو درست طور پر سنک کرنا مشکل ہے',
@@ -933,7 +941,7 @@ const ur: Record<I18nKey, string> = {
     'ہر آلے کا کردار مقرر کریں۔<br>بائیں اور دائیں آڈیو الگ الگ چلائیں<br>اور سب ووفر سے گہری بیس محسوس کریں۔',
   'setup.advanced_audio_desc_html':
     'میزبان کی ترتیبات کے مطابق<br>ریورب، ایکولائزر، ورچوئل ایفیکٹس<br>اور بہت کچھ پورے سسٹم پر لاگو کریں۔',
-  'youtube.enter_link_desc_html': 'صرف عوامی ویڈیوز یا پلے لسٹس چلائی جا سکتی ہیں۔',
+  'youtube.enter_link_desc_html': 'نجی ویڈیوز اور پلے لسٹس نہیں چلائی جا سکتیں۔',
 
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'سسٹم آڈیو',

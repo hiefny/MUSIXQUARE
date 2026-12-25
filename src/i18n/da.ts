@@ -554,6 +554,13 @@ const da: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Indtast et YouTube-link eller et søgeord',
   'youtube.fetching_info': 'Indlæser videooplysninger…',
   'youtube.fetch_failed': 'Kunne ikke indlæse videooplysninger',
+  'youtube.link_refused':
+    'Dette link kan ikke tilføjes\nDet kan være privat, slettet eller ikke tilladt uden for YouTube',
+  'youtube.playlist_too_long':
+    'Afspilningslisten er for lang\nDer kan tilføjes op til 5.000 videoer',
+  'youtube.playlist_name_unknown': 'Afspilningslistens navn er ukendt, men den kan tilføjes',
+  'youtube.playlist_refused_video_added':
+    'Afspilningslisten kunne ikke indlæses, kun denne video tilføjes',
   'youtube.enter_link_toast': 'Indtast et YouTube-link',
   'youtube.tap_to_play': 'TRYK FOR AT AFSPILLE',
   'youtube.added_to_playlist': 'Føjet til afspilningslisten',
@@ -561,9 +568,12 @@ const da: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analyserer elementerne i afspilningslisten…',
   'youtube.search_button': 'Søg',
   'youtube.search_prompt': 'Tryk på Enter eller Søg for at finde videoer',
+  'youtube.search_prompt_long': 'Tryk på Enter eller Søg for at søge med de første 120 tegn',
   'youtube.searching': 'Søger på YouTube…',
   'youtube.search_no_results': 'Der blev ikke fundet nogen videoer',
-  'youtube.search_failed': 'YouTube-søgning er ikke tilgængelig',
+  'youtube.search_failed': 'Kunne ikke søge på YouTube\nPrøv igen om lidt',
+  'youtube.search_limited':
+    'Søgning er ikke tilgængelig lige nu\nIndsæt et YouTube-link for at tilføje det',
   'youtube.search_selected': 'Den valgte video er klar til at blive tilføjet',
   'youtube.search_results': 'Søgeresultater fra YouTube',
   'youtube.live_sync_warning': 'Livestreams er vanskelige at synkronisere præcist',
@@ -941,8 +951,7 @@ const da: Record<I18nKey, string> = {
     'Angiv en rolle for hver enhed.<br>Afspil venstre og højre lyd separat,<br>og mærk den dybe bas fra subwooferen.',
   'setup.advanced_audio_desc_html':
     'Match værtens indstillinger<br>for efterklang, EQ, virtuelle effekter<br>og meget mere i hele systemet.',
-  'youtube.enter_link_desc_html':
-    'Kun offentligt tilgængelige videoer eller afspilningslister kan afspilles.',
+  'youtube.enter_link_desc_html': 'Private videoer og afspilningslister kan ikke afspilles.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systemlyd',

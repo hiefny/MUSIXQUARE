@@ -562,6 +562,13 @@ const it: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Inserisci un termine di ricerca o un link di YouTube',
   'youtube.fetching_info': 'Recupero informazioni video...',
   'youtube.fetch_failed': 'Impossibile recuperare le informazioni del video',
+  'youtube.link_refused':
+    'Impossibile aggiungere questo link\nPotrebbe essere privato, eliminato o non consentito fuori da YouTube',
+  'youtube.playlist_too_long':
+    'La playlist è troppo lunga\nSi possono aggiungere fino a 5.000 video',
+  'youtube.playlist_name_unknown': 'Nome della playlist non disponibile, ma puoi aggiungerla',
+  'youtube.playlist_refused_video_added':
+    'Impossibile caricare la playlist, viene aggiunto solo questo video',
   'youtube.enter_link_toast': 'Inserisci un link di YouTube',
   'youtube.tap_to_play': 'TOCCA PER RIPRODURRE',
   'youtube.added_to_playlist': 'Aggiunto alla playlist',
@@ -569,9 +576,12 @@ const it: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analisi della playlist in corso...',
   'youtube.search_button': 'Cerca',
   'youtube.search_prompt': 'Premi Invio o “Cerca” per trovare un video',
+  'youtube.search_prompt_long': 'Premi Invio o “Cerca” per cercare con i primi 120 caratteri',
   'youtube.searching': 'Ricerca su YouTube...',
   'youtube.search_no_results': 'Nessun risultato trovato',
-  'youtube.search_failed': 'La ricerca su YouTube non è disponibile',
+  'youtube.search_failed': 'Impossibile cercare su YouTube\nRiprova tra qualche istante',
+  'youtube.search_limited':
+    'La ricerca non è disponibile al momento\nIncolla un link di YouTube per aggiungerlo',
   'youtube.search_selected': 'Puoi aggiungere il video selezionato alla playlist',
   'youtube.search_results': 'Risultati di ricerca su YouTube',
   'youtube.live_sync_warning': 'Le dirette sono difficili da sincronizzare con precisione',
@@ -962,7 +972,7 @@ const it: Record<I18nKey, string> = {
     'Imposta il ruolo per ciascun dispositivo.<br>Riproduci l’audio sinistro e destro separatamente<br>e senti i bassi profondi grazie al subwoofer.',
   'setup.advanced_audio_desc_html':
     'Allinea le impostazioni di tutto il sistema<br>a quelle dell’host: riverbero, EQ,<br>effetti virtuali e molto altro.',
-  'youtube.enter_link_desc_html': 'È possibile riprodurre solo video o playlist pubblici.',
+  'youtube.enter_link_desc_html': 'I video e le playlist privati non possono essere riprodotti.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Audio di sistema',

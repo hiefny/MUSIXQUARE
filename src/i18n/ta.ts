@@ -539,6 +539,12 @@ const ta: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube இணைப்பு அல்லது தேடல் சொல்லை உள்ளிடவும்',
   'youtube.fetching_info': 'வீடியோ தகவல் ஏற்றப்படுகிறது...',
   'youtube.fetch_failed': 'வீடியோ தகவலை ஏற்ற முடியவில்லை',
+  'youtube.link_refused':
+    'இந்த இணைப்பைச் சேர்க்க முடியாது\nஇது தனிப்பட்டதாகவோ, நீக்கப்பட்டதாகவோ, YouTube-க்கு வெளியே அனுமதிக்கப்படாததாகவோ இருக்கலாம்',
+  'youtube.playlist_too_long': 'பிளேலிஸ்ட் மிக நீளமாக உள்ளது\nஅதிகபட்சம் 5,000 வீடியோக்களைச் சேர்க்கலாம்',
+  'youtube.playlist_name_unknown': 'பிளேலிஸ்ட்டின் பெயர் கிடைக்கவில்லை, ஆனால் சேர்க்கலாம்',
+  'youtube.playlist_refused_video_added':
+    'பிளேலிஸ்ட்டை ஏற்ற முடியவில்லை, இந்த வீடியோ மட்டும் சேர்க்கப்படுகிறது',
   'youtube.enter_link_toast': 'YouTube இணைப்பை உள்ளிடவும்',
   'youtube.tap_to_play': 'இயக்கத் தட்டவும்',
   'youtube.added_to_playlist': 'பிளேலிஸ்ட்டில் சேர்க்கப்பட்டது',
@@ -546,9 +552,11 @@ const ta: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'பிளேலிஸ்ட் உருப்படிகள் பகுப்பாய்வு செய்யப்படுகின்றன...',
   'youtube.search_button': 'தேடு',
   'youtube.search_prompt': 'வீடியோக்களைக் கண்டறிய Enter அல்லது தேடு என்பதை அழுத்தவும்',
+  'youtube.search_prompt_long': 'முதல் 120 எழுத்துகளைக் கொண்டு தேட Enter அல்லது தேடு என்பதை அழுத்தவும்',
   'youtube.searching': 'YouTube-இல் தேடுகிறது...',
   'youtube.search_no_results': 'வீடியோக்கள் எதுவும் கிடைக்கவில்லை',
-  'youtube.search_failed': 'YouTube தேடல் கிடைக்கவில்லை',
+  'youtube.search_failed': 'YouTube-இல் தேட முடியவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
+  'youtube.search_limited': 'தேடல் இப்போது கிடைக்கவில்லை\nசேர்க்க YouTube இணைப்பை ஒட்டவும்',
   'youtube.search_selected': 'தேர்ந்தெடுத்த வீடியோ சேர்க்கத் தயாராக உள்ளது',
   'youtube.search_results': 'YouTube தேடல் முடிவுகள்',
   'youtube.live_sync_warning': 'நேரலைகளைத் துல்லியமாக ஒத்திசைப்பது கடினம்',
@@ -926,7 +934,7 @@ const ta: Record<I18nKey, string> = {
     'ஒவ்வொரு சாதனத்தின் பங்கையும் அமைக்கவும்.<br>இடது மற்றும் வலது ஆடியோவைத் தனித்தனியாக இயக்கி<br>வூஃபரின் ஆழமான பேஸை உணருங்கள்.',
   'setup.advanced_audio_desc_html':
     'ரீவர்ப், EQ, விர்ச்சுவல் விளைவுகள் மற்றும்<br>பலவற்றை முழு சிஸ்டத்திலும்<br>ஹோஸ்ட் அமைப்புகளுடன் பொருத்துங்கள்.',
-  'youtube.enter_link_desc_html': 'பொது வீடியோக்கள் அல்லது பிளேலிஸ்ட்களை மட்டுமே இயக்க முடியும்.',
+  'youtube.enter_link_desc_html': 'தனிப்பட்ட வீடியோக்களையும் பிளேலிஸ்ட்களையும் இயக்க முடியாது.',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'சிஸ்டம் ஆடியோ',

@@ -568,6 +568,14 @@ const fil: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Maglagay ng link sa YouTube o ng hahanapin',
   'youtube.fetching_info': 'Nilo-load ang impormasyon ng video...',
   'youtube.fetch_failed': 'Hindi ma-load ang impormasyon ng video',
+  'youtube.link_refused':
+    'Hindi maidaragdag ang link na ito\nMaaaring pribado, binura, o hindi pinapayagan sa labas ng YouTube',
+  'youtube.playlist_too_long':
+    'Masyadong mahaba ang playlist\nHanggang 5,000 video ang puwedeng idagdag',
+  'youtube.playlist_name_unknown':
+    'Hindi makuha ang pangalan ng playlist, pero puwede itong idagdag',
+  'youtube.playlist_refused_video_added':
+    'Hindi ma-load ang playlist, ang video na ito lang ang idadagdag',
   'youtube.enter_link_toast': 'Maglagay ng link sa YouTube',
   'youtube.tap_to_play': 'I-TAP PARA I-PLAY',
   'youtube.added_to_playlist': 'Idinagdag sa playlist',
@@ -575,9 +583,13 @@ const fil: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Sinusuri ang mga item sa playlist...',
   'youtube.search_button': 'Maghanap',
   'youtube.search_prompt': 'Pindutin ang Enter o Maghanap para makakita ng mga video',
+  'youtube.search_prompt_long':
+    'Pindutin ang Enter o Maghanap para maghanap gamit ang unang 120 character',
   'youtube.searching': 'Naghahanap sa YouTube...',
   'youtube.search_no_results': 'Walang nakitang video',
-  'youtube.search_failed': 'Hindi available ang paghahanap sa YouTube',
+  'youtube.search_failed': 'Hindi makapaghanap sa YouTube\nSubukan muli maya-maya',
+  'youtube.search_limited':
+    'Hindi available ang paghahanap ngayon\nMag-paste ng link sa YouTube para idagdag ito',
   'youtube.search_selected': 'Handa nang idagdag ang napiling video',
   'youtube.search_results': 'Mga resulta ng paghahanap sa YouTube',
   'youtube.live_sync_warning': 'Mahirap i-sync nang eksakto ang mga live stream',
@@ -964,7 +976,7 @@ const fil: Record<I18nKey, string> = {
     'Magtakda ng gampanin para sa bawat device.<br>I-play nang magkahiwalay ang kaliwa at kanang audio<br>at damhin ang malalim na bass mula sa subwoofer.',
   'setup.advanced_audio_desc_html':
     'Ilapat sa buong system ang reverb, EQ,<br>mga virtual effect, at iba pa<br>ayon sa mga setting ng host.',
-  'youtube.enter_link_desc_html': 'Mga pampublikong video o playlist lang ang maaaring i-play.',
+  'youtube.enter_link_desc_html': 'Hindi mape-play ang mga pribadong video at playlist.',
 
   // ─── Pagbabahagi ng System Audio ─────────────────────────────────
   'system_audio.button': 'System Audio',

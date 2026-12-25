@@ -536,6 +536,11 @@ const ml: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube ലിങ്കോ തിരയൽ വാക്കോ നൽകുക',
   'youtube.fetching_info': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യുന്നു...',
   'youtube.fetch_failed': 'വീഡിയോ വിവരം ലോഡ് ചെയ്യാനായില്ല',
+  'youtube.link_refused':
+    'ഈ ലിങ്ക് ചേർക്കാനാകില്ല\nഇത് സ്വകാര്യമോ ഇല്ലാതാക്കിയതോ YouTube-ന് പുറത്ത് അനുവദിക്കാത്തതോ ആകാം',
+  'youtube.playlist_too_long': 'പ്ലേലിസ്റ്റ് വളരെ വലുതാണ്\nപരമാവധി 5,000 വീഡിയോകൾ ചേർക്കാം',
+  'youtube.playlist_name_unknown': 'പ്ലേലിസ്റ്റിന്റെ പേര് ലഭ്യമല്ല, പക്ഷേ ചേർക്കാം',
+  'youtube.playlist_refused_video_added': 'പ്ലേലിസ്റ്റ് ലോഡ് ചെയ്യാനായില്ല, ഈ വീഡിയോ മാത്രം ചേർക്കുന്നു',
   'youtube.enter_link_toast': 'ഒരു YouTube ലിങ്ക് നൽകുക',
   'youtube.tap_to_play': 'പ്ലേ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക',
   'youtube.added_to_playlist': 'പ്ലേലിസ്റ്റിൽ ചേർത്തു',
@@ -543,9 +548,11 @@ const ml: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'പ്ലേലിസ്റ്റ് ഇനങ്ങൾ വിശകലനം ചെയ്യുന്നു...',
   'youtube.search_button': 'തിരയുക',
   'youtube.search_prompt': 'വീഡിയോകൾ കണ്ടെത്താൻ Enter അല്ലെങ്കിൽ “തിരയുക” അമർത്തുക',
+  'youtube.search_prompt_long': 'ആദ്യത്തെ 120 അക്ഷരങ്ങൾ ഉപയോഗിച്ച് തിരയാൻ Enter അമർത്തുക അല്ലെങ്കിൽ തിരയുക',
   'youtube.searching': 'YouTube-ൽ തിരയുന്നു...',
   'youtube.search_no_results': 'വീഡിയോകളൊന്നും കണ്ടെത്തിയില്ല',
-  'youtube.search_failed': 'YouTube തിരയൽ ലഭ്യമല്ല',
+  'youtube.search_failed': 'YouTube-ൽ തിരയാനായില്ല\nഅൽപ്പസമയത്തിനകം വീണ്ടും ശ്രമിക്കുക',
+  'youtube.search_limited': 'തിരയൽ ഇപ്പോൾ ലഭ്യമല്ല\nചേർക്കാൻ ഒരു YouTube ലിങ്ക് ഒട്ടിക്കുക',
   'youtube.search_selected': 'തിരഞ്ഞെടുത്ത വീഡിയോ ചേർക്കാൻ തയ്യാറാണ്',
   'youtube.search_results': 'YouTube തിരയൽ ഫലങ്ങൾ',
   'youtube.live_sync_warning': 'തത്സമയ സ്ട്രീമുകൾ കൃത്യമായി സിങ്ക് ചെയ്യുന്നത് പ്രയാസമാണ്',
@@ -913,7 +920,7 @@ const ml: Record<I18nKey, string> = {
     'ഓരോ ഡിവൈസിന്റെയും റോൾ സജ്ജമാക്കുക.<br>ഇടത്, വലത് ഓഡിയോ പ്രത്യേകം പ്ലേ ചെയ്ത്<br>വൂഫറിൽ നിന്നുള്ള ആഴമുള്ള ബാസ് അനുഭവിക്കൂ.',
   'setup.advanced_audio_desc_html':
     'റീവർബ്, EQ, വിർച്വൽ ഇഫക്റ്റുകൾ<br>തുടങ്ങിയവ ഉപയോഗിച്ച് സിസ്റ്റത്തിലാകെ<br>ഹോസ്റ്റിന്റെ ക്രമീകരണങ്ങൾ പൊരുത്തപ്പെടുത്തുക.',
-  'youtube.enter_link_desc_html': 'പൊതുവായി ലഭ്യമായ വീഡിയോകളോ പ്ലേലിസ്റ്റുകളോ മാത്രമേ പ്ലേ ചെയ്യാനാകൂ.',
+  'youtube.enter_link_desc_html': 'സ്വകാര്യ വീഡിയോകളും പ്ലേലിസ്റ്റുകളും പ്ലേ ചെയ്യാനാകില്ല.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'സിസ്റ്റം ഓഡിയോ',

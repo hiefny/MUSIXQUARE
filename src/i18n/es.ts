@@ -447,6 +447,14 @@ const es: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Ingresa un enlace de YouTube o una búsqueda',
   'youtube.fetching_info': 'Cargando información del video...',
   'youtube.fetch_failed': 'No se pudo cargar la información del video',
+  'youtube.link_refused':
+    'No se puede añadir este enlace\nPuede ser privado, estar eliminado o no estar permitido fuera de YouTube',
+  'youtube.playlist_too_long':
+    'La lista de reproducción es demasiado larga\nSe pueden añadir hasta 5.000 videos',
+  'youtube.playlist_name_unknown':
+    'No se conoce el nombre de la lista de reproducción, pero se puede añadir',
+  'youtube.playlist_refused_video_added':
+    'No se pudo cargar la lista de reproducción, se añade solo este video',
   'youtube.enter_link_toast': 'Ingresa un enlace de YouTube',
   'youtube.tap_to_play': 'TOCA PARA REPRODUCIR',
   'youtube.added_to_playlist': 'Añadido a la lista de reproducción',
@@ -454,9 +462,13 @@ const es: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analizando elementos de la lista de reproducción...',
   'youtube.search_button': 'Buscar',
   'youtube.search_prompt': 'Presiona Enter o Buscar para encontrar videos',
+  'youtube.search_prompt_long':
+    'Presiona Enter o Buscar para buscar con los primeros 120 caracteres',
   'youtube.searching': 'Buscando en YouTube...',
   'youtube.search_no_results': 'No se encontraron videos',
-  'youtube.search_failed': 'La búsqueda de YouTube no está disponible',
+  'youtube.search_failed': 'No se pudo buscar en YouTube\nInténtalo de nuevo en un momento',
+  'youtube.search_limited':
+    'La búsqueda no está disponible ahora\nPega un enlace de YouTube para añadirlo',
   'youtube.search_selected': 'El video seleccionado está listo para añadir',
   'youtube.search_results': 'Resultados de búsqueda de YouTube',
   'youtube.live_sync_warning':
@@ -996,7 +1008,7 @@ const es: Record<I18nKey, string> = {
   'setup.advanced_audio_desc_html':
     'Replica los ajustes del anfitrión<br>con reverberación, EQ, efectos virtuales<br>y más en todo el sistema.',
   'youtube.enter_link_desc_html':
-    'Solo se pueden reproducir videos o listas de reproducción públicos.',
+    'Los videos y las listas de reproducción privados no se pueden reproducir.',
   'legal.title': 'Información del servicio',
   'legal.content_html':
     '<strong>Política de privacidad</strong><br><span data-legal-standard-storage>En la misma red, la mayoría del contenido de sesión va directo entre dispositivos. El servidor de señalización solo procesa brevemente datos de operación de sala, autenticación y reconexión; algunos datos de sesiones remotas o grandes van por Cloudflare. Los archivos remotos se guardan hasta 24 h en almacenamiento privado de Cloudflare; solo participantes de la sala tienen permiso temporal de descarga. MUSIXQUARE accede a datos, los analiza o conserva solo para prestar, operar y proteger el servicio.</span><span data-legal-pro-storage>Las salas PRO guardan en Cloudflare el estado necesario para operar: sesión, miembros, lista de reproducción, reproducción y cargas. Los archivos originales de la lista se conservan en almacenamiento privado de Cloudflare; solo participantes de la sala pueden descargarlos mediante URL de corta duración. Se borran si un administrador los retira de la lista o el operador elimina los datos de la sala. MUSIXQUARE accede a datos, los analiza o conserva solo para prestar, operar y proteger el servicio.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Más información</a><br><br><strong>Aviso de copyright</strong><br>El contenido compartido mediante MUSIXQUARE pertenece a sus respectivos titulares. Compartir audio del sistema y archivos está pensado para uso personal. Los usuarios son responsables de cualquier distribución o transmisión pública no autorizada de contenido protegido. El contenido de YouTube se reproduce mediante el método oficial de reproducción, y las visualizaciones y la gestión de derechos se rigen por las políticas de ese servicio y la configuración de sus titulares. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Más información</a><br><br><strong>Descargo de responsabilidad</strong><br>MUSIXQUARE se ofrece gratis. Algunas funciones dependen de servicios externos como YouTube o Cloudflare, por lo que pueden ocurrir limitaciones temporales si esos servicios cambian o dejan de estar disponibles. La sincronización de audio en tiempo real y la calidad del uso compartido remoto pueden variar mucho según la red, las políticas del navegador y el rendimiento del dispositivo. Pueden aplicarse cargos de datos móviles si no usas Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Más información</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Acerca de</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historia</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Diseño</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Traducir</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',

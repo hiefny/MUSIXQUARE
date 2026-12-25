@@ -551,6 +551,12 @@ const cs: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Zadejte odkaz YouTube nebo hledaný výraz',
   'youtube.fetching_info': 'Načítají se informace o videu...',
   'youtube.fetch_failed': 'Informace o videu se nepodařilo načíst',
+  'youtube.link_refused':
+    'Tento odkaz nelze přidat\nMůže být soukromý, smazaný nebo nepovolený mimo YouTube',
+  'youtube.playlist_too_long': 'Seznam videí je příliš dlouhý\nPřidat lze nejvýše 5 000 videí',
+  'youtube.playlist_name_unknown': 'Název seznamu videí není k dispozici, ale lze ho přidat',
+  'youtube.playlist_refused_video_added':
+    'Seznam videí se nepodařilo načíst, přidá se jen toto video',
   'youtube.enter_link_toast': 'Zadejte odkaz YouTube',
   'youtube.tap_to_play': 'KLEPNUTÍM PŘEHRAJETE',
   'youtube.added_to_playlist': 'Přidáno do seznamu skladeb',
@@ -558,9 +564,12 @@ const cs: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analyzují se položky seznamu videí...',
   'youtube.search_button': 'Hledat',
   'youtube.search_prompt': 'Videa vyhledáte stisknutím Enter nebo tlačítka Hledat',
+  'youtube.search_prompt_long':
+    'Stisknutím Enter nebo tlačítka Hledat vyhledáte podle prvních 120 znaků',
   'youtube.searching': 'Vyhledávání na YouTube...',
   'youtube.search_no_results': 'Nebyla nalezena žádná videa',
-  'youtube.search_failed': 'Vyhledávání na YouTube není dostupné',
+  'youtube.search_failed': 'Na YouTube se nepodařilo vyhledávat\nZkuste to za chvíli',
+  'youtube.search_limited': 'Vyhledávání teď není dostupné\nVložte odkaz YouTube a přidejte ho',
   'youtube.search_selected': 'Vybrané video je připravené k přidání',
   'youtube.search_results': 'Výsledky vyhledávání na YouTube',
   'youtube.live_sync_warning': 'Živé přenosy je obtížné synchronizovat přesně',
@@ -941,7 +950,7 @@ const cs: Record<I18nKey, string> = {
     'Nastavte roli každého zařízení.<br>Přehrávejte levý a pravý kanál samostatně<br>a vnímejte hluboké basy z wooferu.',
   'setup.advanced_audio_desc_html':
     'Sjednoťte celý systém podle nastavení hostitele:<br>dozvuk, ekvalizér, virtuální efekty<br>a další možnosti.',
-  'youtube.enter_link_desc_html': 'Přehrávat lze pouze veřejná videa nebo seznamy videí.',
+  'youtube.enter_link_desc_html': 'Soukromá videa a soukromé seznamy videí nelze přehrávat.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systémový zvuk',

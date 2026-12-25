@@ -537,6 +537,11 @@ const bn: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube লিংক বা খোঁজার শব্দ লিখুন',
   'youtube.fetching_info': 'ভিডিওর তথ্য লোড হচ্ছে...',
   'youtube.fetch_failed': 'ভিডিওর তথ্য লোড করা যায়নি',
+  'youtube.link_refused':
+    'এই লিংকটি যোগ করা যাবে না\nএটি ব্যক্তিগত, মুছে ফেলা বা YouTube-এর বাইরে অনুমোদিত নয় এমন হতে পারে',
+  'youtube.playlist_too_long': 'প্লেলিস্টটি খুব বড়\nসর্বোচ্চ ৫,০০০টি ভিডিও যোগ করা যায়',
+  'youtube.playlist_name_unknown': 'প্লেলিস্টের নাম জানা যায়নি, তবে যোগ করা যাবে',
+  'youtube.playlist_refused_video_added': 'প্লেলিস্ট লোড করা যায়নি, শুধু এই ভিডিওটি যোগ করা হচ্ছে',
   'youtube.enter_link_toast': 'একটি YouTube লিংক লিখুন',
   'youtube.tap_to_play': 'চালাতে ট্যাপ করুন',
   'youtube.added_to_playlist': 'প্লেলিস্টে যোগ করা হয়েছে',
@@ -544,9 +549,11 @@ const bn: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'প্লেলিস্টের আইটেম বিশ্লেষণ করা হচ্ছে...',
   'youtube.search_button': 'খুঁজুন',
   'youtube.search_prompt': 'ভিডিও খুঁজতে Enter বা “খুঁজুন” চাপুন',
+  'youtube.search_prompt_long': 'প্রথম 120টি অক্ষর দিয়ে খুঁজতে Enter বা “খুঁজুন” চাপুন',
   'youtube.searching': 'YouTube-এ খোঁজা হচ্ছে...',
   'youtube.search_no_results': 'কোনো ভিডিও পাওয়া যায়নি',
-  'youtube.search_failed': 'YouTube-এ খোঁজা যাচ্ছে না',
+  'youtube.search_failed': 'YouTube-এ খোঁজা যায়নি\nএকটু পর আবার চেষ্টা করুন',
+  'youtube.search_limited': 'এখন খোঁজা যাচ্ছে না\nযোগ করতে একটি YouTube লিংক পেস্ট করুন',
   'youtube.search_selected': 'নির্বাচিত ভিডিওটি যোগ করার জন্য প্রস্তুত',
   'youtube.search_results': 'YouTube-এ খোঁজার ফলাফল',
   'youtube.live_sync_warning': 'লাইভ স্ট্রিম নিখুঁতভাবে সিঙ্ক করা কঠিন',
@@ -913,7 +920,7 @@ const bn: Record<I18nKey, string> = {
     'প্রতিটি ডিভাইসের ভূমিকা নির্ধারণ করুন।<br>বাম ও ডান অডিও আলাদাভাবে চালান<br>এবং উফার থেকে গভীর বেস অনুভব করুন।',
   'setup.advanced_audio_desc_html':
     'রিভার্ব, EQ, ভার্চুয়াল ইফেক্টসহ<br>আরও অনেক সেটিং পুরো সিস্টেমে<br>হোস্টের সেটিংসের সঙ্গে মিলিয়ে নিন।',
-  'youtube.enter_link_desc_html': 'শুধু সবার জন্য উন্মুক্ত ভিডিও বা প্লেলিস্ট চালানো যাবে।',
+  'youtube.enter_link_desc_html': 'ব্যক্তিগত ভিডিও ও প্লেলিস্ট চালানো যায় না।',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'সিস্টেম অডিও',

@@ -534,6 +534,11 @@ const kn: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube ಲಿಂಕ್ ಅಥವಾ ಹುಡುಕಾಟ ಪದ ನಮೂದಿಸಿ',
   'youtube.fetching_info': 'ವೀಡಿಯೊ ಮಾಹಿತಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'youtube.fetch_failed': 'ವೀಡಿಯೊ ಮಾಹಿತಿ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
+  'youtube.link_refused':
+    'ಈ ಲಿಂಕ್ ಸೇರಿಸಲಾಗುವುದಿಲ್ಲ\nಇದು ಖಾಸಗಿ, ಅಳಿಸಲಾದ ಅಥವಾ YouTube ಹೊರಗೆ ಅನುಮತಿ ಇಲ್ಲದಿರಬಹುದು',
+  'youtube.playlist_too_long': 'ಪ್ಲೇಲಿಸ್ಟ್ ತುಂಬಾ ಉದ್ದವಾಗಿದೆ\nಗರಿಷ್ಠ 5,000 ವೀಡಿಯೊಗಳನ್ನು ಸೇರಿಸಬಹುದು',
+  'youtube.playlist_name_unknown': 'ಪ್ಲೇಲಿಸ್ಟ್ ಹೆಸರು ಲಭ್ಯವಿಲ್ಲ, ಆದರೆ ಸೇರಿಸಬಹುದು',
+  'youtube.playlist_refused_video_added': 'ಪ್ಲೇಲಿಸ್ಟ್ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ, ಈ ವೀಡಿಯೊ ಮಾತ್ರ ಸೇರಿಸಲಾಗುತ್ತಿದೆ',
   'youtube.enter_link_toast': 'ದಯವಿಟ್ಟು YouTube ಲಿಂಕ್ ನಮೂದಿಸಿ',
   'youtube.tap_to_play': 'ಪ್ಲೇ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
   'youtube.added_to_playlist': 'ಪ್ಲೇಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ',
@@ -541,9 +546,11 @@ const kn: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'ಪ್ಲೇಲಿಸ್ಟ್ ಐಟಂಗಳನ್ನು ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...',
   'youtube.search_button': 'ಹುಡುಕಿ',
   'youtube.search_prompt': 'ವೀಡಿಯೊ ಹುಡುಕಲು Enter ಅಥವಾ “ಹುಡುಕಿ” ಒತ್ತಿರಿ',
+  'youtube.search_prompt_long': 'ಮೊದಲ 120 ಅಕ್ಷರಗಳಿಂದ ಹುಡುಕಲು Enter ಒತ್ತಿರಿ ಅಥವಾ ಹುಡುಕಿ ಆಯ್ಕೆಮಾಡಿ',
   'youtube.searching': 'YouTube ನಲ್ಲಿ ಹುಡುಕಲಾಗುತ್ತಿದೆ...',
   'youtube.search_no_results': 'ಯಾವುದೇ ವೀಡಿಯೊ ಕಂಡುಬಂದಿಲ್ಲ',
-  'youtube.search_failed': 'YouTube ಹುಡುಕಾಟ ಲಭ್ಯವಿಲ್ಲ',
+  'youtube.search_failed': 'YouTube ನಲ್ಲಿ ಹುಡುಕಲಾಗಲಿಲ್ಲ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  'youtube.search_limited': 'ಸದ್ಯ ಹುಡುಕಾಟ ಲಭ್ಯವಿಲ್ಲ\nಸೇರಿಸಲು YouTube ಲಿಂಕ್ ಅಂಟಿಸಿ',
   'youtube.search_selected': 'ಆರಿಸಿದ ವೀಡಿಯೊ ಸೇರಿಸಲು ಸಿದ್ಧವಾಗಿದೆ',
   'youtube.search_results': 'YouTube ಹುಡುಕಾಟ ಫಲಿತಾಂಶಗಳು',
   'youtube.live_sync_warning': 'ನೇರ ಪ್ರಸಾರಗಳನ್ನು ನಿಖರವಾಗಿ ಸಿಂಕ್ ಮಾಡುವುದು ಕಷ್ಟ',
@@ -905,7 +912,7 @@ const kn: Record<I18nKey, string> = {
     'ಪ್ರತಿ ಸಾಧನದ ಪಾತ್ರ ಹೊಂದಿಸಿ.<br>ಎಡ ಮತ್ತು ಬಲ ಆಡಿಯೊ ಚಾನಲ್‌ಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಪ್ಲೇ ಮಾಡಿ<br>ಮತ್ತು ವೂಫರ್‌ನ ಆಳವಾದ ಬೇಸ್ ಅನುಭವಿಸಿ.',
   'setup.advanced_audio_desc_html':
     'ರಿವರ್ಬ್, EQ, ವರ್ಚುವಲ್ ಪರಿಣಾಮಗಳು<br>ಮತ್ತು ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳೊಂದಿಗೆ ಸಂಪೂರ್ಣ ಸಿಸ್ಟಮ್‌ನ<br>ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಹೋಸ್ಟ್‌ಗೆ ಹೊಂದಿಸಿ.',
-  'youtube.enter_link_desc_html': 'ಸಾರ್ವಜನಿಕ ವೀಡಿಯೊಗಳು ಅಥವಾ ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳನ್ನು ಮಾತ್ರ ಪ್ಲೇ ಮಾಡಬಹುದು.',
+  'youtube.enter_link_desc_html': 'ಖಾಸಗಿ ವೀಡಿಯೊಗಳು ಮತ್ತು ಪ್ಲೇಲಿಸ್ಟ್‌ಗಳನ್ನು ಪ್ಲೇ ಮಾಡಲಾಗುವುದಿಲ್ಲ.',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ',

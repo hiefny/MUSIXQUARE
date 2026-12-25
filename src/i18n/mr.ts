@@ -532,6 +532,11 @@ const mr: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube लिंक किंवा शोध संज्ञा प्रविष्ट करा',
   'youtube.fetching_info': 'व्हिडिओची माहिती लोड होत आहे...',
   'youtube.fetch_failed': 'व्हिडिओची माहिती लोड करता आली नाही',
+  'youtube.link_refused':
+    'ही लिंक जोडता येत नाही\nती खाजगी, हटवलेली किंवा YouTube बाहेर परवानगी नसलेली असू शकते',
+  'youtube.playlist_too_long': 'प्लेलिस्ट खूप मोठी आहे\nजास्तीत जास्त 5,000 व्हिडिओ जोडता येतात',
+  'youtube.playlist_name_unknown': 'प्लेलिस्टचे नाव उपलब्ध नाही, पण ती जोडता येते',
+  'youtube.playlist_refused_video_added': 'प्लेलिस्ट लोड करता आली नाही, फक्त हा व्हिडिओ जोडला जात आहे',
   'youtube.enter_link_toast': 'कृपया YouTube लिंक प्रविष्ट करा',
   'youtube.tap_to_play': 'प्ले करण्यासाठी टॅप करा',
   'youtube.added_to_playlist': 'प्लेलिस्टमध्ये जोडले',
@@ -539,9 +544,11 @@ const mr: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'प्लेलिस्टमधील घटकांचे विश्लेषण होत आहे...',
   'youtube.search_button': 'शोधा',
   'youtube.search_prompt': 'व्हिडिओ शोधण्यासाठी Enter दाबा किंवा शोधा निवडा',
+  'youtube.search_prompt_long': 'पहिल्या 120 अक्षरांनी शोधण्यासाठी Enter दाबा किंवा शोधा निवडा',
   'youtube.searching': 'YouTube वर शोधत आहे...',
   'youtube.search_no_results': 'कोणतेही व्हिडिओ सापडले नाहीत',
-  'youtube.search_failed': 'YouTube शोध उपलब्ध नाही',
+  'youtube.search_failed': 'YouTube वर शोधता आले नाही\nथोड्या वेळाने पुन्हा प्रयत्न करा',
+  'youtube.search_limited': 'सध्या शोध उपलब्ध नाही\nजोडण्यासाठी YouTube लिंक पेस्ट करा',
   'youtube.search_selected': 'निवडलेला व्हिडिओ जोडण्यासाठी तयार आहे',
   'youtube.search_results': 'YouTube शोध परिणाम',
   'youtube.live_sync_warning': 'थेट प्रसारण अचूकपणे सिंक करणे कठीण असते',
@@ -907,7 +914,7 @@ const mr: Record<I18nKey, string> = {
     'प्रत्येक डिव्हाइसची भूमिका ठरवा.<br>डावा आणि उजवा ऑडिओ स्वतंत्रपणे प्ले करा<br>आणि वूफरमधून खोल बेस अनुभवा.',
   'setup.advanced_audio_desc_html':
     'रिव्हर्ब, EQ, आभासी इफेक्ट<br>आणि इतर पर्यायांसह संपूर्ण सिस्टमची<br>सेटिंग्ज होस्टशी जुळवा.',
-  'youtube.enter_link_desc_html': 'फक्त सार्वजनिक व्हिडिओ किंवा प्लेलिस्ट प्ले करता येतात.',
+  'youtube.enter_link_desc_html': 'खाजगी व्हिडिओ आणि प्लेलिस्ट प्ले करता येत नाहीत.',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'सिस्टम ऑडिओ',

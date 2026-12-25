@@ -554,6 +554,12 @@ const sv: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Ange en YouTube-länk eller ett sökord',
   'youtube.fetching_info': 'Läser in videoinformation…',
   'youtube.fetch_failed': 'Det gick inte att läsa in videoinformation',
+  'youtube.link_refused':
+    'Länken kan inte läggas till\nDen kan vara privat, borttagen eller inte tillåten utanför YouTube',
+  'youtube.playlist_too_long': 'Spellistan är för lång\nHögst 5 000 videor kan läggas till',
+  'youtube.playlist_name_unknown': 'Spellistans namn är okänt, men den kan läggas till',
+  'youtube.playlist_refused_video_added':
+    'Spellistan kunde inte läsas in, bara den här videon läggs till',
   'youtube.enter_link_toast': 'Ange en YouTube-länk',
   'youtube.tap_to_play': 'TRYCK FÖR ATT SPELA',
   'youtube.added_to_playlist': 'Tillagd i spellistan',
@@ -561,9 +567,12 @@ const sv: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analyserar objekten i spellistan…',
   'youtube.search_button': 'Sök',
   'youtube.search_prompt': 'Tryck på Enter eller Sök för att hitta videor',
+  'youtube.search_prompt_long': 'Tryck på Enter eller Sök för att söka med de första 120 tecknen',
   'youtube.searching': 'Söker på YouTube…',
   'youtube.search_no_results': 'Inga videor hittades',
-  'youtube.search_failed': 'YouTube-sökning är inte tillgänglig',
+  'youtube.search_failed': 'Det gick inte att söka på YouTube\nFörsök igen om en stund',
+  'youtube.search_limited':
+    'Sökningen är inte tillgänglig just nu\nKlistra in en YouTube-länk för att lägga till den',
   'youtube.search_selected': 'Den valda videon kan nu läggas till',
   'youtube.search_results': 'Sökresultat från YouTube',
   'youtube.live_sync_warning': 'Liveströmmar är svåra att synkronisera exakt',
@@ -944,7 +953,7 @@ const sv: Record<I18nKey, string> = {
     'Ange en roll för varje enhet.<br>Spela vänster och höger ljud separat<br>och upplev djup bas från subwoofern.',
   'setup.advanced_audio_desc_html':
     'Matcha värdens inställningar<br>för efterklang, EQ, virtuella effekter<br>och annat i hela systemet.',
-  'youtube.enter_link_desc_html': 'Bara offentliga videor eller spellistor kan spelas.',
+  'youtube.enter_link_desc_html': 'Privata videor och spellistor kan inte spelas.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systemljud',

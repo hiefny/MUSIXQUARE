@@ -170,7 +170,12 @@ describe('standard operator queue request protocol', () => {
       conn,
     );
     await handleData({ ...accepted, extra: true }, conn);
-
+    const applied = { ...accepted, phase: 'settled', outcome: 'applied' } as const;
+    await handleData({ ...applied, code: 'queue-full' }, conn);
     expect(handler).toHaveBeenCalledTimes(1);
+
+    // An add can go in without its list.
+    await handleData({ ...applied, code: 'playlist-refused' }, conn);
+    expect(handler).toHaveBeenCalledTimes(2);
   });
 });

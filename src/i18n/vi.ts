@@ -434,6 +434,11 @@ const vi: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Nhập liên kết YouTube hoặc từ khóa tìm kiếm',
   'youtube.fetching_info': 'Đang tải thông tin video...',
   'youtube.fetch_failed': 'Không thể tải thông tin video',
+  'youtube.link_refused':
+    'Không thể thêm liên kết này\nCó thể liên kết là riêng tư, đã bị xóa hoặc không được phép phát ngoài YouTube',
+  'youtube.playlist_too_long': 'Danh sách phát quá dài\nCó thể thêm tối đa 5.000 video',
+  'youtube.playlist_name_unknown': 'Không có tên danh sách phát, nhưng vẫn có thể thêm',
+  'youtube.playlist_refused_video_added': 'Không thể tải danh sách phát, chỉ thêm video này',
   'youtube.enter_link_toast': 'Vui lòng nhập liên kết YouTube',
   'youtube.tap_to_play': 'CHẠM ĐỂ PHÁT',
   'youtube.added_to_playlist': 'Đã thêm vào danh sách phát',
@@ -441,9 +446,11 @@ const vi: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Đang phân tích các mục trong danh sách phát...',
   'youtube.search_button': 'Tìm kiếm',
   'youtube.search_prompt': 'Nhấn Enter hoặc Tìm kiếm để tìm video',
+  'youtube.search_prompt_long': 'Nhấn Enter hoặc Tìm kiếm để tìm bằng 120 ký tự đầu tiên',
   'youtube.searching': 'Đang tìm trên YouTube...',
   'youtube.search_no_results': 'Không tìm thấy video',
-  'youtube.search_failed': 'Tìm kiếm YouTube không khả dụng',
+  'youtube.search_failed': 'Không thể tìm kiếm trên YouTube\nHãy thử lại sau',
+  'youtube.search_limited': 'Hiện không thể tìm kiếm\nDán liên kết YouTube để thêm',
   'youtube.search_selected': 'Video đã chọn sẵn sàng để thêm',
   'youtube.search_results': 'Kết quả tìm kiếm YouTube',
   'youtube.live_sync_warning': 'Luồng phát trực tiếp khó đồng bộ chính xác',
@@ -954,7 +961,7 @@ const vi: Record<I18nKey, string> = {
     'Đặt vai trò cho từng thiết bị.<br>Phát riêng âm thanh trái và phải<br>và cảm nhận âm trầm sâu từ loa siêu trầm.',
   'setup.advanced_audio_desc_html':
     'Áp dụng độ vang, bộ cân bằng, hiệu ứng ảo<br>và các hiệu ứng khác cho cả hệ thống<br>theo cài đặt của chủ phòng.',
-  'youtube.enter_link_desc_html': 'Chỉ có thể phát video hoặc danh sách phát công khai.',
+  'youtube.enter_link_desc_html': 'Không thể phát video và danh sách phát riêng tư.',
   'legal.title': 'Lưu ý về dịch vụ',
   'legal.content_html':
     '<strong>Chính sách quyền riêng tư</strong><br><span data-legal-standard-storage>Trong cùng mạng, phần lớn nội dung phiên truyền thẳng giữa các thiết bị. Máy chủ signaling chỉ tạm xử lý thông tin vận hành phòng, xác thực và kết nối lại; một phần dữ liệu phiên từ xa/quy mô lớn đi qua Cloudflare. Tệp từ xa được lưu tạm tối đa 24 giờ trong kho Cloudflare riêng tư; chỉ người tham gia phòng có quyền tải xuống tạm thời. MUSIXQUARE không truy cập, phân tích hay lưu dữ liệu ngoài mục đích cung cấp, vận hành và bảo mật dịch vụ.</span><span data-legal-pro-storage>Cloudflare lưu trạng thái phiên, thành viên, danh sách phát, phát lại và tải lên cần cho hoạt động của phòng PRO. Tệp gốc của danh sách phát được lưu trong kho Cloudflare riêng tư; chỉ người tham gia phòng được tải xuống qua URL ngắn hạn. Tệp bị xóa khi quản trị viên phòng gỡ khỏi danh sách phát hoặc đơn vị vận hành xóa dữ liệu phòng. MUSIXQUARE không truy cập, phân tích hay lưu dữ liệu ngoài mục đích cung cấp, vận hành và bảo mật dịch vụ.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tìm hiểu thêm</a><br><br><strong>Thông báo bản quyền</strong><br>Nội dung được chia sẻ qua MUSIXQUARE thuộc về các chủ sở hữu quyền tương ứng. Chia sẻ âm thanh hệ thống và chia sẻ tệp dành cho mục đích sử dụng cá nhân. Người dùng chịu trách nhiệm về việc phân phối trái phép hoặc truyền phát công khai nội dung có bản quyền. Chia sẻ YouTube dùng phương thức phát chính thức, còn lượt xem và xử lý quyền tuân theo chính sách của dịch vụ đó và cài đặt của chủ sở hữu quyền. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tìm hiểu thêm</a><br><br><strong>Tuyên bố miễn trừ</strong><br>MUSIXQUARE được cung cấp miễn phí. Một số tính năng phụ thuộc vào dịch vụ bên ngoài như YouTube hoặc Cloudflare, nên có thể xuất hiện giới hạn tạm thời nếu các dịch vụ đó thay đổi hoặc ngừng hoạt động. Đồng bộ âm thanh thời gian thực và chất lượng chia sẻ từ xa có thể thay đổi rất nhiều tùy mạng, chính sách trình duyệt và hiệu năng thiết bị. Có thể phát sinh phí dữ liệu di động khi không dùng Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tìm hiểu thêm</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Giới thiệu</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Lịch sử</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Thiết kế</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dịch</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',

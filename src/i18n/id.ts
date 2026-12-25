@@ -442,6 +442,13 @@ const id: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Masukkan tautan YouTube atau kata pencarian',
   'youtube.fetching_info': 'Memuat info video...',
   'youtube.fetch_failed': 'Tidak dapat memuat info video',
+  'youtube.link_refused':
+    'Tautan ini tidak dapat ditambahkan\nMungkin pribadi, sudah dihapus, atau tidak diizinkan di luar YouTube',
+  'youtube.playlist_too_long':
+    'Daftar putar terlalu panjang\nMaksimal 5.000 video dapat ditambahkan',
+  'youtube.playlist_name_unknown': 'Nama daftar putar tidak tersedia, tetapi dapat ditambahkan',
+  'youtube.playlist_refused_video_added':
+    'Tidak dapat memuat daftar putar, hanya video ini yang ditambahkan',
   'youtube.enter_link_toast': 'Masukkan tautan YouTube',
   'youtube.tap_to_play': 'KETUK UNTUK MEMUTAR',
   'youtube.added_to_playlist': 'Ditambahkan ke daftar putar',
@@ -449,9 +456,12 @@ const id: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Menganalisis item daftar putar...',
   'youtube.search_button': 'Cari',
   'youtube.search_prompt': 'Tekan Enter atau Cari untuk menemukan video',
+  'youtube.search_prompt_long': 'Tekan Enter atau Cari untuk mencari dengan 120 karakter pertama',
   'youtube.searching': 'Mencari di YouTube...',
   'youtube.search_no_results': 'Tidak ada video yang ditemukan',
-  'youtube.search_failed': 'Pencarian YouTube tidak tersedia',
+  'youtube.search_failed': 'Tidak dapat mencari di YouTube\nCoba lagi sebentar lagi',
+  'youtube.search_limited':
+    'Pencarian sedang tidak tersedia\nTempel tautan YouTube untuk menambahkannya',
   'youtube.search_selected': 'Video terpilih siap ditambahkan',
   'youtube.search_results': 'Hasil pencarian YouTube',
   'youtube.live_sync_warning': 'Siaran langsung sulit disinkronkan secara presisi',
@@ -969,7 +979,7 @@ const id: Record<I18nKey, string> = {
     'Tetapkan peran untuk setiap perangkat.<br>Putar audio kiri dan kanan secara terpisah<br>dan rasakan bass yang dalam dari woofer.',
   'setup.advanced_audio_desc_html':
     'Terapkan gema, EQ, efek virtual,<br>dan lainnya di seluruh sistem<br>sesuai pengaturan host.',
-  'youtube.enter_link_desc_html': 'Hanya video atau daftar putar publik yang dapat diputar.',
+  'youtube.enter_link_desc_html': 'Video dan daftar putar pribadi tidak dapat diputar.',
   'legal.title': 'Catatan layanan',
   'legal.content_html':
     '<strong>Kebijakan Privasi</strong><br><span data-legal-standard-storage>Di jaringan yang sama, mayoritas konten sesi dikirim langsung antarperangkat. Server pensinyalan hanya memproses sementara data operasi ruang, autentikasi, dan koneksi ulang; sebagian data sesi jarak jauh/besar melewati Cloudflare. File jarak jauh disimpan sementara hingga 24 jam di penyimpanan privat Cloudflare; izin unduh sementara hanya bagi peserta ruang. MUSIXQUARE tidak mengakses, menganalisis, atau menyimpan data selain untuk penyediaan, operasi, dan keamanan layanan.</span><span data-legal-pro-storage>Cloudflare menyimpan status sesi, anggota, daftar putar, pemutaran, dan unggahan untuk operasi ruang PRO. File asli daftar putar disimpan di penyimpanan privat Cloudflare dan hanya dapat diunduh peserta ruang melalui URL sementara. File dihapus saat admin ruang menghapusnya dari daftar putar atau operator menghapus data ruang. MUSIXQUARE tidak mengakses, menganalisis, atau menyimpan data selain untuk penyediaan, operasi, dan keamanan layanan.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Pelajari lebih lanjut</a><br><br><strong>Pemberitahuan Hak Cipta</strong><br>Konten yang dibagikan melalui MUSIXQUARE adalah milik pemegang hak masing-masing. Berbagi audio sistem dan berbagi file ditujukan untuk penggunaan pribadi. Pengguna bertanggung jawab atas distribusi tanpa izin atau transmisi publik atas konten berhak cipta. Berbagi YouTube menggunakan metode pemutaran resmi, dan penayangan serta penanganan hak mengikuti kebijakan layanan tersebut dan pengaturan pemegang hak. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Pelajari lebih lanjut</a><br><br><strong>Penafian</strong><br>MUSIXQUARE disediakan secara gratis. Beberapa fitur bergantung pada layanan eksternal seperti YouTube atau Cloudflare, sehingga pembatasan sementara dapat terjadi jika layanan tersebut berubah atau tidak aktif. Sinkronisasi audio waktu nyata dan kualitas berbagi jarak jauh dapat sangat bervariasi tergantung jaringan, kebijakan browser, dan performa perangkat. Biaya data seluler dapat berlaku saat tidak memakai Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Pelajari lebih lanjut</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tentang</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Riwayat</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Desain</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Terjemahkan</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',

@@ -668,14 +668,14 @@
       flex: 1;
     }
 
-    /* Limit preview thumbnail to avoid pushing buttons off-screen */
-    #youtube-preview {
-      max-height: calc(var(--desktop-viewport-height) - 420px);
-      overflow-y: auto;
-    }
-
+    /* The picture takes what a low window leaves: 420px for the sheet around
+       the card and 90px for the card's padding, title and channel, so those
+       lines and the buttons stay in view. */
     #youtube-preview-thumb {
-      max-height: calc(40vh * var(--desktop-layout-ratio));
+      max-height: min(
+        calc(40vh * var(--desktop-layout-ratio)),
+        calc(var(--desktop-viewport-height) - 510px)
+      );
     }
 
     .desktop-help-section {

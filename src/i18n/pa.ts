@@ -531,6 +531,11 @@ const pa: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube ਲਿੰਕ ਜਾਂ ਖੋਜ ਸ਼ਬਦ ਦਾਖਲ ਕਰੋ',
   'youtube.fetching_info': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਹੋ ਰਹੀ ਹੈ...',
   'youtube.fetch_failed': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ',
+  'youtube.link_refused':
+    'ਇਹ ਲਿੰਕ ਜੋੜਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ\nਇਹ ਨਿੱਜੀ, ਮਿਟਾਇਆ ਹੋਇਆ ਜਾਂ YouTube ਤੋਂ ਬਾਹਰ ਵਰਜਿਤ ਹੋ ਸਕਦਾ ਹੈ',
+  'youtube.playlist_too_long': 'ਪਲੇਲਿਸਟ ਬਹੁਤ ਲੰਮੀ ਹੈ\nਵੱਧ ਤੋਂ ਵੱਧ 5,000 ਵੀਡੀਓ ਜੋੜੀਆਂ ਜਾ ਸਕਦੀਆਂ ਹਨ',
+  'youtube.playlist_name_unknown': 'ਪਲੇਲਿਸਟ ਦਾ ਨਾਮ ਉਪਲਬਧ ਨਹੀਂ, ਪਰ ਇਸਨੂੰ ਜੋੜਿਆ ਜਾ ਸਕਦਾ ਹੈ',
+  'youtube.playlist_refused_video_added': 'ਪਲੇਲਿਸਟ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ, ਸਿਰਫ਼ ਇਹ ਵੀਡੀਓ ਜੋੜੀ ਜਾ ਰਹੀ ਹੈ',
   'youtube.enter_link_toast': 'ਕਿਰਪਾ ਕਰਕੇ YouTube ਲਿੰਕ ਦਾਖਲ ਕਰੋ',
   'youtube.tap_to_play': 'ਚਲਾਉਣ ਲਈ ਟੈਪ ਕਰੋ',
   'youtube.added_to_playlist': 'ਪਲੇਲਿਸਟ ਵਿੱਚ ਜੋੜ ਦਿੱਤਾ',
@@ -538,9 +543,11 @@ const pa: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'ਪਲੇਲਿਸਟ ਦੀਆਂ ਆਈਟਮਾਂ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਹੋ ਰਿਹਾ ਹੈ...',
   'youtube.search_button': 'ਖੋਜੋ',
   'youtube.search_prompt': 'ਵੀਡੀਓ ਲੱਭਣ ਲਈ Enter ਦਬਾਓ ਜਾਂ ਖੋਜੋ ਚੁਣੋ',
+  'youtube.search_prompt_long': 'ਪਹਿਲੇ 120 ਅੱਖਰਾਂ ਨਾਲ ਖੋਜਣ ਲਈ Enter ਦਬਾਓ ਜਾਂ ਖੋਜੋ ਚੁਣੋ',
   'youtube.searching': 'YouTube ਉੱਤੇ ਖੋਜ ਹੋ ਰਹੀ ਹੈ...',
   'youtube.search_no_results': 'ਕੋਈ ਵੀਡੀਓ ਨਹੀਂ ਮਿਲੀ',
-  'youtube.search_failed': 'YouTube ਖੋਜ ਉਪਲਬਧ ਨਹੀਂ ਹੈ',
+  'youtube.search_failed': "YouTube 'ਤੇ ਖੋਜਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+  'youtube.search_limited': 'ਖੋਜ ਹੁਣੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ\nਜੋੜਨ ਲਈ YouTube ਲਿੰਕ ਪੇਸਟ ਕਰੋ',
   'youtube.search_selected': 'ਚੁਣੀ ਵੀਡੀਓ ਜੋੜਨ ਲਈ ਤਿਆਰ ਹੈ',
   'youtube.search_results': 'YouTube ਖੋਜ ਨਤੀਜੇ',
   'youtube.live_sync_warning': 'ਲਾਈਵ ਸਟ੍ਰੀਮਾਂ ਨੂੰ ਸਹੀ ਤਰ੍ਹਾਂ ਸਿੰਕ ਕਰਨਾ ਔਖਾ ਹੁੰਦਾ ਹੈ',
@@ -900,7 +907,7 @@ const pa: Record<I18nKey, string> = {
     'ਹਰ ਡਿਵਾਈਸ ਦੀ ਭੂਮਿਕਾ ਸੈੱਟ ਕਰੋ।<br>ਖੱਬੇ ਅਤੇ ਸੱਜੇ ਆਡੀਓ ਚੈਨਲ ਵੱਖ-ਵੱਖ ਚਲਾਓ<br>ਅਤੇ ਵੂਫ਼ਰ ਤੋਂ ਡੂੰਘਾ ਬੇਸ ਮਹਿਸੂਸ ਕਰੋ।',
   'setup.advanced_audio_desc_html':
     'ਹੋਸਟ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਮੁਤਾਬਕ<br>ਰੀਵਰਬ, EQ, ਵਰਚੁਅਲ ਪ੍ਰਭਾਵ ਆਦਿ<br>ਪੂਰੇ ਸਿਸਟਮ ਉੱਤੇ ਲਾਗੂ ਕਰੋ।',
-  'youtube.enter_link_desc_html': 'ਸਿਰਫ਼ ਜਨਤਕ ਵੀਡੀਓ ਜਾਂ ਪਲੇਲਿਸਟ ਚਲਾਈ ਜਾ ਸਕਦੀ ਹੈ।',
+  'youtube.enter_link_desc_html': 'ਨਿੱਜੀ ਵੀਡੀਓ ਅਤੇ ਪਲੇਲਿਸਟਾਂ ਨਹੀਂ ਚਲਾਈਆਂ ਜਾ ਸਕਦੀਆਂ।',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'ਸਿਸਟਮ ਆਡੀਓ',

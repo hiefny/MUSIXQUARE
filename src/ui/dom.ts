@@ -10,6 +10,7 @@ import { bus } from '../core/events.ts';
 import { setManagedTimer } from '../core/timers.ts';
 import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { FULLSCREEN_CHANGE_EVENTS, getFullscreenElement } from '../core/fullscreen.ts';
+import { revealWithin } from './scroll-viewport.ts';
 
 /** Look up replaceable UI elements when each operation runs; never cache nodes. */
 export function getUiElement<T extends HTMLElement = HTMLElement>(id: string): T | null {
@@ -35,7 +36,11 @@ export function cycleFocusWithin(
       ? 0
       : currentIndex + 1;
   event.preventDefault();
-  focusable[nextIndex]?.focus({ preventScroll: true });
+  const next = focusable[nextIndex];
+  if (!next) return;
+  // The browser's own focus scroll could also move the page behind the window.
+  next.focus({ preventScroll: true });
+  revealWithin(next, fallback);
 }
 
 /**
@@ -1436,6 +1441,68 @@ export function refuseTextFormatting(el: HTMLElement, signal?: AbortSignal): voi
       if (/^format(?!Set\w+TextDirection$)/.test(e.inputType)) e.preventDefault();
     },
     { signal },
+  );
+}
+
+/**
+ * Whether an input event proves that no composition is open, even when one
+ * ended without a compositionend, as Chromium ends one whose text is removed
+ * with focus kept (the clear button). A composition's own events carry
+ * insertCompositionText or deleteCompositionText (Chromium) and
+ * insertFromComposition or deleteByComposition (WebKit).
+ */
+export function isInputOutsideComposition(e: Event): boolean {
+  const { isComposing, inputType } = e as InputEvent;
+  return !isComposing && !(inputType ?? '').includes('Composition');
+}
+
+/** Pasted or dropped text for a one-line field: a line break between words
+ *  becomes a space, and one at either end is dropped. */
+export function toSingleLineText(text: string): string {
+  return text.replace(/^[\r\n]+|[\r\n]+$/g, '').replace(/[\r\n]+/g, ' ');
+}
+
+/**
+ * Puts what `read` takes from a drop into a one-value contenteditable in
+ * place of what it held, as one plain-text edit. Without it the browser
+ * inserts the dragged element, so a link leaves its title and a picture
+ * nothing to read. A drag of the field's own text stays the browser's move.
+ */
+export function bindPlainTextDrop(
+  field: HTMLElement,
+  read: (data: DataTransfer) => string,
+  options: AddEventListenerOptions = {},
+): void {
+  let ownDrag = false;
+  field.addEventListener('dragstart', () => (ownDrag = true), options);
+  field.addEventListener('dragend', () => (ownDrag = false), options);
+  field.addEventListener(
+    'dragover',
+    (e) => {
+      // A linked picture also carries a file, which the page-wide file drop
+      // refuses while a window is open.
+      if (ownDrag || !e.dataTransfer?.types.includes('text/uri-list')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    },
+    options,
+  );
+  field.addEventListener(
+    'drop',
+    (e) => {
+      if (ownDrag) {
+        ownDrag = false;
+        return;
+      }
+      if (!e.dataTransfer) return;
+      e.preventDefault();
+      const text = read(e.dataTransfer);
+      if (!text) return;
+      field.focus({ preventScroll: true });
+      window.getSelection()?.selectAllChildren(field);
+      document.execCommand('insertText', false, text);
+    },
+    options,
   );
 }
 

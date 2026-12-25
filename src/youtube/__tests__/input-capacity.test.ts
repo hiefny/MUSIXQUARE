@@ -122,7 +122,11 @@ describe('H3 YouTube host queue capacity must reject visibly', () => {
     async (mode) => {
       commitPlaylistItems(Array.from({ length: MAX_QUEUE_ITEMS - 1 }, (_, i) => row(i)));
       await prepareInput(mode);
+      // The sheet's owner closes it before the row is added, once.
+      const rowsAtClose: number[] = [];
+      bus.on('youtube:input-accepted', () => rowsAtClose.push(getState('playlist.items').length));
       bus.emit('youtube:load-from-input');
+      expect(rowsAtClose).toEqual([MAX_QUEUE_ITEMS - 1]);
       await Promise.resolve();
       expect(getState('playlist.items')).toHaveLength(MAX_QUEUE_ITEMS);
       expect(getState('playlist.items').at(-1)?.videoId).toBe('aB3dE5gH7_j');
@@ -136,16 +140,14 @@ describe('H3 YouTube host queue capacity must reject visibly', () => {
       commitPlaylistItems(original);
       const revision = getState('playlist.revision');
       await prepareInput(mode);
-      const submittedText = document.getElementById('youtube-url-input')!.textContent;
+      const accepted = vi.fn();
+      bus.on('youtube:input-accepted', accepted);
       bus.emit('youtube:load-from-input');
       await Promise.resolve();
       expect(getState('playlist.items')).toEqual(original);
       expect(getState('playlist.revision')).toBe(revision);
       expect.soft(showToast).toHaveBeenCalledWith('playlist.queue_full');
-      expect
-        .soft(document.getElementById('youtube-url-overlay')!.classList.contains('active'))
-        .toBe(true);
-      expect.soft(document.getElementById('youtube-url-input')!.textContent).toBe(submittedText);
+      expect.soft(accepted).not.toHaveBeenCalled();
       expect(log.error).not.toHaveBeenCalled();
     },
   );

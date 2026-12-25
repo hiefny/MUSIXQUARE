@@ -1257,7 +1257,7 @@ describe('public design-system page contract', () => {
       error: false,
       invalid: false,
       key,
-      line: en[key],
+      line: en[key].replace(/\s+/gu, ' '),
       magnifierDisabled: false,
       magnifierLabel: en['youtube.search_button'],
       mode,

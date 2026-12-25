@@ -534,6 +534,11 @@ const he: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'יש להזין קישור YouTube או ביטוי חיפוש',
   'youtube.fetching_info': 'פרטי הסרטון נטענים...',
   'youtube.fetch_failed': 'לא הצלחנו לטעון את פרטי הסרטון',
+  'youtube.link_refused':
+    'אי אפשר להוסיף את הקישור הזה\nייתכן שהוא פרטי, נמחק או לא מותר מחוץ ל-YouTube',
+  'youtube.playlist_too_long': 'רשימת ההשמעה ארוכה מדי\nאפשר להוסיף עד 5,000 סרטונים',
+  'youtube.playlist_name_unknown': 'שם רשימת ההשמעה לא זמין, אבל אפשר להוסיף אותה',
+  'youtube.playlist_refused_video_added': 'לא הצלחנו לטעון את רשימת ההשמעה, רק הסרטון הזה יתווסף',
   'youtube.enter_link_toast': 'יש להזין קישור YouTube',
   'youtube.tap_to_play': 'לחצו להפעלה',
   'youtube.added_to_playlist': 'נוסף לרשימת ההשמעה',
@@ -541,9 +546,11 @@ const he: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'פריטי רשימת ההשמעה מנותחים...',
   'youtube.search_button': 'חיפוש',
   'youtube.search_prompt': 'לחצו על Enter או על חיפוש כדי למצוא סרטונים',
+  'youtube.search_prompt_long': 'לחצו על Enter או על חיפוש כדי לחפש לפי 120 התווים הראשונים',
   'youtube.searching': 'מתבצע חיפוש ב-YouTube...',
   'youtube.search_no_results': 'לא נמצאו סרטונים',
-  'youtube.search_failed': 'החיפוש ב-YouTube אינו זמין',
+  'youtube.search_failed': 'החיפוש ב-YouTube נכשל\nכדאי לנסות שוב בעוד רגע',
+  'youtube.search_limited': 'החיפוש לא זמין כרגע\nאפשר להדביק קישור YouTube כדי להוסיף אותו',
   'youtube.search_selected': 'הסרטון שנבחר מוכן להוספה',
   'youtube.search_results': 'תוצאות חיפוש ב-YouTube',
   'youtube.live_sync_warning': 'קשה לסנכרן שידורים חיים בדיוק רב',
@@ -903,7 +910,7 @@ const he: Record<I18nKey, string> = {
     'הגדירו תפקיד לכל מכשיר.<br>נגנו שמע שמאלי וימני בנפרד<br>והרגישו את הבס העמוק מהסאב-וופר.',
   'setup.advanced_audio_desc_html':
     'בהתאם להגדרות המארח<br>אפשר להחיל הדהוד, אקולייזר, אפקטים וירטואליים<br>ועוד על כל המערכת.',
-  'youtube.enter_link_desc_html': 'אפשר להפעיל רק סרטונים או רשימות השמעה ציבוריים.',
+  'youtube.enter_link_desc_html': 'אי אפשר להפעיל סרטונים ורשימות השמעה פרטיים.',
 
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'שמע המערכת',

@@ -46,3 +46,26 @@ export function getEffectiveScrollViewport(scrollContainer: HTMLElement): Effect
     centerOffsetCss: topInsetCss + heightCss / 2,
   };
 }
+
+/**
+ * Scroll the scrollers that hold `element`, up to and including `root`, by the
+ * least that shows it whole; one taller than its scroller shows its start.
+ * Unlike scrollIntoView, nothing outside `root` moves.
+ */
+export function revealWithin(element: HTMLElement, root: HTMLElement): void {
+  for (let node = element; node !== root;) {
+    // A bar pinned to the edge of its scroller is in view wherever it scrolls.
+    if (window.getComputedStyle(node).position === 'sticky') return;
+    const scroller = node.parentElement;
+    if (!scroller) return;
+    if (/auto|scroll/u.test(window.getComputedStyle(scroller).overflowY)) {
+      const { top, bottom, renderedScale } = getEffectiveScrollViewport(scroller);
+      const rect = element.getBoundingClientRect();
+      const above = rect.top - top;
+      const below = rect.bottom - bottom;
+      if (above < 0) scroller.scrollTop += above / renderedScale;
+      else if (below > 0) scroller.scrollTop += Math.min(above, below) / renderedScale;
+    }
+    node = scroller;
+  }
+}

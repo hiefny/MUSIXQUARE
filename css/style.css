@@ -13213,6 +13213,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
     margin: 0;
     line-height: 1.35;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -13234,7 +13235,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     [data-i18n='youtube.search_no_results'],
     [data-i18n='youtube.invalid_link'],
     [data-i18n='youtube.search_failed'],
-    [data-i18n='youtube.fetch_failed']
+    [data-i18n='youtube.search_limited'],
+    [data-i18n='youtube.fetch_failed'],
+    [data-i18n='youtube.link_refused'],
+    [data-i18n='youtube.playlist_too_long'],
+    [data-i18n='error.network_issue']
   ) {
     font-weight: var(--font-weight-label);
   }
@@ -13300,6 +13305,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 12px 4px 10px;
     border-bottom: 0;
     align-self: stretch;
+    /* Six lines; a longer text scrolls inside, as in the chat composer. */
+    max-height: 142px;
+  }
+
+  /* An empty box does not clip: its example reaches past the text column. */
+  .yt-search-input-wrapper .yt-intro-text:not(:empty) {
+    overflow-y: auto;
+  }
+
+  /* The example stays on one line. On a 320px phone it is a few pixels wider
+     than the text column, so it may use the end padding and the search
+     button's blank edge. */
+  .yt-search-input-wrapper .yt-intro-text:empty::before {
+    display: block;
+    width: max-content;
+    max-width: calc(100% + 12px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .yt-search-input-wrapper .yt-intro-text:focus {
@@ -13357,6 +13381,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Hidden preview card container that JS toggles to flex */
   .yt-preview-card {
     position: relative;
+    /* A box that clips has no minimum height, so the sheet's column would
+       squeeze it and cut the title off. The sheet scrolls instead. */
+    flex-shrink: 0;
     width: 100%;
     display: grid;
     grid-template-columns: 1fr;
@@ -13377,15 +13404,40 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-top: 0;
   }
 
+  /* On a low screen the full-width picture would push the title under the
+     buttons, so the card takes the shape of a search result: a small picture
+     beside the title. */
+  @media (max-height: 600px) {
+    .yt-preview-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .yt-preview-card .yt-preview-thumb {
+      flex: none;
+      width: 84px;
+    }
+
+    .yt-preview-card .setup-card-mt-8 {
+      flex: 1;
+    }
+  }
+
   .yt-search-results {
     --yt-search-fade-size: 34px;
     display: flex;
     flex-direction: column;
     gap: 0;
     width: 100%;
-    max-height: min(42vh, 360px);
+    /* As long as its rows, up to the space the sheet has left; then it
+       scrolls. Under a long query the sheet scrolls rather than squeeze the
+       list below its first row and the fade. */
+    min-height: calc(74px + var(--yt-search-fade-size));
     margin-top: 10px;
     overflow-y: auto;
+    /* A row the keyboard reaches stops short of the faded edge. */
+    scroll-padding-block: var(--yt-search-fade-size);
     padding: 0;
     border-radius: 0;
     background: transparent;
@@ -13480,14 +13532,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-top: 1px solid var(--divider);
   }
 
+  /* The list clips its rows, so the ring sits inside the row. */
   :where(html:not([data-keyboard-navigation='off'])) .yt-search-result:focus-visible {
-    background: var(--surface-3);
-    outline: none;
+    background: var(--surface-2);
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
   }
 
   :where(html[data-hover-pointer]) .yt-search-result:hover {
-    background: var(--surface-3);
-    outline: none;
+    background: var(--surface-2);
   }
 
   .yt-search-result.selected {
@@ -13526,6 +13579,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 13px;
     font-weight: var(--font-weight-unselected);
     line-height: 1.35;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -14492,6 +14546,47 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       min-width: 0;
       margin: 0;
       padding: 0;
+    }
+  }
+  /* On a short screen, such as a phone held sideways, the YouTube sheet's
+     title, field and buttons leave its results less than a row. There the whole
+     sheet scrolls in one piece over the buttons, which stay at the bottom, and
+     the list is as long as its rows, so no scroller sits inside another. */
+  @media (max-height: 480px) {
+    #youtube-url-overlay .setup-card.full-screen {
+      overflow-y: auto;
+      /* The buttons row: its padding and 56px pills. */
+      scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      /* The card's end inset, outside the scrollport: as padding, rows would
+         pass under the buttons there. */
+      padding-bottom: 0;
+      border-bottom: 24px solid transparent;
+    }
+
+    #youtube-url-overlay .setup-card.full-screen .setup-join-area {
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+
+    #youtube-url-overlay .ob-actions {
+      position: sticky;
+      bottom: 0;
+    }
+
+    .yt-search-results {
+      min-height: 0;
+      overflow: visible;
+      /* The list no longer scrolls, but a fade set while the phone was upright
+         stays on it after a turn. */
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+  /* Below 720px wide the buttons row holds that end inset itself. */
+  @media (max-width: 719.98px) and (max-height: 480px) {
+    #youtube-url-overlay .setup-card.full-screen {
+      scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+      border-bottom-width: 0;
     }
   }
   /* Compact sidebar geometry: 720–1279px wide, or wider but under 720px tall. */
@@ -15490,7 +15585,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     html.keyboard-open #youtube-url-overlay .setup-card.full-screen {
+      scroll-padding-bottom: calc(64px + var(--safe-bottom));
       padding-top: 0;
+      border-bottom-width: 0;
     }
 
     html.keyboard-open #youtube-url-overlay .ob-actions {
@@ -15922,13 +16019,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html:not([data-keyboard-navigation='off']))
     .language-dialog
-    .language-option:focus-visible {
+    .language-option:focus-visible,
+  :where(html:not([data-keyboard-navigation='off']))
+    .yt-search-results
+    .yt-search-result:focus-visible {
     outline-offset: -3px !important;
   }
 
   :where(html:not([data-keyboard-navigation='off']))
     .language-dialog
-    .language-option.active:focus-visible {
+    .language-option.active:focus-visible,
+  :where(html:not([data-keyboard-navigation='off']))
+    .yt-search-results
+    .yt-search-result.selected:focus-visible {
     outline-color: HighlightText !important;
   }
 

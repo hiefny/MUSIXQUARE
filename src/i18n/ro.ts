@@ -557,6 +557,13 @@ const ro: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Introdu un link YouTube sau un termen de căutare',
   'youtube.fetching_info': 'Se încarcă informațiile videoclipului...',
   'youtube.fetch_failed': 'Nu s-au putut încărca informațiile video',
+  'youtube.link_refused':
+    'Acest link nu poate fi adăugat\nPoate fi privat, șters sau nepermis în afara YouTube',
+  'youtube.playlist_too_long':
+    'Lista de redare este prea lungă\nSe pot adăuga cel mult 5.000 de videoclipuri',
+  'youtube.playlist_name_unknown': 'Numele listei de redare nu este disponibil, dar o poți adăuga',
+  'youtube.playlist_refused_video_added':
+    'Lista de redare nu a putut fi încărcată, se adaugă doar acest videoclip',
   'youtube.enter_link_toast': 'Introdu un link YouTube',
   'youtube.tap_to_play': 'APASĂ PENTRU REDARE',
   'youtube.added_to_playlist': 'Adăugat în lista de redare',
@@ -564,9 +571,13 @@ const ro: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Se analizează elementele listei de redare...',
   'youtube.search_button': 'Caută',
   'youtube.search_prompt': 'Apasă Enter sau Caută pentru a găsi videoclipuri',
+  'youtube.search_prompt_long':
+    'Apasă Enter sau Caută pentru a căuta după primele 120 de caractere',
   'youtube.searching': 'Se caută pe YouTube...',
   'youtube.search_no_results': 'Nu s-au găsit videoclipuri',
-  'youtube.search_failed': 'Căutarea pe YouTube nu este disponibilă',
+  'youtube.search_failed': 'Nu s-a putut căuta pe YouTube\nÎncearcă din nou peste câteva momente',
+  'youtube.search_limited':
+    'Căutarea nu este disponibilă acum\nLipește un link YouTube pentru a-l adăuga',
   'youtube.search_selected': 'Videoclipul selectat este gata de adăugat',
   'youtube.search_results': 'Rezultate ale căutării pe YouTube',
   'youtube.live_sync_warning': 'Fluxurile live sunt dificil de sincronizat cu precizie',
@@ -957,7 +968,7 @@ const ro: Record<I18nKey, string> = {
     'Setează rolul fiecărui dispozitiv.<br>Redă separat sunetul din stânga și din dreapta<br>și simte basul profund al wooferului.',
   'setup.advanced_audio_desc_html':
     'Aplică setările gazdei în întregul sistem<br>cu reverberație, EQ, efecte virtuale<br>și multe altele.',
-  'youtube.enter_link_desc_html': 'Pot fi redate numai videoclipuri sau liste publice.',
+  'youtube.enter_link_desc_html': 'Videoclipurile și listele de redare private nu pot fi redate.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Sunetul sistemului',

@@ -444,6 +444,13 @@ const fr: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Saisissez un lien YouTube ou une recherche',
   'youtube.fetching_info': 'Chargement des informations de la vidéo…',
   'youtube.fetch_failed': 'Impossible de charger les informations de la vidéo',
+  'youtube.link_refused':
+    'Impossible d’ajouter ce lien\nIl est peut-être privé, supprimé ou non autorisé hors de YouTube',
+  'youtube.playlist_too_long':
+    'La playlist est trop longue\nVous pouvez ajouter jusqu’à 5 000 vidéos',
+  'youtube.playlist_name_unknown': 'Nom de la playlist indisponible, mais vous pouvez l’ajouter',
+  'youtube.playlist_refused_video_added':
+    'Impossible de charger la playlist, seule cette vidéo est ajoutée',
   'youtube.enter_link_toast': 'Veuillez saisir un lien YouTube',
   'youtube.tap_to_play': 'APPUYER POUR LANCER LA LECTURE',
   'youtube.added_to_playlist': 'Ajouté à la playlist',
@@ -451,9 +458,13 @@ const fr: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analyse des éléments de la playlist…',
   'youtube.search_button': 'Rechercher',
   'youtube.search_prompt': 'Appuyez sur Entrée ou Rechercher pour trouver des vidéos',
+  'youtube.search_prompt_long':
+    'Appuyez sur Entrée ou Rechercher pour lancer la recherche avec les 120 premiers caractères',
   'youtube.searching': 'Recherche sur YouTube…',
   'youtube.search_no_results': 'Aucune vidéo trouvée',
-  'youtube.search_failed': 'La recherche YouTube est indisponible',
+  'youtube.search_failed': 'Impossible de rechercher sur YouTube\nRéessayez dans un instant',
+  'youtube.search_limited':
+    'La recherche est indisponible pour le moment\nCollez un lien YouTube pour l’ajouter',
   'youtube.search_selected': 'La vidéo sélectionnée est prête à être ajoutée',
   'youtube.search_results': 'Résultats de recherche YouTube',
   'youtube.live_sync_warning': 'Les directs sont difficiles à synchroniser précisément',
@@ -986,7 +997,7 @@ const fr: Record<I18nKey, string> = {
     'Définissez le rôle de chaque appareil.<br>Lisez les canaux gauche et droit séparément<br>et profitez de graves profonds avec le caisson de basses.',
   'setup.advanced_audio_desc_html':
     'Appliquez les réglages de l’hôte<br>(réverbération, égaliseur, effets virtuels, etc.)<br>à l’ensemble du système.',
-  'youtube.enter_link_desc_html': 'Seules les vidéos ou playlists publiques peuvent être lues.',
+  'youtube.enter_link_desc_html': 'Les vidéos et playlists privées ne peuvent pas être lues.',
   'legal.title': 'Informations sur le service',
   'legal.content_html':
     '<strong>Politique de confidentialité</strong><br><span data-legal-standard-storage>Sur le même réseau, la majeure partie du contenu du salon est échangée directement entre les appareils. Le serveur de signalisation ne traite que brièvement les données nécessaires à la gestion du salon, à l’authentification et à la reconnexion ; certaines données des salons distants ou comptant de nombreux participants transitent par Cloudflare. Les fichiers partagés à distance sont conservés pendant 24 h au maximum dans un espace privé Cloudflare ; seuls les participants du salon obtiennent un accès temporaire au téléchargement. MUSIXQUARE accède aux données, les analyse ou les conserve uniquement pour fournir, exploiter et sécuriser le service.</span><span data-legal-pro-storage>Les salons PRO stockent sur Cloudflare l’état nécessaire à leur fonctionnement : salon, participants, playlist, lecture et fichiers envoyés. Les fichiers originaux de la playlist restent dans un espace privé Cloudflare ; seuls les participants du salon peuvent les télécharger au moyen d’URL à durée de vie limitée. Ils sont effacés lorsqu’un administrateur les retire de la playlist ou lorsque l’opérateur supprime les données du salon. MUSIXQUARE accède aux données, les analyse ou les conserve uniquement pour fournir, exploiter et sécuriser le service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">En savoir plus</a><br><br><strong>Avis de droit d’auteur</strong><br>Le contenu partagé via MUSIXQUARE appartient aux titulaires des droits concernés. Le partage de l’audio système et de fichiers est destiné à un usage personnel. Les utilisateurs sont responsables de toute distribution non autorisée ou transmission publique de contenu protégé par le droit d’auteur. Le partage YouTube utilise la méthode de lecture officielle ; le décompte des vues et la gestion des droits suivent les règles de ce service et les paramètres définis par les titulaires des droits. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">En savoir plus</a><br><br><strong>Clause de non-responsabilité</strong><br>MUSIXQUARE est fourni gratuitement. Certaines fonctionnalités dépendent de services externes tels que YouTube ou Cloudflare ; des limitations temporaires peuvent donc survenir si ces services changent ou deviennent indisponibles. La qualité de la synchronisation audio en temps réel et du partage à distance peut varier fortement selon le réseau, les règles du navigateur et les performances de l’appareil. Des frais de données mobiles peuvent s’appliquer hors Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">En savoir plus</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">À propos</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historique</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Traduire</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',

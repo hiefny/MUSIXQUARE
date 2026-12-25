@@ -536,6 +536,11 @@ const ko = {
   'youtube.enter_source_toast': 'YouTube 링크 또는 검색어를 입력하세요',
   'youtube.fetching_info': '영상 정보 불러오는 중...',
   'youtube.fetch_failed': '영상 정보를 불러올 수 없어요',
+  'youtube.link_refused':
+    '이 링크는 추가할 수 없어요\n비공개이거나 삭제됐거나 YouTube에서만 볼 수 있는 링크일 수 있어요',
+  'youtube.playlist_too_long': '플레이리스트가 너무 길어요\n영상 5,000개까지 추가할 수 있어요',
+  'youtube.playlist_name_unknown': '플레이리스트 이름은 알 수 없지만 추가할 수 있어요',
+  'youtube.playlist_refused_video_added': '플레이리스트를 불러올 수 없어 이 영상만 추가해요',
   'youtube.enter_link_toast': 'YouTube 링크를 입력하세요',
   'youtube.tap_to_play': '탭하여 재생',
   'youtube.added_to_playlist': '재생목록에 추가됐어요',
@@ -543,9 +548,11 @@ const ko = {
   'youtube.indexing_playlist': '플레이리스트 목록 분석 중...',
   'youtube.search_button': '검색',
   'youtube.search_prompt': 'Enter 또는 검색을 눌러 영상을 찾아보세요',
+  'youtube.search_prompt_long': 'Enter 또는 검색을 누르면 앞의 120자로 찾아요',
   'youtube.searching': 'YouTube 검색 중...',
   'youtube.search_no_results': '검색 결과가 없어요',
-  'youtube.search_failed': 'YouTube 검색을 사용할 수 없어요',
+  'youtube.search_failed': '검색하지 못했어요\n잠시 후 다시 시도해 주세요',
+  'youtube.search_limited': '지금은 검색할 수 없어요\nYouTube 링크를 붙여 넣으면 추가할 수 있어요',
   'youtube.search_selected': '선택한 영상을 재생목록에 추가할 수 있어요',
   'youtube.search_results': 'YouTube 검색 결과',
   'youtube.live_sync_warning': '라이브 스트림은 정밀 동기화가 어려워요',
@@ -909,7 +916,7 @@ const ko = {
     '각 기기의 역할을 설정해 보세요.<br>왼쪽, 오른쪽 소리를 따로 재생하고<br>우퍼 모드로 웅장한 저음을 느껴보세요.',
   'setup.advanced_audio_desc_html':
     '방장의 설정에 맞추어<br>리버브, 이퀄라이저, 가상 효과 등<br>고급 효과를 시스템에 적용할 수 있어요.',
-  'youtube.enter_link_desc_html': '공개된 영상이나 플레이리스트만 볼 수 있어요',
+  'youtube.enter_link_desc_html': '비공개 영상과 비공개 플레이리스트는 재생할 수 없어요',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': '시스템 오디오 공유',

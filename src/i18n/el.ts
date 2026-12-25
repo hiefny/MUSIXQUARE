@@ -564,6 +564,14 @@ const el: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Εισαγάγετε σύνδεσμο YouTube ή όρο αναζήτησης',
   'youtube.fetching_info': 'Φόρτωση πληροφοριών βίντεο...',
   'youtube.fetch_failed': 'Δεν ήταν δυνατή η φόρτωση των πληροφοριών βίντεο',
+  'youtube.link_refused':
+    'Δεν είναι δυνατή η προσθήκη αυτού του συνδέσμου\nΜπορεί να είναι ιδιωτικός, διαγραμμένος ή να μην επιτρέπεται εκτός YouTube',
+  'youtube.playlist_too_long':
+    'Η λίστα αναπαραγωγής είναι πολύ μεγάλη\nΜπορούν να προστεθούν έως 5.000 βίντεο',
+  'youtube.playlist_name_unknown':
+    'Το όνομα της λίστας αναπαραγωγής δεν είναι διαθέσιμο, αλλά μπορεί να προστεθεί',
+  'youtube.playlist_refused_video_added':
+    'Η λίστα αναπαραγωγής δεν φορτώθηκε, προστίθεται μόνο αυτό το βίντεο',
   'youtube.enter_link_toast': 'Εισαγάγετε σύνδεσμο YouTube',
   'youtube.tap_to_play': 'ΠΑΤΗΣΤΕ ΓΙΑ ΑΝΑΠΑΡΑΓΩΓΗ',
   'youtube.added_to_playlist': 'Προστέθηκε στη λίστα αναπαραγωγής',
@@ -571,9 +579,13 @@ const el: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Ανάλυση στοιχείων λίστας αναπαραγωγής...',
   'youtube.search_button': 'Αναζήτηση',
   'youtube.search_prompt': 'Πατήστε Enter ή Αναζήτηση για να βρείτε βίντεο',
+  'youtube.search_prompt_long':
+    'Πατήστε Enter ή Αναζήτηση για αναζήτηση με τους πρώτους 120 χαρακτήρες',
   'youtube.searching': 'Αναζήτηση στο YouTube...',
   'youtube.search_no_results': 'Δεν βρέθηκαν βίντεο',
-  'youtube.search_failed': 'Η αναζήτηση στο YouTube δεν είναι διαθέσιμη',
+  'youtube.search_failed': 'Δεν ήταν δυνατή η αναζήτηση στο YouTube\nΔοκιμάστε ξανά σε λίγο',
+  'youtube.search_limited':
+    'Η αναζήτηση δεν είναι διαθέσιμη αυτή τη στιγμή\nΕπικολλήστε έναν σύνδεσμο YouTube για να τον προσθέσετε',
   'youtube.search_selected': 'Το επιλεγμένο βίντεο είναι έτοιμο για προσθήκη',
   'youtube.search_results': 'Αποτελέσματα αναζήτησης YouTube',
   'youtube.live_sync_warning': 'Οι ζωντανές μεταδόσεις συγχρονίζονται δύσκολα με ακρίβεια',
@@ -969,7 +981,8 @@ const el: Record<I18nKey, string> = {
     'Ορίστε τον ρόλο κάθε συσκευής.<br>Αναπαράγετε ξεχωριστά τον αριστερό και τον δεξιό ήχο<br>και νιώστε τα βαθιά μπάσα από το woofer.',
   'setup.advanced_audio_desc_html':
     'Εφαρμόστε τις ρυθμίσεις του οικοδεσπότη<br>με αντήχηση, EQ, εικονικά εφέ<br>και άλλα σε όλο το σύστημα.',
-  'youtube.enter_link_desc_html': 'Αναπαράγονται μόνο δημόσια βίντεο ή λίστες αναπαραγωγής.',
+  'youtube.enter_link_desc_html':
+    'Τα ιδιωτικά βίντεο και οι ιδιωτικές λίστες αναπαραγωγής δεν αναπαράγονται.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Ήχος συστήματος',

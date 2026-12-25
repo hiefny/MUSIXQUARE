@@ -553,6 +553,12 @@ const uk: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Введіть посилання YouTube або пошуковий запит',
   'youtube.fetching_info': 'Завантаження інформації про відео...',
   'youtube.fetch_failed': 'Не вдалося завантажити інформацію про відео',
+  'youtube.link_refused':
+    'Це посилання не можна додати\nМожливо, воно приватне, видалене або заборонене поза YouTube',
+  'youtube.playlist_too_long': 'Плейліст задовгий\nМожна додати не більше 5 000 відео',
+  'youtube.playlist_name_unknown': 'Назва плейліста недоступна, але його можна додати',
+  'youtube.playlist_refused_video_added':
+    'Не вдалося завантажити плейліст, додається лише це відео',
   'youtube.enter_link_toast': 'Введіть посилання YouTube',
   'youtube.tap_to_play': 'ТОРКНІТЬСЯ, ЩОБ ВІДТВОРИТИ',
   'youtube.added_to_playlist': 'Додано до плейліста',
@@ -560,9 +566,11 @@ const uk: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Аналіз елементів плейліста...',
   'youtube.search_button': 'Пошук',
   'youtube.search_prompt': 'Натисніть Enter або «Пошук», щоб знайти відео',
+  'youtube.search_prompt_long': 'Натисніть Enter або «Пошук», щоб шукати за першими 120 символами',
   'youtube.searching': 'Пошук на YouTube...',
   'youtube.search_no_results': 'Відео не знайдено',
-  'youtube.search_failed': 'Пошук на YouTube недоступний',
+  'youtube.search_failed': 'Не вдалося виконати пошук на YouTube\nСпробуйте трохи пізніше',
+  'youtube.search_limited': 'Пошук зараз недоступний\nВставте посилання YouTube, щоб додати його',
   'youtube.search_selected': 'Вибране відео готове до додавання',
   'youtube.search_results': 'Результати пошуку на YouTube',
   'youtube.live_sync_warning': 'Прямі трансляції складно синхронізувати точно',
@@ -943,7 +951,7 @@ const uk: Record<I18nKey, string> = {
     'Задайте роль для кожного пристрою.<br>Відтворюйте лівий і правий канали окремо<br>й відчуйте глибокий бас із сабвуфера.',
   'setup.advanced_audio_desc_html':
     'Застосовуйте налаштування хоста<br>до всієї системи: реверберацію, еквалайзер,<br>віртуальні ефекти тощо.',
-  'youtube.enter_link_desc_html': 'Можна відтворювати лише загальнодоступні відео й плейлісти.',
+  'youtube.enter_link_desc_html': 'Приватні відео й плейлісти відтворити не можна.',
 
   // ─── Трансляція системного аудіо ─────────────────────────────────
   'system_audio.button': 'Системне аудіо',

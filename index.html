@@ -4799,12 +4799,16 @@
       aria-labelledby="youtube-url-dialog-title"
       tabindex="-1"
     >
-      <div class="onboarding-card setup-card full-screen">
+      <div
+        class="onboarding-card setup-card full-screen"
+        data-custom-scroll
+        data-custom-scroll-contained
+      >
         <div class="setup-header-text">
           <h2 id="youtube-url-dialog-title" data-i18n="youtube.watch_together">
             Watch YouTube together
           </h2>
-          <p data-i18n-html="youtube.enter_link_desc_html">Only public videos or playlists can be played.</p>
+          <p data-i18n-html="youtube.enter_link_desc_html">Private videos and playlists can't be played.</p>
         </div>
 
         <div class="setup-join-area setup-mt-0" data-custom-scroll data-custom-scroll-contained>
@@ -4822,6 +4826,10 @@
               data-i18n-aria-label="youtube.enter_source"
               data-placeholder="https://youtube.com/…"
               data-i18n-data-placeholder="youtube.enter_source_placeholder"
+              enterkeyhint="search"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
             ></div>
             <button
               type="button"
@@ -4850,6 +4858,13 @@
           >
             Enter a YouTube link or search term
           </p>
+          <p
+            id="youtube-preview-announcement"
+            class="sr-only"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
 
           <div id="youtube-preview" class="yt-preview-card" hidden>
             <img

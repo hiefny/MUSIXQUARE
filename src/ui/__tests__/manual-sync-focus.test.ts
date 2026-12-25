@@ -230,6 +230,27 @@ describe('manual sync initial editor selection', () => {
     }
   });
 
+  it('filters and applies typing after the clear button removed an open composition', () => {
+    openDemoSyncRuntime();
+    const commits = vi.fn();
+    const unsubscribe = bus.on('sync:set-manual-offset', commits);
+    try {
+      editor().dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+      editor().textContent = '';
+      // Chromium sends no compositionend for text removed with focus kept.
+      editor().dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+      );
+      editor().textContent = '120x!';
+      editor().dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+      expect(editor().textContent).toBe('120');
+      editor().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      expect(commits).toHaveBeenCalledExactlyOnceWith(120);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it('rejects a draft for a different offset target even before the UI refreshes', () => {
     setState('playback.mode', 'file');
     setState('sync.youtubeLocalOffset', 0.75);

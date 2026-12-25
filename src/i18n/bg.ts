@@ -559,6 +559,11 @@ const bg: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Въведи връзка към YouTube или дума за търсене',
   'youtube.fetching_info': 'Зареждане на информацията за видеоклипа...',
   'youtube.fetch_failed': 'Информацията за видеоклипа не бе заредена',
+  'youtube.link_refused':
+    'Тази връзка не може да се добави\nМоже да е частна, изтрита или недостъпна извън YouTube',
+  'youtube.playlist_too_long': 'Плейлистът е твърде дълъг\nМоже да съдържа до 5 000 видеоклипа',
+  'youtube.playlist_name_unknown': 'Името на плейлиста е неизвестно, но може да се добави',
+  'youtube.playlist_refused_video_added': 'Плейлистът не бе зареден, добавя се само този видеоклип',
   'youtube.enter_link_toast': 'Въведи връзка към YouTube',
   'youtube.tap_to_play': 'ДОКОСНИ ЗА ПУСКАНЕ',
   'youtube.added_to_playlist': 'Добавено към плейлиста',
@@ -566,9 +571,12 @@ const bg: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Анализиране на елементите в плейлиста...',
   'youtube.search_button': 'Търсене',
   'youtube.search_prompt': 'Натисни Enter или „Търсене“, за да намериш видеоклипове',
+  'youtube.search_prompt_long': 'Натисни Enter или „Търсене“, за да търсиш с първите 120 знака',
   'youtube.searching': 'Търсене в YouTube...',
   'youtube.search_no_results': 'Няма намерени видеоклипове',
-  'youtube.search_failed': 'Търсенето в YouTube не е достъпно',
+  'youtube.search_failed': 'Търсенето в YouTube не бе успешно\nОпитай след малко',
+  'youtube.search_limited':
+    'Търсенето не е достъпно в момента\nПостави връзка към YouTube, за да я добавиш',
   'youtube.search_selected': 'Избраният видеоклип е готов за добавяне',
   'youtube.search_results': 'Резултати от търсенето в YouTube',
   'youtube.live_sync_warning': 'Предаванията на живо се синхронизират трудно с висока точност',
@@ -954,7 +962,7 @@ const bg: Record<I18nKey, string> = {
   'setup.advanced_audio_desc_html':
     'Синхронизирай настройките на хоста<br>за реверберация, еквалайзер, виртуални ефекти<br>и още параметри в цялата система.',
   'youtube.enter_link_desc_html':
-    'Могат да се възпроизвеждат само публични видеоклипове или плейлисти.',
+    'Частните видеоклипове и плейлисти не могат да се възпроизвеждат.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Системен звук',

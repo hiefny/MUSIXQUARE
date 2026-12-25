@@ -1972,7 +1972,16 @@ async function resolveYouTubeTrack(
       signal: timeout.signal,
     });
     const payload = await readResponseJson(response, 128 * 1024, timeout.signal);
-    if (!response.ok) throw new BotUpstreamError('BOT_YOUTUBE_UNAVAILABLE', 503);
+    if (!response.ok) {
+      const errors = property(property(payload, 'error'), 'errors');
+      // The search window shares this allowance, and only this line tells the
+      // operator that it is spent.
+      console.warn('[BOT] YouTube search refused', {
+        status: response.status,
+        reason: String(property(Array.isArray(errors) ? errors[0] : null, 'reason') || 'unknown'),
+      });
+      throw new BotUpstreamError('BOT_YOUTUBE_UNAVAILABLE', 503);
+    }
     const items = property(payload, 'items');
     const item = Array.isArray(items) ? items[0] : null;
     const snippet = property(item, 'snippet');

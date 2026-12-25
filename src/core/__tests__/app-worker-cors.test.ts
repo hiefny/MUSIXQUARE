@@ -4568,6 +4568,69 @@ describe('Cloudflare app worker YouTube search proxy', () => {
     expect(payload.results?.[0]?.title).toBe('Ain\'t & "Too Cool" <Live> \u2019');
     expect(payload.results?.[0]?.channelTitle).toBe('LunchMoney & Crew &constructor; &unknown;');
   });
+
+  function searchAs(address: string, query: string, extra: Record<string, unknown> = {}) {
+    return appWorker.fetch(
+      new Request(`https://musixquare.com/api/youtube-search?q=${encodeURIComponent(query)}`, {
+        headers: { Origin: 'https://musixquare.com', 'CF-Connecting-IP': address },
+      }),
+      {
+        MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
+        YOUTUBE_API_KEY: 'test-key',
+        MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+        ...extra,
+      },
+    );
+  }
+
+  it('asks YouTube once for the same search from several devices', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('caches', {
+      default: {
+        match: async (request: Request) => {
+          const value = store.get(request.url);
+          return value === undefined ? undefined : new Response(value);
+        },
+        put: async (request: Request, response: Response) => {
+          expect(response.headers.get('cache-control')).toBe('public, max-age=600');
+          store.set(request.url, await response.text());
+        },
+      },
+    });
+    const upstream = vi.fn(async () =>
+      Response.json({ items: [{ id: { videoId: 'AAAAAAAAAAA' }, snippet: { title: 'Found' } }] }),
+    );
+    vi.stubGlobal('fetch', upstream);
+
+    const first = await searchAs('203.0.113.51', 'City Pop');
+    const second = await searchAs('203.0.113.52', 'city  pop');
+    expect(upstream).toHaveBeenCalledTimes(1);
+    expect(second.status).toBe(200);
+    const { results } = (await first.json()) as { results: unknown[] };
+    expect(results).toHaveLength(1);
+    expect(await second.json()).toEqual({ query: 'city  pop', results });
+
+    // A setting that changes the answer asks again.
+    await searchAs('203.0.113.52', 'city pop', { YOUTUBE_REGION_CODE: 'KR' });
+    expect(upstream).toHaveBeenCalledTimes(2);
+  });
+
+  it('logs a spent shared allowance without the search words', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({ error: { errors: [{ reason: 'quotaExceeded' }] } }, { status: 403 }),
+      ),
+    );
+    const response = await searchAs('203.0.113.53', 'private words');
+    expect(response.status).toBe(429);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[YouTube]'), {
+      reason: 'quotaExceeded',
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('private');
+    warn.mockRestore();
+  });
 });
 
 describe('Cloudflare app worker YouTube playlist entry route', () => {

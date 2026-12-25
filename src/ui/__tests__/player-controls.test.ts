@@ -281,7 +281,7 @@ describe('YouTube search keyboard and result activation', () => {
     });
     const submit = vi.fn(() => {
       const videoId = getSelectedYouTubeSearchResult(input.textContent || '')?.videoId;
-      // The real player closes and clears the popup synchronously on acceptance.
+      // On acceptance the popup is cleared at once and then closes.
       clearYouTubeInputState();
       input.textContent = '';
       document.getElementById('youtube-url-overlay')!.classList.remove('active');
@@ -311,6 +311,66 @@ describe('YouTube search keyboard and result activation', () => {
     const { input } = setup();
     const bold = new InputEvent('beforeinput', { inputType: 'formatBold', cancelable: true });
     expect(input.dispatchEvent(bold)).toBe(false);
+  });
+
+  it('brings the picked first row into view when a short screen starts the list below its edge', async () => {
+    const { input, pending } = setup();
+    const sheet = document.getElementById('youtube-url-overlay')!;
+    sheet.style.overflowY = 'auto';
+    vi.spyOn(sheet, 'clientHeight', 'get').mockReturnValue(200);
+    const rects = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    rects.mockImplementation(function (this: HTMLElement) {
+      const top = this.classList.contains('yt-search-result') ? 250 - sheet.scrollTop : 0;
+      return new DOMRect(0, top, 300, 74);
+    });
+    try {
+      enter(input);
+      await Promise.all(pending);
+      expect(sheet.scrollTop).toBe(124);
+    } finally {
+      rects.mockRestore();
+    }
+  });
+
+  it('brings the card of a found link into view when a short screen starts it below its edge', () => {
+    setup();
+    const sheet = document.getElementById('youtube-url-overlay')!;
+    sheet.style.overflowY = 'auto';
+    const card = document.getElementById('youtube-preview')!;
+    card.className = 'yt-preview-card';
+    vi.spyOn(sheet, 'clientHeight', 'get').mockReturnValue(200);
+    vi.spyOn(card, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 180 - sheet.scrollTop, 300, 80),
+    );
+    bus.emit('youtube:link-preview-ready');
+    expect(sheet.scrollTop).toBe(60);
+  });
+
+  it('closes after an accepted add as Cancel does, with focus back on the opener', async () => {
+    const { input } = setup();
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<button id="btn-media-source"></button>
+       <div id="media-source-overlay"></div>
+       <button id="btn-youtube-source"></button>`,
+    );
+    setActiveStandardHost();
+    initPlayerControls();
+    const overlay = document.getElementById('youtube-url-overlay')!;
+    overlay.classList.remove('active');
+    const opener = document.getElementById('btn-media-source')!;
+    opener.focus();
+    opener.click();
+    document.getElementById('btn-youtube-source')!.click();
+    await vi.waitFor(() => expect(overlay.classList.contains('active')).toBe(true));
+    input.focus();
+    input.textContent = 'https://youtu.be/AAAAAAAAAAA';
+
+    bus.emit('youtube:input-accepted');
+    // The add that follows in the same press must find an empty box.
+    expect(input.textContent).toBe('');
+    await vi.waitFor(() => expect(overlay.classList.contains('active')).toBe(false));
+    await vi.waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
   it('searches on the first Enter and adds the default first result on the next Enter', async () => {
@@ -1869,6 +1929,134 @@ describe('PRO room media-source capabilities', () => {
     playButton.disabled = false;
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(load).toHaveBeenCalledOnce();
+  });
+
+  describe('text brought into the YouTube field', () => {
+    let replaced: string[] = [];
+    /** jsdom has no editing commands: insertText replaces the whole field. */
+    function mountField(): { input: HTMLElement; search: ReturnType<typeof vi.fn> } {
+      document.body.innerHTML = `
+        <div id="youtube-url-input" contenteditable="true" tabindex="0"></div>
+        <button id="youtube-search-btn" disabled></button>
+        <button id="youtube-play-btn" disabled></button>
+      `;
+      const input = document.getElementById('youtube-url-input')!;
+      replaced = [];
+      document.execCommand = vi.fn((_command: string, _ui?: boolean, value?: string) => {
+        replaced.push(window.getSelection()!.toString());
+        input.textContent = value ?? '';
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+        return true;
+      });
+      const search = vi.fn();
+      bus.on('youtube:search-from-input', search);
+      initPlayerControls();
+      return { input, search };
+    }
+    function transfer(type: 'paste' | 'drop' | 'dragover', data: Record<string, string>): Event {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, type === 'paste' ? 'clipboardData' : 'dataTransfer', {
+        value: {
+          getData: (format: string) => data[format] ?? '',
+          types: Object.keys(data),
+          dropEffect: 'none',
+        },
+      });
+      return event;
+    }
+    const enter = () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+
+    afterEach(() => {
+      delete (document as { execCommand?: unknown }).execCommand;
+    });
+
+    it.each([
+      ['Dynamite\r\nBTS\n', 'Dynamite BTS'],
+      [
+        'https://youtu.be/AAAAAAAAAAA\nListen to this one',
+        'https://youtu.be/AAAAAAAAAAA Listen to this one',
+      ],
+    ])('pastes lines apart (%j)', (pasted, expected) => {
+      const { input } = mountField();
+      input.dispatchEvent(transfer('paste', { 'text/plain': pasted }));
+      expect(input.textContent).toBe(expected);
+    });
+
+    it('takes the address of a dropped link, in place of what the field held', () => {
+      const { input } = mountField();
+      input.textContent = 'old words';
+      const link = 'https://www.youtube.com/watch?v=AAAAAAAAAAA';
+      const data = {
+        'text/uri-list': link,
+        'text/plain': 'A video title',
+        'text/html': '<a>A video title</a>',
+        Files: '',
+      };
+      const over = transfer('dragover', data);
+      input.dispatchEvent(over);
+      expect(over.defaultPrevented).toBe(true);
+      expect((over as DragEvent).dataTransfer!.dropEffect).toBe('copy');
+      const drop = transfer('drop', data);
+      input.dispatchEvent(drop);
+      expect(drop.defaultPrevented).toBe(true);
+      expect(input.textContent).toBe(link);
+      expect(replaced).toEqual(['old words']);
+    });
+
+    it('leaves a drag of its own text to the browser', () => {
+      const { input } = mountField();
+      input.textContent = 'city pop live';
+      input.dispatchEvent(new Event('dragstart', { bubbles: true }));
+      const drop = transfer('drop', { 'text/plain': 'city' });
+      input.dispatchEvent(drop);
+      expect(drop.defaultPrevented).toBe(false);
+      expect(input.textContent).toBe('city pop live');
+    });
+
+    it('takes Enter again after the clear button removed an open composition', () => {
+      const { input, search } = mountField();
+      input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+      input.dispatchEvent(
+        new InputEvent('input', {
+          bubbles: true,
+          inputType: 'insertCompositionText',
+          isComposing: true,
+        }),
+      );
+      input.textContent = 'city pop';
+      input.dispatchEvent(enter());
+      expect(search).not.toHaveBeenCalled();
+      // Chromium sends no compositionend for text removed with focus kept.
+      input.textContent = '';
+      input.dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+      );
+      input.dispatchEvent(transfer('paste', { 'text/plain': 'city pop' }));
+      input.dispatchEvent(enter());
+      expect(search).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('looks the same link up again while the big button reads Retry', () => {
+    document.body.innerHTML = `
+      <div id="youtube-url-input" contenteditable="true">https://youtu.be/AAAAAAAAAAA</div>
+      <button id="youtube-search-btn" disabled></button>
+      <button id="youtube-play-btn" data-mode="retry"></button>
+    `;
+    const preview = vi.fn();
+    const load = vi.fn();
+    bus.on('youtube:preview', preview);
+    bus.on('youtube:load-from-input', load);
+    initPlayerControls();
+    document.getElementById('youtube-play-btn')!.click();
+    document
+      .getElementById('youtube-url-input')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(preview.mock.calls).toEqual([
+      ['https://youtu.be/AAAAAAAAAAA'],
+      ['https://youtu.be/AAAAAAAAAAA'],
+    ]);
+    expect(load).not.toHaveBeenCalled();
   });
 
   it('does not let Enter bypass a disabled YouTube preview submit gate', () => {

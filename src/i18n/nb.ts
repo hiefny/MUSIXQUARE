@@ -551,6 +551,12 @@ const nb: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Skriv inn en YouTube-lenke eller et søkeord',
   'youtube.fetching_info': 'Laster inn videoinformasjon…',
   'youtube.fetch_failed': 'Kunne ikke laste inn videoinformasjon',
+  'youtube.link_refused':
+    'Denne lenken kan ikke legges til\nDen kan være privat, slettet eller ikke tillatt utenfor YouTube',
+  'youtube.playlist_too_long': 'Spillelisten er for lang\nOpptil 5 000 videoer kan legges til',
+  'youtube.playlist_name_unknown': 'Navnet på spillelisten er ukjent, men den kan legges til',
+  'youtube.playlist_refused_video_added':
+    'Kunne ikke laste inn spillelisten, bare denne videoen legges til',
   'youtube.enter_link_toast': 'Skriv inn en YouTube-lenke',
   'youtube.tap_to_play': 'TRYKK FOR Å SPILLE AV',
   'youtube.added_to_playlist': 'Lagt til i spillelisten',
@@ -558,9 +564,12 @@ const nb: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Analyserer elementene i spillelisten…',
   'youtube.search_button': 'Søk',
   'youtube.search_prompt': 'Trykk på Enter eller Søk for å finne videoer',
+  'youtube.search_prompt_long': 'Trykk på Enter eller Søk for å søke med de første 120 tegnene',
   'youtube.searching': 'Søker på YouTube…',
   'youtube.search_no_results': 'Fant ingen videoer',
-  'youtube.search_failed': 'YouTube-søk er utilgjengelig',
+  'youtube.search_failed': 'Kunne ikke søke på YouTube\nPrøv igjen om litt',
+  'youtube.search_limited':
+    'Søk er ikke tilgjengelig akkurat nå\nLim inn en YouTube-lenke for å legge den til',
   'youtube.search_selected': 'Den valgte videoen er klar til å legges til',
   'youtube.search_results': 'Søkeresultater fra YouTube',
   'youtube.live_sync_warning': 'Direktesendinger er vanskelige å synkronisere nøyaktig',
@@ -938,8 +947,7 @@ const nb: Record<I18nKey, string> = {
     'Angi en rolle for hver enhet.<br>Spill av venstre og høyre lyd separat,<br>og kjenn den dype bassen fra subwooferen.',
   'setup.advanced_audio_desc_html':
     'Samkjør med vertens innstillinger<br>for romklang, EQ, virtuelle effekter<br>og mye mer i hele systemet.',
-  'youtube.enter_link_desc_html':
-    'Bare offentlig tilgjengelige videoer eller spillelister kan spilles av.',
+  'youtube.enter_link_desc_html': 'Private videoer og spillelister kan ikke spilles av.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systemlyd',

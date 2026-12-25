@@ -558,6 +558,12 @@ const ms: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Masukkan pautan YouTube atau istilah carian',
   'youtube.fetching_info': 'Memuatkan maklumat video...',
   'youtube.fetch_failed': 'Tidak dapat memuatkan maklumat video',
+  'youtube.link_refused':
+    'Pautan ini tidak boleh ditambah\nIa mungkin peribadi, telah dipadam atau tidak dibenarkan di luar YouTube',
+  'youtube.playlist_too_long': 'Senarai main terlalu panjang\nSehingga 5,000 video boleh ditambah',
+  'youtube.playlist_name_unknown': 'Nama senarai main tidak tersedia, tetapi boleh ditambah',
+  'youtube.playlist_refused_video_added':
+    'Tidak dapat memuatkan senarai main, hanya video ini ditambah',
   'youtube.enter_link_toast': 'Sila masukkan pautan YouTube',
   'youtube.tap_to_play': 'KETIK UNTUK MAIN',
   'youtube.added_to_playlist': 'Ditambahkan pada senarai main',
@@ -565,9 +571,12 @@ const ms: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Menganalisis item senarai main...',
   'youtube.search_button': 'Cari',
   'youtube.search_prompt': 'Tekan Enter atau Cari untuk mencari video',
+  'youtube.search_prompt_long': 'Tekan Enter atau Cari untuk mencari dengan 120 aksara pertama',
   'youtube.searching': 'Mencari di YouTube...',
   'youtube.search_no_results': 'Tiada video ditemui',
-  'youtube.search_failed': 'Carian YouTube tidak tersedia',
+  'youtube.search_failed': 'Tidak dapat mencari di YouTube\nCuba lagi sebentar nanti',
+  'youtube.search_limited':
+    'Carian tidak tersedia sekarang\nTampal pautan YouTube untuk menambahnya',
   'youtube.search_selected': 'Video yang dipilih sedia untuk ditambah',
   'youtube.search_results': 'Hasil carian YouTube',
   'youtube.live_sync_warning': 'Strim langsung sukar disegerakkan dengan tepat',
@@ -957,7 +966,7 @@ const ms: Record<I18nKey, string> = {
     'Tetapkan peranan bagi setiap peranti.<br>Mainkan audio kiri dan kanan secara berasingan<br>dan rasai bass yang mendalam daripada subwufer.',
   'setup.advanced_audio_desc_html':
     'Mengikut tetapan hos,<br>gunakan gema, penyama, kesan maya<br>dan pelbagai lagi di seluruh sistem.',
-  'youtube.enter_link_desc_html': 'Hanya video atau senarai main awam boleh dimainkan.',
+  'youtube.enter_link_desc_html': 'Video dan senarai main peribadi tidak boleh dimainkan.',
 
   // ─── Perkongsian Audio Sistem ────────────────────────────────────
   'system_audio.button': 'Audio Sistem',

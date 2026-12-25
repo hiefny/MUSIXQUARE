@@ -531,6 +531,11 @@ const gu: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube લિંક અથવા શોધ શબ્દ દાખલ કરો',
   'youtube.fetching_info': 'વિડિયોની માહિતી લોડ થઈ રહી છે...',
   'youtube.fetch_failed': 'વિડિયોની માહિતી લોડ થઈ શકી નથી',
+  'youtube.link_refused':
+    'આ લિંક ઉમેરી શકાતી નથી\nતે ખાનગી, કાઢી નાખેલી અથવા YouTubeની બહાર મંજૂરી વિનાની હોઈ શકે છે',
+  'youtube.playlist_too_long': 'પ્લેલિસ્ટ ખૂબ લાંબું છે\nવધુમાં વધુ 5,000 વિડિયો ઉમેરી શકાય છે',
+  'youtube.playlist_name_unknown': 'પ્લેલિસ્ટનું નામ મળ્યું નથી, પણ તેને ઉમેરી શકાય છે',
+  'youtube.playlist_refused_video_added': 'પ્લેલિસ્ટ લોડ થઈ શક્યું નથી, ફક્ત આ વિડિયો ઉમેરાય છે',
   'youtube.enter_link_toast': 'કૃપા કરીને YouTube લિંક દાખલ કરો',
   'youtube.tap_to_play': 'ચલાવવા ટૅપ કરો',
   'youtube.added_to_playlist': 'પ્લેલિસ્ટમાં ઉમેર્યું',
@@ -538,9 +543,11 @@ const gu: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'પ્લેલિસ્ટના ઘટકોનું વિશ્લેષણ થઈ રહ્યું છે...',
   'youtube.search_button': 'શોધો',
   'youtube.search_prompt': 'વિડિયો શોધવા Enter દબાવો અથવા શોધો પસંદ કરો',
+  'youtube.search_prompt_long': 'પહેલા 120 અક્ષરોથી શોધવા Enter દબાવો અથવા શોધો પસંદ કરો',
   'youtube.searching': 'YouTube પર શોધી રહ્યા છીએ...',
   'youtube.search_no_results': 'કોઈ વિડિયો મળ્યો નથી',
-  'youtube.search_failed': 'YouTube શોધ ઉપલબ્ધ નથી',
+  'youtube.search_failed': 'YouTube પર શોધી શકાયું નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',
+  'youtube.search_limited': 'હમણાં શોધ ઉપલબ્ધ નથી\nઉમેરવા માટે YouTube લિંક પેસ્ટ કરો',
   'youtube.search_selected': 'પસંદ કરેલો વિડિયો ઉમેરવા તૈયાર છે',
   'youtube.search_results': 'YouTube શોધ પરિણામો',
   'youtube.live_sync_warning': 'લાઇવ સ્ટ્રીમને ચોકસાઈથી સિંક કરવું મુશ્કેલ છે',
@@ -898,7 +905,7 @@ const gu: Record<I18nKey, string> = {
     'દરેક ડિવાઇસની ભૂમિકા નક્કી કરો.<br>ડાબી અને જમણી ઑડિયો ચૅનલ અલગ ચલાવો<br>અને વૂફરમાંથી ઊંડો બેસ અનુભવો.',
   'setup.advanced_audio_desc_html':
     'હોસ્ટની સેટિંગ્સ પ્રમાણે<br>રિવર્બ, EQ, વર્ચ્યુઅલ ઇફેક્ટ વગેરે<br>સમગ્ર સિસ્ટમ પર લાગુ કરો.',
-  'youtube.enter_link_desc_html': 'ફક્ત સાર્વજનિક વિડિયો અથવા પ્લેલિસ્ટ ચલાવી શકાય છે.',
+  'youtube.enter_link_desc_html': 'ખાનગી વિડિયો અને પ્લેલિસ્ટ ચલાવી શકાતા નથી.',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'સિસ્ટમ ઑડિયો',

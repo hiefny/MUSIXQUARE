@@ -25,6 +25,7 @@ import { broadcastYouTubeSync, guestRendezvousSync } from '../youtube/sync.ts';
 import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
 import {
   holdKeyboardPlacement,
+  isInputOutsideComposition,
   normalizeEmptyContentEditable,
   refuseTextFormatting,
   onWindowBack,
@@ -245,6 +246,7 @@ function bindEditor(editor: HTMLElement): void {
     if (!event.isComposing && !isComposing) completeEdit();
   });
   editor.addEventListener('input', (event) => {
+    if (isInputOutsideComposition(event)) isComposing = false;
     normalizeEmptyContentEditable(editor, event);
     if (!isComposing) normalizeDraft(editor);
   });

@@ -531,6 +531,11 @@ const ar: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'أدخل رابط YouTube أو عبارة بحث',
   'youtube.fetching_info': 'جارٍ تحميل معلومات الفيديو...',
   'youtube.fetch_failed': 'تعذّر تحميل معلومات الفيديو',
+  'youtube.link_refused':
+    'لا يمكن إضافة هذا الرابط\nقد يكون خاصًا أو محذوفًا أو غير مسموح به خارج YouTube',
+  'youtube.playlist_too_long': 'قائمة التشغيل طويلة جدًا\nيمكن إضافة ما يصل إلى 5,000 فيديو',
+  'youtube.playlist_name_unknown': 'تعذّر معرفة اسم قائمة التشغيل، لكن يمكن إضافتها',
+  'youtube.playlist_refused_video_added': 'تعذّر تحميل قائمة التشغيل، وستتم إضافة هذا الفيديو فقط',
   'youtube.enter_link_toast': 'يرجى إدخال رابط YouTube',
   'youtube.tap_to_play': 'اضغط للتشغيل',
   'youtube.added_to_playlist': 'تمت الإضافة إلى قائمة التشغيل',
@@ -538,9 +543,11 @@ const ar: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'جارٍ تحليل عناصر قائمة التشغيل...',
   'youtube.search_button': 'بحث',
   'youtube.search_prompt': 'اضغط Enter أو «بحث» للعثور على فيديوهات',
+  'youtube.search_prompt_long': 'اضغط Enter أو «بحث» للبحث بأول 120 حرفًا',
   'youtube.searching': 'جارٍ البحث في YouTube...',
   'youtube.search_no_results': 'لم يُعثر على فيديوهات',
-  'youtube.search_failed': 'البحث في YouTube غير متاح',
+  'youtube.search_failed': 'تعذّر البحث في YouTube\nحاول مجددًا بعد قليل',
+  'youtube.search_limited': 'البحث غير متاح الآن\nالصق رابط YouTube لإضافته',
   'youtube.search_selected': 'الفيديو المحدد جاهز للإضافة',
   'youtube.search_results': 'نتائج البحث في YouTube',
   'youtube.live_sync_warning': 'يصعب مزامنة البث المباشر بدقة',
@@ -910,7 +917,7 @@ const ar: Record<I18nKey, string> = {
     'عيّن دورًا لكل جهاز.<br>شغّل صوت اليسار واليمين كلًا على حدة<br>واشعر بالجهير العميق من مضخم الصوت.',
   'setup.advanced_audio_desc_html':
     'وفق إعدادات المضيف،<br>يُطبَّق الصدى ومعادل الصوت والمؤثرات الافتراضية<br>وغيرها على النظام بأكمله.',
-  'youtube.enter_link_desc_html': 'يمكن تشغيل الفيديوهات أو قوائم التشغيل العامة فقط.',
+  'youtube.enter_link_desc_html': 'لا يمكن تشغيل الفيديوهات وقوائم التشغيل الخاصة.',
 
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'صوت النظام',

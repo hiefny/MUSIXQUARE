@@ -15,6 +15,7 @@
 
 import { playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
 import { bus } from '../core/events.ts';
+import { getBodyRenderedScale } from '../core/platform.ts';
 import { t } from '../i18n/index.ts';
 
 const EDITOR_SELECTOR = 'input, textarea, [contenteditable]';
@@ -418,7 +419,12 @@ function createClearableEditorsController(
     if (editor.id === 'setup-join-code') {
       reservation = Number.parseFloat(style.paddingInlineEnd);
     } else {
-      reservation = rect.width < NARROW_EDITOR_WIDTH ? NARROW_RESERVATION : FULL_RESERVATION;
+      // The compact reservation lets the button stand out past a narrow field.
+      // The YouTube field has its search button there, so it keeps the full one.
+      reservation =
+        rect.width < NARROW_EDITOR_WIDTH && editor.id !== 'youtube-url-input'
+          ? NARROW_RESERVATION
+          : FULL_RESERVATION;
       editor.style.setProperty(RESERVED_SPACE_PROPERTY, `${reservation}px`);
     }
     const inside = Math.max(0, reservation - (FULL_RESERVATION - BUTTON_SIZE));
@@ -426,7 +432,13 @@ function createClearableEditorsController(
     const left =
       style.direction === 'rtl' ? rect.left - (BUTTON_SIZE - inside) : rect.right - inside;
     const viewportHeight = view.innerHeight || ownerDocument.documentElement.clientHeight;
-    const rawTop = rect.top + (rect.height - BUTTON_SIZE) / 2;
+    // The YouTube field grows with its text while the search button stays on
+    // its last line, so the clear button stays there beside it. That button
+    // grows with the page on a big desktop window, so their middles are lined up.
+    const rawTop =
+      editor.id === 'youtube-url-input'
+        ? rect.bottom - (BUTTON_SIZE * getBodyRenderedScale() + BUTTON_SIZE) / 2
+        : rect.top + (rect.height - BUTTON_SIZE) / 2;
     const top = Math.max(0, Math.min(Math.max(0, viewportHeight - BUTTON_SIZE), rawTop));
     setButtonViewportPosition(button, left, top, BUTTON_SIZE);
   }

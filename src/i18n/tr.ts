@@ -542,6 +542,11 @@ const tr: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube bağlantısı veya arama terimi gir',
   'youtube.fetching_info': 'Video bilgileri alınıyor...',
   'youtube.fetch_failed': 'Video bilgisi alınamadı',
+  'youtube.link_refused':
+    'Bu bağlantı eklenemez\nGizli, silinmiş veya YouTube dışında izin verilmeyen bir bağlantı olabilir',
+  'youtube.playlist_too_long': 'Çalma listesi çok uzun\nEn fazla 5.000 video eklenebilir',
+  'youtube.playlist_name_unknown': 'Çalma listesinin adı alınamadı ama ekleyebilirsin',
+  'youtube.playlist_refused_video_added': 'Çalma listesi yüklenemedi, yalnızca bu video ekleniyor',
   'youtube.enter_link_toast': 'YouTube bağlantısı gir',
   'youtube.tap_to_play': 'OYNATMAK İÇİN DOKUN',
   'youtube.added_to_playlist': 'Çalma listesine eklendi',
@@ -549,9 +554,12 @@ const tr: Record<I18nKey, string> = {
   'youtube.indexing_playlist': 'Çalma listesi analiz ediliyor...',
   'youtube.search_button': 'Ara',
   'youtube.search_prompt': "Video bulmak için Enter'a veya 'Ara'ya bas",
+  'youtube.search_prompt_long': "İlk 120 karakterle aramak için Enter'a veya 'Ara'ya bas",
   'youtube.searching': 'YouTube üzerinde aranıyor...',
   'youtube.search_no_results': 'Sonuç bulunamadı',
-  'youtube.search_failed': 'YouTube arama işlevi şu anda kullanılamıyor',
+  'youtube.search_failed': "YouTube'da arama yapılamadı\nBirazdan tekrar dene",
+  'youtube.search_limited':
+    'Arama şu anda kullanılamıyor\nEklemek için bir YouTube bağlantısı yapıştır',
   'youtube.search_selected': 'Seçilen videoyu sıraya ekleyebilirsin',
   'youtube.search_results': 'YouTube arama sonuçları',
   'youtube.live_sync_warning': 'Canlı yayınların tam olarak senkronize edilmesi zor olabilir',
@@ -922,8 +930,7 @@ const tr: Record<I18nKey, string> = {
     'Her cihaz için rol belirle.<br>Sol ve sağ sesleri ayrı cihazlarda oynat<br>ve subwoofer moduyla basları hisset.',
   'setup.advanced_audio_desc_html':
     'Oda sahibinin ayarlarıyla eşleşen<br>yankı, EQ, sanal efektler ve daha fazlasını<br>tüm ses sisteminde uygula.',
-  'youtube.enter_link_desc_html':
-    'Yalnızca herkese açık videolar veya çalma listeleri oynatılabilir.',
+  'youtube.enter_link_desc_html': 'Gizli videolar ve çalma listeleri oynatılamaz.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Sistem sesi',

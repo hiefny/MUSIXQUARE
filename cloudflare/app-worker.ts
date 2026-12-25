@@ -342,6 +342,8 @@ type JsonBodyReadResult =
   { value: unknown; error?: undefined } | { error: BodyReadError; value?: undefined };
 
 const YOUTUBE_SEARCH_API = 'https://www.googleapis.com/youtube/v3/search';
+/** How long one search answers for everyone, as long as a page keeps its own copy. */
+const YOUTUBE_SEARCH_CACHE_TTL_SECONDS = 600;
 const YOUTUBE_PLAYLIST_ITEMS_API = 'https://www.googleapis.com/youtube/v3/playlistItems';
 const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_PLAYLIST_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
@@ -13562,7 +13564,12 @@ function getClientStatusForUpstreamError(status: number, reason: string) {
     'rateLimitExceeded',
     'userRateLimitExceeded',
   ]);
-  if (quotaReasons.has(reason)) return 429;
+  if (quotaReasons.has(reason)) {
+    // Everyone shares the one allowance, and only this line tells the operator
+    // that it is spent.
+    console.warn('[YouTube] Shared Data API allowance refused a request', { reason });
+    return 429;
+  }
   if (status === 400 || status === 401 || status === 403) return 403;
   return 502;
 }
@@ -13604,6 +13611,18 @@ async function handleYoutubeSearch(request: Request, env: AppEnv) {
     params.set('relevanceLanguage', relevanceLanguage);
   }
 
+  // The daily allowance is shared by every room, so the same search is asked of
+  // YouTube once per window. The key holds every setting that shapes the answer.
+  const cache = getAppDefaultCache();
+  const cacheParams = new URLSearchParams(params);
+  cacheParams.set('q', query.replace(/\s+/g, ' ').toLowerCase());
+  const cacheKey = new Request(`https://youtube-search.internal/?${cacheParams.toString()}`);
+  const cached: unknown = await cache
+    ?.match(cacheKey)
+    .then((hit) => hit?.json())
+    .catch(() => null);
+  if (Array.isArray(cached)) return json({ query, results: cached }, 200, headers);
+
   try {
     const { response, payload } = await fetchJsonWithTimeout(
       `${YOUTUBE_SEARCH_API}?${params.toString()}`,
@@ -13622,8 +13641,16 @@ async function handleYoutubeSearch(request: Request, env: AppEnv) {
         headers,
       );
     }
-    const items = isJsonObject(payload) ? payload.items : undefined;
-    return json({ query, results: normalizeResults(items) }, 200, headers);
+    const results = normalizeResults(isJsonObject(payload) ? payload.items : undefined);
+    await cache
+      ?.put(
+        cacheKey,
+        Response.json(results, {
+          headers: { 'Cache-Control': `public, max-age=${YOUTUBE_SEARCH_CACHE_TTL_SECONDS}` },
+        }),
+      )
+      .catch(() => undefined);
+    return json({ query, results }, 200, headers);
   } catch (error) {
     return json(
       {

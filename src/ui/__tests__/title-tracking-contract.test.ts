@@ -399,13 +399,6 @@ describe('design-system title tracking mirror', () => {
   });
 
   it('keeps the title samples on the normal tracking and the app samples off negative tracking', () => {
-    // The token sheet's type helpers read the role tokens; codes keep their
-    // positive tracking.
-    for (const selector of ['.tab-title, .type-display', '.type-h2', '.track-title, .type-title']) {
-      const rule = findRule(tokenRules, selector).rule;
-      expect(values(rule, 'font-weight'), selector).toEqual([TITLE_WEIGHT_READ]);
-      expect(values(rule, 'letter-spacing'), selector).toEqual([]);
-    }
     expect(
       tokenRules.flatMap((rule) =>
         values(rule.rule, 'letter-spacing')

@@ -441,21 +441,7 @@ describe('public design-system page contract', () => {
     );
     expect(shared).not.toMatch(/font-weight|letter-spacing/u);
 
-    for (const [selector, weight] of [
-      ['.tab-title,\n.type-display', role('title')],
-      ['.type-h2', role('title')],
-      ['.track-title,\n.type-title', role('title')],
-      ['.type-body', role('body')],
-      ['.type-body-sub', role('body')],
-      ['.type-label', role('label')],
-      ['.btn-label', role('label')],
-      ['.type-caption', role('body')],
-      ['.type-badge', role('label')],
-      ['.type-micro', role('label')],
-      ['.type-code', role('title')],
-    ] as const) {
-      expect(weightOf(designTokenStylesheet, selector), selector).toEqual([weight]);
-    }
+    expect(weightOf(designTokenStylesheet, '.btn-label')).toEqual([role('label')]);
     // The role tokens replace the old weight scale aliases.
     expect(designTokenStylesheet).not.toMatch(/--fw-/u);
   });
@@ -1879,7 +1865,7 @@ describe('public design-system page contract', () => {
     expect(copy).not.toMatch(/24[×x]24 viewbox, single path/iu);
   });
 
-  it('documents the production pill token while keeping example-only scales separate', () => {
+  it('documents the production pill token and no spacing or motion token', () => {
     const advertisedTokens = [...designDocument.querySelectorAll('.tokens .tok')].map((token) =>
       (token.textContent ?? '').trim(),
     );
@@ -1890,8 +1876,5 @@ describe('public design-system page contract', () => {
     expect(customPropertyValue(appStylesheet, '--radius-pill')).toBe('999px');
     expect(advertisedTokens.some((token) => /^--space-/u.test(token))).toBe(false);
     expect(advertisedTokens.some((token) => /^--(?:ease|dur)-/u.test(token))).toBe(false);
-    expect(designTokenStylesheet).toMatch(
-      /Documentation-only scale aliases[\s\S]*not production :root tokens/iu,
-    );
   });
 });

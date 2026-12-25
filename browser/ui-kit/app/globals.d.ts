@@ -95,7 +95,6 @@ interface UiKitIcons {
   readonly add: UiKitIcon;
   readonly block: UiKitIcon;
   readonly center: UiKitIcon;
-  readonly chat: UiKitIcon;
   readonly close: UiKitIcon;
   readonly connect: UiKitIcon;
   readonly copy: UiKitIcon;
@@ -119,10 +118,7 @@ interface UiKitIcons {
   readonly moon: UiKitIcon;
   readonly sub: UiKitIcon;
   readonly sun: UiKitIcon;
-  readonly sync: UiKitIcon;
-  readonly theme: UiKitIcon;
   readonly uiSound: UiKitIcon;
-  readonly volume: UiKitIcon;
 }
 
 type UiKitRole = 'center' | 'left' | 'right' | 'sub';

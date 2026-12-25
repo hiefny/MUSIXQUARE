@@ -452,15 +452,6 @@ svg {
   margin-top: 34px;
 }
 
-.editorial-kicker {
-  display: none;
-}
-
-.hero > .meta,
-.hero > .tag {
-  display: none;
-}
-
 .stats,
 .page,
 .editorial-page footer {

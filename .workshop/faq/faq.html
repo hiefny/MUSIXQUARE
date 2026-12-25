@@ -60,7 +60,7 @@
     <main class="policy-shell">
       <section class="policy-hero">
         <h1>Frequently Asked Questions</h1>
-        <p class="policy-date">Last updated: October 10, 2026</p>
+        <p class="policy-date">Last updated: December 25, 2026</p>
       </section>
 
       <article class="policy-doc">
@@ -82,6 +82,14 @@
               </dd>
             </div>
             <div>
+              <dt>Which browsers can I use?</dt>
+              <dd>
+                Use the latest version of Chrome or Safari. An outdated browser may open MUSIXQUARE
+                but fail to connect to a room. Sharing system audio has its own requirements,
+                described in section 7.
+              </dd>
+            </div>
+            <div>
               <dt>Is MUSIXQUARE free?</dt>
               <dd>
                 Yes. MUSIXQUARE is an independently operated, non-commercial project with no paid
@@ -94,7 +102,14 @@
                 Standard rooms can be created by anyone. PRO access remains operator-controlled: it
                 may be issued directly or obtained by signing in and redeeming a one-time voucher
                 from an operator-run campaign. There is no paid plan, public checkout, or
-                subscription at present.
+                subscription at present. To ask about PRO access, email
+                <a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com"
+                  >contact@musixquare.com</a
+                >
+                or write to us on
+                <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer"
+                  >Discord</a
+                >.
               </dd>
             </div>
             <div>
@@ -117,10 +132,10 @@
               <dd>
                 No for ordinary participation. You can join rooms, play media, and chat without
                 signing in. Google sign-in keeps a chosen nickname across rooms and enables
-                account-aware identity where available. A verified account is required for PRO
-                voucher redemption and entitlement activation, and for account-based owner recovery
-                or transfer. Ordinary participants do not need an account merely to enter an active
-                PRO room.
+                account-aware identity where available. You need a signed-in account to redeem a PRO
+                voucher and activate the PRO room it gives you, and to recover or transfer a PRO
+                room through your account. Ordinary participants do not need an account merely to
+                enter an active PRO room.
               </dd>
             </div>
             <div>
@@ -138,15 +153,15 @@
               <dd>
                 In an account-aware room, the devices may be grouped as one room member with the
                 same nickname and member number. Their audio outputs and connections remain
-                separate. Permissions apply to the grouped room member, while an authorized room
-                manager may disconnect one selected device or remove every connected device
-                associated with the account.
+                separate. Permissions apply to the grouped room member. The host, the PRO room
+                owner, or an administrator with the Kick members permission may disconnect one
+                selected device or remove every connected device associated with the account.
               </dd>
             </div>
             <div>
               <dt>How long are account-linked room permissions kept?</dt>
               <dd>
-                Where this feature is enabled, an ordinary-room permission lasts only while the room
+                Where this feature is enabled, a standard-room permission lasts only while the room
                 exists. A signed-in PRO-room permission may remain until the room owner revokes it
                 or until the account or room is deleted. An anonymous user's permission ends with
                 that user's room presence.
@@ -158,10 +173,10 @@
                 Select your nickname in the header and choose Delete account. This removes the
                 active account profile, sign-in sessions, and account-linked room permissions. It
                 suspends any PRO room owned by that account and revokes the room's sessions,
-                delegated authority, PIN, and owner-recovery credential. An operator must transfer
-                ownership before a new owner can activate the room. Account deletion does not
-                decommission the room or delete media already shared there; that media continues to
-                follow the room's retention policy. If cleanup fails before deletion is accepted,
+                delegated authority, password, and owner-recovery credential. MUSIXQUARE must
+                transfer ownership before a new owner can activate the room. Account deletion does
+                not decommission the room or delete media already shared there; that media continues
+                to follow the room's retention policy. If cleanup fails before deletion is accepted,
                 the account remains active and you can try again. If deletion has already been
                 accepted, sign-in ends and MUSIXQUARE automatically retries any remaining
                 linked-room cleanup until final removal; you do not need to submit another
@@ -177,23 +192,20 @@
             <div>
               <dt>Which speaker role should I choose?</dt>
               <dd>
-                Each device can play a different channel by choosing Center, Left, Right, or
-                Subwoofer.
+                Each device can play a different channel by choosing Center, Left, Right, or Bass.
               </dd>
             </div>
             <div>
-              <dt>What is Subwoofer mode for?</dt>
+              <dt>What is the Bass role for?</dt>
               <dd>
-                Subwoofer mode emphasizes low frequencies only. You can adjust the cutoff frequency
-                in Settings.
+                The Bass role plays low frequencies only. You can adjust Subwoofer Cutoff in
+                Settings.
               </dd>
             </div>
             <div>
               <dt>Does MUSIXQUARE support 7.1 surround?</dt>
               <dd>
-                It is not exposed in the current user interface. An internal 7.1 channel-routing
-                engine exists, but most user audio is stereo, so it is hidden from the product UI
-                after usability review.
+                No. Each device can play one role: Center (full stereo), Left, Right, or Bass.
               </dd>
             </div>
           </dl>
@@ -212,14 +224,22 @@
               </dd>
             </div>
             <div>
+              <dt>What happens when the host leaves?</dt>
+              <dd>
+                A standard room ends within about two minutes after its host leaves or closes
+                MUSIXQUARE. If only the host's connection drops, the room can continue when the host
+                reconnects within that time. A PRO room has no browser host and stays available when
+                everyone leaves.
+              </dd>
+            </div>
+            <div>
               <dt>How can I keep outsiders from joining?</dt>
               <dd>
-                A standard-room host or PRO-room owner can enable an optional 8-digit numeric
-                password in the Connection tab. Standard rooms generate a password; PRO owners
-                choose their own. New PRO rooms start without an entry password, and existing
-                protected rooms stay protected until the owner turns it off. Participants need
-                the password only when it is enabled; a signed-in PRO owner can still enter their
-                own room and change its password.
+                A standard-room host or PRO-room owner can turn on an optional room password in the
+                Connect tab and choose its 8 digits. New PRO rooms start without an entry password,
+                and existing protected rooms stay protected until the owner turns it off.
+                Participants need the password only when it is enabled; a signed-in PRO owner can
+                still enter their own room and change its password.
               </dd>
             </div>
             <div>
@@ -241,16 +261,27 @@
             <div>
               <dt>Who can add local files?</dt>
               <dd>
-                The host and a standard-room operator with media-management permission can add local
-                audio. In a PRO room, the owner or another participant with media-management
-                permission can upload. Regular guests without that permission cannot add files.
+                The host, or an administrator with the Manage media permission, can add local audio.
+                In a PRO room, the owner or an administrator with that permission can upload. Other
+                participants cannot add files.
+              </dd>
+            </div>
+            <div>
+              <dt>Which files can I use, and how large can they be?</dt>
+              <dd>
+                You can add common audio files such as MP3, WAV, FLAC, M4A, AAC, OGG, Opus, and
+                AIFF. Whether a file plays depends on each device's browser. In a standard room, a
+                file larger than 200 MiB cannot be sent to devices on another network, or when nine
+                or more devices besides the host are on the same network. Files added by an
+                administrator have the same limit. The host can share larger files with up to eight
+                devices on the same network. PRO rooms accept up to 200 MiB per file.
               </dd>
             </div>
             <div>
               <dt>Does MUSIXQUARE preload the next track?</dt>
               <dd>
                 Yes. In local file playback, MUSIXQUARE can preload the next track to reduce waiting
-                time during track changes. Ordinary rooms can preload through the direct-transfer
+                time during track changes. Standard rooms can preload through the direct-transfer
                 path or, when remote delivery is selected, from private remote-share storage. PRO
                 rooms can prefetch the next authorized private-R2 track. If the network, storage, or
                 memory check does not permit preloading, selection falls back to the normal load
@@ -260,15 +291,16 @@
             <div>
               <dt>Are shared files stored on a server?</dt>
               <dd>
-                Ordinary-room files are usually transferred directly on the same network. For remote
-                participants or in larger rooms, files are temporarily kept in private Cloudflare R2
-                storage and made available only to room participants with temporary download
-                authorization. Those objects are automatically deleted within an intended maximum of
-                24 hours. PRO media is different: authorized uploads persist in private R2, with a 1
-                GiB room quota and 200 MiB per-asset limit, until the last playlist reference is
-                removed and cleanup succeeds or the operator deletes the room data. MUSIXQUARE does
-                not access, analyze, or retain session content outside what is necessary to provide
-                features, operate the service, and maintain security.
+                Standard-room files are usually transferred directly on the same network. For remote
+                participants, or when nine or more devices besides the host are on the same network,
+                files are temporarily kept in private Cloudflare R2 storage and made available only
+                to room participants with temporary download authorization. Those objects are
+                automatically deleted within an intended maximum of 24 hours. PRO media is
+                different: authorized uploads persist in private R2, with a 1 GiB room quota and 200
+                MiB per-asset limit, until the last playlist reference is removed and cleanup
+                succeeds or MUSIXQUARE deletes the room data. MUSIXQUARE does not access, analyze,
+                or retain session content outside what is necessary to provide features, operate the
+                service, and maintain security.
               </dd>
             </div>
             <div>
@@ -301,9 +333,10 @@
             <div>
               <dt>YouTube works. Are Spotify, Apple Music, or Netflix supported?</dt>
               <dd>
-                Those services are not integrated with MUSIXQUARE. If an authorized participant is
-                using a supported computer, consider System Audio Sharing (Beta) for sources that
-                the browser allows that participant to share.
+                Those services are not integrated with MUSIXQUARE. If you host the room, or own the
+                PRO room, on a supported computer, consider System Audio Sharing (Beta) for sources
+                the browser lets you share. Whether protected audio from these services can be heard
+                depends on the browser and the service, so we cannot promise that it works.
               </dd>
             </div>
           </dl>
@@ -317,28 +350,29 @@
             <div>
               <dt>Where can I use system audio sharing?</dt>
               <dd>
-                System Audio Sharing is currently a beta feature available in desktop Chromium-based
-                browsers such as Chrome and Edge. The audio sources offered by the browser vary by
-                operating system and by the selected tab, window, or screen. Mobile browsers and
-                Safari are not currently supported.
+                Only the host of a standard room or the owner of a PRO room can share system audio.
+                Administrators cannot. System Audio Sharing is currently a beta feature available in
+                desktop Chromium-based browsers such as Chrome and Edge. The audio sources offered
+                by the browser vary by operating system and by the selected tab, window, or screen.
+                Sharing from mobile browsers and Safari is not currently supported.
               </dd>
             </div>
             <div>
               <dt>How many devices can share system audio, and for how long?</dt>
               <dd>
-                System audio can be shared with up to four connected devices, including the
-                authorized publisher. If a fifth device joins, sharing ends automatically. Remote
-                shares and all Cloudflare-relayed (SFU) shares also end after two
-                hours and can be started again if the room is back within the device limit. A
-                verified PRO LAN-direct share may continue beyond two hours while room authority
-                remains healthy.
+                System audio can be shared with up to four connected devices, including the sharing
+                device. If a fifth device joins, sharing ends automatically. While any connected
+                device is on another network or receives the audio through Cloudflare, sharing is
+                limited to two hours. It then ends and can be started again if the room is within
+                the device limit. When every device is on the same network and receives the audio
+                directly, there is no time limit, in standard and PRO rooms.
               </dd>
             </div>
             <div>
               <dt>Why does System Audio Sharing feel delayed compared with the sharing device?</dt>
               <dd>
-                The publisher's audio needs time to be processed and transmitted. This mode is meant
-                for muting the sharing device's own speaker, syncing sound through the remaining
+                The shared audio needs time to be processed and transmitted. This mode is meant for
+                muting the sharing device's own speaker, syncing sound through the remaining
                 participant devices, and applying audio effects there.
               </dd>
             </div>
@@ -351,8 +385,8 @@
             <div>
               <dt>Where can I use AI BOT?</dt>
               <dd>
-                AI BOT is currently available as a beta in PRO rooms. In chat, enter
-                <code>/bot</code> followed by one request, for example
+                AI BOT is a beta feature in PRO rooms. Only the room owner and administrators can
+                use it. In chat, enter <code>/bot</code> followed by one request, for example
                 <code>/bot add two jazz tracks</code>. The command appears as a normal room chat
                 message so every participant can see what was requested, and the BOT's typing bubble
                 changes into its result when processing finishes.
@@ -361,21 +395,30 @@
             <div>
               <dt>What is sent to Google Gemini?</dt>
               <dd>
-                MUSIXQUARE sends the command text, the minimum playlist metadata needed to carry it
-                out, and a short search summary only when search is needed. It does not
-                automatically attach media bytes or stored media URLs, the room's full chat history,
-                room PINs or API keys, or participant lists. Anything you type directly into the
-                command, including a URL, is part of the command text sent to Gemini, so do not
-                enter secrets or other sensitive information.
+                MUSIXQUARE sends the command text and the current room state, even when the command
+                is not about the playlist. This includes the names, titles, and artists of up to 100
+                tracks in the active playlist or the one the command names, which track is selected,
+                the number of tracks in each playlist, the playback, repeat, and shuffle state, and
+                the room's effect settings. Track names can be the names of uploaded files. A short
+                search summary is sent only when search is needed. It does not automatically attach
+                media bytes or stored media URLs, the room's full chat history, room passwords or
+                API keys, or participant lists. Anything you type directly into the command,
+                including a URL, is part of the command text sent to Gemini, so do not enter secrets
+                or other sensitive information.
               </dd>
             </div>
             <div>
               <dt>What can AI BOT do?</dt>
               <dd>
-                Gemini creates a one-shot plan, and MUSIXQUARE executes only actions that pass its
-                fixed server-side allowlist and validation. This is an experimental feature, so a
-                request may be misunderstood, rejected, temporarily unavailable, or rate-limited.
-                Review the result and try again later when needed.
+                It can answer questions, add up to 3 YouTube tracks per request, play a track in
+                the playlist, play, pause or skip to the next track, change repeat and shuffle,
+                remove up to 20 tracks per request, and clear the playlist. The room owner can also
+                ask it to turn virtual treble on or off. An administrator also needs the permission
+                for the requested action, such as Manage media or Playback control. Gemini creates a
+                one-shot plan, and MUSIXQUARE executes only actions that pass its fixed server-side
+                allowlist and validation. This is an experimental feature, so a request may be
+                misunderstood, rejected, temporarily unavailable, or rate-limited. Review the result
+                and try again later when needed.
               </dd>
             </div>
           </dl>

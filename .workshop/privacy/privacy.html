@@ -62,7 +62,7 @@
     <main class="policy-shell">
       <section class="policy-hero">
         <h1>Privacy Policy</h1>
-        <p class="policy-date">Effective date: October 21, 2026</p>
+        <p class="policy-date">Effective date: December 25, 2026</p>
       </section>
 
       <article class="policy-doc">
@@ -171,25 +171,30 @@
               <dt>AI BOT beta requests</dt>
               <dd>
                 When a participant uses <code>/bot</code> in a PRO room, MUSIXQUARE sends the
-                command text, the minimum playlist metadata needed to carry it out, and, when search
-                is needed, a short search summary to the Google Gemini API. The command is also
-                displayed in room chat and can be seen by the other room participants. It does not
-                automatically attach media bytes or stored media URLs, the room's full chat history,
-                room PINs or API keys, or participant lists. Anything entered directly in the
-                command, including a URL, is part of the command text sent to Gemini, so users
-                should not enter secrets or other sensitive information. Gemini produces a one-shot
-                action plan, and MUSIXQUARE validates every proposed action against a fixed
-                allowlist before execution.
+                command text and the current room state to the Google Gemini API, even when the
+                command is not about the playlist. The room state includes the names, titles, and
+                artists of up to 100 tracks in the active playlist or the one the command names,
+                which track is selected, the number of tracks in each playlist, the playback,
+                repeat, and shuffle state, and the room's effect settings. Track names can be the
+                names of uploaded files. When search is needed, a short search summary is also sent.
+                The command is also displayed in room chat and can be seen by the other room
+                participants. It does not automatically attach media bytes or stored media URLs, the
+                room's full chat history, room PINs or API keys, or participant lists. Anything
+                entered directly in the command, including a URL, is part of the command text sent
+                to Gemini, so users should not enter secrets or other sensitive information. Gemini
+                produces a one-shot action plan, and MUSIXQUARE validates every proposed action
+                against a fixed allowlist before execution.
               </dd>
             </div>
             <div>
               <dt>System audio</dt>
               <dd>
                 System audio may use direct WebRTC or Cloudflare Realtime for live delivery. A share
-                is limited to four connected devices. Remote shares and all
-                Cloudflare-relayed (SFU) shares are limited to two hours; verified PRO LAN-direct
-                sharing may continue while room authority remains healthy. MUSIXQUARE does not
-                intentionally record or store this audio.
+                is limited to four connected devices. While any connected device is on another
+                network or receives the audio through Cloudflare, sharing is limited to two hours.
+                When every device is on the same network and receives the audio directly, there is
+                no time limit, in ordinary and PRO rooms. MUSIXQUARE does not intentionally record
+                or store this audio.
               </dd>
             </div>
             <div>
@@ -283,7 +288,11 @@
               <dd>
                 YouTube search terms are sent through the MUSIXQUARE service to the YouTube Data
                 API. Video identifiers, playback requests, and player interactions may be processed
-                by YouTube or Google when YouTube features are used.
+                by YouTube or Google when YouTube features are used. On iPhone and iPad, the app
+                loads the YouTube player in advance to prepare playback when you open an invite link
+                or start to create or join a room, even if you do not use YouTube there. YouTube
+                then receives your IP address and ordinary request metadata. YouTube may use cookies
+                or similar browser storage under its own policies.
               </dd>
             </div>
             <div>
@@ -302,9 +311,10 @@
               <dt>Optional screensaver</dt>
               <dd>
                 Opening the screensaver loads Google Sans from Google Fonts, which exposes your IP
-                address and ordinary request metadata to Google. The screensaver shows only a clock
-                and does not request your location. Track information stays in your browser's
-                display and is not sent to Google. Closing the screensaver stops its updates.
+                address and ordinary request metadata to Google. The screensaver shows a clock and
+                information about the current track, such as its title and artist, and does not
+                request your location. Track information stays in your browser's display and is not
+                sent to Google. Closing the screensaver stops its updates.
               </dd>
             </div>
           </dl>
@@ -356,13 +366,15 @@
             the deleted room cannot become valid in a later room that reuses the same public code.
           </p>
           <p>
-            PRO campaign, voucher, grant, allocation, entitlement, redemption, and grant-audit rows
-            form the current retained acquisition and security ledger. Their status may change, but
-            the schema does not delete the rows; grant audit and account-deletion fences are
-            append-only. The internal account ID, room code and generation, keyed voucher digest,
-            source identifiers, status, and timestamps may therefore remain after an account or
-            room lifecycle change to prevent voucher replay and duplicate allocation and to preserve
-            the audit trail. Plaintext voucher codes are never stored.
+            PRO campaign, voucher, grant, allocation, entitlement, redemption, grant-audit, and
+            ownership-transfer rows form the current retained acquisition and security ledger. Their
+            status may change, but the schema does not delete the rows; grant audit and
+            account-deletion fences are append-only. The internal account ID, including those of the
+            new and previous owner in a transfer, room code and generation, keyed voucher digest,
+            source identifiers, status, and timestamps may therefore remain after an account or room
+            lifecycle change to prevent voucher replay and duplicate allocation, to complete
+            interrupted transfers, and to preserve the audit trail. Plaintext voucher codes are
+            never stored.
           </p>
           <p>
             A PRO-room browser session and its room-session record expire no later than 30 days
@@ -433,6 +445,13 @@
             >.
           </p>
           <p>
+            When devices connect in an ordinary room, each browser asks public STUN servers run by
+            Google and Cloudflare for its own public network address so that the devices can find a
+            direct route to each other. Google can therefore see the device's IP address. Room codes
+            and session content are not sent to these servers. PRO rooms do not use the Google
+            server.
+          </p>
+          <p>
             MUSIXQUARE's public blog is sourced from Soro. Featured images are served through
             MUSIXQUARE, but images embedded in article bodies may load directly from Soro or
             Supabase-hosted domains. When such an image loads, the image host may receive the
@@ -471,8 +490,8 @@
               rel="noopener noreferrer"
               >Google Gemini API</a
             >
-            to interpret commands using only the limited request data described above. Google's
-            processing is also subject to the
+            to interpret commands using the request data described above. Google's processing is
+            also subject to the
             <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer"
               >Google Privacy Policy</a
             >.
@@ -503,8 +522,10 @@
             data by leaving or closing a room. Cookies, <code>localStorage</code>,
             <code>sessionStorage</code>, and cached app data can be cleared through your browser
             settings. Clearing browser storage does not delete an optional account, a persistent PRO
-            room, or media already stored for that room; use the in-app account and room controls
-            for those actions.
+            room, or media already stored for that room. Delete the account from the account menu,
+            and delete stored media by removing its tracks from the room's playlists. The app has no
+            control that deletes a PRO room itself; a room owner can request its deletion at the
+            email address below.
           </p>
           <p>
             For privacy questions, access or deletion requests, or concerns about the handling of

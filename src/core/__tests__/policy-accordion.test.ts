@@ -127,15 +127,27 @@ describe('policy-page accordions', () => {
     expect(aiBot).not.toBeNull();
     expect(aiBot?.open).toBe(false);
 
-    const disclosure = [
-      aiBot?.textContent ?? '',
-      privacy.window.document.body.textContent ?? '',
-    ].join(' ');
+    const normalizeText = (value: string): string => value.replace(/\s+/g, ' ').trim();
+    const faqText = normalizeText(aiBot?.textContent ?? '');
+    const privacyText = normalizeText(privacy.window.document.body.textContent ?? '');
+    // Both pages name the room data that goes to Gemini with a request.
+    for (const text of [faqText, privacyText]) {
+      for (const phrase of [
+        'names, titles, and artists of up to 100 tracks',
+        'number of tracks in each playlist',
+        'playback, repeat, and shuffle state',
+        "room's effect settings",
+      ]) {
+        expect(text).toContain(phrase);
+      }
+    }
+    expect(faqText).toContain('The room owner can also ask it to turn virtual treble on or off.');
+
+    const disclosure = [faqText, privacyText].join(' ');
     for (const phrase of [
       'PRO rooms',
       '/bot',
       'Google Gemini API',
-      'minimum playlist metadata',
       'stored media URLs',
       'full chat history',
       'API keys',
@@ -197,7 +209,7 @@ describe('policy-page accordions', () => {
       'without signing in',
       'does not store the email address or Google tokens',
       'same account on several devices',
-      'ordinary-room permission lasts only while the room exists',
+      'standard-room permission lasts only while the room exists',
       'account or room is deleted',
       'delete media already shared there',
     ]) {
@@ -211,10 +223,10 @@ describe('policy-page accordions', () => {
     expect(faqText).toContain('suspends any PRO room owned by that account');
     for (const text of [privacyText, termsText, faqText]) {
       expect(text).toMatch(
-        /revokes (?:its|the room's) sessions, delegated authority, PIN, and owner-recovery credential/u,
+        /revokes (?:its|the room's) sessions, delegated authority, (?:PIN|password), and owner-recovery credential/u,
       );
-      expect(text).toContain(
-        'An operator must transfer ownership before a new owner can activate the room',
+      expect(text).toMatch(
+        /(?:An operator|MUSIXQUARE) must transfer ownership before a new owner can activate the room/u,
       );
       expect(text).toMatch(
         /Account deletion does not decommission the room or (?:automatically )?delete media already shared/u,
@@ -236,16 +248,29 @@ describe('policy-page accordions', () => {
   });
 
   it('keeps public data-flow, storage, and media-capability facts aligned with the runtime', async () => {
-    const [faq, privacy, terms, authoritySource, preloadSource, accountAuthSource, proRoomSource] =
-      await Promise.all([
-        readDocument(FAQ_PATH, 'https://musixquare.com/faq'),
-        readDocument(PRIVACY_PATH, 'https://musixquare.com/privacy'),
-        readDocument(TERMS_PATH, 'https://musixquare.com/terms'),
-        readFile('src/rooms/authority.ts', 'utf8'),
-        readFile('src/storage/preload.ts', 'utf8'),
-        readFile('cloudflare/account-auth.ts', 'utf8'),
-        readFile('cloudflare/pro-room-worker.ts', 'utf8'),
-      ]);
+    const [
+      faq,
+      privacy,
+      terms,
+      authoritySource,
+      preloadSource,
+      peerSource,
+      accountAuthSource,
+      proRoomSource,
+      proBotSource,
+    ] = await Promise.all([
+      readDocument(FAQ_PATH, 'https://musixquare.com/faq'),
+      readDocument(PRIVACY_PATH, 'https://musixquare.com/privacy'),
+      readDocument(TERMS_PATH, 'https://musixquare.com/terms'),
+      readFile('src/rooms/authority.ts', 'utf8'),
+      readFile('src/storage/preload.ts', 'utf8'),
+      readFile('src/network/peer.ts', 'utf8'),
+      readFile('cloudflare/account-auth.ts', 'utf8'),
+      readFile('cloudflare/pro-room-worker.ts', 'utf8'),
+      readFile('cloudflare/pro-bot.ts', 'utf8'),
+    ]);
+    const botTrackLimit = proBotSource.match(/^const BOT_MAX_TRACKS = (\d+);$/mu)?.[1];
+    const botRemoveLimit = proBotSource.match(/^const BOT_MAX_REMOVE_ITEMS = (\d+);$/mu)?.[1];
     const normalizeText = (value: string): string => value.replace(/\s+/g, ' ').trim();
     const faqText = normalizeText(faq.window.document.body.textContent ?? '');
     const privacyText = normalizeText(privacy.window.document.body.textContent ?? '');
@@ -268,9 +293,9 @@ describe('policy-page accordions', () => {
       ].map((path) => readFile(path, 'utf8')),
     );
 
-    expect(privacyText).toContain('Effective date: October 21, 2026');
-    expect(termsText).toContain('Effective date: October 10, 2026');
-    expect(faqText).toContain('Last updated: October 10, 2026');
+    expect(privacyText).toContain('Effective date: December 25, 2026');
+    expect(termsText).toContain('Effective date: December 25, 2026');
+    expect(faqText).toContain('Last updated: December 25, 2026');
     expect(faqText).toContain('New PRO rooms start without an entry password');
     expect(faqText).not.toContain('An active PRO room always requires');
     expect(termsText).toContain('A room without an entry password can be joined');
@@ -305,14 +330,23 @@ describe('policy-page accordions', () => {
       expect(privacyText).toContain(phrase);
     }
     expect(privacyText).not.toContain('Open-Meteo');
+    for (const phrase of [
+      'information about the current track, such as its title and artist',
+      'On iPhone and iPad, the app loads the YouTube player in advance',
+      'YouTube may use cookies or similar browser storage',
+      'grant-audit, and ownership-transfer rows',
+      'The app has no control that deletes a PRO room itself',
+    ]) {
+      expect(privacyText).toContain(phrase);
+    }
+    expect(privacyText).not.toContain('shows only a clock');
     expect(termsText).toContain('Google OpenID Connect');
     expect(termsText).toContain('Google Gemini API');
     expect(termsText).toContain('Cloudflare Privacy Policy');
 
     for (const phrase of [
       'sessions joined, seconds listened, and tracks played',
-      'standard-room operator with media-management permission',
-      'participant with media-management permission',
+      'administrator with the Manage media permission',
       'one-time voucher from an operator-run campaign',
       'when remote delivery is selected',
       'PRO rooms can prefetch',
@@ -320,6 +354,35 @@ describe('policy-page accordions', () => {
     ]) {
       expect(faqText).toContain(phrase);
     }
+    // The FAQ uses the names the app shows and the limits the runtime enforces.
+    for (const phrase of [
+      'Center, Left, Right, or Bass',
+      'room password in the Connect tab and choose its 8 digits',
+      'Only the room owner and administrators can use it',
+      'Only the host of a standard room or the owner of a PRO room can share system audio',
+      'when nine or more devices besides the host are on the same network',
+      'within about two minutes after its host leaves',
+      `add up to ${botTrackLimit} YouTube tracks per request`,
+      `remove up to ${botRemoveLimit} tracks per request`,
+    ]) {
+      expect(faqText).toContain(phrase);
+    }
+    expect(faqText).not.toMatch(
+      /ordinary[- ]room|standard-room operator|authorized publisher|\bPINs?\b/iu,
+    );
+    expect(faqText).not.toContain('Standard rooms generate a password');
+    // A direct share on one network is unlimited in both room kinds.
+    for (const [text, standardRooms] of [
+      [faqText, 'standard'],
+      [privacyText, 'ordinary'],
+      [termsText, 'ordinary'],
+    ] as const) {
+      expect(text).toContain('sharing is limited to two hours');
+      expect(text).toContain(`there is no time limit, in ${standardRooms} and PRO rooms`);
+      expect(text).not.toContain('PRO LAN-direct');
+    }
+    expect(peerSource).toContain('stun:stun.l.google.com');
+    expect(privacyText).toContain('public STUN servers run by Google and Cloudflare');
     expect(faqText).not.toContain('Only the host can add local files');
     expect(faqText).not.toContain('Remote preload is not supported');
     expect(faqText).not.toContain('not supported because of their service policies');

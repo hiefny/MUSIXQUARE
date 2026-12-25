@@ -1275,16 +1275,14 @@ describe('Windows contrast themes', () => {
       <div class="dialog-overlay"><div class="dialog account-dialog">
         <a class="account-google-button" href="#"></a></div></div>
       <div class="sync-glass-panel"></div>
-      <div class="chat-drawer open"></div>
       <div class="toast"><span>Add media</span></div>`;
     for (const panel of ['.dialog', '.sync-glass-panel']) {
       expect(value(panel, 'border'), panel).toBe('1px solid CanvasText');
     }
     // The squircle clip would cut the edge at every corner.
     expect(value('.dialog', 'clip-path')).toBe('none');
-    for (const panel of ['.chat-drawer', '.toast > span']) {
-      expect(value(panel, 'outline'), panel).toBe('1px solid CanvasText');
-    }
+    // The chat sheet's edge is drawn over its messages (app-ux-contract.test.ts).
+    expect(value('.toast > span', 'outline')).toBe('1px solid CanvasText');
     // Its outline stays free for the keyboard ring.
     expect(value('.account-google-button', 'border')).toBe('1px solid ButtonText');
     expect(value('.account-google-button', 'outline')).toBeUndefined();

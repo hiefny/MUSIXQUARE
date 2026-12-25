@@ -727,6 +727,7 @@ describe('/bot PRO-room command', () => {
 
     expect(mocks.requestActiveProRoomBotCommand).not.toHaveBeenCalled();
     expect(mocks.addSystemChatMessage).toHaveBeenCalledOnce();
+    expect(mocks.addSystemChatMessage).toHaveBeenCalledWith('BOT is only available in PRO rooms');
 
     enterBotRoom('000000');
     expect(getAvailableCommands().map((command) => command.name)).toContain('bot');
@@ -748,6 +749,7 @@ describe('/bot PRO-room command', () => {
     expect(mocks.beginLocalBotChatRequest).not.toHaveBeenCalled();
     expect(mocks.requestActiveProRoomBotCommand).not.toHaveBeenCalled();
     expect(mocks.addSystemChatMessage).toHaveBeenCalledOnce();
+    expect(mocks.addSystemChatMessage).toHaveBeenCalledWith('You do not have permission');
   });
 
   it('uses the authoritative added count instead of the model summary', async () => {

@@ -283,15 +283,15 @@ describe("a PRO start's own pause stays off the room", () => {
   });
 
   it.each([
-    ['the start, reported once', 25, 1, 1],
-    ['the start, reported twice', 25, 1, 2],
-    ['the start, reported late', 160, 1, 1],
-    ['lining up again', 25, 2, 1],
+    ['the start, reported once', 25, 1, 1, 0],
+    ['the start, reported twice', 25, 1, 2, 0],
+    ['the start, reported late', 160, 1, 1, 0],
+    ['lining up again', 25, 2, 1, 0],
     ['the start, on a player that buffers first', 25, 1, 1, 200],
     ['lining up again, on a player that buffers first', 25, 2, 1, 200],
   ] as const)(
     'pauses the room on a press in the video just after %s',
-    async (_when, delay, starts, times, bufferingMs?: number) => {
+    async (_when, delay, starts, times, bufferingMs) => {
       const room = await joinPlayingRoom(['playback.control'], { __stateNotifyDelayMs: delay });
       if (bufferingMs) bufferBeforePlaying(room.fake, bufferingMs);
       if (starts === 2) await room.start(0, 'zero-start', 3_000);

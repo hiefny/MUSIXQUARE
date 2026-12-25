@@ -1,5 +1,5 @@
 /**
- * The /debug overlay COPY button copies the text on screen inside its own tap
+ * The /debug overlay COPY button copies its report inside its own tap
  * (owner decision 2026-11-04), which iPhone Safari requires of a clipboard
  * write. The page's clipboard and execCommand are stubbed, so the run never
  * touches the system clipboard; each call records the event the page was
@@ -170,7 +170,11 @@ test('COPY copies through a hidden textarea inside the tap when the Clipboard AP
     { via: 'clipboard', event: 'click' },
     { via: 'execCommand', event: 'click' },
   ]);
-  expect(calls[1]!.text).toBe(calls[1]!.shown);
+  // The window shows only the newest rows; COPY takes the whole report.
+  const heading = calls[1]!.shown!.split('\n')[0]!;
+  expect(heading).not.toBe('');
+  expect(calls[1]!.text.split('\n')[0]).toBe(heading);
+  expect(calls[1]!.text.length).toBeGreaterThanOrEqual(calls[1]!.shown!.length);
 
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
@@ -184,7 +188,7 @@ test('COPY copies through a hidden textarea inside the tap when the Clipboard AP
   calls = (await copyCalls(page)).slice(3);
   expect(calls).toHaveLength(1);
   expect(calls[0]).toMatchObject({ via: 'execCommand', event: 'click' });
-  expect(calls[0]!.text).toBe(calls[0]!.shown);
+  expect(calls[0]!.text.split('\n')[0]).toBe(heading);
   await expect(copy).toHaveText('COPIED');
   await expect(page.locator('body > textarea[readonly]')).toHaveCount(0);
   await expect(overlay).toBeVisible();

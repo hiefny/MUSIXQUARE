@@ -13824,8 +13824,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex-direction: column;
     /* Reserve room for the absolute-positioned bottom hint so the graphs
        don't render under it. */
-    padding: max(env(safe-area-inset-top, 20px), 20px) 12px
-      calc(max(env(safe-area-inset-bottom, 20px), 20px) + 22px) 12px;
+    padding: max(env(safe-area-inset-top, 20px), 20px) max(env(safe-area-inset-right, 12px), 12px)
+      calc(max(env(safe-area-inset-bottom, 20px), 20px) + 22px)
+      max(env(safe-area-inset-left, 12px), 12px);
     overflow: hidden;
     cursor: pointer;
     user-select: text;
@@ -13837,7 +13838,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-family: 'SF Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace;
     font-size: 11px;
     line-height: 1.45;
-    white-space: pre;
+    /* A phone shows about 50 characters across, and a report line has more. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     margin: 0 0 8px;
     padding: 14px 16px;
     max-width: 100%;
@@ -13847,7 +13850,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: auto;
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
-    pointer-events: none;
   }
 
   /* Hidden onboarding support surface. It reuses the debug overlay shell but is
@@ -13858,9 +13860,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .onboarding-diagnostics-content {
     margin-bottom: 10px;
-    pointer-events: auto;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
     touch-action: pan-y;
   }
 
@@ -13924,6 +13923,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     flex-direction: column;
     gap: 6px;
+    margin-bottom: 8px;
     padding: 0 8px;
     /* Click-through so tap-to-close still works over the graph area. */
     pointer-events: none;
@@ -13960,9 +13960,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .debug-memory-hint {
     position: absolute;
     bottom: max(env(safe-area-inset-bottom, 16px), 16px);
-    left: 50%;
-    transform: translateX(-50%);
+    left: max(env(safe-area-inset-left, 12px), 12px);
+    right: max(env(safe-area-inset-right, 12px), 12px);
+    text-align: center;
     font-size: 11px;
+    line-height: 1.2;
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     pointer-events: none;
   }

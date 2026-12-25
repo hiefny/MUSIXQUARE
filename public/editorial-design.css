@@ -2174,7 +2174,7 @@
   [data-i18n='youtube.search_no_results'],
   [data-i18n='youtube.invalid_link'],
   [data-i18n='youtube.search_failed'],
-  [data-i18n='youtube.load_fail'],
+  [data-i18n='youtube.fetch_failed'],
   [data-i18n='youtube.link_refused']
 ) {
   font-weight: var(--font-weight-label);

@@ -837,7 +837,7 @@ describe('YouTube primary button and status line states', () => {
       };
       fetchYouTubePreview(link);
       await vi.advanceTimersByTimeAsync(500);
-      expectSheet({ button: 'retry', line: 'youtube.load_fail', error: true, magnifier: 'off' });
+      expectSheet({ button: 'retry', line: 'youtube.fetch_failed', error: true, magnifier: 'off' });
 
       oembed = () => Response.json({ title: 'Linked video', author_name: 'Channel' });
       fetchYouTubePreview(link);
@@ -1420,7 +1420,7 @@ describe('YouTube playlist manifest preview prefetch', () => {
     fetchYouTubePreview('https://www.youtube.com/playlist?list=PL_NO_ANSWER');
     await vi.advanceTimersByTimeAsync(500);
     expect(playButton.dataset.mode).toBe('retry');
-    expect(statusKey()).toBe('youtube.load_fail');
+    expect(statusKey()).toBe('youtube.fetch_failed');
   });
 
   it('keeps the video of a link addable when its list cannot be read', async () => {

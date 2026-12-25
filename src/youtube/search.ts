@@ -982,7 +982,7 @@ export function fetchYouTubePreview(url: string): void {
           setStatus('youtube.link_refused', 'error');
           setYouTubePrimaryButton('off');
         } else {
-          setStatus('youtube.load_fail', 'error');
+          setStatus('youtube.fetch_failed', 'error');
           setYouTubePrimaryButton('retry');
         }
         abort.abort();

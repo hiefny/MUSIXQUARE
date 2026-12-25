@@ -215,7 +215,7 @@ const UNDER_FIELD_KEYS = [
   'youtube.search_no_results',
   'youtube.invalid_link',
   'youtube.search_failed',
-  'youtube.load_fail',
+  'youtube.fetch_failed',
   'youtube.link_refused',
   'youtube.playlist_name_unknown',
   ...PIN_REFUSAL_KEYS,
@@ -393,6 +393,11 @@ describe('toast copy policy', () => {
       for (const violation of policyViolations(text)) violations.push(`${where}: ${violation}`);
     }
     expect(violations).toEqual([]);
+  });
+
+  it('names no developer interface in a line under a field', () => {
+    const named = copyTexts(UNDER_FIELD_KEYS).filter(({ text }) => /API/u.test(text));
+    expect(named.map(({ where }) => where)).toEqual([]);
   });
 
   it('keeps the PIN refusal under the boxes to one line', () => {

@@ -729,7 +729,7 @@ const YOUTUBE_STATUS_ROLES = {
   'youtube.search_no_results': 'label',
   'youtube.invalid_link': 'label',
   'youtube.search_failed': 'label',
-  'youtube.load_fail': 'label',
+  'youtube.fetch_failed': 'label',
   'youtube.link_refused': 'label',
   'youtube.enter_link_prompt': 'body',
   'youtube.search_prompt': 'body',

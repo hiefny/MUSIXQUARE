@@ -144,7 +144,7 @@ test.describe('YouTube Integration', () => {
           const status = document.getElementById('youtube-preview-status');
           return (
             preview?.hidden === false ||
-            ['youtube.load_fail', 'youtube.link_refused'].includes(
+            ['youtube.fetch_failed', 'youtube.link_refused'].includes(
               status?.getAttribute('data-i18n') ?? '',
             )
           );

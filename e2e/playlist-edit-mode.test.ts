@@ -741,7 +741,9 @@ test.describe('Playlist delete slide-out', () => {
             `:scope > .playlist-entry[data-queue-item-id="${survivorId}"]`,
           )
           ?.getBoundingClientRect().top ?? NaN;
+      const body = document.querySelector<HTMLElement>('#tab-playlist .tab-body')!;
       const before = top();
+      const scrollBefore = body.scrollTop;
       document.querySelector<HTMLButtonElement>('[data-selection-action="delete"]')!.click();
       const runs = Array.from(
         document.querySelectorAll('.playlist-exit-layer > .playlist-exit-run'),
@@ -750,13 +752,15 @@ test.describe('Playlist delete slide-out', () => {
       await new Promise((resolve) => setTimeout(resolve, 120));
       const waiting = top();
       await new Promise((resolve) => setTimeout(resolve, 700));
-      return { runs, before, waiting, after: top() };
+      // The shorter list fits the window, so it also loses its scroll position.
+      const moved = before + scrollBefore - (top() + body.scrollTop);
+      return { runs, before, waiting, moved };
     });
     // Rows 2 and 3 leave as one run, row 5 as another.
     expect(result.runs).toEqual([2, 1]);
     // The surviving row 4 holds its place while the copies fade, then moves up.
     expect(Math.abs(result.waiting - result.before)).toBeLessThan(1);
-    expect(result.before - result.after).toBeGreaterThan(100);
+    expect(result.moved).toBeGreaterThan(100);
     await expect(page.locator('.playlist-exit-layer')).toHaveCount(0);
   });
 

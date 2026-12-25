@@ -1698,6 +1698,9 @@ function syncPlaylistSwitchButton(): void {
     ':scope > .tab-title[data-i18n="nav.playlist"]',
   );
   if (plainTitle) plainTitle.hidden = !!slots;
+  // A button is not a heading, so a screen-reader one takes the title's place.
+  const heading = document.getElementById('playlist-switch-heading');
+  if (heading) heading.hidden = !slots;
   if (slots) renderPlaylistSlotName(label, slots.activeSlot);
 }
 

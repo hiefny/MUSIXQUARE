@@ -476,7 +476,8 @@ describe('app UX markup contract', () => {
   it('marks the tab, section and help titles as headings', () => {
     const levels = (selector: string) =>
       [...appDocument.querySelectorAll(selector)]
-        // The playlist's own name is the label of the button around it.
+        // The playlist's own name is the label of the button around it, and
+        // the header keeps a heading of its own beside that button.
         .filter((title) => !title.closest('button'))
         .map((title) => [title.getAttribute('role'), title.getAttribute('aria-level')].join(' '));
     expect(levels('.tab-title')).toEqual(Array(5).fill('heading 2'));

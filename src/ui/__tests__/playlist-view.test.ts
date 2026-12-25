@@ -3052,6 +3052,33 @@ describe('playlist queue identity rendering and actions', () => {
     expect(selectionBarVisible()).toBe(false);
   });
 
+  it('keeps one heading for the tab while the title is a playlist switch button', async () => {
+    const appDocument = new DOMParser().parseFromString(
+      await readFile('index.html', 'utf8'),
+      'text/html',
+    );
+    const header = document.querySelector('#tab-playlist > .tab-header')!;
+    header.replaceWith(
+      document.importNode(appDocument.querySelector('#tab-playlist > .tab-header')!, true),
+    );
+    const headings = () =>
+      Array.from(
+        document.querySelectorAll<HTMLElement>('#tab-playlist > .tab-header [role="heading"]'),
+      )
+        .filter((heading) => !heading.closest('[hidden], button'))
+        .map((heading) => [heading.getAttribute('aria-level'), heading.dataset.i18n]);
+    initPlaylistView();
+    expect(document.getElementById('btn-playlist-switch')!.hidden).toBe(true);
+    expect(headings()).toEqual([['2', 'nav.playlist']]);
+
+    setState('playlist.slots', { activeSlot: 0, slots: [{ count: 1, bytes: null }] });
+    expect(document.getElementById('btn-playlist-switch')!.hidden).toBe(false);
+    expect(headings()).toEqual([['2', 'nav.playlist']]);
+
+    setState('playlist.slots', null);
+    expect(headings()).toEqual([['2', 'nav.playlist']]);
+  });
+
   it.each([false, true])('ends deletion mode on a tab change (desktop: %s)', async (desktop) => {
     const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
     Object.defineProperty(window, 'matchMedia', {

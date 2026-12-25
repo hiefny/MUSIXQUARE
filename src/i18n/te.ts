@@ -158,6 +158,11 @@ const te: Record<I18nKey, string> = {
   'playlist.move_up': 'పైకి తరలించండి',
   'playlist.move_down': 'కిందికి తరలించండి',
   'playlist.reorder_position': '{{title}}, మొత్తం {{total}}లో స్థానం {{position}}',
+  'playlist.reorder_lifted':
+    'ఎత్తబడింది. {{title}}, మొత్తం {{total}}లో స్థానం {{position}}. బాణం కీలతో లేదా పైకి తరలించండి, కిందికి తరలించండి బటన్‌లతో తరలించి, ఉంచడానికి హ్యాండిల్‌ను మళ్లీ నొక్కండి.',
+  'playlist.reorder_dropped': 'ఉంచబడింది. {{title}}, మొత్తం {{total}}లో స్థానం {{position}}',
+  'playlist.reorder_cancelled':
+    'క్రమం మార్చడం రద్దు చేయబడింది. {{title}}, మొత్తం {{total}}లో స్థానం {{position}}',
   'playlist.reorder_failed': 'ట్రాక్‌ను తరలించడం సాధ్యపడలేదు',
   'playlist.repeat_all': 'అన్ని ట్రాక్‌ల రిపీట్ ఆన్‌లో ఉంది',
   'playlist.repeat_one': 'ప్రస్తుత ట్రాక్ రిపీట్ ఆన్‌లో ఉంది',

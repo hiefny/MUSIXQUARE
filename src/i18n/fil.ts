@@ -160,6 +160,11 @@ const fil: Record<I18nKey, string> = {
   'playlist.move_up': 'Ilipat pataas',
   'playlist.move_down': 'Ilipat pababa',
   'playlist.reorder_position': '{{title}}, posisyon {{position}} sa {{total}}',
+  'playlist.reorder_lifted':
+    'Nakuha. {{title}}, posisyon {{position}} sa {{total}}. Ilipat gamit ang mga arrow key o ang mga button na Ilipat pataas at Ilipat pababa, saka pindutin ulit ang hawakan para ibaba.',
+  'playlist.reorder_dropped': 'Naibaba. {{title}}, posisyon {{position}} sa {{total}}',
+  'playlist.reorder_cancelled':
+    'Kinansela ang pag-aayos muli. {{title}}, posisyon {{position}} sa {{total}}',
   'playlist.reorder_failed': 'Hindi mailipat ang track',
   'playlist.repeat_all': 'Naka-on ang pag-repeat sa lahat ng track',
   'playlist.repeat_one': 'Naka-on ang pag-repeat sa kasalukuyang track',

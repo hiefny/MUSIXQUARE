@@ -156,6 +156,10 @@ const ar: Record<I18nKey, string> = {
   'playlist.move_up': 'نقل لأعلى',
   'playlist.move_down': 'نقل لأسفل',
   'playlist.reorder_position': '{{title}}، الموضع {{position}} من {{total}}',
+  'playlist.reorder_lifted':
+    'تم الالتقاط. {{title}}، الموضع {{position}} من {{total}}. انقله بمفاتيح الأسهم أو بزرّي «نقل لأعلى» و«نقل لأسفل»، ثم اضغط المقبض مرة أخرى لوضعه.',
+  'playlist.reorder_dropped': 'تم الوضع. {{title}}، الموضع {{position}} من {{total}}',
+  'playlist.reorder_cancelled': 'أُلغيت إعادة الترتيب. {{title}}، الموضع {{position}} من {{total}}',
   'playlist.reorder_failed': 'تعذّر نقل المقطع',
   'playlist.repeat_all': 'تم تفعيل تكرار جميع المقاطع',
   'playlist.repeat_one': 'تم تفعيل تكرار المقطع الحالي',

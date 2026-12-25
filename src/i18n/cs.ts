@@ -158,6 +158,11 @@ const cs: Record<I18nKey, string> = {
   'playlist.move_up': 'Posunout nahoru',
   'playlist.move_down': 'Posunout dolů',
   'playlist.reorder_position': '{{title}}, pozice {{position}} z {{total}}',
+  'playlist.reorder_lifted':
+    'Zvednuto. {{title}}, pozice {{position}} z {{total}}. Posouvejte šipkami nebo tlačítky Posunout nahoru a Posunout dolů, dalším stisknutím úchytu skladbu položíte.',
+  'playlist.reorder_dropped': 'Položeno. {{title}}, pozice {{position}} z {{total}}',
+  'playlist.reorder_cancelled':
+    'Změna pořadí byla zrušena. {{title}}, pozice {{position}} z {{total}}',
   'playlist.reorder_failed': 'Přesunutí skladby se nezdařilo',
   'playlist.repeat_all': 'Opakování všech skladeb je zapnuto',
   'playlist.repeat_one': 'Opakování aktuální skladby je zapnuto',

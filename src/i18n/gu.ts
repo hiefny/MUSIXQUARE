@@ -158,6 +158,10 @@ const gu: Record<I18nKey, string> = {
   'playlist.move_up': 'ઉપર ખસેડો',
   'playlist.move_down': 'નીચે ખસેડો',
   'playlist.reorder_position': '{{title}}, {{total}} માંથી સ્થાન {{position}}',
+  'playlist.reorder_lifted':
+    'ઉપાડ્યું. {{title}}, {{total}} માંથી સ્થાન {{position}}. ઍરો કી અથવા ઉપર ખસેડો અને નીચે ખસેડો બટનથી ખસેડો, પછી મૂકવા માટે હેન્ડલ ફરી દબાવો.',
+  'playlist.reorder_dropped': 'મૂક્યું. {{title}}, {{total}} માંથી સ્થાન {{position}}',
+  'playlist.reorder_cancelled': 'ક્રમ બદલવાનું રદ થયું. {{title}}, {{total}} માંથી સ્થાન {{position}}',
   'playlist.reorder_failed': 'ટ્રૅક ખસેડી શકાયો નથી',
   'playlist.repeat_all': 'બધા ટ્રૅકનું પુનરાવર્તન ચાલુ',
   'playlist.repeat_one': 'હાલના ટ્રૅકનું પુનરાવર્તન ચાલુ',

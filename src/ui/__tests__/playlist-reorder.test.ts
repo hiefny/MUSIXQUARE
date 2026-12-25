@@ -39,7 +39,7 @@ function setupList(): { list: HTMLElement; scroller: HTMLElement; rows: HTMLElem
           .map(
             (id, index) => `<li class="playlist-entry" data-queue-item-id="${id}">
               <div class="track-item" data-queue-item-id="${id}">
-                <button class="playlist-reorder-handle" data-queue-item-id="${id}" aria-grabbed="false"><span class="track-idx">${index + 1}</span></button>
+                <button class="playlist-reorder-handle" data-queue-item-id="${id}"><span class="track-idx">${index + 1}</span></button>
                 <button class="track-name" data-action="play" data-queue-item-id="${id}"><span class="track-name-text">${id.slice(-1)}</span></button>
               </div>
             </li>`,
@@ -162,7 +162,7 @@ describe('playlist reorder interaction controller', () => {
       isPlaylistVisible: () => visible,
       onCommit: commit,
       onInteractionEnd: interactionEnd,
-      getAnnouncement: (id, position, total) => `${id}:${position}/${total}`,
+      getAnnouncement: (step, id, position, total) => `${step} ${id}:${position}/${total}`,
       getHandleLabel: (id, position) => `${id}:position-${position}`,
       getMoveLabel: (direction) => `move ${direction}`,
     });
@@ -240,6 +240,26 @@ describe('playlist reorder interaction controller', () => {
     },
   );
 
+  it.each(['handle', 'move button'])(
+    'keeps focus on the handle when Escape cancels from the %s',
+    (from) => {
+      // A cancel renders nothing, so no later step gives the focus back.
+      const { list } = create();
+      const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+      handle.focus();
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      if (from === 'move button') {
+        list.querySelector<HTMLElement>('.playlist-reorder-move')!.focus();
+      }
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      expect(document.activeElement).toBe(handle);
+      expect(list.querySelector('.playlist-entry')?.contains(handle)).toBe(true);
+    },
+  );
+
   it('commits a direct handle drag once using source and before IDs', () => {
     const { commit, controller, list } = create();
     const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
@@ -256,12 +276,12 @@ describe('playlist reorder interaction controller', () => {
       Array.from(list.querySelectorAll<HTMLElement>('.playlist-entry')).map((entry) => ({
         index: entry.dataset.playlistIndex,
         number: entry.querySelector('.track-idx')?.textContent,
-        position: entry.querySelector('.playlist-reorder-handle')?.getAttribute('aria-posinset'),
+        name: entry.querySelector('.playlist-reorder-handle')?.getAttribute('aria-label'),
       })),
     ).toEqual([
-      { index: '0', number: '1', position: '1' },
-      { index: '1', number: '2', position: '2' },
-      { index: '2', number: '3', position: '3' },
+      { index: '0', number: '1', name: `${IDS.b}:position-1` },
+      { index: '1', number: '2', name: `${IDS.c}:position-2` },
+      { index: '2', number: '3', name: `${IDS.a}:position-3` },
     ]);
     dispatchPointer(handle, 'pointerup', 190);
 
@@ -299,7 +319,6 @@ describe('playlist reorder interaction controller', () => {
     expect(sourceEntry.classList.contains('is-reorder-source')).toBe(true);
     expect(sourceEntry.classList.contains('is-reorder-settling-source')).toBe(true);
     expect(sourceEntry.classList.contains('is-reorder-handoff')).toBe(false);
-    expect(handle.getAttribute('aria-grabbed')).toBe('false');
     expect(interactionEnd).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(16);
@@ -794,7 +813,7 @@ describe('playlist reorder interaction controller', () => {
     expect(press(true).defaultPrevented).toBe(true);
     press(true);
     press(true);
-    expect(handle.getAttribute('aria-grabbed')).toBe('true');
+    expect(list.classList.contains('is-keyboard-reordering')).toBe(true);
     expect(commit).not.toHaveBeenCalled();
   });
 
@@ -820,6 +839,28 @@ describe('playlist reorder interaction controller', () => {
     expect(document.querySelector('.playlist-reorder-live')?.textContent).toContain('1/3');
   });
 
+  it('tells picking up, moving, dropping and cancelling apart', () => {
+    const { list } = create();
+    const handle = list.querySelector<HTMLElement>('.playlist-reorder-handle')!;
+    const said = (key: string) => {
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      vi.advanceTimersByTime(16);
+      return document.querySelector('.playlist-reorder-live')?.textContent;
+    };
+    handle.focus();
+    expect(said('Enter')).toBe(`lifted ${IDS.a}:1/3`);
+    expect(said('ArrowDown')).toBe(`moved ${IDS.a}:2/3`);
+    expect(said('Escape')).toBe(`cancelled ${IDS.a}:1/3`);
+    vi.advanceTimersByTime(500);
+    expect(said('Enter')).toBe(`lifted ${IDS.a}:1/3`);
+    // Put down where it was: still a drop, not a cancel.
+    expect(said('Enter')).toBe(`dropped ${IDS.a}:1/3`);
+    vi.advanceTimersByTime(500);
+    said('Enter');
+    said('ArrowDown');
+    expect(said('Enter')).toBe(`dropped ${IDS.a}:2/3`);
+  });
+
   describe('pressed by a screen reader, with a click and no key', () => {
     const press = (element: Element) => {
       const event = new MouseEvent('click', { bubbles: true, cancelable: true });
@@ -836,7 +877,7 @@ describe('playlist reorder interaction controller', () => {
       const handle = handleOf(list, IDS.b);
 
       press(handle);
-      expect(handle.getAttribute('aria-grabbed')).toBe('true');
+      expect(list.classList.contains('is-keyboard-reordering')).toBe(true);
       expect(document.activeElement).toBe(handle);
       expect(moveButton(list, 'up').textContent).toBe('move up');
       expect(moveButton(list, 'down').textContent).toBe('move down');

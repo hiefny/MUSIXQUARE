@@ -159,6 +159,10 @@ const sv: Record<I18nKey, string> = {
   'playlist.move_up': 'Flytta upp',
   'playlist.move_down': 'Flytta ner',
   'playlist.reorder_position': '{{title}}, position {{position}} av {{total}}',
+  'playlist.reorder_lifted':
+    'Lyft. {{title}}, position {{position}} av {{total}}. Flytta med piltangenterna eller knapparna Flytta upp och Flytta ner och tryck på handtaget igen för att släppa.',
+  'playlist.reorder_dropped': 'Släppt. {{title}}, position {{position}} av {{total}}',
+  'playlist.reorder_cancelled': 'Flytten avbröts. {{title}}, position {{position}} av {{total}}',
   'playlist.reorder_failed': 'Det gick inte att flytta spåret',
   'playlist.repeat_all': 'Upprepning av alla spår är aktiverad',
   'playlist.repeat_one': 'Upprepning av aktuellt spår är aktiverad',

@@ -250,6 +250,11 @@ const de: Record<I18nKey, string> = {
   'playlist.move_up': 'Nach oben verschieben',
   'playlist.move_down': 'Nach unten verschieben',
   'playlist.reorder_position': '{{title}}, Position {{position}} von {{total}}',
+  'playlist.reorder_lifted':
+    'Angehoben. {{title}}, Position {{position}} von {{total}}. Mit den Pfeiltasten oder den Schaltflächen „Nach oben verschieben“ und „Nach unten verschieben“ bewegen, zum Ablegen den Griff erneut drücken.',
+  'playlist.reorder_dropped': 'Abgelegt. {{title}}, Position {{position}} von {{total}}',
+  'playlist.reorder_cancelled':
+    'Neuanordnung abgebrochen. {{title}}, Position {{position}} von {{total}}',
   'playlist.reorder_failed': 'Verschieben des Titels fehlgeschlagen',
   'playlist.repeat_all': 'Wiederholung aller Titel aktiviert',
   'playlist.repeat_one': 'Wiederholung des aktuellen Titels aktiviert',

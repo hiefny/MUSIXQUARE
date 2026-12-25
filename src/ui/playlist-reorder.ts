@@ -41,6 +41,8 @@ const REORDER_HANDLE_RETURN_MS = 140;
 const REORDER_MOTION_SAFETY_MS = 32;
 
 type DragInput = 'handle' | 'long-press';
+/** What an announcement tells: the row was picked up, moved, put down or put back. */
+export type PlaylistReorderStep = 'lifted' | 'moved' | 'dropped' | 'cancelled';
 
 interface DragState {
   sourceId: string;
@@ -123,7 +125,12 @@ interface PlaylistReorderOptions {
   /** True when onLongPress can take a hold, even on a list too short to reorder. */
   canTakeLongPress?: () => boolean;
   onCommit: (queueItemId: string, beforeQueueItemId: string | null) => void;
-  getAnnouncement: (queueItemId: string, position: number, total: number) => string;
+  getAnnouncement: (
+    step: PlaylistReorderStep,
+    queueItemId: string,
+    position: number,
+    total: number,
+  ) => string;
   getHandleLabel?: (queueItemId: string, position: number) => string;
   getMoveLabel?: (direction: 'up' | 'down') => string;
   onInteractionEnd?: (didRequestCommit: boolean) => void;
@@ -260,8 +267,6 @@ export function createPlaylistReorderController(
       const handle = entry.querySelector<HTMLElement>(HANDLE_SELECTOR);
       const queueItemId = getEntryId(entry);
       if (!handle || !queueItemId) return;
-      handle.setAttribute('aria-posinset', String(position));
-      handle.setAttribute('aria-setsize', String(all.length));
       const label = options.getHandleLabel?.(queueItemId, position);
       if (label) handle.setAttribute('aria-label', label);
     });
@@ -480,7 +485,7 @@ export function createPlaylistReorderController(
     }, PLAYLIST_REORDER_HINT_MS);
   }
 
-  function announce(queueItemId: string, beforeId: string | null): void {
+  function announce(step: PlaylistReorderStep, queueItemId: string, beforeId: string | null): void {
     const remaining = entries().filter((entry) => getEntryId(entry) !== queueItemId);
     const beforeIndex = beforeId
       ? remaining.findIndex((entry) => getEntryId(entry) === beforeId)
@@ -494,6 +499,7 @@ export function createPlaylistReorderController(
     window.requestAnimationFrame(() => {
       if (!destroyed) {
         liveRegion.textContent = options.getAnnouncement(
+          step,
           queueItemId,
           position,
           remaining.length + 1,
@@ -510,7 +516,6 @@ export function createPlaylistReorderController(
 
   function markSource(sourceEntry: HTMLElement): void {
     sourceEntry.classList.add('is-reorder-source');
-    sourceEntry.querySelector<HTMLElement>(HANDLE_SELECTOR)?.setAttribute('aria-grabbed', 'true');
   }
 
   function beforeIdAtY(sourceId: string, clientY: number): string | null {
@@ -663,7 +668,6 @@ export function createPlaylistReorderController(
       'is-reorder-settling-source',
       'is-reorder-handoff',
     );
-    sourceEntry?.querySelector<HTMLElement>(HANDLE_SELECTOR)?.setAttribute('aria-grabbed', 'false');
   }
 
   function finishSettling(notify = true): void {
@@ -768,13 +772,7 @@ export function createPlaylistReorderController(
     const ghost = drag.ghost;
     if (!preserveGhost) ghost.remove();
     drag = null;
-    if (preserveGhost) {
-      sourceEntry
-        .querySelector<HTMLElement>(HANDLE_SELECTOR)
-        ?.setAttribute('aria-grabbed', 'false');
-    } else {
-      clearSourceState(sourceEntry);
-    }
+    if (!preserveGhost) clearSourceState(sourceEntry);
     stopAutoScroll();
     list.classList.remove('is-reordering');
     scrollContainer.classList.remove('is-playlist-reordering');
@@ -804,7 +802,7 @@ export function createPlaylistReorderController(
     if (shouldCommit) {
       requestHandleFocus(sourceId);
       options.onCommit(sourceId, beforeId);
-      announce(sourceId, beforeId);
+      announce('dropped', sourceId, beforeId);
     }
   }
 
@@ -853,7 +851,7 @@ export function createPlaylistReorderController(
     list.classList.add('is-keyboard-reordering');
     scrollContainer.classList.add('is-playlist-reordering');
     markSource(sourceEntry);
-    announce(sourceId, keyboard.beforeId);
+    announce('lifted', sourceId, keyboard.beforeId);
   }
 
   function moveKeyboard(delta: number | 'home' | 'end', pressed?: HTMLElement): void {
@@ -873,7 +871,7 @@ export function createPlaylistReorderController(
     (pressed ?? keyboard.sourceEntry.querySelector<HTMLElement>(HANDLE_SELECTOR))?.focus({
       preventScroll: true,
     });
-    announce(keyboard.sourceId, keyboard.beforeId);
+    announce('moved', keyboard.sourceId, keyboard.beforeId);
     keyboard.sourceEntry.scrollIntoView({ block: 'nearest' });
   }
 
@@ -895,12 +893,18 @@ export function createPlaylistReorderController(
     const changed = beforeId !== state.originalBeforeId;
     const shouldCommit = commit && changed && options.canReorder();
     const announcedBeforeId = shouldCommit ? beforeId : state.originalBeforeId;
+    const focused = document.activeElement;
+    const hadFocus =
+      focused === state.sourceEntry.querySelector(HANDLE_SELECTOR) ||
+      state.moveButtons.some((button) => button === focused);
     if (!shouldCommit && changed) {
       moveSourcePreview(state.sourceEntry, state.originalBeforeId);
       state.beforeId = state.originalBeforeId;
     }
     settleEntriesToLayout(state.sourceEntry);
-    if (state.moveButtons.some((button) => button === document.activeElement)) {
+    // Putting the row back in the page takes focus off its handle, and a cancel
+    // renders nothing that would give it back; the move buttons go away.
+    if (hadFocus && isVisible()) {
       state.sourceEntry.querySelector<HTMLElement>(HANDLE_SELECTOR)?.focus({ preventScroll: true });
     }
     requestHandleFocus(sourceId);
@@ -908,7 +912,8 @@ export function createPlaylistReorderController(
     suppressClicksUntil = performance.now() + CLICK_SUPPRESSION_MS;
     beginSettling(null, null, shouldCommit);
     if (shouldCommit) options.onCommit(sourceId, beforeId);
-    announce(sourceId, announcedBeforeId);
+    const isDropped = shouldCommit || (commit && !changed);
+    announce(isDropped ? 'dropped' : 'cancelled', sourceId, announcedBeforeId);
   }
 
   function clearPendingFocus(): void {

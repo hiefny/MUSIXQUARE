@@ -156,6 +156,11 @@ const pl: Record<I18nKey, string> = {
   'playlist.move_up': 'Przenieś w górę',
   'playlist.move_down': 'Przenieś w dół',
   'playlist.reorder_position': '{{title}}, pozycja {{position}} z {{total}}',
+  'playlist.reorder_lifted':
+    'Podniesiono. {{title}}, pozycja {{position}} z {{total}}. Przesuwaj strzałkami lub przyciskami Przenieś w górę i Przenieś w dół, a potem ponownie naciśnij uchwyt, aby upuścić.',
+  'playlist.reorder_dropped': 'Upuszczono. {{title}}, pozycja {{position}} z {{total}}',
+  'playlist.reorder_cancelled':
+    'Zmianę kolejności anulowano. {{title}}, pozycja {{position}} z {{total}}',
   'playlist.reorder_failed': 'Przeniesienie materiału nie powiodło się',
   'playlist.repeat_all': 'Powtarzanie wszystkich materiałów włączone',
   'playlist.repeat_one': 'Powtarzanie bieżącego materiału włączone',

@@ -158,6 +158,11 @@ const nl: Record<I18nKey, string> = {
   'playlist.move_up': 'Omhoog verplaatsen',
   'playlist.move_down': 'Omlaag verplaatsen',
   'playlist.reorder_position': '{{title}}, positie {{position}} van {{total}}',
+  'playlist.reorder_lifted':
+    'Opgepakt. {{title}}, positie {{position}} van {{total}}. Verplaats met de pijltoetsen of de knoppen Omhoog verplaatsen en Omlaag verplaatsen en druk nogmaals op de greep om neer te zetten.',
+  'playlist.reorder_dropped': 'Neergezet. {{title}}, positie {{position}} van {{total}}',
+  'playlist.reorder_cancelled':
+    'Het verplaatsen is geannuleerd. {{title}}, positie {{position}} van {{total}}',
   'playlist.reorder_failed': 'Track verplaatsen mislukt',
   'playlist.repeat_all': 'Alle tracks herhalen aan',
   'playlist.repeat_one': 'Huidige track herhalen aan',

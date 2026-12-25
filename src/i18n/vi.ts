@@ -246,6 +246,10 @@ const vi: Record<I18nKey, string> = {
   'playlist.move_up': 'Di chuyển lên',
   'playlist.move_down': 'Di chuyển xuống',
   'playlist.reorder_position': '{{title}}, vị trí {{position}} trên {{total}}',
+  'playlist.reorder_lifted':
+    'Đã nhấc lên. {{title}}, vị trí {{position}} trên {{total}}. Di chuyển bằng phím mũi tên hoặc nút Di chuyển lên và Di chuyển xuống, rồi nhấn lại tay nắm để thả.',
+  'playlist.reorder_dropped': 'Đã thả. {{title}}, vị trí {{position}} trên {{total}}',
+  'playlist.reorder_cancelled': 'Đã hủy sắp xếp lại. {{title}}, vị trí {{position}} trên {{total}}',
   'playlist.reorder_failed': 'Không thể di chuyển mục',
   'playlist.repeat_all': 'Đã bật lặp tất cả các mục',
   'playlist.repeat_one': 'Đã bật lặp mục hiện tại',

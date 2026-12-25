@@ -159,6 +159,11 @@ const el: Record<I18nKey, string> = {
   'playlist.move_up': 'Μετακίνηση επάνω',
   'playlist.move_down': 'Μετακίνηση κάτω',
   'playlist.reorder_position': '{{title}}, θέση {{position}} από {{total}}',
+  'playlist.reorder_lifted':
+    'Επιλέχθηκε για μετακίνηση. {{title}}, θέση {{position}} από {{total}}. Μετακινήστε το με τα βέλη ή με τα κουμπιά «Μετακίνηση επάνω» και «Μετακίνηση κάτω» και πατήστε ξανά τη λαβή για να το αφήσετε.',
+  'playlist.reorder_dropped': 'Αφέθηκε. {{title}}, θέση {{position}} από {{total}}',
+  'playlist.reorder_cancelled':
+    'Η αλλαγή σειράς ακυρώθηκε. {{title}}, θέση {{position}} από {{total}}',
   'playlist.reorder_failed': 'Η μετακίνηση του κομματιού απέτυχε',
   'playlist.repeat_all': 'Η επανάληψη όλων των κομματιών είναι ενεργή',
   'playlist.repeat_one': 'Η επανάληψη του τρέχοντος κομματιού είναι ενεργή',

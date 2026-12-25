@@ -1092,6 +1092,48 @@ describe('playlist queue identity rendering and actions', () => {
     expect(document.activeElement).toBe(replacement);
   });
 
+  it('moves the keyboard to the neighbor of a track another device removed', () => {
+    const YT_C = '00000000-0000-4000-8000-000000000003';
+    const items = [...sampleItems(), { ...sampleItems()[0]!, queueItemId: YT_C, title: 'C' }];
+    const control = (id: string, action: string) =>
+      document.querySelector<HTMLElement>(`[data-queue-item-id="${id}"][data-action="${action}"]`)!;
+    setState('playlist.items', items);
+    updatePlaylistUI();
+
+    // The next track takes the place, on its title where it has no such control.
+    control(YT_B, 'expand').focus();
+    setState('playlist.items', [items[0]!, items[2]!]);
+    updatePlaylistUI();
+    expect(document.activeElement).toBe(control(YT_C, 'play'));
+
+    // The last track leaves: the one above it.
+    control(YT_C, 'select').focus();
+    setState('playlist.items', [items[0]!]);
+    updatePlaylistUI();
+    expect(document.activeElement).toBe(control(FILE_A, 'select'));
+
+    // Another list altogether: its panel, not a row nobody chose.
+    setState('playlist.items', [items[1]!]);
+    updatePlaylistUI();
+    expect(document.activeElement).toBe(document.getElementById('tab-playlist'));
+  });
+
+  it('leaves focus alone when a track without it goes or the list is hidden', () => {
+    const items = sampleItems();
+    setState('playlist.items', items);
+    updatePlaylistUI();
+    (document.activeElement as HTMLElement | null)?.blur();
+    setState('playlist.items', [items[0]!]);
+    updatePlaylistUI();
+    expect(document.activeElement).toBe(document.body);
+
+    document.querySelector<HTMLElement>('.track-name')!.focus();
+    document.getElementById('tab-playlist')!.classList.remove('active');
+    setState('playlist.items', [items[1]!]);
+    updatePlaylistUI();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('sizes the file and playlist icons inside their cells without inline transforms', () => {
     setState('playlist.items', sampleItems());
     updatePlaylistUI();
@@ -1948,7 +1990,9 @@ describe('playlist queue identity rendering and actions', () => {
         const handle = document.querySelector<HTMLElement>('.playlist-reorder-handle')!;
         handle.focus();
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-        expect(handle.getAttribute('aria-grabbed')).toBe('true');
+        expect(document.querySelector('.playlist-ul, #playlist-ui')!.classList).toContain(
+          'is-keyboard-reordering',
+        );
         handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await new Promise((resolve) => setTimeout(resolve, 500));
       }

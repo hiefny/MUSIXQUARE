@@ -18,7 +18,7 @@ import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { getYouTubePlayer, setSubItemsLoadError } from '../youtube/_state.ts';
 import { getPlaylistSubItems, getPlaylistSubItemsKey } from '../youtube/queue-manifest.ts';
-import type { PlaylistReorderController } from './playlist-reorder.ts';
+import type { PlaylistReorderController, PlaylistReorderStep } from './playlist-reorder.ts';
 import type { PlaylistRemovalController } from './playlist-removal.ts';
 import {
   createPlaylistFollowController,
@@ -420,7 +420,7 @@ function renderLeadingSlot(item: PlaylistItem, idx: number, canReorder: boolean)
   return `
     <button type="button" class="track-leading playlist-reorder-handle"
       data-queue-item-id="${escapeHtml(item.queueItemId)}"
-      aria-label="${escapeHtml(label)}" aria-grabbed="false"
+      aria-label="${escapeHtml(label)}"
       aria-keyshortcuts="Space Enter ArrowUp ArrowDown Home End Escape">
       <span class="track-idx" aria-hidden="true">${idx + 1}</span>
       <svg class="playlist-reorder-grip" viewBox="0 0 24 24" aria-hidden="true">
@@ -817,6 +817,8 @@ type PlaylistFocusSnapshot =
       kind: 'action' | 'reorder' | 'sub-track';
       action?: string;
       subIndex?: number;
+      /** The other tracks, the nearest first: the ones below it, then the ones above. */
+      neighborIds: QueueItemId[];
     }
   | {
       owner: 'upload';
@@ -845,19 +847,25 @@ function capturePlaylistFocus(list: HTMLElement): PlaylistFocusSnapshot | null {
   const owner = active.closest<HTMLElement>('[data-queue-item-id]');
   const queueItemId = owner?.dataset.queueItemId as QueueItemId | undefined;
   if (!queueItemId) return null;
+  const ids = Array.from(list.children, queueItemIdFromElement);
+  const index = ids.indexOf(queueItemId);
+  const neighborIds = [
+    ...ids.slice(index + 1),
+    ...ids.slice(0, Math.max(0, index)).reverse(),
+  ].filter((id): id is QueueItemId => id !== null);
 
   const subTrack = active.closest<HTMLElement>('.sub-track-item[data-sub-index]');
   if (subTrack) {
     const subIndex = Number(subTrack.dataset.subIndex);
     return Number.isSafeInteger(subIndex)
-      ? { owner: 'queue', queueItemId, kind: 'sub-track', subIndex }
+      ? { owner: 'queue', queueItemId, kind: 'sub-track', subIndex, neighborIds }
       : null;
   }
   if (active.closest('.playlist-reorder-handle')) {
-    return { owner: 'queue', queueItemId, kind: 'reorder' };
+    return { owner: 'queue', queueItemId, kind: 'reorder', neighborIds };
   }
   const action = active.closest<HTMLElement>('[data-action]')?.dataset.action;
-  return action ? { owner: 'queue', queueItemId, kind: 'action', action } : null;
+  return action ? { owner: 'queue', queueItemId, kind: 'action', action, neighborIds } : null;
 }
 
 function restorePlaylistFocus(list: HTMLElement, snapshot: PlaylistFocusSnapshot | null): boolean {
@@ -878,14 +886,22 @@ function restorePlaylistFocus(list: HTMLElement, snapshot: PlaylistFocusSnapshot
     target?.focus({ preventScroll: true });
     return !!target;
   }
-  const entry = Array.from(list.children).find(
-    (child): child is HTMLElement =>
-      child instanceof HTMLElement && child.dataset.queueItemId === snapshot.queueItemId,
+  const entries = new Map(
+    Array.from(list.children, (child) => [queueItemIdFromElement(child), child] as const),
   );
-  if (!entry) return false;
+  const ownEntry = entries.get(snapshot.queueItemId);
+  // Another device may have removed the track: the keyboard goes on from the
+  // one that took its place, on the same control where that one has it too.
+  const neighborId = ownEntry ? null : snapshot.neighborIds.find((id) => entries.has(id));
+  const entry = ownEntry ?? (neighborId ? entries.get(neighborId) : null);
+  if (!entry) {
+    const panel = document.getElementById('tab-playlist');
+    panel?.focus({ preventScroll: true });
+    return !!panel;
+  }
 
   let target: HTMLElement | null;
-  if (snapshot.kind === 'sub-track') {
+  if (snapshot.kind === 'sub-track' && ownEntry) {
     target =
       Array.from(entry.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]')).find(
         (candidate) => Number(candidate.dataset.subIndex) === snapshot.subIndex,
@@ -897,6 +913,11 @@ function restorePlaylistFocus(list: HTMLElement, snapshot: PlaylistFocusSnapshot
       Array.from(entry.querySelectorAll<HTMLElement>('[data-action]')).find(
         (candidate) => candidate.dataset.action === snapshot.action,
       ) ?? null;
+  }
+  // Only a sub-track may still come, in a later batch. Any other control is
+  // gone for good, with the right to edit the list for one.
+  if (snapshot.kind !== 'sub-track' || !ownEntry) {
+    target ??= entry.querySelector<HTMLElement>('.track-name');
   }
   target?.focus({ preventScroll: true });
   return !!target;
@@ -1409,6 +1430,13 @@ function loadReorderController(list: HTMLElement): void {
   );
 }
 
+const REORDER_ANNOUNCEMENT_KEYS = {
+  lifted: 'playlist.reorder_lifted',
+  moved: 'playlist.reorder_position',
+  dropped: 'playlist.reorder_dropped',
+  cancelled: 'playlist.reorder_cancelled',
+} as const satisfies Record<PlaylistReorderStep, string>;
+
 function createReorderController(
   create: typeof import('./playlist-reorder.ts').createPlaylistReorderController,
   list: HTMLElement,
@@ -1437,9 +1465,9 @@ function createReorderController(
         getState('playlist.revision'),
       );
     },
-    getAnnouncement: (queueItemId, position, total) => {
+    getAnnouncement: (step, queueItemId, position, total) => {
       const item = getQueueItemById(queueItemId);
-      return t('playlist.reorder_position', {
+      return t(REORDER_ANNOUNCEMENT_KEYS[step], {
         title: item ? getTrackDisplayTitle(item, t('common.unknown')) : t('common.unknown'),
         position,
         total,

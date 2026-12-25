@@ -3118,7 +3118,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .playlist-reorder-handle:active,
-  .playlist-reorder-handle[aria-grabbed='true'] {
+  .playlist-entry.is-reorder-source:not(.is-reorder-settling-source) .playlist-reorder-handle {
     cursor: grabbing;
   }
 

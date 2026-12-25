@@ -239,6 +239,10 @@ const zhHant: Record<I18nKey, string> = {
   'playlist.move_up': '上移',
   'playlist.move_down': '下移',
   'playlist.reorder_position': '{{title}}，第 {{position}} 項，共 {{total}} 項',
+  'playlist.reorder_lifted':
+    '已拿起。{{title}}，第 {{position}} 項，共 {{total}} 項。用方向鍵或「上移」「下移」按鈕移動，再按一次控點即可放下。',
+  'playlist.reorder_dropped': '已放下。{{title}}，第 {{position}} 項，共 {{total}} 項',
+  'playlist.reorder_cancelled': '已取消調整順序。{{title}}，第 {{position}} 項，共 {{total}} 項',
   'playlist.reorder_failed': '無法移動項目',
   'playlist.repeat_all': '已啟用全部循環',
   'playlist.repeat_one': '已啟用循環播放目前項目',

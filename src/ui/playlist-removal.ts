@@ -5,6 +5,7 @@ import type { PlaylistSelectionMorph } from './playlist-selection-morph.ts';
 import { PLAYLIST_ROW_EASING, prefersReducedMotion } from './playlist-motion.ts';
 import { getBodyRenderedScale } from '../core/platform.ts';
 import { scrollToWithPreferredMotion } from './scroll-motion.ts';
+import { hasOpenWindow } from './dom.ts';
 
 const SELECT_BUTTON_SELECTOR = '.btn-playlist-select[data-queue-item-id]';
 /** The visible count title, which also names the selection bar. */
@@ -1010,7 +1011,9 @@ export function createPlaylistRemovalController(
     if (!destroyed) syncDom();
     // Before the rows glide: a keyboard's focus may scroll, and it must see
     // the survivor's own place, not the one it glides from.
-    if (focusWasOnBar || (focusLeavesWithRow && document.activeElement === document.body)) {
+    const active = document.activeElement;
+    const focusStayedHere = active === document.body || list.contains(active);
+    if (focusWasOnBar || (focusLeavesWithRow && focusStayedHere)) {
       releaseControlFocus(
         deletion.refused ? (orderedQueueItemIds[0] ?? null) : survivorQueueItemId,
         byKeyboard,
@@ -1292,18 +1295,34 @@ export function createPlaylistRemovalController(
   bar.addEventListener('keydown', handleEscape, { signal: abortController.signal });
   toggleButton?.addEventListener('keydown', handleEscape, { signal: abortController.signal });
 
-  // The Delete key acts as the trash button. A press on a row does not focus
-  // it in every browser, so the key also counts with nothing focused, but
-  // never from a field, a dialog or another panel.
+  // A press on a row does not focus it in every browser, and one beside its
+  // title focuses the panel or nothing. The mode's keys therefore count there
+  // too, but never from a field, a dialog or another panel.
+  const modeOwnsKeys = (): boolean => {
+    if (selectedQueueItemIds.size === 0 || !options.isPlaylistVisible()) return false;
+    const active = document.activeElement;
+    if (active && active !== document.body && !container?.contains(active)) return false;
+    return !active?.matches('input, textarea, select, [contenteditable]');
+  };
+
+  // On `window`, after a drag's own Escape on the document. An open window's
+  // Escape comes first (dom.ts).
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.defaultPrevented || hasOpenWindow() || !modeOwnsKeys()) return;
+      handleEscape(event);
+    },
+    { signal: abortController.signal },
+  );
+
+  // The Delete key acts as the trash button.
   document.addEventListener(
     'keydown',
     (event) => {
       if (event.key !== 'Delete' || event.defaultPrevented || event.repeat) return;
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-      if (selectedQueueItemIds.size === 0 || !options.isPlaylistVisible()) return;
-      const active = document.activeElement;
-      const focusElsewhere = active && active !== document.body && !container?.contains(active);
-      if (focusElsewhere || active?.matches('input, textarea, select, [contenteditable]')) return;
+      if (!modeOwnsKeys()) return;
       event.preventDefault();
       deleteSelected(true);
     },

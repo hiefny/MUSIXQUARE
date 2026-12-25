@@ -158,6 +158,11 @@ const bn: Record<I18nKey, string> = {
   'playlist.move_up': 'উপরে সরান',
   'playlist.move_down': 'নিচে সরান',
   'playlist.reorder_position': '{{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}',
+  'playlist.reorder_lifted':
+    'তোলা হয়েছে। {{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}। তীর কী অথবা উপরে সরান ও নিচে সরান বোতাম দিয়ে সরান, তারপর নামাতে হ্যান্ডেলটি আবার চাপুন।',
+  'playlist.reorder_dropped': 'নামানো হয়েছে। {{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}',
+  'playlist.reorder_cancelled':
+    'ক্রম বদলানো বাতিল করা হয়েছে। {{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}',
   'playlist.reorder_failed': 'ট্র্যাকটি সরানো যায়নি',
   'playlist.repeat_all': 'সব ট্র্যাক পুনরাবৃত্তি চালু আছে',
   'playlist.repeat_one': 'বর্তমান ট্র্যাক পুনরাবৃত্তি চালু আছে',

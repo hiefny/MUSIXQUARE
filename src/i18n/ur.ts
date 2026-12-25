@@ -157,6 +157,11 @@ const ur: Record<I18nKey, string> = {
   'playlist.move_up': 'اوپر لے جائیں',
   'playlist.move_down': 'نیچے لے جائیں',
   'playlist.reorder_position': '{{title}}، {{total}} میں سے مقام {{position}}',
+  'playlist.reorder_lifted':
+    'اٹھا لیا گیا۔ {{title}}، {{total}} میں سے مقام {{position}}۔ تیر کی کلیدوں یا اوپر لے جائیں اور نیچے لے جائیں بٹنوں سے منتقل کریں، پھر رکھنے کے لیے ہینڈل دوبارہ دبائیں۔',
+  'playlist.reorder_dropped': 'رکھ دیا گیا۔ {{title}}، {{total}} میں سے مقام {{position}}',
+  'playlist.reorder_cancelled':
+    'ترتیب بدلنا منسوخ کر دیا گیا۔ {{title}}، {{total}} میں سے مقام {{position}}',
   'playlist.reorder_failed': 'ٹریک منتقل نہیں ہو سکا',
   'playlist.repeat_all': 'تمام ٹریک دہرانا فعال ہے',
   'playlist.repeat_one': 'موجودہ ٹریک دہرانا فعال ہے',

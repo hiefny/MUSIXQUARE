@@ -157,6 +157,10 @@ const he: Record<I18nKey, string> = {
   'playlist.move_up': 'העברה למעלה',
   'playlist.move_down': 'העברה למטה',
   'playlist.reorder_position': '{{title}}, מיקום {{position}} מתוך {{total}}',
+  'playlist.reorder_lifted':
+    'הרצועה הורמה. {{title}}, מיקום {{position}} מתוך {{total}}. אפשר להזיז עם מקשי החיצים או עם הכפתורים "העברה למעלה" ו"העברה למטה", ולחיצה נוספת על הידית תניח אותה.',
+  'playlist.reorder_dropped': 'הרצועה הונחה. {{title}}, מיקום {{position}} מתוך {{total}}',
+  'playlist.reorder_cancelled': 'שינוי הסדר בוטל. {{title}}, מיקום {{position}} מתוך {{total}}',
   'playlist.reorder_failed': 'העברת הרצועה נכשלה',
   'playlist.repeat_all': 'חזרה על כל הרצועות מופעלת',
   'playlist.repeat_one': 'חזרה על הרצועה הנוכחית מופעלת',

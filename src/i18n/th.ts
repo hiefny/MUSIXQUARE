@@ -154,6 +154,10 @@ const th: Record<I18nKey, string> = {
   'playlist.move_up': 'ย้ายขึ้น',
   'playlist.move_down': 'ย้ายลง',
   'playlist.reorder_position': '{{title}} ตำแหน่ง {{position}} จาก {{total}}',
+  'playlist.reorder_lifted':
+    'ยกขึ้นแล้ว {{title}} ตำแหน่ง {{position}} จาก {{total}} ใช้ปุ่มลูกศรหรือปุ่มย้ายขึ้นและย้ายลงเพื่อย้าย แล้วกดที่จับอีกครั้งเพื่อวาง',
+  'playlist.reorder_dropped': 'วางแล้ว {{title}} ตำแหน่ง {{position}} จาก {{total}}',
+  'playlist.reorder_cancelled': 'ยกเลิกการจัดลำดับแล้ว {{title}} ตำแหน่ง {{position}} จาก {{total}}',
   'playlist.reorder_failed': 'ย้ายรายการไม่ได้',
   'playlist.repeat_all': 'เปิดเล่นซ้ำทุกรายการแล้ว',
   'playlist.repeat_one': 'เปิดเล่นซ้ำรายการนี้แล้ว',

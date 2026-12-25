@@ -158,6 +158,10 @@ const mr: Record<I18nKey, string> = {
   'playlist.move_up': 'वर हलवा',
   'playlist.move_down': 'खाली हलवा',
   'playlist.reorder_position': '{{title}}, {{total}} पैकी स्थान {{position}}',
+  'playlist.reorder_lifted':
+    'उचलला. {{title}}, {{total}} पैकी स्थान {{position}}. ॲरो की किंवा वर हलवा आणि खाली हलवा बटणांनी हलवा, मग ठेवण्यासाठी हँडल पुन्हा दाबा.',
+  'playlist.reorder_dropped': 'ठेवला. {{title}}, {{total}} पैकी स्थान {{position}}',
+  'playlist.reorder_cancelled': 'क्रम बदलणे रद्द झाले. {{title}}, {{total}} पैकी स्थान {{position}}',
   'playlist.reorder_failed': 'ट्रॅक हलवता आला नाही',
   'playlist.repeat_all': 'सर्व ट्रॅकची पुनरावृत्ती सुरू',
   'playlist.repeat_one': 'सध्याच्या ट्रॅकची पुनरावृत्ती सुरू',

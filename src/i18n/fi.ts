@@ -159,6 +159,11 @@ const fi: Record<I18nKey, string> = {
   'playlist.move_up': 'Siirrä ylös',
   'playlist.move_down': 'Siirrä alas',
   'playlist.reorder_position': '{{title}}, sijainti {{position}}/{{total}}',
+  'playlist.reorder_lifted':
+    'Nostettu. {{title}}, sijainti {{position}}/{{total}}. Siirrä nuolinäppäimillä tai painikkeilla Siirrä ylös ja Siirrä alas, ja pudota painamalla kahvaa uudelleen.',
+  'playlist.reorder_dropped': 'Pudotettu. {{title}}, sijainti {{position}}/{{total}}',
+  'playlist.reorder_cancelled':
+    'Järjestyksen muutos peruutettiin. {{title}}, sijainti {{position}}/{{total}}',
   'playlist.reorder_failed': 'Kappaleen siirto epäonnistui',
   'playlist.repeat_all': 'Kaikkien kappaleiden uudelleentoisto käytössä',
   'playlist.repeat_one': 'Nykyisen kappaleen uudelleentoisto käytössä',

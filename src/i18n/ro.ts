@@ -159,6 +159,11 @@ const ro: Record<I18nKey, string> = {
   'playlist.move_up': 'Mută în sus',
   'playlist.move_down': 'Mută în jos',
   'playlist.reorder_position': '{{title}}, poziția {{position}} din {{total}}',
+  'playlist.reorder_lifted':
+    'Ridicată. {{title}}, poziția {{position}} din {{total}}. Mut-o cu tastele săgeți sau cu butoanele Mută în sus și Mută în jos, apoi apasă din nou pe mâner ca să o lași.',
+  'playlist.reorder_dropped': 'Lăsată. {{title}}, poziția {{position}} din {{total}}',
+  'playlist.reorder_cancelled':
+    'Reordonarea a fost anulată. {{title}}, poziția {{position}} din {{total}}',
   'playlist.reorder_failed': 'Nu s-a putut muta piesa',
   'playlist.repeat_all': 'Repetarea tuturor pistelor este activată',
   'playlist.repeat_one': 'Repetarea pistei curente este activată',

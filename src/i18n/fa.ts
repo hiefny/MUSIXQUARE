@@ -157,6 +157,10 @@ const fa: Record<I18nKey, string> = {
   'playlist.move_up': 'انتقال به بالا',
   'playlist.move_down': 'انتقال به پایین',
   'playlist.reorder_position': '{{title}}، موقعیت {{position}} از {{total}}',
+  'playlist.reorder_lifted':
+    'برداشته شد. {{title}}، موقعیت {{position}} از {{total}}. با کلیدهای جهت‌نما یا دکمه‌های «انتقال به بالا» و «انتقال به پایین» جابه‌جا کنید و برای رها کردن، دستگیره را دوباره فشار دهید.',
+  'playlist.reorder_dropped': 'رها شد. {{title}}، موقعیت {{position}} از {{total}}',
+  'playlist.reorder_cancelled': 'تغییر ترتیب لغو شد. {{title}}، موقعیت {{position}} از {{total}}',
   'playlist.reorder_failed': 'جابه‌جایی قطعه انجام نشد',
   'playlist.repeat_all': 'تکرار همهٔ قطعه‌ها روشن است',
   'playlist.repeat_one': 'تکرار قطعهٔ فعلی روشن است',

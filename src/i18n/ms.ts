@@ -160,6 +160,11 @@ const ms: Record<I18nKey, string> = {
   'playlist.move_up': 'Alih ke atas',
   'playlist.move_down': 'Alih ke bawah',
   'playlist.reorder_position': '{{title}}, kedudukan {{position}} daripada {{total}}',
+  'playlist.reorder_lifted':
+    'Diangkat. {{title}}, kedudukan {{position}} daripada {{total}}. Alihkan dengan kekunci anak panah atau butang Alih ke atas dan Alih ke bawah, kemudian tekan pemegang sekali lagi untuk meletakkannya.',
+  'playlist.reorder_dropped': 'Diletakkan. {{title}}, kedudukan {{position}} daripada {{total}}',
+  'playlist.reorder_cancelled':
+    'Penyusunan semula dibatalkan. {{title}}, kedudukan {{position}} daripada {{total}}',
   'playlist.reorder_failed': 'Tidak dapat mengalihkan trek',
   'playlist.repeat_all': 'Ulang semua trek dihidupkan',
   'playlist.repeat_one': 'Ulang trek semasa dihidupkan',

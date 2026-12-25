@@ -158,6 +158,11 @@ const ta: Record<I18nKey, string> = {
   'playlist.move_up': 'மேலே நகர்த்து',
   'playlist.move_down': 'கீழே நகர்த்து',
   'playlist.reorder_position': '{{title}}, மொத்தம் {{total}}-இல் இடம் {{position}}',
+  'playlist.reorder_lifted':
+    'எடுக்கப்பட்டது. {{title}}, மொத்தம் {{total}}-இல் இடம் {{position}}. அம்புக்குறி விசைகள் அல்லது மேலே நகர்த்து, கீழே நகர்த்து பொத்தான்களால் நகர்த்தி, வைக்க கைப்பிடியை மீண்டும் அழுத்தவும்.',
+  'playlist.reorder_dropped': 'வைக்கப்பட்டது. {{title}}, மொத்தம் {{total}}-இல் இடம் {{position}}',
+  'playlist.reorder_cancelled':
+    'வரிசை மாற்றம் ரத்துசெய்யப்பட்டது. {{title}}, மொத்தம் {{total}}-இல் இடம் {{position}}',
   'playlist.reorder_failed': 'டிராக்கை நகர்த்த முடியவில்லை',
   'playlist.repeat_all': 'அனைத்து டிராக்குகளின் மீளியக்கம் இயக்கப்பட்டுள்ளது',
   'playlist.repeat_one': 'தற்போதைய டிராக்கின் மீளியக்கம் இயக்கப்பட்டுள்ளது',

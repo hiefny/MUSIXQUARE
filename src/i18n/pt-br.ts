@@ -251,6 +251,11 @@ const ptBr: Record<I18nKey, string> = {
   'playlist.move_up': 'Mover para cima',
   'playlist.move_down': 'Mover para baixo',
   'playlist.reorder_position': '{{title}}, posição {{position}} de {{total}}',
+  'playlist.reorder_lifted':
+    'Faixa levantada. {{title}}, posição {{position}} de {{total}}. Mova com as setas ou com os botões Mover para cima e Mover para baixo e pressione a alça de novo para soltar.',
+  'playlist.reorder_dropped': 'Faixa solta. {{title}}, posição {{position}} de {{total}}',
+  'playlist.reorder_cancelled':
+    'A reordenação foi cancelada. {{title}}, posição {{position}} de {{total}}',
   'playlist.reorder_failed': 'Não foi possível mover a faixa',
   'playlist.repeat_all': 'Repetição de todas as faixas ativada',
   'playlist.repeat_one': 'Repetição da faixa atual ativada',

@@ -158,6 +158,11 @@ const hu: Record<I18nKey, string> = {
   'playlist.move_up': 'Mozgatás felfelé',
   'playlist.move_down': 'Mozgatás lefelé',
   'playlist.reorder_position': '{{title}}, {{position}}. hely, összesen {{total}}',
+  'playlist.reorder_lifted':
+    'Felemelve. {{title}}, {{position}}. hely, összesen {{total}}. Mozgassa a nyílbillentyűkkel vagy a Mozgatás felfelé és a Mozgatás lefelé gombbal, majd a fogantyú újbóli megnyomásával tegye le.',
+  'playlist.reorder_dropped': 'Letéve. {{title}}, {{position}}. hely, összesen {{total}}',
+  'playlist.reorder_cancelled':
+    'Az átrendezés megszakítva. {{title}}, {{position}}. hely, összesen {{total}}',
   'playlist.reorder_failed': 'Nem sikerült áthelyezni a számot',
   'playlist.repeat_all': 'Az összes szám ismétlése bekapcsolva',
   'playlist.repeat_one': 'Az aktuális szám ismétlése bekapcsolva',

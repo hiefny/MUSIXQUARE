@@ -157,6 +157,11 @@ const it: Record<I18nKey, string> = {
   'playlist.move_up': 'Sposta su',
   'playlist.move_down': 'Sposta giù',
   'playlist.reorder_position': '{{title}}, posizione {{position}} di {{total}}',
+  'playlist.reorder_lifted':
+    'Traccia sollevata. {{title}}, posizione {{position}} di {{total}}. Spostala con i tasti freccia o con i pulsanti Sposta su e Sposta giù, poi premi di nuovo la maniglia per rilasciarla.',
+  'playlist.reorder_dropped': 'Traccia rilasciata. {{title}}, posizione {{position}} di {{total}}',
+  'playlist.reorder_cancelled':
+    'Riordino annullato. {{title}}, posizione {{position}} di {{total}}',
   'playlist.reorder_failed': 'Spostamento della traccia non riuscito',
   'playlist.repeat_all': 'Ripetizione di tutte le tracce attivata',
   'playlist.repeat_one': 'Ripetizione della traccia corrente attivata',

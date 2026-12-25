@@ -158,6 +158,11 @@ const uk: Record<I18nKey, string> = {
   'playlist.move_up': 'Перемістити вгору',
   'playlist.move_down': 'Перемістити вниз',
   'playlist.reorder_position': '{{title}}, позиція {{position}} з {{total}}',
+  'playlist.reorder_lifted':
+    'Піднято. {{title}}, позиція {{position}} з {{total}}. Переміщуйте стрілками або кнопками «Перемістити вгору» та «Перемістити вниз», а потім натисніть маркер ще раз, щоб відпустити.',
+  'playlist.reorder_dropped': 'Відпущено. {{title}}, позиція {{position}} з {{total}}',
+  'playlist.reorder_cancelled':
+    'Зміну порядку скасовано. {{title}}, позиція {{position}} з {{total}}',
   'playlist.reorder_failed': 'Не вдалося перемістити трек',
   'playlist.repeat_all': 'Повтор усіх треків увімкнено',
   'playlist.repeat_one': 'Повтор поточного треку увімкнено',

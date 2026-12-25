@@ -159,6 +159,11 @@ const bg: Record<I18nKey, string> = {
   'playlist.move_up': 'Преместване нагоре',
   'playlist.move_down': 'Преместване надолу',
   'playlist.reorder_position': '{{title}}, позиция {{position}} от {{total}}',
+  'playlist.reorder_lifted':
+    'Взето. {{title}}, позиция {{position}} от {{total}}. Преместете със стрелките или с бутоните „Преместване нагоре“ и „Преместване надолу“, после натиснете дръжката отново, за да оставите.',
+  'playlist.reorder_dropped': 'Оставено. {{title}}, позиция {{position}} от {{total}}',
+  'playlist.reorder_cancelled':
+    'Преместването е отменено. {{title}}, позиция {{position}} от {{total}}',
   'playlist.reorder_failed': 'Преместването на песента е неуспешно',
   'playlist.repeat_all': 'Повторението на всички песни е включено',
   'playlist.repeat_one': 'Повторението на текущата песен е включено',

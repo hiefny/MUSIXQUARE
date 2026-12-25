@@ -249,6 +249,11 @@ const fr: Record<I18nKey, string> = {
   'playlist.move_up': 'Déplacer vers le haut',
   'playlist.move_down': 'Déplacer vers le bas',
   'playlist.reorder_position': '{{title}}, position {{position}} sur {{total}}',
+  'playlist.reorder_lifted':
+    'Piste saisie. {{title}}, position {{position}} sur {{total}}. Déplacez-la avec les flèches ou les boutons Déplacer vers le haut et Déplacer vers le bas, puis appuyez de nouveau sur la poignée pour la déposer.',
+  'playlist.reorder_dropped': 'Piste déposée. {{title}}, position {{position}} sur {{total}}',
+  'playlist.reorder_cancelled':
+    'La réorganisation a été annulée. {{title}}, position {{position}} sur {{total}}',
   'playlist.reorder_failed': 'Impossible de déplacer la piste',
   'playlist.repeat_all': 'Répétition de toutes les pistes activée',
   'playlist.repeat_one': 'Répétition de la piste actuelle activée',

@@ -159,6 +159,11 @@ const nb: Record<I18nKey, string> = {
   'playlist.move_up': 'Flytt opp',
   'playlist.move_down': 'Flytt ned',
   'playlist.reorder_position': '{{title}}, posisjon {{position}} av {{total}}',
+  'playlist.reorder_lifted':
+    'Løftet. {{title}}, posisjon {{position}} av {{total}}. Flytt med piltastene eller knappene Flytt opp og Flytt ned, og trykk på håndtaket igjen for å slippe.',
+  'playlist.reorder_dropped': 'Sluppet. {{title}}, posisjon {{position}} av {{total}}',
+  'playlist.reorder_cancelled':
+    'Flyttingen ble avbrutt. {{title}}, posisjon {{position}} av {{total}}',
   'playlist.reorder_failed': 'Kunne ikke flytte sporet',
   'playlist.repeat_all': 'Gjentakelse av alle spor er slått på',
   'playlist.repeat_one': 'Gjentakelse av gjeldende spor er slått på',

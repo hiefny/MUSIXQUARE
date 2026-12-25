@@ -240,6 +240,10 @@ const zhHans: Record<I18nKey, string> = {
   'playlist.move_up': '上移',
   'playlist.move_down': '下移',
   'playlist.reorder_position': '{{title}}，第 {{position}} 项，共 {{total}} 项',
+  'playlist.reorder_lifted':
+    '已拿起。{{title}}，第 {{position}} 项，共 {{total}} 项。用方向键或“上移”“下移”按钮移动，再按一次手柄即可放下。',
+  'playlist.reorder_dropped': '已放下。{{title}}，第 {{position}} 项，共 {{total}} 项',
+  'playlist.reorder_cancelled': '已取消调整顺序。{{title}}，第 {{position}} 项，共 {{total}} 项',
   'playlist.reorder_failed': '无法移动媒体',
   'playlist.repeat_all': '已开启全部循环',
   'playlist.repeat_one': '已开启循环播放当前媒体',

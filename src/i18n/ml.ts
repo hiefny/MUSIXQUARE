@@ -158,6 +158,10 @@ const ml: Record<I18nKey, string> = {
   'playlist.move_up': 'മുകളിലേക്ക് നീക്കുക',
   'playlist.move_down': 'താഴേക്ക് നീക്കുക',
   'playlist.reorder_position': '{{title}}, {{total}}-ൽ സ്ഥാനം {{position}}',
+  'playlist.reorder_lifted':
+    'എടുത്തു. {{title}}, {{total}}-ൽ സ്ഥാനം {{position}}. ആരോ കീകൾ അല്ലെങ്കിൽ മുകളിലേക്ക് നീക്കുക, താഴേക്ക് നീക്കുക ബട്ടണുകൾ ഉപയോഗിച്ച് നീക്കുക, വയ്ക്കാൻ ഹാൻഡിൽ വീണ്ടും അമർത്തുക.',
+  'playlist.reorder_dropped': 'വച്ചു. {{title}}, {{total}}-ൽ സ്ഥാനം {{position}}',
+  'playlist.reorder_cancelled': 'ക്രമം മാറ്റുന്നത് റദ്ദാക്കി. {{title}}, {{total}}-ൽ സ്ഥാനം {{position}}',
   'playlist.reorder_failed': 'ട്രാക്ക് നീക്കാനായില്ല',
   'playlist.repeat_all': 'എല്ലാ ട്രാക്കുകളും ആവർത്തിക്കുന്നത് പ്രവർത്തനക്ഷമമാക്കി',
   'playlist.repeat_one': 'നിലവിലെ ട്രാക്ക് ആവർത്തിക്കുന്നത് പ്രവർത്തനക്ഷമമാക്കി',

@@ -158,6 +158,10 @@ const pa: Record<I18nKey, string> = {
   'playlist.move_up': 'ਉੱਪਰ ਲਿਜਾਓ',
   'playlist.move_down': 'ਹੇਠਾਂ ਲਿਜਾਓ',
   'playlist.reorder_position': '{{title}}, {{total}} ਵਿੱਚੋਂ ਥਾਂ {{position}}',
+  'playlist.reorder_lifted':
+    'ਚੁੱਕਿਆ ਗਿਆ। {{title}}, {{total}} ਵਿੱਚੋਂ ਥਾਂ {{position}}। ਤੀਰ ਕੁੰਜੀਆਂ ਜਾਂ ਉੱਪਰ ਲਿਜਾਓ ਅਤੇ ਹੇਠਾਂ ਲਿਜਾਓ ਬਟਨਾਂ ਨਾਲ ਹਿਲਾਓ, ਫਿਰ ਰੱਖਣ ਲਈ ਹੈਂਡਲ ਦੁਬਾਰਾ ਦਬਾਓ।',
+  'playlist.reorder_dropped': 'ਰੱਖਿਆ ਗਿਆ। {{title}}, {{total}} ਵਿੱਚੋਂ ਥਾਂ {{position}}',
+  'playlist.reorder_cancelled': 'ਕ੍ਰਮ ਬਦਲਣਾ ਰੱਦ ਹੋ ਗਿਆ। {{title}}, {{total}} ਵਿੱਚੋਂ ਥਾਂ {{position}}',
   'playlist.reorder_failed': 'ਟਰੈਕ ਨੂੰ ਹਿਲਾਇਆ ਨਹੀਂ ਜਾ ਸਕਿਆ',
   'playlist.repeat_all': 'ਸਾਰੇ ਟਰੈਕਾਂ ਦਾ ਦੁਹਰਾਓ ਚਾਲੂ ਹੈ',
   'playlist.repeat_one': 'ਮੌਜੂਦਾ ਟਰੈਕ ਦਾ ਦੁਹਰਾਓ ਚਾਲੂ ਹੈ',

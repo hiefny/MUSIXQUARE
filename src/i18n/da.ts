@@ -158,6 +158,11 @@ const da: Record<I18nKey, string> = {
   'playlist.move_up': 'Flyt op',
   'playlist.move_down': 'Flyt ned',
   'playlist.reorder_position': '{{title}}, placering {{position}} af {{total}}',
+  'playlist.reorder_lifted':
+    'Løftet. {{title}}, placering {{position}} af {{total}}. Flyt med piletasterne eller knapperne Flyt op og Flyt ned, og tryk på håndtaget igen for at slippe.',
+  'playlist.reorder_dropped': 'Sluppet. {{title}}, placering {{position}} af {{total}}',
+  'playlist.reorder_cancelled':
+    'Flytningen blev annulleret. {{title}}, placering {{position}} af {{total}}',
   'playlist.reorder_failed': 'Kunne ikke flytte nummeret',
   'playlist.repeat_all': 'Gentagelse af alle numre er slået til',
   'playlist.repeat_one': 'Gentagelse af det aktuelle nummer er slået til',

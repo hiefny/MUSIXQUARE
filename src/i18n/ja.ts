@@ -249,6 +249,11 @@ const ja: Record<I18nKey, string> = {
   'playlist.move_up': '上へ移動',
   'playlist.move_down': '下へ移動',
   'playlist.reorder_position': '{{title}}、全{{total}}件中{{position}}番目',
+  'playlist.reorder_lifted':
+    '持ち上げました。{{title}}、全{{total}}件中{{position}}番目。矢印キーか「上へ移動」「下へ移動」ボタンで動かし、ハンドルをもう一度押すと置けます。',
+  'playlist.reorder_dropped': '置きました。{{title}}、全{{total}}件中{{position}}番目',
+  'playlist.reorder_cancelled':
+    '順序の変更をキャンセルしました。{{title}}、全{{total}}件中{{position}}番目',
   'playlist.reorder_failed': 'トラックを移動できませんでした',
   'playlist.repeat_all': '全トラックのリピートが有効です',
   'playlist.repeat_one': '現在のトラックのリピートが有効です',

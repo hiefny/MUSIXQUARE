@@ -158,6 +158,10 @@ const kn: Record<I18nKey, string> = {
   'playlist.move_up': 'ಮೇಲಕ್ಕೆ ಸರಿಸಿ',
   'playlist.move_down': 'ಕೆಳಕ್ಕೆ ಸರಿಸಿ',
   'playlist.reorder_position': '{{title}}, {{total}} ರಲ್ಲಿ {{position}} ನೇ ಸ್ಥಾನ',
+  'playlist.reorder_lifted':
+    'ಎತ್ತಲಾಗಿದೆ. {{title}}, {{total}} ರಲ್ಲಿ {{position}} ನೇ ಸ್ಥಾನ. ಬಾಣದ ಕೀಗಳು ಅಥವಾ ಮೇಲಕ್ಕೆ ಸರಿಸಿ ಮತ್ತು ಕೆಳಕ್ಕೆ ಸರಿಸಿ ಬಟನ್‌ಗಳಿಂದ ಸರಿಸಿ, ನಂತರ ಇಡಲು ಹ್ಯಾಂಡಲ್ ಅನ್ನು ಮತ್ತೆ ಒತ್ತಿ.',
+  'playlist.reorder_dropped': 'ಇಡಲಾಗಿದೆ. {{title}}, {{total}} ರಲ್ಲಿ {{position}} ನೇ ಸ್ಥಾನ',
+  'playlist.reorder_cancelled': 'ಕ್ರಮ ಬದಲಾವಣೆ ರದ್ದಾಗಿದೆ. {{title}}, {{total}} ರಲ್ಲಿ {{position}} ನೇ ಸ್ಥಾನ',
   'playlist.reorder_failed': 'ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಸರಿಸಲಾಗಲಿಲ್ಲ',
   'playlist.repeat_all': 'ಎಲ್ಲಾ ಟ್ರ್ಯಾಕ್‌ಗಳ ಪುನರಾವರ್ತನೆ ಆನ್ ಆಗಿದೆ',
   'playlist.repeat_one': 'ಪ್ರಸ್ತುತ ಟ್ರ್ಯಾಕ್‌ನ ಪುನರಾವರ್ತನೆ ಆನ್ ಆಗಿದೆ',

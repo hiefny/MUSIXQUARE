@@ -158,6 +158,11 @@ const hi: Record<I18nKey, string> = {
   'playlist.move_up': 'ऊपर ले जाएं',
   'playlist.move_down': 'नीचे ले जाएं',
   'playlist.reorder_position': '{{title}}, {{total}} में से स्थान {{position}}',
+  'playlist.reorder_lifted':
+    'उठाया गया। {{title}}, {{total}} में से स्थान {{position}}। ऐरो कुंजियों या ऊपर ले जाएं और नीचे ले जाएं बटन से खिसकाएं, फिर रखने के लिए हैंडल दोबारा दबाएं।',
+  'playlist.reorder_dropped': 'रख दिया गया। {{title}}, {{total}} में से स्थान {{position}}',
+  'playlist.reorder_cancelled':
+    'क्रम बदलना रद्द कर दिया गया। {{title}}, {{total}} में से स्थान {{position}}',
   'playlist.reorder_failed': 'ट्रैक की जगह नहीं बदली जा सकी',
   'playlist.repeat_all': 'सभी ट्रैक दोहराना चालू है',
   'playlist.repeat_one': 'मौजूदा ट्रैक दोहराना चालू है',

@@ -155,6 +155,11 @@ const tr: Record<I18nKey, string> = {
   'playlist.move_up': 'Yukarı taşı',
   'playlist.move_down': 'Aşağı taşı',
   'playlist.reorder_position': '{{title}}, {{total}} öğe içinde {{position}}. sırada',
+  'playlist.reorder_lifted':
+    'Alındı. {{title}}, {{total}} öğe içinde {{position}}. sırada. Ok tuşlarıyla veya Yukarı taşı ve Aşağı taşı düğmeleriyle taşı, bırakmak için tutamaca yeniden bas.',
+  'playlist.reorder_dropped': 'Bırakıldı. {{title}}, {{total}} öğe içinde {{position}}. sırada',
+  'playlist.reorder_cancelled':
+    'Sıralama değişikliği iptal edildi. {{title}}, {{total}} öğe içinde {{position}}. sırada',
   'playlist.reorder_failed': 'Medya taşınamadı',
   'playlist.repeat_all': 'Tümünü tekrarlama açık',
   'playlist.repeat_one': 'Mevcut medyayı tekrarlama açık',

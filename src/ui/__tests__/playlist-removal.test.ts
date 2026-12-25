@@ -382,6 +382,42 @@ describe('playlist removal controller', () => {
     },
   );
 
+  it('ends the selection with Escape wherever the row was pressed, after a window and a drag', () => {
+    const { pressed } = threeLocalRows();
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    const escape = (target: Element) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(event);
+      return event;
+    };
+    expect(escape(document.body).defaultPrevented).toBe(false);
+
+    // The number, the icon or the space beside the title takes no focus.
+    controller!.toggle(A);
+    expect(escape(document.body).defaultPrevented).toBe(true);
+    expect(pressed()).toEqual([]);
+
+    controller!.toggle(A);
+    field.focus();
+    expect(escape(field).defaultPrevented).toBe(false);
+    field.blur();
+
+    // An open window and a drag each use the key first.
+    const wrapper = document.createElement('div');
+    wrapper.className = 'video-wrapper fake-fullscreen';
+    document.body.appendChild(wrapper);
+    expect(escape(document.body).defaultPrevented).toBe(false);
+    wrapper.remove();
+    document.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+    escape(document.body);
+    expect(pressed()).toEqual([A]);
+  });
+
   it('deletes the picked tracks with the Delete key, only from the list', () => {
     let canRemove = true;
     const { C, onDelete, select } = threeLocalRows(() => canRemove);

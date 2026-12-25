@@ -156,6 +156,11 @@ const ru: Record<I18nKey, string> = {
   'playlist.move_up': 'Переместить вверх',
   'playlist.move_down': 'Переместить вниз',
   'playlist.reorder_position': '{{title}}, позиция {{position}} из {{total}}',
+  'playlist.reorder_lifted':
+    'Поднято. {{title}}, позиция {{position}} из {{total}}. Перемещайте стрелками или кнопками «Переместить вверх» и «Переместить вниз», затем нажмите маркер ещё раз, чтобы отпустить.',
+  'playlist.reorder_dropped': 'Отпущено. {{title}}, позиция {{position}} из {{total}}',
+  'playlist.reorder_cancelled':
+    'Изменение порядка отменено. {{title}}, позиция {{position}} из {{total}}',
   'playlist.reorder_failed': 'Не удалось переместить материал',
   'playlist.repeat_all': 'Повтор всех материалов включён',
   'playlist.repeat_one': 'Повтор текущего материала включён',

@@ -298,14 +298,35 @@ describe('app UX markup contract', () => {
     );
   });
 
-  // The media picker stays open while a system audio share gets ready, and
-  // the page under it, the toast included, is inert. Its hidden status
-  // repeats each toast for screen readers (src/ui/toast.ts).
-  it('gives the media picker a hidden status that repeats toasts', () => {
-    const echoes = appDocument.querySelectorAll('[data-toast-echo]');
+  // The page under a window, the toast included, is inert. The window's
+  // hidden status repeats each toast for screen readers (src/ui/toast.ts), so
+  // a failed press in a window that stays open is still answered.
+  it.each([
+    'setup-overlay',
+    'demo-overlay',
+    'media-source-overlay',
+    'youtube-url-overlay',
+    'dialog-overlay',
+    'signaling-recovery-overlay',
+    'account-dialog-overlay',
+    'administrator-permissions-overlay',
+    'language-dialog-overlay',
+    'playlist-slots-overlay',
+    'playlist-transfer-overlay',
+    'manual-sync-overlay',
+  ])('gives %s one hidden status that repeats toasts', (id) => {
+    const overlay = appDocument.getElementById(id)!;
+    const echoes = overlay.querySelectorAll('[data-toast-echo]');
     expect(echoes).toHaveLength(1);
     const status = echoes[0]!;
-    expect(appDocument.getElementById('media-source-overlay')?.contains(status)).toBe(true);
+    // A screen reader stays inside the modal element itself.
+    const modal = overlay.matches('[aria-modal="true"]')
+      ? overlay
+      : (overlay.querySelector('[aria-modal="true"]') ?? overlay);
+    expect(modal.contains(status)).toBe(true);
+    expect(status.closest('[aria-hidden="true"], [hidden]')).toBe(
+      overlay.getAttribute('aria-hidden') === 'true' ? overlay : null,
+    );
     expect(status.getAttribute('role')).toBe('status');
     expect(status.getAttribute('aria-live')).toBe('polite');
     expect(status.getAttribute('aria-atomic')).toBe('true');
@@ -658,6 +679,17 @@ describe('app UX markup contract', () => {
     expect(appDocument.getElementById('chat-pinned-notice-text')?.getAttribute('dir')).toBe('auto');
   });
 
+  it('keeps the command list inside a short chat sheet', () => {
+    const list = appStylesheet.match(/\.chat-cmd-suggest\s*\{([^}]*)\}/u)?.[1] ?? '';
+    // Handle row 36px (16px above and below its 4px bar), composer 58px
+    // (10px, a 40px line, 6px and the 2px underline), 4px between them.
+    expect(list.replace(/\s+/gu, ' ')).toContain(
+      'max-height: min( 240px, calc( var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) - var(--safe-nav-bottom, 0px) ) );',
+    );
+    expect(list).toMatch(/bottom:\s*calc\(100% \+ 4px\);/u);
+    expect(list).toMatch(/overflow-y:\s*auto;/u);
+  });
+
   it('uses content-sized wrappers for every collapsible audio control panel', () => {
     for (const id of ['woofer-cutoff-control', 'reverb-sliders-area', 'eq-sliders-area']) {
       const panel = appDocument.getElementById(id);
@@ -732,7 +764,9 @@ describe('app UX markup contract', () => {
     );
 
     // Each place keeps only its open spacing; .collapsed folds it to 0.
-    expect(rules('.reverb-sliders-area')).toEqual([{ 'padding-top': '24px' }]);
+    // The settings panels reach 5px past their sliders on both sides, so a
+    // slider's focus ring is not clipped; padding keeps the sliders in place.
+    expect(rules('.reverb-sliders-area')).toEqual([{ padding: '24px 5px 0', margin: '0 -5px' }]);
     expect(rules('.device-sublist-reveal')).toEqual([{ 'padding-bottom': '16px' }]);
     // The track list's reveal reaches 4px past the list on the top and both
     // sides, so a sub-row's focus ring is not clipped; padding puts the list

@@ -383,6 +383,34 @@ describe('OS contrast accessibility styles', () => {
     });
   });
 
+  it.each([
+    ["html[data-contrast='more']", "html[data-theme='light'][data-contrast='more']"],
+    [
+      "html:not([data-contrast='normal'])",
+      "html[data-theme='light']:not([data-contrast='normal'])",
+    ],
+  ])('takes the literal greys and the demo veil along under %s', async (root, lightRoot) => {
+    const css = await readFile('css/style.css', 'utf8');
+    for (const tab of ['.nav-item:not(.active)', '.nav-item:not(.active) span']) {
+      expect(firstRuleDeclarations(css, `${root} ${tab}`).color).toBe('var(--text-muted)');
+    }
+    expect(firstRuleDeclarations(css, `${lightRoot} .feature-badge`).color).toBe('var(--text-sub)');
+    // The white drop sign is faint on the light wash.
+    for (const bar of ['::before', '::after']) {
+      expect(
+        firstRuleDeclarations(css, `${lightRoot} .file-drop-feedback-icon${bar}`).background,
+      ).toBe('var(--text-main)');
+    }
+    // The veil fades the page behind the track title, so it is the page's own colour.
+    for (const owner of [root, lightRoot]) {
+      const page = firstRuleDeclarations(css, owner, '--bg')['--bg']!;
+      const channels = page.slice(1).match(/.{2}/gu)!;
+      const rgb = channels.map((channel) => Number.parseInt(channel, 16)).join(', ');
+      const veil = firstRuleDeclarations(css, `${owner} .demo-visual-stage::before`).background;
+      expect(veil!.match(/rgba\(\d+, \d+, \d+/gu)).toEqual([`rgba(${rgb}`, `rgba(${rgb}`]);
+    }
+  });
+
   it('keeps authored palette contrasts above their required ratios', () => {
     expect(contrastRatio('#8ab4ff', '#1f1f1f')).toBeGreaterThanOrEqual(4.5);
     expect('#8ab4ff').not.toBe('#0047a8');
@@ -629,6 +657,118 @@ describe('OS contrast accessibility styles', () => {
     expect(forcedCss).toMatch(
       /:is\(\.nav-item, \.ch-opt\):is\(\[aria-pressed='true'\], \[aria-selected='true'\], \[aria-checked='true'\]\)\s*svg\s*\{\s*fill:\s*currentColor;\s*\}/u,
     );
+  });
+
+  it('shows the send arrow of an empty chat box as disabled text, not as its background', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
+
+    expect(forcedCss).toMatch(/--surface-3:\s*ButtonFace !important;/u);
+    expect(firstRuleDeclarations(css, '.chat-send-btn', 'color').color).toBe('var(--surface-3)');
+    // Only the empty box: with text the arrow keeps LinkText (--primary).
+    expect(
+      styleRules(forcedCss)
+        .filter((rule) => rule.selectors.some((selector) => selector.includes('.chat-send-btn')))
+        .map((rule) => [rule.selectors, rule.body.trim()]),
+    ).toEqual([[['.chat-input:empty ~ .chat-send-btn'], 'color: GrayText;']]);
+  });
+
+  it('gives the play button and the picked-track actions an icon that stands out from its fill', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
+    const forcedBodies = (selector: string): string[] =>
+      styleRules(forcedCss)
+        .filter((rule) => rule.selectors.includes(selector))
+        .map((rule) => rule.body.trim());
+
+    // The icon takes the page colour, which the contrast themes also use for
+    // ButtonFace, the button's fill.
+    expect(firstRuleDeclarations(css, '.play-fab', 'color').color).toBe('var(--bg)');
+    expect(forcedCss).toMatch(/--play-fab-bg-idle:\s*ButtonFace !important;/u);
+    expect(forcedBodies('.play-fab')).toEqual(['color: ButtonText;']);
+    expect(forcedCss).toMatch(/--play-fab-bg-active:\s*Highlight !important;/u);
+    expect(
+      forcedBodies(
+        ".play-fab:not([aria-disabled='true']):not(:disabled):not([aria-busy='true']):active > svg",
+      ),
+    ).toEqual(['color: HighlightText;']);
+
+    expect(forcedCss).toMatch(/--danger-filled:\s*Highlight !important;/u);
+    for (const action of ['move', 'delete']) {
+      expect(forcedBodies(`.playlist-selection-${action} svg`), action).toEqual([
+        'color: HighlightText;',
+      ]);
+    }
+  });
+
+  it('shows an unavailable Media button in the disabled colour down to its copy', async () => {
+    const css = await readFile('css/playback-actions.css', 'utf8');
+    const forcedCss = css.slice(css.indexOf('@media (forced-colors: active) {'));
+
+    // Both copies set their own colour from these, so the button's does not reach them.
+    expect(css).toMatch(
+      /> \.play-action-media-content \{\s*color: var\(--play-action-label-color\);/u,
+    );
+    expect(
+      firstRuleDeclarations(
+        forcedCss,
+        ".play-action-buttons #btn-media-source[aria-disabled='true']",
+      ),
+    ).toEqual({
+      '--play-action-label-color': 'GrayText',
+      '--play-action-stop-foreground': 'GrayText',
+    });
+  });
+
+  it('marks a file dragged over the app and draws no lone line under a round row', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
+
+    // The tint and the white sign both turn into the page colour.
+    expect(firstRuleDeclarations(forcedCss, '.file-drop-feedback').border).toBe(
+      '4px solid Highlight',
+    );
+    for (const bar of ['::before', '::after']) {
+      expect(firstRuleDeclarations(forcedCss, `.file-drop-feedback-icon${bar}`).background).toBe(
+        'CanvasText',
+      );
+    }
+    // A transparent border is painted in a system colour.
+    for (const row of ['.track-item', '.device-row']) {
+      expect(firstRuleDeclarations(forcedCss, row)['border-bottom'], row).toBe('none');
+    }
+    // The lifted copy of a track row has all four sides, so it gets its bottom one
+    // back: the rule comes later and is as strong.
+    const rules = styleRules(forcedCss);
+    const lineRemoved = rules.findIndex((rule) => rule.selectors.includes('.track-item'));
+    for (const copy of ['.playlist-reorder-ghost', '.playlist-reorder-settle']) {
+      const restored = rules.findIndex((rule) => rule.selectors.includes(copy));
+      expect(restored, copy).toBeGreaterThan(lineRemoved);
+      expect(firstRuleDeclarations(forcedCss, copy)['border-bottom'], copy).toBe(
+        '1px solid transparent',
+      );
+    }
+  });
+
+  it('keeps the picked speaker visible where the ring blue is dark', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
+    const speaker = '.graphic-speaker.active';
+
+    // The ordinary themes keep the black speaker with their lighter blue.
+    expect(firstRuleDeclarations(css, speaker, 'fill').fill).toBe('#000000');
+    for (const light of [
+      "html[data-theme='light'][data-contrast='more']",
+      "html[data-theme='light']:not([data-contrast='normal'])",
+    ]) {
+      expect(firstRuleDeclarations(css, `${light} ${speaker}`), light).toEqual({
+        fill: 'var(--bg)',
+      });
+      const palette = firstRuleDeclarations(css, light, '--primary');
+      expect(contrastRatio(palette['--primary']!, '#000000')).toBeLessThan(3);
+      expect(contrastRatio(palette['--primary']!, palette['--bg']!)).toBeGreaterThan(7);
+    }
+    expect(firstRuleDeclarations(forcedCss, speaker)).toEqual({ fill: 'Canvas' });
   });
 
   it('gives the tap-to-play icon the icon color on its Highlight pill', async () => {

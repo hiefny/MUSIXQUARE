@@ -998,27 +998,96 @@ describe('audio-preparing toast', () => {
     });
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Load a track whose decode ends when the returned `finish` is called. */
+  async function startDecode(path: 'direct' | 'preload') {
+    const file = new File([new Uint8Array([1, 2, 3])], `${path}.mp3`, { type: 'audio/mpeg' });
+    const item = makeFileTrack(file);
+    setState('playlist.items', [item]);
+    setCurrentIndex(0);
+    if (path === 'preload') stagePreload(item, file);
+    let finish = (): void => {};
+    mocks.decodeAudioData.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ duration: 120 });
+        }),
+    );
+    const { loadAndBroadcastFile, loadPreloadedTrack } = await import('../decode.ts');
+    vi.useFakeTimers();
+    const loading =
+      path === 'preload'
+        ? loadPreloadedTrack(item.queueItemId)
+        : loadAndBroadcastFile(file, item.queueItemId, 1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.decodeAudioData).toHaveBeenCalledOnce();
+    return { file, item, loading, finish: () => finish() };
+  }
+
   // Both paths decode the chosen track into Buffer Mode at the same moment, so
   // the user sees one plain toast whichever path runs (owner, 2026-12-03).
   it.each(['direct', 'preload'] as const)(
-    'shows the audio-preparing toast once on the %s decode path',
+    'shows the audio-preparing toast once while a slow %s decode runs',
     async (path) => {
-      const file = new File([new Uint8Array([1, 2, 3])], `${path}.mp3`, { type: 'audio/mpeg' });
-      const item = makeFileTrack(file);
-      setState('playlist.items', [item]);
-      setCurrentIndex(0);
-      if (path === 'preload') stagePreload(item, file);
+      const { loading, finish } = await startDecode(path);
+      await vi.advanceTimersByTimeAsync(5000);
 
-      const { loadAndBroadcastFile, loadPreloadedTrack } = await import('../decode.ts');
-      expect(
-        await (path === 'preload'
-          ? loadPreloadedTrack(item.queueItemId)
-          : loadAndBroadcastFile(file, item.queueItemId, 1)),
-      ).toBe(true);
+      expect(mocks.showToast).toHaveBeenCalledExactlyOnceWith(t('toast.hprecision_sync'), {
+        signal: expect.any(AbortSignal),
+        skipOverScreensaver: true,
+      });
+      const { signal } = mocks.showToast.mock.calls[0]![1] as { signal: AbortSignal };
+      expect(signal.aborted).toBe(false);
 
-      expect(mocks.showToast).toHaveBeenCalledExactlyOnceWith(t('toast.hprecision_sync'));
+      // The track can play now, so the toast goes.
+      finish();
+      expect(await loading).toBe(true);
+      expect(signal.aborted).toBe(true);
     },
   );
+
+  it.each(['direct', 'preload'] as const)(
+    'says nothing about a %s decode that ends at once',
+    async (path) => {
+      const { loading, finish } = await startDecode(path);
+      await vi.advanceTimersByTimeAsync(400);
+      finish();
+      expect(await loading).toBe(true);
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(mocks.showToast).not.toHaveBeenCalled();
+    },
+  );
+
+  // A PRO room prepares the resident file again on every resume and seek.
+  it('names a track again in the header only when preparing it again is slow', async () => {
+    const { file, item, loading, finish } = await startDecode('direct');
+    finish();
+    expect(await loading).toBe(true);
+    const { loadAndBroadcastFile } = await import('../decode.ts');
+    const named = () => mocks.showLoader.mock.calls.filter(([show]) => show === true);
+
+    mocks.showLoader.mockClear();
+    expect(await loadAndBroadcastFile(file, item.queueItemId, 2)).toBe(true);
+    expect(named()).toEqual([]);
+
+    mocks.decodeAudioData.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          globalThis.setTimeout(() => resolve({ duration: 120 }), 900);
+        }),
+    );
+    const again = loadAndBroadcastFile(file, item.queueItemId, 3);
+    await vi.advanceTimersByTimeAsync(499);
+    expect(named()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await again).toBe(true);
+    expect(named()).toEqual([[true, 'Preparing: direct.mp3']]);
+    expect(mocks.showLoader).toHaveBeenLastCalledWith(false);
+  });
 });
 
 describe('guest preload activation failure recovery', () => {

@@ -677,9 +677,8 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
   setPendingPlayTime(undefined);
 
   // Host reached end of playlist (Repeat OFF). Short-circuit: skip the
-  // regular pause() path which would flash a "일시정지" toast before the
-  // "재생목록 끝" toast overwrites it. Just stop everything and clear
-  // the stale track meta so title/indicator mirror the host's reset.
+  // regular pause() path. Just stop everything and clear the stale track
+  // meta so title/indicator mirror the host's reset.
   if (endOfPlaylist) {
     clearGuestFilePause();
     log.debug('[Guest] Host signalled end of playlist. Clearing track meta');
@@ -705,7 +704,7 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
   // pause() intentionally no-ops once file ownership is already paused, so
   // doing the lifecycle transition first can leave audio audible while the UI
   // looks stopped.
-  pause(time, { holdVisualizer: isUserPause, showToast: isUserPause });
+  pause(time, { holdVisualizer: isUserPause });
 
   // Regular PAUSE enters PAUSED only after the transport has stopped;
   // endOfPlaylist=true returned through the terminal branch above.

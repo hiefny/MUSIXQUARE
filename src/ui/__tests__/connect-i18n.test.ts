@@ -4,6 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { parse as parseCss } from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { playUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { APP_DICTIONARIES } from '../../i18n/catalogs.ts';
@@ -63,6 +64,11 @@ vi.mock('../dom.ts', async (importOriginal) => {
     copyTextToClipboard: vi.fn(async () => true),
   };
 });
+
+vi.mock('../../audio/ui-sounds.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../audio/ui-sounds.ts')>()),
+  playUiTouchSoundForPress: vi.fn(),
+}));
 
 vi.mock('../../network/peer.ts', () => ({
   retryPeerSignalingConnection: vi.fn(() => true),
@@ -1160,7 +1166,7 @@ describe('connect i18n refresh', () => {
   it('renders a translated crown grant and X revoke action without visible text', () => {
     const crownPath = 'M5 16 3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm1 2h12v2H6z';
     const revokePath =
-      'M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.41 4.29 19.71 2.88 18.3 9.17 12 2.88 5.7 4.29 4.29 10.59 10.59 16.89 4.29z';
+      'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z';
     setLanguageMode('en');
     setState('network.appRole', 'host');
     setState(
@@ -1244,6 +1250,10 @@ describe('connect i18n refresh', () => {
     expect(grantGraphics).toHaveLength(1);
     expect(revokeGraphics).toHaveLength(1);
     expect(revoke?.innerHTML).not.toBe(grant?.innerHTML);
+    // The device list right below removes with the same X.
+    expect(revoke?.innerHTML).toBe(
+      document.querySelector('#connect-device-list .btn-kick-device')?.innerHTML,
+    );
   });
 
   it('lets a capable PRO member request another member kick through the room server', async () => {
@@ -1332,7 +1342,9 @@ describe('connect i18n refresh', () => {
 
     const kickButtons = document.querySelectorAll<HTMLButtonElement>('.btn-kick-device');
     expect(kickButtons).toHaveLength(2);
+    vi.mocked(playUiTouchSoundForPress).mockClear();
     kickButtons[0]?.click();
+    expect(playUiTouchSoundForPress).toHaveBeenCalledOnce();
 
     expect(kickButtons[0]?.getAttribute('aria-label')).toBe('Friend 님 내보내기');
     expect(mockedShowDialog).toHaveBeenCalledWith({
@@ -2123,6 +2135,7 @@ describe('member-level connection and administrator UI', () => {
     const targetEntry = document.querySelector<HTMLElement>(
       '#connect-device-list [data-member-id="friend-member"].device-entry',
     );
+    vi.mocked(playUiTouchSoundForPress).mockClear();
     targetEntry?.querySelector<HTMLButtonElement>('.device-expand-toggle')?.click();
     expect(targetEntry?.querySelector('.device-expand-toggle')?.getAttribute('aria-expanded')).toBe(
       'true',
@@ -2132,6 +2145,8 @@ describe('member-level connection and administrator UI', () => {
     );
     expect(kickPhysicalDeviceButton?.getAttribute('aria-label')).toBe('iOS 기기 (A7F2) 내보내기');
     kickPhysicalDeviceButton?.click();
+    // Both stop their click, so both report the press to the touch sound.
+    expect(playUiTouchSoundForPress).toHaveBeenCalledTimes(2);
 
     expect(mockedShowDialog).toHaveBeenCalledWith({
       title: '기기 내보내기',
@@ -2745,7 +2760,7 @@ describe('member-level connection and administrator UI', () => {
     expect(
       rows[1]?.querySelector('.administrator-action-button.revoke > svg > path')?.getAttribute('d'),
     ).toBe(
-      'M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.41 4.29 19.71 2.88 18.3 9.17 12 2.88 5.7 4.29 4.29 10.59 10.59 16.89 4.29z',
+      'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
     );
     expect(
       rows[1]?.querySelector<HTMLElement>('.administrator-action-button.revoke')?.dataset
@@ -2945,12 +2960,14 @@ describe('member-level connection and administrator UI', () => {
       '#desktop-administrator-list .administrator-row',
     );
     expect(desktopRows[2]?.dataset.memberId).toBe('member-alpha');
+    vi.mocked(playUiTouchSoundForPress).mockClear();
     desktopRows[2]
       ?.querySelector<HTMLButtonElement>('.administrator-action-button.revoke')
       ?.click();
     await vi.waitFor(() =>
       expect(mockedRevokeActiveProRoomAdministrator).toHaveBeenCalledWith('member-alpha'),
     );
+    expect(playUiTouchSoundForPress).toHaveBeenCalledOnce();
   });
 
   it('uses the edited member name as the localized accessible permission-dialog title', async () => {

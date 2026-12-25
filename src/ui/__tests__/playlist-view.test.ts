@@ -4,6 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { parse as parseCss, type AtRule, type Node as CssNode, type Rule } from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { playUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
 import { bus } from '../../core/events.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
 import { MSG } from '../../core/constants.ts';
@@ -26,6 +27,11 @@ import type { ProRoomSnapshot } from '../../pro-room/contracts.ts';
 const playlistTitleMarqueeMocks = vi.hoisted(() => ({
   init: vi.fn(),
   schedule: vi.fn(),
+}));
+
+vi.mock('../../audio/ui-sounds.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../audio/ui-sounds.ts')>()),
+  playUiTouchSoundForPress: vi.fn(),
 }));
 
 vi.mock('../../network/peer.ts', () => ({
@@ -2280,6 +2286,9 @@ describe('playlist queue identity rendering and actions', () => {
         .querySelector<HTMLElement>(`.track-item[data-queue-item-id="${FILE_A}"] .track-name`)!
         .click();
       expect(play).toHaveBeenCalledWith(FILE_A, undefined, { explicitPlaybackIntent: true });
+      // A track row lets its click through to the touch sound's own listener;
+      // the three below stop theirs and report the press.
+      vi.mocked(playUiTouchSoundForPress).mockClear();
 
       document
         .querySelector<HTMLElement>(`[data-action="expand"][data-queue-item-id="${YT_B}"]`)!
@@ -2295,6 +2304,7 @@ describe('playlist queue identity rendering and actions', () => {
       expect(removeButton.getAttribute('aria-pressed')).toBe('true');
       expect(selectionBarVisible()).toBe(true);
       expect(remove).not.toHaveBeenCalled();
+      expect(playUiTouchSoundForPress).toHaveBeenCalledTimes(3);
 
       document.querySelector<HTMLButtonElement>('[data-selection-action="delete"]')!.click();
       expect(remove).toHaveBeenCalledWith([FILE_A]);

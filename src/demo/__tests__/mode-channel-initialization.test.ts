@@ -34,11 +34,6 @@ vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
   updateOverlayOpenClass: vi.fn(),
 }));
-vi.mock('../../ui/theme-chrome.ts', () => ({
-  syncAppThemeChrome: vi.fn(),
-  syncDemoThemeChrome: vi.fn(),
-}));
-
 class PendingXHR {
   static pending: PendingXHR[] = [];
   onerror: (() => void) | null = null;

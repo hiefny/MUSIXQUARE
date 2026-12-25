@@ -143,6 +143,14 @@ describe('visualizer layout contract', () => {
     );
   });
 
+  it('moves a toast clear of the selection bar beside the compact sidebar too', () => {
+    // The bar's owner measures the place in every layout; there is no nav
+    // below the toast here, so without that place it stays where it rests.
+    expect(stylesheet).toMatch(
+      /\n {2}body:has\(#tab-playlist\.active \.playlist-selection-bar:not\(\[hidden\]\):not\(\[data-state='leaving'\]\)\)\s*\.toast\s*\{\s*bottom:\s*var\(--toast-clear-bottom, var\(--toast-rest-bottom\)\);/u,
+    );
+  });
+
   it('keeps the shared stage at least 200px high in every layout', () => {
     // YouTube asks for an embedded player of at least 200 by 200 pixels.
     const stageRules = [stylesheet, desktopStylesheet].flatMap((css) =>

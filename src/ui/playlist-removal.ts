@@ -373,14 +373,14 @@ export function createPlaylistRemovalController(
   }
 
   /**
-   * A phone toast keeps clear of the bar. On a long list the bar floats above
+   * A toast keeps clear of the bar. On a long list the bar floats above
    * the nav, but on a short one it follows the last track, so no single place
    * suits the toast: while the bar is up the toast stays at its usual place
    * unless the bar comes within TOAST_CLEARANCE_PX of it there, and then sits
    * that far above the bar's top. A message longer than the lines the
    * decision allows counts with its own height, so it moves too. CSS applies
-   * the place on a phone only (css/style.css), and falls back to the floating
-   * bar's when unset.
+   * the place on a phone and beside the compact sidebar (css/style.css), not
+   * on the wide desktop, whose toast has its own place (css/desktop.css).
    */
   function keepToastClear(): void {
     if (!toast) return;
@@ -393,8 +393,8 @@ export function createPlaylistRemovalController(
       const scale = getBodyRenderedScale();
       const barTop = restingBarTop(scale);
       const barBottom = barTop + bar.offsetHeight * scale;
-      // The toast's usual place in viewport pixels: a phone, where CSS uses
-      // the place, renders the body unscaled, so CSS pixels match them.
+      // The toast's usual place in viewport pixels: the layouts whose CSS uses
+      // the place render the body unscaled, so CSS pixels match them.
       const restBottom = window.innerHeight - rest;
       const restTop = restBottom - toastHeightDecided(toast);
       const clear =

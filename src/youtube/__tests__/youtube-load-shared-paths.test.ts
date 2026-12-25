@@ -9,8 +9,8 @@
  * paths below. These rows pin what those paths do today, so that a change to
  * the catch-up alone can be told apart from a change to them:
  * (1) a Standard room load shows the effects toast once;
- * (2) an ordinary PRO track change whose READY is on time loads once, with one
- *     toast, and its COMMIT adds none;
+ * (2) an ordinary PRO track change whose READY is on time loads once, with no
+ *     toast from one video to the next, and its COMMIT adds none;
  * (3) a load of another video while one is still handshaking replaces that
  *     iframe, in a PRO room and in a Standard room;
  * (4) a new PREPARE, or a snapshot restore of a checkpoint this device did
@@ -20,7 +20,7 @@
  * (5) on an iPhone, the next track's load into the iframe the App kept from an
  *     earlier YouTube track stays in flight on that ready player until the
  *     iframe shows the track; when it misses READY, the COMMIT catch-up loads
- *     the occurrence again into the same iframe, with a second toast.
+ *     the occurrence again into the same iframe, with no second toast.
  *
  * The harness is the late-join suite's: the real playback controller, the
  * real playlist media endpoint (initPlaylist), the real iframe module behind
@@ -255,7 +255,7 @@ describe('YouTube loads on the paths the late PRO join shares (pinned 2026-11-02
     expect(ops(iframes[0]!.fake)).not.toContain('destroy');
   });
 
-  it('(2) a PRO track change whose READY is on time loads once with one effects toast', async () => {
+  it('(2) a PRO track change whose READY is on time loads once with no effects toast', async () => {
     enterProRoom();
     const api = installScriptedIframeApi();
     const resident = await loadResidentIframe(api, {
@@ -281,7 +281,7 @@ describe('YouTube loads on the paths the late PRO join shares (pinned 2026-11-02
       false,
       0,
     ]);
-    expect(effectsToasts()).toBe(1);
+    expect(effectsToasts()).toBe(0);
     expect(api.Player).toHaveBeenCalledOnce();
     expect(getYouTubePlayer()).toBe(resident);
 
@@ -291,7 +291,7 @@ describe('YouTube loads on the paths the late PRO join shares (pinned 2026-11-02
     expect(plays(resident).at(-1)).toBe(commit.executeAtMs);
     expect(resident.__state).toBe(1);
     expect(loads).toHaveBeenCalledOnce();
-    expect(effectsToasts()).toBe(1);
+    expect(effectsToasts()).toBe(0);
     expect(api.Player).toHaveBeenCalledOnce();
   });
 
@@ -446,6 +446,32 @@ describe('YouTube loads on the paths the late PRO join shares (pinned 2026-11-02
     await Promise.all([firstRestore, secondRestore]);
   });
 
+  it('(4) a PRO room that comes back to its video after an interruption says nothing about the effects', async () => {
+    enterProRoom();
+    const { iframes } = installScriptedIframeApi();
+    const loads = vi.fn();
+    bus.on('youtube:load', loads);
+    const participant = FIRST.createParticipant();
+    const room = FIRST.snapshot(FIRST.checkpoint(1, 10, Date.now()));
+    participant.setCanonicalSnapshot(room);
+    const restore = participant.controller.restorePersistedPlayback(room);
+    await vi.advanceTimersByTimeAsync(100);
+    iframes[0]!.ready();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await restore;
+    expect(effectsToasts()).toBe(1);
+
+    // This device's own share stops the video, and its end brings it back.
+    bus.emit('youtube:stop-mode');
+    const back = participant.controller.requestReconciliation();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(loads).toHaveBeenCalledTimes(2);
+    expect(effectsToasts()).toBe(1);
+    iframes.at(-1)!.ready();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await back;
+  });
+
   it('(5) a load into the kept, ready iframe of an iPhone that misses READY is loaded again at the COMMIT catch-up, as today', async () => {
     platformUnderTest.ios = true;
     enterProRoom();
@@ -491,7 +517,7 @@ describe('YouTube loads on the paths the late PRO join shares (pinned 2026-11-02
     expect(isYtPlayerReady()).toBe(true);
 
     // The catch-up loads the occurrence again into the same iframe: a second
-    // youtube:load and effects toast, no new iframe and no destroy.
+    // youtube:load, no second effects toast, no new iframe and no destroy.
     cuesLand = true;
     const commit = SECOND.commitEvent(2, 0, 'zero-start');
     const receivedAt = Date.now();
@@ -505,7 +531,7 @@ describe('YouTube loads on the paths the late PRO join shares (pinned 2026-11-02
       false,
       0,
     ]);
-    expect(effectsToasts()).toBe(2);
+    expect(effectsToasts()).toBe(1);
     expect(api.Player).toHaveBeenCalledOnce();
     expect(ops(kept)).not.toContain('destroy');
     expect(getYouTubePlayer()).toBe(kept);
@@ -520,6 +546,6 @@ describe('YouTube loads on the paths the late PRO join shares (pinned 2026-11-02
       6,
     );
     expect(loads).toHaveBeenCalledTimes(2);
-    expect(effectsToasts()).toBe(2);
+    expect(effectsToasts()).toBe(1);
   });
 });

@@ -740,7 +740,7 @@ describe('standard host canonical file end boundary', () => {
     });
     const source = getPlayerNode() as unknown as FakeSourceNode;
 
-    pause(undefined, { showToast: false });
+    pause();
     await vi.advanceTimersByTimeAsync(500);
 
     expect(source.stop).toHaveBeenCalledOnce();
@@ -900,7 +900,7 @@ describe('standard host canonical file end boundary', () => {
       mocks.getCurrentTime.mockReturnValue(100.06);
       await vi.advanceTimersByTimeAsync(60);
       if (rebuild === 'refresh') bus.emit('playback:refresh-current-position');
-      pause(undefined, { showToast: false });
+      pause();
       resume.resolve();
       await vi.advanceTimersByTimeAsync(500);
 
@@ -2009,7 +2009,7 @@ describe('play invocation owner — stale unlock/watchdog isolation', () => {
     // A newer authoritative PAUSE/revision invalidates the queued PLAY while
     // the original node start still owns the page-global lock.
     authorityRevision = 2;
-    pause(4, { showToast: false });
+    pause(4);
     expect(getPendingPlayTime()).toBeUndefined();
 
     runningPlay.resolve();
@@ -2214,7 +2214,7 @@ describe('play invocation owner — stale unlock/watchdog isolation', () => {
 
     await play(3);
     expect(recoveryEvent?.isCurrent?.()).toBe(true);
-    pause(3, { showToast: false });
+    pause(3);
     expect(recoveryEvent?.isCurrent?.()).toBe(false);
     await expect(recoveryEvent?.retry?.()).resolves.toBe(false);
     expect(mocks.createBufferSource).not.toHaveBeenCalled();

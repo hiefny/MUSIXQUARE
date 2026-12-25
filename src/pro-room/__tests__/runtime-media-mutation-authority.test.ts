@@ -1,9 +1,20 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { applyAccountSession, setAccountAnonymous } from '../../account/state.ts';
+import { bus } from '../../core/events.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState } from '../../core/state.ts';
 import { clearManagedTimer } from '../../core/timers.ts';
+import { t } from '../../i18n/index.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import {
   ProRoomApiClient,
@@ -34,7 +45,7 @@ import { joinProRoom } from '../runtime.ts';
 // Frames reach the runtime with the RO-29 invalidation spread drawn at 0.
 import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { proHeartbeat } from './__helpers__/pro-heartbeat.ts';
-import { proSnapshot } from './__helpers__/pro-snapshot.ts';
+import { proSnapshot, recountProPlaylist } from './__helpers__/pro-snapshot.ts';
 
 const ROOM = '000001';
 const ITEM = '58000000-0000-4000-8000-000000000001' as QueueItemId;
@@ -181,14 +192,14 @@ describe('PRO queued media mutations across authority changes', () => {
         }
         const byId = new Map(canonical.playlist.map((item) => [item.queueItemId, item]));
         for (const item of mutation.upserts) byId.set(item.queueItemId, item);
-        canonical = {
+        canonical = recountProPlaylist({
           ...canonical,
           revision: canonical.revision + 1,
           playlistRevision: canonical.playlistRevision + 1,
           playlist: (
             mutation.playlistOrder ?? canonical.playlist.map((item) => item.queueItemId)
           ).map((id) => byId.get(id)!),
-        };
+        });
         if (mutations.length === 1 && holdFirstMutation) {
           // Server has committed the metadata update; the genuine async HTTP
           // body, not an application helper, keeps the serial mutation lane busy.
@@ -416,6 +427,37 @@ describe('PRO queued media mutations across authority changes', () => {
       if (kind === 'upload') expect(upload).toHaveBeenCalledTimes(1);
     },
   );
+
+  it('says that a file and a video were added once the server has them', async () => {
+    holdFirstMutation = false;
+    const toasts: unknown[] = [];
+    onTestFinished(bus.on('ui:show-toast', (message) => toasts.push(message)));
+    expect(invokeDelayedIntent('upload')).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mutations).toHaveLength(1);
+    expect(toasts).toEqual([t('toast.added_tracks', { count: 1 })]);
+
+    const onAdded = vi.fn();
+    expect(
+      handleProRoomYouTubeForSession(
+        captureProRoomMediaHookSession()!,
+        {
+          queueItemId: ADDED_ITEM,
+          type: 'youtube',
+          name: 'New video',
+          videoId: 'M7lc1UVf-VE',
+          playlistId: null,
+        },
+        'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+        undefined,
+        onAdded,
+      ),
+    ).toBe(true);
+    expect(onAdded).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mutations).toHaveLength(2);
+    expect(onAdded).toHaveBeenCalledOnce();
+  });
 
   it('does not submit a queued removal while the queue permission remains revoked', async () => {
     await queueRemoval();

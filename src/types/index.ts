@@ -1432,6 +1432,8 @@ interface BaseEventMap {
     queueItemId: QueueItemId,
     autoplay?: boolean,
     subIndex?: number,
+    /** The app puts a video back that an interruption had stopped. */
+    restored?: boolean,
   ];
   'youtube:restore-room-playback': [
     payload: {

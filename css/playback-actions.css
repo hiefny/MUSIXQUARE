@@ -332,4 +332,11 @@
     --play-action-stop-surface: ButtonFace;
     --play-action-stop-hover: ButtonFace;
   }
+
+  /* The copy inside sets its own colour, so the button's GrayText does not
+     reach it. */
+  .play-action-buttons #btn-media-source[aria-disabled='true'] {
+    --play-action-label-color: GrayText;
+    --play-action-stop-foreground: GrayText;
+  }
 }

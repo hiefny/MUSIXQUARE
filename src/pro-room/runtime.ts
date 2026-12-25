@@ -1558,7 +1558,14 @@ function installMediaHooks(
           uploadBatchLoaderIds.delete(result.batchId);
           closeTransferLoader(loaderId, result.failedCount === 0 && result.cancelledCount === 0);
         }
-        if (result.failedCount === 0) return;
+        if (result.failedCount === 0) {
+          // Once per selection, as in a Standard room.
+          const count = result.requestedCount - result.cancelledCount;
+          if (count > 0 && !signal.aborted && isPlaylistLeaseCurrent(lease)) {
+            bus.emit('ui:show-toast', t('toast.added_tracks', { count }));
+          }
+          return;
+        }
         if (signal.aborted || uploadQueue !== queue || !isPlaylistLeaseCurrent(lease)) {
           queue.dismissFailedBatch(result.batchId);
           return;
@@ -1653,7 +1660,7 @@ function installMediaHooks(
       uploadQueue.enqueueFiles(files);
       return true;
     },
-    addYouTube(item, _sourceUrl, completeVideoIds) {
+    addYouTube(item, _sourceUrl, completeVideoIds, onAdded) {
       const signal = captureMutationSignal();
       if (!signal) return true;
       if (item.type !== 'youtube' || !item.videoId) return false;
@@ -1678,6 +1685,9 @@ function installMediaHooks(
           ...(item.artist === undefined ? {} : { artist: item.artist }),
           ...(item.thumbnail === undefined ? {} : { thumbnail: item.thumbnail }),
           signal,
+        })
+        .then(() => {
+          if (!signal.aborted) onAdded?.();
         })
         .catch(reportCurrentPlaylistError(signal));
       return true;
@@ -2793,7 +2803,9 @@ async function refreshPersistedQueueModeUnlocked(
               ? accepted.shuffleOrder
               : local.shuffleOrder,
         },
-        false,
+        // A change that somebody else made is told here too, as in a Standard
+        // room. The first read after entering only takes over the room's modes.
+        previousAccepted !== null,
       )
     ) {
       return false;

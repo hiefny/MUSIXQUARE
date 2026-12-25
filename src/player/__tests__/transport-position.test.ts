@@ -100,7 +100,7 @@ describe('transport position', () => {
     expect(mocks.start.mock.calls[1]?.[1]).toBeCloseTo(9.999 + (IS_WINDOWS ? 0.02 : 0), 6);
     expect(getTrackPosition()).toBe(0);
     expect(isLocalFileStartPending()).toBe(true);
-    pause(undefined, { showToast: false });
+    pause();
     expect(getLocalFilePendingStartDeadlineMs()).toBeUndefined();
   });
 
@@ -144,7 +144,7 @@ describe('transport position', () => {
       mocks.currentTime = 100.21;
       expect(isLocalFileStartPending()).toBe(false);
       expect(getTrackPosition()).toBeCloseTo(30.01);
-      pause(undefined, { showToast: false });
+      pause();
       expect(isLocalFileStartPending()).toBe(false);
       expect(getTrackPosition()).toBeCloseTo(30.01);
     },
@@ -179,7 +179,7 @@ describe('transport position', () => {
       expect(getTrackPosition()).toBe(101);
       setLocalManualSyncOffset(getState('sync.localOffset') + 0.1);
       expect(getTrackPosition()).toBeCloseTo(101);
-      pause(undefined, { showToast: false });
+      pause();
       mocks.currentTime = 102;
       expect(getTrackPosition()).toBeCloseTo(101);
       stopAllMedia({ cancelInFlight: true, clearBuffer: true });
@@ -227,7 +227,7 @@ describe('transport position', () => {
     expect(getTrackPosition()).toBe(101);
     setLocalManualSyncOffset(getState('sync.localOffset') + 0.1);
     expect(getTrackPosition()).toBeCloseTo(101);
-    pause(undefined, { showToast: false });
+    pause();
     mocks.currentTime = 102;
     expect(getTrackPosition()).toBeCloseTo(101);
     stopAllMedia({ cancelInFlight: true });

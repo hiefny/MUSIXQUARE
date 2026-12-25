@@ -49,7 +49,7 @@ import {
   configureSystemAudioCaptureStartProbe,
 } from '../../audio/system-audio-policy.ts';
 import type { SystemAudioSurface } from '../../core/system-audio-profile.ts';
-import { keepUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
+import { keepUiTouchSoundForPress, playUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
 import { createSharingActionMotion } from '../sharing-action-motion.ts';
 import { registerSharingActionMotion } from '../sharing-action-motion-port.ts';
 import {
@@ -166,6 +166,7 @@ vi.mock('../toast.ts', () => ({
 vi.mock('../../audio/ui-sounds.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../audio/ui-sounds.ts')>()),
   keepUiTouchSoundForPress: vi.fn(),
+  playUiTouchSoundForPress: vi.fn(),
 }));
 
 vi.mock('../../pro-room/system-audio-bridge.ts', () => ({
@@ -929,7 +930,10 @@ describe('logo hard reset update hand-off', () => {
   }
 
   it('hands service-worker activation to the navigation owner before navigating home', async () => {
+    vi.mocked(playUiTouchSoundForPress).mockClear();
     await tapLogoAndPaint();
+    // The logo stops its click, so it reports the press to the touch sound.
+    expect(playUiTouchSoundForPress).toHaveBeenCalledOnce();
     expect(hardResetNavigation.activatePendingServiceWorkerForHardReset).toHaveBeenCalledOnce();
     // The prepare step's signal reaches the hand-off, which stops on it (C6-10).
     const [signal] = hardResetNavigation.activatePendingServiceWorkerForHardReset.mock.calls[0]!;

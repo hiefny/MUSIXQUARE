@@ -50,7 +50,6 @@ import { showDialog } from '../ui/dialog.ts';
 import { showLoader, showToast, updateLoader } from '../ui/toast.ts';
 import { beginBackSurfaceTransition, onWindowBack, updateOverlayOpenClass } from '../ui/dom.ts';
 import { syncExclusivePressedState } from '../core/aria-state.ts';
-import { syncAppThemeChrome, syncDemoThemeChrome } from '../ui/theme-chrome.ts';
 import type { FileMeta, QueueItemId, ResidentFile, TrackMeta } from '../types/index.ts';
 import {
   DEMO_TRACKS,
@@ -779,7 +778,7 @@ async function loadDemoTrack(
   // guest can bootstrap from a PONG advertising the old source as the new row.
   _hostDemoPlayOwner = null;
   setDemoHostStartAt(null);
-  pause(0, { holdVisualizer: false, showToast: false });
+  pause(0, { holdVisualizer: false });
   setPlaybackFilePaused();
   const track = getDemoTrackByIndex(index);
   _demoTrackIndex = index;
@@ -937,7 +936,6 @@ function transitionThroughDemoCurtain(onCovered: () => void, onRevealed?: () => 
 
 function applyDemoDomActive(overlay: HTMLElement | null): void {
   document.body.classList.add('mode-demo', 'demo-mobile');
-  syncDemoThemeChrome();
   if (overlay) {
     overlay.classList.remove('entering', 'exiting');
     overlay.classList.add('active');
@@ -952,7 +950,6 @@ function applyDemoDomActive(overlay: HTMLElement | null): void {
 function applyDemoDomInactive(overlay: HTMLElement | null): void {
   setDemoChromeHiding(false);
   document.body.classList.remove('mode-demo', 'demo-mobile');
-  syncAppThemeChrome();
   overlay?.classList.remove('active', 'entering', 'exiting');
   restoreVisualizer();
   bus.emit('visualizer:refresh-presentation');
@@ -1373,7 +1370,7 @@ function isCurrentDemoPlaybackIntent(intent: DemoPlaybackIntent): boolean {
 }
 
 function pauseDemoAt(time: number): void {
-  pause(time, { holdVisualizer: false, showToast: false });
+  pause(time, { holdVisualizer: false });
   // Transport pause deliberately no-ops for READY/paused buffers. The host's
   // desired position still owns the post-decode projection on a late join.
   setState('player.pausedAt', time);
@@ -1439,7 +1436,7 @@ function applyPendingDemoPlayback(): void {
 
 function stopDemoPlaybackForIncomingTrack(index: number): void {
   if (!getState('demo.active') || _demoTrackIndex === index) return;
-  pause(0, { holdVisualizer: false, showToast: false });
+  pause(0, { holdVisualizer: false });
   bus.emit('ui:seek-reset');
   syncPlayButton();
 }
@@ -1822,7 +1819,7 @@ function toggleDemoPlay(): void {
   if (isDemoPlaying()) {
     _hostDemoPlayOwner = null;
     setDemoHostStartAt(null);
-    pause(undefined, { showToast: false });
+    pause();
     broadcastDemoPause(getState('player.pausedAt') || 0);
     syncPlayButton();
     return;
@@ -1959,7 +1956,7 @@ function handleDemoPauseMessage(data: Record<string, unknown>, conn?: DataConnec
   };
   // Stop an already scheduled source immediately; decode completion reapplies
   // the same latest position after loadDemoFile's position reset.
-  pause(time, { showToast: false });
+  pause(time);
   applyPendingDemoPlayback();
 }
 

@@ -38,7 +38,7 @@ import {
   showRoomCapabilityRequired,
 } from '../rooms/permission-feedback.ts';
 import { setControlUnavailable } from './control-hint.ts';
-import { syncAppThemeChrome, syncDemoThemeChrome } from './theme-chrome.ts';
+import { syncAppThemeChrome } from './theme-chrome.ts';
 import { initCustomScrollbar } from './custom-scrollbar.ts';
 import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import {
@@ -229,12 +229,34 @@ function syncUiSoundsControls(enabled = isUiSoundsEnabled()): void {
  */
 const THEME_SWITCHING_CLASS = 'theme-switching';
 
+const DEVICE_THEME_QUERY = '(prefers-color-scheme: dark)';
+const DEVICE_CONTRAST_QUERY = '(prefers-contrast: more)';
+
+/** The mode last applied, before 'system' was resolved to the device's theme. */
+let _themeMode: string | null = null;
+
 /** The theme a stored or pressed mode applies: 'system' follows the device. */
 function resolveThemeMode(mode: string): string {
   // Migrate legacy 'system' to the device's current theme. Any other stored
   // value passes through unchanged.
   if (mode !== 'system') return mode;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return window.matchMedia(DEVICE_THEME_QUERY).matches ? 'dark' : 'light';
+}
+
+/** A device that changes theme while the app is open takes the app along, unless a theme was chosen. */
+function followDeviceTheme(): void {
+  if (_themeMode === 'system') setTheme('system', false);
+}
+
+function watchDevicePreference(query: string, onChange: () => void): void {
+  const media = window.matchMedia?.(query);
+  if (!media) return;
+  // Older WebKit exposes only the legacy MediaQueryList listener API.
+  if (typeof media.addEventListener === 'function') {
+    media.addEventListener('change', onChange);
+  } else {
+    media.addListener(onChange);
+  }
 }
 
 /**
@@ -245,11 +267,12 @@ function resolveThemeMode(mode: string): string {
 export function setTheme(mode: string, save = true): void {
   const originalMode = mode;
   mode = resolveThemeMode(mode);
+  _themeMode = originalMode;
 
   const root = document.documentElement;
   // Only a real palette swap is held. Pressing the active chip again, and the
   // initial call that repeats the theme the head preflight already set, leave
-  // the class alone and force no style flush.
+  // the class alone and force no layout read.
   const holdTransitions =
     root.getAttribute('data-theme') !== mode && !root.classList.contains(THEME_SWITCHING_CLASS);
   if (holdTransitions) root.classList.add(THEME_SWITCHING_CLASS);
@@ -270,10 +293,7 @@ export function setTheme(mode: string, save = true): void {
     }
 
     // Update meta tags for PWA/browser integration.
-    // Demo mode has a different visible bottom surface, so keep browser chrome
-    // matched to that panel while the overlay is active.
-    if (document.body.classList.contains('mode-demo')) syncDemoThemeChrome(mode);
-    else syncAppThemeChrome(mode);
+    syncAppThemeChrome(mode);
 
     // One forced style flush takes every write above, the inline color-scheme
     // included, while the class is on. That flush is the style change that
@@ -1309,6 +1329,9 @@ export function initSettings(): void {
   } catch {
     setTheme('system', false);
   }
+  watchDevicePreference(DEVICE_THEME_QUERY, followDeviceTheme);
+  // The palette itself follows the device in CSS; the browser's bar does not.
+  watchDevicePreference(DEVICE_CONTRAST_QUERY, () => syncAppThemeChrome());
 
   // ─── Desktop Settings Sub-Tab Navigation ──────────────────────
   initSettingsSubtabs();

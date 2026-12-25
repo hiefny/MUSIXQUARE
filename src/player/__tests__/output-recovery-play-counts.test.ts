@@ -498,7 +498,7 @@ describe("the /debug sync counts of a local-file PLAY's foreground clock check (
 
     const started = track(room.transport.play(7));
     await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
-    room.transport.pause(7, { showToast: false });
+    room.transport.pause(7);
     await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2 - 1);
     expect(started.settled()).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
@@ -524,7 +524,7 @@ describe('the currency a failed PLAY reads once its restart is prepared (real ow
     const started = track(room.transport.play(5));
     await vi.advanceTimersByTimeAsync(TWO_SAMPLES_MS + 50);
     expect(room.fake.ops.slice(ops)).toEqual(['suspend()']);
-    room.transport.pause(5, { showToast: false });
+    room.transport.pause(5);
     await vi.advanceTimersByTimeAsync(50);
     await expect(started.promise).resolves.toBe(false);
     await vi.advanceTimersByTimeAsync(SETTLE_MS);

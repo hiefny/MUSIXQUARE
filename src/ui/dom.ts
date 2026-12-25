@@ -759,6 +759,15 @@ export function isAnyOverlayShown(): boolean {
   return document.querySelector('.debug-memory-overlay') !== null;
 }
 
+/** Whether a centred window, such as a dialog, is open over the page. */
+export function isCenteredWindowOpen(): boolean {
+  return OVERLAYS.some((o) => !o.fullscreen && isShown(o));
+}
+
+export function isScreensaverOpen(): boolean {
+  return OVERLAYS.some((o) => o.id === 'screensaver-overlay' && isShown(o));
+}
+
 // ─── Effect 1: body.overlay-open class ───────────────────────────
 // Exported for hot-path callers (setup-shared, player-controls) that
 // flip `.active` and want the body class updated synchronously without

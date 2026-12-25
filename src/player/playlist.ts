@@ -511,6 +511,7 @@ export function capturePlaylistQueueModeState(): PlaylistQueueModeState {
   };
 }
 
+/** With `notify`, tells the modes that differ from this device's own. */
 export function applyPlaylistQueueModeState(
   state: PlaylistQueueModeState,
   notify = false,
@@ -524,8 +525,15 @@ export function applyPlaylistQueueModeState(
   ) {
     return false;
   }
-  setRepeatMode(state.repeatMode, notify);
-  setShuffle(state.shuffleEnabled, notify, state.shuffleOrder);
+  setRepeatMode(
+    state.repeatMode,
+    notify && state.repeatMode !== (getState('playlist.repeatMode') || 0),
+  );
+  setShuffle(
+    state.shuffleEnabled,
+    notify && state.shuffleEnabled !== !!getState('playlist.isShuffle'),
+    state.shuffleOrder,
+  );
   return true;
 }
 

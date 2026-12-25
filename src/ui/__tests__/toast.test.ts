@@ -738,6 +738,22 @@ describe('showToast', () => {
     expect(showToast('Camera preview did not start', { durationMs: 6000 })).toBe(6000 + fadeMs);
   });
 
+  // A hidden toast stays in the page, where a screen reader could still find it.
+  it('empties the text once the toast has faded out', () => {
+    const msgEl = document.getElementById('toast-msg')!;
+    showToast('Copied');
+    vi.advanceTimersByTime(2000);
+    expect(msgEl.innerText).toBe('Copied');
+    vi.advanceTimersByTime(200);
+    expect(msgEl.innerText).toBe('');
+
+    showToast('First');
+    vi.advanceTimersByTime(2100);
+    showToast('Second');
+    vi.advanceTimersByTime(1000);
+    expect(msgEl.innerText).toBe('Second');
+  });
+
   it('falls back to console.info when DOM elements missing', () => {
     document.body.innerHTML = '';
     const spy = vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -784,9 +800,13 @@ describe('toast under a window that holds the page inert', () => {
 
     showToast('"Share audio" was not enabled\nPlease try again');
 
+    // A window can open together with its toast. A status that appears with
+    // its text already in it is often not read, so the text follows.
+    expect(status.textContent).toBe('');
+    vi.advanceTimersByTime(100);
     expect(status.textContent).toBe('"Share audio" was not enabled\nPlease try again');
     // 45 characters at 50 ms each.
-    vi.advanceTimersByTime(2249);
+    vi.advanceTimersByTime(2149);
     expect(toast.classList.contains('show')).toBe(true);
     expect(status.textContent).toBe('"Share audio" was not enabled\nPlease try again');
     vi.advanceTimersByTime(1);
@@ -799,12 +819,14 @@ describe('toast under a window that holds the page inert', () => {
     openPicker(picker);
     showToast('Audio sharing was cancelled');
     showToast('Could not start system audio sharing');
+    vi.advanceTimersByTime(100);
     expect(status.textContent).toBe('Could not start system audio sharing');
 
     picker.classList.remove('active');
     syncOverlayState();
     expect(document.getElementById('toast')!.closest('[inert]')).toBeNull();
     showToast('Track added');
+    vi.advanceTimersByTime(100);
 
     expect(document.getElementById('toast-msg')!.innerText).toBe('Track added');
     expect(status.textContent).toBe('');
@@ -821,12 +843,165 @@ describe('toast under a window that holds the page inert', () => {
     expect(picker.closest('[inert]')).not.toBeNull();
 
     showToast('Saved');
+    vi.advanceTimersByTime(100);
 
     expect(status.textContent).toBe('');
   });
 });
 
+describe('toast that waits for a window', () => {
+  const text = () => document.getElementById('toast-msg')!.innerText;
+  const shown = () => document.getElementById('toast')!.classList.contains('show');
+
+  function setDialogOpen(open: boolean): void {
+    if (!document.getElementById('dialog-overlay')) {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div id="dialog-overlay" role="dialog"><button>OK</button></div>',
+      );
+    }
+    document.getElementById('dialog-overlay')!.classList.toggle('show', open);
+    syncOverlayState(open ? 'dialog-overlay' : undefined);
+  }
+
+  afterEach(() => {
+    __resetModalStackForTests();
+  });
+
+  it('shows at once while no window is open', () => {
+    showToast('Effects are off', { afterWindow: () => true });
+    expect(shown()).toBe(true);
+    expect(text()).toBe('Effects are off');
+  });
+
+  it('waits for an open window and shows once it closes', () => {
+    setDialogOpen(true);
+    showToast('Effects are off', { afterWindow: () => true });
+    vi.advanceTimersByTime(10_000);
+    expect(shown()).toBe(false);
+
+    setDialogOpen(false);
+    expect(shown()).toBe(true);
+    expect(text()).toBe('Effects are off');
+
+    // Once only: the next window has nothing left to wait for.
+    vi.advanceTimersByTime(2000);
+    expect(shown()).toBe(false);
+    setDialogOpen(true);
+    setDialogOpen(false);
+    expect(shown()).toBe(false);
+  });
+
+  it('makes room for a window that opens over it', () => {
+    showToast('Effects are off', { afterWindow: () => true });
+    setDialogOpen(true);
+    expect(shown()).toBe(false);
+    setDialogOpen(false);
+    expect(shown()).toBe(true);
+    expect(text()).toBe('Effects are off');
+  });
+
+  it('runs out as usual when a window opens a second later', () => {
+    showToast('Track added', { afterWindow: () => true });
+    vi.advanceTimersByTime(1000);
+    setDialogOpen(true);
+    expect(shown()).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(shown()).toBe(false);
+
+    // The window was not opened by the same action, so nothing comes back.
+    vi.advanceTimersByTime(60_000);
+    setDialogOpen(false);
+    expect(shown()).toBe(false);
+  });
+
+  it('is dropped when it no longer holds after the window', () => {
+    let youtube = true;
+    setDialogOpen(true);
+    showToast('Effects are off', { afterWindow: () => youtube });
+    youtube = false;
+    setDialogOpen(false);
+    expect(shown()).toBe(false);
+  });
+
+  it('lets another toast finish first', () => {
+    setDialogOpen(true);
+    showToast('Effects are off', { afterWindow: () => true });
+    showToast('A device left');
+    setDialogOpen(false);
+    expect(text()).toBe('A device left');
+    vi.advanceTimersByTime(2000);
+    expect(shown()).toBe(true);
+    expect(text()).toBe('Effects are off');
+  });
+});
+
+describe('toast withdrawn by its signal', () => {
+  it('goes when the signal aborts', () => {
+    const done = new AbortController();
+    showToast('Preparing audio', { signal: done.signal });
+    done.abort();
+    expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);
+  });
+
+  it('never takes down a newer toast', () => {
+    const done = new AbortController();
+    showToast('Preparing audio', { signal: done.signal });
+    showToast('A device left');
+    done.abort();
+    expect(document.getElementById('toast')!.classList.contains('show')).toBe(true);
+    expect(document.getElementById('toast-msg')!.innerText).toBe('A device left');
+  });
+});
+
+describe('toast of normal work over the screensaver', () => {
+  it('is left out, while a problem still shows', () => {
+    const screensaver = document.createElement('div');
+    screensaver.id = 'screensaver-overlay';
+    screensaver.className = 'active';
+    document.body.appendChild(screensaver);
+    const toast = document.getElementById('toast')!;
+    try {
+      showToast('Preparing audio', { skipOverScreensaver: true });
+      expect(toast.classList.contains('show')).toBe(false);
+      showToast('Connection lost');
+      expect(toast.classList.contains('show')).toBe(true);
+    } finally {
+      screensaver.remove();
+    }
+    showToast('Preparing audio', { skipOverScreensaver: true });
+    expect(document.getElementById('toast-msg')!.innerText).toBe('Preparing audio');
+  });
+});
+
 describe('toast stylesheet', () => {
+  const declarationsOf = async (selector: string): Promise<Record<string, string>> => {
+    const found: Record<string, string> = {};
+    parseCss(await readFile('css/style.css', 'utf8')).walkRules((rule) => {
+      if (rule.selector !== selector) return;
+      rule.walkDecls(({ prop, value }) => {
+        found[prop] = value.replace(/\s+/g, ' ');
+      });
+    });
+    return found;
+  };
+
+  it('keeps one corner for a long message instead of an egg shape', async () => {
+    const pill = await declarationsOf('.toast > span');
+    const px = (value: string | undefined) => Number.parseFloat(value ?? '');
+    const twoLines = 2 * px(pill['font-size']) * Number(pill['line-height']) + 2 * px(pill.padding);
+    // Up to two lines the ends stay round; from three on the corner is fixed.
+    expect(px(pill['border-radius'])).toBeGreaterThanOrEqual(twoLines / 2);
+    expect(px(pill['border-radius'])).toBeLessThan(twoLines / 2 + 1);
+  });
+
+  it("empties the text no sooner than the toast's leaving fade ends", async () => {
+    const source = await readFile('src/ui/toast.ts', 'utf8');
+    const leaveMs = Number(/const TOAST_FADE_OUT_MS = (\d+);/u.exec(source)?.[1]);
+    const fade = /\bopacity ([\d.]+)s/u.exec((await declarationsOf('.toast')).transition ?? '');
+    expect(leaveMs).toBe(Number(fade?.[1]) * 1000);
+  });
+
   it('paints the toast text in the main text colour in every theme', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const colors: { selector: string; value: string }[] = [];
@@ -1516,8 +1691,29 @@ describe('header loader layout contract', () => {
       return values;
     };
     const motion = 'transform 1s cubic-bezier(0.08, 0.82, 0.17, 1), opacity 0.5s ease';
-    expect(shorthand('.header-loading-text')).toEqual([motion]);
+    // Visibility only follows the fade, so the hidden side leaves the Tab
+    // order and the accessibility tree once it cannot be seen.
+    const hiding = `${motion}, visibility 0.5s ease`;
+    expect(shorthand('.header-loading-text')).toEqual([hiding]);
     expect(shorthand('.header-default-content')).toEqual([motion]);
+    expect(shorthand('header.loading .app-logo.header-default-content:not(:focus)')).toEqual([
+      hiding,
+    ]);
+  });
+
+  // Moved away and transparent, either side was still read by a screen
+  // reader, and the logo still took Tab and Enter.
+  it('hides the status while nothing loads and the logo while something does', async () => {
+    const visibility = new Map<string, string>();
+    parseCss(await readFile('css/style.css', 'utf8')).walkDecls('visibility', (decl) => {
+      visibility.set((decl.parent as Rule).selector, decl.value);
+    });
+    expect(visibility.get('.header-loading-text')).toBe('hidden');
+    expect(visibility.get('header.loading .header-loading-text')).toBe('inherit');
+    // Hiding a focused logo would drop the focus to the top of the page.
+    expect(visibility.get('header.loading .app-logo.header-default-content:not(:focus)')).toBe(
+      'hidden',
+    );
   });
 
   // The progress bar for assistive technology is an empty element next to

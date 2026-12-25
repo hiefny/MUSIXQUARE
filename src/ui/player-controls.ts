@@ -105,7 +105,7 @@ import {
   isSystemAudioCaptureActive,
   isSystemAudioCaptureStartPending,
 } from '../audio/system-audio-policy.ts';
-import { keepUiTouchSoundForPress } from '../audio/ui-sounds.ts';
+import { keepUiTouchSoundForPress, playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
 import {
   canPublishProSystemAudioWithCurrentCoordinator,
   getProSystemAudioOwnerDisplayName,
@@ -1530,6 +1530,7 @@ export function initPlayerControls(): void {
       (event) => {
         event.preventDefault();
         event.stopPropagation();
+        playUiTouchSoundForPress(event);
         openAccountDialog();
       },
       { signal: domSignal },
@@ -1544,6 +1545,7 @@ export function initPlayerControls(): void {
       (e) => {
         e.preventDefault();
         e.stopPropagation();
+        playUiTouchSoundForPress(e);
         handleLogoReturnToMain().catch((error) => {
           log.warn('[Navigation] Logo return-to-main flow failed', error);
           showToast(t('error.network_generic'));

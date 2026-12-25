@@ -90,11 +90,6 @@ vi.mock('../../ui/dom.ts', async (importOriginal) => {
   };
 });
 
-vi.mock('../../ui/theme-chrome.ts', () => ({
-  syncAppThemeChrome: vi.fn(),
-  syncDemoThemeChrome: vi.fn(),
-}));
-
 class FakeXHR {
   static pending: FakeXHR[] = [];
   status = 200;

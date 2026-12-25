@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import * as audioContext from '../../audio/context.ts';
 import * as audioEngine from '../../audio/engine.ts';
 import { bus } from '../../core/events.ts';
@@ -514,6 +514,75 @@ describe('PRO queue projection during persistent media preparation', { concurren
       } finally {
         stopListening();
       }
+    });
+  });
+
+  describe('the room stops with nothing left to play', () => {
+    /** The room goes idle after A, and its next snapshot holds `playlist`. */
+    async function stopAfterA(
+      playlist: ProRoomSnapshot['playlist'],
+      startsIdle = false,
+    ): Promise<string[]> {
+      if (startsIdle) {
+        canonical = {
+          ...canonical,
+          currentQueueItemId: null,
+          playback: { ...canonical.playback, state: 'idle', queueItemId: null },
+        };
+      }
+      await joinProRoom({ code: ROOM, pin: '12345678' });
+      if (!startsIdle) {
+        await vi.waitFor(() => expect(getState('playback.activity')).toBe('playing'));
+      }
+      const toasts: string[] = [];
+      onTestFinished(
+        bus.on('ui:show-toast', (message) => {
+          toasts.push(String(message));
+        }),
+      );
+      const playback = {
+        ...canonical.playback,
+        revision: 2,
+        state: 'idle' as const,
+        queueItemId: null,
+      };
+      canonical = recountProPlaylist({
+        ...canonical,
+        revision: canonical.revision + 1,
+        playlistRevision: canonical.playlistRevision + 1,
+        playlist,
+        currentQueueItemId: null,
+        playback,
+      });
+      const heartbeats = vi.mocked(ProRoomApiClient.prototype.heartbeat).mock.calls.length;
+      deliver({
+        type: 'pro-playback-commit',
+        transitionId: TRANSITION,
+        serverTimeMs: 10_000,
+        executeAtMs: 10_000,
+        playback,
+      });
+      await vi.waitFor(() =>
+        expect(vi.mocked(ProRoomApiClient.prototype.heartbeat).mock.calls.length).toBeGreaterThan(
+          heartbeats,
+        ),
+      );
+      await vi.waitFor(() => expect(getState('playlist.items')).toHaveLength(playlist.length));
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+      return toasts;
+    }
+
+    it('says that the playlist ended', async () => {
+      expect(await stopAfterA(canonical.playlist)).toEqual([t('toast.playlist_ended')]);
+    });
+
+    it('says nothing when the track that was on is no longer in the playlist', async () => {
+      expect(await stopAfterA(canonical.playlist.slice(1))).toEqual([]);
+    });
+
+    it('says nothing on a device that heard no track here', async () => {
+      expect(await stopAfterA(canonical.playlist, true)).toEqual([]);
     });
   });
 

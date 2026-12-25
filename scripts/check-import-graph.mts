@@ -125,9 +125,9 @@ const UI_LAYERING_ALLOWLIST: readonly UiLayeringAllowance[] = [
     reason: 'demo mode syncs the overlay-open body class',
   },
   {
-    importer: 'src/demo/mode.ts',
+    importer: 'src/chat/debug-console.ts',
     target: 'src/ui/theme-chrome.ts',
-    reason: 'demo mode swaps theme-color chrome on enter/exit',
+    reason: "/debug contrast re-reads the header's colour for the browser's top bar",
   },
 ];
 

@@ -565,6 +565,56 @@ describe('QA3 R17 actual registered lifecycle probes', () => {
     expect(ytState.getYouTubePlayer()).toBe(player);
     expect(getState('playback.mode')).toBe('youtube');
   });
+  it('says once that the effects are off, not again from one video to the next', () => {
+    const player = createMockYtPlayer();
+    vi.mocked(player.getVideoData).mockReturnValue({ video_id: 'vidA000000A' });
+    const handle = installYtNamespace(player);
+    const notices = () =>
+      showToastMock.mock.calls.filter(([message]) => message === 'youtube.effects_disabled');
+    registeredLoad();
+    // It waits behind the keep-open window of the first YouTube track, and
+    // only while YouTube still plays.
+    const { afterWindow } = notices()[0]![1]!;
+    expect(afterWindow!()).toBe(true);
+    handle.fireReady();
+
+    registeredLoad(SECOND_QUEUE_ITEM_ID, 'vidB000000B');
+    expect(player.loadVideoById).toHaveBeenCalled();
+    expect(notices()).toHaveLength(1);
+
+    // Coming back from another source, the effects go off again.
+    bus.emit('youtube:stop-mode');
+    expect(afterWindow!()).toBe(false);
+    registeredLoad();
+    expect(notices()).toHaveLength(2);
+  });
+  it('leaves the reason in view when the app puts the video back by itself', () => {
+    installYtNamespace(createMockYtPlayer());
+    choose(QUEUE_ITEM_ID, 'vidA000000A');
+    bus.emit('youtube:load', 'vidA000000A', null, QUEUE_ITEM_ID, false, 0, true);
+    expect(getState('playback.mode')).toBe('youtube');
+    expect(showToastMock).not.toHaveBeenCalledWith('youtube.effects_disabled', expect.anything());
+  });
+  it('warns about a live stream after the other notices of adding it', async () => {
+    const { isYouTubeLiveUrl } = await import('../search.ts');
+    vi.mocked(isYouTubeLiveUrl).mockReturnValue(true);
+    installYtNamespace(createMockYtPlayer());
+    const messages = () => showToastMock.mock.calls.map(([message]) => message);
+
+    // The first track of the room starts right away.
+    bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=vidA000000A');
+    expect(messages()).toEqual(['youtube.effects_disabled', 'youtube.live_sync_warning']);
+
+    // The next one waits in the playlist behind a video that is not live.
+    vi.mocked(isYouTubeLiveUrl).mockReturnValue(false);
+    vi.advanceTimersByTime(5_000);
+    registeredLoad(SECOND_QUEUE_ITEM_ID, 'vidB000000B');
+    showToastMock.mockClear();
+    vi.mocked(isYouTubeLiveUrl).mockReturnValue(true);
+    bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=vidC000000C');
+    expect(messages()).toEqual(['youtube.added_to_playlist', 'youtube.live_sync_warning']);
+    vi.mocked(isYouTubeLiveUrl).mockReturnValue(false);
+  });
   it('retires a noReady facade at the deadline and ignores its late callbacks after retry', () => {
     const player = createMockYtPlayer();
     const retired = installYtNamespace(player);

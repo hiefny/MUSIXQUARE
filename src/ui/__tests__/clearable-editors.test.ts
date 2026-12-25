@@ -2,8 +2,14 @@
 
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { playUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
 import { t } from '../../i18n/index.ts';
 import { initClearableEditors } from '../clearable-editors.ts';
+
+vi.mock('../../audio/ui-sounds.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../audio/ui-sounds.ts')>()),
+  playUiTouchSoundForPress: vi.fn(),
+}));
 
 type ClearableEditorsController = ReturnType<typeof initClearableEditors>;
 
@@ -126,6 +132,7 @@ describe('clear button behavior', () => {
 
     button?.click();
 
+    expect(playUiTouchSoundForPress).toHaveBeenCalledOnce();
     expect(input.value).toBe('');
     expect(events).toEqual(['input', 'change']);
     expect(document.activeElement).toBe(input);

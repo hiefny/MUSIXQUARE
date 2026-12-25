@@ -1196,6 +1196,9 @@ function healYouTubeHostHeartbeat(): void {
 
 const LIVE_DURATION_GROWTH_MIN_SEC = 0.2;
 const LIVE_DURATION_GROWTH_FRAMES = 3;
+// How long the live stream warning is left to be read before another notice of
+// the same video may take its place.
+const LIVE_SYNC_WARNING_READ_MS = 3000;
 
 // ─── Iframe Runtime State ─────────────────────────────────────────
 // All mutable iframe-layer module state in one place. Previously scattered
@@ -1249,6 +1252,8 @@ interface IframeRuntime {
   liveDurationGrowthFrames: number;
   /** Toast guard so each loaded video warns only once. */
   liveStreamToastShown: boolean;
+  /** When the live stream warning last showed, on the performance clock. */
+  liveStreamToastAt: number;
 }
 
 const _ifr: IframeRuntime = {
@@ -1267,6 +1272,7 @@ const _ifr: IframeRuntime = {
   liveDurationSample: 0,
   liveDurationGrowthFrames: 0,
   liveStreamToastShown: false,
+  liveStreamToastAt: -Infinity,
 };
 
 function resetLiveStreamDetection(): void {
@@ -1305,7 +1311,9 @@ function updateLiveStreamDetection(rawDuration: number, state: number): void {
 export function showLiveStreamSyncWarning(): void {
   if (_ifr.liveStreamToastShown) return;
   _ifr.liveStreamToastShown = true;
-  showToast(t('youtube.live_sync_warning'));
+  _ifr.liveStreamToastAt = performance.now();
+  // The first YouTube track also opens the keep-open window.
+  showToast(t('youtube.live_sync_warning'), { afterWindow: () => true });
 }
 
 export function markYtStateBroadcast(): void {
@@ -1603,6 +1611,8 @@ type LoadYouTubeVideoOptions = {
    * of the load it belongs to (see YtIndexingSession in _state.ts).
    */
   indexingCallback?: (ids: string[]) => void;
+  /** The app puts a video back that an interruption had stopped. */
+  restored?: boolean;
 };
 
 /**
@@ -1932,7 +1942,9 @@ export function loadYouTubeVideo(
   setCachedYtDuration(0); // Reset duration cache for new video
   _ifr.lastDurationVideoId = ''; // Force duration re-read on next updateYouTubeUI tick
   _ifr.videoDataPollCount = VIDEO_DATA_POLL_EVERY_NTH_TICK - 1;
+  const liveStreamJustTold = performance.now() - _ifr.liveStreamToastAt < LIVE_SYNC_WARNING_READ_MS;
   resetLiveStreamDetection();
+  _ifr.liveStreamToastShown = liveStreamJustTold;
   _ifr.lastStateBroadcast = 0; // Allow immediate first broadcast for new session
   _ifr.lastBroadcastState = -1; // Reset so first state is never treated as duplicate
   if (isSameVideoReuse && videoId) {
@@ -1972,9 +1984,19 @@ export function loadYouTubeVideo(
     );
   }
 
-  // A PRO room's automatic retry of a track that already failed here is quiet.
-  if (!isTrackLoadFailureNoticed(getCurrentQueueItemId())) {
-    showToast(t('youtube.effects_disabled'));
+  // From one YouTube video to the next the effects are already off. The first
+  // YouTube track also opens the keep-open window (src/ui/keep-open-notice.ts),
+  // so this waits for it, unless YouTube has ended by then. When the app puts
+  // YouTube back by itself, the toast that says why stays; so does the live
+  // stream warning of the video that starts here. A PRO room's automatic retry
+  // of a track that already failed here is quiet.
+  if (
+    !isYouTubeToYouTube &&
+    !opts.restored &&
+    !liveStreamJustTold &&
+    !isTrackLoadFailureNoticed(getCurrentQueueItemId())
+  ) {
+    showToast(t('youtube.effects_disabled'), { afterWindow: isPlaybackModeYouTube });
   }
 
   const container = ensureYouTubePlayerContainer();

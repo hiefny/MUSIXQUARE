@@ -34,7 +34,6 @@ const SHARED_TOAST_KEYS = [
   'chat.seek_past_end',
   'common.granted',
   'common.muted',
-  'common.pause',
   'common.revoked',
   'common.stop',
   'common.unknown',

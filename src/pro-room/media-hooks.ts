@@ -7,7 +7,13 @@ import type {
 
 export interface ProRoomMediaHooks {
   addFiles(files: readonly File[], rejectedCount: number): boolean;
-  addYouTube(item: PlaylistItem, sourceUrl: string, videoIds?: readonly string[]): boolean;
+  /** `onAdded` runs once the server has accepted the entry. */
+  addYouTube(
+    item: PlaylistItem,
+    sourceUrl: string,
+    videoIds?: readonly string[],
+    onAdded?: () => void,
+  ): boolean;
   updateTrackMetadata(
     queueItemId: QueueItemId,
     metadata: Pick<PlaylistItem, 'name' | 'title' | 'artist' | 'thumbnail'>,
@@ -178,9 +184,15 @@ export function handleProRoomYouTubeForSession(
   item: PlaylistItem,
   sourceUrl: string,
   videoIds?: readonly string[],
+  onAdded?: () => void,
 ): boolean {
   if (!isProRoomMediaHookSessionCurrent(session)) return false;
-  return (session as ActiveProRoomMediaHookSession).hooks.addYouTube(item, sourceUrl, videoIds);
+  return (session as ActiveProRoomMediaHookSession).hooks.addYouTube(
+    item,
+    sourceUrl,
+    videoIds,
+    onAdded,
+  );
 }
 
 export function handleProRoomTrackMetadata(

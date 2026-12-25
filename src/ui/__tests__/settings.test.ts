@@ -373,6 +373,101 @@ describe('setTheme', () => {
   });
 });
 
+describe("the browser bar's colour", () => {
+  const color = () => document.querySelector('meta[name="theme-color"]')!.getAttribute('content');
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--surface-1');
+  });
+
+  it("is the header's own colour, and follows the device's contrast setting", () => {
+    let onContrast: (() => void) | undefined;
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: false,
+          media: query,
+          addEventListener: (_type: string, listener: () => void) => {
+            if (query === '(prefers-contrast: more)') onContrast = listener;
+          },
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    localStorage.setItem('musixquare-theme', 'dark');
+    initSettings();
+    expect(color()).toBe('#1a1a1a');
+
+    // css/style.css darkens the header under more contrast.
+    document.documentElement.style.setProperty('--surface-1', '#0a0a0a');
+    onContrast!();
+    expect(color()).toBe('#0a0a0a');
+
+    setTheme('dark');
+    expect(color()).toBe('#0a0a0a');
+  });
+
+  it('keeps the plain theme colour where forced colours name a system colour', () => {
+    document.documentElement.style.setProperty('--surface-1', 'Canvas');
+    setTheme('light');
+    expect(color()).toBe('#ffffff');
+  });
+});
+
+describe('a device that changes theme while the app is open', () => {
+  /** Lets a test switch the device between light and dark. */
+  function stubDeviceTheme(): (dark: boolean) => void {
+    let dark = false;
+    const listeners = new Set<() => void>();
+    vi.mocked(window.matchMedia).mockImplementation((query: string) => {
+      const deviceTheme = query === '(prefers-color-scheme: dark)';
+      return {
+        get matches() {
+          return deviceTheme && dark;
+        },
+        media: query,
+        addEventListener: (_type: string, listener: () => void) => {
+          if (deviceTheme) listeners.add(listener);
+        },
+        removeEventListener: vi.fn(),
+      } as unknown as MediaQueryList;
+    });
+    return (next) => {
+      dark = next;
+      for (const listener of listeners) listener();
+    };
+  }
+
+  const theme = () => document.documentElement.getAttribute('data-theme');
+
+  it('takes the app along while no theme was chosen, and stores nothing', () => {
+    const setDeviceDark = stubDeviceTheme();
+    initSettings();
+    expect(theme()).toBe('light');
+
+    setDeviceDark(true);
+    expect(theme()).toBe('dark');
+    expect(document.getElementById('theme-dark')!.classList.contains('active')).toBe(true);
+    expect(localStorage.getItem('musixquare-theme')).toBeNull();
+
+    setDeviceDark(false);
+    expect(theme()).toBe('light');
+  });
+
+  it('leaves a stored theme and a theme picked in Settings alone', () => {
+    localStorage.setItem('musixquare-theme', 'light');
+    const setDeviceDark = stubDeviceTheme();
+    initSettings();
+    setDeviceDark(true);
+    expect(theme()).toBe('light');
+
+    setTheme('system');
+    expect(theme()).toBe('dark');
+    document.getElementById('theme-dark')!.click();
+    setDeviceDark(false);
+    expect(theme()).toBe('dark');
+  });
+});
+
 // Owner report: right after a theme switch, a surface with a colour
 // transition (the pressed chip, the header) showed the previous theme's colour
 // for a moment. setTheme() holds a class on <html> that style.css turns every

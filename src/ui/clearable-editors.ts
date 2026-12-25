@@ -13,6 +13,7 @@
  * grid's columns, and with them where the text and the count sit.
  */
 
+import { playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
 import { bus } from '../core/events.ts';
 import { t } from '../i18n/index.ts';
 
@@ -372,6 +373,7 @@ function createClearableEditorsController(
     button.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
+      playUiTouchSoundForPress(event);
       clearEditor(editor);
       syncEditor(editor);
     });

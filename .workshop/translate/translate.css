@@ -356,7 +356,8 @@
   background: #ffe14c;
   border-color: #ffe14c;
 }
-.translation-doc :disabled {
+.translation-doc :disabled,
+.translation-doc [aria-disabled='true'] {
   cursor: default;
   opacity: 0.45;
 }

@@ -126,9 +126,12 @@ function persist(): boolean {
   const result = saveDrafts([...drafts.values()]);
   if (result.ok) storageSession.afterSave();
   setStorageWarning(result.warning);
-  element('save-status').textContent = result.ok
-    ? 'Saved locally'
-    : 'Not saved. Copy your changes.';
+  // A write that removed the draft leaves nothing to call saved.
+  element('save-status').textContent = !result.ok
+    ? 'Not saved. Copy your changes.'
+    : currentDraft()
+      ? 'Saved locally'
+      : '';
   return result.ok;
 }
 
@@ -221,16 +224,24 @@ function plainPreview(value: string): string {
   return value.replace(/<br\s*\/?\s*>/gi, '\n');
 }
 
+// The browser language must not decide the match. English folding alone would miss
+// Turkish wording (İ, ı), and Turkish folding alone an English capital I.
+const SEARCH_LOCALES = ['en-US', 'tr'];
+
 function filteredEntries(): Entry[] {
   if (!catalog) return [];
-  const query = search.value.trim().toLocaleLowerCase();
+  const query = search.value.trim();
+  const folds = SEARCH_LOCALES.map((locale) => ({
+    locale,
+    query: query.toLocaleLowerCase(locale),
+  }));
   return catalog.entries.filter((entry) => {
     if (surface.value !== 'all' && entry.surface !== surface.value) return false;
     if (draftsOnly.checked && !drafts.has(draftKey(catalog!.locale.code, entry.id))) return false;
     return (
       !query ||
       [entry.key, entry.current, entry.sourceEn, entry.sourceKo].some((value) =>
-        value.toLocaleLowerCase().includes(query),
+        folds.some((fold) => value.toLocaleLowerCase(fold.locale).includes(fold.query)),
       )
     );
   });
@@ -466,6 +477,10 @@ proposal.addEventListener('input', updateDraft);
 reason.addEventListener('input', updateDraft);
 window.addEventListener('pagehide', () => {
   if (saveTimer !== undefined) persist();
+});
+// Back and Forward over this page's own # links bring an entry with an older choice.
+window.addEventListener('popstate', () => {
+  if (addressChosen) rememberSelection();
 });
 window.addEventListener('storage', (event) => {
   try {

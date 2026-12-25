@@ -34,7 +34,8 @@ Query values are only compared with known language codes and catalog ids; they
 are never rendered.
 
 When the visitor changes the language or the phrase, `history.replaceState`
-keeps `locale` and `phrase` in the address (other parameters stay). Both sign-in
+keeps `locale` and `phrase` in the address (other parameters stay), also after
+Back or Forward over the page's own fragment links. Both sign-in
 links return to the shown language and phrase. The phrase is dropped if the
 return would pass the Worker's 1,024-byte `returnTo` bound. The App language
 dialog's Help translate link opens the page in the App language and follows

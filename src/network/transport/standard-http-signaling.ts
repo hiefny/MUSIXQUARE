@@ -177,15 +177,6 @@ function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/**
- * Standard-room-only HTTPS bridge implementing the WebSocket subset consumed
- * by CloudflareSignalingPeer.
- *
- * Uplink sequencing and downlink polling deliberately use separate lanes. A
- * route refresh may abort an ambiguous long poll, while an accepted signaling
- * frame is retried only with its exact cseq and body. The RAM-only bearer is
- * sent in an Authorization header and never placed in a URL or storage.
- */
 /** Whether a refused open says that the service is stopped for maintenance. */
 async function isMaintenanceAnswer(response: Response, signal: AbortSignal): Promise<boolean> {
   try {
@@ -197,6 +188,15 @@ async function isMaintenanceAnswer(response: Response, signal: AbortSignal): Pro
   }
 }
 
+/**
+ * Standard-room-only HTTPS bridge implementing the WebSocket subset consumed
+ * by CloudflareSignalingPeer.
+ *
+ * Uplink sequencing and downlink polling deliberately use separate lanes. A
+ * route refresh may abort an ambiguous long poll, while an accepted signaling
+ * frame is retried only with its exact cseq and body. The RAM-only bearer is
+ * sent in an Authorization header and never placed in a URL or storage.
+ */
 export class StandardHttpSignalingSocket extends EventTarget {
   readonly url: string;
   readonly protocol = '';

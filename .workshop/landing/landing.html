@@ -141,7 +141,15 @@
         <div class="lp-hero__visual" aria-hidden="true">
           <div class="lp-phone-3d" data-phone-tilt>
             <div class="lp-phone-3d__frame">
-              <img src="/landing/hero.png?cache=v480" alt="" loading="eager" decoding="async" />
+              <!-- /landing/ is cached for a year: a new picture needs a new file name. -->
+              <img
+                src="/landing/hero-1179.webp"
+                srcset="/landing/hero-640.webp 640w, /landing/hero-1179.webp 1179w"
+                sizes="(max-width: 1023px) 320px, 300px"
+                alt=""
+                loading="eager"
+                decoding="async"
+              />
             </div>
             <div class="lp-phone-3d__side"></div>
           </div>
@@ -162,20 +170,41 @@
         >
           <figure class="lp-dev lp-dev--phone">
             <div class="lp-dev__frame">
-              <img src="/landing/left.png" alt="" loading="lazy" decoding="async" />
+              <img
+                src="/landing/left-600.webp"
+                srcset="/landing/left-420.webp 420w, /landing/left-600.webp 600w"
+                sizes="(max-width: 720px) 140px, 200px"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
             </div>
             <figcaption>LEFT</figcaption>
           </figure>
           <figure class="lp-dev lp-dev--laptop">
             <div class="lp-dev__frame">
-              <img src="/landing/laptop.png" alt="" loading="lazy" decoding="async" />
+              <img
+                src="/landing/laptop-1200.webp"
+                srcset="/landing/laptop-800.webp 800w, /landing/laptop-1200.webp 1200w"
+                sizes="(max-width: 720px) 360px, 600px"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
             </div>
             <div class="lp-dev__hinge" aria-hidden="true"></div>
             <figcaption>CENTER</figcaption>
           </figure>
           <figure class="lp-dev lp-dev--phone">
             <div class="lp-dev__frame">
-              <img src="/landing/right.png" alt="" loading="lazy" decoding="async" />
+              <img
+                src="/landing/right-600.webp"
+                srcset="/landing/right-420.webp 420w, /landing/right-600.webp 600w"
+                sizes="(max-width: 720px) 140px, 200px"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
             </div>
             <figcaption>RIGHT</figcaption>
           </figure>

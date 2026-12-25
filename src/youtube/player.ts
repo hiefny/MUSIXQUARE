@@ -148,19 +148,6 @@ function retargetPendingAutoSync(targetTime: number): boolean {
   return true;
 }
 
-/** The selected video's start is still owed and the iframe reports its predecessor. */
-function isPendingAutoSyncBehindSelection(): boolean {
-  if (!_pendingAutoSyncOnReady || !pendingAutoSyncMatchesCurrentOwner()) return false;
-  const expectedVideoId = _pendingAutoSyncOptions?.videoId;
-  if (!expectedVideoId) return false;
-  try {
-    const liveVideoId = getYouTubePlayer()?.getVideoData?.()?.video_id || '';
-    return !!liveVideoId && liveVideoId !== expectedVideoId;
-  } catch {
-    return false;
-  }
-}
-
 function pollPendingAutoSyncReady(generation: number, attempt = 0): void {
   setManagedTimer(
     'yt-pending-auto-sync-ready',
@@ -4207,11 +4194,8 @@ export function initYouTube(): void {
     // The iframe can report transient PLAYING while zero-start is warming it
     // under a hard mute. A late joiner is outside the frozen cohort, so defer
     // its ordinary canonical bootstrap until the short protocol/calibration
-    // window ends instead of exposing that transient state. A switch whose
-    // iframe still reports the outgoing video waits the same way: its id, its
-    // position and its state all belong to that video. The pending start ends
-    // both waits, by starting or at its own watchdog.
-    if (isYouTubeStartSyncOwned() || isPendingAutoSyncBehindSelection()) {
+    // window ends instead of exposing that transient state.
+    if (isYouTubeStartSyncOwned()) {
       const peerId = conn.peer || 'unknown';
       setManagedTimer(
         `yt-zero-start-deferred-bootstrap-${peerId}`,
@@ -4275,8 +4259,9 @@ export function initYouTube(): void {
       const resolvedVideoId = selectedVideoId || liveVideoId || item.videoId || null;
       const currentVideoId = resolvedVideoId || '';
       if (selectedVideoId && liveVideoId && liveVideoId !== selectedVideoId) {
-        // Nothing is owed a start, yet the iframe still reports another video.
-        // Its position and state say nothing about the selected one.
+        // During a switch the iframe still reports the outgoing video, whose
+        // position and state say nothing about the selected one. Let the
+        // newcomer load it paused now, in time to take part in the start.
         ytTime = 0;
         ytState = 2;
       }

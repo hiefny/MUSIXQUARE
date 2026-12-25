@@ -589,21 +589,29 @@ describe('a newcomer during a video switch', () => {
       .map(([, frame]) => frame as Record<string, unknown>)
       .filter((frame) => frame.type === type);
 
-  it('gets only the selected video, once the iframe has left the outgoing one', async () => {
+  it('gets only the selected video at once and takes part in its start', async () => {
     const h = await fixture();
+    const zeroStart = await import('../zero-start.ts');
     await h.playTrack(B, 0, { explicitPlaybackIntent: true });
     setState('network.activeHostConnByPeerId', new Map([[newcomer.peer, newcomer]]));
     h.player.__setState(1, false);
     bus.emit('network:peer-connected', newcomer);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(vi.mocked(safeSend).mock.calls.filter(([target]) => target === newcomer)).toEqual([]);
+    zeroStart.handleYouTubeZeroStartCapability(newcomer.peer, {
+      type: MSG.YOUTUBE_ZERO_START_CAPABILITY,
+      version: 2,
+      platform: 'other',
+      ready: true,
+    });
+    const selected = [{ queueItemId: B, videoId: VID_B, autoplay: false }];
+    expect(framesTo(MSG.YOUTUBE_PLAY)).toMatchObject(selected);
+    expect(framesTo(MSG.YOUTUBE_SYNC)).toMatchObject([{ videoId: VID_B, state: 2, time: 0 }]);
 
+    await vi.advanceTimersByTimeAsync(300);
+    expect(framesTo(MSG.YOUTUBE_ZERO_START_PREPARE)).toEqual([]);
     h.finishCue();
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(framesTo(MSG.YOUTUBE_PLAY)).toMatchObject([
-      { queueItemId: B, videoId: VID_B, autoplay: true },
-    ]);
-    expect(framesTo(MSG.YOUTUBE_STATE)).toMatchObject([{ videoId: VID_B, state: 1 }]);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(framesTo(MSG.YOUTUBE_ZERO_START_PREPARE)).toMatchObject([{ videoId: VID_B }]);
+    expect(framesTo(MSG.YOUTUBE_PLAY)).toMatchObject(selected);
   });
 
   it('gets the selected video from its beginning when the switch never settles', async () => {

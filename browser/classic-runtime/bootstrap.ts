@@ -743,10 +743,12 @@
   // them now: the owner waits for the app module, and by then the start screen
   // has been drawn in device fonts, so its text moved when the sheets came and
   // again when the files did. Only a page the service worker controls does
-  // this, since its cache holds those files, and only while the list is of this
-  // build and these languages. The owner follows the links added here. A link
-  // whose request fails goes away, so the owner asks for the sheet itself:
-  // nothing here waits or tries again.
+  // this, and only while the list is of this build and these languages. That
+  // worker need not hold the files: a first visit's fonts load before it takes
+  // control, so they can still come from the network, slowly or never. The
+  // owner follows the links added here and bounds them. A link whose request
+  // fails goes away, so the owner asks for the sheet itself: nothing here waits
+  // or tries again.
   const recordKey = 'musixquare-first-screen-fonts';
 
   // A face loads here just as text would load it. A preload link for its file
@@ -781,7 +783,13 @@
       link.rel = 'stylesheet';
       link.crossOrigin = '';
       link.href = sheet.path;
+      // WebKit runs no later script of the page while a sheet that applies is
+      // pending, so a slow one would hold back the app and the owner that bounds
+      // it. A print sheet holds back nothing; it applies once it is here. (WebKit
+      // may then report the load again, with new faces: hence no `once`.)
+      link.media = 'print';
       link.addEventListener('load', function () {
+        link.media = 'all';
         loadFaces(sheet.family, sheet.faces);
       });
       link.addEventListener('error', function () {

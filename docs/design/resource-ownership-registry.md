@@ -6002,9 +6002,14 @@ entry needs the owner's acceptance and is not implied by this registry.
     service worker controls it links the sheets the last visit's start screen was drawn with and
     loads the faces its text used, before the app module arrives. The owner leaves it that list
     (`src/i18n/first-screen-fonts.ts`, `localStorage['musixquare-first-screen-fonts']`), which
-    counts for one app build, page language and set of browser languages.
+    counts for one app build, page language and set of browser languages and is written once for
+    each.
 - **Target single owner:** `locale-fonts.ts`. The first script is its early hand: it adds a link and
-  asks once. It has no timer, retry or state, and removes a link whose request fails.
+  asks once. It has no timer, retry or state, and removes a link whose request fails. The worker's
+  cache need not hold the sheets (a first visit's load before it takes control), so a link can be
+  slow or stall. It is a print sheet until it has loaded: WebKit runs no later script of the page
+  while a sheet that applies is pending, and the owner, whose deadline bounds the link, would never
+  arrive.
 - **Allowed requesters:** the owner's phases, retries and explicit requests, as its header lists
   them; the first script once per page.
 - **Lifecycle operations:** a loader's first attempt follows a link it finds in the page instead of
@@ -6018,9 +6023,14 @@ entry needs the owner's acceptance and is not implied by this registry.
   - Hand-over: `retryable-stylesheet.test.ts` "follows a link the first script added instead of
     importing the sheet", "imports the sheet in the same attempt when the first script's link
     fails", "abandons a stalled link of the first script, and its late failure starts nothing".
+  - No held-back page: `first-screen-fonts-bootstrap.test.ts` "holds nothing back while a sheet is on
+    its way, and applies it once it is there"; in the browsers, `e2e/font-second-visit.test.ts`
+    "starts the app while the early sheets stall".
   - The list: `first-screen-fonts-bootstrap.test.ts` runs the shipped script on a list the app's own
     code wrote, which pins the script's copy of the key and of what the list counts for;
-    `locale-fonts.test.ts` "leaves the start screen's sheets and faces for the next visit once it
+    `first-screen-fonts.test.ts` "stays as it is for its build and languages, whatever a later visit
+    shows"; `locale-fonts.test.ts` "waits for the faces that only the layout after the last sheet
+    asks for", "leaves the start screen's sheets and faces for the next visit once it
     ends and they have loaded" and "leaves nothing when it ends only after the idle prefetch has
     begun".
   - User pause/stop, teardown and visibility: n/a for the first script; the owner's are in

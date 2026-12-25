@@ -62,20 +62,33 @@ describe('the list a start screen leaves', () => {
     });
   });
 
-  it('is written only when it differs', () => {
-    const write = vi.spyOn(Storage.prototype, 'setItem');
-
+  it('stays as it is for its build and languages, whatever a later visit shows', () => {
     rememberFirstScreenFonts([sheet('font-inter', ['loaded', 'unloaded'])]);
-    rememberFirstScreenFonts([sheet('font-inter', ['loaded', 'unloaded'])]);
-    expect(write).toHaveBeenCalledOnce();
+    const first = stored();
 
+    // The first script loaded the listed face again, and a room's text one more.
     rememberFirstScreenFonts([sheet('font-inter', ['loaded', 'loaded'])]);
-    expect(write).toHaveBeenCalledTimes(2);
+
+    expect(stored()).toEqual(first);
   });
 
-  it('keeps the earlier one while nothing has drawn yet', () => {
+  it.each<[string, () => void]>([
+    ['another page language', () => (document.documentElement.lang = 'en')],
+    ['an unreadable list', () => localStorage.setItem(FIRST_SCREEN_FONTS_KEY, '{')],
+  ])('is written anew after %s', (_label, change) => {
+    rememberFirstScreenFonts([sheet('font-inter', ['loaded', 'unloaded'])]);
+    change();
+
+    rememberFirstScreenFonts([sheet('font-inter', ['unloaded', 'loaded'])]);
+
+    expect(stored()?.context).toBe(`${BUILD}|${document.documentElement.lang}|ko-KR,en-US`);
+    expect(stored()?.sheets[0]?.faces).toEqual([1]);
+  });
+
+  it('keeps the one of an earlier language while nothing has drawn yet', () => {
     rememberFirstScreenFonts([sheet('font-inter', ['loaded'])]);
     const earlier = stored();
+    document.documentElement.lang = 'en';
 
     rememberFirstScreenFonts([sheet('font-inter', ['unloaded'])]);
     rememberFirstScreenFonts([]);

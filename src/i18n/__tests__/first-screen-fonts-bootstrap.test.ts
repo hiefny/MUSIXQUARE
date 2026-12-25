@@ -147,6 +147,22 @@ describe("the first script's use of the last start screen's fonts", () => {
     expect(page.asked).toEqual([]);
   });
 
+  it('holds nothing back while a sheet is on its way, and applies it once it is there', () => {
+    const page = visit();
+    const media = () => page.links().map((link) => link.media);
+
+    // WebKit runs no later script of the page while a sheet that applies is pending.
+    expect(media()).toEqual(['print', 'print']);
+    const whenAsked: string[][] = [];
+    page.apply(HANGUL, () => {
+      whenAsked.push(media());
+      return Promise.resolve();
+    });
+
+    expect(whenAsked).toEqual([['print', 'all']]);
+    expect(media()).toEqual(['print', 'all']);
+  });
+
   it('loads the faces the text used as each sheet applies, in whatever order', async () => {
     const page = visit();
 

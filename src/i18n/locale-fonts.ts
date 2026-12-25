@@ -587,10 +587,11 @@ function armPhaseB(): void {
  * phase B has ended and the faces asked for by then have loaded: the start
  * screen has drawn, and phase C, whose faces are for text to come, has not
  * begun. When a stalled sheet or face held it past that, the last visit's list
- * stays. (Until the layout that follows a sheet's arrival WebKit reads every
- * face as unloaded, so the end of phase B alone is too early.)
+ * stays. Until the layout that follows a sheet's arrival WebKit reads the faces
+ * as unloaded and its fonts as ready, so that layout is made first.
  */
 async function rememberStartScreenFonts(): Promise<void> {
+  void document.body.offsetWidth;
   await document.fonts?.ready;
   if (!uiLanguage || !startupHanOrder || prefetchedFaces > 0) return;
   rememberFirstScreenFonts(

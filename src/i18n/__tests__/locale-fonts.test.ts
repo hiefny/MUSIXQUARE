@@ -737,7 +737,6 @@ describe('phase B', () => {
     expect(sheets.remembered).toEqual([]);
     finish();
     await settle();
-    // WebKit reads every face as unloaded until the layout after the last sheet.
     expect(sheets.remembered).toEqual([]);
     facesLoad();
     await settle();
@@ -751,6 +750,28 @@ describe('phase B', () => {
         { sheet: 'font-noto-kr', faces: [faces[2]!.family] },
       ],
     ]);
+  });
+
+  it('waits for the faces that only the layout after the last sheet asks for', async () => {
+    let facesLoad!: () => void;
+    const loading = new Promise<void>((resolve) => (facesLoad = resolve));
+    drawnFaces();
+    // Until that layout WebKit has nothing to load, so its fonts are "ready".
+    const layout = vi.spyOn(document.body, 'offsetWidth', 'get').mockImplementation(() => {
+      Object.defineProperty(document.fonts, 'ready', { value: loading });
+      return 0;
+    });
+    const runtime = await freshRuntime();
+
+    await runtime.loadLanguageFonts('ko');
+    await runIdle();
+    expect(sheets.requests).toHaveLength(APP_SHEET_IDS.length);
+    expect(sheets.remembered).toEqual([]);
+    facesLoad();
+    await settle();
+
+    expect(layout).toHaveBeenCalled();
+    expect(sheets.remembered).toHaveLength(1);
   });
 
   it('leaves nothing when it ends only after the idle prefetch has begun', async () => {

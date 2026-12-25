@@ -13,10 +13,11 @@
  * The list is a hint. It counts only for the same app build, UI language and
  * browser languages (the three decide which sheets phase A declares), names
  * nothing but this origin's built sheets, and a browser without one starts as
- * before. src/i18n/locale-fonts.ts writes it and stays the owner of every
- * sheet: its loaders follow the links the first script added
- * (retryable-stylesheet.ts) and import a sheet whose early request failed.
- * Registry RO-59.
+ * before. It is written once for each such context: the first script loads
+ * every listed face again, so a list rewritten on each visit could only grow.
+ * src/i18n/locale-fonts.ts writes it and stays the owner of every sheet: its
+ * loaders follow the links the first script added and import a sheet whose early
+ * request failed. Registry RO-59.
  */
 
 /** The localStorage key. bootstrap.ts keeps a copy; first-screen-fonts-bootstrap.test.ts pins it. */
@@ -63,11 +64,14 @@ function firstScreenFontsContext(): string | null {
   return build && [build, document.documentElement.lang, String(navigator.languages)].join('|');
 }
 
-/** Remember the declared sheets and the faces that were asked for. */
+/** Remember the declared sheets and the faces that were asked for, once per context. */
 export function rememberFirstScreenFonts(declared: readonly DeclaredFontSheet[]): void {
   try {
     const context = firstScreenFontsContext();
     if (!context) return;
+    // This context has its list. (Compared as text, so an unreadable one is replaced.)
+    const start = JSON.stringify({ context }).slice(0, -1);
+    if (localStorage.getItem(FIRST_SCREEN_FONTS_KEY)?.startsWith(`${start},`)) return;
     let left = FIRST_SCREEN_FACES_MAX;
     const sheets: FirstScreenFontSheet[] = [];
     for (const { link, family, faces } of declared) {
@@ -82,9 +86,10 @@ export function rememberFirstScreenFonts(declared: readonly DeclaredFontSheet[])
     }
     // Nothing has drawn yet: keep what an earlier visit left.
     if (left === FIRST_SCREEN_FACES_MAX) return;
-    const record = JSON.stringify({ context, sheets } satisfies FirstScreenFonts);
-    if (localStorage.getItem(FIRST_SCREEN_FONTS_KEY) === record) return;
-    localStorage.setItem(FIRST_SCREEN_FONTS_KEY, record);
+    localStorage.setItem(
+      FIRST_SCREEN_FONTS_KEY,
+      JSON.stringify({ context, sheets } satisfies FirstScreenFonts),
+    );
   } catch {
     // Storage is out of reach: the next visit starts as a first one.
   }

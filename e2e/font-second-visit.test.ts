@@ -16,7 +16,9 @@
  *
  * The first script acts only on a page a service worker controls, and requests
  * a worker answers cannot be held, so the worker is blocked and its control is
- * stated. Runs in Chromium and in the WebKit lane.
+ * stated. The last test holds the sheets themselves: the app starts all the
+ * same, in device fonts. (WebKit runs no later script of the page while a sheet
+ * that applies is pending.) Runs in Chromium and in the WebKit lane.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -24,7 +26,10 @@ import { waitForAppFonts } from './helpers/wait.ts';
 
 test.use({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 
-/** Font sheets and font files, by the names Vite gives them. */
+/** Font sheets, by the names Vite gives them. */
+const FONT_SHEET_REQUEST = /\/assets\/(?:font|noto)-[\w-]+\.css$/u;
+
+/** Font sheets and font files. */
 const FONT_REQUEST = /\/assets\/(?:(?:font|noto)-[\w-]+\.css|[\w.-]+\.woff2)$/u;
 
 /** The start screen's words, each with the box its glyphs take. */
@@ -45,6 +50,16 @@ function textBoxes(page: Page): Promise<string[]> {
       );
     }
     return boxes;
+  });
+}
+
+/** State a service worker's control of the page's next loads. */
+function stateWorkerControl(page: Page): Promise<unknown> {
+  return page.addInitScript(() => {
+    Object.defineProperty(navigator.serviceWorker, 'controller', {
+      configurable: true,
+      value: { postMessage() {} },
+    });
   });
 }
 
@@ -84,12 +99,7 @@ for (const { path, locale } of [
         const url = new URL(request.url());
         if (FONT_REQUEST.test(url.pathname)) asked.push(url.pathname);
       });
-      await second.addInitScript(() => {
-        Object.defineProperty(navigator.serviceWorker, 'controller', {
-          configurable: true,
-          value: { postMessage() {} },
-        });
-      });
+      await stateWorkerControl(second);
       let ownerArrives!: () => void;
       const ownerHeld = new Promise<void>((resolve) => {
         ownerArrives = resolve;
@@ -119,3 +129,28 @@ for (const { path, locale } of [
     });
   });
 }
+
+test.describe('with sheets that never answer', () => {
+  test.use({ locale: 'ko-KR' });
+
+  test('starts the app while the early sheets stall', async ({ context }) => {
+    const first = await context.newPage();
+    await first.goto('/ko/');
+    await expect(first.locator('#btn-setup-host')).toBeVisible();
+    await waitForAppFonts(first);
+    await first.close();
+
+    const second = await context.newPage();
+    let held = 0;
+    await stateWorkerControl(second);
+    await second.route(FONT_SHEET_REQUEST, () => {
+      held += 1;
+    });
+    // Without the owner every link in the head is one the first script added.
+    await second.route(/\/assets\/locale-fonts-[\w-]+\.js$/u, () => {});
+    await second.goto('/ko/', { waitUntil: 'commit' });
+
+    await expect(second.locator('#btn-setup-host')).toBeVisible();
+    expect(held).toBeGreaterThan(0);
+  });
+});

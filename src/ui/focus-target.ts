@@ -18,3 +18,14 @@ export function isAvailableFocusTarget(element: HTMLElement | null): element is 
     style.display !== 'none' && style.visibility !== 'hidden' && style.visibility !== 'collapse'
   );
 }
+
+/**
+ * Whether the page has nowhere to continue the keyboard from: focus is on the
+ * body, or still on a control that was hidden, disabled or covered since (a
+ * button of the dialog that just closed, for one).
+ */
+export function isFocusLost(): boolean {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement) || active === document.body) return true;
+  return !isAvailableFocusTarget(active);
+}

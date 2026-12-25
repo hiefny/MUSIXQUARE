@@ -1522,6 +1522,111 @@ describe('connect i18n refresh', () => {
   });
 });
 
+describe('keyboard place in the member lists', () => {
+  const HOST_ROW = { id: 'host-device', label: 'Host', joinOrder: 0, isHost: true, isOp: true };
+  const guestRow = (number: number) => ({
+    id: `guest-device-${number}`,
+    label: `Guest ${number}`,
+    joinOrder: number,
+    isHost: false,
+    isOp: false,
+    memberId: `guest-member-${number}`,
+    memberDisplayNumber: number,
+    isAuthenticated: true,
+  });
+  const showGuests = (...numbers: number[]) =>
+    bus.emit(
+      'network:device-list-update',
+      [HOST_ROW, ...numbers.map(guestRow)].map((row) => ({ ...row, status: 'connected' })),
+    );
+  const button = (number: number, name: string) =>
+    document.querySelector<HTMLButtonElement>(
+      `#connect-device-list [data-member-id="guest-member-${number}"] .${name}`,
+    )!;
+
+  beforeEach(() => {
+    setState('network.appRole', 'host');
+    setState('network.myId', 'host-device');
+    initConnect();
+    showGuests(1, 2, 3);
+  });
+
+  it('leaves the list alone when an update brings nothing new', () => {
+    const kick = button(2, 'btn-kick-device');
+    kick.focus();
+
+    showGuests(1, 2, 3);
+
+    expect(kick.isConnected).toBe(true);
+    expect(document.activeElement).toBe(kick);
+  });
+
+  it('keeps focus on the same button when someone else joins or leaves', () => {
+    button(2, 'btn-kick-device').focus();
+
+    showGuests(1, 2, 3, 4);
+    expect(document.activeElement).toBe(button(2, 'btn-kick-device'));
+
+    showGuests(2, 4);
+    expect(document.activeElement).toBe(button(2, 'btn-kick-device'));
+  });
+
+  it('moves focus to the nearest row when its own row goes away', () => {
+    button(3, 'btn-kick-device').focus();
+
+    showGuests(1, 2);
+    expect(document.activeElement).toBe(button(2, 'btn-kick-device'));
+
+    showGuests();
+    expect(document.activeElement).toBe(document.getElementById('connect-device-title'));
+  });
+
+  it('leaves focus outside the lists where it is', () => {
+    const elsewhere = document.createElement('button');
+    document.body.appendChild(elsewhere);
+    elsewhere.focus();
+
+    showGuests(1);
+
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('returns to the row when the list was drawn again behind the kick dialog', async () => {
+    let answer: (value: DialogResult) => void = () => undefined;
+    mockedShowDialog.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const kick = button(2, 'btn-kick-device');
+    kick.focus();
+    kick.click();
+    // The open dialog holds focus, and the button it would go back to is replaced.
+    const inDialog = document.createElement('button');
+    document.body.appendChild(inDialog);
+    inDialog.focus();
+    showGuests(1, 2, 3, 4);
+    expect(kick.isConnected).toBe(false);
+    inDialog.setAttribute('aria-hidden', 'true');
+    answer({ action: 'secondary' });
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(button(2, 'btn-kick-device')));
+  });
+
+  it('stays on the row after its crown made the person an administrator', async () => {
+    const crown = button(2, 'administrator-state-button');
+    crown.focus();
+    crown.click();
+
+    await vi.waitFor(() => expect(crown.disabled).toBe(false));
+    await vi.waitFor(() => {
+      const row = document.activeElement?.closest<HTMLElement>('.device-entry');
+      expect(row?.dataset.memberId).toBe('guest-member-2');
+    });
+  });
+});
+
 describe('member-level connection and administrator UI', () => {
   it('gives mobile and desktop member/admin names their Han order', () => {
     setState('network.appRole', 'host');
@@ -3555,7 +3660,7 @@ describe('member-level connection and administrator UI', () => {
 
     bus.emit(
       'pro-room:administrators-updated',
-      administrators.map((item) => ({ ...item })),
+      administrators.map((item) => ({ ...item, onlineDeviceCount: 2 })),
     );
     expect(oldSettings?.isConnected).toBe(false);
     document.getElementById('btn-administrator-permissions-cancel')?.click();
@@ -4274,6 +4379,26 @@ describe('Standard-room owner PIN controls', () => {
     commit('applied');
     await vi.waitFor(() => expect(toggle().disabled).toBe(false));
     expect(pencil().disabled).toBe(false);
+  });
+
+  it.each([
+    ['cancelled', { action: 'secondary' }],
+    ['applied', { action: 'ok', inputValue: '12345678' }],
+  ])('gives focus back to the pressed toggle once a %s change is over', async (_name, result) => {
+    openHostSettings(false);
+    if (result.action === 'ok') mockedChangeStandardRoomPin.mockResolvedValueOnce('applied');
+    mockedShowDialog.mockImplementationOnce(async () => {
+      // Browsers move focus off a control that is disabled; jsdom keeps it.
+      const inDialog = document.body.appendChild(document.createElement('button'));
+      inDialog.focus();
+      inDialog.remove();
+      return result as DialogResult;
+    });
+    toggle().focus();
+    toggle().click();
+
+    await vi.waitFor(() => expect(toggle().disabled).toBe(false));
+    expect(document.activeElement).toBe(toggle());
   });
 
   it('tells the host when the change waits for the connection to recover', async () => {

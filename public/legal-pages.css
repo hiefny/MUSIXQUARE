@@ -447,4 +447,16 @@ a {
   .policy-accordion:not([open]) > :not(.policy-accordion__summary) {
     display: block !important;
   }
+
+  /* The box around a closed section's text hides it, whatever the text says. */
+  .policy-accordion:not([open])::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+
+  .policy-code {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 }

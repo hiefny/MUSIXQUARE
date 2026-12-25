@@ -1730,6 +1730,36 @@ describe('PRO room media-source capabilities', () => {
     expect(overlay.classList.contains('active')).toBe(true);
   });
 
+  it.each(['media-source-overlay', 'youtube-url-overlay'])(
+    'closes %s when the tour starts, without giving focus back under it',
+    async (id) => {
+      document.body.innerHTML = `
+        <button id="btn-media-source"></button>
+        <div id="media-source-overlay" role="dialog" aria-modal="true" tabindex="-1">
+          <button id="btn-youtube-source"></button>
+        </div>
+        <div id="youtube-url-overlay" role="dialog" aria-modal="true" tabindex="-1">
+          <div id="youtube-url-input" contenteditable="true"></div>
+        </div>
+      `;
+      setState('network.appRole', 'host');
+      setState('network.standardRoomCapabilities', ['media.add', 'asset.upload']);
+      initPlayerControls();
+      const trigger = document.getElementById('btn-media-source') as HTMLButtonElement;
+      trigger.focus();
+      trigger.click();
+      if (id === 'youtube-url-overlay') document.getElementById('btn-youtube-source')!.click();
+      const overlay = document.getElementById(id)!;
+      expect(overlay.classList.contains('active')).toBe(true);
+
+      setState('demo.active', true);
+      await vi.waitFor(() => expect(overlay.classList.contains('active')).toBe(false));
+      await Promise.resolve();
+      expect(document.activeElement).not.toBe(trigger);
+      setState('demo.active', false);
+    },
+  );
+
   it('updates the Han order while typing a YouTube search query', () => {
     document.body.innerHTML = `<div id="youtube-url-input" contenteditable="true"></div>`;
     const input = document.getElementById('youtube-url-input') as HTMLDivElement;

@@ -943,7 +943,7 @@ function submitYouTubeFromGesture(input: HTMLElement): void {
     });
 }
 
-function closeYouTubePopup(): void {
+function closeYouTubePopup(restoreFocus = true): void {
   invalidateYouTubeGestureSubmit();
   clearManagedTimer('yt-url-focus');
   clearPreviewDebounce();
@@ -958,11 +958,26 @@ function closeYouTubePopup(): void {
       if (overlay) {
         overlay.classList.remove('active');
         syncOverlayState();
-        restoreOverlayOpener(returnFocus, overlay);
+        if (restoreFocus) restoreOverlayOpener(returnFocus, overlay);
       }
     },
     { closingWindow: true },
   );
+}
+
+/**
+ * The tour takes the whole screen, on every device of the room. On a desktop
+ * the media windows would be painted over it, and they are inert under it.
+ * A file picker that is already open still adds the file it returns.
+ */
+function closeMediaWindowsForDemo(): void {
+  if (
+    !_mediaSourceCloseQueued &&
+    getUiElement('media-source-overlay')?.classList.contains('active')
+  ) {
+    closeMediaSourcePopup(false);
+  }
+  if (getUiElement('youtube-url-overlay')?.classList.contains('active')) closeYouTubePopup(false);
 }
 
 // ─── File Selector ───────────────────────────────────────────────
@@ -2208,7 +2223,9 @@ export function initPlayerControls(): void {
   _busScope.on('sync:close-manual', closeManualSyncOverlay);
   _busScope.on('state:demo.active', () => {
     syncDemoTransportControls();
-    if (!getState('demo.active')) {
+    if (getState('demo.active')) {
+      closeMediaWindowsForDemo();
+    } else {
       closeManualSyncOverlay();
       _closeDemoInlineControls();
     }

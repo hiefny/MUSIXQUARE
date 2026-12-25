@@ -436,7 +436,7 @@ for (const { place, listed } of [
         listed.map((name) => ({ name })),
       );
 
-      // The tour covers the page, but a file picker that is already open stays open.
+      // The tour closes the media window, but a file picker that is already open stays open.
       await navigateToTab(guest, 'play');
       await guest.locator('#btn-media-source').click();
       const picker = guest.waitForEvent('filechooser');
@@ -444,6 +444,7 @@ for (const { place, listed } of [
       const chooser = await picker;
       await openTourLastStep(host);
       await expect(guest.locator('#demo-overlay')).toHaveClass(/active/);
+      await expect(guest.locator('#media-source-overlay')).not.toHaveClass(/active/);
       await chooser.setFiles(ADDED_FILE);
       await expect
         .poll(() => readState(host, 'playlist.items'))

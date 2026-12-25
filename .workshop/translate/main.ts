@@ -382,6 +382,8 @@ function updateDraft(): void {
 
 async function loadCatalog(locale: string, id = pendingPhrase ?? selectedId): Promise<void> {
   const fromAddress = id === pendingPhrase;
+  const retry = element<HTMLButtonElement>('retry');
+  const retryHadFocus = document.activeElement === retry;
   if (saveTimer !== undefined) persist();
   request?.abort();
   const active = new AbortController();
@@ -429,7 +431,28 @@ async function loadCatalog(locale: string, id = pendingPhrase ?? selectedId): Pr
     element('result-count').textContent = 'Translations unavailable';
     console.error(error);
   } finally {
-    if (request === active) phraseList.setAttribute('aria-busy', 'false');
+    if (request === active) {
+      phraseList.setAttribute('aria-busy', 'false');
+      // Retry hides itself, which takes its focus: back to it after another
+      // failure, or on to the list it brought.
+      const focused = document.activeElement;
+      if (retryHadFocus && (!focused || focused === document.body || focused === retry)) {
+        const phrase = phraseList.querySelector<HTMLElement>('[aria-current="true"]');
+        (retry.hidden ? (phrase ?? search) : retry).focus();
+      }
+    }
+  }
+}
+
+/** The first or last page disables the button that led there; focus goes to the other one. */
+function turnPage(step: 1 | -1): void {
+  const pressed = element<HTMLButtonElement>(step === 1 ? 'next-page' : 'previous-page');
+  const hadFocus = document.activeElement === pressed;
+  page += step;
+  renderResults();
+  phraseList.scrollTop = 0;
+  if (hadFocus && pressed.disabled) {
+    element(step === 1 ? 'previous-page' : 'next-page').focus({ preventScroll: true });
   }
 }
 
@@ -449,16 +472,8 @@ draftsOnly.addEventListener('change', () => {
   page = 0;
   renderResults();
 });
-element('previous-page').addEventListener('click', () => {
-  page--;
-  renderResults();
-  phraseList.scrollTop = 0;
-});
-element('next-page').addEventListener('click', () => {
-  page++;
-  renderResults();
-  phraseList.scrollTop = 0;
-});
+element('previous-page').addEventListener('click', () => turnPage(-1));
+element('next-page').addEventListener('click', () => turnPage(1));
 element('retry').addEventListener('click', () => {
   loadCatalog(requestedLocale).catch(reportActionFailure);
 });

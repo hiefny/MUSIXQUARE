@@ -260,6 +260,55 @@ describe('translation community UI', () => {
     await vi.waitFor(() => expect(api.recommend).toHaveBeenCalledWith(suggestion.id, true, scope));
   });
 
+  it('returns the focus a busy button lost, or passes it on when the button is gone', async () => {
+    const focused = () => dom.window.document.activeElement;
+    // Browsers blur a button that is disabled; jsdom blurs only an enabled one.
+    const pressAndLoseFocus = (pressed: HTMLButtonElement) => {
+      pressed.focus();
+      pressed.click();
+      expect(pressed.disabled).toBe(true);
+      pressed.disabled = false;
+      pressed.blur();
+      pressed.disabled = true;
+      expect(focused()).toBe(dom.window.document.body);
+    };
+    api.list.mockResolvedValue({ suggestions: [suggestion], nextCursor: 'two' });
+    await start();
+    const more = button('suggestions-more');
+    const second = { ...suggestion, id: 'c52bff23-52e7-4e84-a791-c55557801903' };
+    const third = { ...suggestion, id: 'c52bff23-52e7-4e84-a791-c55557801904' };
+
+    api.list.mockResolvedValueOnce({ suggestions: [second], nextCursor: 'three' });
+    pressAndLoseFocus(more);
+    await vi.waitFor(() => expect(more.disabled).toBe(false));
+    expect(focused()).toBe(more);
+
+    // The last page: on to the first suggestion it brought.
+    api.list.mockResolvedValueOnce({ suggestions: [third], nextCursor: null });
+    pressAndLoseFocus(more);
+    await vi.waitFor(() => expect(more.hidden).toBe(true));
+    const items = dom.window.document.querySelectorAll('.translation-community-item');
+    expect(items).toHaveLength(3);
+    expect(focused()?.closest('li')).toBe(items[2]);
+
+    // Submitted: nothing is left to submit, so another phrase is next.
+    const submit = button('submit-suggestion');
+    dom.window.document.getElementById('editor')!.hidden = false;
+    pressAndLoseFocus(submit);
+    await vi.waitFor(() => expect(api.submit).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(submit.textContent).toBe('Submit publicly'));
+    expect(submit.disabled).toBe(true);
+    expect(focused()?.textContent).toBe('Choose another phrase');
+
+    // A failed submission can be sent again.
+    selected = { ...draft };
+    community.updateSubmit();
+    api.submit.mockRejectedValueOnce(new TypeError('offline'));
+    pressAndLoseFocus(submit);
+    await vi.waitFor(() => expect(submit.disabled).toBe(false));
+    expect(focused()).toBe(submit);
+  });
+
   it('refreshes authentication after a scope conflict and keeps the local draft', async () => {
     api.submit.mockRejectedValue(new CommunityApiError('ACCOUNT_SESSION_CHANGED', 409));
     await start();
@@ -787,8 +836,11 @@ describe('translation page language and phrase address', () => {
     await vi.waitFor(() => expect(button('retry').hidden).toBe(false));
     expect(dom.window.document.getElementById('editor')?.hidden).toBe(true);
 
+    button('retry').focus();
     button('retry').click();
+    button('retry').blur();
     await editorShown();
+    expect(dom.window.document.activeElement?.getAttribute('data-entry-id')).toBe('app:play');
     expect(requestedLocales()).toEqual(['ja', 'ja']);
     expect(selectedKey()).toBe('play');
     expect(
@@ -824,6 +876,15 @@ describe('translation page language and phrase address', () => {
     expect(selectedKey()).toBe('phrase.30');
     expect(pageNumber()).toBe('2 / 3');
     expect(current()).toBe('app:phrase.30');
+    // The button that reached the last or first page is off; the other takes its focus.
+    button('next-page').focus();
+    button('next-page').click();
+    expect(button('next-page').disabled).toBe(true);
+    expect(dom.window.document.activeElement).toBe(button('previous-page'));
+    button('previous-page').click();
+    expect(dom.window.document.activeElement).toBe(button('previous-page'));
+    button('previous-page').click();
+    expect(dom.window.document.activeElement).toBe(button('next-page'));
 
     // The last phrase of a page and the first of the next.
     vi.unstubAllGlobals();

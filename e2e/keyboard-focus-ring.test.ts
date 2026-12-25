@@ -427,7 +427,8 @@ test.describe('focus rings follow keyboard navigation', () => {
     await openRoomWithTrack(page, DESKTOP);
     const logo = page.locator('#app-logo');
     await tabToSkipLink(page);
-    await page.keyboard.press('Tab');
+    const columnLinks = await page.locator('.skip-link-column:visible').count();
+    for (let press = 0; press <= columnLinks; press += 1) await page.keyboard.press('Tab');
     expect(await ringOn(page, logo)).toMatchObject({ ring: true });
     await page.keyboard.press('Enter');
     await expect(dialog(page)).toBeVisible();

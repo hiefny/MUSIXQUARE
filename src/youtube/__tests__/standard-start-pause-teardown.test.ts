@@ -40,7 +40,7 @@ import {
   prepareStandardHostManualOffsetRuntimeForTests,
 } from '../standard-host-manual-offset-gate.ts';
 import { instrumentYouTubeStableControls } from '../native-control-origin.ts';
-import { resetYouTubeModuleState } from '../_state.ts';
+import { resetYouTubeModuleState, type YouTubePlayerInstance } from '../_state.ts';
 import { resetYouTubeSyncState } from '../sync.ts';
 import { getYouTubeZeroStartPendingCanonicalPosition } from '../zero-start.ts';
 import {
@@ -351,7 +351,7 @@ describe('Standard host pausing while an earlier press still settles', () => {
         if (fake.__state === 3) fake.__setState(1);
       }, ms);
     };
-    expect(instrumentYouTubeStableControls(fake)).toBe(true);
+    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
   }
 
   /** The iframe's own PAUSED, BUFFERING, PLAYING of a seek; a pauseVideo() ends it paused. */

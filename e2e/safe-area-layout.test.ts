@@ -784,7 +784,8 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
     });
     expect(idle.opacity).toBe(0);
     expect(idle.translateY * (sample.width >= 720 ? -1 : 1)).toBeGreaterThan(0);
-    expect(idle.transitions).toEqual(['1s', '0.5s']);
+    // Motion, fade, and the box that hides once the fade has ended.
+    expect(idle.transitions).toEqual(['1s', '0.5s', '0.5s']);
     const entering = await changeLoadingAndMeasureClipping(page, true, sample);
     expect(entering.paintedSamples).toBeGreaterThan(0);
     expect(entering.crossings, 'entering content must be clipped before the unsafe strip').toEqual(

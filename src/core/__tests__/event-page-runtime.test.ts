@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compileClassicRuntimeForBrowserTest } from './classic-runtime-test-asset.ts';
 
 const eventScript = compileClassicRuntimeForBrowserTest('events/event.js');
+const themeScript = compileClassicRuntimeForBrowserTest('events/theme.js');
 const eventHtml = readFileSync(resolve('public/events/index.html'), 'utf8');
 const eventCss = readFileSync(resolve('public/events/event.css'), 'utf8');
 const CODE = 'MXQ-7KDP9-V2MQ4-XR8CW-H3N6T';
@@ -34,7 +35,11 @@ const failure = (error: string, status: number) => Response.json({ error }, { st
 
 /** The real page with the compiled runtime; `answer` stands in for the server. */
 function openEventPage(answer: (path: string) => Answer) {
+  const navigation = vi.fn();
   const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', (error) => {
+    if (error.message.includes('navigation')) navigation();
+  });
   const dom = new JSDOM(eventHtml, {
     pretendToBeVisual: true,
     runScripts: 'outside-only',
@@ -76,6 +81,7 @@ function openEventPage(answer: (path: string) => Answer) {
     fetchMock,
     popup,
     openWindow,
+    navigation,
     view: () => doc.documentElement.dataset.view,
     el: <T extends HTMLElement = HTMLElement>(id: string) => doc.getElementById(id) as T,
     text: (id: string) => doc.getElementById(id)?.textContent?.trim(),
@@ -155,6 +161,83 @@ describe('a refused redeem code', () => {
     );
     await vi.waitFor(() => expect(page.text('redeem-message')).not.toBe(''));
     expect(page.doc.querySelector('[data-step="redeem"] .step-scroll')!.scrollTop).toBe(scrolled);
+  });
+});
+
+describe('a cancelled redeem code', () => {
+  it('is not called used and names where to ask', async () => {
+    const page = await submitCode(() => failure('REDEEM_CODE_REVOKED', 409));
+    await vi.waitFor(() => expect(page.view()).toBe('used'));
+    expect(page.text('used-title')).toBe('더 이상 사용할 수 없는 코드예요');
+    expect(page.text('used-message')).toBe(
+      '취소된 코드예요. 도움이 필요하면 contact@musixquare.com으로 문의해 주세요.',
+    );
+  });
+
+  it('leaves the text of a used code as it was', async () => {
+    const page = await submitCode(() => failure('REDEEM_CODE_USED', 409));
+    await vi.waitFor(() => expect(page.view()).toBe('used'));
+    expect(page.text('used-title')).toBe('아쉽게도 이미 사용된 코드예요');
+    expect(page.text('used-message')).toBe('다른 리딤 코드가 있다면 다시 입력해 주세요.');
+  });
+});
+
+describe('typing a redeem code', () => {
+  async function openCodeField() {
+    const page = openEventPage((path) =>
+      path.endsWith('/session') ? session() : failure('REDEEM_CODE_INVALID', 404),
+    );
+    await vi.waitFor(() => expect(page.view()).toBe('redeem'));
+    const input = page.el<HTMLInputElement>('redeem-code');
+    const { InputEvent, CompositionEvent, KeyboardEvent } = page.dom.window;
+    return {
+      page,
+      input,
+      type(text: string, isComposing = false) {
+        input.setRangeText(text, input.selectionStart!, input.selectionEnd!, 'end');
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing }));
+      },
+      endComposition: () =>
+        input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })),
+      enter: (keyCode: number) =>
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', keyCode, bubbles: true, cancelable: true }),
+        ),
+    };
+  }
+
+  it('keeps the caret where a missing small letter goes in', async () => {
+    const { input, type } = await openCodeField();
+    input.value = 'MXQ-7KDP9';
+    input.setSelectionRange(4, 4);
+    type('a');
+    type('b');
+    expect(input.value).toBe('MXQ-AB7KDP9');
+    expect(input.selectionStart).toBe(6);
+    type(' ');
+    expect(input.value).toBe('MXQ-AB7KDP9');
+    expect(input.selectionStart).toBe(6);
+  });
+
+  it('leaves text alone while an input method composes it', async () => {
+    const { input, type, endComposition } = await openCodeField();
+    input.value = 'MXQ-7KDP9';
+    input.setSelectionRange(4, 4);
+    type('ab', true);
+    expect(input.value).toBe('MXQ-ab7KDP9');
+    endComposition();
+    expect(input.value).toBe('MXQ-AB7KDP9');
+    expect(input.selectionStart).toBe(6);
+  });
+
+  it('does not submit on the Enter that confirms composed text in Safari', async () => {
+    const { page, input, enter } = await openCodeField();
+    input.value = 'MXQ-7KDP9';
+    enter(229);
+    expect(input.disabled).toBe(false);
+    expect(page.fetchMock).toHaveBeenCalledOnce();
+    enter(13);
+    expect(page.fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -306,10 +389,12 @@ describe('the event page after a redemption', () => {
       '방 설정 시작하기를 눌러요.',
       'MUSIXQUARE에서 시작하기를 선택해요.',
       '계정을 확인하고 등록을 누르면 바로 시작해요.',
-      '이후에는 000100으로 입장해요.',
+      '이후에는 000100번 방으로 입장해요.',
       '방 암호는 원하면 나중에 연결 탭에서 켤 수 있어요.',
     ]);
-    expect(written.map((row) => row.replace('000000', '000100'))).toEqual(guide(page.doc));
+    expect(written.map((row) => row.replace('000000', '000100').replace(/\s+/gu, ' '))).toEqual(
+      guide(page.doc),
+    );
   });
 
   it('describes the invite screen that the button of a started room opens', async () => {
@@ -317,6 +402,65 @@ describe('the event page after a redemption', () => {
     await vi.waitFor(() => expect(page.view()).toBe('success'));
     expect(guide(page.doc)).toEqual(['MUSIXQUARE로 이동해요.', '시작하기를 눌러 입장해요.']);
     expect(page.text('success-room-inline')).toBe('000100');
+  });
+
+  it('opens a fresh setup link on a device whose clock runs ahead', async () => {
+    const page = openEventPage((path) =>
+      path.endsWith('/session')
+        ? session(redeemed(true))
+        : Response.json({
+            roomCode: '000100',
+            roomGeneration: 0,
+            setupRequired: true,
+            activationUrl: 'https://musixquare.com/000100#pro-claim=v1.claim.sig',
+            expiresAt: Date.now() - 60_000,
+          }),
+    );
+    await vi.waitFor(() => expect(page.view()).toBe('success'));
+    page.el('open-room').click();
+    await vi.waitFor(() => expect(page.el<HTMLButtonElement>('open-room').disabled).toBe(false));
+    expect(page.navigation).toHaveBeenCalledOnce();
+    expect(page.text('toast')).toBe('');
+  });
+
+  it('names a room number that could not be copied in a sentence that fits any number', async () => {
+    const page = openEventPage(() =>
+      session({
+        redemption: {
+          status: 'redeemed',
+          roomCode: '000102',
+          roomGeneration: 0,
+          setupRequired: true,
+        },
+      }),
+    );
+    Object.defineProperty(page.doc, 'execCommand', { value: () => false });
+    await vi.waitFor(() => expect(page.view()).toBe('success'));
+    page.el('copy-room').click();
+    await vi.waitFor(() => expect(page.text('toast')).toBe('방 번호는 000102번이에요'));
+  });
+
+  it('holds the toast above the buttons of the step, also when the step changes', async () => {
+    let current = session(redeemed(true));
+    const page = openEventPage(() => current);
+    const height = (step: string, value: number) =>
+      Object.defineProperty(
+        page.doc.querySelector(`[data-step="${step}"] .step-actions`),
+        'offsetHeight',
+        { value },
+      );
+    height('success', 94);
+    height('login', 128);
+    await vi.waitFor(() => expect(page.view()).toBe('success'));
+    const lift = () => page.el('toast').style.getPropertyValue('--step-actions-height');
+    page.el('copy-room').click();
+    await vi.waitFor(() => expect(page.text('toast')).not.toBe(''));
+    expect(lift()).toBe('94px');
+    current = session(signedOut);
+    page.pulse();
+    await vi.waitFor(() => expect(page.view()).toBe('login'));
+    expect(lift()).toBe('128px');
+    expect(eventCss).toMatch(/\.toast \{[^}]*bottom: calc\(var\(--step-actions-height/u);
   });
 
   it('tells a refused setup link apart from too many requests', async () => {
@@ -372,6 +516,39 @@ describe('signing in on the event page', () => {
     await vi.waitFor(() => expect(action.disabled).toBe(false));
     expect(page.view()).toBe(view);
     expect(page.text('account-action-label')).toBe('Google로 계속하기');
+  });
+});
+
+describe('the event page before its first paint', () => {
+  function openTheme(stored: Record<string, string>, supports?: () => boolean) {
+    const dom = new JSDOM(eventHtml, {
+      runScripts: 'outside-only',
+      url: 'https://musixquare.com/events/example-2026',
+    });
+    openWindows.push(dom);
+    for (const [key, value] of Object.entries(stored)) dom.window.localStorage.setItem(key, value);
+    if (supports) Object.assign(dom.window, { CSS: { supports } });
+    dom.window.eval(themeScript);
+    return dom.window.document;
+  }
+
+  it.each([
+    ['on', 'more'],
+    ['off', 'normal'],
+    [null, null],
+  ])('follows the contrast choice %s of the app', (stored, applied) => {
+    const doc = openTheme(stored === null ? {} : { 'musixquare-contrast': stored });
+    expect(doc.documentElement.getAttribute('data-contrast')).toBe(applied);
+  });
+
+  it('keeps iOS from zooming into the code field and leaves other browsers their zoom', () => {
+    const viewport = (doc: Document) =>
+      doc.querySelector('meta[name="viewport"]')!.getAttribute('content');
+    expect(viewport(openTheme({}, () => true))).toBe(
+      'width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1',
+    );
+    expect(viewport(openTheme({}, () => false))).not.toContain('maximum-scale');
+    expect(viewport(openTheme({}))).not.toContain('maximum-scale');
   });
 });
 

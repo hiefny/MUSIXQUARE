@@ -119,6 +119,8 @@
   const redeemCode = requiredInput('redeem-code');
   const redeemMessage = requiredElement('redeem-message');
   const redeemSubmit = requiredButton('redeem-submit');
+  const usedTitle = requiredElement('used-title');
+  const usedMessage = requiredElement('used-message');
   const noticeTitle = requiredElement('notice-title');
   const noticeMessage = requiredElement('notice-message');
   const noticeSignIn = requiredButton('notice-sign-in');
@@ -222,8 +224,17 @@
     if (hidden > 0) scroller.scrollTop += Math.ceil(hidden);
   }
 
+  /** Tells the stylesheet how much room the buttons of this step take below the toast. */
+  function placeToast(): void {
+    const actions = document.querySelector<HTMLElement>('.step.is-active .step-actions');
+    // The step that only loads has no buttons, and the next step is on its way.
+    if (!actions) return;
+    toast.style.setProperty('--step-actions-height', actions.offsetHeight + 'px');
+  }
+
   function showToast(message: string): void {
     window.clearTimeout(toastTimer);
+    placeToast();
     toast.textContent = message;
     toast.classList.add('is-visible');
     toastTimer = window.setTimeout(function () {
@@ -249,6 +260,7 @@
         // aria-hidden and pointer-events remain the compatibility fallback.
       }
     });
+    placeToast();
     if (focus === false) return;
     window.requestAnimationFrame(function () {
       if (generation !== viewGeneration || nicknameDialog.open) return;
@@ -410,10 +422,10 @@
   }
 
   function campaignNotice(status: string): CampaignNotice {
-    if (status === 'scheduled' || status === 'pending' || status === 'draft') {
+    if (status === 'scheduled' || status === 'draft') {
       return ['이벤트가 아직 시작되지 않았어요', '이벤트가 시작된 뒤 다시 방문해 주세요.', false];
     }
-    if (status === 'ended' || status === 'closed' || status === 'revoked') {
+    if (status === 'ended' || status === 'revoked') {
       return ['이 이벤트는 종료되었어요', '참여해 주셔서 감사합니다.', false];
     }
     return ['이벤트를 잠시 이용할 수 없어요', '잠시 후 다시 시도해 주세요.', true];
@@ -433,15 +445,15 @@
     setView('notice');
   }
 
-  function showUnavailableRoomNotice(): void {
+  function contactParts(): TextParts {
     const contact = document.createElement('a');
     contact.href = 'mailto:' + CONTACT_EMAIL;
     contact.textContent = CONTACT_EMAIL;
-    showNotice(
-      '이 PRO 방을 사용할 수 없어요',
-      ['도움이 필요하면 ', contact, '으로 문의해 주세요.'],
-      false,
-    );
+    return ['도움이 필요하면 ', contact, '으로 문의해 주세요.'];
+  }
+
+  function showUnavailableRoomNotice(): void {
+    showNotice('이 PRO 방을 사용할 수 없어요', contactParts(), false);
   }
 
   function showSessionError(error: ApiError): void {
@@ -494,7 +506,7 @@
         [createStrong('방 설정 시작하기'), '를 눌러요.'],
         ['MUSIXQUARE에서 ', createStrong('시작하기'), '를 선택해요.'],
         ['계정을 확인하고 ', createStrong('등록'), '을 누르면 바로 시작해요.'],
-        ['이후에는 ', successRoomGuide, '으로 입장해요.'],
+        ['이후에는 ', successRoomGuide, '번 방으로 입장해요.'],
         ['방 암호는 원하면 나중에 ', createStrong('연결'), ' 탭에서 켤 수 있어요.'],
       ]);
     } else {
@@ -845,6 +857,24 @@
     }
   }
 
+  function normalizeRedeemCode(value: string): string {
+    return value.toUpperCase().replace(/\s+/g, '');
+  }
+
+  /** Rewrites the typed code and keeps the caret where the person is typing. */
+  function normalizeRedeemInput(): void {
+    const typed = redeemCode.value;
+    const normalized = normalizeRedeemCode(typed);
+    if (normalized === typed) return;
+    const caretAfter = (position: number | null) =>
+      normalizeRedeemCode(typed.slice(0, position ?? typed.length)).length;
+    const start = caretAfter(redeemCode.selectionStart);
+    const end = caretAfter(redeemCode.selectionEnd);
+    // Writing the value moves the caret to the end.
+    redeemCode.value = normalized;
+    redeemCode.setSelectionRange(start, end);
+  }
+
   function releaseRedeemForm(): void {
     redeemIntent = null;
     redeemCode.disabled = false;
@@ -867,6 +897,13 @@
     revealInStep(redeemMessage);
   }
 
+  function showRefusedCode(title: string, message: string | TextParts): void {
+    resetRedeemForm();
+    usedTitle.textContent = title;
+    usedMessage.replaceChildren(...(typeof message === 'string' ? [message] : message));
+    setView('used');
+  }
+
   async function submitRedeem(event: Event): Promise<void> {
     event.preventDefault();
     if (
@@ -876,7 +913,7 @@
     ) {
       return;
     }
-    const code = redeemCode.value.trim().toUpperCase().replace(/\s+/g, '');
+    const code = normalizeRedeemCode(redeemCode.value);
     if (!code) {
       showRedeemError('리딤 코드를 입력해 주세요.');
       return;
@@ -929,18 +966,24 @@
       if (!isCurrent()) return;
       const apiError = isApiError(error) ? error : makeApiError('NETWORK_ERROR', 0);
       if (apiError.code === 'REDEEM_CODE_USED') {
-        resetRedeemForm();
-        setView('used');
+        showRefusedCode(
+          '아쉽게도 이미 사용된 코드예요',
+          '다른 리딤 코드가 있다면 다시 입력해 주세요.',
+        );
+        return;
+      }
+      if (apiError.code === 'REDEEM_CODE_REVOKED') {
+        showRefusedCode('더 이상 사용할 수 없는 코드예요', [
+          '취소된 코드예요. ',
+          ...contactParts(),
+        ]);
         return;
       }
       if (apiError.code === 'ACCOUNT_SESSION_CHANGED') {
         resetRedeemForm();
         showToast('로그인 상태를 다시 확인해 주세요');
         await loadSession();
-      } else if (
-        apiError.code === 'INVALID_REDEEM_CODE' ||
-        apiError.code === 'REDEEM_CODE_INVALID'
-      ) {
+      } else if (apiError.code === 'REDEEM_CODE_INVALID') {
         showRedeemError('리딤 코드를 확인해 주세요.');
       } else if (apiError.code === 'ACCOUNT_SESSION_REQUIRED' || apiError.status === 401) {
         resetRedeemForm();
@@ -952,13 +995,6 @@
         profilePromptOffered = true;
         renderLogin(true);
         openNicknameDialog();
-      } else if (apiError.code === 'ACCOUNT_CAMPAIGN_LIMIT_REACHED') {
-        resetRedeemForm();
-        showNotice(
-          '이미 이 이벤트의 PRO 방을 받았어요',
-          '이번 이벤트에서는 계정당 하나의 방을 받을 수 있어요.',
-          false,
-        );
       } else if (apiError.code === 'ACCOUNT_PRO_ROOM_LIMIT_REACHED') {
         resetRedeemForm();
         showNotice(
@@ -1024,14 +1060,10 @@
     }
     if (!payload.setupRequired) return '/' + expectedRoomCode;
 
+    // The link was made for this request. The server checks its age when it is
+    // used; the clock of this device may be wrong.
     const target = safeRoomTarget(payload.activationUrl, expectedRoomCode);
-    const expiresAt =
-      typeof payload.expiresAt === 'number' && Number.isSafeInteger(payload.expiresAt)
-        ? payload.expiresAt
-        : 0;
-    if (!target || !expiresAt || expiresAt <= Date.now()) {
-      throw makeApiError('INVALID_RESPONSE', 502);
-    }
+    if (!target) throw makeApiError('INVALID_RESPONSE', 502);
     return target;
   }
 
@@ -1040,15 +1072,18 @@
     else openGoogleLogin();
   });
 
-  redeemCode.addEventListener('input', function () {
-    const normalized = redeemCode.value.toUpperCase().replace(/\s+/g, '');
-    if (normalized !== redeemCode.value) redeemCode.value = normalized;
+  redeemCode.addEventListener('input', function (event) {
+    // Rewriting the text while an input method composes it would break it up.
+    if (!(event as InputEvent).isComposing) normalizeRedeemInput();
     redeemCode.setAttribute('aria-invalid', 'false');
     redeemMessage.textContent = '';
   });
+  redeemCode.addEventListener('compositionend', normalizeRedeemInput);
   addAsyncEventListener(redeemSubmit, 'click', submitRedeem);
   redeemCode.addEventListener('keydown', function (event) {
-    if (event.key !== 'Enter' || event.isComposing) return;
+    // Safari sends the Enter that confirms composed text after the composition
+    // has ended, marked only by keyCode 229.
+    if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     submitRedeem(event).catch(reportUnexpectedAsyncFailure);
   });
@@ -1099,9 +1134,9 @@
       document.documentElement.dataset.view === 'success';
     try {
       await copyText(roomCode);
-      if (isCurrent()) showToast(roomCode + '을 복사했어요');
+      if (isCurrent()) showToast('방 번호를 복사했어요');
     } catch (_error) {
-      if (isCurrent()) showToast('방 번호는 ' + roomCode + '이에요');
+      if (isCurrent()) showToast('방 번호는 ' + roomCode + '번이에요');
     }
   });
 

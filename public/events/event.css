@@ -33,6 +33,69 @@ html[data-theme='light'] {
   color-scheme: light;
 }
 
+/* The app's more-contrast palettes, by the app setting and by the OS. `normal`
+   opts out of the OS preference. This page paints --danger-filled only as error
+   text and lines, so it takes the app's --danger-foreground here. */
+html[data-contrast='more'] {
+  --bg: #000000;
+  --surface-1: #0a0a0a;
+  --surface-2: #1f1f1f;
+  --surface-3: #4d4d4d;
+  --divider: #262626;
+  --primary: #8ab4ff;
+  --primary-rgb: 138, 180, 255;
+  --primary-filled: #0047a8;
+  --danger-filled: #ff3b30;
+  --text-main: #ffffff;
+  --text-sub: #f2f2f2;
+  --text-muted: #d0d0d0;
+}
+
+html[data-theme='light'][data-contrast='more'] {
+  --bg: #f2f2f2;
+  --surface-1: #ffffff;
+  --surface-2: #d4d4d4;
+  --surface-3: #a8a8a8;
+  --divider: #d4d6d8;
+  --primary: #0047a8;
+  --primary-rgb: 0, 71, 168;
+  --danger-filled: #a4001d;
+  --text-main: #000000;
+  --text-sub: #111111;
+  --text-muted: #333333;
+}
+
+@media (prefers-contrast: more) {
+  html:not([data-contrast='normal']) {
+    --bg: #000000;
+    --surface-1: #0a0a0a;
+    --surface-2: #1f1f1f;
+    --surface-3: #4d4d4d;
+    --divider: #262626;
+    --primary: #8ab4ff;
+    --primary-rgb: 138, 180, 255;
+    --primary-filled: #0047a8;
+    --danger-filled: #ff3b30;
+    --text-main: #ffffff;
+    --text-sub: #f2f2f2;
+    --text-muted: #d0d0d0;
+  }
+
+  html[data-theme='light']:not([data-contrast='normal']) {
+    --bg: #f2f2f2;
+    --surface-1: #ffffff;
+    --surface-2: #d4d4d4;
+    --surface-3: #a8a8a8;
+    --divider: #d4d6d8;
+    --primary: #0047a8;
+    --primary-rgb: 0, 71, 168;
+    --danger-filled: #a4001d;
+    --text-main: #000000;
+    --text-sub: #111111;
+    --text-muted: #333333;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -147,13 +210,20 @@ a:focus-visible {
   background: var(--divider);
 }
 
+/* A long name takes a second line beside the logo and then ends in dots. */
 .event-name {
   min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
   color: var(--text-sub);
   font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .steps {
@@ -310,6 +380,12 @@ a:focus-visible {
 
 .text-input:focus {
   border-color: var(--primary);
+}
+
+/* The border already marks the focused field. Forced colors draw every border
+   alike and paint this transparent ring, so the mark stays there. */
+.text-input:focus-visible {
+  outline-color: transparent;
 }
 
 .text-input[aria-invalid='true'] {
@@ -604,10 +680,11 @@ html[data-theme='light'] .google-button {
   gap: 12px;
 }
 
+/* The toast stands above the buttons of the step, which the script measures. */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--safe-bottom) + 22px);
+  bottom: calc(var(--step-actions-height, calc(var(--safe-bottom) + 14px)) + 8px);
   z-index: 70;
   width: max-content;
   max-width: calc(100vw - 40px);

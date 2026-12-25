@@ -147,10 +147,23 @@ describe('About page current UI contract', () => {
     );
   });
 
+  it('leaves joined scripts without letter spacing in the small labels too', () => {
+    const rule = /:is\(([^{]*?)\)\s*:is\(([^{]*\.lp-specs dt[^{]*)\{\s*letter-spacing:\s*0;/u.exec(
+      editorialBaseStyles.slice(editorialBaseStyles.indexOf('/* The small labels')),
+    );
+    for (const language of ['hi', 'mr', 'bn', 'pa', 'ar', 'fa', 'ur']) {
+      expect(rule?.[1]).toContain(`:lang(${language})`);
+    }
+    for (const label of ['.lp-sync__label', '.lp-chat-pin__label', '.lp-chat-sender']) {
+      expect(rule?.[2]).toContain(label);
+    }
+  });
+
   it('sizes the Tamil and Malayalam titles so their longest words fit at 320px', () => {
     // Width of the longest title word in font sizes, as Chromium draws it.
     const column = 320 - 2 * 24;
     for (const [selector, longestWord] of [
+      [':is(:lang(ta), :lang(ml)) .lp-h1', 6.71],
       [':lang(ta) .lp-h2', 11.88],
       [':lang(ml) .lp-h2', 11.02],
       [':lang(ta) .lp-cta .lp-h2', 8.42],

@@ -28,6 +28,9 @@
   --header-h: calc(60px + var(--safe-top));
   --hairline-scale: 1;
   --pad-x: 48px;
+  /* Beside a camera cutout the text starts where the header's logo does. */
+  --pad-left: max(var(--pad-x), calc(24px + var(--safe-left)));
+  --pad-right: max(var(--pad-x), calc(24px + var(--safe-right)));
   --max-w: 1440px;
 }
 
@@ -92,6 +95,7 @@ svg {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   background: var(--surface-1);
   z-index: 100;
   overflow: hidden;
@@ -208,6 +212,7 @@ svg {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0;
+  text-align: center;
   transition:
     opacity 0.5s ease,
     transform 1s cubic-bezier(0.08, 0.82, 0.17, 1);
@@ -309,6 +314,13 @@ svg {
   color: #121212;
   background: #fff;
   font-weight: 600;
+}
+
+/* A word wider than its column goes on in the next line: the page clips what
+   sticks out sideways, and nothing scrolls to it. */
+.lp-h1,
+.lp-h2 {
+  overflow-wrap: break-word;
 }
 
 .lp-h1 {
@@ -424,7 +436,7 @@ svg {
   max-width: var(--max-w);
   min-height: calc(100vh - var(--header-h));
   margin: var(--header-h) auto 0;
-  padding: 80px var(--pad-x);
+  padding: 80px var(--pad-right) 80px var(--pad-left);
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.95fr);
   gap: clamp(44px, 6vw, 96px);
@@ -460,7 +472,7 @@ svg {
 
 .stats {
   margin: 0 auto;
-  padding: 0 var(--pad-x) 80px;
+  padding: 0 var(--pad-right) 80px var(--pad-left);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
@@ -511,7 +523,7 @@ svg {
 
 .page {
   margin: 0 auto;
-  padding: 0 var(--pad-x) 120px;
+  padding: 0 var(--pad-right) 120px var(--pad-left);
 }
 
 .section {
@@ -607,7 +619,7 @@ code {
 .editorial-page footer {
   position: relative;
   margin: 0 auto;
-  padding: 32px var(--pad-x);
+  padding: 32px var(--pad-right) 32px var(--pad-left);
   border-top: 0;
   display: flex;
   align-items: center;
@@ -650,7 +662,7 @@ code {
 .lp-footer {
   position: relative;
   border-top: 0;
-  padding: 32px var(--pad-x);
+  padding: 32px var(--pad-right) 32px var(--pad-left);
 }
 
 .lp-footer__inner {
@@ -728,6 +740,60 @@ code {
   transition-delay: 320ms;
 }
 
+/* The page's script reveals the sections and lifts the "loading..." header, and
+   marks the document when it takes over (initReveal in
+   browser/public-page-chrome.ts). When it never arrives, or scripts are off,
+   everything shows without it. About's copy still waits for its language file
+   (browser/classic-runtime/landing-i18n.ts). */
+html:not([data-page-script], [data-landing-copy-pending])
+  :is(
+    [data-animate] > *,
+    .lp-split__copy > *,
+    .lp-array > *,
+    .lp-chat > .lp-chat-group,
+    .lp-header.is-loading .lp-logo,
+    .lp-header.is-loading .lp-try
+  ) {
+  animation: editorial-show 0s 4s forwards;
+}
+
+html:not([data-page-script], [data-landing-copy-pending]) .lp-header.is-loading .lp-header-progress,
+html:not([data-page-script], [data-landing-copy-pending]) .lp-header.is-loading::after {
+  animation: editorial-hide 0s 4s forwards;
+}
+
+@media (scripting: none) {
+  html:not([data-page-script], [data-landing-copy-pending])
+    :is(
+      [data-animate] > *,
+      .lp-split__copy > *,
+      .lp-array > *,
+      .lp-chat > .lp-chat-group,
+      .lp-header.is-loading .lp-logo,
+      .lp-header.is-loading .lp-try
+    ),
+  html:not([data-page-script], [data-landing-copy-pending])
+    .lp-header.is-loading
+    .lp-header-progress,
+  html:not([data-page-script], [data-landing-copy-pending]) .lp-header.is-loading::after {
+    animation-delay: 0s;
+  }
+}
+
+@keyframes editorial-show {
+  to {
+    opacity: 1;
+    transform: var(--editorial-reveal-transform, none);
+    pointer-events: auto;
+  }
+}
+
+@keyframes editorial-hide {
+  to {
+    opacity: 0;
+  }
+}
+
 /* Korean text is not tightened, like the app: the Hangul face has no optical
    size axis to narrow it, so Korean headings stay at 0 where the other
    languages tighten theirs. The optical left margin stays. */
@@ -793,21 +859,52 @@ code {
   word-break: normal;
 }
 
-/* Tamil, Telugu and Kannada draw marks both above and below their letters,
-   so two lines still touch at 1.2. */
-:is(:lang(ta), :lang(te), :lang(kn)) :is(.lp-h1, .lp-h2, .lp-cta .lp-h2) {
-  line-height: 1.3;
+/* These draw marks or deep strokes both above and below their letters: at 1.2
+   two lines still touch, and Arabic lines cross up to 1.3. */
+:is(:lang(ta), :lang(te), :lang(kn), :lang(ml), :lang(pa), :lang(ar), :lang(fa), :lang(ur))
+  :is(.lp-h1, .lp-h2, .lp-cta .lp-h2) {
+  line-height: 1.35;
 }
 
 /* Vietnamese and Thai stack marks above their letters: the hero's two lines
    touch at its 0.98. */
-:is(:lang(vi), :lang(th)) .lp-h1 {
+:lang(vi) .lp-h1 {
   line-height: 1.15;
+}
+
+:lang(th) .lp-h1 {
+  line-height: 1.3;
+}
+
+/* The other titles are tight for them too, and for the ring and dots on a
+   Swedish capital under a descender. */
+:is(:lang(vi), :lang(th)) :is(.lp-h2, .lp-cta .lp-h2),
+:lang(sv) .lp-h2 {
+  line-height: 1.2;
+}
+
+/* The small labels are spaced out for Latin capitals. These scripts join
+   their letters, by a line along the top or by the strokes themselves, and
+   any spacing tears the words apart. */
+:is(:lang(hi), :lang(mr), :lang(bn), :lang(pa), :lang(ar), :lang(fa), :lang(ur))
+  :is(
+    .lp-btn,
+    .lp-specs dt,
+    .lp-sync__label,
+    .lp-chat-sender,
+    .lp-chat-pin__label,
+    .lp-chat-bubble:not(.lp-chat-bubble--yt)
+  ) {
+  letter-spacing: 0;
 }
 
 /* Titles stay inside their column. Tamil and Malayalam join several words
    into one, up to twelve times as wide as the letters are high, so their
    titles are smaller on every screen. */
+:is(:lang(ta), :lang(ml)) .lp-h1 {
+  font-size: min(12.4vw, clamp(44px, 8vw, 104px));
+}
+
 :lang(ta) .lp-h2 {
   font-size: min(7vw, clamp(36px, calc(8vw - 46px), 52px));
 }
@@ -839,7 +936,7 @@ code {
       :lang(kn)
     )
     .lp-h2 {
-    font-size: 9.4vw;
+    font-size: 9.1vw;
   }
 }
 
@@ -930,6 +1027,23 @@ code {
 
   .lp-footer__nav a {
     white-space: nowrap;
+  }
+}
+
+/* A phone held sideways: the introduction stays above the floating menu. */
+@media (max-height: 480px) {
+  .editorial-page .hero {
+    padding-top: 16px;
+  }
+
+  .editorial-page .lp-lead {
+    margin-top: 16px;
+  }
+}
+
+@media (min-width: 720px) and (max-height: 480px) {
+  .editorial-page .lp-h1 {
+    font-size: min(7vw, 13vh);
   }
 }
 
@@ -1030,5 +1144,55 @@ code {
   [data-animate] > * {
     opacity: 1;
     transform: var(--editorial-reveal-transform, none);
+  }
+}
+
+/* On paper every section shows, revealed or not, as dark text on white, and the
+   bars fixed to the window are left out: they would repeat on each sheet. */
+@media print {
+  :root {
+    color-scheme: light !important;
+    --bg: #fff;
+    --surface-1: #fff;
+    --surface-2: #fff;
+    --surface-3: #999;
+    --divider: #ccc;
+    --text-main: #111;
+    --text-sub: #333;
+    --text-muted: #555;
+    --header-h: 0px;
+    --pad-left: 0px;
+    --pad-right: 0px;
+  }
+
+  body {
+    padding-bottom: 0;
+  }
+
+  .lp-header,
+  .editorial-site-tabs {
+    display: none;
+  }
+
+  [data-animate] > *,
+  [data-animate] :is(.lp-split__copy, .lp-hero__copy, .lp-array, .lp-chat) > * {
+    opacity: 1 !important;
+    transform: var(--editorial-reveal-transform, none) !important;
+    transition: none !important;
+  }
+
+  /* Text with a light colour of its own. */
+  .lp-btn,
+  .lp-chat-bubble,
+  .lp-chat-bubble *,
+  #soro-blog *,
+  .soro-article-page * {
+    color: #111 !important;
+  }
+
+  .editorial-page .hero,
+  .section {
+    min-height: 0;
+    padding-block: 32px;
   }
 }

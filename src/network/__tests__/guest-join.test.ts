@@ -770,6 +770,46 @@ describe('joinSession reconnect racing', () => {
     expect(conns[0].close).toHaveBeenCalledExactlyOnceWith('transport-error');
   });
 
+  it('tries once more by itself while the host PIN change is being stored', () => {
+    vi.useFakeTimers();
+    const { peer, conns, connect } = makeFakePeer();
+    mocks.getPeer.mockReturnValue(peer);
+    const failures = vi.fn();
+    bus.on('network:error', failures);
+    const pending = (): Error =>
+      Object.assign(new Error('ROOM_PASSWORD_MUTATION_PENDING'), { type: 'service-unavailable' });
+
+    joinSession('HOST01', '1234');
+    conns[0].fire('error', pending());
+    expect(failures).not.toHaveBeenCalled();
+    expect(getState('network.isConnecting')).toBe(true);
+
+    vi.advanceTimersByTime(1_000);
+    expect(connect).toHaveBeenCalledTimes(2);
+    expect(connect.mock.calls[1]).toEqual(connect.mock.calls[0]);
+
+    // The second refusal is told, not retried for ever.
+    const second = pending();
+    conns[1].fire('error', second);
+    expect(failures).toHaveBeenCalledExactlyOnceWith(second);
+    expect(getState('network.isConnecting')).toBe(false);
+    vi.advanceTimersByTime(5_000);
+    expect(connect).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops the automatic second try when the person backs out', () => {
+    vi.useFakeTimers();
+    const { peer, conns, connect } = makeFakePeer();
+    mocks.getPeer.mockReturnValue(peer);
+
+    joinSession('HOST01');
+    conns[0].fire('error', Object.assign(new Error('x'), { type: 'service-unavailable' }));
+    invalidateGuestJoinAttempt();
+    vi.advanceTimersByTime(5_000);
+
+    expect(connect).toHaveBeenCalledOnce();
+  });
+
   it.each([
     {
       failure: 'a bootstrap frame out of order',

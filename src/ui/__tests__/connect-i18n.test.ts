@@ -852,6 +852,10 @@ describe('connect signaling health status', () => {
     expect(document.getElementById('signaling-recovery-overlay')?.classList.contains('show')).toBe(
       true,
     );
+    // Not the host's words: this member's own device lost its way.
+    expect(document.getElementById('signaling-recovery-message')?.textContent).toBe(
+      '이 기기가 연결 서버에 연결되지 않아요.\n인터넷 연결을 확인해 주세요.',
+    );
   });
 
   describe('PRO reconnect notice in the header', () => {

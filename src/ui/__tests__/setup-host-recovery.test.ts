@@ -354,6 +354,22 @@ describe('host setup recovery', () => {
     expect(mocks.setupSetCode).not.toHaveBeenCalled();
   });
 
+  it('says that the service is under maintenance when it refuses the new room', async () => {
+    mocks.createSession.mockRejectedValueOnce(
+      Object.assign(new Event('error'), {
+        phase: 'open',
+        status: 503,
+        cause: new Error('SERVICE_MAINTENANCE'),
+      }),
+    );
+
+    startHostFlow();
+
+    await vi.waitFor(() => {
+      expect(mocks.setupSetHostError).toHaveBeenLastCalledWith('error.service_maintenance');
+    });
+  });
+
   it('keeps a creation failure inline until the user explicitly retries or goes back', async () => {
     const goBack = vi.fn();
     setHostGoBack(goBack);

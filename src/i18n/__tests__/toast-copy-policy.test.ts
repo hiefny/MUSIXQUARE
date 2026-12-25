@@ -63,8 +63,8 @@ const SHARED_TOAST_KEYS = [
   'error.no_host_id',
   'error.peer_not_ready',
   'error.peer_unavailable',
-  'error.room_password_auth_timeout',
   'error.server_disconnected',
+  'error.service_maintenance',
   'error.session_id_unavailable',
   'error.signal_server_fail',
   'error.ssl_required',
@@ -185,6 +185,8 @@ const UNDER_FIELD_KEYS = [
   'error.network_generic',
   'error.host_unreachable',
   'error.host_left',
+  'error.host_away',
+  'error.service_maintenance',
   'error.host_disconnected',
   'error.host_conn_error',
   'error.connect_failed',
@@ -387,7 +389,7 @@ describe('toast copy policy', () => {
 
   it('keeps every line under a field free of sentence-final periods, one sentence per line', () => {
     expect(new Set(UNDER_FIELD_KEYS).size).toBe(UNDER_FIELD_KEYS.length);
-    expect(UNDER_FIELD_KEYS).toHaveLength(52);
+    expect(UNDER_FIELD_KEYS).toHaveLength(54);
     const texts = copyTexts(UNDER_FIELD_KEYS);
     // Every key reaches the line in every locale; the two wait messages also
     // have plural forms, which the line shows the same way.

@@ -16,7 +16,10 @@ import {
   isLazyFeatureLoadError,
   wasOfflineLazyFeatureFailure,
 } from '../core/lazy-feature-failure.ts';
-import { isOfflineSignalingSetupFailure } from '../network/setup-offline-failure.ts';
+import {
+  isOfflineSignalingSetupFailure,
+  isServiceMaintenanceFailure,
+} from '../network/setup-offline-failure.ts';
 import { isHandledByForcedAppUpdate } from '../core/app-build.ts';
 import { clearLatestPinnedNotice } from '../chat/protocol.ts';
 import { isDemoPromptDue } from '../demo/storage.ts';
@@ -256,7 +259,9 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
               ? 'error.network_issue'
               : reloadRequired
                 ? 'dialog.sw_update_msg'
-                : 'error.session_create_fail',
+                : isServiceMaintenanceFailure(e)
+                  ? 'error.service_maintenance'
+                  : 'error.session_create_fail',
           ),
     );
     setupRenderActions(

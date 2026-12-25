@@ -360,8 +360,8 @@ const de: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Verbindung zum Raumserver wiederhergestellt.',
   'connect.signaling_exhausted':
     'Der Raumserver antwortet nicht.\nNeue Teilnehmer können sich nicht verbinden.',
-  'connect.signaling_exhausted_pro':
-    'Der Raumserver antwortet nicht. Neue Beitritte und Live-Aktualisierungen sind eingeschränkt.',
+  'connect.signaling_exhausted_device':
+    'Dieses Gerät kann den Raumserver nicht erreichen.\nBitte prüfe deine Internetverbindung.',
   'connect.signaling_retry': 'Wiederholen',
   'connect.signaling_restart': 'Raum neu starten',
   'connect.signaling_new_room': 'Neuen Raum starten',
@@ -601,6 +601,10 @@ const de: Record<I18nKey, string> = {
     'Nachricht konnte nicht gesendet werden\nDas Host-Gerät antwortet nicht',
   'toast.host_unresponsive_blocked':
     'Anfrage konnte nicht gesendet werden\nDas Host-Gerät antwortet nicht',
+  'toast.offline_chat':
+    'Nachricht konnte nicht gesendet werden\nBitte prüfe deine Internetverbindung',
+  'toast.offline_blocked':
+    'Anfrage konnte nicht gesendet werden\nBitte prüfe deine Internetverbindung',
   'toast.announcement_available': 'Neue Ankündigung\nSieh im Chat nach',
   'toast.copy_failed': 'Kopieren fehlgeschlagen',
   'toast.email_copied': 'E-Mail-Adresse kopiert!',
@@ -678,7 +682,8 @@ const de: Record<I18nKey, string> = {
   'error.network_generic': 'Ein Netzwerkfehler ist aufgetreten',
   'error.session_handshake_failed':
     'Die Verbindung zum Raum konnte nicht hergestellt werden. Lade die Seite auf beiden Geräten neu und versuche es erneut.',
-  'error.host_unreachable': 'Der Host scheint den Raum verlassen zu haben',
+  'error.host_unreachable':
+    'Keine Verbindung zum Host-Gerät möglich\nVersuche ein anderes Netzwerk oder bitte den Host, die App zu öffnen',
   'error.host_disconnected': 'Vom Host getrennt',
   'error.host_conn_error': 'Beim Verbinden mit dem Host ist ein Fehler aufgetreten',
   'error.connect_failed': 'Verbindung fehlgeschlagen',
@@ -686,10 +691,14 @@ const de: Record<I18nKey, string> = {
   'error.network_init_failed': 'Netzwerkinitialisierung fehlgeschlagen',
   'error.no_host_id': 'Keine Host-ID gefunden',
   'error.peer_unavailable': 'Raum nicht gefunden\nBitte Code erneut prüfen',
-  'error.host_left': 'Der Host scheint den Raum verlassen zu haben',
+  'error.host_left':
+    'Der Host scheint den Raum verlassen zu haben\nÖffnet der Host einen neuen Raum, tritt mit dem neuen Code bei',
+  'error.host_away': 'Der Host ist gerade nicht verbunden\nBitte versuche es gleich noch einmal',
   'error.network_issue': 'Es liegt ein Netzwerkproblem vor\nBitte prüfe deine Internetverbindung',
   'error.signal_server_fail':
     'Der Raumserver ist nicht erreichbar\nBitte versuche es gleich noch einmal',
+  'error.service_maintenance':
+    'Der Dienst wird gerade gewartet\nBitte versuche es gleich noch einmal',
   'error.server_disconnected': 'Vom Server getrennt',
   'error.session_id_unavailable': 'Raum-ID ist nicht verfügbar\nBitte erneut versuchen',
   'error.webrtc_failed':
@@ -699,8 +708,6 @@ const de: Record<I18nKey, string> = {
   'error.ssl_required': 'Eine sichere Verbindung (HTTPS) ist erforderlich',
   'error.room_password_required': 'Für diesen Raum ist ein Passwort erforderlich.',
   'error.room_password_invalid': 'Raumpasswort stimmt nicht überein.',
-  'error.room_password_auth_timeout':
-    'Das Netzwerk ist instabil\nBitte gib das Passwort erneut ein',
 
   // Dialog
   'dialog.large_room_file.title': 'Dateifreigabe in einem großen Raum',
@@ -722,7 +729,7 @@ const de: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Die App war kurz im Hintergrund',
   'dialog.audio_recovery_title': 'Die Audiowiedergabe wurde unerwartet angehalten',
   'dialog.audio_recovery_message':
-    'Die Audiowiedergabe dieses Geräts konnte nach der Rückkehr aus dem Hintergrund nicht wiederhergestellt werden. Die Raumverbindung bleibt bestehen, während MUSIXQUARE den Ton dieses Geräts neu ausrichtet.',
+    'Die Audiowiedergabe dieses Geräts konnte nicht wiederhergestellt werden. Die Raumverbindung bleibt bestehen, während MUSIXQUARE den Ton dieses Geräts neu ausrichtet.',
   'dialog.audio_recovery_action': 'Ton aktivieren',
   'dialog.background_resume_message':
     'Wenn die Wiedergabe nicht synchron läuft oder kein Ton zu hören ist, schließe die App vollständig und öffne sie erneut.',
@@ -736,6 +743,8 @@ const de: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Keine Antwort vom Host-Gerät',
   'dialog.host_unresponsive_message':
     'Prüfe, ob MUSIXQUARE auf dem Host-Gerät geöffnet ist.\nDu kannst weiter warten oder den Raum verlassen.',
+  'dialog.offline_message':
+    'Bitte prüfe deine Internetverbindung.\nDu kannst weiter warten oder den Raum verlassen.',
   'dialog.keep_waiting': 'Weiter warten',
   'dialog.keep_open_title': 'Lass die App geöffnet',
   'dialog.keep_open_message':
@@ -755,6 +764,8 @@ const de: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE wurde aktualisiert.\nAktualisiere die Seite, um es wie gewohnt weiter zu nutzen.',
   'dialog.reconnect_ask': 'Möchtest du dich erneut verbinden?',
+  'dialog.host_lost_msg':
+    'Der Host hat den Raum verlassen, oder die Internetverbindung ist abgebrochen.',
   'dialog.last_message_unconfirmed': 'Deine letzte Nachricht wurde möglicherweise nicht zugestellt',
   'dialog.reconnect': 'Neu verbinden',
   'dialog.go_back': 'Zurück',
@@ -937,6 +948,9 @@ const de: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Das Host-Gerät antwortet nicht. Der Raum kann instabil sein',
   'chat.host_back_system_message': 'Der Host ist wieder da',
+  'chat.network_lost_system_message':
+    'Dieses Gerät ist offline. Bitte prüfe deine Internetverbindung',
+  'chat.network_back_system_message': 'Die Verbindung zum Host steht wieder',
   'chat.missed_while_disconnected':
     'Nachrichten, die während der Verbindungsunterbrechung gesendet wurden, können nicht angezeigt werden',
   'chat.pinned_close': 'Ankündigung schließen',

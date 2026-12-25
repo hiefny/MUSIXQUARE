@@ -30,6 +30,7 @@ import { navigateHome, returnToRoomStart } from '../core/navigation.ts';
 import {
   getRoomContext,
   hasRoomCapability,
+  isStandardRoomRole,
   subscribeRoomAuthorityLifecycle,
 } from '../rooms/authority.ts';
 import { retryPeerSignalingConnection } from '../network/peer.ts';
@@ -372,6 +373,17 @@ function closeSignalingRecoveryDialog(focusRecoveryButton = false): void {
   }
 }
 
+/**
+ * Only a Standard host's connection is what lets new people in. A guest or a
+ * PRO member lost no more than this device's own way to the server.
+ */
+function signalingExhaustedMessageKey():
+  'connect.signaling_exhausted' | 'connect.signaling_exhausted_device' {
+  return isStandardRoomRole('host')
+    ? 'connect.signaling_exhausted'
+    : 'connect.signaling_exhausted_device';
+}
+
 function syncSignalingRecoveryDialogCopy(): void {
   if (_signalingRecoveryDialogState === 'closed') return;
   const title = getUiElement('signaling-recovery-title');
@@ -383,7 +395,7 @@ function syncSignalingRecoveryDialogCopy(): void {
   const expired = _signalingRecoveryDialogState === 'expired';
   const titleText = t(expired ? 'connect.signaling_expired' : 'connect.signaling_failed');
   const messageText = t(
-    expired ? 'connect.signaling_expired_detail' : 'connect.signaling_exhausted',
+    expired ? 'connect.signaling_expired_detail' : signalingExhaustedMessageKey(),
   );
   title.textContent = titleText;
   message.textContent = messageText;
@@ -409,7 +421,7 @@ function setSignalingRecoveryDialogState(
     const expired = state === 'expired';
     showDialog({
       title: t(expired ? 'connect.signaling_expired' : 'connect.signaling_failed'),
-      message: t(expired ? 'connect.signaling_expired_detail' : 'connect.signaling_exhausted'),
+      message: t(expired ? 'connect.signaling_expired_detail' : signalingExhaustedMessageKey()),
       buttonText: t(expired ? 'connect.signaling_rejoin' : 'connect.signaling_retry'),
       secondaryText: t('common.ok'),
     })

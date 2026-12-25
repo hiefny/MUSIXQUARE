@@ -358,8 +358,8 @@ const fr: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'La connexion au serveur du salon est rétablie.',
   'connect.signaling_exhausted':
     'Le serveur du salon ne répond pas.\nLes nouveaux participants ne peuvent pas se connecter.',
-  'connect.signaling_exhausted_pro':
-    'Le serveur du salon ne répond pas. Les nouvelles connexions et les mises à jour en temps réel sont limitées.',
+  'connect.signaling_exhausted_device':
+    'Cet appareil ne parvient pas à joindre le serveur du salon.\nVérifiez votre connexion Internet.',
   'connect.signaling_retry': 'Réessayer',
   'connect.signaling_restart': 'Redémarrer le salon',
   'connect.signaling_new_room': 'Créer un nouveau salon',
@@ -595,6 +595,8 @@ const fr: Record<I18nKey, string> = {
     'Impossible d’envoyer le message\nL’appareil de l’hôte ne répond pas',
   'toast.host_unresponsive_blocked':
     'Impossible d’envoyer la demande\nL’appareil de l’hôte ne répond pas',
+  'toast.offline_chat': 'Impossible d’envoyer le message\nVérifiez votre connexion Internet',
+  'toast.offline_blocked': 'Impossible d’envoyer la demande\nVérifiez votre connexion Internet',
   'toast.announcement_available': 'Nouvelle annonce\nConsultez le chat',
   'toast.copy_failed': 'Impossible de copier',
   'toast.email_copied': 'Adresse e-mail copiée !',
@@ -671,7 +673,8 @@ const fr: Record<I18nKey, string> = {
   'error.network_generic': 'Une erreur réseau est survenue',
   'error.session_handshake_failed':
     'La connexion au salon n’a pas pu être établie. Actualisez les deux appareils et réessayez.',
-  'error.host_unreachable': 'L’hôte semble avoir quitté le salon',
+  'error.host_unreachable':
+    'Impossible de se connecter à l’appareil de l’hôte\nEssayez un autre réseau ou demandez à l’hôte d’ouvrir l’application',
   'error.host_disconnected': 'Déconnecté de l’hôte',
   'error.host_conn_error': 'Une erreur est survenue lors de la connexion à l’hôte',
   'error.connect_failed': 'Échec de la connexion',
@@ -679,10 +682,13 @@ const fr: Record<I18nKey, string> = {
   'error.network_init_failed': 'Échec de l’initialisation réseau',
   'error.no_host_id': 'Aucun identifiant d’hôte trouvé',
   'error.peer_unavailable': 'Salon introuvable\nVérifiez de nouveau le code',
-  'error.host_left': 'L’hôte semble avoir quitté le salon',
+  'error.host_left':
+    'L’hôte semble avoir quitté le salon\nSi l’hôte ouvre un nouveau salon, rejoignez-le avec le nouveau code',
+  'error.host_away': 'L’hôte n’est pas connecté pour le moment\nRéessayez dans un instant',
   'error.network_issue': 'Il y a un problème réseau\nVérifiez votre connexion Internet',
   'error.signal_server_fail':
     'Impossible de joindre le serveur du salon\nRéessayez dans un instant',
+  'error.service_maintenance': 'Le service est en maintenance\nRéessayez dans un instant',
   'error.server_disconnected': 'Déconnecté du serveur',
   'error.session_id_unavailable': 'L’identifiant du salon est indisponible\nVeuillez réessayer',
   'error.webrtc_failed':
@@ -692,8 +698,6 @@ const fr: Record<I18nKey, string> = {
   'error.ssl_required': 'Une connexion sécurisée (HTTPS) est requise',
   'error.room_password_required': 'Ce salon nécessite un mot de passe.',
   'error.room_password_invalid': 'Le mot de passe du salon ne correspond pas.',
-  'error.room_password_auth_timeout':
-    'Le réseau est instable\nSaisissez de nouveau le mot de passe',
 
   // Dialog
   'dialog.large_room_file.title': 'Partage de fichiers dans un grand salon',
@@ -715,7 +719,7 @@ const fr: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'L’application est brièvement passée en arrière-plan',
   'dialog.audio_recovery_title': 'Le son s’est interrompu de façon inattendue',
   'dialog.audio_recovery_message':
-    'Le son de cet appareil n’a pas repris après le retour depuis l’arrière-plan. La connexion au salon restera active pendant que MUSIXQUARE resynchronise le son de cet appareil.',
+    'Le son de cet appareil n’a pas repris. La connexion au salon restera active pendant que MUSIXQUARE resynchronise le son de cet appareil.',
   'dialog.audio_recovery_action': 'Activer le son',
   'dialog.background_resume_message':
     'Si la synchronisation est décalée ou si aucun son n’est diffusé, fermez complètement l’application puis rouvrez-la.',
@@ -729,6 +733,8 @@ const fr: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Aucune réponse de l’appareil de l’hôte',
   'dialog.host_unresponsive_message':
     'Vérifiez que MUSIXQUARE est ouvert sur l’appareil de l’hôte.\nVous pouvez continuer à attendre ou quitter le salon.',
+  'dialog.offline_message':
+    'Vérifiez votre connexion Internet.\nVous pouvez continuer à attendre ou quitter le salon.',
   'dialog.keep_waiting': 'Continuer à attendre',
   'dialog.keep_open_title': 'Gardez l’application ouverte',
   'dialog.keep_open_message':
@@ -747,6 +753,7 @@ const fr: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE a été mis à jour.\nActualisez la page pour continuer à l’utiliser normalement.',
   'dialog.reconnect_ask': 'Voulez-vous vous reconnecter ?',
+  'dialog.host_lost_msg': 'L’hôte a quitté le salon ou la connexion Internet a été coupée.',
   'dialog.last_message_unconfirmed': 'Votre dernier message n’a peut-être pas été remis',
   'dialog.reconnect': 'Se reconnecter',
   'dialog.go_back': 'Retour',
@@ -763,9 +770,9 @@ const fr: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Vous avez saisi un mot de passe incorrect trop de fois\nRéessayez dans quelques instants',
   'dialog.session_lost_msg':
-    'L’application est passée en veille ou a perdu la connexion. Les autres appareils sont donc déjà déconnectés. Redémarrez pour créer un nouveau salon.',
+    'L’application est passée en veille ou a perdu la connexion. Cet appareil a donc été déconnecté des autres. Redémarrez pour créer un nouveau salon.',
   'dialog.session_lost_guest_msg':
-    'L’application est passée en veille ou a perdu la connexion. Les autres appareils sont donc déjà déconnectés. Redémarrez pour rejoindre à nouveau ce salon.',
+    'L’application est passée en veille ou a perdu la connexion. Cet appareil a donc été déconnecté des autres. Redémarrez pour rejoindre à nouveau ce salon.',
   'dialog.session_lost_btn': 'Redémarrer',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -930,6 +937,9 @@ const fr: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'L’appareil de l’hôte ne répond pas. Le salon peut être instable',
   'chat.host_back_system_message': 'L’hôte est de retour',
+  'chat.network_lost_system_message':
+    'Cet appareil est hors ligne. Vérifiez votre connexion Internet',
+  'chat.network_back_system_message': 'La connexion à l’hôte est rétablie',
   'chat.missed_while_disconnected':
     'Les messages envoyés pendant votre déconnexion ne peuvent pas être affichés',
   'chat.pinned_close': 'Masquer l’annonce',

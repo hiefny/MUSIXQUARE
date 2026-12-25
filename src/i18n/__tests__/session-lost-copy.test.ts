@@ -26,7 +26,7 @@ const dictionaries = Object.entries(APP_DICTIONARIES) as Array<[string, Translat
 describe('lost-session dialog body for a guest who rejoins its room', () => {
   it("keeps the owner's wording in the source locales", () => {
     expect(APP_DICTIONARIES.ko[GUEST]).toBe(
-      '앱이 잠시 꺼지거나 절전 상태로 들어가서 다른 기기들과 연결이 끊어졌어요. 다시 시작하면 이 방에 다시 들어갈 수 있어요.',
+      '앱이 잠시 꺼지거나 절전 상태로 들어갔거나 인터넷이 끊겨서 다른 기기들과 연결이 끊어졌어요. 다시 시작하면 이 방에 다시 들어갈 수 있어요.',
     );
     expect(APP_DICTIONARIES.en[GUEST]).toBe(
       'The app went to sleep or lost connection, so this device was disconnected from the others. Restart to join this room again.',

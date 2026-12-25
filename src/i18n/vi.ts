@@ -349,8 +349,8 @@ const vi: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Đã khôi phục kết nối máy chủ phòng.',
   'connect.signaling_exhausted':
     'Máy chủ phòng không phản hồi.\nNgười tham gia mới không thể kết nối.',
-  'connect.signaling_exhausted_pro':
-    'Máy chủ phòng không phản hồi. Việc tham gia mới và cập nhật trực tiếp bị hạn chế.',
+  'connect.signaling_exhausted_device':
+    'Thiết bị này không thể kết nối với máy chủ phòng.\nVui lòng kiểm tra kết nối internet.',
   'connect.signaling_retry': 'Thử lại',
   'connect.signaling_restart': 'Khởi động lại phòng',
   'connect.signaling_new_room': 'Tạo phòng mới',
@@ -574,6 +574,8 @@ const vi: Record<I18nKey, string> = {
     'Chủ phòng đang mở phần trải nghiệm\nVui lòng thử lại sau khi kết thúc',
   'toast.host_unresponsive_chat': 'Không thể gửi tin nhắn\nThiết bị của chủ phòng không phản hồi',
   'toast.host_unresponsive_blocked': 'Không thể gửi yêu cầu\nThiết bị của chủ phòng không phản hồi',
+  'toast.offline_chat': 'Không thể gửi tin nhắn\nVui lòng kiểm tra kết nối internet',
+  'toast.offline_blocked': 'Không thể gửi yêu cầu\nVui lòng kiểm tra kết nối internet',
   'toast.announcement_available': 'Có thông báo mới\nHãy kiểm tra khung trò chuyện',
   'toast.copy_failed': 'Không thể sao chép',
   'toast.email_copied': 'Đã sao chép địa chỉ email!',
@@ -641,7 +643,8 @@ const vi: Record<I18nKey, string> = {
   'error.network_generic': 'Đã xảy ra lỗi mạng',
   'error.session_handshake_failed':
     'Không thể hoàn tất kết nối với phòng. Hãy tải lại trang trên cả hai thiết bị rồi thử lại.',
-  'error.host_unreachable': 'Có vẻ chủ phòng đã rời phòng',
+  'error.host_unreachable':
+    'Không thể kết nối với thiết bị của chủ phòng\nHãy thử mạng khác hoặc nhờ chủ phòng mở ứng dụng',
   'error.host_disconnected': 'Đã ngắt kết nối với chủ phòng',
   'error.host_conn_error': 'Đã xảy ra lỗi khi kết nối với chủ phòng',
   'error.connect_failed': 'Kết nối thất bại',
@@ -649,9 +652,12 @@ const vi: Record<I18nKey, string> = {
   'error.network_init_failed': 'Khởi tạo mạng thất bại',
   'error.no_host_id': 'Không tìm thấy ID của chủ phòng',
   'error.peer_unavailable': 'Không tìm thấy phòng\nVui lòng kiểm tra lại mã',
-  'error.host_left': 'Có vẻ chủ phòng đã rời phòng',
+  'error.host_left':
+    'Có vẻ chủ phòng đã rời phòng\nNếu chủ phòng mở phòng mới, hãy tham gia bằng mã mới',
+  'error.host_away': 'Chủ phòng hiện không kết nối\nVui lòng thử lại sau',
   'error.network_issue': 'Có vấn đề mạng\nVui lòng kiểm tra kết nối internet',
   'error.signal_server_fail': 'Không thể kết nối với máy chủ phòng\nVui lòng thử lại sau',
+  'error.service_maintenance': 'Dịch vụ đang được bảo trì\nVui lòng thử lại sau',
   'error.server_disconnected': 'Đã ngắt kết nối với máy chủ',
   'error.session_id_unavailable': 'ID phòng không khả dụng\nVui lòng thử lại',
   'error.webrtc_failed':
@@ -661,7 +667,6 @@ const vi: Record<I18nKey, string> = {
   'error.ssl_required': 'Cần kết nối an toàn (HTTPS)',
   'error.room_password_required': 'Phòng này yêu cầu mật khẩu.',
   'error.room_password_invalid': 'Mật khẩu phòng không khớp.',
-  'error.room_password_auth_timeout': 'Mạng không ổn định\nHãy nhập lại mật khẩu',
 
   // Dialog
   'dialog.large_room_file.title': 'Chia sẻ tệp trong phòng lớn',
@@ -682,7 +687,7 @@ const vi: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Ứng dụng vừa chuyển sang nền',
   'dialog.audio_recovery_title': 'Âm thanh đã dừng ngoài ý muốn',
   'dialog.audio_recovery_message':
-    'Âm thanh của thiết bị này không khôi phục sau khi quay lại từ nền. Phòng vẫn được kết nối trong khi MUSIXQUARE đồng bộ lại âm thanh của thiết bị này.',
+    'Âm thanh của thiết bị này không khôi phục. Phòng vẫn được kết nối trong khi MUSIXQUARE đồng bộ lại âm thanh của thiết bị này.',
   'dialog.audio_recovery_action': 'Bật âm thanh',
   'dialog.background_resume_message':
     'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy đóng hẳn ứng dụng rồi mở lại.',
@@ -696,6 +701,8 @@ const vi: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Không có phản hồi từ thiết bị của chủ phòng',
   'dialog.host_unresponsive_message':
     'Hãy kiểm tra xem MUSIXQUARE có đang mở trên thiết bị của chủ phòng không.\nBạn có thể tiếp tục chờ hoặc rời phòng.',
+  'dialog.offline_message':
+    'Vui lòng kiểm tra kết nối internet.\nBạn có thể tiếp tục chờ hoặc rời phòng.',
   'dialog.keep_waiting': 'Tiếp tục chờ',
   'dialog.keep_open_title': 'Hãy giữ ứng dụng luôn mở',
   'dialog.keep_open_message':
@@ -713,6 +720,7 @@ const vi: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE đã được cập nhật.\nLàm mới để tiếp tục sử dụng bình thường.',
   'dialog.reconnect_ask': 'Bạn muốn kết nối lại?',
+  'dialog.host_lost_msg': 'Chủ phòng đã rời phòng hoặc kết nối internet bị ngắt.',
   'dialog.last_message_unconfirmed': 'Tin nhắn cuối của bạn có thể chưa được gửi đến',
   'dialog.reconnect': 'Kết nối lại',
   'dialog.go_back': 'Quay lại',
@@ -890,6 +898,9 @@ const vi: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Thiết bị của chủ phòng không phản hồi. Phòng có thể không ổn định',
   'chat.host_back_system_message': 'Chủ phòng đã quay lại',
+  'chat.network_lost_system_message':
+    'Thiết bị này đang ngoại tuyến. Vui lòng kiểm tra kết nối internet',
+  'chat.network_back_system_message': 'Đã kết nối lại với chủ phòng',
   'chat.missed_while_disconnected':
     'Không thể hiển thị tin nhắn được gửi trong lúc bạn mất kết nối',
   'chat.pinned_close': 'Ẩn thông báo',

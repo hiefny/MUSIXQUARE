@@ -35,3 +35,22 @@ function carriesNoServerAnswer(error: unknown): boolean {
 export function isOfflineSignalingSetupFailure(error: unknown): boolean {
   return isBrowserReportedOffline() && carriesNoServerAnswer(error);
 }
+
+/**
+ * The service is stopped for maintenance: the signaling Worker says so in a
+ * frame of that type, or it answers the HTTPS bridge's open request with it,
+ * and the bridge keeps that reason as the cause of its error event.
+ */
+export function isServiceMaintenanceFailure(error: unknown): boolean {
+  let current = error;
+  for (let depth = 0; depth < 3 && current && typeof current === 'object'; depth += 1) {
+    const { type, message, cause } = current as {
+      type?: unknown;
+      message?: unknown;
+      cause?: unknown;
+    };
+    if (type === 'service-maintenance' || message === 'SERVICE_MAINTENANCE') return true;
+    current = cause;
+  }
+  return false;
+}

@@ -354,8 +354,8 @@ const ja: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'ルームサーバーへの接続が復旧しました。',
   'connect.signaling_exhausted':
     'ルームサーバーが応答していないため、\n新しい参加者は接続できません。',
-  'connect.signaling_exhausted_pro':
-    'ルームサーバーが応答していないため、新規参加とリアルタイム更新が制限されています。',
+  'connect.signaling_exhausted_device':
+    'このデバイスはルームサーバーに接続できません。\nインターネット接続を確認してください。',
   'connect.signaling_retry': '再試行',
   'connect.signaling_restart': 'セッションを再起動',
   'connect.signaling_new_room': '新しいルームを開始',
@@ -580,6 +580,8 @@ const ja: Record<I18nKey, string> = {
     'メッセージを送信できませんでした\nホストデバイスが応答していません',
   'toast.host_unresponsive_blocked':
     'リクエストを送信できませんでした\nホストデバイスが応答していません',
+  'toast.offline_chat': 'メッセージを送信できませんでした\nインターネット接続を確認してください',
+  'toast.offline_blocked': 'リクエストを送信できませんでした\nインターネット接続を確認してください',
   'toast.announcement_available': '新しいお知らせがあります\nチャット欄を確認してください',
   'toast.copy_failed': 'コピーできませんでした',
   'toast.email_copied': 'メールアドレスをコピーしました！',
@@ -653,7 +655,8 @@ const ja: Record<I18nKey, string> = {
   'error.network_generic': 'ネットワークエラーが発生しました',
   'error.session_handshake_failed':
     'セッションへの接続を完了できませんでした。両方のデバイスでページを再読み込みして、もう一度お試しください。',
-  'error.host_unreachable': 'ホストがルームを退出したようです',
+  'error.host_unreachable':
+    'ホストデバイスに接続できませんでした\n別のネットワークを試すか、ホストにアプリを開いてもらってください',
   'error.host_disconnected': 'ホストとの接続が切れました',
   'error.host_conn_error': 'ホストへの接続中にエラーが発生しました',
   'error.connect_failed': '接続に失敗しました',
@@ -661,10 +664,14 @@ const ja: Record<I18nKey, string> = {
   'error.network_init_failed': 'ネットワークの初期化に失敗しました',
   'error.no_host_id': 'ホストIDが見つかりません',
   'error.peer_unavailable': 'ルームが見つかりませんでした\nコードをもう一度確認してください',
-  'error.host_left': 'ホストがルームを退出したようです',
+  'error.host_left':
+    'ホストがルームを退出したようです\nホストが新しいルームを開いたら、新しいコードで参加してください',
+  'error.host_away': 'ホストは現在接続されていません\nしばらくしてからもう一度お試しください',
   'error.network_issue': 'ネットワークに問題があります\nインターネット接続を確認してください',
   'error.signal_server_fail':
     'ルームサーバーに接続できません\nしばらくしてからもう一度お試しください',
+  'error.service_maintenance':
+    'サービスは現在メンテナンス中です\nしばらくしてからもう一度お試しください',
   'error.server_disconnected': 'サーバーとの接続が切れました',
   'error.session_id_unavailable': 'ルームIDを利用できません\nもう一度お試しください',
   'error.webrtc_failed':
@@ -674,7 +681,6 @@ const ja: Record<I18nKey, string> = {
   'error.ssl_required': '安全な接続（HTTPS）が必要です',
   'error.room_password_required': 'このルームにはパスワードが必要です。',
   'error.room_password_invalid': 'ルームパスワードが一致しません。',
-  'error.room_password_auth_timeout': 'ネットワークが不安定です\nパスワードを再入力してください',
 
   // Dialog
   'dialog.large_room_file.title': '大人数ルームでのファイル共有',
@@ -694,7 +700,7 @@ const ja: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'アプリが一時的にバックグラウンドへ移動しました',
   'dialog.audio_recovery_title': 'オーディオが一時的に止まりました',
   'dialog.audio_recovery_message':
-    'バックグラウンドから戻った後、このデバイスのオーディオを復旧できませんでした。ルームへの接続を維持したまま、MUSIXQUAREがこのデバイスの音を合わせ直します。',
+    'このデバイスのオーディオを復旧できませんでした。ルームへの接続を維持したまま、MUSIXQUAREがこのデバイスの音を合わせ直します。',
   'dialog.audio_recovery_action': 'オーディオを復旧',
   'dialog.background_resume_message':
     '同期がずれたり音が出なかったりする場合は、アプリを完全に閉じて開き直してください。',
@@ -708,6 +714,8 @@ const ja: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'ホストデバイスから応答がありません',
   'dialog.host_unresponsive_message':
     'ホストデバイスでMUSIXQUAREが開いているか確認してください。\n待ち続けるか、ルームを退出できます。',
+  'dialog.offline_message':
+    'インターネット接続を確認してください。\n待ち続けるか、ルームを退出できます。',
   'dialog.keep_waiting': '待ち続ける',
   'dialog.keep_open_title': 'アプリを開いたままお使いください',
   'dialog.keep_open_message':
@@ -728,6 +736,7 @@ const ja: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUAREがアップデートされました。\n引き続き正常に利用するには、ページを再読み込みしてください。',
   'dialog.reconnect_ask': '再接続しますか？',
+  'dialog.host_lost_msg': 'ホストがルームを退出したか、インターネット接続が切れました。',
   'dialog.last_message_unconfirmed': '最後に送ったメッセージは届いていない可能性があります',
   'dialog.reconnect': '再接続',
   'dialog.go_back': '戻る',
@@ -744,9 +753,9 @@ const ja: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'パスワードを何度も間違えました\nしばらくしてからもう一度お試しください',
   'dialog.session_lost_msg':
-    'アプリがスリープしたか接続を失ったため、他のデバイスはすでに切断されています。ページを再読み込みして新しいルームを始めてください。',
+    'アプリがスリープしたか接続を失ったため、このデバイスは他のデバイスとの接続が切れました。ページを再読み込みして新しいルームを始めてください。',
   'dialog.session_lost_guest_msg':
-    'アプリがスリープしたか接続を失ったため、他のデバイスはすでに切断されています。ページを再読み込みして、このルームにもう一度参加してください。',
+    'アプリがスリープしたか接続を失ったため、このデバイスは他のデバイスとの接続が切れました。ページを再読み込みして、このルームにもう一度参加してください。',
   'dialog.session_lost_btn': '再読み込み',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -910,6 +919,9 @@ const ja: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'ホストデバイスが応答していません。ルームが不安定になることがあります',
   'chat.host_back_system_message': 'ホストが戻ってきました',
+  'chat.network_lost_system_message':
+    'このデバイスはオフラインです。インターネット接続を確認してください',
+  'chat.network_back_system_message': 'ホストに再接続しました',
   'chat.missed_while_disconnected': '接続が切れている間に届いたメッセージは表示できません',
   'chat.pinned_close': 'お知らせを閉じる',
   'chat.cmd_whisper_from': '{{name}}からの個別メッセージ',

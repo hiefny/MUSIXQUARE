@@ -15,7 +15,10 @@ import {
   isLazyFeatureLoadError,
   wasOfflineLazyFeatureFailure,
 } from '../core/lazy-feature-failure.ts';
-import { isOfflineSignalingSetupFailure } from '../network/setup-offline-failure.ts';
+import {
+  isOfflineSignalingSetupFailure,
+  isServiceMaintenanceFailure,
+} from '../network/setup-offline-failure.ts';
 import { isHandledByForcedAppUpdate } from '../core/app-build.ts';
 import { synchronizeCurrentLocalizedAppHead, t } from '../i18n/index.ts';
 import { updateRoomUrlMetadata } from '../i18n/localized-app-document.ts';
@@ -76,6 +79,7 @@ import {
   getSetupOverlayAbort,
   setSetupOverlayAbort,
   getPendingGuestRoleMode,
+  getPendingAutoJoinCode,
   setPendingAutoJoinCode,
 } from './setup-shared.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
@@ -602,9 +606,6 @@ export function initSetup(): void {
       setState('network.isConnecting', false);
       updateRoleBadge();
       showLoader(false);
-      if (isRoomPasswordAuthTimeout) {
-        showToast(t('error.room_password_auth_timeout'));
-      }
       const reason: 'required' | 'invalid' | 'timeout' = isRoomPasswordInvalid
         ? 'invalid'
         : isRoomPasswordAuthTimeout
@@ -625,24 +626,29 @@ export function initSetup(): void {
     else if (msg === 'PEER_NOT_READY') userMsg = t('error.peer_not_ready');
     else if (msg === 'NETWORK_INIT_FAILED') userMsg = t('error.network_init_failed');
     else if (msg === 'NO_HOST_ID') userMsg = t('error.no_host_id');
+    else if (isServiceMaintenanceFailure(error)) userMsg = t('error.service_maintenance');
+    // The room is still held for a host that is briefly away, so keep the way
+    // back to it: neither the code nor the room is gone.
+    else if (peerType === 'peer-unavailable' && msg === 'HOST_AWAY') userMsg = t('error.host_away');
     // Provider-compatible connection error types.
     else if (peerType === 'peer-unavailable') {
-      // Context-aware: if this is a post-reconnect attempt (flag set by the
-      // dialog handler before the hard-reset reload), the user clicked
-      // Reconnect — not "I typed a code". Telling them to "double-check the
-      // code" misleads. Show "host left" instead. The same goes for the room
-      // a reload returned to, which has ended: forget it.
-      const joinedRoom = getState('setup.sessionStarted') ? '' : readJoinedRoom();
-      let isReconnectAttempt = joinedRoom !== '' && joinedRoom === getState('network.lastJoinCode');
-      if (isReconnectAttempt) forgetJoinedRoom();
+      // "Double-check the code" is only for a code typed here. The invite
+      // screen has no code field, on the first try or on Retry, and a room
+      // that Reconnect or a reload returned to was not typed either: say that
+      // the host seems to have left. A room a reload returned to has ended, so
+      // forget it. Another code typed after backing out is a typed code.
+      const joinCode = getState('setup.sessionStarted') ? '' : getState('network.lastJoinCode');
+      const isJoinedRoom = !!joinCode && joinCode === readJoinedRoom();
+      if (isJoinedRoom) forgetJoinedRoom();
+      let isKnownRoom = isJoinedRoom || (!!joinCode && joinCode === getPendingAutoJoinCode());
       try {
-        isReconnectAttempt ||= !!sessionStorage.getItem(RECONNECT_TARGET_KEY);
+        isKnownRoom ||= !!joinCode && joinCode === sessionStorage.getItem(RECONNECT_TARGET_KEY);
         sessionStorage.removeItem(RECONNECT_TARGET_KEY);
       } catch {
         /* noop */
       }
-      userMsg = isReconnectAttempt ? t('error.host_left') : t('error.peer_unavailable');
-      invalidCode = !isReconnectAttempt;
+      userMsg = isKnownRoom ? t('error.host_left') : t('error.peer_unavailable');
+      invalidCode = !isKnownRoom;
     } else if (peerType === 'network') userMsg = t('error.network_issue');
     else if (peerType === 'server-error') userMsg = t('error.signal_server_fail');
     else if (peerType === 'socket-error' || peerType === 'socket-closed')
@@ -654,6 +660,15 @@ export function initSetup(): void {
     else if (peerType === 'disconnected') userMsg = t('error.server_disconnected');
     else if (peerType === 'invalid-id') userMsg = t('error.session_id_unavailable');
     else if (peerType === 'invalid-key') userMsg = t('error.signal_server_fail');
+    // The server refused for a reason of its own: trying again later is the
+    // way on, not checking this device's network.
+    else if (
+      peerType === 'service-unavailable' ||
+      peerType === 'rate-limited' ||
+      peerType === 'room-state-invalid' ||
+      peerType === 'guest-reconnect-denied'
+    )
+      userMsg = t('error.signal_server_fail');
 
     // A refusal below the App build floor that the forced update took over,
     // or any failure while its dialog is up: no join-field text and no toast.
@@ -677,7 +692,8 @@ export function initSetup(): void {
       // Post-connection disconnect: show dialog + re-enable join
       showDialog({
         title: t('network.disconnected'),
-        message: `${userMsg}\n${lostChat}${t('dialog.reconnect_ask')}`,
+        // The title already says that the connection is lost, so say why.
+        message: `${msg === 'HOST_DISCONNECTED' ? t('dialog.host_lost_msg') : userMsg}\n${lostChat}${t('dialog.reconnect_ask')}`,
         buttonText: t('dialog.reconnect'),
         secondaryText: t('dialog.go_back'),
       })

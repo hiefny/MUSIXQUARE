@@ -1,6 +1,7 @@
 /** Toast notifications and the shared header progress indicator. */
 
 import { fitToMessageLength } from '../chat/message-length.ts';
+import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { log } from '../core/log.ts';
 import { createBusScope } from '../core/events.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
@@ -1218,13 +1219,19 @@ function operatorUplinkLoaderText(progress: StandardOperatorFileUplinkProgress):
  */
 const HOST_SILENT_FAILURE_MS = 2_000;
 
+function hostSilentMessage(): string {
+  return t(
+    isBrowserReportedOffline() ? 'toast.offline_blocked' : 'toast.host_unresponsive_blocked',
+  );
+}
+
 function operatorUplinkErrorMessage(code: string | undefined): string {
   if (code === 'operator-revoked') return t('toast.media_management_required');
   if (code === 'file-too-large') return t('share.remote.too_large');
   if (code === 'invalid-file') return t('toast.no_supported_audio_files');
   if (code === 'host-busy') return t('transfer.host_busy');
   if (code === 'queue-full') return t('playlist.queue_full');
-  if (isHostSilentFor(HOST_SILENT_FAILURE_MS)) return t('toast.host_unresponsive_blocked');
+  if (isHostSilentFor(HOST_SILENT_FAILURE_MS)) return hostSilentMessage();
   return t('error.network_generic');
 }
 
@@ -1233,7 +1240,7 @@ function standardQueueMutationErrorMessage(reason: string, code: string | null):
     (reason === 'accept-timeout' || reason === 'settle-timeout') &&
     isHostSilentFor(HOST_SILENT_FAILURE_MS)
   ) {
-    return t('toast.host_unresponsive_blocked');
+    return hostSilentMessage();
   }
   if (reason === 'accept-timeout') return t('playlist.host_update_required');
   if (code === 'queue-full') return t('playlist.queue_full');

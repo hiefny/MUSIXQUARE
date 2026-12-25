@@ -356,8 +356,8 @@ const ru: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Подключение к серверу комнаты восстановлено.',
   'connect.signaling_exhausted':
     'Сервер комнаты не отвечает.\nНовые участники не могут подключиться.',
-  'connect.signaling_exhausted_pro':
-    'Сервер комнаты не отвечает. Новые подключения и обновления в реальном времени ограничены.',
+  'connect.signaling_exhausted_device':
+    'Это устройство не может связаться с сервером комнаты.\nПроверьте подключение к интернету.',
   'connect.signaling_retry': 'Повторить',
   'connect.signaling_restart': 'Перезапустить комнату',
   'connect.signaling_new_room': 'Создать новую комнату',
@@ -495,6 +495,8 @@ const ru: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Устройство хоста не отвечает. Комната может работать нестабильно',
   'chat.host_back_system_message': 'Хост снова на связи',
+  'chat.network_lost_system_message': 'Это устройство не в сети. Проверьте подключение к интернету',
+  'chat.network_back_system_message': 'Соединение с хостом восстановлено',
   'chat.missed_while_disconnected':
     'Сообщения, отправленные во время разрыва соединения, показать нельзя',
   'chat.pinned_close': 'Закрыть объявление',
@@ -628,6 +630,8 @@ const ru: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Хост сейчас проводит тур\nПовторите попытку, когда он закончится',
   'toast.host_unresponsive_chat': 'Не удалось отправить сообщение\nУстройство хоста не отвечает',
   'toast.host_unresponsive_blocked': 'Не удалось отправить запрос\nУстройство хоста не отвечает',
+  'toast.offline_chat': 'Не удалось отправить сообщение\nПроверьте подключение к интернету',
+  'toast.offline_blocked': 'Не удалось отправить запрос\nПроверьте подключение к интернету',
   'toast.announcement_available': 'Есть новое объявление\nПроверьте чат',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -746,7 +750,8 @@ const ru: Record<I18nKey, string> = {
   'error.network_generic': 'Произошла ошибка сети',
   'error.session_handshake_failed':
     'Не удалось завершить подключение к комнате. Обновите страницу на обоих устройствах и повторите попытку.',
-  'error.host_unreachable': 'Похоже, хост вышел из комнаты',
+  'error.host_unreachable':
+    'Не удалось подключиться к устройству хоста\nПопробуйте другую сеть или попросите хоста открыть приложение',
   'error.host_disconnected': 'Соединение с хостом комнаты прервано',
   'error.host_conn_error': 'Ошибка соединения с хостом комнаты',
   'error.connect_failed': 'Не удалось подключиться',
@@ -754,10 +759,13 @@ const ru: Record<I18nKey, string> = {
   'error.network_init_failed': 'Инициализация сети не удалась',
   'error.no_host_id': 'Идентификатор хоста комнаты не найден',
   'error.peer_unavailable': 'Комната не найдена\nПроверьте введённый код',
-  'error.host_left': 'Похоже, хост вышел из комнаты',
+  'error.host_left':
+    'Похоже, хост вышел из комнаты\nЕсли хост откроет новую комнату, войдите по новому коду',
+  'error.host_away': 'Хост сейчас не в сети\nПопробуйте ещё раз чуть позже',
   'error.network_issue': 'Проблема с сетью\nПроверьте подключение к интернету',
   'error.signal_server_fail':
     'Не удалось связаться с сервером комнаты\nПопробуйте ещё раз чуть позже',
+  'error.service_maintenance': 'Сейчас идёт техобслуживание сервиса\nПопробуйте ещё раз чуть позже',
   'error.server_disconnected': 'Соединение с сервером разорвано',
   'error.session_id_unavailable': 'Идентификатор комнаты недоступен\nПопробуйте ещё раз',
   'error.webrtc_failed':
@@ -767,7 +775,6 @@ const ru: Record<I18nKey, string> = {
   'error.ssl_required': 'Требуется безопасное соединение (HTTPS)',
   'error.room_password_required': 'Для входа в эту комнату требуется пароль.',
   'error.room_password_invalid': 'Неверный пароль.',
-  'error.room_password_auth_timeout': 'Нестабильная сеть\nПопробуйте ввести пароль ещё раз',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Добавить локальные файлы',
@@ -783,7 +790,7 @@ const ru: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Приложение перешло в фоновый режим',
   'dialog.audio_recovery_title': 'Воспроизведение звука приостановилось',
   'dialog.audio_recovery_message':
-    'После возврата из фонового режима звук на этом устройстве не восстановился. Подключение к комнате сохранится, а MUSIXQUARE заново настроит звук только на этом устройстве.',
+    'Звук на этом устройстве не восстановился. Подключение к комнате сохранится, а MUSIXQUARE заново настроит звук только на этом устройстве.',
   'dialog.audio_recovery_action': 'Включить звук',
   'dialog.background_resume_message':
     'Если синхронизация сбилась или звук не воспроизводится, полностью закройте приложение и откройте его снова.',
@@ -797,6 +804,8 @@ const ru: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Устройство хоста не отвечает',
   'dialog.host_unresponsive_message':
     'Проверьте, открыт ли MUSIXQUARE на устройстве хоста.\nМожно ждать дальше или выйти из комнаты.',
+  'dialog.offline_message':
+    'Проверьте подключение к интернету.\nМожно ждать дальше или выйти из комнаты.',
   'dialog.keep_waiting': 'Ждать дальше',
   'dialog.keep_open_title': 'Держите приложение открытым',
   'dialog.keep_open_message':
@@ -815,6 +824,7 @@ const ru: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'Приложение MUSIXQUARE обновлено.\nЧтобы оно и дальше работало как обычно, обновите страницу.',
   'dialog.reconnect_ask': 'Хотите подключиться заново?',
+  'dialog.host_lost_msg': 'Хост вышел из комнаты или прервалось подключение к интернету.',
   'dialog.last_message_unconfirmed': 'Возможно, ваше последнее сообщение не доставлено',
   'dialog.reconnect': 'Переподключить',
   'dialog.go_back': 'Назад',

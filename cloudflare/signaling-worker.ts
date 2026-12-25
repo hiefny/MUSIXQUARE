@@ -6983,7 +6983,15 @@ export class MusixquareRoom {
             ? 'guest_host_unavailable_host_auth_pending'
             : 'guest_host_unavailable_no_active_host';
       this.recordMetric('guest_host_unavailable', now, detailEvent);
-      closeWithError(ws, 'peer-unavailable', 'HOST_NOT_AVAILABLE');
+      // A room still held for its host, or a host just signing in, is not an
+      // ended room: the App tells the guest to try again shortly.
+      closeWithError(
+        ws,
+        'peer-unavailable',
+        detailEvent === 'guest_host_unavailable_no_active_host'
+          ? 'HOST_NOT_AVAILABLE'
+          : 'HOST_AWAY',
+      );
       return;
     }
 
@@ -8180,8 +8188,9 @@ export class MusixquareRoom {
       return;
     }
     if (!this.host) {
+      // The host was here when this guest's sign-in began, seconds ago.
       this.pendingGuests.delete(ws);
-      closeWithError(ws, 'peer-unavailable', 'HOST_NOT_AVAILABLE');
+      closeWithError(ws, 'peer-unavailable', 'HOST_AWAY');
       return;
     }
     if (Date.now() > attachment.authDeadline) {

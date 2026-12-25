@@ -355,8 +355,8 @@ const hu: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'A szobakiszolgáló kapcsolata helyreállt.',
   'connect.signaling_exhausted':
     'A szobakiszolgáló nem válaszol.\nÚj résztvevők nem tudnak csatlakozni.',
-  'connect.signaling_exhausted_pro':
-    'A szobakiszolgáló nem válaszol. Az új csatlakozások és az élő frissítések korlátozottak.',
+  'connect.signaling_exhausted_device':
+    'Ez az eszköz nem éri el a szobakiszolgálót.\nEllenőrizd az internetkapcsolatot.',
   'connect.signaling_retry': 'Újra',
   'connect.signaling_restart': 'Szoba újraindítása',
   'connect.signaling_new_room': 'Új szoba indítása',
@@ -495,6 +495,8 @@ const hu: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'A házigazda eszköze nem válaszol. A szoba instabil lehet',
   'chat.host_back_system_message': 'A házigazda visszatért',
+  'chat.network_lost_system_message': 'Ez az eszköz offline. Ellenőrizd az internetkapcsolatot',
+  'chat.network_back_system_message': 'Helyreállt a kapcsolat a házigazdával',
   'chat.missed_while_disconnected':
     'A kapcsolat megszakadása alatt küldött üzenetek nem jeleníthetők meg',
   'chat.pinned_close': 'Közlemény bezárása',
@@ -631,6 +633,8 @@ const hu: Record<I18nKey, string> = {
     'Nem sikerült elküldeni az üzenetet\nA házigazda eszköze nem válaszol',
   'toast.host_unresponsive_blocked':
     'Nem sikerült elküldeni a kérést\nA házigazda eszköze nem válaszol',
+  'toast.offline_chat': 'Nem sikerült elküldeni az üzenetet\nEllenőrizd az internetkapcsolatot',
+  'toast.offline_blocked': 'Nem sikerült elküldeni a kérést\nEllenőrizd az internetkapcsolatot',
   'toast.announcement_available': 'Új közlemény\nNézd meg a csevegőpanelt',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -751,7 +755,8 @@ const hu: Record<I18nKey, string> = {
 
   'error.session_handshake_failed':
     'Nem sikerült befejezni a kapcsolódást a szobához. Frissítsd mindkét eszközt, majd próbáld újra.',
-  'error.host_unreachable': 'Úgy tűnik, a házigazda kilépett a szobából',
+  'error.host_unreachable':
+    'Nem sikerült csatlakozni a házigazda eszközéhez\nPróbálj másik hálózatot, vagy kérd meg a házigazdát, hogy nyissa meg az alkalmazást',
   'error.host_disconnected': 'Megszakadt a kapcsolat a házigazdával',
   'error.host_conn_error': 'Hiba történt a házigazdához való csatlakozáskor',
   'error.connect_failed': 'A csatlakozás sikertelen',
@@ -759,9 +764,12 @@ const hu: Record<I18nKey, string> = {
   'error.network_init_failed': 'A hálózat inicializálása sikertelen',
   'error.no_host_id': 'Nem található házigazda-azonosító',
   'error.peer_unavailable': 'A szoba nem található\nEllenőrizd újra a kódot',
-  'error.host_left': 'Úgy tűnik, a házigazda kilépett a szobából',
+  'error.host_left':
+    'Úgy tűnik, a házigazda kilépett a szobából\nHa a házigazda új szobát nyit, csatlakozz az új kóddal',
+  'error.host_away': 'A házigazda jelenleg nincs csatlakozva\nPróbáld újra hamarosan',
   'error.network_issue': 'Hálózati probléma van\nEllenőrizd az internetkapcsolatot',
   'error.signal_server_fail': 'A szobakiszolgáló nem érhető el\nPróbáld újra hamarosan',
+  'error.service_maintenance': 'Éppen karbantartást végzünk\nPróbáld újra hamarosan',
   'error.server_disconnected': 'Megszakadt a kapcsolat a kiszolgálóval',
   'error.session_id_unavailable': 'A szobaazonosító nem érhető el\nPróbáld újra',
   'error.webrtc_failed':
@@ -771,7 +779,6 @@ const hu: Record<I18nKey, string> = {
   'error.ssl_required': 'Biztonságos kapcsolat (HTTPS) szükséges',
   'error.room_password_required': 'Ehhez a szobához jelszó szükséges.',
   'error.room_password_invalid': 'A szobajelszó nem egyezik.',
-  'error.room_password_auth_timeout': 'A hálózat instabil\nPróbáld újra megadni a jelszót',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Helyi fájlok hozzáadása',
@@ -788,7 +795,7 @@ const hu: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Az alkalmazás rövid időre háttérbe került',
   'dialog.audio_recovery_title': 'A hang váratlanul leállt',
   'dialog.audio_recovery_message':
-    'Az eszköz hangja nem állt helyre a háttérből való visszatérés után. A szoba kapcsolata megmarad, miközben a MUSIXQUARE újra összehangolja az eszköz hangját.',
+    'Az eszköz hangja nem állt helyre. A szoba kapcsolata megmarad, miközben a MUSIXQUARE újra összehangolja az eszköz hangját.',
   'dialog.audio_recovery_action': 'Hang vissza',
   'dialog.background_resume_message':
     'Ha a szinkronizálás pontatlan, vagy nincs hang, zárd be teljesen az alkalmazást, majd nyisd meg újra.',
@@ -802,6 +809,8 @@ const hu: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Nincs válasz a házigazda eszközétől',
   'dialog.host_unresponsive_message':
     'Ellenőrizd, hogy a házigazda eszközén nyitva van-e a MUSIXQUARE.\nVárhatsz tovább, vagy kiléphetsz a szobából.',
+  'dialog.offline_message':
+    'Ellenőrizd az internetkapcsolatot.\nVárhatsz tovább, vagy kiléphetsz a szobából.',
   'dialog.keep_waiting': 'Tovább várok',
   'dialog.keep_open_title': 'Tartsd nyitva az alkalmazást',
   'dialog.keep_open_message':
@@ -820,6 +829,7 @@ const hu: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'A MUSIXQUARE frissült.\nA zavartalan használathoz frissítsd az oldalt.',
   'dialog.reconnect_ask': 'Újracsatlakozol?',
+  'dialog.host_lost_msg': 'A házigazda kilépett a szobából, vagy megszakadt az internetkapcsolat.',
   'dialog.last_message_unconfirmed': 'Lehet, hogy az utolsó üzeneted nem érkezett meg',
   'dialog.reconnect': 'Újrakapcsolás',
   'dialog.go_back': 'Vissza',

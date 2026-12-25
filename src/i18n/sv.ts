@@ -357,8 +357,8 @@ const sv: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'Ansluter till rumsservern igen · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'Anslutningen till rumsservern har återställts.',
   'connect.signaling_exhausted': 'Rumsservern svarar inte.\nNya deltagare kan inte ansluta.',
-  'connect.signaling_exhausted_pro':
-    'Rumsservern svarar inte. Nya anslutningar och liveuppdateringar är begränsade.',
+  'connect.signaling_exhausted_device':
+    'Den här enheten kan inte nå rumsservern.\nKontrollera internetanslutningen.',
   'connect.signaling_retry': 'Försök igen',
   'connect.signaling_restart': 'Starta om sessionen',
   'connect.signaling_new_room': 'Starta ett nytt rum',
@@ -493,6 +493,9 @@ const sv: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Värden är i bakgrunden. Rummet kan vara instabilt',
   'chat.host_unresponsive_system_message': 'Värdenheten svarar inte. Rummet kan vara instabilt',
   'chat.host_back_system_message': 'Värden är tillbaka',
+  'chat.network_lost_system_message':
+    'Den här enheten är offline. Kontrollera internetanslutningen',
+  'chat.network_back_system_message': 'Anslutningen till värden är återställd',
   'chat.missed_while_disconnected':
     'Meddelanden som skickades medan du var frånkopplad kan inte visas',
   'chat.pinned_close': 'Stäng anslaget',
@@ -625,6 +628,8 @@ const sv: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Värden visar rundturen just nu\nFörsök igen när den är slut',
   'toast.host_unresponsive_chat': 'Det gick inte att skicka meddelandet\nVärdenheten svarar inte',
   'toast.host_unresponsive_blocked': 'Det gick inte att skicka begäran\nVärdenheten svarar inte',
+  'toast.offline_chat': 'Det gick inte att skicka meddelandet\nKontrollera internetanslutningen',
+  'toast.offline_blocked': 'Det gick inte att skicka begäran\nKontrollera internetanslutningen',
   'toast.announcement_available': 'Nytt anslag\nKontrollera chattpanelen',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -741,7 +746,8 @@ const sv: Record<I18nKey, string> = {
   'error.network_generic': 'Ett nätverksfel inträffade',
   'error.session_handshake_failed':
     'Det gick inte att slutföra sessionsanslutningen. Uppdatera appen på båda enheterna och försök igen.',
-  'error.host_unreachable': 'Värden verkar ha lämnat sessionen',
+  'error.host_unreachable':
+    'Det gick inte att ansluta till värdenheten\nProva ett annat nätverk eller be värden öppna appen',
   'error.host_disconnected': 'Anslutningen till värden bröts',
   'error.host_conn_error': 'Ett fel uppstod när anslutningen till värden upprättades',
   'error.connect_failed': 'Anslutningen misslyckades',
@@ -749,9 +755,12 @@ const sv: Record<I18nKey, string> = {
   'error.network_init_failed': 'Det gick inte att initiera nätverket',
   'error.no_host_id': 'Inget värd-ID hittades',
   'error.peer_unavailable': 'Det gick inte att hitta sessionen\nKontrollera koden igen',
-  'error.host_left': 'Värden verkar ha lämnat sessionen',
+  'error.host_left':
+    'Värden verkar ha lämnat sessionen\nOm värden öppnar ett nytt rum ansluter du med den nya koden',
+  'error.host_away': 'Värden är inte ansluten just nu\nFörsök igen om en liten stund',
   'error.network_issue': 'Ett nätverksproblem har uppstått\nKontrollera internetanslutningen',
   'error.signal_server_fail': 'Det går inte att nå rumsservern\nFörsök igen om en liten stund',
+  'error.service_maintenance': 'Tjänsten genomgår underhåll just nu\nFörsök igen om en liten stund',
   'error.server_disconnected': 'Anslutningen till servern bröts',
   'error.session_id_unavailable': 'Sessions-ID:t är inte tillgängligt\nFörsök igen',
   'error.webrtc_failed':
@@ -761,7 +770,6 @@ const sv: Record<I18nKey, string> = {
   'error.ssl_required': 'En säker anslutning (HTTPS) krävs',
   'error.room_password_required': 'Det här rummet kräver ett lösenord.',
   'error.room_password_invalid': 'Rumslösenordet stämmer inte.',
-  'error.room_password_auth_timeout': 'Nätverket är instabilt\nFörsök ange lösenordet igen',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Lägg till lokala filer',
@@ -778,7 +786,7 @@ const sv: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Appen låg en kort stund i bakgrunden',
   'dialog.audio_recovery_title': 'Ljudet pausades oväntat',
   'dialog.audio_recovery_message':
-    'Ljudet på den här enheten återställdes inte efter att appen kom tillbaka från bakgrunden. Rummet förblir anslutet medan MUSIXQUARE synkroniserar om ljudet på enheten.',
+    'Ljudet på den här enheten återställdes inte. Rummet förblir anslutet medan MUSIXQUARE synkroniserar om ljudet på enheten.',
   'dialog.audio_recovery_action': 'Återställ ljud',
   'dialog.background_resume_message':
     'Stäng appen helt och öppna den igen om synkroniseringen inte fungerar eller ljudet inte spelas.',
@@ -792,6 +800,8 @@ const sv: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Inget svar från värdenheten',
   'dialog.host_unresponsive_message':
     'Kontrollera att MUSIXQUARE är öppet på värdenheten.\nDu kan fortsätta vänta eller lämna sessionen.',
+  'dialog.offline_message':
+    'Kontrollera internetanslutningen.\nDu kan fortsätta vänta eller lämna sessionen.',
   'dialog.keep_waiting': 'Fortsätt vänta',
   'dialog.keep_open_title': 'Håll appen öppen',
   'dialog.keep_open_message':
@@ -810,6 +820,7 @@ const sv: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE har uppdaterats.\nUppdatera sidan för att fortsätta använda det som vanligt.',
   'dialog.reconnect_ask': 'Vill du ansluta igen?',
+  'dialog.host_lost_msg': 'Värden har lämnat rummet eller så bröts internetanslutningen.',
   'dialog.last_message_unconfirmed': 'Ditt senaste meddelande kanske inte har levererats',
   'dialog.reconnect': 'Anslut igen',
   'dialog.go_back': 'Gå tillbaka',

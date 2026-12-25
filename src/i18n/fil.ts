@@ -363,8 +363,8 @@ const fil: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Naibalik ang koneksyon sa server ng kuwarto.',
   'connect.signaling_exhausted':
     'Hindi tumutugon ang server ng kuwarto.\nHindi makakonekta ang mga bagong kalahok.',
-  'connect.signaling_exhausted_pro':
-    'Hindi tumutugon ang server ng kuwarto. Limitado ang mga bagong pagsali at live update.',
+  'connect.signaling_exhausted_device':
+    'Hindi maabot ng device na ito ang server ng kuwarto.\nSuriin ang koneksyon mo sa internet.',
   'connect.signaling_retry': 'Subukan muli',
   'connect.signaling_restart': 'I-restart ang session',
   'connect.signaling_new_room': 'Magsimula ng bagong kuwarto',
@@ -505,6 +505,9 @@ const fil: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Hindi tumutugon ang host device. Maaaring hindi maging stable ang kuwarto',
   'chat.host_back_system_message': 'Bumalik na ang host',
+  'chat.network_lost_system_message':
+    'Offline ang device na ito. Suriin ang koneksyon mo sa internet',
+  'chat.network_back_system_message': 'Nakakonekta na ulit sa host',
   'chat.missed_while_disconnected':
     'Hindi maipapakita ang mga mensaheng ipinadala habang nakadiskonekta ka',
   'chat.pinned_close': 'Isara ang abiso',
@@ -642,6 +645,8 @@ const fil: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Pinapatakbo ng host ang gabay\nPakisubukan muli kapag tapos na ito',
   'toast.host_unresponsive_chat': 'Hindi maipadala ang mensahe\nHindi tumutugon ang host device',
   'toast.host_unresponsive_blocked': 'Hindi maipadala ang hiling\nHindi tumutugon ang host device',
+  'toast.offline_chat': 'Hindi maipadala ang mensahe\nSuriin ang koneksyon mo sa internet',
+  'toast.offline_blocked': 'Hindi maipadala ang hiling\nSuriin ang koneksyon mo sa internet',
   'toast.announcement_available': 'May bagong abiso\nTingnan ang chat panel',
 
   // ─── Static na notification ──────────────────────────────────────
@@ -760,7 +765,8 @@ const fil: Record<I18nKey, string> = {
   'error.session_handshake_failed':
     'Hindi makumpleto ang koneksyon sa session. I-refresh ang dalawang device at subukan muli.',
 
-  'error.host_unreachable': 'Mukhang umalis na ang host sa session',
+  'error.host_unreachable':
+    'Hindi makakonekta sa host device\nSumubok ng ibang network o hilingin sa host na buksan ang app',
   'error.host_disconnected': 'Nadiskonekta sa host',
   'error.host_conn_error': 'Nagkaroon ng error habang kumokonekta sa host',
   'error.connect_failed': 'Hindi makakonekta',
@@ -768,9 +774,12 @@ const fil: Record<I18nKey, string> = {
   'error.network_init_failed': 'Hindi masimulan ang network',
   'error.no_host_id': 'Walang nakitang host ID',
   'error.peer_unavailable': 'Hindi makita ang session\nPakisuri muli ang code',
-  'error.host_left': 'Mukhang umalis na ang host sa session',
+  'error.host_left':
+    'Mukhang umalis na ang host sa session\nKung magbubukas ang host ng bagong kuwarto, sumali gamit ang bagong code',
+  'error.host_away': 'Hindi nakakonekta ang host ngayon\nPakisubukan muli maya-maya',
   'error.network_issue': 'May problema sa network\nSuriin ang koneksyon mo sa internet',
   'error.signal_server_fail': 'Hindi maabot ang server ng kuwarto\nPakisubukan muli maya-maya',
+  'error.service_maintenance': 'Nasa maintenance ngayon ang serbisyo\nPakisubukan muli maya-maya',
   'error.server_disconnected': 'Nadiskonekta sa server',
   'error.session_id_unavailable': 'Hindi available ang session ID\nPakisubukan muli',
   'error.webrtc_failed': 'Hindi maikonekta ang mga device\nSubukan ang ibang network o browser',
@@ -779,7 +788,6 @@ const fil: Record<I18nKey, string> = {
   'error.ssl_required': 'Kailangan ang ligtas na koneksyon (HTTPS)',
   'error.room_password_required': 'Kailangan ng password sa kuwartong ito.',
   'error.room_password_invalid': 'Hindi tugma ang password ng kuwarto.',
-  'error.room_password_auth_timeout': 'Hindi stable ang network\nSubukang ilagay muli ang password',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Magdagdag ng mga lokal na file',
@@ -797,7 +805,7 @@ const fil: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Sandaling napunta sa background ang app',
   'dialog.audio_recovery_title': 'Hindi inaasahang na-pause ang audio',
   'dialog.audio_recovery_message':
-    'Hindi bumalik ang audio ng device na ito matapos bumalik mula sa background. Mananatiling nakakonekta ang kuwarto mo habang muling inaayos ng MUSIXQUARE ang tunog ng device na ito.',
+    'Hindi bumalik ang audio ng device na ito. Mananatiling nakakonekta ang kuwarto mo habang muling inaayos ng MUSIXQUARE ang tunog ng device na ito.',
   'dialog.audio_recovery_action': 'Ibalik ang audio',
   'dialog.background_resume_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
@@ -811,6 +819,8 @@ const fil: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Walang tugon mula sa host device',
   'dialog.host_unresponsive_message':
     'Tiyaking bukas ang MUSIXQUARE sa host device.\nMaaari kang maghintay pa o umalis sa session.',
+  'dialog.offline_message':
+    'Suriin ang koneksyon mo sa internet.\nMaaari kang maghintay pa o umalis sa session.',
   'dialog.keep_waiting': 'Maghintay pa',
   'dialog.keep_open_title': 'Panatilihing bukas ang app',
   'dialog.keep_open_message':
@@ -830,6 +840,7 @@ const fil: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'Na-update ang MUSIXQUARE.\nI-refresh para patuloy itong magamit nang maayos.',
   'dialog.reconnect_ask': 'Gusto mo bang kumonekta muli?',
+  'dialog.host_lost_msg': 'Umalis ang host sa kuwarto o naputol ang koneksyon sa internet.',
   'dialog.last_message_unconfirmed': 'Maaaring hindi naihatid ang huli mong mensahe',
   'dialog.reconnect': 'Kumonekta muli',
   'dialog.go_back': 'Bumalik',
@@ -846,9 +857,9 @@ const fil: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Masyadong maraming beses kang naglagay ng maling password\nSubukan ulit maya-maya',
   'dialog.session_lost_msg':
-    'Naka-sleep ang app o nawalan ito ng koneksyon, kaya nadiskonekta na ang ibang device. I-restart para magsimula ng bagong session.',
+    'Naka-sleep ang app o nawalan ito ng koneksyon, kaya nadiskonekta ang device na ito sa ibang mga device. I-restart para magsimula ng bagong session.',
   'dialog.session_lost_guest_msg':
-    'Naka-sleep ang app o nawalan ito ng koneksyon, kaya nadiskonekta na ang ibang device. I-restart para muling sumali sa kuwartong ito.',
+    'Naka-sleep ang app o nawalan ito ng koneksyon, kaya nadiskonekta ang device na ito sa ibang mga device. I-restart para muling sumali sa kuwartong ito.',
   'dialog.session_lost_btn': 'I-restart',
 
   // ─── Mga PRO Room ────────────────────────────────────────────────

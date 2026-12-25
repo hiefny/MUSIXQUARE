@@ -356,8 +356,8 @@ const pl: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Połączenie z serwerem pokoju zostało przywrócone.',
   'connect.signaling_exhausted':
     'Serwer pokoju nie odpowiada.\nNowi uczestnicy nie mogą się połączyć.',
-  'connect.signaling_exhausted_pro':
-    'Serwer pokoju nie odpowiada. Nowe dołączenia i aktualizacje na żywo są ograniczone.',
+  'connect.signaling_exhausted_device':
+    'To urządzenie nie może połączyć się z serwerem pokoju.\nSprawdź połączenie internetowe.',
   'connect.signaling_retry': 'Ponów próbę',
   'connect.signaling_restart': 'Uruchom pokój ponownie',
   'connect.signaling_new_room': 'Utwórz nowy pokój',
@@ -497,6 +497,8 @@ const pl: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Urządzenie hosta nie odpowiada. Pokój może działać niestabilnie',
   'chat.host_back_system_message': 'Host jest z powrotem',
+  'chat.network_lost_system_message': 'To urządzenie jest offline. Sprawdź połączenie internetowe',
+  'chat.network_back_system_message': 'Przywrócono połączenie z hostem',
   'chat.missed_while_disconnected':
     'Nie można pokazać wiadomości wysłanych, gdy połączenie było przerwane',
   'chat.pinned_close': 'Ukryj ogłoszenie',
@@ -631,6 +633,8 @@ const pl: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Nie udało się wysłać wiadomości\nUrządzenie hosta nie odpowiada',
   'toast.host_unresponsive_blocked':
     'Nie udało się wysłać polecenia\nUrządzenie hosta nie odpowiada',
+  'toast.offline_chat': 'Nie udało się wysłać wiadomości\nSprawdź połączenie internetowe',
+  'toast.offline_blocked': 'Nie udało się wysłać polecenia\nSprawdź połączenie internetowe',
   'toast.announcement_available': 'Nowe ogłoszenie\nSprawdź panel czatu',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -752,7 +756,8 @@ const pl: Record<I18nKey, string> = {
   'error.network_generic': 'Wystąpił błąd sieci',
   'error.session_handshake_failed':
     'Nie udało się nawiązać połączenia z pokojem. Odśwież stronę na obu urządzeniach i spróbuj ponownie.',
-  'error.host_unreachable': 'Wygląda na to, że host opuścił pokój',
+  'error.host_unreachable':
+    'Nie udało się połączyć z urządzeniem hosta\nSpróbuj innej sieci lub poproś hosta o otwarcie aplikacji',
   'error.host_disconnected': 'Połączenie z hostem zostało przerwane',
   'error.host_conn_error': 'Błąd połączenia z hostem',
   'error.connect_failed': 'Połączenie nie powiodło się',
@@ -760,10 +765,13 @@ const pl: Record<I18nKey, string> = {
   'error.network_init_failed': 'Inicjalizacja sieci nie powiodła się',
   'error.no_host_id': 'Nie znaleziono identyfikatora hosta',
   'error.peer_unavailable': 'Pokój nie został znaleziony\nSprawdź wprowadzony kod',
-  'error.host_left': 'Wygląda na to, że host opuścił pokój',
+  'error.host_left':
+    'Wygląda na to, że host opuścił pokój\nJeśli host otworzy nowy pokój, dołącz, używając nowego kodu',
+  'error.host_away': 'Host nie jest teraz połączony\nSpróbuj ponownie za chwilę',
   'error.network_issue': 'Wykryto problem z siecią\nSprawdź połączenie internetowe',
   'error.signal_server_fail':
     'Nie można połączyć się z serwerem pokoju\nSpróbuj ponownie za chwilę',
+  'error.service_maintenance': 'Trwa konserwacja usługi\nSpróbuj ponownie za chwilę',
   'error.server_disconnected': 'Odłączono od serwera',
   'error.session_id_unavailable': 'Identyfikator pokoju jest niedostępny\nSpróbuj ponownie',
   'error.webrtc_failed': 'Nie udało się połączyć urządzeń\nSpróbuj w innej sieci lub przeglądarce',
@@ -772,7 +780,6 @@ const pl: Record<I18nKey, string> = {
   'error.ssl_required': 'Wymagane jest bezpieczne połączenie (HTTPS)',
   'error.room_password_required': 'Ten pokój wymaga hasła przy wejściu.',
   'error.room_password_invalid': 'Hasło do pokoju jest nieprawidłowe.',
-  'error.room_password_auth_timeout': 'Niestabilna sieć\nSpróbuj ponownie wpisać hasło',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Dodaj pliki lokalne',
@@ -789,7 +796,7 @@ const pl: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Aplikacja na chwilę przeszła w tło',
   'dialog.audio_recovery_title': 'Dźwięk na chwilę się zatrzymał',
   'dialog.audio_recovery_message':
-    'Po powrocie z tła nie udało się przywrócić dźwięku na tym urządzeniu. Połączenie z pokojem pozostanie aktywne, a my ponownie zsynchronizujemy tylko dźwięk tego urządzenia.',
+    'Nie udało się przywrócić dźwięku na tym urządzeniu. Połączenie z pokojem pozostanie aktywne, a my ponownie zsynchronizujemy tylko dźwięk tego urządzenia.',
   'dialog.audio_recovery_action': 'Włącz dźwięk',
   'dialog.background_resume_message':
     'Jeśli synchronizacja jest nieprawidłowa lub nie słychać dźwięku, całkowicie zamknij aplikację i otwórz ją ponownie.',
@@ -803,6 +810,8 @@ const pl: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Brak odpowiedzi od urządzenia hosta',
   'dialog.host_unresponsive_message':
     'Sprawdź, czy aplikacja MUSIXQUARE jest otwarta na urządzeniu hosta.\nMożesz dalej czekać lub wyjść z pokoju.',
+  'dialog.offline_message':
+    'Sprawdź połączenie internetowe.\nMożesz dalej czekać lub wyjść z pokoju.',
   'dialog.keep_waiting': 'Czekaj dalej',
   'dialog.keep_open_title': 'Pozostaw aplikację otwartą',
   'dialog.keep_open_message':
@@ -821,6 +830,7 @@ const pl: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE został zaktualizowany.\nOdśwież stronę, aby dalej normalnie z niego korzystać.',
   'dialog.reconnect_ask': 'Czy chcesz spróbować połączyć się ponownie?',
+  'dialog.host_lost_msg': 'Host opuścił pokój lub połączenie internetowe zostało przerwane.',
   'dialog.last_message_unconfirmed': 'Twoja ostatnia wiadomość mogła nie zostać dostarczona',
   'dialog.reconnect': 'Połącz znów',
   'dialog.go_back': 'Wróć',
@@ -836,9 +846,9 @@ const pl: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Zbyt wiele razy wpisano nieprawidłowe hasło\nSpróbuj ponownie za chwilę',
   'dialog.session_lost_msg':
-    'Aplikacja przeszła w stan uśpienia lub straciła połączenie, dlatego pozostałe urządzenia zostały już rozłączone. Uruchom aplikację ponownie, aby utworzyć nowy pokój.',
+    'Aplikacja przeszła w stan uśpienia lub straciła połączenie, dlatego to urządzenie zostało odłączone od pozostałych. Uruchom aplikację ponownie, aby utworzyć nowy pokój.',
   'dialog.session_lost_guest_msg':
-    'Aplikacja przeszła w stan uśpienia lub straciła połączenie, dlatego pozostałe urządzenia zostały już rozłączone. Uruchom aplikację ponownie, aby znowu dołączyć do tego pokoju.',
+    'Aplikacja przeszła w stan uśpienia lub straciła połączenie, dlatego to urządzenie zostało odłączone od pozostałych. Uruchom aplikację ponownie, aby znowu dołączyć do tego pokoju.',
   'dialog.session_lost_btn': 'Restartuj',
 
   // ─── PRO Rooms ──────────────────────────────────────────────

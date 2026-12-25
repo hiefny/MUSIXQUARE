@@ -348,8 +348,8 @@ const tr: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'Oda sunucusuna yeniden bağlanılıyor · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'Oda sunucusu bağlantısı yeniden kuruldu.',
   'connect.signaling_exhausted': 'Oda sunucusu yanıt vermiyor.\nYeni katılımcılar bağlanamıyor.',
-  'connect.signaling_exhausted_pro':
-    'Oda sunucusu yanıt vermiyor. Yeni katılımlar ve canlı güncellemeler sınırlı.',
+  'connect.signaling_exhausted_device':
+    'Bu cihaz oda sunucusuna bağlanamıyor.\nİnternet bağlantını kontrol et.',
   'connect.signaling_retry': 'Yeniden dene',
   'connect.signaling_restart': 'Odayı yeniden başlat',
   'connect.signaling_new_room': 'Yeni oda başlat',
@@ -480,6 +480,8 @@ const tr: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Oda sahibinin cihazı yanıt vermiyor. Oda kararsız olabilir',
   'chat.host_back_system_message': 'Oda sahibi geri döndü',
+  'chat.network_lost_system_message': 'Bu cihaz çevrimdışı. İnternet bağlantını kontrol et',
+  'chat.network_back_system_message': 'Oda sahibine yeniden bağlanıldı',
   'chat.missed_while_disconnected': 'Bağlantın kopukken gönderilen mesajlar gösterilemiyor',
   'chat.pinned_close': 'Duyuruyu kapat',
   'chat.cmd_whisper_from': '{{name}} adlı katılımcıdan özel mesaj',
@@ -609,6 +611,8 @@ const tr: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Oda sahibi turu yürütüyor\nTur bitince lütfen tekrar dene',
   'toast.host_unresponsive_chat': 'Mesaj gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
   'toast.host_unresponsive_blocked': 'İstek gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
+  'toast.offline_chat': 'Mesaj gönderilemedi\nİnternet bağlantını kontrol et',
+  'toast.offline_blocked': 'İstek gönderilemedi\nİnternet bağlantını kontrol et',
   'toast.announcement_available': 'Yeni bir duyuru var\nSohbet panelini kontrol et',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -721,7 +725,8 @@ const tr: Record<I18nKey, string> = {
   'error.network_generic': 'Bir ağ hatası oluştu',
   'error.session_handshake_failed':
     'Oda bağlantısı tamamlanamadı. Her iki cihazdaki sayfayı yenileyip tekrar dene.',
-  'error.host_unreachable': 'Oda sahibine şu anda ulaşılamıyor',
+  'error.host_unreachable':
+    'Oda sahibinin cihazına bağlanılamadı\nBaşka bir ağ dene veya oda sahibinden uygulamayı açmasını iste',
   'error.host_disconnected': 'Oda sahibiyle bağlantı koptu',
   'error.host_conn_error': 'Oda sahibine bağlanırken hata oluştu',
   'error.connect_failed': 'Bağlantı başarısız',
@@ -729,9 +734,12 @@ const tr: Record<I18nKey, string> = {
   'error.network_init_failed': 'Ağ başlatma başarısız',
   'error.no_host_id': 'Oda sahibi kimliği bulunamadı',
   'error.peer_unavailable': 'Oda bulunamadı\nKodu tekrar kontrol et',
-  'error.host_left': 'Oda sahibi odadan ayrılmış görünüyor',
+  'error.host_left':
+    'Oda sahibi odadan ayrılmış görünüyor\nOda sahibi yeni bir oda açarsa yeni kodla katıl',
+  'error.host_away': 'Oda sahibi şu anda bağlı değil\nKısa süre sonra tekrar dene',
   'error.network_issue': 'Ağ bağlantısı sorunu yaşanıyor\nİnternet bağlantını kontrol et',
   'error.signal_server_fail': 'Oda sunucusuna bağlanılamıyor\nKısa süre sonra tekrar dene',
+  'error.service_maintenance': 'Hizmet şu anda bakımda\nKısa süre sonra tekrar dene',
   'error.server_disconnected': 'Sunucuyla bağlantı koptu',
   'error.session_id_unavailable': 'Oda kimliği alınamadı\nTekrar dene',
   'error.webrtc_failed': 'Cihazlar birbirine bağlanamadı\nBaşka bir ağ veya tarayıcı dene',
@@ -740,7 +748,6 @@ const tr: Record<I18nKey, string> = {
   'error.ssl_required': 'Güvenli bir bağlantı (HTTPS) gereklidir',
   'error.room_password_required': 'Bu odaya giriş için şifre gereklidir.',
   'error.room_password_invalid': 'Oda şifresi yanlış.',
-  'error.room_password_auth_timeout': 'Ağ bağlantısı kararsız\nŞifreyi tekrar girmeyi dene',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Yerel dosyalar ekle',
@@ -756,7 +763,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Uygulama kısa süreliğine arka plana geçti',
   'dialog.audio_recovery_title': 'Ses kısa süreliğine durdu',
   'dialog.audio_recovery_message':
-    'Arka plandan döndükten sonra bu cihazın sesi geri yüklenemedi. Yalnızca bu cihazın sesini yeniden senkronize ederken oda bağlantısı açık kalacak.',
+    'Bu cihazın sesi geri yüklenemedi. Yalnızca bu cihazın sesini yeniden senkronize ederken oda bağlantısı açık kalacak.',
   'dialog.audio_recovery_action': 'Sesi geri yükle',
   'dialog.background_resume_message':
     'Senkronizasyon bozulursa veya ses gelmezse uygulamayı tamamen kapatıp yeniden aç.',
@@ -770,6 +777,8 @@ const tr: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Oda sahibinin cihazı yanıt vermiyor',
   'dialog.host_unresponsive_message':
     'Oda sahibinin cihazında MUSIXQUARE’in açık olduğunu kontrol et.\nBeklemeye devam edebilir ya da odadan ayrılabilirsin.',
+  'dialog.offline_message':
+    'İnternet bağlantını kontrol et.\nBeklemeye devam edebilir ya da odadan ayrılabilirsin.',
   'dialog.keep_waiting': 'Beklemeye devam et',
   'dialog.keep_open_title': 'Uygulamayı açık tut',
   'dialog.keep_open_message':
@@ -788,6 +797,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE güncellendi.\nNormal şekilde kullanmaya devam etmek için sayfayı yenile.',
   'dialog.reconnect_ask': 'Yeniden bağlanmayı denemek istiyor musun?',
+  'dialog.host_lost_msg': 'Oda sahibi odadan ayrıldı veya internet bağlantısı koptu.',
   'dialog.last_message_unconfirmed': 'Son mesajın iletilmemiş olabilir',
   'dialog.reconnect': 'Yeniden bağlan',
   'dialog.go_back': 'Geri',

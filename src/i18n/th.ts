@@ -337,7 +337,7 @@ const th: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'กำลังเชื่อมต่อเซิร์ฟเวอร์ห้องอีกครั้ง · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'กู้คืนการเชื่อมต่อเซิร์ฟเวอร์ห้องแล้ว',
   'connect.signaling_exhausted': 'เซิร์ฟเวอร์ห้องไม่ตอบสนอง\nผู้เข้าร่วมใหม่ไม่สามารถเชื่อมต่อได้',
-  'connect.signaling_exhausted_pro': 'เซิร์ฟเวอร์ห้องไม่ตอบสนอง การเข้าร่วมใหม่และการอัปเดตแบบเรียลไทม์ถูกจำกัด',
+  'connect.signaling_exhausted_device': 'อุปกรณ์นี้ติดต่อเซิร์ฟเวอร์ห้องไม่ได้\nตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
   'connect.signaling_retry': 'ลองอีกครั้ง',
   'connect.signaling_restart': 'เริ่มห้องนี้ใหม่',
   'connect.signaling_new_room': 'เริ่มห้องใหม่',
@@ -463,6 +463,8 @@ const th: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'อุปกรณ์ของเจ้าของห้องไปอยู่เบื้องหลัง ห้องอาจไม่เสถียร',
   'chat.host_unresponsive_system_message': 'อุปกรณ์ของเจ้าของห้องไม่ตอบสนอง ห้องอาจไม่เสถียร',
   'chat.host_back_system_message': 'เจ้าของห้องกลับมาแล้ว',
+  'chat.network_lost_system_message': 'อุปกรณ์นี้ออฟไลน์อยู่ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
+  'chat.network_back_system_message': 'เชื่อมต่อกับเจ้าของห้องอีกครั้งแล้ว',
   'chat.missed_while_disconnected': 'ไม่สามารถแสดงข้อความที่ส่งมาระหว่างที่คุณขาดการเชื่อมต่อ',
   'chat.pinned_close': 'ปิดประกาศ',
   'chat.cmd_whisper_from': 'กระซิบจาก {{name}}',
@@ -587,6 +589,8 @@ const th: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'เจ้าของห้องกำลังเปิดทัวร์แนะนำ\nลองอีกครั้งหลังทัวร์จบ',
   'toast.host_unresponsive_chat': 'ส่งข้อความไม่ได้\nอุปกรณ์ของเจ้าของห้องไม่ตอบสนอง',
   'toast.host_unresponsive_blocked': 'ส่งคำขอไม่ได้\nอุปกรณ์ของเจ้าของห้องไม่ตอบสนอง',
+  'toast.offline_chat': 'ส่งข้อความไม่ได้\nตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
+  'toast.offline_blocked': 'ส่งคำขอไม่ได้\nตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
   'toast.announcement_available': 'มีประกาศใหม่\nตรวจสอบแชต',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -692,7 +696,7 @@ const th: Record<I18nKey, string> = {
   'error.session_create_fail': 'สร้างห้องไม่ได้',
   'error.network_generic': 'เกิดข้อผิดพลาดเครือข่าย',
   'error.session_handshake_failed': 'เชื่อมต่อห้องไม่สำเร็จ โหลดหน้าใหม่บนอุปกรณ์ทั้งสองเครื่องแล้วลองอีกครั้ง',
-  'error.host_unreachable': 'ดูเหมือนเจ้าของห้องออกจากห้องแล้ว',
+  'error.host_unreachable': 'เชื่อมต่อกับอุปกรณ์ของเจ้าของห้องไม่ได้\nลองใช้เครือข่ายอื่น หรือขอให้เจ้าของห้องเปิดแอป',
   'error.host_disconnected': 'ตัดการเชื่อมต่อจากเจ้าของห้องแล้ว',
   'error.host_conn_error': 'เกิดข้อผิดพลาดขณะเชื่อมต่อกับเจ้าของห้อง',
   'error.connect_failed': 'เชื่อมต่อไม่สำเร็จ',
@@ -700,9 +704,11 @@ const th: Record<I18nKey, string> = {
   'error.network_init_failed': 'เริ่มต้นเครือข่ายไม่สำเร็จ',
   'error.no_host_id': 'ไม่พบ ID เจ้าของห้อง',
   'error.peer_unavailable': 'ไม่พบห้อง\nตรวจสอบรหัสอีกครั้ง',
-  'error.host_left': 'ดูเหมือนเจ้าของห้องออกจากห้องแล้ว',
+  'error.host_left': 'ดูเหมือนเจ้าของห้องออกจากห้องแล้ว\nหากเจ้าของห้องเปิดห้องใหม่ ให้เข้าร่วมด้วยรหัสใหม่',
+  'error.host_away': 'ขณะนี้เจ้าของห้องไม่ได้เชื่อมต่ออยู่\nลองอีกครั้งในอีกสักครู่',
   'error.network_issue': 'มีปัญหาเครือข่าย\nตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
   'error.signal_server_fail': 'ติดต่อเซิร์ฟเวอร์ห้องไม่ได้\nลองอีกครั้งในอีกสักครู่',
+  'error.service_maintenance': 'ขณะนี้ระบบอยู่ระหว่างการบำรุงรักษา\nลองอีกครั้งในอีกสักครู่',
   'error.server_disconnected': 'ตัดการเชื่อมต่อจากเซิร์ฟเวอร์แล้ว',
   'error.session_id_unavailable': 'ใช้ ID ห้องไม่ได้\nลองอีกครั้ง',
   'error.webrtc_failed': 'เชื่อมต่ออุปกรณ์เข้าด้วยกันไม่ได้\nลองใช้เครือข่ายหรือเบราว์เซอร์อื่น',
@@ -711,7 +717,6 @@ const th: Record<I18nKey, string> = {
   'error.ssl_required': 'ต้องใช้การเชื่อมต่อที่ปลอดภัย (HTTPS)',
   'error.room_password_required': 'ห้องนี้ต้องใช้รหัสผ่าน',
   'error.room_password_invalid': 'รหัสผ่านห้องไม่ตรงกัน',
-  'error.room_password_auth_timeout': 'เครือข่ายไม่เสถียร\nใส่รหัสผ่านอีกครั้ง',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'เพิ่มไฟล์ในเครื่อง',
@@ -727,7 +732,7 @@ const th: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'แอปเพิ่งไปอยู่เบื้องหลังชั่วครู่',
   'dialog.audio_recovery_title': 'เสียงหยุดชั่วคราว',
   'dialog.audio_recovery_message':
-    'หลังจากกลับมาจากเบื้องหลัง ระบบยังไม่สามารถกู้คืนเสียงบนอุปกรณ์นี้ได้ ห้องจะยังคงเชื่อมต่ออยู่ระหว่างที่เราปรับเสียงของอุปกรณ์นี้ให้ตรงกันอีกครั้ง',
+    'ระบบยังไม่สามารถกู้คืนเสียงบนอุปกรณ์นี้ได้ ห้องจะยังคงเชื่อมต่ออยู่ระหว่างที่เราปรับเสียงของอุปกรณ์นี้ให้ตรงกันอีกครั้ง',
   'dialog.audio_recovery_action': 'กู้คืนเสียง',
   'dialog.background_resume_message': 'ถ้าซิงก์ไม่ตรงหรือเสียงไม่เล่น ให้ปิดแอปให้สนิทแล้วเปิดใหม่',
   'dialog.background_resume_host_message':
@@ -739,6 +744,7 @@ const th: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'อุปกรณ์ของเจ้าของห้องไม่ตอบสนอง',
   'dialog.host_unresponsive_message':
     'ตรวจสอบว่าเปิด MUSIXQUARE อยู่บนอุปกรณ์ของเจ้าของห้อง\nคุณจะรอต่อหรือออกจากห้องก็ได้',
+  'dialog.offline_message': 'ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต\nคุณจะรอต่อหรือออกจากห้องก็ได้',
   'dialog.keep_waiting': 'รอต่อ',
   'dialog.keep_open_title': 'เปิดแอปค้างไว้ระหว่างใช้งาน',
   'dialog.keep_open_message':
@@ -753,6 +759,7 @@ const th: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'จำเป็นต้องรีเฟรช',
   'dialog.feature_refresh_msg': 'MUSIXQUARE อัปเดตแล้ว\nรีเฟรชเพื่อใช้งานต่อได้ตามปกติ',
   'dialog.reconnect_ask': 'ต้องการเชื่อมต่อใหม่ไหม?',
+  'dialog.host_lost_msg': 'เจ้าของห้องออกจากห้องไปแล้ว หรือการเชื่อมต่ออินเทอร์เน็ตหลุด',
   'dialog.last_message_unconfirmed': 'ข้อความล่าสุดของคุณอาจส่งไม่ถึง',
   'dialog.reconnect': 'เชื่อมต่อใหม่',
   'dialog.go_back': 'ย้อนกลับ',

@@ -348,8 +348,8 @@ const ta: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'அறை சர்வருடன் மீண்டும் இணைக்கிறது · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'அறை சர்வர் இணைப்பு மீட்கப்பட்டது.',
   'connect.signaling_exhausted': 'அறை சர்வர் பதிலளிக்கவில்லை.\nபுதிய பங்கேற்பாளர்கள் இணைய முடியாது.',
-  'connect.signaling_exhausted_pro':
-    'அறை சர்வர் பதிலளிக்கவில்லை. புதிதாகச் சேர்வதும் நேரலைப் புதுப்பிப்புகளும் கட்டுப்படுத்தப்பட்டுள்ளன.',
+  'connect.signaling_exhausted_device':
+    'இந்தச் சாதனத்தால் அறை சர்வரை அணுக முடியவில்லை.\nஇணைய இணைப்பைச் சரிபார்க்கவும்.',
   'connect.signaling_retry': 'மீண்டும் முயல்க',
   'connect.signaling_restart': 'அமர்வை மீண்டும் தொடங்கு',
   'connect.signaling_new_room': 'புதிய அறையைத் தொடங்கு',
@@ -479,6 +479,8 @@ const ta: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'ஹோஸ்ட் பின்னணியில் உள்ளார். அறை நிலையற்றதாக இருக்கலாம்',
   'chat.host_unresponsive_system_message': 'ஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை. அறை நிலையற்றதாக இருக்கலாம்',
   'chat.host_back_system_message': 'ஹோஸ்ட் மீண்டும் வந்துவிட்டார்',
+  'chat.network_lost_system_message': 'இந்தச் சாதனம் ஆஃப்லைனில் உள்ளது. இணைய இணைப்பைச் சரிபார்க்கவும்',
+  'chat.network_back_system_message': 'ஹோஸ்டுடன் மீண்டும் இணைக்கப்பட்டது',
   'chat.missed_while_disconnected': 'இணைப்பு துண்டிக்கப்பட்டிருந்தபோது அனுப்பப்பட்ட செய்திகளைக் காட்ட முடியாது',
   'chat.pinned_close': 'அறிவிப்பை மூடு',
   'chat.cmd_whisper_from': '{{name}} அனுப்பிய தனிச் செய்தி',
@@ -607,6 +609,8 @@ const ta: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'ஹோஸ்ட் இப்போது டெமோவை நடத்துகிறார்\nஅது முடிந்த பிறகு மீண்டும் முயலவும்',
   'toast.host_unresponsive_chat': 'செய்தியை அனுப்ப முடியவில்லை\nஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை',
   'toast.host_unresponsive_blocked': 'கோரிக்கையை அனுப்ப முடியவில்லை\nஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை',
+  'toast.offline_chat': 'செய்தியை அனுப்ப முடியவில்லை\nஇணைய இணைப்பைச் சரிபார்க்கவும்',
+  'toast.offline_blocked': 'கோரிக்கையை அனுப்ப முடியவில்லை\nஇணைய இணைப்பைச் சரிபார்க்கவும்',
   'toast.announcement_available': 'புதிய அறிவிப்பு\nஅரட்டைப் பலகையைப் பார்க்கவும்',
 
   // ─── Toast (static) ──────────────────────────────────────────────
@@ -722,7 +726,8 @@ const ta: Record<I18nKey, string> = {
   'error.network_generic': 'நெட்வொர்க் பிழை ஏற்பட்டது',
   'error.session_handshake_failed':
     'அமர்வு இணைப்பை நிறைவு செய்ய முடியவில்லை. இரு சாதனங்களையும் புதுப்பித்து மீண்டும் முயலவும்.',
-  'error.host_unreachable': 'ஹோஸ்ட் அமர்விலிருந்து வெளியேறியதாகத் தெரிகிறது',
+  'error.host_unreachable':
+    'ஹோஸ்ட் சாதனத்துடன் இணைக்க முடியவில்லை\nவேறு நெட்வொர்க்கை முயலவும் அல்லது பயன்பாட்டைத் திறக்குமாறு ஹோஸ்டிடம் கேட்கவும்',
   'error.host_disconnected': 'ஹோஸ்டுடனான இணைப்பு துண்டிக்கப்பட்டது',
   'error.host_conn_error': 'ஹோஸ்டுடன் இணைக்கும்போது பிழை ஏற்பட்டது',
   'error.connect_failed': 'இணைப்பு தோல்வியடைந்தது',
@@ -730,9 +735,12 @@ const ta: Record<I18nKey, string> = {
   'error.network_init_failed': 'நெட்வொர்க்கைத் தொடங்க முடியவில்லை',
   'error.no_host_id': 'ஹோஸ்ட் ID கிடைக்கவில்லை',
   'error.peer_unavailable': 'அமர்வு கிடைக்கவில்லை\nகுறியீட்டை மீண்டும் சரிபார்க்கவும்',
-  'error.host_left': 'ஹோஸ்ட் அமர்விலிருந்து வெளியேறியதாகத் தெரிகிறது',
+  'error.host_left':
+    'ஹோஸ்ட் அமர்விலிருந்து வெளியேறியதாகத் தெரிகிறது\nஹோஸ்ட் புதிய அறையைத் திறந்தால், புதிய குறியீட்டைக் கொண்டு சேரவும்',
+  'error.host_away': 'ஹோஸ்ட் தற்போது இணைப்பில் இல்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
   'error.network_issue': 'நெட்வொர்க் சிக்கல் உள்ளது\nஇணைய இணைப்பைச் சரிபார்க்கவும்',
   'error.signal_server_fail': 'அறை சர்வரை அணுக முடியவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
+  'error.service_maintenance': 'சேவைப் பராமரிப்பு நடைபெறுகிறது\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
   'error.server_disconnected': 'சர்வருடனான இணைப்பு துண்டிக்கப்பட்டது',
   'error.session_id_unavailable': 'அமர்வு ID கிடைக்கவில்லை\nமீண்டும் முயலவும்',
   'error.webrtc_failed': 'சாதனங்களை இணைக்க முடியவில்லை\nவேறு நெட்வொர்க் அல்லது உலாவியில் முயலவும்',
@@ -741,7 +749,6 @@ const ta: Record<I18nKey, string> = {
   'error.ssl_required': 'பாதுகாப்பான இணைப்பு (HTTPS) தேவை',
   'error.room_password_required': 'இந்த அறைக்குக் கடவுச்சொல் தேவை.',
   'error.room_password_invalid': 'அறைக் கடவுச்சொல் பொருந்தவில்லை.',
-  'error.room_password_auth_timeout': 'நெட்வொர்க் நிலையற்றது\nகடவுச்சொல்லை மீண்டும் உள்ளிடவும்',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'உள்ளூர் கோப்புகளைச் சேர்',
@@ -757,7 +764,7 @@ const ta: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'பயன்பாடு சிறிது நேரம் பின்னணிக்குச் சென்றது',
   'dialog.audio_recovery_title': 'ஆடியோ எதிர்பாராமல் இடைநிறுத்தப்பட்டது',
   'dialog.audio_recovery_message':
-    'பின்னணியிலிருந்து திரும்பியபின் இந்தச் சாதனத்தின் ஆடியோ மீளவில்லை. MUSIXQUARE இந்தச் சாதனத்தின் ஒலியை மீண்டும் சீரமைக்கும்போது உங்கள் அறை இணைந்தே இருக்கும்.',
+    'இந்தச் சாதனத்தின் ஆடியோ மீளவில்லை. MUSIXQUARE இந்தச் சாதனத்தின் ஒலியை மீண்டும் சீரமைக்கும்போது உங்கள் அறை இணைந்தே இருக்கும்.',
   'dialog.audio_recovery_action': 'ஆடியோவை மீட்டெடு',
   'dialog.background_resume_message':
     'ஒத்திசைவு சரியாக இல்லாவிட்டால் அல்லது ஆடியோ இயங்கவில்லை என்றால் பயன்பாட்டை முழுமையாக மூடிவிட்டு மீண்டும் திறக்கவும்.',
@@ -771,6 +778,8 @@ const ta: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'ஹோஸ்ட் சாதனம் பதில் தரவில்லை',
   'dialog.host_unresponsive_message':
     'ஹோஸ்ட் சாதனத்தில் MUSIXQUARE திறந்துள்ளதா எனச் சரிபார்க்கவும்.\nநீங்கள் தொடர்ந்து காத்திருக்கலாம் அல்லது அமர்விலிருந்து வெளியேறலாம்.',
+  'dialog.offline_message':
+    'இணைய இணைப்பைச் சரிபார்க்கவும்.\nநீங்கள் தொடர்ந்து காத்திருக்கலாம் அல்லது அமர்விலிருந்து வெளியேறலாம்.',
   'dialog.keep_waiting': 'தொடர்ந்து காத்திரு',
   'dialog.keep_open_title': 'பயன்பாட்டைத் திறந்தே வைத்திருக்கவும்',
   'dialog.keep_open_message':
@@ -789,6 +798,8 @@ const ta: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE புதுப்பிக்கப்பட்டுள்ளது.\nவழக்கம்போல் தொடர்ந்து பயன்படுத்தப் பக்கத்தைப் புதுப்பிக்கவும்.',
   'dialog.reconnect_ask': 'மீண்டும் இணைக்க விரும்புகிறீர்களா?',
+  'dialog.host_lost_msg':
+    'ஹோஸ்ட் அறையிலிருந்து வெளியேறியிருக்கலாம் அல்லது இணைய இணைப்பு துண்டிக்கப்பட்டிருக்கலாம்.',
   'dialog.last_message_unconfirmed': 'உங்கள் கடைசி செய்தி சென்றடையாமல் இருக்கலாம்',
   'dialog.reconnect': 'மீண்டும் இணை',
   'dialog.go_back': 'திரும்பிச் செல்',

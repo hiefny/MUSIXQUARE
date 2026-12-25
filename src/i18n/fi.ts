@@ -356,8 +356,8 @@ const fi: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Yhteys huonepalvelimeen palautui.',
   'connect.signaling_exhausted':
     'Huonepalvelin ei vastaa.\nUudet osallistujat eivät voi muodostaa yhteyttä.',
-  'connect.signaling_exhausted_pro':
-    'Huonepalvelin ei vastaa. Uusien osallistujien liittyminen ja reaaliaikaiset päivitykset ovat rajoitettuja.',
+  'connect.signaling_exhausted_device':
+    'Tämä laite ei saa yhteyttä huonepalvelimeen.\nTarkista internetyhteys.',
   'connect.signaling_retry': 'Yritä taas',
   'connect.signaling_restart': 'Käynnistä istunto uudelleen',
   'connect.signaling_new_room': 'Luo uusi huone',
@@ -490,6 +490,8 @@ const fi: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Isäntä on taustalla. Huone voi toimia epävakaasti',
   'chat.host_unresponsive_system_message': 'Isäntälaite ei vastaa. Huone voi toimia epävakaasti',
   'chat.host_back_system_message': 'Isäntä palasi',
+  'chat.network_lost_system_message': 'Tämä laite on offline-tilassa. Tarkista internetyhteys',
+  'chat.network_back_system_message': 'Yhteys isäntään on palautunut',
   'chat.missed_while_disconnected': 'Yhteyskatkon aikana lähetettyjä viestejä ei voi näyttää',
   'chat.pinned_close': 'Sulje ilmoitus',
   'chat.cmd_whisper_from': 'Yksityisviesti käyttäjältä {{name}}',
@@ -620,6 +622,8 @@ const fi: Record<I18nKey, string> = {
     'Isäntä näyttää parhaillaan esittelyä\nYritä uudelleen, kun se päättyy',
   'toast.host_unresponsive_chat': 'Viestiä ei voitu lähettää\nIsäntälaite ei vastaa',
   'toast.host_unresponsive_blocked': 'Pyyntöä ei voitu lähettää\nIsäntälaite ei vastaa',
+  'toast.offline_chat': 'Viestiä ei voitu lähettää\nTarkista internetyhteys',
+  'toast.offline_blocked': 'Pyyntöä ei voitu lähettää\nTarkista internetyhteys',
   'toast.announcement_available': 'Uusi ilmoitus\nTarkista chat-paneeli',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -737,7 +741,8 @@ const fi: Record<I18nKey, string> = {
   'error.network_generic': 'Tapahtui verkkovirhe',
   'error.session_handshake_failed':
     'Istuntoyhteyttä ei voitu muodostaa loppuun. Päivitä sivu molemmilla laitteilla ja yritä uudelleen.',
-  'error.host_unreachable': 'Isäntä näyttää poistuneen istunnosta',
+  'error.host_unreachable':
+    'Isäntälaitteeseen ei saatu yhteyttä\nKokeile toista verkkoa tai pyydä isäntää avaamaan sovellus',
   'error.host_disconnected': 'Yhteys isäntään katkaistiin',
   'error.host_conn_error': 'Isäntään yhdistettäessä tapahtui virhe',
   'error.connect_failed': 'Yhteyden muodostaminen epäonnistui',
@@ -745,9 +750,12 @@ const fi: Record<I18nKey, string> = {
   'error.network_init_failed': 'Verkon alustaminen epäonnistui',
   'error.no_host_id': 'Isännän tunnusta ei löytynyt',
   'error.peer_unavailable': 'Istuntoa ei löytynyt\nTarkista koodi uudelleen',
-  'error.host_left': 'Isäntä näyttää poistuneen istunnosta',
+  'error.host_left':
+    'Isäntä näyttää poistuneen istunnosta\nJos isäntä avaa uuden huoneen, liity uudella koodilla',
+  'error.host_away': 'Isäntä ei ole juuri nyt yhteydessä\nYritä pian uudelleen',
   'error.network_issue': 'Verkkoyhteydessä on ongelma\nTarkista internetyhteys',
   'error.signal_server_fail': 'Huonepalvelimeen ei saada yhteyttä\nYritä pian uudelleen',
+  'error.service_maintenance': 'Palvelua huolletaan parhaillaan\nYritä pian uudelleen',
   'error.server_disconnected': 'Yhteys palvelimeen katkaistiin',
   'error.session_id_unavailable': 'Istuntotunnus ei ole käytettävissä\nYritä uudelleen',
   'error.webrtc_failed': 'Laitteita ei voitu yhdistää\nKokeile toista verkkoa tai selainta',
@@ -756,7 +764,6 @@ const fi: Record<I18nKey, string> = {
   'error.ssl_required': 'Suojattu yhteys (HTTPS) vaaditaan',
   'error.room_password_required': 'Tämä huone vaatii salasanan.',
   'error.room_password_invalid': 'Huoneen salasana ei täsmää.',
-  'error.room_password_auth_timeout': 'Verkkoyhteys on epävakaa\nYritä antaa salasana uudelleen',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Lisää paikallisia tiedostoja',
@@ -773,7 +780,7 @@ const fi: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Sovellus siirtyi hetkeksi taustalle',
   'dialog.audio_recovery_title': 'Ääni keskeytyi odottamatta',
   'dialog.audio_recovery_message':
-    'Tämän laitteen ääni ei palautunut taustalta palaamisen jälkeen. Huoneyhteys säilyy, kun MUSIXQUARE synkronoi laitteen äänen uudelleen.',
+    'Tämän laitteen ääni ei palautunut. Huoneyhteys säilyy, kun MUSIXQUARE synkronoi laitteen äänen uudelleen.',
   'dialog.audio_recovery_action': 'Palauta ääni',
   'dialog.background_resume_message':
     'Jos synkronointi ei toimi tai ääntä ei kuulu, sulje sovellus kokonaan ja avaa se uudelleen.',
@@ -787,6 +794,7 @@ const fi: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Isäntälaite ei vastaa',
   'dialog.host_unresponsive_message':
     'Tarkista, että MUSIXQUARE on auki isäntälaitteella.\nVoit odottaa vielä tai poistua istunnosta.',
+  'dialog.offline_message': 'Tarkista internetyhteys.\nVoit odottaa vielä tai poistua istunnosta.',
   'dialog.keep_waiting': 'Odota vielä',
   'dialog.keep_open_title': 'Pidä sovellus auki',
   'dialog.keep_open_message':
@@ -805,6 +813,7 @@ const fi: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE on päivittynyt.\nPäivitä sivu, jotta voit jatkaa sen käyttöä normaalisti.',
   'dialog.reconnect_ask': 'Haluatko muodostaa yhteyden uudelleen?',
+  'dialog.host_lost_msg': 'Isäntä poistui huoneesta tai internetyhteys katkesi.',
   'dialog.last_message_unconfirmed': 'Viimeisin viestisi ei ehkä mennyt perille',
   'dialog.reconnect': 'Yhdistä taas',
   'dialog.go_back': 'Palaa takaisin',

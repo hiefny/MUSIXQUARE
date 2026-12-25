@@ -126,9 +126,16 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  onLine?.mockRestore();
+  onLine = null;
   unblockStorage();
   localStorage.clear();
 });
+
+let onLine: MockInstance | null = null;
+function goOffline(): void {
+  onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+}
 
 describe('YouTube keep-open notice', () => {
   // Background playback is supported since App 9.0.851, so only YouTube
@@ -279,6 +286,19 @@ describe('host presence chat notices', () => {
     expect(mocks.showLoader).not.toHaveBeenCalled();
   });
 
+  it('speaks of this device, not the host, while the browser reports it offline', async () => {
+    const { bus } = await boot(false);
+    goOffline();
+
+    presence(bus, 'unresponsive');
+    presence(bus, 'ok');
+
+    expect(notices()).toEqual([
+      'chat.network_lost_system_message',
+      'chat.network_back_system_message',
+    ]);
+  });
+
   it('waits two seconds before posting that the host is in the background', async () => {
     const { bus } = await boot(false);
 
@@ -384,6 +404,22 @@ describe('host presence chat notices', () => {
 });
 
 describe('long host silence', () => {
+  it('asks to check this connection while the browser reports it offline', async () => {
+    const { bus, t } = await boot(false);
+    mocks.showDialog.mockResolvedValue({ action: 'secondary' });
+    goOffline();
+    presence(bus, 'unresponsive');
+
+    bus.emit('host-presence:long-unresponsive');
+
+    expect(mocks.showDialog).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        title: t('network.disconnected'),
+        message: t('dialog.offline_message'),
+      }),
+    );
+  });
+
   it('offers to leave and reloads into the home screen on request', async () => {
     const { bus, t } = await boot(false);
     const { readJoinedRoom, rememberJoinedRoom } = await import('../../core/navigation.ts');

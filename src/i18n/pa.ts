@@ -345,8 +345,7 @@ const pa: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'ਰੂਮ ਸਰਵਰ ਨਾਲ ਮੁੜ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'ਰੂਮ ਸਰਵਰ ਦਾ ਕਨੈਕਸ਼ਨ ਮੁੜ ਬਹਾਲ ਹੋ ਗਿਆ।',
   'connect.signaling_exhausted': 'ਰੂਮ ਸਰਵਰ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ।\nਨਵੇਂ ਭਾਗੀਦਾਰ ਕਨੈਕਟ ਨਹੀਂ ਹੋ ਸਕਦੇ।',
-  'connect.signaling_exhausted_pro':
-    'ਰੂਮ ਸਰਵਰ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ। ਨਵੀਆਂ ਡਿਵਾਈਸਾਂ ਦਾ ਸ਼ਾਮਲ ਹੋਣਾ ਅਤੇ ਲਾਈਵ ਅੱਪਡੇਟ ਸੀਮਤ ਹਨ।',
+  'connect.signaling_exhausted_device': 'ਇਹ ਡਿਵਾਈਸ ਰੂਮ ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਦੀ।\nਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ।',
   'connect.signaling_retry': 'ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'connect.signaling_restart': 'ਸੈਸ਼ਨ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ',
   'connect.signaling_new_room': 'ਨਵਾਂ ਰੂਮ ਸ਼ੁਰੂ ਕਰੋ',
@@ -472,6 +471,8 @@ const pa: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'ਹੋਸਟ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਹਨ। ਰੂਮ ਅਸਥਿਰ ਹੋ ਸਕਦਾ ਹੈ',
   'chat.host_unresponsive_system_message': 'ਹੋਸਟ ਡਿਵਾਈਸ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ। ਰੂਮ ਅਸਥਿਰ ਹੋ ਸਕਦਾ ਹੈ',
   'chat.host_back_system_message': 'ਹੋਸਟ ਵਾਪਸ ਆ ਗਏ ਹਨ',
+  'chat.network_lost_system_message': 'ਇਹ ਡਿਵਾਈਸ ਆਫ਼ਲਾਈਨ ਹੈ। ਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ',
+  'chat.network_back_system_message': 'ਹੋਸਟ ਨਾਲ ਦੁਬਾਰਾ ਕਨੈਕਸ਼ਨ ਹੋ ਗਿਆ',
   'chat.missed_while_disconnected': 'ਕਨੈਕਸ਼ਨ ਟੁੱਟੇ ਹੋਣ ਦੌਰਾਨ ਭੇਜੇ ਗਏ ਸੁਨੇਹੇ ਨਹੀਂ ਦਿਖਾਏ ਜਾ ਸਕਦੇ',
   'chat.pinned_close': 'ਸੂਚਨਾ ਬੰਦ ਕਰੋ',
   'chat.cmd_whisper_from': '{{name}} ਵੱਲੋਂ ਨਿੱਜੀ ਸੁਨੇਹਾ',
@@ -596,6 +597,8 @@ const pa: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'ਹੋਸਟ ਹੁਣ ਝਲਕ ਚਲਾ ਰਿਹਾ ਹੈ\nਝਲਕ ਖਤਮ ਹੋਣ ਤੋਂ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'toast.host_unresponsive_chat': 'ਸੁਨੇਹਾ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਿਆ\nਹੋਸਟ ਡਿਵਾਈਸ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ',
   'toast.host_unresponsive_blocked': 'ਬੇਨਤੀ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ\nਹੋਸਟ ਡਿਵਾਈਸ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ',
+  'toast.offline_chat': 'ਸੁਨੇਹਾ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਿਆ\nਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ',
+  'toast.offline_blocked': 'ਬੇਨਤੀ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ\nਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ',
   'toast.announcement_available': 'ਨਵੀਂ ਸੂਚਨਾ ਹੈ\nਚੈਟ ਪੈਨਲ ਵੇਖੋ',
   'toast.copy_failed': 'ਕਾਪੀ ਨਹੀਂ ਹੋ ਸਕੀ',
   'toast.email_copied': 'ਈਮੇਲ ਪਤਾ ਕਾਪੀ ਹੋ ਗਿਆ!',
@@ -706,7 +709,8 @@ const pa: Record<I18nKey, string> = {
   'error.network_generic': 'ਨੈੱਟਵਰਕ ਗੜਬੜ ਹੋਈ',
   'error.session_handshake_failed':
     'ਸੈਸ਼ਨ ਦਾ ਕਨੈਕਸ਼ਨ ਪੂਰਾ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਦੋਵੇਂ ਡਿਵਾਈਸਾਂ ਰਿਫ੍ਰੈਸ਼ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
-  'error.host_unreachable': 'ਲੱਗਦਾ ਹੈ ਕਿ ਹੋਸਟ ਸੈਸ਼ਨ ਛੱਡ ਗਿਆ ਹੈ',
+  'error.host_unreachable':
+    'ਹੋਸਟ ਡਿਵਾਈਸ ਨਾਲ ਕਨੈਕਟ ਨਹੀਂ ਹੋ ਸਕਿਆ\nਕੋਈ ਹੋਰ ਨੈੱਟਵਰਕ ਵਰਤੋ ਜਾਂ ਹੋਸਟ ਨੂੰ ਐਪ ਖੋਲ੍ਹਣ ਲਈ ਕਹੋ',
   'error.host_disconnected': 'ਹੋਸਟ ਨਾਲ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ',
   'error.host_conn_error': 'ਹੋਸਟ ਨਾਲ ਕਨੈਕਟ ਕਰਨ ਵੇਲੇ ਗੜਬੜ ਹੋਈ',
   'error.connect_failed': 'ਕਨੈਕਸ਼ਨ ਅਸਫਲ ਰਿਹਾ',
@@ -714,9 +718,11 @@ const pa: Record<I18nKey, string> = {
   'error.network_init_failed': 'ਨੈੱਟਵਰਕ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ',
   'error.no_host_id': 'ਹੋਸਟ ID ਨਹੀਂ ਮਿਲੀ',
   'error.peer_unavailable': 'ਸੈਸ਼ਨ ਨਹੀਂ ਮਿਲਿਆ\nਕੋਡ ਦੁਬਾਰਾ ਵੇਖੋ',
-  'error.host_left': 'ਲੱਗਦਾ ਹੈ ਕਿ ਹੋਸਟ ਸੈਸ਼ਨ ਛੱਡ ਗਿਆ ਹੈ',
+  'error.host_left': 'ਲੱਗਦਾ ਹੈ ਕਿ ਹੋਸਟ ਸੈਸ਼ਨ ਛੱਡ ਗਿਆ ਹੈ\nਜੇ ਹੋਸਟ ਨਵਾਂ ਰੂਮ ਖੋਲ੍ਹੇ, ਤਾਂ ਨਵੇਂ ਕੋਡ ਨਾਲ ਸ਼ਾਮਲ ਹੋਵੋ',
+  'error.host_away': 'ਹੋਸਟ ਇਸ ਵੇਲੇ ਕਨੈਕਟ ਨਹੀਂ ਹਨ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'error.network_issue': 'ਨੈੱਟਵਰਕ ਵਿੱਚ ਸਮੱਸਿਆ ਹੈ\nਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ',
   'error.signal_server_fail': 'ਰੂਮ ਸਰਵਰ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚਿਆ ਜਾ ਸਕਦਾ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
+  'error.service_maintenance': 'ਸੇਵਾ ਦੀ ਸਾਂਭ-ਸੰਭਾਲ ਚੱਲ ਰਹੀ ਹੈ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'error.server_disconnected': 'ਸਰਵਰ ਨਾਲ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ',
   'error.session_id_unavailable': 'ਸੈਸ਼ਨ ID ਉਪਲਬਧ ਨਹੀਂ ਹੈ\nਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'error.webrtc_failed': 'ਡਿਵਾਈਸਾਂ ਆਪਸ ਵਿੱਚ ਕਨੈਕਟ ਨਹੀਂ ਹੋ ਸਕੀਆਂ\nਕਿਸੇ ਹੋਰ ਨੈੱਟਵਰਕ ਜਾਂ ਬ੍ਰਾਊਜ਼ਰ ਨਾਲ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
@@ -725,7 +731,6 @@ const pa: Record<I18nKey, string> = {
   'error.ssl_required': 'ਸੁਰੱਖਿਅਤ ਕਨੈਕਸ਼ਨ (HTTPS) ਲਾਜ਼ਮੀ ਹੈ',
   'error.room_password_required': 'ਇਸ ਰੂਮ ਲਈ ਪਾਸਵਰਡ ਲਾਜ਼ਮੀ ਹੈ।',
   'error.room_password_invalid': 'ਰੂਮ ਦਾ ਪਾਸਵਰਡ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ।',
-  'error.room_password_auth_timeout': 'ਨੈੱਟਵਰਕ ਅਸਥਿਰ ਹੈ\nਪਾਸਵਰਡ ਦੁਬਾਰਾ ਦਾਖਲ ਕਰੋ',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ਸਥਾਨਕ ਫ਼ਾਈਲਾਂ ਜੋੜੋ',
@@ -741,7 +746,7 @@ const pa: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'ਐਪ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਚਲੀ ਗਈ ਸੀ',
   'dialog.audio_recovery_title': 'ਆਡੀਓ ਅਚਾਨਕ ਰੁਕ ਗਿਆ',
   'dialog.audio_recovery_message':
-    'ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚੋਂ ਵਾਪਸ ਆਉਣ ਤੋਂ ਬਾਅਦ ਇਸ ਡਿਵਾਈਸ ਦਾ ਆਡੀਓ ਬਹਾਲ ਨਹੀਂ ਹੋਇਆ। MUSIXQUARE ਜਦੋਂ ਇਸ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਮੁੜ ਮਿਲਾਏਗਾ, ਤੁਹਾਡਾ ਰੂਮ ਕਨੈਕਟ ਰਹੇਗਾ।',
+    'ਇਸ ਡਿਵਾਈਸ ਦਾ ਆਡੀਓ ਬਹਾਲ ਨਹੀਂ ਹੋਇਆ। MUSIXQUARE ਜਦੋਂ ਇਸ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਮੁੜ ਮਿਲਾਏਗਾ, ਤੁਹਾਡਾ ਰੂਮ ਕਨੈਕਟ ਰਹੇਗਾ।',
   'dialog.audio_recovery_action': 'ਆਡੀਓ ਬਹਾਲ ਕਰੋ',
   'dialog.background_resume_message': 'ਜੇ ਸਿੰਕ ਠੀਕ ਨਾ ਹੋਵੇ ਜਾਂ ਆਡੀਓ ਨਾ ਚੱਲੇ ਤਾਂ ਐਪ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬੰਦ ਕਰਕੇ ਮੁੜ ਖੋਲ੍ਹੋ।',
   'dialog.background_resume_host_message':
@@ -754,6 +759,8 @@ const pa: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'ਹੋਸਟ ਡਿਵਾਈਸ ਤੋਂ ਕੋਈ ਜਵਾਬ ਨਹੀਂ ਮਿਲ ਰਿਹਾ',
   'dialog.host_unresponsive_message':
     'ਵੇਖੋ ਕਿ ਹੋਸਟ ਡਿਵਾਈਸ ਉੱਤੇ MUSIXQUARE ਖੁੱਲ੍ਹਾ ਹੈ ਜਾਂ ਨਹੀਂ।\nਤੁਸੀਂ ਉਡੀਕ ਕਰਦੇ ਰਹਿ ਸਕਦੇ ਹੋ ਜਾਂ ਸੈਸ਼ਨ ਵਿੱਚੋਂ ਬਾਹਰ ਜਾ ਸਕਦੇ ਹੋ।',
+  'dialog.offline_message':
+    'ਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ।\nਤੁਸੀਂ ਉਡੀਕ ਕਰਦੇ ਰਹਿ ਸਕਦੇ ਹੋ ਜਾਂ ਸੈਸ਼ਨ ਵਿੱਚੋਂ ਬਾਹਰ ਜਾ ਸਕਦੇ ਹੋ।',
   'dialog.keep_waiting': 'ਉਡੀਕ ਕਰਦੇ ਰਹੋ',
   'dialog.keep_open_title': 'ਐਪ ਖੁੱਲ੍ਹੀ ਰੱਖੋ',
   'dialog.keep_open_message':
@@ -769,6 +776,7 @@ const pa: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'ਰਿਫ੍ਰੈਸ਼ ਕਰਨਾ ਜ਼ਰੂਰੀ ਹੈ',
   'dialog.feature_refresh_msg': 'MUSIXQUARE ਅੱਪਡੇਟ ਹੋ ਗਿਆ ਹੈ।\nਇਸਨੂੰ ਆਮ ਵਾਂਗ ਵਰਤਦੇ ਰਹਿਣ ਲਈ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ।',
   'dialog.reconnect_ask': 'ਮੁੜ ਕਨੈਕਟ ਕਰਨਾ ਹੈ?',
+  'dialog.host_lost_msg': 'ਹੋਸਟ ਰੂਮ ਛੱਡ ਗਿਆ ਹੈ ਜਾਂ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ ਹੈ।',
   'dialog.last_message_unconfirmed': 'ਹੋ ਸਕਦਾ ਹੈ ਤੁਹਾਡਾ ਆਖਰੀ ਸੁਨੇਹਾ ਨਾ ਪਹੁੰਚਿਆ ਹੋਵੇ',
   'dialog.reconnect': 'ਮੁੜ ਕਨੈਕਟ ਕਰੋ',
   'dialog.go_back': 'ਪਿੱਛੇ ਜਾਓ',
@@ -784,9 +792,9 @@ const pa: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'ਤੁਸੀਂ ਕਈ ਵਾਰ ਗਲਤ ਪਾਸਵਰਡ ਦਾਖਲ ਕੀਤਾ ਹੈ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'dialog.session_lost_msg':
-    'ਐਪ ਸਲੀਪ ਮੋਡ ਵਿੱਚ ਚਲੀ ਗਈ ਜਾਂ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ, ਇਸ ਲਈ ਹੋਰ ਡਿਵਾਈਸਾਂ ਪਹਿਲਾਂ ਹੀ ਡਿਸਕਨੈਕਟ ਹੋ ਗਈਆਂ ਹਨ। ਨਵਾਂ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ।',
+    'ਐਪ ਸਲੀਪ ਮੋਡ ਵਿੱਚ ਚਲੀ ਗਈ ਜਾਂ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ, ਇਸ ਲਈ ਇਹ ਡਿਵਾਈਸ ਹੋਰ ਡਿਵਾਈਸਾਂ ਤੋਂ ਡਿਸਕਨੈਕਟ ਹੋ ਗਈ। ਨਵਾਂ ਸੈਸ਼ਨ ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ।',
   'dialog.session_lost_guest_msg':
-    'ਐਪ ਸਲੀਪ ਮੋਡ ਵਿੱਚ ਚਲੀ ਗਈ ਜਾਂ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ, ਇਸ ਲਈ ਹੋਰ ਡਿਵਾਈਸਾਂ ਪਹਿਲਾਂ ਹੀ ਡਿਸਕਨੈਕਟ ਹੋ ਗਈਆਂ ਹਨ। ਇਸ ਰੂਮ ਵਿੱਚ ਦੁਬਾਰਾ ਸ਼ਾਮਲ ਹੋਣ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ।',
+    'ਐਪ ਸਲੀਪ ਮੋਡ ਵਿੱਚ ਚਲੀ ਗਈ ਜਾਂ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ, ਇਸ ਲਈ ਇਹ ਡਿਵਾਈਸ ਹੋਰ ਡਿਵਾਈਸਾਂ ਤੋਂ ਡਿਸਕਨੈਕਟ ਹੋ ਗਈ। ਇਸ ਰੂਮ ਵਿੱਚ ਦੁਬਾਰਾ ਸ਼ਾਮਲ ਹੋਣ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ।',
   'dialog.session_lost_btn': 'ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────

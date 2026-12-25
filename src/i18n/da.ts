@@ -358,8 +358,8 @@ const da: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Forbindelsen til rummets server er genoprettet.',
   'connect.signaling_exhausted':
     'Rummets server svarer ikke.\nNye deltagere kan ikke oprette forbindelse.',
-  'connect.signaling_exhausted_pro':
-    'Rummets server svarer ikke. Nye deltagere og liveopdateringer er begrænsede.',
+  'connect.signaling_exhausted_device':
+    'Denne enhed kan ikke kontakte rummets server.\nKontrollér din internetforbindelse.',
   'connect.signaling_retry': 'Prøv igen',
   'connect.signaling_restart': 'Genstart sessionen',
   'connect.signaling_new_room': 'Start et nyt rum',
@@ -494,6 +494,8 @@ const da: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Værten er i baggrunden. Rummet kan være ustabilt',
   'chat.host_unresponsive_system_message': 'Værtens enhed svarer ikke. Rummet kan være ustabilt',
   'chat.host_back_system_message': 'Værten er tilbage',
+  'chat.network_lost_system_message': 'Denne enhed er offline. Kontrollér din internetforbindelse',
+  'chat.network_back_system_message': 'Forbindelsen til værten er genoprettet',
   'chat.missed_while_disconnected':
     'Beskeder, der blev sendt, mens forbindelsen var afbrudt, kan ikke vises',
   'chat.pinned_close': 'Luk meddelelsen',
@@ -627,6 +629,8 @@ const da: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Værten kører rundvisningen\nPrøv igen, når den er slut',
   'toast.host_unresponsive_chat': 'Kunne ikke sende beskeden\nVærtens enhed svarer ikke',
   'toast.host_unresponsive_blocked': 'Kunne ikke sende anmodningen\nVærtens enhed svarer ikke',
+  'toast.offline_chat': 'Kunne ikke sende beskeden\nKontrollér din internetforbindelse',
+  'toast.offline_blocked': 'Kunne ikke sende anmodningen\nKontrollér din internetforbindelse',
   'toast.announcement_available': 'Ny meddelelse\nSe chatpanelet',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -742,7 +746,8 @@ const da: Record<I18nKey, string> = {
   'error.network_generic': 'Der opstod en netværksfejl',
   'error.session_handshake_failed':
     'Kunne ikke fuldføre sessionsforbindelsen. Opdater appen på begge enheder, og prøv igen.',
-  'error.host_unreachable': 'Værten ser ud til at have forladt sessionen',
+  'error.host_unreachable':
+    'Kunne ikke oprette forbindelse til værtens enhed\nPrøv et andet netværk, eller bed værten om at åbne appen',
   'error.host_disconnected': 'Forbindelsen til værten blev afbrudt',
   'error.host_conn_error': 'Der opstod en fejl under forbindelsen til værten',
   'error.connect_failed': 'Forbindelsen mislykkedes',
@@ -750,9 +755,12 @@ const da: Record<I18nKey, string> = {
   'error.network_init_failed': 'Netværket kunne ikke initialiseres',
   'error.no_host_id': 'Der blev ikke fundet et værts-id',
   'error.peer_unavailable': 'Kunne ikke finde sessionen\nKontrollér koden igen',
-  'error.host_left': 'Værten ser ud til at have forladt sessionen',
+  'error.host_left':
+    'Værten ser ud til at have forladt sessionen\nHvis værten åbner et nyt rum, kan du deltage med den nye kode',
+  'error.host_away': 'Værten er ikke forbundet lige nu\nPrøv igen om et øjeblik',
   'error.network_issue': 'Der er et netværksproblem\nKontrollér din internetforbindelse',
   'error.signal_server_fail': 'Kan ikke kontakte rummets server\nPrøv igen om et øjeblik',
+  'error.service_maintenance': 'Tjenesten er under vedligeholdelse\nPrøv igen om et øjeblik',
   'error.server_disconnected': 'Forbindelsen til serveren blev afbrudt',
   'error.session_id_unavailable': 'Sessions-id’et er ikke tilgængeligt\nPrøv igen',
   'error.webrtc_failed':
@@ -762,7 +770,6 @@ const da: Record<I18nKey, string> = {
   'error.ssl_required': 'Der kræves en sikker forbindelse (HTTPS)',
   'error.room_password_required': 'Dette rum kræver en adgangskode.',
   'error.room_password_invalid': 'Adgangskoden til rummet stemmer ikke.',
-  'error.room_password_auth_timeout': 'Netværket er ustabilt\nPrøv at indtaste adgangskoden igen',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Tilføj lokale filer',
@@ -779,7 +786,7 @@ const da: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Appen var kortvarigt i baggrunden',
   'dialog.audio_recovery_title': 'Lyden blev uventet sat på pause',
   'dialog.audio_recovery_message':
-    'Lyden på denne enhed blev ikke genoprettet, efter at appen vendte tilbage fra baggrunden. Rummet forbliver forbundet, mens MUSIXQUARE synkroniserer lyden på enheden igen.',
+    'Lyden på denne enhed blev ikke genoprettet. Rummet forbliver forbundet, mens MUSIXQUARE synkroniserer lyden på enheden igen.',
   'dialog.audio_recovery_action': 'Gendan lyd',
   'dialog.background_resume_message':
     'Luk appen helt, og åbn den igen, hvis synkroniseringen ikke virker, eller lyden ikke afspilles.',
@@ -793,6 +800,8 @@ const da: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Intet svar fra værtens enhed',
   'dialog.host_unresponsive_message':
     'Kontrollér, at MUSIXQUARE er åbent på værtens enhed.\nDu kan vente videre eller forlade sessionen.',
+  'dialog.offline_message':
+    'Kontrollér din internetforbindelse.\nDu kan vente videre eller forlade sessionen.',
   'dialog.keep_waiting': 'Vent videre',
   'dialog.keep_open_title': 'Hold appen åben',
   'dialog.keep_open_message':
@@ -811,6 +820,7 @@ const da: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE er blevet opdateret.\nOpdater siden for at fortsætte med at bruge det som normalt.',
   'dialog.reconnect_ask': 'Vil du oprette forbindelse igen?',
+  'dialog.host_lost_msg': 'Værten har forladt rummet, eller internetforbindelsen blev afbrudt.',
   'dialog.last_message_unconfirmed': 'Din sidste besked blev måske ikke leveret',
   'dialog.reconnect': 'Forbind igen',
   'dialog.go_back': 'Gå tilbage',

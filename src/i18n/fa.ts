@@ -346,8 +346,8 @@ const fa: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'در حال اتصال دوباره به سرور اتاق · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'اتصال به سرور اتاق برقرار شد.',
   'connect.signaling_exhausted': 'سرور اتاق پاسخ نمی‌دهد.\nشرکت‌کنندگان جدید نمی‌توانند متصل شوند.',
-  'connect.signaling_exhausted_pro':
-    'سرور اتاق پاسخ نمی‌دهد. پیوستن کاربران جدید و به‌روزرسانی‌های زنده محدودند.',
+  'connect.signaling_exhausted_device':
+    'این دستگاه به سرور اتاق دسترسی ندارد.\nاتصال اینترنت را بررسی کنید.',
   'connect.signaling_retry': 'تلاش دوباره',
   'connect.signaling_restart': 'راه‌اندازی دوبارهٔ جلسه',
   'connect.signaling_new_room': 'شروع اتاق جدید',
@@ -478,6 +478,8 @@ const fa: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'میزبان در پس‌زمینه است. ممکن است اتاق پایدار نباشد',
   'chat.host_unresponsive_system_message': 'دستگاه میزبان پاسخ نمی‌دهد. ممکن است اتاق پایدار نباشد',
   'chat.host_back_system_message': 'میزبان برگشت',
+  'chat.network_lost_system_message': 'این دستگاه آفلاین است. اتصال اینترنت را بررسی کنید',
+  'chat.network_back_system_message': 'اتصال به میزبان دوباره برقرار شد',
   'chat.missed_while_disconnected':
     'پیام‌هایی که هنگام قطع اتصال شما فرستاده شدند نمایش داده نمی‌شوند',
   'chat.pinned_close': 'بستن اعلان',
@@ -610,6 +612,8 @@ const fa: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'میزبان در حال اجرای دمو است\nپس از پایان آن دوباره تلاش کنید',
   'toast.host_unresponsive_chat': 'پیام ارسال نشد\nدستگاه میزبان پاسخ نمی‌دهد',
   'toast.host_unresponsive_blocked': 'درخواست ارسال نشد\nدستگاه میزبان پاسخ نمی‌دهد',
+  'toast.offline_chat': 'پیام ارسال نشد\nاتصال اینترنت را بررسی کنید',
+  'toast.offline_blocked': 'درخواست ارسال نشد\nاتصال اینترنت را بررسی کنید',
   'toast.announcement_available': 'اعلان تازه‌ای دارید\nپنل گفت‌وگو را ببینید',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -721,7 +725,8 @@ const fa: Record<I18nKey, string> = {
   'error.network_generic': 'خطایی در شبکه رخ داد',
   'error.session_handshake_failed':
     'اتصال جلسه کامل نشد. برنامه را در هر دو دستگاه تازه‌سازی و دوباره تلاش کنید.',
-  'error.host_unreachable': 'به نظر می‌رسد میزبان از جلسه خارج شده است',
+  'error.host_unreachable':
+    'اتصال به دستگاه میزبان ممکن نشد\nشبکهٔ دیگری را امتحان کنید یا از میزبان بخواهید برنامه را باز کند',
   'error.host_disconnected': 'اتصال به میزبان قطع شد',
   'error.host_conn_error': 'هنگام اتصال به میزبان خطایی رخ داد',
   'error.connect_failed': 'اتصال انجام نشد',
@@ -729,9 +734,12 @@ const fa: Record<I18nKey, string> = {
   'error.network_init_failed': 'راه‌اندازی شبکه انجام نشد',
   'error.no_host_id': 'شناسهٔ میزبان پیدا نشد',
   'error.peer_unavailable': 'جلسه پیدا نشد\nکد را دوباره بررسی کنید',
-  'error.host_left': 'به نظر می‌رسد میزبان از جلسه خارج شده است',
+  'error.host_left':
+    'به نظر می‌رسد میزبان از جلسه خارج شده است\nاگر میزبان اتاق جدیدی باز کرد، با کد جدید بپیوندید',
+  'error.host_away': 'میزبان اکنون متصل نیست\nکمی بعد دوباره تلاش کنید',
   'error.network_issue': 'مشکلی در شبکه وجود دارد\nاتصال اینترنت را بررسی کنید',
   'error.signal_server_fail': 'دسترسی به سرور اتاق ممکن نیست\nکمی بعد دوباره تلاش کنید',
+  'error.service_maintenance': 'سرویس در حال تعمیر و نگهداری است\nکمی بعد دوباره تلاش کنید',
   'error.server_disconnected': 'اتصال به سرور قطع شد',
   'error.session_id_unavailable': 'شناسهٔ جلسه در دسترس نیست\nدوباره تلاش کنید',
   'error.webrtc_failed': 'دستگاه‌ها به هم متصل نشدند\nشبکه یا مرورگر دیگری را امتحان کنید',
@@ -740,7 +748,6 @@ const fa: Record<I18nKey, string> = {
   'error.ssl_required': 'اتصال امن (HTTPS) لازم است',
   'error.room_password_required': 'این اتاق به گذرواژه نیاز دارد.',
   'error.room_password_invalid': 'گذرواژهٔ اتاق درست نیست.',
-  'error.room_password_auth_timeout': 'شبکه پایدار نیست\nگذرواژه را دوباره وارد کنید',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'افزودن فایل‌های محلی',
@@ -756,7 +763,7 @@ const fa: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'برنامه برای لحظه‌ای به پس‌زمینه رفت',
   'dialog.audio_recovery_title': 'صدا به‌طور غیرمنتظره متوقف شد',
   'dialog.audio_recovery_message':
-    'صدای این دستگاه پس از بازگشت از پس‌زمینه بازیابی نشد. هنگام همگام‌سازی دوبارهٔ صدای دستگاه توسط MUSIXQUARE، اتاق متصل می‌ماند.',
+    'صدای این دستگاه بازیابی نشد. هنگام همگام‌سازی دوبارهٔ صدای دستگاه توسط MUSIXQUARE، اتاق متصل می‌ماند.',
   'dialog.audio_recovery_action': 'بازیابی صدا',
   'dialog.background_resume_message':
     'اگر صدا همگام نیست یا پخش نمی‌شود، برنامه را کامل ببندید و دوباره باز کنید.',
@@ -770,6 +777,8 @@ const fa: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'دستگاه میزبان پاسخ نمی‌دهد',
   'dialog.host_unresponsive_message':
     'بررسی کنید که MUSIXQUARE روی دستگاه میزبان باز باشد.\nمی‌توانید همچنان منتظر بمانید یا از جلسه خارج شوید.',
+  'dialog.offline_message':
+    'اتصال اینترنت را بررسی کنید.\nمی‌توانید همچنان منتظر بمانید یا از جلسه خارج شوید.',
   'dialog.keep_waiting': 'ادامهٔ انتظار',
   'dialog.keep_open_title': 'برنامه را باز نگه دارید',
   'dialog.keep_open_message':
@@ -788,6 +797,7 @@ const fa: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'برنامهٔ MUSIXQUARE به‌روزرسانی شده است.\nبرای ادامهٔ استفادهٔ عادی از آن، صفحه را تازه‌سازی کنید.',
   'dialog.reconnect_ask': 'دوباره متصل می‌شوید؟',
+  'dialog.host_lost_msg': 'میزبان از اتاق خارج شده یا اتصال اینترنت قطع شده است.',
   'dialog.last_message_unconfirmed': 'شاید آخرین پیام شما نرسیده باشد',
   'dialog.reconnect': 'اتصال دوباره',
   'dialog.go_back': 'بازگشت',

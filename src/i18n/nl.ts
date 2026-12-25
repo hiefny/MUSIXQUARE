@@ -358,8 +358,8 @@ const nl: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Verbinding met de kamerserver hersteld.',
   'connect.signaling_exhausted':
     'De kamerserver reageert niet.\nNieuwe deelnemers kunnen geen verbinding maken.',
-  'connect.signaling_exhausted_pro':
-    'De kamerserver reageert niet. Nieuwe deelnames en live-updates zijn beperkt.',
+  'connect.signaling_exhausted_device':
+    'Dit apparaat kan de kamerserver niet bereiken.\nControleer je internetverbinding.',
   'connect.signaling_retry': 'Opnieuw',
   'connect.signaling_restart': 'Kamer opnieuw starten',
   'connect.signaling_new_room': 'Nieuwe kamer starten',
@@ -496,6 +496,8 @@ const nl: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Het hostapparaat reageert niet. De kamer kan instabiel zijn',
   'chat.host_back_system_message': 'De host is terug',
+  'chat.network_lost_system_message': 'Dit apparaat is offline. Controleer je internetverbinding',
+  'chat.network_back_system_message': 'Weer verbonden met de host',
   'chat.missed_while_disconnected':
     'Berichten die zijn verstuurd terwijl je verbinding was verbroken, kunnen niet worden getoond',
   'chat.pinned_close': 'Aankondiging sluiten',
@@ -643,6 +645,8 @@ const nl: Record<I18nKey, string> = {
     'Bericht kon niet worden verzonden\nHet hostapparaat reageert niet',
   'toast.host_unresponsive_blocked':
     'Verzoek kon niet worden verzonden\nHet hostapparaat reageert niet',
+  'toast.offline_chat': 'Bericht kon niet worden verzonden\nControleer je internetverbinding',
+  'toast.offline_blocked': 'Verzoek kon niet worden verzonden\nControleer je internetverbinding',
   'toast.announcement_available': 'Nieuwe aankondiging\nBekijk het chatvenster',
   'toast.copy_failed': 'Kopiëren mislukt',
   'toast.email_copied': 'E-mailadres gekopieerd!',
@@ -755,7 +759,8 @@ const nl: Record<I18nKey, string> = {
   'error.network_generic': 'Er is een netwerkfout opgetreden',
   'error.session_handshake_failed':
     'De verbinding met de kamer kon niet worden voltooid. Vernieuw de pagina op beide apparaten en probeer het opnieuw.',
-  'error.host_unreachable': 'De host lijkt de kamer te hebben verlaten',
+  'error.host_unreachable':
+    'Kan geen verbinding maken met het hostapparaat\nProbeer een ander netwerk of vraag de host de app te openen',
   'error.host_disconnected': 'Verbinding met de host verbroken',
   'error.host_conn_error': 'Er is een fout opgetreden bij verbinden met de host',
   'error.connect_failed': 'Verbinding mislukt',
@@ -763,9 +768,12 @@ const nl: Record<I18nKey, string> = {
   'error.network_init_failed': 'Netwerk initialiseren mislukt',
   'error.no_host_id': 'Geen host-ID gevonden',
   'error.peer_unavailable': 'Kamer niet gevonden\nControleer de code opnieuw',
-  'error.host_left': 'De host lijkt de kamer te hebben verlaten',
+  'error.host_left':
+    'De host lijkt de kamer te hebben verlaten\nAls de host een nieuwe kamer opent, doe dan mee met de nieuwe code',
+  'error.host_away': 'De host is nu niet verbonden\nProbeer het zo opnieuw',
   'error.network_issue': 'Er is een netwerkprobleem\nControleer je internetverbinding',
   'error.signal_server_fail': 'De kamerserver is niet bereikbaar\nProbeer het zo opnieuw',
+  'error.service_maintenance': 'De service is in onderhoud\nProbeer het zo opnieuw',
   'error.server_disconnected': 'Verbinding met server verbroken',
   'error.session_id_unavailable': 'Kamer-ID is niet beschikbaar\nProbeer het opnieuw',
   'error.webrtc_failed':
@@ -775,7 +783,6 @@ const nl: Record<I18nKey, string> = {
   'error.ssl_required': 'Een beveiligde verbinding (HTTPS) is vereist',
   'error.room_password_required': 'Deze kamer vereist een wachtwoord.',
   'error.room_password_invalid': 'Het kamerwachtwoord klopt niet.',
-  'error.room_password_auth_timeout': 'Netwerk is instabiel\nVoer het wachtwoord opnieuw in',
 
   // Dialog
   'dialog.large_room_file.title': 'Bestanden delen in een grote kamer',
@@ -797,7 +804,7 @@ const nl: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'De app ging kort naar de achtergrond',
   'dialog.audio_recovery_title': 'De audio is onverwacht gepauzeerd',
   'dialog.audio_recovery_message':
-    'De audio van dit apparaat is niet hersteld na terugkeer uit de achtergrond. De kamer blijft verbonden terwijl MUSIXQUARE het geluid van dit apparaat opnieuw uitlijnt.',
+    'De audio van dit apparaat is niet hersteld. De kamer blijft verbonden terwijl MUSIXQUARE het geluid van dit apparaat opnieuw uitlijnt.',
   'dialog.audio_recovery_action': 'Herstel audio',
   'dialog.background_resume_message':
     'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, sluit je de app volledig en open je hem opnieuw.',
@@ -811,6 +818,8 @@ const nl: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Geen reactie van het hostapparaat',
   'dialog.host_unresponsive_message':
     'Controleer of MUSIXQUARE op het hostapparaat geopend is.\nJe kunt blijven wachten of de kamer verlaten.',
+  'dialog.offline_message':
+    'Controleer je internetverbinding.\nJe kunt blijven wachten of de kamer verlaten.',
   'dialog.keep_waiting': 'Blijven wachten',
   'dialog.keep_open_title': 'Houd de app open',
   'dialog.keep_open_message':
@@ -830,6 +839,7 @@ const nl: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE is bijgewerkt.\nVernieuw de pagina om het normaal te blijven gebruiken.',
   'dialog.reconnect_ask': 'Opnieuw verbinden?',
+  'dialog.host_lost_msg': 'De host heeft de kamer verlaten of de internetverbinding is verbroken.',
   'dialog.last_message_unconfirmed': 'Je laatste bericht is mogelijk niet bezorgd',
   'dialog.reconnect': 'Herverbinden',
   'dialog.go_back': 'Terug',

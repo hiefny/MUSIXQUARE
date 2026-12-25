@@ -8977,7 +8977,8 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     const guest = await joinGuest(room, 'guest-during-reclaim');
     await state.flushWaitUntil();
 
-    expect(guest.closeEvents.at(-1)?.reason).toBe('HOST_NOT_AVAILABLE');
+    // The room is held for its host, so the guest hears that it may be back.
+    expect(guest.closeEvents.at(-1)?.reason).toBe('HOST_AWAY');
     expect(metrics.events).toEqual([
       { bucketMinute: Math.floor(Date.now() / 60000), event: 'guest_host_unavailable' },
       {
@@ -8987,6 +8988,26 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     ]);
     // One D1 statement writes the total and detail together.
     expect(metrics.env.MUSIXQUARE_ADMIN_DB.prepare).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells a guest whose host drops during its sign-in that the host is away', async () => {
+    const room = new workerModule.MusixquareRoom(new FakeDurableObjectState(), {});
+    const host = await authenticateHost(room, 'host-1', 'secret-a');
+    await room.fetch(wsRequest('123456', 'guest', 'guest-signing-in'));
+    const guest = lastServer();
+    host.close();
+    await room.webSocketClose(host);
+
+    await room.webSocketMessage(
+      guest,
+      JSON.stringify({
+        type: 'guest-auth',
+        password: '',
+        reconnectSecret: DEFAULT_RECONNECT_SECRET,
+      }),
+    );
+
+    expect(guest.closeEvents.at(-1)?.reason).toBe('HOST_AWAY');
   });
 
   it('distinguishes live pending host authentication from no active host without inferring an ended room', async () => {
@@ -10525,7 +10546,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     state.storage.put = originalPut;
     const recoveredRoom = new workerModule.MusixquareRoom(state, env);
     const unavailableGuest = await joinGuest(recoveredRoom, 'guest-during-pin-retry');
-    expect(unavailableGuest.closeEvents.at(-1)?.reason).toBe('HOST_NOT_AVAILABLE');
+    expect(unavailableGuest.closeEvents.at(-1)?.reason).toBe('HOST_AWAY');
     // The App keeps the failed change and replays it as its desired PIN.
     await recoveredRoom.fetch(wsRequest('123456', 'host', 'pin-retry-host'));
     const recoveredHost = lastServer();
@@ -10881,7 +10902,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
         'ROOM_PASSWORD_CONFIGURATION_RETRY_REQUIRED',
       );
       const staleSettingGuest = await joinGuest(rehydrated, 'pin-fence-stale-setting');
-      expect(staleSettingGuest.closeEvents.at(-1)?.reason).toBe('HOST_NOT_AVAILABLE');
+      expect(staleSettingGuest.closeEvents.at(-1)?.reason).toBe('HOST_AWAY');
     } finally {
       delayedMaintenance.release();
       await mutation;

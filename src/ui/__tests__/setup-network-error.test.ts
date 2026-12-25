@@ -129,6 +129,7 @@ import { initSetup } from '../setup.ts';
 import { showDialog } from '../dialog.ts';
 import { setHostGoBack } from '../setup-host.ts';
 import {
+  getPendingAutoJoinCode,
   setPendingAutoJoinCode,
   setupRenderActions,
   setupRenderActionsInTransition,
@@ -321,7 +322,8 @@ describe('setup network error messages', () => {
   });
 
   it('keeps the code calm when the host left after a reconnect', () => {
-    sessionStorage.setItem('mxqr_reconnect_target', '000000');
+    sessionStorage.setItem('mxqr_reconnect_target', '482913');
+    setState('network.lastJoinCode', '482913');
     const failures = vi.fn();
     bus.on('setup:guest-join-failure', failures);
 
@@ -335,6 +337,54 @@ describe('setup network error messages', () => {
       false,
       false,
     );
+  });
+
+  it('asks to check the code when another code is typed after backing out of a reconnect', () => {
+    sessionStorage.setItem('mxqr_reconnect_target', '482913');
+    setState('network.lastJoinCode', '482914');
+
+    bus.emit('network:error', Object.assign(new Error('x'), { type: 'peer-unavailable' }));
+
+    expect(restoreGuestJoinControlsAfterFailure).toHaveBeenCalledExactlyOnceWith(
+      'error.peer_unavailable',
+      false,
+      true,
+    );
+    expect(sessionStorage.getItem('mxqr_reconnect_target')).toBeNull();
+  });
+
+  it('never asks to check a code on the invite screen, on Start or on Retry', () => {
+    vi.mocked(getPendingAutoJoinCode).mockReturnValue('482913');
+    try {
+      sessionStorage.setItem('mxqr_reconnect_target', '482913');
+      setState('network.lastJoinCode', '482913');
+
+      bus.emit('network:error', Object.assign(new Error('x'), { type: 'peer-unavailable' }));
+      setState('network.isConnecting', true);
+      bus.emit('network:error', Object.assign(new Error('x'), { type: 'peer-unavailable' }));
+
+      expect(vi.mocked(restoreGuestJoinControlsAfterFailure).mock.calls).toEqual([
+        ['error.host_left', false, false],
+        ['error.host_left', false, false],
+      ]);
+    } finally {
+      vi.mocked(getPendingAutoJoinCode).mockReturnValue(null);
+    }
+  });
+
+  it('asks to try again shortly while the host is briefly away', () => {
+    sessionStorage.setItem('mxqr_reconnect_target', '482913');
+    setState('network.lastJoinCode', '482913');
+
+    bus.emit('network:error', Object.assign(new Error('HOST_AWAY'), { type: 'peer-unavailable' }));
+
+    expect(restoreGuestJoinControlsAfterFailure).toHaveBeenCalledExactlyOnceWith(
+      'error.host_away',
+      false,
+      false,
+    );
+    // The room may still come back, so the way back to it stays.
+    expect(sessionStorage.getItem('mxqr_reconnect_target')).toBe('482913');
   });
 
   it('marks the code wrong on the late path too, after setup cleared the connecting flag', () => {
@@ -357,6 +407,40 @@ describe('setup network error messages', () => {
     ],
     ['an unreachable host', new Error('HOST_UNREACHABLE'), 'error.host_unreachable'],
     ['a full room', Object.assign(new Error('x'), { type: 'room-full' }), 'network.session_full'],
+    [
+      'a PIN change that is still being stored',
+      Object.assign(new Error('x'), { type: 'service-unavailable' }),
+      'error.signal_server_fail',
+    ],
+    [
+      'a refused burst of joins',
+      Object.assign(new Error('x'), { type: 'rate-limited' }),
+      'error.signal_server_fail',
+    ],
+    [
+      'a room the server cannot read',
+      Object.assign(new Error('x'), { type: 'room-state-invalid' }),
+      'error.signal_server_fail',
+    ],
+    [
+      'a refused reconnect',
+      Object.assign(new Error('x'), { type: 'guest-reconnect-denied' }),
+      'error.signal_server_fail',
+    ],
+    [
+      'maintenance that starts during the join',
+      Object.assign(new Error('SERVICE_MAINTENANCE'), { type: 'service-maintenance' }),
+      'error.service_maintenance',
+    ],
+    [
+      'maintenance that refuses the join',
+      Object.assign(new Event('error'), {
+        phase: 'open',
+        status: 503,
+        cause: new Error('SERVICE_MAINTENANCE'),
+      }),
+      'error.service_maintenance',
+    ],
   ])('paints only the line for %s', (_label, error, message) => {
     const failures = vi.fn();
     bus.on('setup:guest-join-failure', failures);
@@ -1337,6 +1421,20 @@ describe('a guest with no network', () => {
     expect(restoreGuestJoinControlsAfterFailure).not.toHaveBeenCalled();
   });
 
+  it('leaves a PIN check that timed out to the PIN prompt, with no toast over it', () => {
+    vi.mocked(promptForRoomPassword).mockClear();
+
+    bus.emit(
+      'network:error',
+      Object.assign(new Error('ROOM_PASSWORD_AUTH_TIMEOUT'), {
+        type: 'room-password-auth-timeout',
+      }),
+    );
+
+    expect(promptForRoomPassword).toHaveBeenCalledExactlyOnceWith('timeout');
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
   it('keeps the in-room toast: only the setup line changes', () => {
     setState('network.isConnecting', false);
     setState('setup.sessionStarted', true);
@@ -1371,7 +1469,7 @@ describe('a guest with no network', () => {
     bus.emit('network:error', new Error('HOST_DISCONNECTED'));
 
     expect(vi.mocked(showDialog).mock.calls[0]?.[0]).toMatchObject({
-      message: 'error.host_disconnected\ndialog.last_message_unconfirmed\ndialog.reconnect_ask',
+      message: 'dialog.host_lost_msg\ndialog.last_message_unconfirmed\ndialog.reconnect_ask',
     });
   });
 

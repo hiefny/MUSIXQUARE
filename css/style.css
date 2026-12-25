@@ -9078,9 +9078,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .setup-qr-close svg {
     position: absolute;
     top: 1.5%;
-    inset-inline-end: 1.5%;
+    right: 1.5%;
     width: 10%;
     fill: currentColor;
+  }
+
+  [dir='rtl'] .setup-qr-close svg {
+    right: auto;
+    left: 1.5%;
   }
 
   .setup-qr-close-backing {

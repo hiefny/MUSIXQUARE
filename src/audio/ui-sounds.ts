@@ -390,16 +390,22 @@ function isEligibleButton(target: EventTarget | null, pressTaken: boolean): targ
   return true;
 }
 
+/**
+ * The touch sound of one press. The document listener below plays it for every
+ * click that reaches it. A control that stops its click calls this itself,
+ * before it acts, and only for a press it takes.
+ */
+export function playUiTouchSoundForPress(event: Event): void {
+  if (!event.isTrusted || !readEnabled()) return;
+  if (!isEligibleButton(event.target, pressesTakenBeforeBusy.has(event))) return;
+  playUiTouchSound();
+}
+
 export function initUiSounds(): void {
   if (initialized) return;
   initialized = true;
   previousSessionStarted = getState('setup.sessionStarted');
 
-  const handleClick = (event: MouseEvent) => {
-    if (!event.isTrusted || !readEnabled()) return;
-    if (!isEligibleButton(event.target, pressesTakenBeforeBusy.has(event))) return;
-    playUiTouchSound();
-  };
   const handlePointerDown = (event: PointerEvent) => {
     if (event.isTrusted) resumeFromGesture();
   };
@@ -407,11 +413,11 @@ export function initUiSounds(): void {
     if (event.isTrusted && (event.key === 'Enter' || event.key === ' ')) resumeFromGesture();
   };
 
-  document.addEventListener('click', handleClick);
+  document.addEventListener('click', playUiTouchSoundForPress);
   document.addEventListener('pointerdown', handlePointerDown, { capture: true, passive: true });
   document.addEventListener('keydown', handleKeyDown, { capture: true });
   removeDomListeners = () => {
-    document.removeEventListener('click', handleClick);
+    document.removeEventListener('click', playUiTouchSoundForPress);
     document.removeEventListener('pointerdown', handlePointerDown, { capture: true });
     document.removeEventListener('keydown', handleKeyDown, { capture: true });
   };

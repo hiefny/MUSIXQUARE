@@ -8,6 +8,7 @@
 
 import { log } from '../core/log.ts';
 import { isDesktopLayout } from '../core/layout-breakpoints.ts';
+import { playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import type { PlaylistItem, QueueItemId } from '../types/index.ts';
@@ -1111,6 +1112,7 @@ function installDomDelegation(list: HTMLElement): void {
         if (uploadAction instanceof HTMLButtonElement && uploadAction.disabled) return;
         const id = uploadAction.dataset.proUploadId;
         if (!id) return;
+        playUiTouchSoundForPress(event);
         switch (uploadAction.dataset.proUploadAction) {
           case 'cancel':
             cancelProRoomUpload(id);
@@ -1123,7 +1125,9 @@ function installDomDelegation(list: HTMLElement): void {
         event.preventDefault();
         event.stopPropagation();
         const id = queueItemIdFromElement(expand);
-        if (id) toggleExpansion(id);
+        if (!id) return;
+        playUiTouchSoundForPress(event);
+        toggleExpansion(id);
         return;
       }
       // While tracks are being picked, the rest of the row picks it too
@@ -1136,6 +1140,7 @@ function installDomDelegation(list: HTMLElement): void {
         event.preventDefault();
         event.stopPropagation();
         const id = queueItemIdFromElement(select ?? null);
+        if (id) playUiTouchSoundForPress(event);
         if (id && _removalController) {
           // A pick made before the controller loaded goes first.
           replayPendingRemovalToggle();
@@ -1148,7 +1153,9 @@ function installDomDelegation(list: HTMLElement): void {
         event.preventDefault();
         event.stopPropagation();
         const id = queueItemIdFromElement(subItem);
-        if (id) seekSubItem(id, Number(subItem.dataset.subIndex));
+        if (!id) return;
+        playUiTouchSoundForPress(event);
+        seekSubItem(id, Number(subItem.dataset.subIndex));
         return;
       }
       const row = target.closest<HTMLElement>('.track-item[data-queue-item-id]');
@@ -1167,7 +1174,9 @@ function installDomDelegation(list: HTMLElement): void {
       if (!subItem) return;
       event.preventDefault();
       const id = queueItemIdFromElement(subItem);
-      if (id) seekSubItem(id, Number(subItem.dataset.subIndex));
+      if (!id) return;
+      playUiTouchSoundForPress(event);
+      seekSubItem(id, Number(subItem.dataset.subIndex));
     },
     { signal },
   );

@@ -8,6 +8,7 @@
 import { log } from '../core/log.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
+import { playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
 import { t } from '../i18n/index.ts';
 import { renderLocalizedPlaceholder } from '../i18n/placeholder.ts';
 import { showDialog } from './dialog.ts';
@@ -1035,8 +1036,8 @@ const CROWN_PATH = 'M5 16 3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm1 2h12v2H6z';
 const CROWN_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${CROWN_PATH}"/></svg>`;
 const SETTINGS_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94L14.38 2.8A.49.49 0 0 0 13.89 2h-3.84a.49.49 0 0 0-.49.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.49.49 0 0 0-.61.22L2.66 8.47a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.09.65-.09.98s.03.66.08.97l-2.02 1.58a.49.49 0 0 0-.12.64l1.92 3.32c.13.23.4.31.63.22l2.37-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.24.41.49.41h3.84c.25 0 .46-.17.49-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.37.96c.23.09.5.01.63-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.02-1.58zM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5z"/></svg>';
-const REVOKE_ICON =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.41 4.29 19.71 2.88 18.3 9.17 12 2.88 5.7 4.29 4.29 10.59 10.59 16.89 4.29z"/></svg>';
+const REMOVE_ICON =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
 
 interface AdministratorView {
   memberId: string;
@@ -1234,6 +1235,7 @@ function _administratorActionButton(
   button.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
+    playUiTouchSoundForPress(event);
     handler();
   });
   return button;
@@ -1306,7 +1308,7 @@ function renderAdministratorLists(members: readonly ConnectedRoomMember[]): void
           _administratorActionButton(
             'revoke',
             t('connect.administrator_revoke_aria', { name: administrator.displayName }),
-            REVOKE_ICON,
+            REMOVE_ICON,
             () => {
               confirmRevokeAdministrator(administrator).catch((error) => {
                 log.warn('[Connect] Administrator revoke confirmation failed', error);
@@ -1866,6 +1868,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
           opBtn.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
+            playUiTouchSoundForPress(event);
             opBtn.disabled = true;
             grantAdministrator(member)
               .catch((error) => {
@@ -1896,6 +1899,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
           expandBtn.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
+            playUiTouchSoundForPress(event);
             toggleExpandedDeviceMember(member.key);
           });
           actions.appendChild(expandBtn);
@@ -1909,11 +1913,11 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
             'aria-label',
             t('connect.kick_member_aria', { name: member.label || t('common.peer') }),
           );
-          kickBtn.innerHTML =
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+          kickBtn.innerHTML = REMOVE_ICON;
           kickBtn.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
+            playUiTouchSoundForPress(event);
             const confirmAndKickMember = async (): Promise<void> => {
               if (deviceExpansionRoomBoundary() !== renderBoundary) return;
               const result = await showDialog({
@@ -2008,11 +2012,11 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
               'aria-label',
               t('connect.kick_device_aria', { name: displayName }),
             );
-            kickDeviceBtn.innerHTML =
-              '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+            kickDeviceBtn.innerHTML = REMOVE_ICON;
             kickDeviceBtn.addEventListener('click', (event) => {
               event.preventDefault();
               event.stopPropagation();
+              playUiTouchSoundForPress(event);
               const confirmAndKickPhysicalDevice = async (): Promise<void> => {
                 if (deviceExpansionRoomBoundary() !== renderBoundary) return;
                 const result = await showDialog({

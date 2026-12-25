@@ -39,6 +39,11 @@ const HOST_SILENCE_MS = 5_000;
 const HOST_LONG_SILENCE_MS = 60_000;
 const WATCHDOG_TIMER = 'host-presence-watchdog';
 const WATCHDOG_INTERVAL_MS = 1_000;
+/**
+ * A ping reply this long after a chat message answers a ping sent after it, on
+ * the same ordered link, so the host has the message.
+ */
+const CHAT_CONFIRM_MS = 2_000;
 
 /**
  * Commands a guest sends for a user action. Pings, file chunks, recovery
@@ -93,6 +98,8 @@ let armed = false;
 let lastHostFrameAt = 0;
 let longSilenceAnnounced = false;
 let watchedConn: DataConnection | null = null;
+/** When this guest last sent chat the host has not proved to have, else 0. */
+let unconfirmedChatAt = 0;
 
 export function getHostPresence(): HostPresence {
   return presence;
@@ -135,10 +142,21 @@ export function noteHostFrame(conn: DataConnection, msg: Readonly<Record<string,
   lastHostFrameAt = Date.now();
   if (msg.type === MSG.SYNC_PONG) {
     hostHidden = msg.hostHidden === true;
+    if (lastHostFrameAt - unconfirmedChatAt >= CHAT_CONFIRM_MS) unconfirmedChatAt = 0;
     evaluate();
   } else if (presence === 'unresponsive') {
     evaluate();
   }
+}
+
+/** Remembers chat handed to the watched host until a later ping reply confirms it. */
+export function noteHostChatSent(conn: DataConnection, msg: { readonly type: string }): void {
+  if (conn === watchedConn && CHAT_COMMAND_TYPES.has(msg.type)) unconfirmedChatAt = Date.now();
+}
+
+/** Whether the last chat sent to the host, also a host just lost, may not have arrived. */
+export function hasUnconfirmedHostChat(): boolean {
+  return unconfirmedChatAt > 0;
 }
 
 function watchHostConnection(): void {
@@ -146,6 +164,8 @@ function watchHostConnection(): void {
   const next = conn && isStandardRoomMember() ? conn : null;
   if (next === watchedConn) return;
   watchedConn = next;
+  // The lost-connection dialog still asks about the connection that ended.
+  if (next) unconfirmedChatAt = 0;
   hostHidden = false;
   armed = false;
   longSilenceAnnounced = false;
@@ -315,4 +335,5 @@ export function resetHostPresenceForTests(): void {
   lastHostFrameAt = 0;
   longSilenceAnnounced = false;
   watchedConn = null;
+  unconfirmedChatAt = 0;
 }

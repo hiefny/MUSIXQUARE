@@ -51,11 +51,10 @@ import { showLoader, showToast, updateLoader } from '../ui/toast.ts';
 import {
   beginBackSurfaceTransition,
   onWindowBack,
-  syncOverlayState,
+  restorePageFocus,
   syncOverlayStateAfterExternalLock,
   updateOverlayOpenClass,
 } from '../ui/dom.ts';
-import { isAvailableFocusTarget, isFocusLost } from '../ui/focus-target.ts';
 import { syncExclusivePressedState } from '../core/aria-state.ts';
 import { syncAppThemeChrome, syncDemoThemeChrome } from '../ui/theme-chrome.ts';
 import type { FileMeta, QueueItemId, ResidentFile, TrackMeta } from '../types/index.ts';
@@ -957,23 +956,6 @@ function applyDemoDomActive(overlay: HTMLElement | null): void {
   scheduleDemoLayoutRefresh();
 }
 
-/**
- * Gives focus back to what opened the demo. The app returns to the Play tab, so
- * where only one tab shows, the button in Help is off the screen: the open tab
- * itself takes it. Focus that a dialog took meanwhile stays there.
- */
-function restoreFocusAfterDemo(): void {
-  const opener = _demoOpener;
-  _demoOpener = null;
-  syncOverlayState();
-  if (!isFocusLost()) return;
-  const target =
-    isAvailableFocusTarget(opener) && opener.getClientRects().length > 0
-      ? opener
-      : document.querySelector<HTMLElement>('.tab-content.active');
-  target?.focus({ preventScroll: true });
-}
-
 function applyDemoDomInactive(overlay: HTMLElement | null): void {
   const wasShown = !!overlay?.classList.contains('active');
   setDemoChromeHiding(false);
@@ -983,7 +965,8 @@ function applyDemoDomInactive(overlay: HTMLElement | null): void {
   restoreVisualizer();
   bus.emit('visualizer:refresh-presentation');
   updateOverlayOpenClass();
-  if (wasShown) restoreFocusAfterDemo();
+  if (wasShown) restorePageFocus(_demoOpener);
+  _demoOpener = null;
 }
 
 function setDemoDomActive(active: boolean, options: { afterCovered?: () => void } = {}): void {

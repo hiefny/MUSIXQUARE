@@ -526,6 +526,45 @@ describe('PRO upload rows', () => {
     expect(stylesheet).not.toMatch(/\.pro-upload-cancel:focus-visible\s*\{/);
   });
 
+  it('replaces only the upload rows a step changes, never the tracks above them', async () => {
+    const UPLOAD_C = '00000000-0000-4000-8000-000000000003';
+    const UPLOAD_D = '00000000-0000-4000-8000-000000000004';
+    const progress: { report?: (fraction: number) => void } = {};
+    proRoomUploadQueue = new ProRoomUploadQueue({
+      createId: vi.fn().mockReturnValueOnce(UPLOAD_C).mockReturnValueOnce(UPLOAD_D),
+      run: async (_input, context) => {
+        progress.report ??= context.onProgress;
+        await new Promise<void>((_resolve, reject) => {
+          context.signal.addEventListener('abort', () => reject(context.signal.reason), {
+            once: true,
+          });
+        });
+      },
+    });
+    setState('playlist.items', [sampleItems()[0]!]);
+    setActiveProRoomUploadQueue(proRoomUploadQueue);
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    updatePlaylistUI();
+    const list = document.getElementById('playlist-ui')!;
+    const replaceChildren = vi.spyOn(list, 'replaceChildren');
+    const track = list.firstElementChild;
+
+    proRoomUploadQueue.enqueueFiles([new File(['a'], 'one.flac'), new File(['bb'], 'two.flac')]);
+    await nextAnimationFrame();
+    const waiting = list.children[2];
+    progress.report?.(1);
+    await nextAnimationFrame();
+    expect(list.children[1]?.classList).toContain('is-confirming');
+    expect(list.children[2]).toBe(waiting);
+
+    proRoomUploadQueue.cancel(UPLOAD_D);
+    await nextAnimationFrame();
+    expect(list.children).toHaveLength(2);
+    expect(list.firstElementChild).toBe(track);
+    expect(replaceChildren).not.toHaveBeenCalled();
+  });
+
   it('keeps the elastic head/tail phase continuous when an upload row is rebuilt', async () => {
     const performanceNow = vi.spyOn(performance, 'now');
     try {
@@ -1223,6 +1262,106 @@ describe('playlist queue identity rendering and actions', () => {
     setState('playback.mode', 'system-audio');
     await nextAnimationFrame();
     expect(replaceChildren).toHaveBeenCalledOnce();
+  });
+
+  it('marks a new current track in place, as a full render would draw it', async () => {
+    const FILE_C = '00000000-0000-4000-8000-000000000003';
+    setState('playlist.items', [
+      ...sampleItems(),
+      { ...sampleItems()[0]!, queueItemId: FILE_C, name: 'c.mp3', title: 'C' },
+    ]);
+    setState('youtube.subItemsMap', {
+      PL_TEST: { ids: ['video-a', 'video-b', 'video-c'], titles: ['One', 'Two', 'Three'] },
+    });
+    setState('playlist.currentQueueItemId', FILE_A);
+    setState('playback.mode', 'file');
+    setState('playback.activity', 'playing');
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    await nextAnimationFrame();
+    const list = document.getElementById('playlist-ui')!;
+    const markup = () => list.innerHTML.replace(/\s+/gu, ' ').replace(/ (?=")/gu, '');
+    const select = (queueItemId: string, subIndex: number) => {
+      setState('playlist.currentQueueItemId', queueItemId);
+      setState('youtube.currentSubIndex', subIndex);
+    };
+    const steps: [string, number][] = [
+      [YT_B, 1],
+      [YT_B, 2],
+      [FILE_C, -1],
+    ];
+    const replaceChildren = vi.spyOn(list, 'replaceChildren');
+    const title = list.querySelector<HTMLElement>(`.track-name[data-queue-item-id="${FILE_C}"]`)!;
+    title.focus();
+    playlistTitleMarqueeMocks.schedule.mockClear();
+
+    const inPlace: string[] = [];
+    for (const [queueItemId, subIndex] of steps) {
+      select(queueItemId, subIndex);
+      await nextAnimationFrame();
+      inPlace.push(markup());
+    }
+    expect(replaceChildren).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(title);
+    expect(title.getAttribute('aria-current')).toBe('true');
+    expect(title.querySelector('.playlist-current-leading.is-current-playing')).not.toBeNull();
+    // Only the titles whose weight changed are measured again.
+    await vi.waitFor(() => expect(playlistTitleMarqueeMocks.schedule).toHaveBeenCalled());
+    for (const [titles] of playlistTitleMarqueeMocks.schedule.mock.calls) {
+      expect(Array.isArray(titles)).toBe(true);
+    }
+
+    title.blur();
+    for (const [index, [queueItemId, subIndex]] of steps.entries()) {
+      select(queueItemId, subIndex);
+      updatePlaylistUI();
+      expect(inPlace[index]).toBe(markup());
+    }
+  });
+
+  it('keeps the rows when only the file behind a track arrives, and renders a new title', async () => {
+    const [file, youtube] = sampleItems() as [PlaylistItem, PlaylistItem];
+    setState('playlist.items', [file, youtube]);
+    setState('youtube.subItemsMap', { PL_TEST: { ids: ['video-a'], titles: ['One'] } });
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    updatePlaylistUI();
+    const list = document.getElementById('playlist-ui')!;
+    const replaceChildren = vi.spyOn(list, 'replaceChildren');
+
+    setState('playlist.items', [{ ...file, file: new File(['a'], 'a.mp3') }, youtube]);
+    await nextAnimationFrame();
+    expect(replaceChildren).not.toHaveBeenCalled();
+
+    setState('playlist.items', [{ ...file, title: 'Renamed' }, youtube]);
+    await nextAnimationFrame();
+    expect(replaceChildren).toHaveBeenCalledOnce();
+    expect(list.querySelector('.track-name-text')?.textContent).toBe('Renamed');
+
+    // A change that needs a full render still gets one beside a track change.
+    setState('playlist.currentQueueItemId', FILE_A);
+    bus.emit('playlist:refresh-requested');
+    await nextAnimationFrame();
+    expect(replaceChildren).toHaveBeenCalledTimes(2);
+  });
+
+  it('marks the video in use in later batches when it changed while they were due', async () => {
+    const ids = Array.from({ length: 600 }, (_, index) => `video-${index}`);
+    setState('playlist.items', sampleItems());
+    setState('playlist.currentQueueItemId', YT_B);
+    setState('youtube.currentSubIndex', 500);
+    setState('youtube.subItemsMap', { PL_TEST: { ids, titles: [] } });
+    initPlaylistView();
+    updatePlaylistUI();
+    setState('youtube.currentSubIndex', 550);
+    for (let frame = 0; frame < 5; frame += 1) await nextAnimationFrame();
+    expect(document.querySelectorAll('.sub-track-item')).toHaveLength(600);
+    expect(
+      Array.from(
+        document.querySelectorAll<HTMLElement>('.sub-track-item.active'),
+        (row) => row.dataset.subIndex,
+      ),
+    ).toEqual(['550']);
   });
 
   it('mirrors the main play spinner and keeps loading above play/pause state', async () => {

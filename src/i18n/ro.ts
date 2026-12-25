@@ -267,6 +267,7 @@ const ro: Record<I18nKey, string> = {
   'settings.default_01s': 'Implicit 0,1 s',
   'settings.default_20khz': 'Implicit 20,0 kHz',
   'settings.default_20hz': 'Implicit 20 Hz',
+  'settings.default_120hz': 'Implicit 120 Hz',
   'settings.default_5s': 'Implicit 5,0 s',
   'settings.invite_code': 'Cod de invitație',
   'settings.leave_session': 'Părăsește sesiunea',

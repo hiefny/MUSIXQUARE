@@ -2312,8 +2312,21 @@
                 <div class="collapsible-slider-content">
                   <div class="slider-wrap">
                     <div class="slider-header">
-                      <span data-i18n="settings.subwoofer_adjust">Subwoofer Cutoff</span>
-                      <span class="val-disp" id="val-cutoff">120 Hz</span>
+                      <span
+                        ><span id="cutoff-name" data-i18n="settings.subwoofer_adjust"
+                          >Subwoofer Cutoff</span
+                        >
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="cutoff-default-btn"
+                          aria-labelledby="cutoff-name cutoff-default-btn"
+                          data-i18n="settings.default_120hz"
+                        >
+                          Default 120Hz
+                        </button></span
+                      >
+                      <span class="val-disp" id="val-cutoff" dir="auto">120Hz</span>
                     </div>
                     <input
                       type="range"
@@ -2401,12 +2414,18 @@
                   <div class="slider-wrap">
                     <div class="slider-header">
                       <span
-                        ><span data-i18n="common.mix">Mix</span>
-                        <span class="role-hint-label" data-i18n="settings.default_0pct"
-                          >Default 0%</span
-                        ></span
+                        ><span id="reverb-mix-name" data-i18n="common.mix">Mix</span>
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="reverb-default-btn"
+                          aria-labelledby="reverb-mix-name reverb-default-btn"
+                          data-i18n="settings.default_0pct"
+                        >
+                          Default 0%
+                        </button></span
                       >
-                      <span class="val-disp" id="val-reverb">0%</span>
+                      <span class="val-disp" id="val-reverb" dir="auto">0%</span>
                     </div>
                     <input
                       type="range"
@@ -2422,12 +2441,18 @@
                   <div class="slider-wrap">
                     <div class="slider-header">
                       <span
-                        ><span data-i18n="settings.decay_time">Decay time</span>
-                        <span class="role-hint-label" data-i18n="settings.default_5s"
-                          >Default 5.0s</span
-                        ></span
+                        ><span id="reverb-decay-name" data-i18n="settings.decay_time">Decay time</span>
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="reverb-decay-default-btn"
+                          aria-labelledby="reverb-decay-name reverb-decay-default-btn"
+                          data-i18n="settings.default_5s"
+                        >
+                          Default 5.0s
+                        </button></span
                       >
-                      <span class="val-disp" id="val-rvb-decay">5.0s</span>
+                      <span class="val-disp" id="val-rvb-decay" dir="auto">5.0s</span>
                     </div>
                     <input
                       type="range"
@@ -2444,12 +2469,18 @@
                   <div class="slider-wrap">
                     <div class="slider-header">
                       <span
-                        ><span data-i18n="settings.predelay">Pre-delay</span>
-                        <span class="role-hint-label" data-i18n="settings.default_01s"
-                          >Default 0.1s</span
-                        ></span
+                        ><span id="reverb-predelay-name" data-i18n="settings.predelay">Pre-delay</span>
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="reverb-predelay-default-btn"
+                          aria-labelledby="reverb-predelay-name reverb-predelay-default-btn"
+                          data-i18n="settings.default_01s"
+                        >
+                          Default 0.1s
+                        </button></span
                       >
-                      <span class="val-disp" id="val-rvb-predelay">0.1s</span>
+                      <span class="val-disp" id="val-rvb-predelay" dir="auto">0.1s</span>
                     </div>
                     <input
                       type="range"
@@ -2466,12 +2497,18 @@
                   <div class="slider-wrap">
                     <div class="slider-header">
                       <span
-                        ><span data-i18n="settings.highpass">High-pass</span>
-                        <span class="role-hint-label" data-i18n="settings.default_20hz"
-                          >Default 20Hz</span
-                        ></span
+                        ><span id="reverb-lowcut-name" data-i18n="settings.highpass">High-pass</span>
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="reverb-lowcut-default-btn"
+                          aria-labelledby="reverb-lowcut-name reverb-lowcut-default-btn"
+                          data-i18n="settings.default_20hz"
+                        >
+                          Default 20Hz
+                        </button></span
                       >
-                      <span class="val-disp" id="val-rvb-lowcut">20Hz</span>
+                      <span class="val-disp" id="val-rvb-lowcut" dir="auto">20Hz</span>
                     </div>
                     <input
                       type="range"
@@ -2488,12 +2525,18 @@
                   <div class="slider-wrap">
                     <div class="slider-header">
                       <span
-                        ><span data-i18n="settings.lowpass">Low-pass</span>
-                        <span class="role-hint-label" data-i18n="settings.default_20khz"
-                          >Default 20.0kHz</span
-                        ></span
+                        ><span id="reverb-highcut-name" data-i18n="settings.lowpass">Low-pass</span>
+                        <button
+                          type="button"
+                          class="role-hint-label slider-default-btn"
+                          id="reverb-highcut-default-btn"
+                          aria-labelledby="reverb-highcut-name reverb-highcut-default-btn"
+                          data-i18n="settings.default_20khz"
+                        >
+                          Default 20.0kHz
+                        </button></span
                       >
-                      <span class="val-disp" id="val-rvb-highcut">20.0kHz</span>
+                      <span class="val-disp" id="val-rvb-highcut" dir="auto">20.0kHz</span>
                     </div>
                     <input
                       type="range"

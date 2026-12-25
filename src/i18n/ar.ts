@@ -255,6 +255,7 @@ const ar: Record<I18nKey, string> = {
   'settings.default_01s': 'الافتراضي 0.1 ثانية',
   'settings.default_20khz': 'الافتراضي 20.0 kHz',
   'settings.default_20hz': 'الافتراضي 20 Hz',
+  'settings.default_120hz': 'الافتراضي 120 Hz',
   'settings.default_5s': 'الافتراضي 5.0 ثوانٍ',
   'settings.invite_code': 'رمز الدعوة',
   'settings.leave_session': 'مغادرة الجلسة',

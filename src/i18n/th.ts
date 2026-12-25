@@ -252,6 +252,7 @@ const th: Record<I18nKey, string> = {
   'settings.default_01s': 'ค่าเริ่มต้น: 0.1 วิ',
   'settings.default_20khz': 'ค่าเริ่มต้น: 20.0 kHz',
   'settings.default_20hz': 'ค่าเริ่มต้น: 20 Hz',
+  'settings.default_120hz': 'ค่าเริ่มต้น: 120 Hz',
   'settings.default_5s': 'ค่าเริ่มต้น: 5.0 วิ',
   'settings.invite_code': 'รหัสเชิญ',
   'settings.leave_session': 'ออกจากห้อง',

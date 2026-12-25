@@ -262,6 +262,7 @@ const cs: Record<I18nKey, string> = {
   'settings.default_01s': 'Výchozí: 0,1 s',
   'settings.default_20khz': 'Výchozí: 20,0 kHz',
   'settings.default_20hz': 'Výchozí: 20 Hz',
+  'settings.default_120hz': 'Výchozí: 120 Hz',
   'settings.default_5s': 'Výchozí: 5,0 s',
   'settings.invite_code': 'Zvací kód',
   'settings.leave_session': 'Opustit relaci',

@@ -258,6 +258,7 @@ const pa: Record<I18nKey, string> = {
   'settings.default_01s': 'ਡਿਫਾਲਟ 0.1 ਸਕਿੰਟ',
   'settings.default_20khz': 'ਡਿਫਾਲਟ 20.0kHz',
   'settings.default_20hz': 'ਡਿਫਾਲਟ 20Hz',
+  'settings.default_120hz': 'ਡਿਫਾਲਟ 120Hz',
   'settings.default_5s': 'ਡਿਫਾਲਟ 5.0 ਸਕਿੰਟ',
   'settings.invite_code': 'ਸੱਦਾ ਕੋਡ',
   'settings.leave_session': 'ਸੈਸ਼ਨ ਛੱਡੋ',

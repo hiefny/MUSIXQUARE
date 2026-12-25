@@ -267,6 +267,7 @@ const sv: Record<I18nKey, string> = {
   'settings.default_01s': 'Standard 0,1 s',
   'settings.default_20khz': 'Standard 20,0 kHz',
   'settings.default_20hz': 'Standard 20 Hz',
+  'settings.default_120hz': 'Standard 120 Hz',
   'settings.default_5s': 'Standard 5,0 s',
   'settings.invite_code': 'Inbjudningskod',
   'settings.leave_session': 'Lämna sessionen',

@@ -182,6 +182,7 @@ const zhHant: Record<I18nKey, string> = {
   'settings.default_01s': '預設 0.1秒',
   'settings.default_20khz': '預設 20.0kHz',
   'settings.default_20hz': '預設 20Hz',
+  'settings.default_120hz': '預設 120Hz',
   'settings.default_5s': '預設 5.0秒',
   'settings.invite_code': '邀請碼',
   'settings.leave_session': '離開房間',

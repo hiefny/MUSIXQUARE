@@ -259,6 +259,7 @@ const bn: Record<I18nKey, string> = {
   'settings.default_01s': 'ডিফল্ট 0.1s',
   'settings.default_20khz': 'ডিফল্ট 20.0kHz',
   'settings.default_20hz': 'ডিফল্ট 20Hz',
+  'settings.default_120hz': 'ডিফল্ট 120Hz',
   'settings.default_5s': 'ডিফল্ট 5.0s',
   'settings.invite_code': 'আমন্ত্রণ কোড',
   'settings.leave_session': 'সেশন ছেড়ে যান',

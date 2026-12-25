@@ -258,6 +258,7 @@ const tr: Record<I18nKey, string> = {
   'settings.default_01s': 'Varsayılan: 0,1 s',
   'settings.default_20khz': 'Varsayılan: 20,0 kHz',
   'settings.default_20hz': 'Varsayılan: 20 Hz',
+  'settings.default_120hz': 'Varsayılan: 120 Hz',
   'settings.default_5s': 'Varsayılan: 5,0 s',
   'settings.invite_code': 'Davet Kodu',
   'settings.leave_session': 'Bu Odadan Ayrıl',

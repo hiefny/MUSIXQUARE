@@ -75,7 +75,7 @@ test.describe('Audio Effects', () => {
         await expect.poll(() => readState(page, 'audio.reverbPreDelay')).toBe(predelay);
         await expect(page.locator('#reverb-decay-slider')).toHaveValue(String(decay));
         await expect(page.locator('#reverb-predelay-slider')).toHaveValue(String(predelay));
-        await expect(page.locator('#val-rvb-decay')).toHaveText(`${decay}s`);
+        await expect(page.locator('#val-rvb-decay')).toHaveText(`${decay.toFixed(1)}s`);
         await expect(page.locator('#val-rvb-predelay')).toHaveText(`${predelay}s`);
       }
     };

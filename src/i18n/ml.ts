@@ -259,6 +259,7 @@ const ml: Record<I18nKey, string> = {
   'settings.default_01s': 'ഡിഫോൾട്ട് 0.1s',
   'settings.default_20khz': 'ഡിഫോൾട്ട് 20.0kHz',
   'settings.default_20hz': 'ഡിഫോൾട്ട് 20Hz',
+  'settings.default_120hz': 'ഡിഫോൾട്ട് 120Hz',
   'settings.default_5s': 'ഡിഫോൾട്ട് 5.0s',
   'settings.invite_code': 'ക്ഷണ കോഡ്',
   'settings.leave_session': 'സെഷനിൽ നിന്ന് പുറത്തുകടക്കുക',

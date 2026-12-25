@@ -258,6 +258,7 @@ const fa: Record<I18nKey, string> = {
   'settings.default_01s': 'پیش‌فرض 0.1 ثانیه',
   'settings.default_20khz': 'پیش‌فرض 20.0 kHz',
   'settings.default_20hz': 'پیش‌فرض 20 Hz',
+  'settings.default_120hz': 'پیش‌فرض 120 Hz',
   'settings.default_5s': 'پیش‌فرض 5.0 ثانیه',
   'settings.invite_code': 'کد دعوت',
   'settings.leave_session': 'خروج از جلسه',

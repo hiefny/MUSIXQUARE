@@ -264,6 +264,7 @@ const hu: Record<I18nKey, string> = {
   'settings.default_01s': 'Alapérték: 0,1 mp',
   'settings.default_20khz': 'Alapérték: 20,0 kHz',
   'settings.default_20hz': 'Alapérték: 20 Hz',
+  'settings.default_120hz': 'Alapérték: 120 Hz',
   'settings.default_5s': 'Alapérték: 5,0 mp',
   'settings.invite_code': 'Meghívókód',
   'settings.leave_session': 'Munkamenet elhagyása',

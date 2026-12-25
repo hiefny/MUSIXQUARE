@@ -257,6 +257,7 @@ const te: Record<I18nKey, string> = {
   'settings.default_01s': 'డిఫాల్ట్ 0.1s',
   'settings.default_20khz': 'డిఫాల్ట్ 20.0kHz',
   'settings.default_20hz': 'డిఫాల్ట్ 20Hz',
+  'settings.default_120hz': 'డిఫాల్ట్ 120Hz',
   'settings.default_5s': 'డిఫాల్ట్ 5.0s',
   'settings.invite_code': 'ఆహ్వాన కోడ్',
   'settings.leave_session': 'సెషన్ నుండి బయటకు వెళ్లు',

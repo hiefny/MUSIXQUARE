@@ -269,6 +269,7 @@ const fil: Record<I18nKey, string> = {
   'settings.default_01s': 'Default na 0.1s',
   'settings.default_20khz': 'Default na 20.0kHz',
   'settings.default_20hz': 'Default na 20Hz',
+  'settings.default_120hz': 'Default na 120Hz',
   'settings.default_5s': 'Default na 5.0s',
   'settings.invite_code': 'Code ng imbitasyon',
   'settings.leave_session': 'Umalis sa Session',

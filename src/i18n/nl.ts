@@ -266,6 +266,7 @@ const nl: Record<I18nKey, string> = {
   'settings.default_01s': 'Standaard 0,1 s',
   'settings.default_20khz': 'Standaard 20,0 kHz',
   'settings.default_20hz': 'Standaard 20 Hz',
+  'settings.default_120hz': 'Standaard 120 Hz',
   'settings.default_5s': 'Standaard 5,0 s',
   'settings.invite_code': 'Uitnodigingscode',
   'settings.leave_session': 'Kamer verlaten',

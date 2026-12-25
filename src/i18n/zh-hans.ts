@@ -183,6 +183,7 @@ const zhHans: Record<I18nKey, string> = {
   'settings.default_01s': '默认 0.1秒',
   'settings.default_20khz': '默认 20.0kHz',
   'settings.default_20hz': '默认 20Hz',
+  'settings.default_120hz': '默认 120Hz',
   'settings.default_5s': '默认 5.0秒',
   'settings.invite_code': '邀请码',
   'settings.leave_session': '离开房间',

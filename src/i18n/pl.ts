@@ -263,6 +263,7 @@ const pl: Record<I18nKey, string> = {
   'settings.default_01s': 'Domyślnie: 0,1 s',
   'settings.default_20khz': 'Domyślnie: 20,0 kHz',
   'settings.default_20hz': 'Domyślnie: 20 Hz',
+  'settings.default_120hz': 'Domyślnie: 120 Hz',
   'settings.default_5s': 'Domyślnie: 5,0 s',
   'settings.invite_code': 'Kod zaproszenia',
   'settings.leave_session': 'Wyjdź z pokoju',

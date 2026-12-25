@@ -193,6 +193,7 @@ const es: Record<I18nKey, string> = {
   'settings.default_01s': 'Predeterminado 0,1 s',
   'settings.default_20khz': 'Predeterminado 20,0 kHz',
   'settings.default_20hz': 'Predeterminado 20 Hz',
+  'settings.default_120hz': 'Predeterminado 120 Hz',
   'settings.default_5s': 'Predeterminado 5,0 s',
   'settings.invite_code': 'Código de invitación',
   'settings.leave_session': 'Salir de la sala',

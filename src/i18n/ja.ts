@@ -192,6 +192,7 @@ const ja: Record<I18nKey, string> = {
   'settings.default_01s': '初期値 0.1秒',
   'settings.default_20khz': '初期値 20.0kHz',
   'settings.default_20hz': '初期値 20Hz',
+  'settings.default_120hz': '初期値 120Hz',
   'settings.default_5s': '初期値 5.0秒',
   'settings.invite_code': '招待コード',
   'settings.leave_session': 'ルームを退出',

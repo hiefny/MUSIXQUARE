@@ -264,6 +264,7 @@ const uk: Record<I18nKey, string> = {
   'settings.default_01s': 'За замовчуванням: 0.1 с',
   'settings.default_20khz': 'За замовчуванням: 20.0 kHz',
   'settings.default_20hz': 'За замовчуванням: 20 Hz',
+  'settings.default_120hz': 'За замовчуванням: 120 Hz',
   'settings.default_5s': 'За замовчуванням: 5.0 с',
   'settings.invite_code': 'Код запрошення',
   'settings.leave_session': 'Вийти із сеансу',

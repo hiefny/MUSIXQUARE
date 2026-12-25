@@ -259,6 +259,7 @@ const kn: Record<I18nKey, string> = {
   'settings.default_01s': 'ಡೀಫಾಲ್ಟ್ 0.1 ಸೆಕೆಂಡು',
   'settings.default_20khz': 'ಡೀಫಾಲ್ಟ್ 20.0kHz',
   'settings.default_20hz': 'ಡೀಫಾಲ್ಟ್ 20Hz',
+  'settings.default_120hz': 'ಡೀಫಾಲ್ಟ್ 120Hz',
   'settings.default_5s': 'ಡೀಫಾಲ್ಟ್ 5.0 ಸೆಕೆಂಡು',
   'settings.invite_code': 'ಆಮಂತ್ರಣ ಕೋಡ್',
   'settings.leave_session': 'ಸೆಷನ್‌ನಿಂದ ಹೊರಡಿ',

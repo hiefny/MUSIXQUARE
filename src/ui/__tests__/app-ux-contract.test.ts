@@ -703,6 +703,9 @@ describe('app UX markup contract', () => {
     expect(rules('.reveal-panel > *')).toEqual([
       { 'min-height': '0', 'min-width': '0', overflow: 'visible' },
     ]);
+    // A locked Advanced panel dims like its buttons and still folds away.
+    expect(rules('.reveal-panel.host-ctrl-locked:not(.collapsed)')).toEqual([{ opacity: '0.4' }]);
+    expect(rules('.host-ctrl-locked')[0]).toMatchObject({ opacity: '0.4' });
     // Under reduced motion every reveal and the device chevron change at once.
     expect(reducedOpen).toEqual({ transition: 'none !important' });
     expect(reducedClosed).toEqual({ transition: 'none !important' });

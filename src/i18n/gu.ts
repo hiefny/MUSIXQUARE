@@ -258,6 +258,7 @@ const gu: Record<I18nKey, string> = {
   'settings.default_01s': 'મૂળભૂત 0.1 સેકન્ડ',
   'settings.default_20khz': 'મૂળભૂત 20.0kHz',
   'settings.default_20hz': 'મૂળભૂત 20Hz',
+  'settings.default_120hz': 'મૂળભૂત 120Hz',
   'settings.default_5s': 'મૂળભૂત 5.0 સેકન્ડ',
   'settings.invite_code': 'આમંત્રણ કોડ',
   'settings.leave_session': 'સત્રમાંથી બહાર નીકળો',

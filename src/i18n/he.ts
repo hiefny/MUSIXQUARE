@@ -257,6 +257,7 @@ const he: Record<I18nKey, string> = {
   'settings.default_01s': 'ברירת מחדל 0.1 שנ׳',
   'settings.default_20khz': 'ברירת מחדל 20.0 kHz',
   'settings.default_20hz': 'ברירת מחדל 20 Hz',
+  'settings.default_120hz': 'ברירת מחדל 120 Hz',
   'settings.default_5s': 'ברירת מחדל 5.0 שנ׳',
   'settings.invite_code': 'קוד הזמנה',
   'settings.leave_session': 'יציאה מהחדר',

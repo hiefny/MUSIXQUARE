@@ -259,6 +259,7 @@ const hi: Record<I18nKey, string> = {
   'settings.default_01s': 'डिफ़ॉल्ट 0.1s',
   'settings.default_20khz': 'डिफ़ॉल्ट 20.0kHz',
   'settings.default_20hz': 'डिफ़ॉल्ट 20Hz',
+  'settings.default_120hz': 'डिफ़ॉल्ट 120Hz',
   'settings.default_5s': 'डिफ़ॉल्ट 5.0s',
   'settings.invite_code': 'आमंत्रण कोड',
   'settings.leave_session': 'सेशन छोड़ें',

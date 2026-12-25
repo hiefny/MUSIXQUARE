@@ -267,6 +267,7 @@ const el: Record<I18nKey, string> = {
   'settings.default_01s': 'Προεπιλογή 0,1 δευτ.',
   'settings.default_20khz': 'Προεπιλογή 20,0 kHz',
   'settings.default_20hz': 'Προεπιλογή 20 Hz',
+  'settings.default_120hz': 'Προεπιλογή 120 Hz',
   'settings.default_5s': 'Προεπιλογή 5,0 δευτ.',
   'settings.invite_code': 'Κωδικός πρόσκλησης',
   'settings.leave_session': 'Έξοδος από συνεδρία',

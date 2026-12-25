@@ -264,6 +264,7 @@ const bg: Record<I18nKey, string> = {
   'settings.default_01s': 'По подразбиране 0,1 s',
   'settings.default_20khz': 'По подразбиране 20,0 kHz',
   'settings.default_20hz': 'По подразбиране 20 Hz',
+  'settings.default_120hz': 'По подразбиране 120 Hz',
   'settings.default_5s': 'По подразбиране 5,0 s',
   'settings.invite_code': 'Код за покана',
   'settings.leave_session': 'Напускане на сесията',

@@ -258,6 +258,7 @@ const mr: Record<I18nKey, string> = {
   'settings.default_01s': 'डीफॉल्ट 0.1 सेकंद',
   'settings.default_20khz': 'डीफॉल्ट 20.0kHz',
   'settings.default_20hz': 'डीफॉल्ट 20Hz',
+  'settings.default_120hz': 'डीफॉल्ट 120Hz',
   'settings.default_5s': 'डीफॉल्ट 5.0 सेकंद',
   'settings.invite_code': 'आमंत्रण कोड',
   'settings.leave_session': 'सत्रातून बाहेर पडा',

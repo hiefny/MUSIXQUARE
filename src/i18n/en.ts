@@ -261,6 +261,7 @@ const en: Record<I18nKey, string> = {
   'settings.default_01s': 'Default 0.1s',
   'settings.default_20khz': 'Default 20.0kHz',
   'settings.default_20hz': 'Default 20Hz',
+  'settings.default_120hz': 'Default 120Hz',
   'settings.default_5s': 'Default 5.0s',
   'settings.invite_code': 'Invite code',
   'settings.leave_session': 'Leave Session',

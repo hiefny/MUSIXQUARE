@@ -192,6 +192,7 @@ const fr: Record<I18nKey, string> = {
   'settings.default_01s': 'Valeur par défaut : 0,1 s',
   'settings.default_20khz': 'Valeur par défaut : 20,0 kHz',
   'settings.default_20hz': 'Valeur par défaut : 20 Hz',
+  'settings.default_120hz': 'Valeur par défaut : 120 Hz',
   'settings.default_5s': 'Valeur par défaut : 5,0 s',
   'settings.invite_code': 'Code d’invitation',
   'settings.leave_session': 'Quitter le salon',

@@ -260,6 +260,7 @@ const ta: Record<I18nKey, string> = {
   'settings.default_01s': 'இயல்புநிலை 0.1s',
   'settings.default_20khz': 'இயல்புநிலை 20.0kHz',
   'settings.default_20hz': 'இயல்புநிலை 20Hz',
+  'settings.default_120hz': 'இயல்புநிலை 120Hz',
   'settings.default_5s': 'இயல்புநிலை 5.0s',
   'settings.invite_code': 'அழைப்புக் குறியீடு',
   'settings.leave_session': 'அமர்விலிருந்து வெளியேறு',

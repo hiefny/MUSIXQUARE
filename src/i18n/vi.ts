@@ -189,6 +189,7 @@ const vi: Record<I18nKey, string> = {
   'settings.default_01s': 'Mặc định 0,1 giây',
   'settings.default_20khz': 'Mặc định 20,0 kHz',
   'settings.default_20hz': 'Mặc định 20 Hz',
+  'settings.default_120hz': 'Mặc định 120 Hz',
   'settings.default_5s': 'Mặc định 5,0 giây',
   'settings.invite_code': 'Mã mời',
   'settings.leave_session': 'Rời phòng',

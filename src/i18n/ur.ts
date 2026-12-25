@@ -259,6 +259,7 @@ const ur: Record<I18nKey, string> = {
   'settings.default_01s': 'ڈیفالٹ 0.1 سیکنڈ',
   'settings.default_20khz': 'ڈیفالٹ 20.0 کلو ہرٹز',
   'settings.default_20hz': 'ڈیفالٹ 20 ہرٹز',
+  'settings.default_120hz': 'ڈیفالٹ 120 ہرٹز',
   'settings.default_5s': 'ڈیفالٹ 5.0 سیکنڈ',
   'settings.invite_code': 'دعوتی کوڈ',
   'settings.leave_session': 'سیشن چھوڑیں',

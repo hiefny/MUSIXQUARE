@@ -257,6 +257,7 @@ const ko = {
   'settings.default_01s': '기본값 0.1s',
   'settings.default_20khz': '기본값 20.0kHz',
   'settings.default_20hz': '기본값 20Hz',
+  'settings.default_120hz': '기본값 120Hz',
   'settings.default_5s': '기본값 5.0s',
   'settings.invite_code': '초대 코드',
   'settings.leave_session': '이 세션 나가기',

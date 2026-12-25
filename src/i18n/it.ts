@@ -265,6 +265,7 @@ const it: Record<I18nKey, string> = {
   'settings.default_01s': 'Predefinito 0,1 s',
   'settings.default_20khz': 'Predefinito 20,0 kHz',
   'settings.default_20hz': 'Predefinito 20 Hz',
+  'settings.default_120hz': 'Predefinito 120 Hz',
   'settings.default_5s': 'Predefinito 5,0 s',
   'settings.invite_code': 'Codice d’invito',
   'settings.leave_session': 'Esci dalla stanza',

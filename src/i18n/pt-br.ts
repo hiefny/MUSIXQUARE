@@ -193,6 +193,7 @@ const ptBr: Record<I18nKey, string> = {
   'settings.default_01s': 'Padrão 0,1 s',
   'settings.default_20khz': 'Padrão 20,0 kHz',
   'settings.default_20hz': 'Padrão 20 Hz',
+  'settings.default_120hz': 'Padrão 120 Hz',
   'settings.default_5s': 'Padrão 5,0 s',
   'settings.invite_code': 'Código de convite',
   'settings.leave_session': 'Sair da sala',

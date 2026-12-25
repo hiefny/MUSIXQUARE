@@ -265,6 +265,7 @@ const ru: Record<I18nKey, string> = {
   'settings.default_01s': 'По умолчанию: 0,1 с',
   'settings.default_20khz': 'По умолчанию: 20,0 kHz',
   'settings.default_20hz': 'По умолчанию: 20 Hz',
+  'settings.default_120hz': 'По умолчанию: 120 Hz',
   'settings.default_5s': 'По умолчанию: 5,0 с',
   'settings.invite_code': 'Код приглашения',
   'settings.leave_session': 'Выйти из комнаты',

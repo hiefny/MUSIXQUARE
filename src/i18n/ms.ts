@@ -267,6 +267,7 @@ const ms: Record<I18nKey, string> = {
   'settings.default_01s': 'Lalai 0.1s',
   'settings.default_20khz': 'Lalai 20.0kHz',
   'settings.default_20hz': 'Lalai 20Hz',
+  'settings.default_120hz': 'Lalai 120Hz',
   'settings.default_5s': 'Lalai 5.0s',
   'settings.invite_code': 'Kod jemputan',
   'settings.leave_session': 'Tinggalkan Sesi',

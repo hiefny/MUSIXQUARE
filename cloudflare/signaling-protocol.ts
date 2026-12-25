@@ -209,7 +209,9 @@ export type ProChatPayload =
   | { kind: 'message'; text: string; clientTs: number; botRequestId?: string }
   | { kind: 'bot-result'; requestId: string; result: ProBotResult }
   | { kind: 'system'; text: string; i18nKey: string }
-  | { kind: 'notice'; text: string }
+  // The server adds the time when it relays a notice; a client never sends it.
+  | { kind: 'notice'; text: string; postedAtMs?: number }
+  | { kind: 'notice-clear' }
   | { kind: 'clear' }
   | { kind: 'freeze' | 'filter'; on: boolean }
   | { kind: 'slowmode'; seconds: number }
@@ -414,8 +416,8 @@ function normalizeProChatPayload(value: unknown): ProChatPayload | null {
       ? { kind: 'notice', text: value.text }
       : null;
   }
-  if (value.kind === 'clear') {
-    return hasExactObjectKeys(value, ['kind']) ? { kind: 'clear' } : null;
+  if (value.kind === 'clear' || value.kind === 'notice-clear') {
+    return hasExactObjectKeys(value, ['kind']) ? { kind: value.kind } : null;
   }
   if (value.kind === 'freeze' || value.kind === 'filter') {
     return hasExactObjectKeys(value, ['kind', 'on']) && typeof value.on === 'boolean'

@@ -8,10 +8,15 @@ const mocks = vi.hoisted(() => ({
   prepareMediaSession: vi.fn(() => Promise.resolve()),
   localOutputRejoin: vi.fn(),
   sharingActionMotion: vi.fn(),
+  signaling: { loaded: false },
   warn: vi.fn(),
 }));
 
 vi.mock('../../core/log.ts', () => ({ log: { warn: mocks.warn } }));
+vi.mock('../transport/cloudflare-signaling.ts', () => {
+  mocks.signaling.loaded = true;
+  return { createCloudflarePeer: vi.fn() };
+});
 vi.mock('../system-audio-host.ts', () => ({
   registerSystemAudioHostListeners: mocks.host,
 }));
@@ -40,6 +45,12 @@ beforeEach(() => {
 });
 
 describe('room session feature runtime initialization policy', () => {
+  it('brings the signaling transport along, so a room that opens waits for no other download', async () => {
+    await import('../room-session-feature-runtime.ts');
+
+    expect(mocks.signaling.loaded).toBe(true);
+  });
+
   it('keeps protocol listeners ready when an optional enhancement throws', async () => {
     mocks.localOutputRejoin.mockImplementationOnce(() => {
       throw new Error('unsupported local output rejoin');

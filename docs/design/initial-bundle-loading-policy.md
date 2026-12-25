@@ -526,6 +526,33 @@ unmeasurable asset or budget violation fails the build with its route.
 The [9.0.865 report](app-9-0-865-train-2026-12-16.md) records the new build.
 This review leaves the deferred graph and service worker install set intact.
 
+### 2026-12-26 room signaling boundary addendum
+
+App 9.0.881 / v881 left 3,403 B of eager total gzip below the enforced ceiling, on the Greek page.
+The largest module of the static graph, `src/network/transport/cloudflare-signaling.ts`, and the
+transport modules only it uses serve a page once it opens or joins a room. They left the entry
+graph:
+
+- `src/network/room-session-feature-runtime.ts` imports the module. Every room entry already awaits
+  that runtime before it creates a transport, so the press waits for one load, as before, and a
+  failed download still ends in the same reload action.
+- `src/network/transport/index.ts` asks for it with a dynamic import, which by then finds it loaded.
+- The module is added to `DEFERRED_ENTRY_MODULES`, so a later static import that pulls it back fails
+  the build. As part of the room-session root's static closure its chunk is in the service worker's
+  app shell, so a cold offline launch still has it.
+
+| Metric                | Before (`a7871669b`) |     After | Unchanged 95% ceiling |
+| --------------------- | -------------------: | --------: | --------------------: |
+| Eager JavaScript gzip |              503,049 |   470,755 |               516,146 |
+| Eager total gzip      |              595,695 |   563,463 |               599,098 |
+| Eager total raw       |            2,221,495 | 2,082,335 |             2,263,901 |
+
+The bytes moved. JavaScript fetched up to a Standard room's connection (gzip, empty cache) went from
+552,653 to 555,192 B. On a first visit at 1.6 Mbit/s, 150 ms round trips and a quarter of the CPU
+speed (Chromium, middle of three runs) the start screen showed after 7.8 s instead of 8.3 s, and the
+connection started 2.9 s instead of 3.2 s after an immediate press, 1.3 s in both builds after a
+press 3 s later. Limits and the 5% reserve are unchanged.
+
 ## Consequences
 
 Setup, the lightweight demo protocol bridge, visualizer, file-drop, and

@@ -4,6 +4,9 @@
  */
 
 import { log } from '../core/log.ts';
+// The signaling transport itself: transport/index.ts asks for it once this
+// module has loaded, so a room opens with everything it needs or not at all.
+import './transport/cloudflare-signaling.ts';
 import { registerSystemAudioHostListeners } from './system-audio-host.ts';
 import { registerSystemAudioGuestListeners } from './system-audio-guest.ts';
 import { registerSystemAudioSfuListeners } from './system-audio-sfu.ts';

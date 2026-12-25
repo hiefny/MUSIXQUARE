@@ -1323,6 +1323,14 @@ function restoreMemberListFocus(place: MemberListFocus | null): void {
   title.focus({ preventScroll: true });
 }
 
+/**
+ * A button clicks again on every repeat of a held Enter. Focus can move to
+ * another button while the key is down, so the repeats could remove someone.
+ */
+function ignoreHeldEnter(event: KeyboardEvent): void {
+  if (event.repeat && event.key === 'Enter') event.preventDefault();
+}
+
 /** Everything the rows of both lists are drawn from, except the language. */
 function memberListContent(
   devices: readonly DeviceInfo[],
@@ -2421,6 +2429,10 @@ export function initConnect(): void {
   document
     .getElementById('desktop-btn-change-nickname')
     ?.addEventListener('click', nicknameChangeHandler);
+
+  for (const list of document.querySelectorAll<HTMLElement>(MEMBER_LIST_SELECTOR)) {
+    list.addEventListener('keydown', ignoreHeldEnter);
+  }
 
   // Initial render
   refreshAllQR();

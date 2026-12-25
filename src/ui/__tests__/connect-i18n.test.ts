@@ -1625,6 +1625,26 @@ describe('keyboard place in the member lists', () => {
       expect(row?.dataset.memberId).toBe('guest-member-2');
     });
   });
+
+  it.each([
+    'connect-administrator-list',
+    'desktop-administrator-list',
+    'connect-device-list',
+    'desktop-device-list',
+  ])('lets a held Enter press a button of #%s once', (listId) => {
+    const pressed = document.createElement('button');
+    document.getElementById(listId)!.appendChild(pressed);
+    const keyDown = (key: string, repeat: boolean) => {
+      const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+      pressed.dispatchEvent(event);
+      return event;
+    };
+
+    expect(keyDown('Enter', false).defaultPrevented).toBe(false);
+    // Browsers click the focused button on every repeat that is not prevented.
+    expect(keyDown('Enter', true).defaultPrevented).toBe(true);
+    expect(keyDown('Tab', true).defaultPrevented).toBe(false);
+  });
 });
 
 describe('member-level connection and administrator UI', () => {

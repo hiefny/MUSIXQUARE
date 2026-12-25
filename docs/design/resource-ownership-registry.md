@@ -1007,7 +1007,7 @@ RO-59 accepted-exception
   audio restore and the release (only zero-start unmutes at the release). The settle's policy:
   zero-start re-resolves its target for every seek and poll, reads the position before the
   video (its prepare-timeout reports the last poll's state, position and target), seeks again
-  one pause-seek gap after the pause behind its fence (a throw there leaves the timer), polls on
+  one pause-seek gap after the pause behind its fence (a seek that throws there is dropped), polls on
   when a seek throws, fails before each seek and poll on another iframe (`player-replaced`, and
   `player-unavailable` for none before a poll) and gives up on the first poll more than 10 s
   after its PREPARE; the PRO arm keeps one target, reads the position only for a paused or

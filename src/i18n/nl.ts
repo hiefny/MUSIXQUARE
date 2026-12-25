@@ -155,6 +155,8 @@ const nl: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Naar de track die nu speelt',
   'playlist.item_tracks_aria': 'Tracks in {{title}}',
   'playlist.reorder_handle': '{{title}} verplaatsen, positie {{position}}',
+  'playlist.move_up': 'Omhoog verplaatsen',
+  'playlist.move_down': 'Omlaag verplaatsen',
   'playlist.reorder_position': '{{title}}, positie {{position}} van {{total}}',
   'playlist.reorder_failed': 'Track verplaatsen mislukt',
   'playlist.repeat_all': 'Alle tracks herhalen aan',

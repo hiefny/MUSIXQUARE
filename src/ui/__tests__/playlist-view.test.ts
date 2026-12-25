@@ -1895,6 +1895,44 @@ describe('playlist queue identity rendering and actions', () => {
     expect(document.querySelector('.sub-playlist')?.hasAttribute('aria-busy')).toBe(false);
   });
 
+  it('takes Tab at one video of an open playlist and moves between them with the arrow keys', () => {
+    setState('playlist.items', sampleItems());
+    setState('youtube.subItemsMap', {
+      PL_TEST: { ids: ['video-a', 'video-b', 'video-c'], titles: ['A', 'B', 'C'] },
+    });
+    setState('playlist.currentQueueItemId', YT_B);
+    setState('youtube.currentSubIndex', 1);
+    setState('playback.mode', 'youtube');
+    initPlaylistView();
+    const rows = () => [...document.querySelectorAll<HTMLElement>('.sub-track-item')];
+    const stops = () =>
+      rows()
+        .filter((row) => row.tabIndex === 0)
+        .map((row) => row.dataset.subIndex);
+    const press = (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(stops()).toEqual(['1']);
+
+    rows()[1]!.focus();
+    expect(press('ArrowDown')).toBe(true);
+    expect(document.activeElement).toBe(rows()[2]);
+    expect(stops()).toEqual(['2']);
+    // Past the end the key is left to the page.
+    expect(press('ArrowDown')).toBe(false);
+    press('Home');
+    expect(document.activeElement).toBe(rows()[0]);
+
+    // The row in use stays the stop through a render; then the playing one is.
+    updatePlaylistUI();
+    expect(stops()).toEqual(['0']);
+    rows()[0]!.blur();
+    updatePlaylistUI();
+    expect(stops()).toEqual(['1']);
+  });
+
   it.each(['restore', 'focus', 'pointer', 'hidden', 'rerender', 'consecutive', 'reorder'])(
     'owns progressive sub-row focus through %s',
     async (intent) => {

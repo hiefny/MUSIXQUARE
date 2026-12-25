@@ -155,6 +155,8 @@ const bn: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'এখন যে ট্র্যাকটি চলছে সেখানে যান',
   'playlist.item_tracks_aria': '{{title}}-এর ট্র্যাকগুলো',
   'playlist.reorder_handle': '{{title}}-এর ক্রম বদলান, অবস্থান {{position}}',
+  'playlist.move_up': 'উপরে সরান',
+  'playlist.move_down': 'নিচে সরান',
   'playlist.reorder_position': '{{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}',
   'playlist.reorder_failed': 'ট্র্যাকটি সরানো যায়নি',
   'playlist.repeat_all': 'সব ট্র্যাক পুনরাবৃত্তি চালু আছে',

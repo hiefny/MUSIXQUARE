@@ -473,7 +473,9 @@ function createSubTrackItem(
   subItem.dataset.videoId = videoId;
   subItem.setAttribute('role', 'button');
   if (isActiveSub) subItem.setAttribute('aria-current', 'true');
-  subItem.tabIndex = 0;
+  // One video of an open playlist takes Tab (syncSubPlaylistTabStop).
+  subItem.tabIndex = -1;
+  subItem.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown Home End');
 
   const subIdx = document.createElement('span');
   subIdx.className = `sub-idx ${isActiveSub ? 'playlist-current-leading' : ''}`;
@@ -490,6 +492,32 @@ function createSubTrackItem(
   applyUserTextFontFallback(subName, title);
   subItem.replaceChildren(subIdx, subName);
   return subItem;
+}
+
+/**
+ * Tab stops once in an open playlist, however many videos it has: at the video
+ * in use, the playing one, or the first. The arrow keys move between them.
+ */
+function syncSubPlaylistTabStop(subUl: HTMLElement): void {
+  const focused = document.activeElement?.closest<HTMLElement>('.sub-track-item[data-sub-index]');
+  const stop =
+    (focused && subUl.contains(focused) ? focused : null) ??
+    subUl.querySelector<HTMLElement>('.sub-track-item.active[data-sub-index]') ??
+    subUl.querySelector<HTMLElement>('.sub-track-item[data-sub-index]');
+  subUl.querySelectorAll<HTMLElement>('.sub-track-item[tabindex="0"]').forEach((row) => {
+    if (row !== stop) row.tabIndex = -1;
+  });
+  if (stop) stop.tabIndex = 0;
+}
+
+function subTrackForKey(subItem: HTMLElement, key: string): HTMLElement | null {
+  const rows = Array.from(
+    subItem.parentElement?.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]') ?? [],
+  );
+  if (key === 'Home') return rows[0] ?? null;
+  if (key === 'End') return rows.at(-1) ?? null;
+  if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
+  return rows[rows.indexOf(subItem) + (key === 'ArrowUp' ? -1 : 1)] ?? null;
 }
 
 function scheduleSubPlaylistBatch(
@@ -527,6 +555,7 @@ function scheduleSubPlaylistBatch(
     }
     const batchTitles = Array.from(fragment.querySelectorAll<HTMLElement>('.sub-name'));
     subUl.appendChild(fragment);
+    syncSubPlaylistTabStop(subUl);
     schedulePlaylistTitleMarqueeMeasure(subUl, batchTitles);
     _followController?.afterRender();
 
@@ -613,6 +642,7 @@ function continueSubPlaylist(
     const title = subData.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
     row.replaceWith(createSubTrackItem(item, ids[subIndex] || '', subIndex, title, isActiveSub));
   });
+  syncSubPlaylistTabStop(previous);
   syncSubTrackTitles(previous, subData);
   syncDeferredLoadHint(previous, ids.length === 1 && !subData.manifestComplete);
   previous.toggleAttribute('aria-busy', false);
@@ -673,6 +703,7 @@ function appendSubPlaylist(
       );
     }
     subUl.appendChild(fragment);
+    syncSubPlaylistTabStop(subUl);
 
     if (ids.length === 1) {
       syncDeferredLoadHint(subUl, !subData.manifestComplete);
@@ -1265,9 +1296,18 @@ function installDomDelegation(list: HTMLElement): void {
   list.addEventListener(
     'keydown',
     (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
       const target = event.target instanceof Element ? event.target : null;
       const subItem = target?.closest<HTMLElement>('.sub-track-item[data-sub-index]');
+      if (subItem && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        // Past either end the key goes on to scroll, or to leave the list on a TV.
+        const next = subTrackForKey(subItem, event.key);
+        if (next && next !== subItem) {
+          event.preventDefault();
+          next.focus();
+          return;
+        }
+      }
+      if (event.key !== 'Enter' && event.key !== ' ') return;
       if (!subItem) {
         // A button clicks again on every repeat of a held Enter, which would
         // start the track, or pick and unpick it, over and over.
@@ -1278,6 +1318,16 @@ function installDomDelegation(list: HTMLElement): void {
       if (event.repeat) return;
       const id = queueItemIdFromElement(subItem);
       if (id) seekSubItem(id, Number(subItem.dataset.subIndex));
+    },
+    { signal },
+  );
+
+  list.addEventListener(
+    'focusin',
+    (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const subUl = target?.closest<HTMLElement>('.sub-playlist');
+      if (subUl) syncSubPlaylistTabStop(subUl);
     },
     { signal },
   );
@@ -1402,6 +1452,7 @@ function createReorderController(
         position,
       });
     },
+    getMoveLabel: (direction) => t(direction === 'up' ? 'playlist.move_up' : 'playlist.move_down'),
     onInteractionEnd: (didRequestCommit) => {
       _currentJumpController?.refresh();
       if (!didRequestCommit && !_deferredPlaylistUpdate) return;

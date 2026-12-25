@@ -154,6 +154,8 @@ const fa: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'رفتن به قطعهٔ در حال پخش',
   'playlist.item_tracks_aria': 'قطعه‌های {{title}}',
   'playlist.reorder_handle': 'تغییر جای {{title}}، موقعیت {{position}}',
+  'playlist.move_up': 'انتقال به بالا',
+  'playlist.move_down': 'انتقال به پایین',
   'playlist.reorder_position': '{{title}}، موقعیت {{position}} از {{total}}',
   'playlist.reorder_failed': 'جابه‌جایی قطعه انجام نشد',
   'playlist.repeat_all': 'تکرار همهٔ قطعه‌ها روشن است',

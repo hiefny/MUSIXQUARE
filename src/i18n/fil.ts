@@ -157,6 +157,8 @@ const fil: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Pumunta sa track na kasalukuyang nagpe-play',
   'playlist.item_tracks_aria': 'Mga track sa {{title}}',
   'playlist.reorder_handle': 'Ilipat ang {{title}}, posisyon {{position}}',
+  'playlist.move_up': 'Ilipat pataas',
+  'playlist.move_down': 'Ilipat pababa',
   'playlist.reorder_position': '{{title}}, posisyon {{position}} sa {{total}}',
   'playlist.reorder_failed': 'Hindi mailipat ang track',
   'playlist.repeat_all': 'Naka-on ang pag-repeat sa lahat ng track',

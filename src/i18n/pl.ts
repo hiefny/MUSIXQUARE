@@ -153,6 +153,8 @@ const pl: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Przejdź do aktualnie odtwarzanego materiału',
   'playlist.item_tracks_aria': 'Materiały w {{title}}',
   'playlist.reorder_handle': 'Zmień kolejność {{title}}, pozycja {{position}}',
+  'playlist.move_up': 'Przenieś w górę',
+  'playlist.move_down': 'Przenieś w dół',
   'playlist.reorder_position': '{{title}}, pozycja {{position}} z {{total}}',
   'playlist.reorder_failed': 'Przeniesienie materiału nie powiodło się',
   'playlist.repeat_all': 'Powtarzanie wszystkich materiałów włączone',

@@ -155,6 +155,8 @@ const gu: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'હમણાં ચાલી રહેલા ટ્રૅક પર જાઓ',
   'playlist.item_tracks_aria': '{{title}} ના ટ્રૅક',
   'playlist.reorder_handle': '{{title}} નો ક્રમ બદલો, સ્થાન {{position}}',
+  'playlist.move_up': 'ઉપર ખસેડો',
+  'playlist.move_down': 'નીચે ખસેડો',
   'playlist.reorder_position': '{{title}}, {{total}} માંથી સ્થાન {{position}}',
   'playlist.reorder_failed': 'ટ્રૅક ખસેડી શકાયો નથી',
   'playlist.repeat_all': 'બધા ટ્રૅકનું પુનરાવર્તન ચાલુ',

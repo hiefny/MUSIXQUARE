@@ -156,6 +156,8 @@ const bg: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Към текущата песен',
   'playlist.item_tracks_aria': 'Песни в {{title}}',
   'playlist.reorder_handle': 'Преместване на {{title}}, позиция {{position}}',
+  'playlist.move_up': 'Преместване нагоре',
+  'playlist.move_down': 'Преместване надолу',
   'playlist.reorder_position': '{{title}}, позиция {{position}} от {{total}}',
   'playlist.reorder_failed': 'Преместването на песента е неуспешно',
   'playlist.repeat_all': 'Повторението на всички песни е включено',

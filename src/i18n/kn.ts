@@ -155,6 +155,8 @@ const kn: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'ಈಗ ಪ್ಲೇ ಆಗುತ್ತಿರುವ ಟ್ರ್ಯಾಕ್‌ಗೆ ಹೋಗಿ',
   'playlist.item_tracks_aria': '{{title}} ನಲ್ಲಿನ ಟ್ರ್ಯಾಕ್‌ಗಳು',
   'playlist.reorder_handle': '{{title}} ಕ್ರಮ ಬದಲಿಸಿ, ಸ್ಥಾನ {{position}}',
+  'playlist.move_up': 'ಮೇಲಕ್ಕೆ ಸರಿಸಿ',
+  'playlist.move_down': 'ಕೆಳಕ್ಕೆ ಸರಿಸಿ',
   'playlist.reorder_position': '{{title}}, {{total}} ರಲ್ಲಿ {{position}} ನೇ ಸ್ಥಾನ',
   'playlist.reorder_failed': 'ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಸರಿಸಲಾಗಲಿಲ್ಲ',
   'playlist.repeat_all': 'ಎಲ್ಲಾ ಟ್ರ್ಯಾಕ್‌ಗಳ ಪುನರಾವರ್ತನೆ ಆನ್ ಆಗಿದೆ',

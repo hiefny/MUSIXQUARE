@@ -155,6 +155,8 @@ const cs: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Přejít na právě přehrávanou skladbu',
   'playlist.item_tracks_aria': 'Skladby v {{title}}',
   'playlist.reorder_handle': 'Změnit pořadí {{title}}, pozice {{position}}',
+  'playlist.move_up': 'Posunout nahoru',
+  'playlist.move_down': 'Posunout dolů',
   'playlist.reorder_position': '{{title}}, pozice {{position}} z {{total}}',
   'playlist.reorder_failed': 'Přesunutí skladby se nezdařilo',
   'playlist.repeat_all': 'Opakování všech skladeb je zapnuto',

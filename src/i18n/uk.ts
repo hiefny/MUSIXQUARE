@@ -155,6 +155,8 @@ const uk: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Перейти до поточного треку',
   'playlist.item_tracks_aria': 'Треки плейліста {{title}}',
   'playlist.reorder_handle': 'Перемістити {{title}}, позиція {{position}}',
+  'playlist.move_up': 'Перемістити вгору',
+  'playlist.move_down': 'Перемістити вниз',
   'playlist.reorder_position': '{{title}}, позиція {{position}} з {{total}}',
   'playlist.reorder_failed': 'Не вдалося перемістити трек',
   'playlist.repeat_all': 'Повтор усіх треків увімкнено',

@@ -155,6 +155,8 @@ const te: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'ప్రస్తుతం ప్లే అవుతున్న ట్రాక్‌కు వెళ్లు',
   'playlist.item_tracks_aria': '{{title}}లోని ట్రాక్‌లు',
   'playlist.reorder_handle': '{{title}} క్రమాన్ని మార్చు, స్థానం {{position}}',
+  'playlist.move_up': 'పైకి తరలించండి',
+  'playlist.move_down': 'కిందికి తరలించండి',
   'playlist.reorder_position': '{{title}}, మొత్తం {{total}}లో స్థానం {{position}}',
   'playlist.reorder_failed': 'ట్రాక్‌ను తరలించడం సాధ్యపడలేదు',
   'playlist.repeat_all': 'అన్ని ట్రాక్‌ల రిపీట్ ఆన్‌లో ఉంది',

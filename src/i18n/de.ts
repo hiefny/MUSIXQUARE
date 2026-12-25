@@ -247,6 +247,8 @@ const de: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Zum aktuell gespielten Titel springen',
   'playlist.item_tracks_aria': 'Titel in {{title}}',
   'playlist.reorder_handle': '{{title}} neu anordnen, Position {{position}}',
+  'playlist.move_up': 'Nach oben verschieben',
+  'playlist.move_down': 'Nach unten verschieben',
   'playlist.reorder_position': '{{title}}, Position {{position}} von {{total}}',
   'playlist.reorder_failed': 'Verschieben des Titels fehlgeschlagen',
   'playlist.repeat_all': 'Wiederholung aller Titel aktiviert',

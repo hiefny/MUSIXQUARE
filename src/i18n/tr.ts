@@ -152,6 +152,8 @@ const tr: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Oynatılan medyaya git',
   'playlist.item_tracks_aria': '{{title}} içindeki medya öğeleri',
   'playlist.reorder_handle': '{{title}} sırasını değiştir, konum {{position}}',
+  'playlist.move_up': 'Yukarı taşı',
+  'playlist.move_down': 'Aşağı taşı',
   'playlist.reorder_position': '{{title}}, {{total}} öğe içinde {{position}}. sırada',
   'playlist.reorder_failed': 'Medya taşınamadı',
   'playlist.repeat_all': 'Tümünü tekrarlama açık',

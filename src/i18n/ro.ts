@@ -156,6 +156,8 @@ const ro: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Mergi la pista redată acum',
   'playlist.item_tracks_aria': 'Piste din {{title}}',
   'playlist.reorder_handle': 'Reordonează {{title}}, poziția {{position}}',
+  'playlist.move_up': 'Mută în sus',
+  'playlist.move_down': 'Mută în jos',
   'playlist.reorder_position': '{{title}}, poziția {{position}} din {{total}}',
   'playlist.reorder_failed': 'Nu s-a putut muta piesa',
   'playlist.repeat_all': 'Repetarea tuturor pistelor este activată',

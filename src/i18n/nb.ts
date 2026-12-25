@@ -156,6 +156,8 @@ const nb: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Gå til sporet som spilles av nå',
   'playlist.item_tracks_aria': 'Spor i {{title}}',
   'playlist.reorder_handle': 'Flytt {{title}}, posisjon {{position}}',
+  'playlist.move_up': 'Flytt opp',
+  'playlist.move_down': 'Flytt ned',
   'playlist.reorder_position': '{{title}}, posisjon {{position}} av {{total}}',
   'playlist.reorder_failed': 'Kunne ikke flytte sporet',
   'playlist.repeat_all': 'Gjentakelse av alle spor er slått på',

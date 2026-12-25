@@ -747,6 +747,14 @@ describe('app UX markup contract', () => {
     expect(
       rules('.playlist-entry.is-reorder-source > .sub-playlist-reveal > .sub-playlist'),
     ).toEqual([{ opacity: '0.28' }]);
+    // A row lifted by the keyboard has no ghost, so it is the one shown full.
+    const keyboardRow = '.playlist-ul.is-keyboard-reordering .playlist-entry.is-reorder-source';
+    expect(rules(`${keyboardRow} > .track-item`)).toEqual([
+      { opacity: '1', background: 'var(--surface-2)' },
+    ]);
+    expect(rules(`${keyboardRow} > .sub-playlist-reveal > .sub-playlist`)).toEqual([
+      { opacity: '1' },
+    ]);
     expect(
       declarationsForSelector('.playlist-entry > .sub-playlist-reveal > .sub-playlist'),
     ).toHaveLength(1);

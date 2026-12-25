@@ -153,6 +153,8 @@ const ar: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'الانتقال إلى المقطع قيد التشغيل',
   'playlist.item_tracks_aria': 'المقاطع في {{title}}',
   'playlist.reorder_handle': 'إعادة ترتيب {{title}}، الموضع {{position}}',
+  'playlist.move_up': 'نقل لأعلى',
+  'playlist.move_down': 'نقل لأسفل',
   'playlist.reorder_position': '{{title}}، الموضع {{position}} من {{total}}',
   'playlist.reorder_failed': 'تعذّر نقل المقطع',
   'playlist.repeat_all': 'تم تفعيل تكرار جميع المقاطع',

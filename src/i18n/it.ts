@@ -154,6 +154,8 @@ const it: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Vai alla traccia in riproduzione',
   'playlist.item_tracks_aria': 'Tracce di {{title}}',
   'playlist.reorder_handle': 'Riordina {{title}}, posizione {{position}}',
+  'playlist.move_up': 'Sposta su',
+  'playlist.move_down': 'Sposta giù',
   'playlist.reorder_position': '{{title}}, posizione {{position}} di {{total}}',
   'playlist.reorder_failed': 'Spostamento della traccia non riuscito',
   'playlist.repeat_all': 'Ripetizione di tutte le tracce attivata',

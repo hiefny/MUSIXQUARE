@@ -155,6 +155,8 @@ const da: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Gå til det nummer, der afspilles nu',
   'playlist.item_tracks_aria': 'Numre i {{title}}',
   'playlist.reorder_handle': 'Flyt {{title}}, placering {{position}}',
+  'playlist.move_up': 'Flyt op',
+  'playlist.move_down': 'Flyt ned',
   'playlist.reorder_position': '{{title}}, placering {{position}} af {{total}}',
   'playlist.reorder_failed': 'Kunne ikke flytte nummeret',
   'playlist.repeat_all': 'Gentagelse af alle numre er slået til',

@@ -3614,6 +3614,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 0.28;
   }
 
+  /* The keyboard has no ghost to carry: its row itself moves, on the ghost's
+     surface instead of dimmed. */
+  .playlist-ul.is-keyboard-reordering .playlist-entry.is-reorder-source > .track-item {
+    opacity: 1;
+    background: var(--surface-2);
+  }
+
+  .playlist-ul.is-keyboard-reordering
+    .playlist-entry.is-reorder-source
+    > .sub-playlist-reveal
+    > .sub-playlist {
+    opacity: 1;
+  }
+
   .playlist-entry.is-reorder-source.is-reorder-settling-source > .track-item,
   .playlist-entry.is-reorder-source.is-reorder-settling-source > .sub-playlist-reveal > .sub-playlist {
     opacity: 0;

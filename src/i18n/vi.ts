@@ -243,6 +243,8 @@ const vi: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Đi tới mục đang phát',
   'playlist.item_tracks_aria': 'Các mục trong {{title}}',
   'playlist.reorder_handle': 'Sắp xếp lại {{title}}, vị trí {{position}}',
+  'playlist.move_up': 'Di chuyển lên',
+  'playlist.move_down': 'Di chuyển xuống',
   'playlist.reorder_position': '{{title}}, vị trí {{position}} trên {{total}}',
   'playlist.reorder_failed': 'Không thể di chuyển mục',
   'playlist.repeat_all': 'Đã bật lặp tất cả các mục',

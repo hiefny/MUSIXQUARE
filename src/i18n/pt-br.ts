@@ -248,6 +248,8 @@ const ptBr: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Ir para a faixa em reprodução',
   'playlist.item_tracks_aria': 'Faixas de {{title}}',
   'playlist.reorder_handle': 'Reordenar {{title}}, posição {{position}}',
+  'playlist.move_up': 'Mover para cima',
+  'playlist.move_down': 'Mover para baixo',
   'playlist.reorder_position': '{{title}}, posição {{position}} de {{total}}',
   'playlist.reorder_failed': 'Não foi possível mover a faixa',
   'playlist.repeat_all': 'Repetição de todas as faixas ativada',

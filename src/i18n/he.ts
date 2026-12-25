@@ -154,6 +154,8 @@ const he: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'מעבר לרצועה שמתנגנת כעת',
   'playlist.item_tracks_aria': 'הרצועות ב-{{title}}',
   'playlist.reorder_handle': 'שינוי המיקום של {{title}}, מיקום {{position}}',
+  'playlist.move_up': 'העברה למעלה',
+  'playlist.move_down': 'העברה למטה',
   'playlist.reorder_position': '{{title}}, מיקום {{position}} מתוך {{total}}',
   'playlist.reorder_failed': 'העברת הרצועה נכשלה',
   'playlist.repeat_all': 'חזרה על כל הרצועות מופעלת',

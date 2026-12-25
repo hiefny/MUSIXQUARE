@@ -153,6 +153,8 @@ const ru: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Перейти к воспроизводимому материалу',
   'playlist.item_tracks_aria': 'Материалы плейлиста {{title}}',
   'playlist.reorder_handle': 'Изменить порядок {{title}}, позиция {{position}}',
+  'playlist.move_up': 'Переместить вверх',
+  'playlist.move_down': 'Переместить вниз',
   'playlist.reorder_position': '{{title}}, позиция {{position}} из {{total}}',
   'playlist.reorder_failed': 'Не удалось переместить материал',
   'playlist.repeat_all': 'Повтор всех материалов включён',

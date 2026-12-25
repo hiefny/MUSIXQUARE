@@ -156,6 +156,8 @@ const sv: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Gå till spåret som spelas',
   'playlist.item_tracks_aria': 'Spår i {{title}}',
   'playlist.reorder_handle': 'Flytta {{title}}, position {{position}}',
+  'playlist.move_up': 'Flytta upp',
+  'playlist.move_down': 'Flytta ner',
   'playlist.reorder_position': '{{title}}, position {{position}} av {{total}}',
   'playlist.reorder_failed': 'Det gick inte att flytta spåret',
   'playlist.repeat_all': 'Upprepning av alla spår är aktiverad',

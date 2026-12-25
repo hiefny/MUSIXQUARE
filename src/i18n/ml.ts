@@ -155,6 +155,8 @@ const ml: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'ഇപ്പോൾ പ്ലേ ചെയ്യുന്ന ട്രാക്കിലേക്ക് പോകുക',
   'playlist.item_tracks_aria': '{{title}}-ലെ ട്രാക്കുകൾ',
   'playlist.reorder_handle': '{{title}} പുനഃക്രമീകരിക്കുക, സ്ഥാനം {{position}}',
+  'playlist.move_up': 'മുകളിലേക്ക് നീക്കുക',
+  'playlist.move_down': 'താഴേക്ക് നീക്കുക',
   'playlist.reorder_position': '{{title}}, {{total}}-ൽ സ്ഥാനം {{position}}',
   'playlist.reorder_failed': 'ട്രാക്ക് നീക്കാനായില്ല',
   'playlist.repeat_all': 'എല്ലാ ട്രാക്കുകളും ആവർത്തിക്കുന്നത് പ്രവർത്തനക്ഷമമാക്കി',

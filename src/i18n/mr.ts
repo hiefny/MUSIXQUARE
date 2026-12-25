@@ -155,6 +155,8 @@ const mr: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'सध्या प्ले होत असलेल्या ट्रॅकवर जा',
   'playlist.item_tracks_aria': '{{title}} मधील ट्रॅक',
   'playlist.reorder_handle': '{{title}} चा क्रम बदला, स्थान {{position}}',
+  'playlist.move_up': 'वर हलवा',
+  'playlist.move_down': 'खाली हलवा',
   'playlist.reorder_position': '{{title}}, {{total}} पैकी स्थान {{position}}',
   'playlist.reorder_failed': 'ट्रॅक हलवता आला नाही',
   'playlist.repeat_all': 'सर्व ट्रॅकची पुनरावृत्ती सुरू',

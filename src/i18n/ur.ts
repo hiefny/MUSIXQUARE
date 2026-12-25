@@ -154,6 +154,8 @@ const ur: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'چلتے ہوئے ٹریک پر جائیں',
   'playlist.item_tracks_aria': '{{title}} کے ٹریک',
   'playlist.reorder_handle': '{{title}} کو دوبارہ ترتیب دیں، مقام {{position}}',
+  'playlist.move_up': 'اوپر لے جائیں',
+  'playlist.move_down': 'نیچے لے جائیں',
   'playlist.reorder_position': '{{title}}، {{total}} میں سے مقام {{position}}',
   'playlist.reorder_failed': 'ٹریک منتقل نہیں ہو سکا',
   'playlist.repeat_all': 'تمام ٹریک دہرانا فعال ہے',

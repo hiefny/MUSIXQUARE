@@ -248,6 +248,8 @@ const id: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Lompat ke media yang sedang diputar',
   'playlist.item_tracks_aria': 'Media di {{title}}',
   'playlist.reorder_handle': 'Urutkan ulang {{title}}, posisi {{position}}',
+  'playlist.move_up': 'Pindahkan ke atas',
+  'playlist.move_down': 'Pindahkan ke bawah',
   'playlist.reorder_position': '{{title}}, posisi {{position}} dari {{total}}',
   'playlist.reorder_failed': 'Tidak dapat memindahkan media',
   'playlist.repeat_all': 'Pengulangan semua media diaktifkan',

@@ -247,6 +247,8 @@ const es: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Ir a la pista en reproducción',
   'playlist.item_tracks_aria': 'Pistas de {{title}}',
   'playlist.reorder_handle': 'Reordenar {{title}}, posición {{position}}',
+  'playlist.move_up': 'Mover hacia arriba',
+  'playlist.move_down': 'Mover hacia abajo',
   'playlist.reorder_position': '{{title}}, posición {{position}} de {{total}}',
   'playlist.reorder_failed': 'No se pudo mover la pista',
   'playlist.repeat_all': 'Repetición de todas las pistas activada',

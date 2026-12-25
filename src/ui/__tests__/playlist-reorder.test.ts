@@ -164,6 +164,7 @@ describe('playlist reorder interaction controller', () => {
       onInteractionEnd: interactionEnd,
       getAnnouncement: (id, position, total) => `${id}:${position}/${total}`,
       getHandleLabel: (id, position) => `${id}:position-${position}`,
+      getMoveLabel: (direction) => `move ${direction}`,
     });
     controllers.push(controller);
     return {
@@ -817,6 +818,102 @@ describe('playlist reorder interaction controller', () => {
     expect(commit).toHaveBeenCalledWith(IDS.b, IDS.a);
     vi.advanceTimersByTime(16);
     expect(document.querySelector('.playlist-reorder-live')?.textContent).toContain('1/3');
+  });
+
+  describe('pressed by a screen reader, with a click and no key', () => {
+    const press = (element: Element) => {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      element.dispatchEvent(event);
+      return event;
+    };
+    const handleOf = (list: HTMLElement, id: string) =>
+      list.querySelector<HTMLElement>(`[data-queue-item-id="${id}"] .playlist-reorder-handle`)!;
+    const moveButton = (list: HTMLElement, direction: 'up' | 'down') =>
+      list.querySelector<HTMLElement>(`.playlist-reorder-move[data-direction="${direction}"]`)!;
+
+    it('lifts the row, moves it with the up and down buttons and drops it', () => {
+      const { commit, list } = create();
+      const handle = handleOf(list, IDS.b);
+
+      press(handle);
+      expect(handle.getAttribute('aria-grabbed')).toBe('true');
+      expect(document.activeElement).toBe(handle);
+      expect(moveButton(list, 'up').textContent).toBe('move up');
+      expect(moveButton(list, 'down').textContent).toBe('move down');
+
+      press(moveButton(list, 'up'));
+      expect(document.activeElement).toBe(moveButton(list, 'up'));
+      vi.advanceTimersByTime(16);
+      expect(document.querySelector('.playlist-reorder-live')?.textContent).toContain('1/3');
+      press(moveButton(list, 'down'));
+      press(moveButton(list, 'down'));
+      expect(commit).not.toHaveBeenCalled();
+
+      press(handle);
+      expect(commit).toHaveBeenCalledExactlyOnceWith(IDS.b, null);
+      expect(list.querySelector('.playlist-reorder-move')).toBeNull();
+      expect(document.activeElement).toBe(handle);
+    });
+
+    it('takes the click after the pointer press some phone readers send first', () => {
+      const { commit, list } = create();
+      const handle = handleOf(list, IDS.a);
+      const down = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+      Object.defineProperties(down, {
+        pointerId: { value: 1 },
+        isPrimary: { value: true },
+        pointerType: { value: 'touch' },
+        width: { value: 0 },
+        height: { value: 0 },
+      });
+
+      handle.dispatchEvent(down);
+      expect(document.querySelector('.playlist-reorder-ghost')).toBeNull();
+      dispatchPointer(handle, 'pointerup', 20);
+      press(handle);
+      press(moveButton(list, 'down'));
+      press(handle);
+
+      expect(commit).toHaveBeenCalledExactlyOnceWith(IDS.a, IDS.c);
+    });
+
+    it('does not lift the row again with the click that ends a drag', () => {
+      const { list } = create();
+      const handle = handleOf(list, IDS.a);
+      dispatchPointer(handle, 'pointerdown', 20);
+      dispatchPointer(list, 'pointerup', 20);
+
+      press(handle);
+
+      expect(list.classList.contains('is-keyboard-reordering')).toBe(false);
+    });
+
+    it('puts the row back when something else is pressed, which still works', () => {
+      const { commit, list } = create();
+      const played = vi.fn();
+      list.addEventListener('click', played);
+      press(handleOf(list, IDS.a));
+      press(moveButton(list, 'down'));
+
+      press(list.querySelector(`.track-name[data-queue-item-id="${IDS.c}"]`)!);
+
+      expect(list.classList.contains('is-keyboard-reordering')).toBe(false);
+      expect(commit).not.toHaveBeenCalled();
+      expect(played).toHaveBeenCalledOnce();
+      expect(list.querySelector('.playlist-entry')?.getAttribute('data-queue-item-id')).toBe(IDS.a);
+    });
+
+    it('keeps the row lifted when Space comes up again', () => {
+      const { list } = create();
+      const handle = handleOf(list, IDS.a);
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+
+      const up = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+      handle.dispatchEvent(up);
+
+      // Firefox clicks the button unless its keyup is handled as well.
+      expect(up.defaultPrevented).toBe(true);
+    });
   });
 
   it('activates row-body reorder only after a stationary 700 ms touch', () => {

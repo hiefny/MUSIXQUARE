@@ -156,6 +156,8 @@ const fi: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Siirry parhaillaan toistettavaan kappaleeseen',
   'playlist.item_tracks_aria': 'Kappaleet soittolistassa {{title}}',
   'playlist.reorder_handle': 'Siirrä kohdetta {{title}}, sijainti {{position}}',
+  'playlist.move_up': 'Siirrä ylös',
+  'playlist.move_down': 'Siirrä alas',
   'playlist.reorder_position': '{{title}}, sijainti {{position}}/{{total}}',
   'playlist.reorder_failed': 'Kappaleen siirto epäonnistui',
   'playlist.repeat_all': 'Kaikkien kappaleiden uudelleentoisto käytössä',

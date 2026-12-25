@@ -154,6 +154,7 @@ const NOT_ROLE_BUTTONS: Readonly<Record<string, string>> = {
   'yt-search-result': 'Search result row; its label is content.',
   'track-name': 'Playlist row title; its label is content.',
   'track-leading': 'Playlist row number and reorder grip.',
+  'playlist-reorder-move': 'Screen-reader-only step of a lifted playlist row; never drawn.',
   'expand-toggle': 'Icon-only disclosure.',
   'device-expand-toggle': 'Icon-only disclosure.',
   'btn-playlist-select': 'Icon-only selection mark.',

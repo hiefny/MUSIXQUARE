@@ -155,6 +155,8 @@ const en: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Jump to currently playing track',
   'playlist.item_tracks_aria': 'Tracks in {{title}}',
   'playlist.reorder_handle': 'Reorder {{title}}, position {{position}}',
+  'playlist.move_up': 'Move up',
+  'playlist.move_down': 'Move down',
   'playlist.reorder_position': '{{title}}, position {{position}} of {{total}}',
   'playlist.reorder_failed': "Couldn't move the track",
   'playlist.repeat_all': 'Repeat all tracks enabled',

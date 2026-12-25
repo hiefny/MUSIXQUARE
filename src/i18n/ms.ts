@@ -157,6 +157,8 @@ const ms: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Lompat ke trek yang sedang dimainkan',
   'playlist.item_tracks_aria': 'Trek dalam {{title}}',
   'playlist.reorder_handle': 'Susun semula {{title}}, kedudukan {{position}}',
+  'playlist.move_up': 'Alih ke atas',
+  'playlist.move_down': 'Alih ke bawah',
   'playlist.reorder_position': '{{title}}, kedudukan {{position}} daripada {{total}}',
   'playlist.reorder_failed': 'Tidak dapat mengalihkan trek',
   'playlist.repeat_all': 'Ulang semua trek dihidupkan',

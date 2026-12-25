@@ -156,6 +156,8 @@ const el: Record<I18nKey, string> = {
   'playlist.jump_to_current': 'Μετάβαση στο κομμάτι που αναπαράγεται',
   'playlist.item_tracks_aria': 'Κομμάτια στο {{title}}',
   'playlist.reorder_handle': 'Αλλαγή σειράς για {{title}}, θέση {{position}}',
+  'playlist.move_up': 'Μετακίνηση επάνω',
+  'playlist.move_down': 'Μετακίνηση κάτω',
   'playlist.reorder_position': '{{title}}, θέση {{position}} από {{total}}',
   'playlist.reorder_failed': 'Η μετακίνηση του κομματιού απέτυχε',
   'playlist.repeat_all': 'Η επανάληψη όλων των κομματιών είναι ενεργή',

@@ -237,6 +237,8 @@ const zhHans: Record<I18nKey, string> = {
   'playlist.jump_to_current': '跳转到当前播放项',
   'playlist.item_tracks_aria': '{{title}} 中的媒体项',
   'playlist.reorder_handle': '调整 {{title}} 的顺序，当前位置 {{position}}',
+  'playlist.move_up': '上移',
+  'playlist.move_down': '下移',
   'playlist.reorder_position': '{{title}}，第 {{position}} 项，共 {{total}} 项',
   'playlist.reorder_failed': '无法移动媒体',
   'playlist.repeat_all': '已开启全部循环',

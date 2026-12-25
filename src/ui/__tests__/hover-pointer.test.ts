@@ -1307,6 +1307,17 @@ describe('one keyboard gate for focus rings in the app stylesheets', () => {
     });
   });
 
+  it('keeps the ring of the pinned notice inside the banner it fills, in its square shape', () => {
+    const open = '.chat-pinned-notice-open';
+    expect(compactRulesFor(open)[0]!.declarations).toContain('border-radius: 0');
+    expect(compactRulesFor(`${RING} ${open}:focus-visible`)).toEqual([
+      { conditions: [], declarations: ['outline-offset: -2px'] },
+    ]);
+    expect(compactRulesFor(`${RING} .chat-pinned-notice > ${open}:focus-visible`)).toEqual([
+      { conditions: [FORCED], declarations: ['outline-offset: -3px !important'] },
+    ]);
+  });
+
   it('shows the dimmed full screen button at full strength under keyboard focus', () => {
     const focus = `${RING} .mode-youtube .fullscreen-btn:focus-visible`;
     expect(compactRulesFor(focus)).toEqual([{ conditions: [], declarations: ['opacity: 1'] }]);

@@ -1148,6 +1148,164 @@ describe('rows and quiet buttons', () => {
   });
 });
 
+describe('permission switches', () => {
+  const states = (row: string, target: string): (string | undefined)[] => {
+    document.body.innerHTML = `
+      <button class="room-password-toggle" role="switch" aria-checked="${row.includes('"true"')}"></button>
+      <button class="administrator-permission-row" role="switch" ${row}><span class="administrator-permission-toggle"></span></button>`;
+    const control = document.querySelector(target)!;
+    const surface = control.querySelector('.administrator-permission-toggle') ?? control;
+    return STATES.map((state) => {
+      applyState(control, 'light', state);
+      return cascade(surface, null, 'background', PHONE)?.declared.value;
+    });
+  };
+
+  it.each(['aria-checked="false"', 'aria-checked="true"'])(
+    'answer the pointer as the room password switch does (%s)',
+    (checked) => {
+      const row = states(checked, '.administrator-permission-row');
+      expect(new Set(row).size).toBe(3);
+      expect(row).toEqual(states(checked, '.room-password-toggle'));
+    },
+  );
+
+  it('stay still for a permission included by default', () => {
+    for (const checked of ['false', 'true']) {
+      const row = states(`aria-checked="${checked}" disabled`, '.administrator-permission-row');
+      expect(new Set(row).size).toBe(1);
+    }
+  });
+});
+
+describe('Windows contrast themes', () => {
+  const FORCED: Viewport = { ...PHONE, forcedColors: true };
+  const value = (selector: string, property: string, pseudo: string | null = null) => {
+    const target = document.querySelector(selector)!;
+    applyState(target, 'dark', 'rest');
+    return cascade(target, pseudo, property, FORCED)?.declared.value;
+  };
+
+  it('fills only picked rows while tracks are picked and outlines the current one', () => {
+    const list = (picking: boolean) => {
+      document.body.innerHTML = `
+        <ul class="playlist-ul ${picking ? 'has-removal-selection' : ''}">
+          <li class="playlist-entry is-removal-selected">
+            <div class="track-item active">
+              <button class="track-name" aria-pressed="true"><span class="track-type-slot"><svg></svg></span></button>
+              <button class="btn-playlist-select" aria-pressed="true"><svg></svg></button>
+            </div>
+          </li>
+        </ul>`;
+    };
+    list(false);
+    expect(value('.track-item', 'background')).toBe('Highlight');
+    expect(value('.track-type-slot svg', 'color')).toBe('HighlightText');
+    list(true);
+    expect(value('.track-item', 'background')).toBe('transparent');
+    expect(value('.track-item', 'outline')).toBe('2px solid Highlight');
+    // The row's icons no longer sit on Highlight; the picked check still does.
+    expect(value('.track-type-slot svg', 'color')).toBe('CanvasText');
+    expect(value('.btn-playlist-select', 'background')).toBe('Highlight');
+    expect(value('.btn-playlist-select svg', 'color')).toBe('HighlightText');
+    expect(value('.playlist-entry', 'background', '::before')).toBe('Highlight');
+  });
+
+  it.each([
+    ['settings sync', '', 'host-ctrl-locked', ''],
+    ['YouTube', 'mode-youtube', '', 'youtube-settings-disabled-wrap'],
+  ])('shows the effects %s locks as unusable', (_name, mode, group, wrap) => {
+    const markup = (body: string, inner: string, outer: string) => {
+      document.body.className = body;
+      document.body.innerHTML = `<div class="${outer}"><div class="${inner}">
+        <button class="ch-opt active" id="picked" aria-pressed="true"><svg></svg></button>
+        <button class="ch-opt" id="other" aria-pressed="false"></button>
+        <input type="range" ${inner ? 'disabled' : ''} /></div></div>`;
+    };
+    const sliderParts = [
+      ['::-webkit-slider-runnable-track', 'border-color'],
+      ['::-moz-range-track', 'border-color'],
+      ['::-webkit-slider-thumb', 'background'],
+      ['::-moz-range-thumb', 'background'],
+    ] as const;
+    try {
+      markup('', '', '');
+      expect(value('#other', 'color')).not.toBe('GrayText');
+      expect(value('input', 'background', '::-webkit-slider-thumb')).toBe('Highlight');
+      markup(mode, group, wrap);
+      for (const button of ['#picked', '#other']) {
+        expect(value(button, 'color'), button).toBe('GrayText');
+        expect(value(button, 'border-color'), button).toBe('GrayText');
+      }
+      for (const [part, property] of sliderParts) {
+        expect(value('input', property, part), part).toBe('GrayText');
+      }
+      // The picked one is still told apart.
+      expect(value('#picked', 'background')).toBe('Highlight');
+      expect(value('#picked svg', 'color')).toBe('HighlightText');
+      expect(value('#other', 'background')).not.toBe('Highlight');
+    } finally {
+      document.body.className = '';
+    }
+  });
+
+  it('greys the playlist while system audio is shared and puts the notice above what it covers', () => {
+    document.body.className = 'mode-system-audio';
+    document.body.innerHTML = `
+      <div id="tab-playlist">
+        <div class="playback-mode-note system-audio-playlist-note"></div>
+        <ul class="playlist-ul playlist-list"><li class="playlist-entry">
+          <div class="track-item active"><span class="track-idx">1</span><button class="track-name">Track</button></div>
+          <div class="sub-track-item"><span class="sub-idx">1</span><span class="sub-name">Video</span></div>
+        </li></ul>
+      </div>`;
+    try {
+      for (const text of ['.track-idx', '.track-name', '.sub-idx', '.sub-name']) {
+        expect(value(text, 'color'), text).toBe('GrayText');
+      }
+      expect(value('.playback-mode-note', 'position')).toBe('static');
+      expect(value('.playback-mode-note', 'height')).toBe('auto');
+    } finally {
+      document.body.className = '';
+    }
+  });
+
+  it('draws an edge around windows, toasts and the Google link', () => {
+    document.body.innerHTML = `
+      <div class="dialog-overlay"><div class="dialog account-dialog">
+        <a class="account-google-button" href="#"></a></div></div>
+      <div class="sync-glass-panel"></div>
+      <div class="chat-drawer open"></div>
+      <div class="toast"><span>Add media</span></div>`;
+    for (const panel of ['.dialog', '.sync-glass-panel']) {
+      expect(value(panel, 'border'), panel).toBe('1px solid CanvasText');
+    }
+    // The squircle clip would cut the edge at every corner.
+    expect(value('.dialog', 'clip-path')).toBe('none');
+    for (const panel of ['.chat-drawer', '.toast > span']) {
+      expect(value(panel, 'outline'), panel).toBe('1px solid CanvasText');
+    }
+    // Its outline stays free for the keyboard ring.
+    expect(value('.account-google-button', 'border')).toBe('1px solid ButtonText');
+    expect(value('.account-google-button', 'outline')).toBeUndefined();
+  });
+
+  it('keeps the button outline clear of the invite code', () => {
+    document.body.innerHTML =
+      '<button class="settings-invite-wrapper invite-code-container invite-meta-cluster"></button>';
+    expect(value('button', 'outline')).toBe('1px solid ButtonText');
+    expect(value('button', 'outline-offset')).toBe('3px');
+    expect(value('button', 'border-radius')).toBe('var(--radius-s)');
+  });
+
+  it('shows the hint of the empty YouTube field in the hint colour, like the other fields', () => {
+    for (const field of ['setup-join-input', 'dialog-input', 'chat-input']) {
+      document.body.innerHTML = `<div class="${field}" contenteditable="true"></div>`;
+      expect(value('div', 'color', '::before'), field).toBe('GrayText');
+    }
+  });
+});
+
 describe('rows of a window that lists choices', () => {
   const channels = (color: string): number[] =>
     [...color.matchAll(/[\d.]+/gu)].map((match) => Number(match[0]));

@@ -6247,6 +6247,30 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--primary);
   }
 
+  /* The row is the button and stays clear; its switch answers the pointer in
+     the room password switch's colours. */
+  :where(html[data-hover-pointer])
+    .administrator-permission-row:not([aria-checked='true']):not(:disabled):hover
+    .administrator-permission-toggle {
+    background: var(--surface-2-hover);
+  }
+
+  .administrator-permission-row:not([aria-checked='true']):not(:disabled):active
+    .administrator-permission-toggle {
+    background: var(--surface-2-press);
+  }
+
+  :where(html[data-hover-pointer])
+    .administrator-permission-row[aria-checked='true']:not(:disabled):hover
+    .administrator-permission-toggle {
+    background: var(--switch-on-hover);
+  }
+
+  .administrator-permission-row[aria-checked='true']:not(:disabled):active
+    .administrator-permission-toggle {
+    background: var(--switch-on-press);
+  }
+
   /* As on the room password switch, the knob rests at the inline start and
      travels toward the inline end, which is the left in a right-to-left page. */
   html[dir='rtl'] .administrator-permission-toggle-knob {
@@ -9802,12 +9826,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* Reserve dismiss space using the page direction, not the body's dir=auto. */
     padding-inline-end: 40px;
     border: 0;
-    border-radius: var(--radius-pill);
+    /* Square like the banner it fills: only its outlines show the shape. */
+    border-radius: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     text-align: start;
     cursor: pointer;
+  }
+
+  /* It fills the banner, so a ring outside it is cut on three sides (see the X
+     below). The forced-colors block keeps its ring inside as well. */
+  :where(html:not([data-keyboard-navigation='off'])) .chat-pinned-notice-open:focus-visible {
+    outline-offset: -2px;
   }
 
   /* The 32px target's centre, 16px down, is the centre of the header line's
@@ -13518,6 +13549,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--text-main);
   }
 
+  /* The picked speaker is black in both themes, where this palette's dark blue
+     drivers sink. It takes the page colour, still solid over the back wall. */
+  html[data-theme='light'][data-contrast='more'] .graphic-speaker.active {
+    fill: var(--bg);
+  }
+
   /* More contrast darkens the filled palette for text on fills (#6b4100),
      which would sink the chat limit gauge, a thin bar, on the near-black
      composer of dark more contrast (2.24:1). With more contrast the gauge
@@ -13704,6 +13741,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     html[data-theme='light']:not([data-contrast='normal']) .file-drop-feedback-icon::before,
     html[data-theme='light']:not([data-contrast='normal']) .file-drop-feedback-icon::after {
       background: var(--text-main);
+    }
+
+    html[data-theme='light']:not([data-contrast='normal']) .graphic-speaker.active {
+      fill: var(--bg);
     }
 
     html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper {
@@ -15242,6 +15283,50 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: -5px !important;
   }
 
+  /* The notice's own button fills the banner. */
+  :where(html:not([data-keyboard-navigation='off']))
+    .chat-pinned-notice
+    > .chat-pinned-notice-open:focus-visible {
+    outline-offset: -3px !important;
+  }
+
+  /* The invite code has no padding, so the outline every button gets would run
+     through its digits. Here it and the ring stand clear of the text. */
+  .settings-invite-wrapper.invite-meta-cluster {
+    outline-offset: 3px;
+    border-radius: var(--radius-s);
+  }
+
+  /* A window, the open chat sheet and a toast take the page colour here, so an
+     edge shows where they end. A dialog's squircle clip would cut its edge at
+     the corners. */
+  .dialog {
+    border: 1px solid CanvasText;
+    clip-path: none;
+  }
+
+  .sync-glass-panel {
+    border: 1px solid CanvasText;
+  }
+
+  .chat-drawer.open,
+  .toast > span {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  /* A link, so the buttons' outline does not reach it. A border leaves its
+     outline to the keyboard ring. */
+  .account-google-button {
+    border: 1px solid ButtonText;
+  }
+
+  /* SVG fills are not forced: the black behind the picked speaker's LinkText
+     drivers would stay in a light contrast theme. */
+  .graphic-speaker.active {
+    fill: Canvas;
+  }
+
   /* Selected and filled states keep their Highlight fill and border. Chromium
      paints a Canvas backplate behind every text run in forced colors, so
      HighlightText copy would vanish on it (blank boxes in the language list).
@@ -15287,6 +15372,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     )
     svg {
     color: HighlightText !important;
+  }
+
+  /* While tracks are being picked, only picked rows are filled: the current
+     track is outlined instead, and its icons leave the Highlight they were
+     drawn for. A picked check keeps its own Highlight button. */
+  .playlist-ul.has-removal-selection :is(.track-item, .sub-track-item).active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    background: transparent !important;
+  }
+
+  .playlist-ul.has-removal-selection
+    :is(.track-item, .sub-track-item).active
+    :not([aria-pressed='true'])
+    > svg {
+    color: CanvasText !important;
   }
 
   /* Tab and option icons paint with the accent fill rather than
@@ -15404,6 +15505,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1 !important;
   }
 
+  /* Settings sync, YouTube and system audio lock a whole group or list, not
+     the buttons in it, and the fade or blur that shows it is off here (below).
+     A picked button keeps its Highlight fill. */
+  .host-ctrl-locked :is(button, [role='button']),
+  body.mode-youtube .youtube-settings-disabled-wrap :is(button, [role='button']),
+  body.mode-system-audio #tab-playlist .playlist-list :is(button, [role='button']) {
+    border-color: GrayText !important;
+    outline-color: GrayText;
+    color: GrayText !important;
+  }
+
   /* The joining code fades through -webkit-text-fill-color, which Chromium
      does not force; its digits take the disabled colour above as well. */
   .setup-join-input:disabled {
@@ -15467,6 +15579,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   ::placeholder,
   [contenteditable].dialog-input:empty::before,
+  [contenteditable].setup-join-input:empty::before,
   .chat-input:empty::before {
     color: GrayText;
     opacity: 1;
@@ -15514,6 +15627,32 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1 !important;
   }
 
+  /* A locked slider's fade is off here, so its rail and thumb go grey. The
+     seek bar is never :disabled and keeps its own fade. */
+  input[type='range']:disabled::-webkit-slider-runnable-track,
+  body.mode-youtube
+    .youtube-settings-disabled-wrap
+    input[type='range']::-webkit-slider-runnable-track {
+    border-color: GrayText !important;
+  }
+
+  input[type='range']:disabled::-moz-range-track,
+  body.mode-youtube .youtube-settings-disabled-wrap input[type='range']::-moz-range-track {
+    border-color: GrayText !important;
+  }
+
+  input[type='range']:disabled::-webkit-slider-thumb,
+  body.mode-youtube .youtube-settings-disabled-wrap input[type='range']::-webkit-slider-thumb {
+    border-color: Canvas !important;
+    background: GrayText !important;
+  }
+
+  input[type='range']:disabled::-moz-range-thumb,
+  body.mode-youtube .youtube-settings-disabled-wrap input[type='range']::-moz-range-thumb {
+    border-color: Canvas !important;
+    background: GrayText !important;
+  }
+
   :where(html:not([data-keyboard-navigation='off'])) input[type='range']:focus-visible {
     outline: 3px solid Highlight !important;
     outline-offset: 2px !important;
@@ -15541,6 +15680,31 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   body.mode-system-audio #tab-playlist .playlist-list {
     filter: none !important;
     opacity: 1 !important;
+  }
+
+  /* The rows' own text, and the role picture beside its locked buttons. */
+  body.mode-system-audio
+    #tab-playlist
+    .playlist-list
+    :is(.track-idx, .sub-track-item, .sub-idx, .sub-name) {
+    color: GrayText !important;
+  }
+
+  body.mode-youtube .youtube-settings-disabled-wrap .graphic-speaker {
+    stroke: GrayText;
+  }
+
+  body.mode-youtube .youtube-settings-disabled-wrap .graphic-speaker.active .spk-driver {
+    fill: GrayText;
+  }
+
+  /* With no blur under it, the notice would lie across the controls it is
+     about, so it takes its own place above them. */
+  .playback-mode-note {
+    position: static;
+    height: auto;
+    padding-block: 16px;
+    transform: none;
   }
 
   body.mode-system-audio :is(#btn-prev, #btn-next, #play-btn, #seek-slider) {

@@ -750,6 +750,27 @@ describe('OS contrast accessibility styles', () => {
     }
   });
 
+  it('keeps the picked speaker visible where the ring blue is dark', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
+    const speaker = '.graphic-speaker.active';
+
+    // The ordinary themes keep the black speaker with their lighter blue.
+    expect(firstRuleDeclarations(css, speaker, 'fill').fill).toBe('#000000');
+    for (const light of [
+      "html[data-theme='light'][data-contrast='more']",
+      "html[data-theme='light']:not([data-contrast='normal'])",
+    ]) {
+      expect(firstRuleDeclarations(css, `${light} ${speaker}`), light).toEqual({
+        fill: 'var(--bg)',
+      });
+      const palette = firstRuleDeclarations(css, light, '--primary');
+      expect(contrastRatio(palette['--primary']!, '#000000')).toBeLessThan(3);
+      expect(contrastRatio(palette['--primary']!, palette['--bg']!)).toBeGreaterThan(7);
+    }
+    expect(firstRuleDeclarations(forcedCss, speaker)).toEqual({ fill: 'Canvas' });
+  });
+
   it('gives the tap-to-play icon the icon color on its Highlight pill', async () => {
     const css = await readFile('css/style.css', 'utf8');
     const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));

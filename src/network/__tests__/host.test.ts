@@ -3,6 +3,7 @@ import type { Mock } from 'vitest';
 import { MAX_GUEST_SLOTS, MAX_SYSTEM_AUDIO_DEVICES, MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
+import { t } from '../../i18n/index.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import type { StandardRoomMemberIdentity } from '../transport/types.ts';
@@ -32,6 +33,7 @@ vi.mock('../../core/log.ts', () => ({
 }));
 
 import { handleHostIncomingConnection } from '../host.ts';
+import { broadcastDeviceList } from '../peer-state.ts';
 
 function makeConn(send: ReturnType<typeof vi.fn>): DataConnection {
   return {
@@ -993,7 +995,26 @@ describe('host operator toggle', () => {
         'chat.notice',
       ],
     });
-    expect(mocks.showToast).toHaveBeenCalled();
+  });
+
+  it('answers a grant and a revoke with one chat line that names the person', () => {
+    const lines: string[] = [];
+    const stop = bus.on('chat:system-message', (text) => lines.push(text));
+    const conn = makeConn(vi.fn());
+    setState('network.connectedPeers', [makePeer(conn)]);
+
+    try {
+      bus.emit('network:toggle-operator', 'guest-1');
+      bus.emit('network:toggle-operator', 'guest-1');
+    } finally {
+      stop();
+    }
+
+    expect(lines).toEqual([
+      t('chat.cmd_op_granted', { name: '#1 Guest' }),
+      t('chat.cmd_op_revoked', { name: '#1 Guest' }),
+    ]);
+    expect(mocks.showToast).not.toHaveBeenCalled();
   });
 
   it('keeps the canonical grant when its first projection cannot be sent', () => {
@@ -1008,7 +1029,6 @@ describe('host operator toggle', () => {
     expect(getState('network.connectedPeers')[0].isOp).toBe(true);
     expect(getState('network.standardRoomAdministrators').has('peer:guest-1')).toBe(true);
     expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: MSG.OPERATOR_GRANT }));
-    expect(mocks.showToast).toHaveBeenCalled();
   });
 
   // OPERATOR_REVOKE re-baselines a demoted guest: the effects snapshot reconciles
@@ -1113,6 +1133,93 @@ describe('standard-room account authority', () => {
       expect(joining.send).toHaveBeenCalledWith(
         expect.objectContaining({ type: expectedType, silent: true }),
       );
+    },
+  );
+
+  const systemRows = (conn: FiringConn, i18nKey: string) =>
+    conn.send.mock.calls
+      .map(([frame]) => frame as Record<string, unknown>)
+      .filter((frame) => frame.type === MSG.CHAT_SYSTEM && frame.i18nKey === i18nKey);
+
+  it('tells the others once when a member with two devices takes a new nickname', () => {
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    const phone = makeVerifiedIncomingConn('renaming-phone');
+    const tablet = makeVerifiedIncomingConn('renaming-tablet');
+    const other = makeIncomingConn('other-guest');
+    for (const conn of [phone, tablet, other]) {
+      handleHostIncomingConnection(conn);
+      completeStandardJoin(conn);
+    }
+    const lines: string[] = [];
+    const stop = bus.on('chat:system-message', (text) => lines.push(text));
+    const renamed = verifiedIdentity(undefined, 'Jiwoo');
+
+    try {
+      tablet.fire('identity', renamed);
+      phone.fire('identity', renamed);
+      phone.fire('identity', renamed);
+    } finally {
+      stop();
+    }
+
+    expect(lines).toEqual([t('chat.peer_renamed', { old: 'Minsu', name: 'Jiwoo' })]);
+    expect(systemRows(other, 'chat.peer_renamed')).toEqual([
+      expect.objectContaining({ i18nParams: { old: 'Minsu', name: 'Jiwoo' } }),
+    ]);
+    // The person who renamed already has an answer of their own.
+    expect(systemRows(phone, 'chat.peer_renamed')).toEqual([]);
+    expect(systemRows(tablet, 'chat.peer_renamed')).toEqual([]);
+  });
+
+  it('tells the guests when the host takes a new nickname, but not of a sign-in', () => {
+    const guest = makeIncomingConn('watching-guest');
+    setState('network.appRole', 'host');
+    handleHostIncomingConnection(guest);
+    completeStandardJoin(guest);
+    const lines: string[] = [];
+    const stop = bus.on('chat:system-message', (text) => lines.push(text));
+
+    try {
+      setAuthenticatedPhysicalHost(verifiedIdentity(undefined, 'Minsu', 0));
+      broadcastDeviceList();
+      expect(systemRows(guest, 'chat.peer_renamed')).toEqual([]);
+
+      setState('network.myDeviceLabel', 'Jiwoo');
+      broadcastDeviceList();
+    } finally {
+      stop();
+    }
+
+    expect(systemRows(guest, 'chat.peer_renamed')).toEqual([
+      expect.objectContaining({ i18nParams: { old: 'Minsu', name: 'Jiwoo' } }),
+    ]);
+    expect(lines).toEqual([]);
+  });
+
+  it.each(['close', 'error'])(
+    'blames no guest whose connection ends by %s because the host leaves',
+    (event) => {
+      setState('network.appRole', 'host');
+      setState('setup.sessionStarted', true);
+      const first = makeIncomingConn('first-guest');
+      const second = makeIncomingConn('second-guest');
+      const third = makeIncomingConn('third-guest');
+      for (const conn of [first, second, third]) {
+        handleHostIncomingConnection(conn);
+        completeStandardJoin(conn);
+      }
+      mocks.showToast.mockClear();
+
+      first.fire(event);
+      expect(systemRows(third, 'chat.peer_disconnected')).toHaveLength(1);
+      expect(mocks.showToast).toHaveBeenCalledOnce();
+
+      setState('network.isIntentionalDisconnect', true);
+      second.fire(event);
+      expect(systemRows(third, 'chat.peer_disconnected')).toHaveLength(1);
+      expect(mocks.showToast).toHaveBeenCalledOnce();
+      expect(getState('network.connectedPeers').map((peer) => peer.id)).toEqual(['third-guest']);
     },
   );
 

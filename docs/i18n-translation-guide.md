@@ -5,7 +5,7 @@ Last reviewed against the locale loader and translation tests on 2026-08-09.
 A reference for translating `src/i18n/<lang>.ts` locale files — whether by AI, a
 contributor, or a native reviewer. Born from a real failure: machine translations
 rendered context-free one-word UI labels with the **wrong sense** of a homonym
-("Right" → *correct*, "Kick" → *football*, "Grant" → *subsidy*). This guide exists
+("Right" → _correct_, "Kick" → _football_, "Grant" → _subsidy_). This guide exists
 to prevent that. **The glossary in §4 is the most important part — read it.**
 
 > **About the app (give this context to any translator/LLM):** MUSIXQUARE turns
@@ -80,6 +80,7 @@ is missing** — so a complete file must define every key.
    this. Aim for about 50 characters per line anyway: on a phone a longer line
    wraps, and a long toast grows tall. Do not lengthen a toast that already
    fits.
+
 8. **Do not end a toast sentence with a period** (decided 2026-10-15). This
    covers `.`, `。`, `।` and `۔`. When a toast has two sentences, put the second
    on its own line with `\n` instead of a period and a space. A question or
@@ -193,30 +194,30 @@ is missing** — so a complete file must define every key.
 ## 4. ⚠️ Ambiguous-term glossary (the homonym traps)
 
 These short labels lack sentence context, so an LLM easily picks the wrong sense.
-Use the **Means** column; avoid the **✗** column (those are *real* errors seen in
+Use the **Means** column; avoid the **✗** column (those are _real_ errors seen in
 the first machine pass).
 
-| Key(s) | English | Means | ✗ Wrong sense to avoid |
-|---|---|---|---|
-| `common.right` / `common.left` | Right / Left | bare **direction** word (audio balance, woofer L/R) | "correct / yes / OK"; past tense of *leave* |
-| `demo.role_bass_short` / `demo.role_center_short` | Bass / Center | the device's **role**, one short word: the low-frequency (subwoofer) speaker / the center speaker | a bass guitar or the fish; a building ("shopping center") or downtown |
-| `common.on` | On | toggle state **enabled / powered on** | preposition "on / upon / atop" |
-| `common.off` | Off | toggle state **disabled** | "away / distant" |
-| `connect.administrator_grant_aria`, `chat.cmd_d_op` | Grant administrator permissions to {{name}} / Grant administrator | **verb: give** someone the admin role | noun "a grant / subsidy / funding" |
-| `common.revoke`, `chat.cmd_d_deop` | Revoke / Revoke administrator | **verb: take away** the admin role | "annul / invalidate" (too legalistic) |
-| `connect.kick_*`, `chat.cmd_d_kick`, `toast.device_kicked` | Kick | **eject / remove** a device from the session | physical "kick / strike / football" |
-| `player.seek` | Playback position | the **position slider's name**: where playback is in the track | "search / look for"; a place or location |
-| `chat.seek_to` | Seek to {{time}} | **jump** playback to that time | "search / look for" |
-| `player.play_media` "Play media", `player.play_together` "Play together", `player.play_speakers` "Use as speaker" | Play / Sync | **play back audio**; *sync* = synchronized playback | "play a game / have fun"; "channel" |
-| `common.mix` | Mix | **audio mix** (combine sources) | "stir / blend (cooking)" |
-| `common.original` | Original | **unprocessed audio** (effects off) | "novel / creative / first-ever" |
-| `common.peer` | Peer | **network peer** (another device) | "nobleman / aristocrat / equal-rank" |
-| `common.stay` / `common.leave` / `settings.leave_session` | Stay / Leave | **remain in** / **exit** the session | "stay (lodging)" / "leave (vacation/permission)" |
-| `settings.light` / `settings.dark` | Light / Dark | **bright / dark UI theme** | "lamp / illumination" / "evil / scary" |
-| `settings.eq_warm` / `settings.eq_bright` | Warm / Bright | **audio tonality** | temperature / intelligence |
-| `nav.home`, `nav.go_home` | Home | **home screen** | "house / residence" |
-| `common.woofer` | Woofer | audio term — use the standard **loanword/transliteration** | literal "barker" |
-| `settings.host_ctrl` / `settings.self_ctrl` | GLOBAL / LOCAL | fixed compact badges: the effect is controlled **globally** vs on **this device** | translating or expanding the badges; "self-control" (restraint) |
+| Key(s)                                                                                                            | English                                                           | Means                                                                                                  | ✗ Wrong sense to avoid                                                |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `common.right` / `common.left`                                                                                    | Right / Left                                                      | bare **direction** word (audio balance, woofer L/R)                                                    | "correct / yes / OK"; past tense of _leave_                           |
+| `demo.role_bass_short` / `demo.role_center_short`                                                                 | Bass / Center                                                     | the device's **role**, one short word: the low-frequency (subwoofer) speaker / the center speaker      | a bass guitar or the fish; a building ("shopping center") or downtown |
+| `common.on`                                                                                                       | On                                                                | toggle state **enabled / powered on**                                                                  | preposition "on / upon / atop"                                        |
+| `common.off`                                                                                                      | Off                                                               | toggle state **disabled**                                                                              | "away / distant"                                                      |
+| `connect.administrator_grant_aria`, `chat.cmd_d_op`                                                               | Grant administrator permissions to {{name}} / Grant administrator | **verb: give** someone the admin role                                                                  | noun "a grant / subsidy / funding"                                    |
+| `common.revoke`, `chat.cmd_d_deop`                                                                                | Revoke / Revoke administrator                                     | **verb: take away** the admin role                                                                     | "annul / invalidate" (too legalistic)                                 |
+| `connect.kick_*`, `chat.cmd_d_kick`, `toast.device_kicked`                                                        | Kick                                                              | **eject / remove** a device from the session (`chat.cmd_d_kick`: a participant with all their devices) | physical "kick / strike / football"                                   |
+| `player.seek`                                                                                                     | Playback position                                                 | the **position slider's name**: where playback is in the track                                         | "search / look for"; a place or location                              |
+| `chat.seek_to`                                                                                                    | Seek to {{time}}                                                  | **jump** playback to that time                                                                         | "search / look for"                                                   |
+| `player.play_media` "Play media", `player.play_together` "Play together", `player.play_speakers` "Use as speaker" | Play / Sync                                                       | **play back audio**; _sync_ = synchronized playback                                                    | "play a game / have fun"; "channel"                                   |
+| `common.mix`                                                                                                      | Mix                                                               | **audio mix** (combine sources)                                                                        | "stir / blend (cooking)"                                              |
+| `common.original`                                                                                                 | Original                                                          | **unprocessed audio** (effects off)                                                                    | "novel / creative / first-ever"                                       |
+| `common.peer`                                                                                                     | Peer                                                              | **network peer** (another device)                                                                      | "nobleman / aristocrat / equal-rank"                                  |
+| `common.stay` / `common.leave` / `settings.leave_session`                                                         | Stay / Leave                                                      | **remain in** / **exit** the session                                                                   | "stay (lodging)" / "leave (vacation/permission)"                      |
+| `settings.light` / `settings.dark`                                                                                | Light / Dark                                                      | **bright / dark UI theme**                                                                             | "lamp / illumination" / "evil / scary"                                |
+| `settings.eq_warm` / `settings.eq_bright`                                                                         | Warm / Bright                                                     | **audio tonality**                                                                                     | temperature / intelligence                                            |
+| `nav.home`, `nav.go_home`                                                                                         | Home                                                              | **home screen**                                                                                        | "house / residence"                                                   |
+| `common.woofer`                                                                                                   | Woofer                                                            | audio term — use the standard **loanword/transliteration**                                             | literal "barker"                                                      |
+| `settings.host_ctrl` / `settings.self_ctrl`                                                                       | GLOBAL / LOCAL                                                    | fixed compact badges: the effect is controlled **globally** vs on **this device**                      | translating or expanding the badges; "self-control" (restraint)       |
 
 ---
 
@@ -303,7 +304,7 @@ Their current English sources — paste into the §5 prompt if re-doing them:
 'connect.kick_title': 'Kick device',
 'connect.kick_yes': 'Kick',
 'connect.kicked_title': 'Kicked',
-'chat.cmd_d_kick': 'Kick device',
+'chat.cmd_d_kick': 'Kick participant',
 'chat.cmd_d_op': 'Grant administrator',
 'chat.cmd_d_deop': 'Revoke administrator',
 'toast.device_kicked': '{{name}} has been kicked',

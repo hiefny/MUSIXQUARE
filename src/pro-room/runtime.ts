@@ -1426,6 +1426,14 @@ function reconcileAuthoritativePresenceMessages(
         name: member.displayName,
       });
     }
+    for (const member of delta.renamed) {
+      // The person who renamed already has an answer of their own.
+      if (member.memberId === snapshot.viewer?.memberId) continue;
+      announceSystemMessageLocally('chat.peer_renamed', {
+        old: member.previousName,
+        name: member.displayName,
+      });
+    }
   }
 
   acceptedProPresence = {

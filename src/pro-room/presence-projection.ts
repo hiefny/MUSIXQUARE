@@ -15,6 +15,7 @@ export interface ProPresenceMemberProjection {
 interface ProPresenceMemberDelta {
   joined: AcceptedProPresenceMember[];
   departed: AcceptedProPresenceMember[];
+  renamed: { memberId: string; previousName: string; displayName: string }[];
 }
 
 function proPresenceMemberKey(participant: ProRoomPresenceParticipant): string {
@@ -85,6 +86,13 @@ export function diffProPresenceMembers(
       .sort(
         (left, right) => left.joinedAtMs - right.joinedAtMs || left.key.localeCompare(right.key),
       ),
+    // A sign-in or sign-out changes the member key, so it is no rename.
+    renamed: [...current.members.values()].flatMap(({ key, memberId, displayName }) => {
+      const previousName = previous.members.get(key)?.displayName;
+      return previousName === undefined || previousName === displayName
+        ? []
+        : [{ memberId, previousName, displayName }];
+    }),
   };
 }
 

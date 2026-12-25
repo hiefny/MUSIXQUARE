@@ -317,10 +317,6 @@ function refreshFilePlayButtonLoading(): void {
   syncPlayButtonLoadingClass();
 }
 
-export function getRoleLabelByChannelMode(mode: number): string {
-  return t(getStandardRolePreset(mode).labelKey);
-}
-
 export function getStandardRolePreset(mode: number): {
   labelKey: I18nKey;
   placementToastKey: I18nKey;

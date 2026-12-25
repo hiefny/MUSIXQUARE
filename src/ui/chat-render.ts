@@ -416,7 +416,8 @@ export function addChatMessage(
     // separate. Legacy callers retain their existing sender-label grouping.
     const groupingKey = senderKey?.trim() || sender;
 
-    // Check if we can append to the previous group (same member + same minute)
+    // Check if we can append to the previous group: the same member and minute,
+    // and the same name, so that a rename never puts words under the old one.
     const lastGroup = container.lastElementChild as HTMLElement | null;
     const lastSenderId = lastGroup?.dataset.senderId;
     const lastTimeStr = lastGroup?.dataset.timeStr;
@@ -424,6 +425,7 @@ export function addChatMessage(
       lastGroup &&
       !lastGroup.classList.contains('system') &&
       lastSenderId === groupingKey &&
+      lastGroup.dataset.senderName === sender &&
       lastTimeStr === timeStr &&
       ((isMine && lastGroup.classList.contains('mine')) ||
         (!isMine && lastGroup.classList.contains('others')));
@@ -442,6 +444,7 @@ export function addChatMessage(
       const group = document.createElement('div');
       group.className = `chat-group chat-enter ${isMine ? 'mine' : 'others'}`;
       group.dataset.senderId = groupingKey;
+      group.dataset.senderName = sender;
       group.dataset.timeStr = timeStr;
 
       const senderNode = document.createElement('div');

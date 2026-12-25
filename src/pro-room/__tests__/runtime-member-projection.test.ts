@@ -138,6 +138,27 @@ describe('PRO physical-device member projection', () => {
     });
   });
 
+  it('reports a new nickname once per member, and no sign-in as a rename', () => {
+    const phone = participant('device-1', 'member-minsu', 'controller', 1);
+    const tablet = participant('device-2', 'member-minsu', 'controller', 1);
+    const renamed = (row: ProRoomPresenceParticipant) => ({ ...row, displayName: 'Jiwoo' });
+    const renames = (
+      previous: readonly ProRoomPresenceParticipant[],
+      current: readonly ProRoomPresenceParticipant[],
+    ) =>
+      diffProPresenceMembers(
+        projectProPresenceMembers(previous),
+        projectProPresenceMembers(current),
+      ).renamed;
+
+    expect(renames([phone, tablet], [renamed(phone), renamed(tablet)])).toEqual([
+      { memberId: 'member-minsu', previousName: 'Minsu', displayName: 'Jiwoo' },
+    ]);
+    expect(renames([phone], [phone, tablet])).toEqual([]);
+    const beforeSignIn = participant('device-1', 'anonymous-member-1', 'member', 1);
+    expect(renames([beforeSignIn], [renamed(phone)])).toEqual([]);
+  });
+
   it('keeps distinct anonymous member identities device-scoped', () => {
     const first = participant('anonymous-1', 'anonymous-member-1', 'member', 1);
     const second = participant('anonymous-2', 'anonymous-member-2', 'member', 2);

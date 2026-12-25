@@ -165,7 +165,7 @@ describe('ordered chat text and YouTube bubbles', () => {
   it('groups a subsequent split message without repeating labels or intermediate timestamps', () => {
     addChatMessage('Same person', 'Earlier', false, undefined, undefined, 'member-one');
     addChatMessage(
-      'Renamed person',
+      'Same person',
       `Before ${VIDEO_URL} After`,
       false,
       undefined,

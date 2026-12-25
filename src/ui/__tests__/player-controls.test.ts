@@ -54,7 +54,6 @@ import { createSharingActionMotion } from '../sharing-action-motion.ts';
 import { registerSharingActionMotion } from '../sharing-action-motion-port.ts';
 import {
   commitControlVolume,
-  getRoleLabelByChannelMode,
   getStandardRolePreset,
   getInviteCode,
   initPlayerControls,
@@ -1162,28 +1161,6 @@ describe('initPlayerControls empty-play media guidance', () => {
       if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
       else Reflect.deleteProperty(window, 'matchMedia');
     }
-  });
-});
-
-describe('getRoleLabelByChannelMode', () => {
-  it('returns Original for mode 0', () => {
-    expect(getRoleLabelByChannelMode(0)).toBe('Original');
-  });
-
-  it('returns Left for mode -1', () => {
-    expect(getRoleLabelByChannelMode(-1)).toBe('Left');
-  });
-
-  it('returns Right for mode 1', () => {
-    expect(getRoleLabelByChannelMode(1)).toBe('Right');
-  });
-
-  it('returns Woofer for mode 2', () => {
-    expect(getRoleLabelByChannelMode(2)).toBe('Woofer');
-  });
-
-  it('falls back to Original for unknown mode', () => {
-    expect(getRoleLabelByChannelMode(99)).toBe('Original');
   });
 });
 

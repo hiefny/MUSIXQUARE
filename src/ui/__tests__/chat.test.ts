@@ -85,7 +85,6 @@ vi.mock('../toast.ts', () => ({
 }));
 
 vi.mock('../player-controls.ts', () => ({
-  getRoleLabelByChannelMode: vi.fn(() => 'Left'),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
 }));
@@ -2378,7 +2377,7 @@ describe('Chat Module', () => {
         const { addChatMessage } = await import('../chat-render.ts');
 
         addChatMessage('Minsu', 'phone', false, undefined, 1, 'member-minsu');
-        addChatMessage('Minsu renamed', 'laptop', false, undefined, 1, 'member-minsu');
+        addChatMessage('Minsu', 'laptop', false, undefined, 1, 'member-minsu');
         addChatMessage('Minsu', 'different account', false, undefined, 2, 'member-other');
 
         const groups = document.querySelectorAll<HTMLElement>('.chat-group');
@@ -2387,6 +2386,29 @@ describe('Chat Module', () => {
         expect(groups[0].querySelectorAll('.chat-row')).toHaveLength(2);
         expect(groups[1].dataset.senderId).toBe('member-other');
         expect(groups[1].querySelectorAll('.chat-row')).toHaveLength(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('puts what a member writes after a rename under the new name', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 0, 1, 9, 5));
+
+      try {
+        renderMessageShell();
+        const { addChatMessage } = await import('../chat-render.ts');
+
+        addChatMessage('Minsu', 'before', false, undefined, 1, 'member-minsu');
+        addChatMessage('Jiwoo', 'after', false, undefined, 1, 'member-minsu');
+        addChatMessage('Jiwoo', 'again', false, undefined, 1, 'member-minsu');
+
+        const groups = [...document.querySelectorAll<HTMLElement>('.chat-group')];
+        expect(groups.map((group) => group.querySelector('.chat-sender')?.textContent)).toEqual([
+          'Minsu #1',
+          'Jiwoo #1',
+        ]);
+        expect(groups.map((group) => group.querySelectorAll('.chat-row').length)).toEqual([1, 2]);
       } finally {
         vi.useRealTimers();
       }
@@ -5213,16 +5235,26 @@ describe('Chat Module', () => {
       );
     });
 
-    it('normalizes a guest role label in the actual host-bound payload', async () => {
-      renderSendShell('guest payload');
+    it.each([
+      ['a nickname that is also a speaker role', 'Left', 'Left'],
+      ['a nickname that is also the word for a guest', 'common.guest', 'common.guest'],
+      ['no name yet', ' ', 'Peer'],
+      ['the name a page starts with', 'HOST', 'Peer'],
+    ])('sends and shows a guest message under %s', async (_case, label, shown) => {
+      // A second send of the same text at once is dropped as a double press.
+      const text = `guest payload ${shown} ${label.trim()}`;
+      renderSendShell(text);
       setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
-      setState('network.myDeviceLabel', 'Left');
+      setState('network.myDeviceLabel', label);
 
       const { sendChatMessage } = await import('../chat.ts');
       sendChatMessage();
 
       expect(sendToHost).toHaveBeenCalledWith(
-        expect.objectContaining({ senderLabel: 'Peer', text: 'guest payload', isHost: false }),
+        expect.objectContaining({ senderLabel: shown, text: text.trim(), isHost: false }),
+      );
+      expect(document.querySelector('#chat-messages .chat-sender')?.textContent).toMatch(
+        new RegExp(`^${shown}(?: #|$)`),
       );
     });
 

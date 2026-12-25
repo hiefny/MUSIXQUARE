@@ -297,6 +297,8 @@ describe('parseCommand', () => {
 
   it('takes more than one space after the command name', () => {
     expect(parseCommand('/kick  #1 ')).toMatchObject({ name: 'kick', args: ['#1'] });
+    expect(parseCommand('/freeze  on')).toMatchObject({ name: 'freeze', args: ['on'] });
+    expect(parseCommand('/slowmode  10')).toMatchObject({ name: 'slowmode', args: ['10'] });
   });
 
   it('parses the compact // BOT alias without exposing its slashes to the prompt', () => {
@@ -332,14 +334,14 @@ describe('executeCommand permission gating', () => {
     expect(mocks.addSystemChatMessage).toHaveBeenCalledWith(t('toast.member_management_required'));
   });
 
-  it('names chat-notice and room-owner requirements for manual hidden commands', () => {
+  it('names the missing right, and the host for every host command of a Standard room', () => {
     setState('network.hostConn', hostConnection());
 
     executeCommand({ name: 'notice', args: ['hello'], rawArgs: 'hello' });
     expect(mocks.addSystemChatMessage).toHaveBeenLastCalledWith(t('toast.chat_notice_required'));
 
     executeCommand({ name: 'clear', args: [], rawArgs: '' });
-    expect(mocks.addSystemChatMessage).toHaveBeenLastCalledWith(t('toast.room_owner_required'));
+    expect(mocks.addSystemChatMessage).toHaveBeenLastCalledWith(t('toast.host_setting_required'));
 
     executeCommand({ name: 'op', args: ['#1'], rawArgs: '#1' });
     expect(mocks.addSystemChatMessage).toHaveBeenLastCalledWith(t('toast.host_setting_required'));

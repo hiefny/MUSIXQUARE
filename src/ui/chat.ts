@@ -18,7 +18,6 @@ import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { sendToHost } from '../network/peer.ts';
 import { refuseHostCommand } from '../network/host-presence.ts';
 import { t } from '../i18n/index.ts';
-import { getRoleLabelByChannelMode } from './player-controls.ts';
 import {
   parseCommand,
   executeCommand,
@@ -122,17 +121,8 @@ function _getChatLabelBase(): string {
     return label || 'HOST';
   }
 
-  if (!label || label === 'HOST' || label === 'Guest' || label === t('common.guest'))
-    return PEER_NAME_PREFIX;
-
-  const role0 = getRoleLabelByChannelMode(0);
-  const roleL = getRoleLabelByChannelMode(-1);
-  const roleR = getRoleLabelByChannelMode(1);
-  const roleS = getRoleLabelByChannelMode(2);
-  if (label === role0 || label === roleL || label === roleR || label === roleS)
-    return PEER_NAME_PREFIX;
-
-  return label;
+  // Any other label is a nickname. 'HOST' is only what the page starts with.
+  return !label || label === 'HOST' ? PEER_NAME_PREFIX : label;
 }
 
 // ─── Chat Preview ────────────────────────────────────────────────

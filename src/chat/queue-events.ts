@@ -2,6 +2,7 @@ import { MAX_SENDER_LABEL_LENGTH } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
 import { t } from '../i18n/index.ts';
 import type { DataConnection } from '../types/index.ts';
+import { fitToMessageLength } from './message-length.ts';
 import { announceSystemMessageLocally, broadcastSystemMessage } from './protocol.ts';
 
 /**
@@ -46,12 +47,8 @@ function normalizeQueueTrackTitle(value: unknown): string | null {
           .trim()
       : '';
   if (!normalized || YOUTUBE_ADDRESS_TITLE.test(normalized)) return null;
-  let result = '';
-  for (const character of normalized) {
-    if (result.length + character.length > MAX_QUEUE_ANNOUNCEMENT_TITLE_LENGTH) break;
-    result += character;
-  }
-  return result || null;
+  if (normalized.length <= MAX_QUEUE_ANNOUNCEMENT_TITLE_LENGTH) return normalized;
+  return `${fitToMessageLength(normalized, MAX_QUEUE_ANNOUNCEMENT_TITLE_LENGTH - 1)}…`;
 }
 
 export function localQueueActorName(): string {

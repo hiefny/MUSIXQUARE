@@ -15,7 +15,9 @@
  * queued (registry RO-51).
  */
 
+import { isSystemAudioCaptureActive } from '../audio/system-audio-policy.ts';
 import { t } from '../i18n/index.ts';
+import { isStandardRoomOpenHere } from '../rooms/authority.ts';
 import { showDialog } from './dialog.ts';
 
 export function createLongBackgroundWarning(deps: {
@@ -44,12 +46,21 @@ export function createLongBackgroundWarning(deps: {
     /** Show the warning unless this return already belongs to a higher dialog. */
     async warn(): Promise<void> {
       if (yielded || deps.hasAudioRecoveryPrompt() || deps.isForcedUpdatePending()) return;
+      // Sharing another tab's sound keeps this page hidden while it works as
+      // intended, and quitting the app would end the share.
+      if (isSystemAudioCaptureActive()) return;
       const abort = new AbortController();
       openWarning = abort;
       try {
         await showDialog({
           title: t('dialog.background_resume_title'),
-          message: t('dialog.background_resume_message'),
+          // Quitting the app ends a standard host's room for everyone, so the
+          // host first gets something to try that keeps the room.
+          message: t(
+            isStandardRoomOpenHere()
+              ? 'dialog.background_resume_host_message'
+              : 'dialog.background_resume_message',
+          ),
           buttonText: t('dialog.got_it'),
           defaultFocus: 'primary',
           signal: abort.signal,

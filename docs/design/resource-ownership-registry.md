@@ -5001,7 +5001,9 @@ entry needs the owner's acceptance and is not implied by this registry.
   (`src/core/background-resume-guard.ts`), every audio recovery request
   (`runAudioRecoveryRequest` in `src/app.ts`), and the update machine's forced entry through the
   port in `src/core/app-build.ts`.
-- **Lifecycle operations:** show, withdraw (abort), skip while a higher dialog is pending.
+- **Lifecycle operations:** show, withdraw (abort), skip while a higher dialog is pending. The
+  warning is also skipped on the device that is sharing system audio, whose page is hidden
+  while the share works.
 - **Deadline owner:** none; each dialog waits for the user. The guard's thresholds stay its own.
 - **Not covered:** dialogs that need the user's answer and are not part of a return (one the user
   opened, the host-unresponsive dialog in `src/network/host-presence.ts`) are not withdrawn; the

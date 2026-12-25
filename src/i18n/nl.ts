@@ -15,6 +15,9 @@ const nl: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Maak van telefoons, tablets en computers één gesynchroniseerd draadloos audiosysteem. Speel muziek, YouTube en systeemaudio samen af in je browser, zonder iets te installeren.',
+  'app.start_failed': 'De app kon niet worden gestart.',
+  'app.javascript_required':
+    'MUSIXQUARE heeft JavaScript nodig. Schakel JavaScript in via de instellingen van je browser en probeer het opnieuw.',
   // Common
   'common.ok': 'OK',
   'common.cancel': 'Annuleren',
@@ -610,6 +613,7 @@ const nl: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Instellingensynchronisatie staat aan',
   'toast.settings_sync_admin_required':
     'Instellingensynchronisatie staat aan\nAlleen kamerbeheerders kunnen dit wijzigen',
+  'toast.language_load_failed': 'De taal kon niet worden geladen\nControleer je internetverbinding',
   'toast.virtual_bass_on': 'Virtuele bas staat aan',
   'toast.virtual_bass_off': 'Virtuele bas staat uit',
   'toast.virtual_treble_on': 'Virtuele hoge tonen staan aan',

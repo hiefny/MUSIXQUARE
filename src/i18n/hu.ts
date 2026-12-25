@@ -11,6 +11,9 @@ const hu: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Alakítsd a telefonokat, táblagépeket és számítógépeket egyetlen szinkronizált vezeték nélküli hangrendszerré. Játssz le együtt zenét, YouTube-videókat és rendszerhangot közvetlenül a böngészőben, telepítés nélkül.',
+  'app.start_failed': 'Az alkalmazást nem sikerült elindítani.',
+  'app.javascript_required':
+    'A MUSIXQUARE használatához JavaScript szükséges. Engedélyezd a JavaScriptet a böngésző beállításaiban, majd próbáld újra.',
 
   // ─── General ─────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -601,6 +604,8 @@ const hu: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Beállításszinkronizálás bekapcsolva',
   'toast.settings_sync_admin_required':
     'Beállításszinkronizálás bekapcsolva\nA hangbeállításokat csak a szoba adminisztrátorai módosíthatják',
+  'toast.language_load_failed':
+    'Nem sikerült betölteni a nyelvet\nEllenőrizd az internetkapcsolatot',
   'toast.virtual_bass_on': 'Virtuális mélyhang bekapcsolva',
   'toast.virtual_bass_off': 'Virtuális mélyhang kikapcsolva',
   'toast.virtual_treble_on': 'Virtuális magashang bekapcsolva',

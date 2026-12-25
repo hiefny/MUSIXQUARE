@@ -12,6 +12,9 @@ const ro: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Transformă telefoanele, tabletele și computerele într-un singur sistem audio wireless sincronizat. Redă împreună muzică, conținut YouTube și sunetul sistemului direct în browser, fără instalare.',
+  'app.start_failed': 'Aplicația nu a putut fi pornită.',
+  'app.javascript_required':
+    'MUSIXQUARE necesită JavaScript. Activează JavaScript din setările browserului și încearcă din nou.',
 
   // ─── General ─────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -602,6 +605,7 @@ const ro: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Sincronizarea setărilor este activată',
   'toast.settings_sync_admin_required':
     'Sincronizarea setărilor este activată\nNumai administratorii camerei pot schimba setările audio',
+  'toast.language_load_failed': 'Limba nu a putut fi încărcată\nVerifică conexiunea la internet',
   'toast.virtual_bass_on': 'Basul virtual este activat',
   'toast.virtual_bass_off': 'Basul virtual este dezactivat',
   'toast.virtual_treble_on': 'Înaltele virtuale sunt activate',

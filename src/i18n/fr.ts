@@ -14,6 +14,9 @@ const fr: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Transformez téléphones, tablettes et ordinateurs en un seul système audio sans fil synchronisé. Profitez ensemble de la musique, de YouTube et de l’audio système dans votre navigateur, sans rien installer.',
+  'app.start_failed': 'Impossible de démarrer l’application.',
+  'app.javascript_required':
+    'MUSIXQUARE nécessite JavaScript. Activez JavaScript dans les réglages de votre navigateur, puis réessayez.',
   // Common
   'common.ok': 'OK',
   'common.cancel': 'Annuler',
@@ -565,6 +568,8 @@ const fr: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'La synchronisation des réglages est activée',
   'toast.settings_sync_admin_required':
     'La synchronisation des réglages est activée\nSeuls les admins du salon peuvent les modifier',
+  'toast.language_load_failed':
+    'Impossible de charger la langue\nVérifiez votre connexion Internet',
   'toast.virtual_bass_on': 'Les graves virtuels sont activés',
   'toast.virtual_bass_off': 'Les graves virtuels sont désactivés',
   'toast.virtual_treble_on': 'Les aigus virtuels sont activés',

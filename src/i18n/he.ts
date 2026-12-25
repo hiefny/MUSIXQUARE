@@ -11,6 +11,9 @@ const he: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'הפכו טלפונים, טאבלטים ומחשבים למערכת שמע אלחוטית ומסונכרנת אחת. נגנו יחד מוזיקה, תוכן מ-YouTube ושמע המערכת ישירות בדפדפן, ללא צורך בהתקנה.',
+  'app.start_failed': 'לא הצלחנו להפעיל את האפליקציה.',
+  'app.javascript_required':
+    'כדי להשתמש ב-MUSIXQUARE נדרש JavaScript. הפעילו את JavaScript בהגדרות הדפדפן ונסו שוב.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'אישור',
@@ -580,6 +583,7 @@ const he: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'סנכרון ההגדרות מופעל',
   'toast.settings_sync_admin_required':
     'סנכרון ההגדרות מופעל\nרק מנהלי החדר יכולים לשנות את הגדרות השמע',
+  'toast.language_load_failed': 'טעינת השפה נכשלה\nיש לבדוק את החיבור לאינטרנט',
   'toast.virtual_bass_on': 'הבס הווירטואלי מופעל',
   'toast.virtual_bass_off': 'הבס הווירטואלי כבוי',
   'toast.virtual_treble_on': 'הטרבל הווירטואלי מופעל',

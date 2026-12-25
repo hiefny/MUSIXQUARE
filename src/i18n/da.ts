@@ -12,6 +12,9 @@ const da: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Forvandl telefoner, tablets og computere til ét synkroniseret trådløst lydsystem. Afspil musik, YouTube-indhold og systemlyd sammen direkte i browseren – helt uden installation.',
+  'app.start_failed': 'Appen kunne ikke starte.',
+  'app.javascript_required':
+    'MUSIXQUARE kræver JavaScript. Slå JavaScript til i browserens indstillinger, og prøv igen.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -597,6 +600,7 @@ const da: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Synkronisering af indstillinger er slået til',
   'toast.settings_sync_admin_required':
     'Synkronisering af indstillinger er slået til\nKun rumadministratorer kan ændre lydindstillingerne',
+  'toast.language_load_failed': 'Kunne ikke indlæse sproget\nKontrollér din internetforbindelse',
   'toast.virtual_bass_on': 'Virtuel bas er slået til',
   'toast.virtual_bass_off': 'Virtuel bas er slået fra',
   'toast.virtual_treble_on': 'Virtuel diskant er slået til',

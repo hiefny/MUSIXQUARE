@@ -102,6 +102,18 @@ describe('localized static HTML materialization', () => {
     );
   });
 
+  it('serves the start failure and the JavaScript notice in the page language', () => {
+    for (const code of ['en', 'ko', 'ar'] as const) {
+      const page = documentFor(materializedApp(code));
+      const text = (selector: string) => page.querySelector(selector)?.textContent?.trim();
+      expect(text('#bootstrap-failure p'), code).toBe(APP_DICTIONARIES[code]['app.start_failed']);
+      expect(text('#bootstrap-retry'), code).toBe(APP_DICTIONARIES[code]['common.retry']);
+      expect(text('.noscript-fallback'), code).toBe(
+        APP_DICTIONARIES[code]['app.javascript_required'],
+      );
+    }
+  });
+
   it('keeps one complete locale-native app search description per supported language', () => {
     const descriptions = LANGUAGE_OPTIONS.map(
       ({ code }) => APP_DICTIONARIES[code]['app.search_description'],

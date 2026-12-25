@@ -14,6 +14,9 @@ const ja: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE ミュージックスクエア',
   'app.search_description':
     'スマートフォン、タブレット、パソコンをつないで、同期再生する1つのワイヤレスオーディオシステムに。音楽、YouTube、システムオーディオを、インストール不要でブラウザから一緒に再生できます。',
+  'app.start_failed': 'アプリを起動できませんでした。',
+  'app.javascript_required':
+    'MUSIXQUAREを使うにはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にして、もう一度お試しください。',
   // Common
   'common.ok': 'OK',
   'common.cancel': 'キャンセル',
@@ -557,6 +560,7 @@ const ja: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': '設定の同期がオンです',
   'toast.settings_sync_admin_required':
     '設定の同期がオンです\n音響設定を変更できるのはルーム管理者だけです',
+  'toast.language_load_failed': '言語を読み込めませんでした\nインターネット接続を確認してください',
   'toast.virtual_bass_on': 'バーチャルベースがオンになりました',
   'toast.virtual_bass_off': 'バーチャルベースがオフになりました',
   'toast.virtual_treble_on': 'バーチャルトレブルがオンになりました',

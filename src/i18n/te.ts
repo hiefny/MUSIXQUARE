@@ -12,6 +12,9 @@ const te: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ఫోన్‌లు, టాబ్లెట్‌లు, కంప్యూటర్‌లను ఒకే సింక్ చేసిన వైర్‌లెస్ ఆడియో సిస్టమ్‌గా మార్చండి. ఇన్‌స్టాలేషన్ అవసరం లేకుండా బ్రౌజర్‌లో సంగీతం, YouTube, సిస్టమ్ ఆడియోను కలిసి ప్లే చేయండి.',
+  'app.start_failed': 'యాప్‌ను ప్రారంభించలేకపోయాం.',
+  'app.javascript_required':
+    'MUSIXQUARE కోసం JavaScript అవసరం. మీ బ్రౌజర్ సెట్టింగ్‌లలో JavaScriptను ఆన్ చేసి, మళ్లీ ప్రయత్నించండి.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'సరే',
@@ -575,6 +578,7 @@ const te: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'సెట్టింగ్‌ల సింక్ ఆన్‌లో ఉంది',
   'toast.settings_sync_admin_required':
     'సెట్టింగ్‌ల సింక్ ఆన్‌లో ఉంది\nగది అడ్మిన్‌లు మాత్రమే ఆడియో సెట్టింగ్‌లను మార్చగలరు',
+  'toast.language_load_failed': 'భాష లోడ్ కాలేదు\nమీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి',
   'toast.virtual_bass_on': 'వర్చువల్ బేస్ ఆన్‌లో ఉంది',
   'toast.virtual_bass_off': 'వర్చువల్ బేస్ ఆఫ్‌లో ఉంది',
   'toast.virtual_treble_on': 'వర్చువల్ ట్రెబుల్ ఆన్‌లో ఉంది',

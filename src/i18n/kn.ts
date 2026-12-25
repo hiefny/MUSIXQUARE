@@ -12,6 +12,9 @@ const kn: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ಫೋನ್‌ಗಳು, ಟ್ಯಾಬ್ಲೆಟ್‌ಗಳು ಮತ್ತು ಕಂಪ್ಯೂಟರ್‌ಗಳನ್ನು ಒಂದೇ ಸಿಂಕ್ ಮಾಡಿದ ವೈರ್‌ಲೆಸ್ ಆಡಿಯೊ ಸಿಸ್ಟಮ್ ಆಗಿ ಪರಿವರ್ತಿಸಿ. ಏನನ್ನೂ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡದೆ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸಂಗೀತ, YouTube ಮತ್ತು ಸಿಸ್ಟಮ್ ಆಡಿಯೊವನ್ನು ಒಟ್ಟಿಗೆ ಪ್ಲೇ ಮಾಡಿ.',
+  'app.start_failed': 'ಆ್ಯಪ್ ಪ್ರಾರಂಭಿಸಲಾಗಲಿಲ್ಲ.',
+  'app.javascript_required':
+    'MUSIXQUARE ಬಳಸಲು JavaScript ಅಗತ್ಯವಿದೆ. ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ JavaScript ಆನ್ ಮಾಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ಸರಿ',
@@ -577,6 +580,7 @@ const kn: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆನ್ ಆಗಿದೆ',
   'toast.settings_sync_admin_required':
     'ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಸಿಂಕ್ ಆನ್ ಆಗಿದೆ\nರೂಮ್ ನಿರ್ವಾಹಕರು ಮಾತ್ರ ಆಡಿಯೊ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಿಸಬಹುದು',
+  'toast.language_load_failed': 'ಭಾಷೆಯನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ\nನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ',
   'toast.virtual_bass_on': 'ವರ್ಚುವಲ್ ಬೇಸ್ ಆನ್ ಆಗಿದೆ',
   'toast.virtual_bass_off': 'ವರ್ಚುವಲ್ ಬೇಸ್ ಆಫ್ ಆಗಿದೆ',
   'toast.virtual_treble_on': 'ವರ್ಚುವಲ್ ಟ್ರೆಬಲ್ ಆನ್ ಆಗಿದೆ',

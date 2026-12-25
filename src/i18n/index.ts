@@ -23,6 +23,7 @@ import { loadLocaleRecovery, type LocaleModule } from './locale-recovery.ts';
 import {
   currentAppPathLanguage,
   currentAppPathMatchesLanguage,
+  restoreLocalizedAppPath,
   updateKnownLocalizedAppUrlMetadata,
   updateLocalizedAppPath,
 } from './localized-app-document.ts';
@@ -33,6 +34,7 @@ import {
   type LanguageCode,
 } from './locales.ts';
 import { matchLanguage, resolvePreferredLanguage } from './language-match.ts';
+import { setVisitLanguage, takeCarriedLanguage } from './visit-language.ts';
 export type { I18nKey };
 export { LANGUAGE_OPTIONS } from './locales.ts';
 export type { LanguageCode } from './locales.ts';
@@ -42,7 +44,10 @@ export type { LanguageCode } from './locales.ts';
 type LanguageMode = LanguageCode | 'system';
 
 let _mode: LanguageMode = 'system';
+/** The language asked for. Its dictionary may still be loading, or may have failed to load. */
 let _resolved: LanguageCode = _resolveSystem();
+/** The language last put on screen; English until one has been. */
+let _displayed: LanguageCode = 'en';
 
 const _dicts: Partial<Record<LanguageCode, Record<string, string>>> = {
   ko,
@@ -98,7 +103,13 @@ const _localeLoaders: Partial<Record<LanguageCode, () => Promise<LocaleModule>>>
 };
 
 const _loadingLocales = new Map<LanguageCode, Promise<void>>();
-const _failedLocales = new Set<LanguageCode>();
+/** Locales whose module import never settled: another import would only join that request. */
+const _stalledLocales = new Set<LanguageCode>();
+
+/** How long each request for a locale (its module, then its recovery data) may take. */
+const LOCALE_LOAD_TIMEOUT_MS = 8_000;
+/** Startup opens in English when the language has not arrived by then; it still shows once it does. */
+const STARTUP_LOCALE_WAIT_MS = 4_000;
 
 // ─── Public API ─────────────────────────────────────────────────
 
@@ -137,8 +148,8 @@ function _pluralCategory(value: number, code: LanguageCode): PluralCategory {
 
 function _translationTemplate(key: I18nKey, params?: TranslationParams): string {
   if (!Object.prototype.hasOwnProperty.call(en, key)) return key;
-  // Keep grammar and copy in the same locale when a lazy dictionary fails.
-  const code = _dicts[_resolved] ? _resolved : 'en';
+  // Until a lazy dictionary arrives, new text joins the language on screen.
+  const code = getDisplayedLanguage();
   const dict = _dicts[code];
   const template = dict?.[key] ?? en[key] ?? key;
   const pluralKey = key as PluralI18nKey;
@@ -190,9 +201,29 @@ export function tHtml(key: I18nKey, params?: Record<string, string | number>): s
   return _interpolate(str, escapedParams);
 }
 
-/** Current effective language (after system resolution). */
+/** The language asked for (after system resolution), whether or not it could be loaded. */
 export function getResolvedLanguage(): LanguageCode {
   return _resolved;
+}
+
+/** The language of the text on screen: what t() returns. */
+export function getDisplayedLanguage(): LanguageCode {
+  return _dicts[_resolved] ? _resolved : _displayed;
+}
+
+/** The language a picker marks: the one about to show while it loads, else the one on screen. */
+export function getSelectedLanguage(): LanguageCode {
+  return _loadingLocales.has(_resolved) ? _resolved : getDisplayedLanguage();
+}
+
+/**
+ * The translation page opened on the displayed language. When that page would
+ * pick the same language from the browser, the address stays queryless so the
+ * analytics loader counts the visit.
+ */
+export function translateEntryPath(): string {
+  const code = getDisplayedLanguage();
+  return code === _resolveSystem() ? '/translate' : `/translate?locale=${encodeURIComponent(code)}`;
 }
 
 /** Current document mode. A localized URL may override the durable preference for this visit. */
@@ -200,11 +231,20 @@ export function getLanguageMode(): LanguageMode {
   return _mode;
 }
 
-/** Switch language mode. Persists to localStorage and retranslates DOM. */
+/**
+ * Switch language mode as the user's choice. Persists to localStorage and
+ * retranslates DOM; the language on screen stays when the new one cannot load.
+ */
 export function setLanguageMode(mode: string): void {
-  _setLanguageMode(mode).catch((error) => {
-    log.warn('[i18n] Language mode update failed', error);
-  });
+  _setLanguageMode(mode)
+    .then((shown) => {
+      if (!shown) bus.emit('ui:show-toast', t('toast.language_load_failed'));
+    })
+    .catch(_reportUpdateFailure);
+}
+
+function _reportUpdateFailure(error: unknown): void {
+  log.warn('[i18n] Language mode update failed', error);
 }
 
 type LocalizedAppHead = typeof import('./localized-app-head.ts');
@@ -258,17 +298,13 @@ export function synchronizeCurrentLocalizedAppHead(): void {
   }
 }
 
-async function _setLanguageMode(mode: string): Promise<void> {
-  // A shared-root UI change must not cancel its pending room-metadata cleanup:
-  // that English head still belongs to `/`, regardless of the selected UI language.
-  const keepsRootMetadata =
-    currentAppPathLanguage() === null && currentAppPathMatchesLanguage('en');
-  const headIntent = keepsRootMetadata ? _localizedHeadIntent : ++_localizedHeadIntent;
-  if (!keepsRootMetadata) _localizedAppHead?.cancelLocalizedAppHeadSync();
+/** Resolves false when the language could not be loaded and is still the one asked for. */
+async function _setLanguageMode(mode: string): Promise<boolean> {
   const normalizedMode = _normalizeLanguageMode(mode);
   const resolved = normalizedMode === 'system' ? _resolveSystem() : normalizedMode;
   _mode = normalizedMode;
   _updateSelector(normalizedMode);
+  setVisitLanguage(null);
 
   try {
     localStorage.setItem('musixquare-lang', normalizedMode);
@@ -276,15 +312,21 @@ async function _setLanguageMode(mode: string): Promise<void> {
     /* ignore */
   }
 
-  const pathUpdate = updateLocalizedAppPath(resolved);
-  if (pathUpdate === 'navigating') return;
+  if (updateLocalizedAppPath(resolved) === 'navigating') return true;
+  await _presentLanguage(resolved);
+  return _resolved !== resolved || Boolean(_dicts[resolved]);
+}
+
+/** Show a language and give an explicit locale entry that language's page metadata. */
+async function _presentLanguage(resolved: LanguageCode): Promise<void> {
+  // A shared-root UI change must not cancel its pending room-metadata cleanup:
+  // that English head still belongs to `/`, regardless of the selected UI language.
+  const keepsRootMetadata =
+    currentAppPathLanguage() === null && currentAppPathMatchesLanguage('en');
+  const headIntent = keepsRootMetadata ? _localizedHeadIntent : ++_localizedHeadIntent;
+  if (!keepsRootMetadata) _localizedAppHead?.cancelLocalizedAppHeadSync();
   await _applyLanguage(resolved);
-  if (
-    (pathUpdate === 'replaced' || pathUpdate === 'unchanged') &&
-    _resolved === resolved &&
-    _dicts[resolved] &&
-    currentAppPathLanguage() === resolved
-  ) {
+  if (_resolved === resolved && _dicts[resolved] && currentAppPathLanguage() === resolved) {
     _synchronizeLocalizedHead(resolved, headIntent);
   }
 }
@@ -304,37 +346,47 @@ export async function initI18n(): Promise<void> {
 
   const pathLanguage = currentAppPathLanguage();
   const savedMode = _initialLanguageMode(saved);
-  if (pathLanguage) {
+  // Read on every start, so a language carried here can never reach a later visit.
+  const carriedLanguage = takeCarriedLanguage();
+  const visitLanguage = pathLanguage ?? carriedLanguage;
+  let presented: Promise<unknown>;
+  if (visitLanguage) {
     // A localized URL owns this document's presentation without rewriting the
     // durable PWA preference, so returning to `/` still uses the saved choice.
-    _mode = pathLanguage;
-    _updateSelector(pathLanguage);
-    await _applyLanguage(pathLanguage);
+    // The app's own way out of such a visit carries its language once instead.
+    const savedLanguage = savedMode === 'system' ? _resolveSystem() : savedMode;
+    const overridesSaved = visitLanguage !== savedLanguage;
+    _mode = overridesSaved ? visitLanguage : savedMode;
+    setVisitLanguage(overridesSaved ? visitLanguage : null);
+    _updateSelector(_mode);
+    presented = _applyLanguage(visitLanguage);
   } else {
-    await _setLanguageMode(savedMode);
+    presented = _setLanguageMode(savedMode);
   }
+  // A dictionary that is slow to arrive must not hold the rest of bootstrap:
+  // open in English and switch when it comes.
+  if (!(await _settlesWithin(presented, STARTUP_LOCALE_WAIT_MS))) _renderLanguage();
 
   try {
     window.addEventListener('languagechange', () => {
-      if (_mode === 'system') setLanguageMode('system');
+      if (_mode === 'system') _setLanguageMode('system').catch(_reportUpdateFailure);
     });
 
     // Self-heal a lazy locale whose chunk failed to load (e.g. the saved
     // locale 404s during a startup network blip and the user never re-opens
-    // the language dialog). The `!_dicts[_resolved]` gate is load-bearing:
-    // it makes ordinary connectivity flaps a strict no-op, so 'i18n:changed'
-    // is never re-emitted (and its re-render subscribers never churn)
-    // unless a previously-requested locale is genuinely missing.
-    window.addEventListener('online', () => {
-      if (!_dicts[_resolved] && _localeLoaders[_resolved]) {
-        setLanguageMode(_mode);
-        return;
-      }
-      _retryFontRuntime();
-    });
+    // the language dialog), and the font runtime beside it. Both are strict
+    // no-ops while nothing is missing, so ordinary connectivity flaps never
+    // re-emit 'i18n:changed' (and its re-render subscribers never churn).
+    window.addEventListener('online', _retryMissingResources);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') _retryFontRuntime();
+      if (document.visibilityState === 'visible') _retryMissingResources();
     });
+
+    // A history entry from before a language change still holds the old
+    // language's path, which would win over the choice on the next reload.
+    // This runs before the Back guard's own listener, so a new guard entry
+    // copies the corrected path.
+    window.addEventListener('popstate', () => restoreLocalizedAppPath(_resolved));
   } catch {
     /* ignore */
   }
@@ -351,9 +403,12 @@ function _translateElement(el: Element): void {
   const htmlKey = el.getAttribute('data-i18n-html');
   if (htmlKey) {
     el.innerHTML = tHtml(htmlKey as I18nKey);
-    const aboutPath = localizedAboutEntryPath(_resolved);
+    const aboutPath = localizedAboutEntryPath(getDisplayedLanguage());
     el.querySelectorAll<HTMLAnchorElement>('a[href="/about"]').forEach((link) => {
       link.setAttribute('href', aboutPath);
+    });
+    el.querySelectorAll<HTMLAnchorElement>('a[href="/translate"]').forEach((link) => {
+      link.setAttribute('href', translateEntryPath());
     });
   }
 
@@ -430,55 +485,85 @@ function _loadLanguage(code: LanguageCode): Promise<void> {
   const existing = _loadingLocales.get(code);
   if (existing) return existing;
 
-  const pending = loader()
-    .catch((error: unknown) => {
-      // A failed ESM URL may stay failed in the document's module map (older
-      // engines) or be fetched again on the next import (Chromium 159). Either
-      // way, a second failure uses build-bound data, not eval/cache-busting.
-      if (_failedLocales.has(code)) return loadLocaleRecovery(code);
-      _failedLocales.add(code);
-      throw error;
-    })
-    .then((mod) => {
-      // The dictionary and its grammatical overrides are exports of one lazy
-      // module. Commit both synchronously only after that chunk resolves, so a
-      // deploy-skew failure can never leave mixed-language plural copy cached.
-      const dictionary = mod.default;
-      const pluralMessages = 'pluralMessages' in mod ? mod.pluralMessages : undefined;
-      _dicts[code] = dictionary;
-      _failedLocales.delete(code);
-      if (pluralMessages) _pluralMessages[code] = pluralMessages;
-    })
-    .catch((error) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const pending = new Promise<void>((resolve) => {
+    let recovering = false;
+    const giveUp = (error: unknown): void => {
       // Deliberately cache NOTHING on failure. _dicts is a presence-keyed
       // success cache (entry present = genuine dictionary for that code);
       // writing `en` under the failed code would launder a transient failure
       // (network blip, deploy-skew chunk 404) into permanent success and pin
       // the locale to English until a full reload. t()/tHtml already fall
-      // back to English statelessly at read time, so the failure frame
-      // renders identically either way; absence keeps the locale retryable
-      // on the next _applyLanguage (re-select, languagechange, 'online').
-      log.warn(`[i18n] Failed to load locale "${code}", falling back to English`, error);
-    })
-    .finally(() => {
-      _loadingLocales.delete(code);
-    });
+      // back statelessly at read time; absence keeps the locale retryable
+      // (re-select, languagechange, 'online', a visible page).
+      log.warn(`[i18n] Failed to load locale "${code}", keeping the language on screen`, error);
+      resolve();
+    };
+    const use = (mod: LocaleModule): void => {
+      // The dictionary and its grammatical overrides are exports of one lazy
+      // module. Commit both synchronously only after that chunk resolves, so a
+      // deploy-skew failure can never leave mixed-language plural copy cached.
+      if (!_dicts[code]) {
+        _dicts[code] = mod.default;
+        if (mod.pluralMessages) _pluralMessages[code] = mod.pluralMessages;
+      }
+      resolve();
+      // One that arrives after its request was given up has no caller left to show it.
+      if (_resolved === code && _displayed !== code && !_loadingLocales.has(code)) {
+        _presentLanguage(code).catch(_reportUpdateFailure);
+      }
+    };
+    // A failed ESM URL may stay failed in the document's module map (older
+    // engines), and a stalled one is joined by every later import. The second
+    // request therefore uses build-bound data, not eval/cache-busting.
+    const recover = (error: unknown): void => {
+      if (recovering) return;
+      recovering = true;
+      clearTimeout(timer);
+      log.warn(`[i18n] Locale module "${code}" did not load, using its recovery data`, error);
+      loadLocaleRecovery(code).then(use).catch(giveUp);
+      // eslint-disable-next-line no-restricted-globals -- a language load is the page's, and must survive session timer cleanup
+      timer = setTimeout(
+        () => giveUp(new Error('Locale recovery timed out')),
+        LOCALE_LOAD_TIMEOUT_MS,
+      );
+    };
+    // eslint-disable-next-line no-restricted-globals -- a language load is the page's, and must survive session timer cleanup
+    timer = setTimeout(() => {
+      _stalledLocales.add(code);
+      recover(new Error('Locale module timed out'));
+    }, LOCALE_LOAD_TIMEOUT_MS);
+    loader().then(use).catch(recover);
+    if (_stalledLocales.has(code)) recover(new Error('Locale module stalled before'));
+  }).finally(() => {
+    clearTimeout(timer);
+    _loadingLocales.delete(code);
+  });
 
   _loadingLocales.set(code, pending);
   return pending;
 }
 
-function _translateLoadedLanguage(resolved: LanguageCode): void {
-  if (_resolved !== resolved) return;
-  // A failed lazy chunk renders the complete English dictionary. Keep the
-  // document language aligned with those actual words so assistive
-  // technology does not pronounce English through the requested locale.
-  // `_resolved` intentionally remains unchanged so re-select/online can
-  // retry the missing chunk; a successful retry restores the requested tag.
+/** Whether `work` settled within `ms`. It keeps running either way, and its failure is thrown. */
+function _settlesWithin(work: Promise<unknown>, ms: number): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    // eslint-disable-next-line no-restricted-globals -- bootstrap waits on this one deadline, cleared when the work settles
+    const timer = setTimeout(() => resolve(false), ms);
+    work.then(() => resolve(true), reject).finally(() => clearTimeout(timer));
+  });
+}
+
+/** Put the language asked for on screen, or stay with the one shown before it. */
+function _renderLanguage(): void {
+  _displayed = getDisplayedLanguage();
+  // Words, document language and direction change together. While a lazy chunk
+  // loads, and after it failed, the page keeps its complete previous language
+  // (English at startup), so assistive technology never pronounces one
+  // language through another. `_resolved` intentionally remains the language
+  // asked for, so a retry can still show it.
   try {
-    const renderedLanguage = _dicts[resolved] ? resolved : 'en';
-    document.documentElement.setAttribute('lang', _htmlLangFor(renderedLanguage));
-    document.documentElement.setAttribute('dir', languageDirection(renderedLanguage));
+    document.documentElement.setAttribute('lang', _htmlLangFor(_displayed));
+    document.documentElement.setAttribute('dir', languageDirection(_displayed));
   } catch {
     /* ignore */
   }
@@ -487,7 +572,7 @@ function _translateLoadedLanguage(resolved: LanguageCode): void {
 
   // Notify components that cache translated strings outside of data-i18n
   // attributes (toast text, dialog contents, dynamically rendered lists, etc.).
-  bus.emit('i18n:changed', resolved);
+  bus.emit('i18n:changed', _displayed);
 }
 
 /** Whether the last import of the font runtime failed, so 'online' or a visible page retries it. */
@@ -518,28 +603,34 @@ function _loadFontRuntime(resolved: LanguageCode): void {
     });
 }
 
-function _retryFontRuntime(): void {
-  if (_fontRuntimeFailed) _loadFontRuntime(_resolved);
+function _retryMissingResources(): void {
+  const code = _resolved;
+  // A load in progress has its own deadline and shows its result itself.
+  if (!_dicts[code] && !_loadingLocales.has(code)) {
+    // Not the user's choice again: only the screen changes, never the saved
+    // preference, and another failure leaves the page as it is.
+    _loadLanguage(code)
+      .then(() =>
+        _dicts[code] && _resolved === code && _displayed !== code
+          ? _presentLanguage(code)
+          : undefined,
+      )
+      .catch(_reportUpdateFailure);
+  }
+  if (_fontRuntimeFailed) _loadFontRuntime(getDisplayedLanguage());
 }
 
 async function _applyLanguage(resolved: LanguageCode): Promise<void> {
   _resolved = resolved;
-  try {
-    document.documentElement.setAttribute('lang', _htmlLangFor(_resolved));
-    document.documentElement.setAttribute('dir', languageDirection(_resolved));
-  } catch {
-    /* ignore */
-  }
-
   _loadFontRuntime(resolved);
 
-  if (_dicts[resolved]) {
-    _translateLoadedLanguage(resolved);
-    return;
+  if (!_dicts[resolved]) {
+    await _loadLanguage(resolved);
+    if (_resolved !== resolved) return;
+    // The fonts follow the language that stays on screen.
+    if (!_dicts[resolved]) _loadFontRuntime(getDisplayedLanguage());
   }
-
-  await _loadLanguage(resolved);
-  _translateLoadedLanguage(resolved);
+  _renderLanguage();
 }
 
 function _updateSelector(mode: LanguageMode): void {

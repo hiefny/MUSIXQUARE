@@ -11,6 +11,9 @@ const pl: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Połącz telefony, tablety i komputery w jeden zsynchronizowany bezprzewodowy system audio. Odtwarzaj wspólnie muzykę, treści z YouTube i dźwięk systemowy w przeglądarce, bez instalacji.',
+  'app.start_failed': 'Nie udało się uruchomić aplikacji.',
+  'app.javascript_required':
+    'MUSIXQUARE wymaga JavaScriptu. Włącz JavaScript w ustawieniach przeglądarki i spróbuj ponownie.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -604,6 +607,7 @@ const pl: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Synchronizacja ustawień jest włączona',
   'toast.settings_sync_admin_required':
     'Synchronizacja ustawień jest włączona\nTylko administratorzy pokoju mogą je zmieniać',
+  'toast.language_load_failed': 'Nie udało się załadować języka\nSprawdź połączenie internetowe',
   'toast.virtual_bass_on': 'Wirtualny bas jest włączony',
   'toast.virtual_bass_off': 'Wirtualny bas jest wyłączony',
   'toast.virtual_treble_on': 'Wirtualne wysokie tony są włączone',

@@ -10,6 +10,9 @@ const tr: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Telefonları, tabletleri ve bilgisayarları tek bir senkronize kablosuz ses sistemine dönüştürün. Müzik, YouTube ve sistem sesini kurulum gerektirmeden tarayıcınızda birlikte oynatın.',
+  'app.start_failed': 'Uygulama başlatılamadı.',
+  'app.javascript_required':
+    'MUSIXQUARE için JavaScript gerekir. Tarayıcı ayarlarından JavaScript’i etkinleştirip tekrar dene.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'Tamam',
@@ -588,6 +591,7 @@ const tr: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Ayar senkronizasyonu açık',
   'toast.settings_sync_admin_required':
     'Ayar senkronizasyonu açık\nYalnızca oda yöneticileri değiştirebilir',
+  'toast.language_load_failed': 'Dil yüklenemedi\nİnternet bağlantını kontrol et',
   'toast.virtual_bass_on': 'Sanal bas açık',
   'toast.virtual_bass_off': 'Sanal bas kapalı',
   'toast.virtual_treble_on': 'Sanal tiz açık',

@@ -10,6 +10,9 @@ const th: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'เปลี่ยนโทรศัพท์ แท็บเล็ต และคอมพิวเตอร์ให้เป็นระบบเสียงไร้สายหนึ่งเดียวที่ซิงก์กัน เล่นเพลง YouTube และเสียงระบบร่วมกันได้ในเบราว์เซอร์โดยไม่ต้องติดตั้ง',
+  'app.start_failed': 'เริ่มแอปไม่ได้',
+  'app.javascript_required':
+    'MUSIXQUARE ต้องใช้ JavaScript โปรดเปิดใช้ JavaScript ในการตั้งค่าเบราว์เซอร์แล้วลองอีกครั้ง',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ตกลง',
@@ -567,6 +570,7 @@ const th: Record<I18nKey, string> = {
   'toast.email_copied': 'คัดลอกที่อยู่อีเมลแล้ว!',
   'toast.settings_sync_enabled': 'เปิดการซิงก์การตั้งค่าอยู่',
   'toast.settings_sync_admin_required': 'เปิดการซิงก์การตั้งค่าอยู่\nผู้ดูแลห้องเท่านั้นที่เปลี่ยนการตั้งค่าเสียงได้',
+  'toast.language_load_failed': 'โหลดภาษาไม่สำเร็จ\nตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
   'toast.virtual_bass_on': 'เปิดเบสเสมือนแล้ว',
   'toast.virtual_bass_off': 'ปิดเบสเสมือนแล้ว',
   'toast.virtual_treble_on': 'เปิดเสียงแหลมเสมือนแล้ว',

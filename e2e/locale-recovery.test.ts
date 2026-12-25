@@ -16,6 +16,10 @@ test('a failed locale module recovers through public re-selection without reload
     if (/\/locale-recovery-ja-[^/]+\.json$/u.test(request.url()))
       recoveryRequests.push(request.url());
   });
+  // The recovery data is tried at once, so the outage takes its first request too.
+  await page.route(/\/locale-recovery-ja-[^/]+\.json$/u, (route) => route.abort('failed'), {
+    times: 1,
+  });
   await page.route(/\/ja-[^/]+\.js$/u, (route) => {
     failedRequests += 1;
     return route.abort('failed');
@@ -28,13 +32,18 @@ test('a failed locale module recovers through public re-selection without reload
   await page.locator('[data-setup-language-trigger]:visible').click();
   await page.locator('.language-option[data-lang="ja"]').click();
   await expect.poll(() => failedRequests).toBe(1);
+  await expect.poll(() => recoveryRequests.length).toBe(1);
+  await expect(page.locator('.language-option[data-lang="en"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.locator('.language-option[data-lang="en"]').click();
   await page.locator('.language-option[data-lang="ja"]').click();
   await expect(page.locator('#btn-setup-host')).toHaveText(ja['setup.host_button']);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
   await expect(page.locator('html')).toHaveAttribute('data-recovery-document', 'same-document');
-  expect(recoveryRequests).toHaveLength(1);
+  expect(recoveryRequests).toHaveLength(2);
   // Chromium 153 rejected the re-selection from the document's module map;
   // Chromium 159 fetches the failed module URL again, which the route fails
   // again. Either way the re-selection asks for the module at most once more.

@@ -21,7 +21,7 @@ import { broadcast, safeSend } from '../network/peer-state.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import type { ProRealtimeRelayEnvelope } from '../pro-room/network-bridge.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
-import { getResolvedLanguage, t } from '../i18n/index.ts';
+import { getDisplayedLanguage, t } from '../i18n/index.ts';
 import type { I18nKey } from '../i18n/index.ts';
 import { filterProfanity } from './profanity.ts';
 import {
@@ -222,7 +222,7 @@ function localizeBotChatResult(result: BotChatResult): string {
       return t('chat.bot_failed');
     case 'rate_limited':
       return t('chat.bot_rate_limited', {
-        duration: formatBotRetryDuration(result.retryAfterSeconds, getResolvedLanguage()),
+        duration: formatBotRetryDuration(result.retryAfterSeconds, getDisplayedLanguage()),
       });
   }
 }

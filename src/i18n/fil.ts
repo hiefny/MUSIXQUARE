@@ -11,6 +11,9 @@ const fil: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Gawing iisang naka-sync na wireless audio system ang mga phone, tablet, at computer. Mag-play ng musika, YouTube, at system audio nang magkakasama sa browser nang walang kailangang i-install.',
+  'app.start_failed': 'Hindi masimulan ang app.',
+  'app.javascript_required':
+    'Kailangan ng MUSIXQUARE ang JavaScript. I-on ang JavaScript sa mga setting ng browser mo at subukan muli.',
 
   // ─── Pangkalahatan ───────────────────────────────────────────────
   'common.ok': 'OK',
@@ -611,6 +614,7 @@ const fil: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Naka-on ang pag-sync ng mga setting',
   'toast.settings_sync_admin_required':
     'Naka-on ang pag-sync ng mga setting\nMga admin lang ng kuwarto ang makakapagbago ng audio',
+  'toast.language_load_failed': 'Hindi ma-load ang wika\nSuriin ang koneksyon mo sa internet',
   'toast.virtual_bass_on': 'Naka-on ang virtual bass',
   'toast.virtual_bass_off': 'Naka-off ang virtual bass',
   'toast.virtual_treble_on': 'Naka-on ang virtual treble',

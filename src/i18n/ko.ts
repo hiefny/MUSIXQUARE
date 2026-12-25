@@ -10,6 +10,9 @@ const ko = {
   'app.search_title': 'MUSIXQUARE 뮤직스퀘어',
   'app.search_description':
     '스마트폰, 태블릿, PC를 연결해 하나의 동기화된 무선 오디오 시스템을 만들어 보세요. 음악·YouTube·시스템 오디오를 설치 없이 브라우저에서 함께 재생할 수 있습니다.',
+  'app.start_failed': '앱을 시작하지 못했어요.',
+  'app.javascript_required':
+    'MUSIXQUARE를 쓰려면 자바스크립트가 필요해요. 브라우저 설정에서 자바스크립트를 켜고 다시 시도해 주세요.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': '확인',
@@ -582,6 +585,7 @@ const ko = {
   'toast.settings_sync_enabled': '설정 동기화가 켜져 있어요',
   'toast.settings_sync_admin_required':
     '설정 동기화가 켜져 있어요\n방 관리자만 음향 설정을 변경할 수 있어요',
+  'toast.language_load_failed': '언어를 불러오지 못했어요\n인터넷 연결을 확인해 주세요',
   'toast.virtual_bass_on': '가상 베이스가 켜졌어요',
   'toast.virtual_bass_off': '가상 베이스가 꺼졌어요',
   'toast.virtual_treble_on': '가상 트레블이 켜졌어요',

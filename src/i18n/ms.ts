@@ -11,6 +11,9 @@ const ms: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Jadikan telefon, tablet dan komputer sebagai satu sistem audio tanpa wayar yang disegerakkan. Mainkan muzik, YouTube dan audio sistem bersama-sama dalam pelayar tanpa pemasangan.',
+  'app.start_failed': 'Aplikasi tidak dapat dimulakan.',
+  'app.javascript_required':
+    'MUSIXQUARE memerlukan JavaScript. Dayakan JavaScript dalam tetapan pelayar anda dan cuba lagi.',
 
   // ─── Umum ────────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -605,6 +608,7 @@ const ms: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Penyegerakan tetapan dihidupkan',
   'toast.settings_sync_admin_required':
     'Penyegerakan tetapan dihidupkan\nHanya pentadbir bilik boleh menukar tetapan audio',
+  'toast.language_load_failed': 'Gagal memuatkan bahasa\nSila periksa sambungan internet anda',
   'toast.virtual_bass_on': 'Bass maya dihidupkan',
   'toast.virtual_bass_off': 'Bass maya dimatikan',
   'toast.virtual_treble_on': 'Trebel maya dihidupkan',

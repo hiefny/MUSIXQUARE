@@ -107,7 +107,7 @@ describe('app entrance choreography contract', () => {
       /body\s*\{[\s\S]*?opacity:\s*1\s*!important;/u,
     );
     expect(appMarkup).toMatch(
-      /id="bootstrap-failure"[\s\S]*?role="alert"[\s\S]*?<form method="get">[\s\S]*?<button id="bootstrap-retry" type="submit">/u,
+      /id="bootstrap-failure"[\s\S]*?role="alert"[\s\S]*?<form method="get">[\s\S]*?<button id="bootstrap-retry" type="submit" data-i18n="common\.retry">/u,
     );
     expect(appStylesheet).toMatch(
       /html\.setup-boot-failed \.bootstrap-failure\s*\{\s*display:\s*flex;/u,

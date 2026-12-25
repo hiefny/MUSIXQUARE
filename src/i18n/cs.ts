@@ -11,6 +11,9 @@ const cs: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Proměňte telefony, tablety a počítače v jeden synchronizovaný bezdrátový audiosystém. Přehrávejte společně hudbu, obsah z YouTube a systémový zvuk přímo v prohlížeči. Není nutná instalace.',
+  'app.start_failed': 'Aplikaci se nepodařilo spustit.',
+  'app.javascript_required':
+    'MUSIXQUARE vyžaduje JavaScript. Povolte JavaScript v nastavení prohlížeče a zkuste to znovu.',
 
   // ─── General ─────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -600,6 +603,7 @@ const cs: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Synchronizace nastavení je zapnutá',
   'toast.settings_sync_admin_required':
     'Synchronizace nastavení je zapnutá\nZvukové nastavení mohou měnit jen správci místnosti',
+  'toast.language_load_failed': 'Jazyk se nepodařilo načíst\nZkontrolujte připojení k internetu',
   'toast.virtual_bass_on': 'Virtuální basy jsou zapnuté',
   'toast.virtual_bass_off': 'Virtuální basy jsou vypnuté',
   'toast.virtual_treble_on': 'Virtuální výšky jsou zapnuté',

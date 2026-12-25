@@ -13,7 +13,7 @@ import { setPressedState } from '../core/aria-state.ts';
 import { bus } from '../core/events.ts';
 import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
-import { getResolvedLanguage, t } from '../i18n/index.ts';
+import { getDisplayedLanguage, t } from '../i18n/index.ts';
 import { switchPlaylist, transferTracks } from '../player/playlist.ts';
 import type { PlaylistSlotSummary, PlaylistTransferMode, QueueItemId } from '../types/index.ts';
 import {
@@ -48,7 +48,7 @@ function formatPlaylistBytes(bytes: number): string {
     value /= 1024;
     unit += 1;
   }
-  const number = new Intl.NumberFormat(getResolvedLanguage(), {
+  const number = new Intl.NumberFormat(getDisplayedLanguage(), {
     maximumFractionDigits: unit === 0 || value >= 100 ? 0 : 1,
   }).format(value);
   return `${number} ${units[unit]}`;

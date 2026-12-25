@@ -1200,7 +1200,7 @@
     </p>
 
     <noscript>
-      <div class="noscript-fallback">
+      <div class="noscript-fallback" data-i18n="app.javascript_required">
         MUSIXQUARE requires JavaScript. Enable JavaScript in your browser settings and try again.
       </div>
     </noscript>
@@ -1212,9 +1212,9 @@
       aria-labelledby="bootstrap-failure-title"
     >
       <strong id="bootstrap-failure-title">MUSIXQUARE</strong>
-      <p>The app could not start.</p>
+      <p data-i18n="app.start_failed">The app could not start.</p>
       <form method="get">
-        <button id="bootstrap-retry" type="submit">Retry</button>
+        <button id="bootstrap-retry" type="submit" data-i18n="common.retry">Retry</button>
       </form>
     </section>
 
@@ -4005,6 +4005,15 @@
           <span class="language-list-edge language-list-edge-top" aria-hidden="true"></span>
           <span class="language-list-edge language-list-edge-bottom" aria-hidden="true"></span>
         </div>
+        <!-- Repeats each toast, as in the media picker: a language that could
+             not load says so while this list is open. -->
+        <p
+          class="sr-only"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-toast-echo
+        ></p>
         <div class="dialog-actions adaptive-action-group">
           <button
             type="button"

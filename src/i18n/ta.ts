@@ -12,6 +12,9 @@ const ta: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'தொலைபேசிகள், டேப்லெட்டுகள், கணினிகளை ஒரே ஒத்திசைக்கப்பட்ட வயர்லெஸ் ஆடியோ சிஸ்டமாக மாற்றுங்கள். நிறுவல் தேவையின்றி உலாவியில் இசை, YouTube, சிஸ்டம் ஆடியோவை ஒன்றாக இயக்குங்கள்.',
+  'app.start_failed': 'செயலியைத் தொடங்க முடியவில்லை.',
+  'app.javascript_required':
+    'MUSIXQUARE-க்கு JavaScript தேவை. உங்கள் உலாவியின் அமைப்புகளில் JavaScript-ஐ இயக்கி, மீண்டும் முயலவும்.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'சரி',
@@ -586,6 +589,7 @@ const ta: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'அமைப்புகள் ஒத்திசைவு இயக்கப்பட்டுள்ளது',
   'toast.settings_sync_admin_required':
     'அமைப்புகள் ஒத்திசைவு இயக்கப்பட்டுள்ளது\nஅறை நிர்வாகிகள் மட்டுமே ஆடியோ அமைப்புகளை மாற்ற முடியும்',
+  'toast.language_load_failed': 'மொழியை ஏற்ற முடியவில்லை\nஇணைய இணைப்பைச் சரிபார்க்கவும்',
   'toast.virtual_bass_on': 'விர்ச்சுவல் பேஸ் இயக்கப்பட்டுள்ளது',
   'toast.virtual_bass_off': 'விர்ச்சுவல் பேஸ் முடக்கப்பட்டுள்ளது',
   'toast.virtual_treble_on': 'விர்ச்சுவல் டிரெபிள் இயக்கப்பட்டுள்ளது',

@@ -12,6 +12,9 @@ const pa: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ਫ਼ੋਨਾਂ, ਟੈਬਲੇਟਾਂ ਅਤੇ ਕੰਪਿਊਟਰਾਂ ਨੂੰ ਇੱਕ ਸਿੰਕ ਕੀਤੇ ਵਾਇਰਲੈੱਸ ਆਡੀਓ ਸਿਸਟਮ ਵਿੱਚ ਬਦਲੋ। ਕੁਝ ਵੀ ਇੰਸਟਾਲ ਕੀਤੇ ਬਿਨਾਂ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਸੰਗੀਤ, YouTube ਅਤੇ ਸਿਸਟਮ ਆਡੀਓ ਇਕੱਠੇ ਚਲਾਓ।',
+  'app.start_failed': 'ਐਪ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕੀ।',
+  'app.javascript_required':
+    'MUSIXQUARE ਲਈ JavaScript ਜ਼ਰੂਰੀ ਹੈ। ਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ JavaScript ਚਾਲੂ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ਠੀਕ ਹੈ',
@@ -573,6 +576,7 @@ const pa: Record<I18nKey, string> = {
   'toast.email_copied': 'ਈਮੇਲ ਪਤਾ ਕਾਪੀ ਹੋ ਗਿਆ!',
   'toast.settings_sync_enabled': 'ਸੈਟਿੰਗਾਂ ਦਾ ਸਿੰਕ ਚਾਲੂ ਹੈ',
   'toast.settings_sync_admin_required': 'ਸੈਟਿੰਗਾਂ ਦਾ ਸਿੰਕ ਚਾਲੂ ਹੈ\nਸਿਰਫ਼ ਰੂਮ ਪ੍ਰਬੰਧਕ ਆਡੀਓ ਸੈਟਿੰਗਾਂ ਬਦਲ ਸਕਦੇ ਹਨ',
+  'toast.language_load_failed': 'ਭਾਸ਼ਾ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ\nਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ',
   'toast.virtual_bass_on': 'ਵਰਚੁਅਲ ਬੇਸ ਚਾਲੂ ਹੈ',
   'toast.virtual_bass_off': 'ਵਰਚੁਅਲ ਬੇਸ ਬੰਦ ਹੈ',
   'toast.virtual_treble_on': 'ਵਰਚੁਅਲ ਟਰੈਬਲ ਚਾਲੂ ਹੈ',

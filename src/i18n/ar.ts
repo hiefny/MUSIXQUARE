@@ -11,6 +11,9 @@ const ar: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'حوّل الهواتف والأجهزة اللوحية والحواسيب إلى نظام صوتي لاسلكي واحد متزامن. شغّل الموسيقى وYouTube وصوت النظام معًا مباشرةً في المتصفح، من دون الحاجة إلى تثبيت أي شيء.',
+  'app.start_failed': 'تعذّر بدء التطبيق.',
+  'app.javascript_required':
+    'يتطلب MUSIXQUARE تفعيل JavaScript. فعّل JavaScript من إعدادات المتصفح ثم حاول مرة أخرى.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'حسنًا',
@@ -578,6 +581,7 @@ const ar: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'مزامنة الإعدادات مفعّلة',
   'toast.settings_sync_admin_required':
     'مزامنة الإعدادات مفعّلة\nلا يمكن تغيير إعدادات الصوت إلا لمسؤولي الغرفة',
+  'toast.language_load_failed': 'تعذّر تحميل اللغة\nيرجى التحقق من اتصالك بالإنترنت',
   'toast.virtual_bass_on': 'الجهير الافتراضي مفعّل',
   'toast.virtual_bass_off': 'الجهير الافتراضي متوقف',
   'toast.virtual_treble_on': 'الترددات العالية الافتراضية مفعّلة',

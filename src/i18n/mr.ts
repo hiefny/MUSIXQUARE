@@ -12,6 +12,9 @@ const mr: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'फोन, टॅबलेट आणि संगणकांना एका सिंक केलेल्या वायरलेस ऑडिओ सिस्टममध्ये बदला. काहीही इन्स्टॉल न करता ब्राउझरमध्ये संगीत, YouTube आणि सिस्टम ऑडिओ एकत्र प्ले करा.',
+  'app.start_failed': 'अ‍ॅप सुरू करता आले नाही.',
+  'app.javascript_required':
+    'MUSIXQUARE साठी JavaScript आवश्यक आहे. तुमच्या ब्राउझरच्या सेटिंग्जमध्ये JavaScript सुरू करा आणि पुन्हा प्रयत्न करा.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ठीक आहे',
@@ -575,6 +578,7 @@ const mr: Record<I18nKey, string> = {
   'toast.email_copied': 'ईमेल पत्ता कॉपी केला!',
   'toast.settings_sync_enabled': 'सेटिंग्ज सिंक सुरू आहे',
   'toast.settings_sync_admin_required': 'सेटिंग्ज सिंक सुरू आहे\nफक्त रूमचे प्रशासक ऑडिओ सेटिंग्ज बदलू शकतात',
+  'toast.language_load_failed': 'भाषा लोड करता आली नाही\nतुमचे इंटरनेट कनेक्शन तपासा',
   'toast.virtual_bass_on': 'आभासी बेस सुरू आहे',
   'toast.virtual_bass_off': 'आभासी बेस बंद आहे',
   'toast.virtual_treble_on': 'आभासी ट्रेबल सुरू आहे',

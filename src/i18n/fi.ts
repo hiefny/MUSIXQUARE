@@ -12,6 +12,9 @@ const fi: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Muuta puhelimet, tabletit ja tietokoneet yhdeksi synkronoiduksi langattomaksi äänentoistojärjestelmäksi. Toista musiikkia, YouTube-sisältöä ja järjestelmän ääntä yhdessä suoraan selaimessa – ilman asennusta.',
+  'app.start_failed': 'Sovellusta ei voitu käynnistää.',
+  'app.javascript_required':
+    'MUSIXQUARE vaatii JavaScriptin. Ota JavaScript käyttöön selaimen asetuksissa ja yritä uudelleen.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -594,6 +597,7 @@ const fi: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Asetusten synkronointi on käytössä',
   'toast.settings_sync_admin_required':
     'Asetusten synkronointi on käytössä\nVain huoneen ylläpitäjät voivat muuttaa ääniasetuksia',
+  'toast.language_load_failed': 'Kielen lataaminen epäonnistui\nTarkista internetyhteys',
   'toast.virtual_bass_on': 'Virtuaalinen basso on käytössä',
   'toast.virtual_bass_off': 'Virtuaalinen basso on pois käytöstä',
   'toast.virtual_treble_on': 'Virtuaalinen diskantti on käytössä',

@@ -13,6 +13,9 @@ const vi: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Biến điện thoại, máy tính bảng và máy tính thành một hệ thống âm thanh không dây đồng bộ. Cùng phát nhạc, YouTube và âm thanh hệ thống ngay trong trình duyệt mà không cần cài đặt.',
+  'app.start_failed': 'Không thể khởi động ứng dụng.',
+  'app.javascript_required':
+    'MUSIXQUARE cần JavaScript. Hãy bật JavaScript trong cài đặt trình duyệt rồi thử lại.',
   // Common
   'common.ok': 'OK',
   'common.cancel': 'Hủy',
@@ -553,6 +556,7 @@ const vi: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Đồng bộ cài đặt đang bật',
   'toast.settings_sync_admin_required':
     'Đồng bộ cài đặt đang bật\nChỉ quản trị viên phòng được đổi cài đặt âm thanh',
+  'toast.language_load_failed': 'Không tải được ngôn ngữ\nVui lòng kiểm tra kết nối internet',
   'toast.virtual_bass_on': 'Âm trầm ảo đang bật',
   'toast.virtual_bass_off': 'Âm trầm ảo đang tắt',
   'toast.virtual_treble_on': 'Âm cao ảo đang bật',

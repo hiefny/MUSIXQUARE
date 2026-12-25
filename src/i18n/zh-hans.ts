@@ -13,6 +13,9 @@ const zhHans: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     '将手机、平板电脑和电脑连接成一套同步的无线音响系统。无需安装，即可在浏览器中一起播放音乐、YouTube 和系统音频。',
+  'app.start_failed': '无法启动应用。',
+  'app.javascript_required':
+    'MUSIXQUARE 需要 JavaScript。请在浏览器设置中启用 JavaScript，然后重试。',
   // Common
   'common.ok': '确定',
   'common.cancel': '取消',
@@ -524,6 +527,7 @@ const zhHans: Record<I18nKey, string> = {
   'toast.email_copied': '邮箱地址已复制！',
   'toast.settings_sync_enabled': '设置同步已开启',
   'toast.settings_sync_admin_required': '设置同步已开启\n只有房间管理员可以更改音频设置',
+  'toast.language_load_failed': '无法加载语言\n请检查互联网连接',
   'toast.virtual_bass_on': '虚拟低音已开启',
   'toast.virtual_bass_off': '虚拟低音已关闭',
   'toast.virtual_treble_on': '虚拟高音已开启',

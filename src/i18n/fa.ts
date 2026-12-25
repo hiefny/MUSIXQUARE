@@ -10,6 +10,9 @@ const fa: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'تلفن‌ها، تبلت‌ها و رایانه‌ها را به یک سیستم صوتی بی‌سیم و همگام تبدیل کنید. موسیقی، YouTube و صدای سیستم را بدون نیاز به نصب، مستقیماً در مرورگر با هم پخش کنید.',
+  'app.start_failed': 'برنامه اجرا نشد.',
+  'app.javascript_required':
+    'MUSIXQUARE به JavaScript نیاز دارد. JavaScript را در تنظیمات مرورگر فعال کنید و دوباره تلاش کنید.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'تأیید',
@@ -586,6 +589,7 @@ const fa: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'همگام‌سازی تنظیمات روشن است',
   'toast.settings_sync_admin_required':
     'همگام‌سازی تنظیمات روشن است\nفقط مدیران اتاق می‌توانند تنظیمات صدا را تغییر دهند',
+  'toast.language_load_failed': 'زبان بارگیری نشد\nاتصال اینترنت را بررسی کنید',
   'toast.virtual_bass_on': 'بیس مجازی روشن است',
   'toast.virtual_bass_off': 'بیس مجازی خاموش است',
   'toast.virtual_treble_on': 'تریبل مجازی روشن است',

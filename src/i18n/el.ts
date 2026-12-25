@@ -11,6 +11,9 @@ const el: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Μετατρέψτε τηλέφωνα, tablet και υπολογιστές σε ένα ενιαίο συγχρονισμένο ασύρματο ηχοσύστημα. Αναπαράγετε μαζί μουσική, περιεχόμενο από το YouTube και ήχο συστήματος απευθείας στον φυλλομετρητή. Δεν απαιτείται εγκατάσταση.',
+  'app.start_failed': 'Δεν ήταν δυνατή η εκκίνηση της εφαρμογής.',
+  'app.javascript_required':
+    'Το MUSIXQUARE απαιτεί JavaScript. Ενεργοποιήστε τη JavaScript στις ρυθμίσεις του φυλλομετρητή σας και δοκιμάστε ξανά.',
 
   // ─── General ─────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -610,6 +613,8 @@ const el: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Ο συγχρονισμός ρυθμίσεων είναι ενεργός',
   'toast.settings_sync_admin_required':
     'Ο συγχρονισμός ρυθμίσεων είναι ενεργός\nΜόνο οι διαχειριστές μπορούν να αλλάξουν τον ήχο',
+  'toast.language_load_failed':
+    'Δεν ήταν δυνατή η φόρτωση της γλώσσας\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
   'toast.virtual_bass_on': 'Τα εικονικά μπάσα είναι ενεργά',
   'toast.virtual_bass_off': 'Τα εικονικά μπάσα είναι ανενεργά',
   'toast.virtual_treble_on': 'Τα εικονικά πρίμα είναι ενεργά',

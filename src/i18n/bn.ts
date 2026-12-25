@@ -11,6 +11,9 @@ const bn: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ফোন, ট্যাবলেট ও কম্পিউটারকে একটি সিঙ্ক করা ওয়্যারলেস অডিও সিস্টেমে পরিণত করুন। কোনো কিছু ইনস্টল না করেই ব্রাউজারে একসঙ্গে গান, YouTube ও সিস্টেম অডিও চালান।',
+  'app.start_failed': 'অ্যাপটি চালু করা যায়নি।',
+  'app.javascript_required':
+    'MUSIXQUARE ব্যবহারের জন্য JavaScript প্রয়োজন। আপনার ব্রাউজারের সেটিংসে JavaScript চালু করে আবার চেষ্টা করুন।',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ঠিক আছে',
@@ -583,6 +586,7 @@ const bn: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'সেটিংস সিঙ্ক চালু আছে',
   'toast.settings_sync_admin_required':
     'সেটিংস সিঙ্ক চালু আছে\nশুধু রুম অ্যাডমিন অডিও সেটিংস পরিবর্তন করতে পারবেন',
+  'toast.language_load_failed': 'ভাষা লোড করা যায়নি\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
   'toast.virtual_bass_on': 'ভার্চুয়াল বেস চালু আছে',
   'toast.virtual_bass_off': 'ভার্চুয়াল বেস বন্ধ আছে',
   'toast.virtual_treble_on': 'ভার্চুয়াল ট্রেবল চালু আছে',

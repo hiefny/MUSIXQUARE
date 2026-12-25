@@ -11,6 +11,9 @@ const uk: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Перетворіть телефони, планшети й комп’ютери на єдину синхронізовану бездротову аудіосистему. Відтворюйте разом музику, відео з YouTube і системне аудіо просто в браузері, без інсталяції.',
+  'app.start_failed': 'Не вдалося запустити застосунок.',
+  'app.javascript_required':
+    'Для роботи MUSIXQUARE потрібен JavaScript. Увімкніть JavaScript у налаштуваннях браузера й повторіть спробу.',
 
   // ─── Загальні ────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -598,6 +601,7 @@ const uk: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Синхронізацію налаштувань увімкнено',
   'toast.settings_sync_admin_required':
     'Синхронізацію налаштувань увімкнено\nЗмінювати звукові параметри можуть лише адміністратори кімнати',
+  'toast.language_load_failed': 'Не вдалося завантажити мову\nПеревірте інтернет-з’єднання',
   'toast.virtual_bass_on': 'Віртуальний бас увімкнено',
   'toast.virtual_bass_off': 'Віртуальний бас вимкнено',
   'toast.virtual_treble_on': 'Віртуальні високі частоти увімкнено',

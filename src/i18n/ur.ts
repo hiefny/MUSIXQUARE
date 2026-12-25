@@ -11,6 +11,9 @@ const ur: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'فونز، ٹیبلٹس اور کمپیوٹرز کو ایک ہم وقت وائرلیس آڈیو سسٹم میں بدلیں۔ کسی چیز کو انسٹال کیے بغیر اپنے براؤزر میں موسیقی، YouTube اور سسٹم آڈیو ساتھ چلائیں۔',
+  'app.start_failed': 'ایپ شروع نہیں ہو سکی۔',
+  'app.javascript_required':
+    'MUSIXQUARE کے لیے JavaScript ضروری ہے۔ اپنے براؤزر کی ترتیبات میں JavaScript آن کریں اور دوبارہ کوشش کریں۔',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ٹھیک ہے',
@@ -587,6 +590,7 @@ const ur: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'ترتیبات کا سنک آن ہے',
   'toast.settings_sync_admin_required':
     'ترتیبات کا سنک آن ہے\nصرف کمرے کے منتظم آڈیو ترتیبات بدل سکتے ہیں',
+  'toast.language_load_failed': 'زبان لوڈ نہیں ہو سکی\nاپنا انٹرنیٹ کنکشن چیک کریں',
   'toast.virtual_bass_on': 'ورچوئل بیس آن ہے',
   'toast.virtual_bass_off': 'ورچوئل بیس آف ہے',
   'toast.virtual_treble_on': 'ورچوئل ٹریبل آن ہے',

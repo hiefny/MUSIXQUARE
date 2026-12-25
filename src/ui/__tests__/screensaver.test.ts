@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../toast.ts', () => ({ showToast: mocks.showToast }));
 vi.mock('../../i18n/index.ts', () => ({
-  getResolvedLanguage: () => mocks.language,
+  getDisplayedLanguage: () => mocks.language,
   t: (key: string) => `${mocks.language}:${key}`,
 }));
 

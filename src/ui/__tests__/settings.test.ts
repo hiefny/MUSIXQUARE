@@ -1325,6 +1325,18 @@ describe('initSettings language controls', () => {
     expect(translateLink()?.rel).toBe('noopener noreferrer');
   });
 
+  it('gives the translation link inside the help text the same address', async () => {
+    initTranslateLink(['ko-KR'], 'ja');
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div id="help" data-i18n-html="legal.content_html"></div>',
+    );
+    const helpLink = () => document.querySelector('#help a[href^="/translate"]');
+    await vi.waitFor(() => expect(helpLink()?.getAttribute('href')).toBe('/translate?locale=ja'));
+    setLanguageMode('ko');
+    await vi.waitFor(() => expect(helpLink()?.getAttribute('href')).toBe('/translate'));
+  });
+
   it.each([
     [['ko-KR', 'en-US'], 'ko', '/translate'],
     [['ko-KR', 'en-US'], 'system', '/translate'],

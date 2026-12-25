@@ -13,6 +13,9 @@ const id: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Ubah ponsel, tablet, dan komputer menjadi satu sistem audio nirkabel yang tersinkron. Putar musik, YouTube, dan audio sistem bersama langsung di browser tanpa instalasi.',
+  'app.start_failed': 'Aplikasi tidak dapat dimulai.',
+  'app.javascript_required':
+    'MUSIXQUARE memerlukan JavaScript. Aktifkan JavaScript di pengaturan browser Anda, lalu coba lagi.',
   // Common
   'common.ok': 'OK',
   'common.cancel': 'Batal',
@@ -561,6 +564,7 @@ const id: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Sinkronisasi pengaturan aktif',
   'toast.settings_sync_admin_required':
     'Sinkronisasi pengaturan aktif\nHanya admin ruang dapat mengubah pengaturan audio',
+  'toast.language_load_failed': 'Gagal memuat bahasa\nPeriksa koneksi internet Anda',
   'toast.virtual_bass_on': 'Bass virtual aktif',
   'toast.virtual_bass_off': 'Bass virtual nonaktif',
   'toast.virtual_treble_on': 'Treble virtual aktif',

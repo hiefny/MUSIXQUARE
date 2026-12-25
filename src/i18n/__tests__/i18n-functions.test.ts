@@ -74,6 +74,7 @@ describe('i18n functions', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Not Found', { status: 404 }));
     window.history.replaceState(null, '', '/');
     localStorage.clear();
+    sessionStorage.clear();
     document.head.innerHTML = localizedHeadMarkup({
       lang: 'en',
       canonical: 'https://musixquare.com/',
@@ -1127,6 +1128,45 @@ describe('i18n functions', () => {
       },
     );
 
+    it('keeps System selected when the address and the device agree on the language', async () => {
+      window.history.replaceState(null, '', '/ja/');
+      localStorage.setItem('musixquare-lang', 'system');
+      Object.defineProperty(navigator, 'languages', { value: ['ja-JP'], configurable: true });
+      const { getLanguageMode, getResolvedLanguage, initI18n } = await import('../index.ts');
+
+      await initI18n();
+
+      expect(getLanguageMode()).toBe('system');
+      expect(getResolvedLanguage()).toBe('ja');
+    });
+
+    it('shows the language carried from a localized visit once and never saves it', async () => {
+      localStorage.setItem('musixquare-lang', 'ko');
+      sessionStorage.setItem('mxqr-visit-language', 'ja');
+      const { getLanguageMode, getResolvedLanguage, initI18n } = await import('../index.ts');
+
+      await initI18n();
+
+      expect(getResolvedLanguage()).toBe('ja');
+      expect(getLanguageMode()).toBe('ja');
+      expect(localStorage.getItem('musixquare-lang')).toBe('ko');
+      expect(sessionStorage.getItem('mxqr-visit-language')).toBeNull();
+    });
+
+    it('gives an older history entry the chosen language when Back returns to it', async () => {
+      window.history.replaceState(null, '', '/ja/');
+      const { initI18n, setLanguageMode } = await import('../index.ts');
+      await initI18n();
+      setLanguageMode('ko');
+      expect(window.location.pathname).toBe('/ko/');
+
+      window.history.replaceState({ guard: 1 }, '', '/ja/');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { guard: 1 } }));
+
+      expect(window.location.pathname).toBe('/ko/');
+      expect(window.history.state).toEqual({ guard: 1 });
+    });
+
     it.each(['system', 'ja'])(
       'lets the English alias control this document without replacing the saved %s preference',
       async (savedPreference) => {
@@ -1429,6 +1469,94 @@ describe('i18n functions', () => {
       });
       expect(document.querySelector('button')?.textContent).toBe(ja['setup.host_button']);
       expect(document.documentElement.getAttribute('lang')).toBe('ja');
+    });
+
+    it('keeps the language on screen and says so when a picked language cannot load', async () => {
+      localStorage.setItem('musixquare-lang', 'ko');
+      document.body.innerHTML = '<button data-i18n="setup.host_button"></button>';
+      vi.doMock('../ja.ts', () => {
+        throw new Error('simulated lazy chunk 404');
+      });
+      const { initI18n, setLanguageMode, getSelectedLanguage, t } = await import('../index.ts');
+      const { bus } = await import('../../core/events.ts');
+      const { default: ko } = await vi.importActual<typeof import('../ko.ts')>('../ko.ts');
+      await initI18n();
+      const toasts: unknown[] = [];
+      const off = bus.on('ui:show-toast', (message) => {
+        toasts.push(message);
+      });
+
+      setLanguageMode('ja');
+      // While it loads, the picker already marks the pick; the page stays Korean.
+      expect(getSelectedLanguage()).toBe('ja');
+      expect(document.documentElement.lang).toBe('ko');
+      await vi.waitFor(() => expect(toasts).toEqual([ko['toast.language_load_failed']]));
+      off();
+
+      expect(getSelectedLanguage()).toBe('ko');
+      expect(t('setup.host_button')).toBe(ko['setup.host_button']);
+      expect(document.querySelector('button')?.textContent).toBe(ko['setup.host_button']);
+      expect(document.documentElement.lang).toBe('ko');
+    });
+
+    it('opens in English without a toast on a stalled load and switches when it arrives', async () => {
+      localStorage.setItem('musixquare-lang', 'ja');
+      document.body.innerHTML = '<button data-i18n="setup.host_button"></button>';
+      const { default: ja } = await vi.importActual<typeof import('../ja.ts')>('../ja.ts');
+      const { default: en } = await vi.importActual<typeof import('../en.ts')>('../en.ts');
+      let deliver!: () => void;
+      vi.doMock('../ja.ts', async () => {
+        await new Promise<void>((resolve) => {
+          deliver = resolve;
+        });
+        return { default: ja };
+      });
+      const { initI18n } = await import('../index.ts');
+      const { bus } = await import('../../core/events.ts');
+      const toast = vi.fn();
+      const off = bus.on('ui:show-toast', toast);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        let ready = false;
+        void initI18n().then(
+          () => {
+            ready = true;
+          },
+          () => undefined,
+        );
+        await vi.advanceTimersByTimeAsync(4_000);
+        expect(ready).toBe(true);
+        expect(document.querySelector('button')?.textContent).toBe(en['setup.host_button']);
+        expect(document.documentElement.lang).toBe('en');
+      } finally {
+        vi.useRealTimers();
+      }
+      deliver();
+      await vi.waitFor(() =>
+        expect(document.querySelector('button')?.textContent).toBe(ja['setup.host_button']),
+      );
+      expect(document.documentElement.lang).toBe('ja');
+      expect(toast).not.toHaveBeenCalled();
+      off();
+    });
+
+    it('retries for a localized address without replacing the saved preference', async () => {
+      window.history.replaceState(null, '', '/ja/');
+      localStorage.setItem('musixquare-lang', 'ko');
+      let failJaImport = true;
+      vi.doMock('../ja.ts', async (importOriginal) => {
+        if (failJaImport) throw new Error('simulated lazy chunk 404');
+        return await importOriginal();
+      });
+      const { initI18n } = await import('../index.ts');
+      await initI18n();
+      expect(document.documentElement.lang).toBe('en');
+
+      failJaImport = false;
+      window.dispatchEvent(new Event('online'));
+
+      await vi.waitFor(() => expect(document.documentElement.lang).toBe('ja'));
+      expect(localStorage.getItem('musixquare-lang')).toBe('ko');
     });
 
     it('does not let a late lazy-locale retry stomp a newer language selection', async () => {

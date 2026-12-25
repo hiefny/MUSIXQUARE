@@ -737,6 +737,17 @@ describe('OS contrast accessibility styles', () => {
     for (const row of ['.track-item', '.device-row']) {
       expect(firstRuleDeclarations(forcedCss, row)['border-bottom'], row).toBe('none');
     }
+    // The lifted copy of a track row has all four sides, so it gets its bottom one
+    // back: the rule comes later and is as strong.
+    const rules = styleRules(forcedCss);
+    const lineRemoved = rules.findIndex((rule) => rule.selectors.includes('.track-item'));
+    for (const copy of ['.playlist-reorder-ghost', '.playlist-reorder-settle']) {
+      const restored = rules.findIndex((rule) => rule.selectors.includes(copy));
+      expect(restored, copy).toBeGreaterThan(lineRemoved);
+      expect(firstRuleDeclarations(forcedCss, copy)['border-bottom'], copy).toBe(
+        '1px solid transparent',
+      );
+    }
   });
 
   it('gives the tap-to-play icon the icon color on its Highlight pill', async () => {

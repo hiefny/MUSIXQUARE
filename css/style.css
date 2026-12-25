@@ -15390,6 +15390,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-bottom: none;
   }
 
+  /* The lifted copy of a track row is outlined on all four sides. */
+  .playlist-reorder-ghost,
+  .playlist-reorder-settle {
+    border-bottom: 1px solid transparent;
+  }
+
   :is(button, [role='button'], [role='switch'], [role='tab']):is(:disabled, [aria-disabled='true']),
   :is(input, textarea, select):disabled {
     border-color: GrayText !important;

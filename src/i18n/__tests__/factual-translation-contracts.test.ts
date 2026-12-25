@@ -411,6 +411,14 @@ describe('completed translation factual contracts', () => {
     ]);
   });
 
+  it('names the unit of both frequency defaults the same way in every locale', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      expect(dictionary['settings.default_120hz'].replace('120', '20'), language).toBe(
+        dictionary['settings.default_20hz'],
+      );
+    }
+  });
+
   it('gives the lazy-feature recovery dialog its own refresh copy in every locale', () => {
     const english = APP_DICTIONARIES.en;
     const titleKey = 'dialog.feature_refresh_title';

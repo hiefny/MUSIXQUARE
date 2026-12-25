@@ -3,6 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
+import { setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { fetchOEmbedTitle } from '../../youtube/oembed.ts';
 import { addChatMessage, addWhisperMessage } from '../chat-render.ts';
@@ -115,6 +116,20 @@ describe('ordered chat text and YouTube bubbles', () => {
     expect(label?.querySelector('bdi')?.dir).toBe('auto');
     expect(document.querySelectorAll('.chat-group.whisper')).toHaveLength(1);
     expect(rendered).toHaveBeenCalledExactlyOnceWith('Peer <name>', text, isSent);
+  });
+
+  it.each([true, false])('masks a whisper while the filter is on (sent=%s)', (isSent) => {
+    const rendered = vi.fn();
+    bus.on('chat:message-rendered', rendered);
+    setState('network.filterEnabled', true);
+    try {
+      addWhisperMessage('Peer', '야 시발 뭐야', isSent);
+    } finally {
+      setState('network.filterEnabled', false);
+    }
+
+    expect(document.querySelector('#chat-messages .chat-text')?.textContent).toBe('야 ** 뭐야');
+    expect(rendered).toHaveBeenCalledExactlyOnceWith('Peer', '야 ** 뭐야', isSent);
   });
 
   it('renders adjacent cards without empty whitespace bubbles', () => {

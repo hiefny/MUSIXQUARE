@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { KO } from 'content-shield/languages/ko';
 import { EN } from 'content-shield/languages/en';
+import { NOUN_ONLY_WORDS, ORDINARY_WORDS } from '../../../scripts/generate-profanity-patterns.mts';
 import { filterProfanity } from '../profanity.ts';
 
-function sourceProjection(): { words: string[]; korean: RegExp | null; english: RegExp | null } {
+function sourceWords(): string[] {
   const words = new Set<string>();
   for (const entry of KO.words) {
     if (entry.severity >= 2) {
@@ -16,35 +17,7 @@ function sourceProjection(): { words: string[]; korean: RegExp | null; english: 
       for (const variation of entry.variations) words.add(variation.toLowerCase());
     }
   }
-
-  const korean: string[] = [];
-  const english: string[] = [];
-  for (const word of words) {
-    if (!word) continue;
-    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (/[\uAC00-\uD7AF\u3131-\u3163]/.test(word)) korean.push(escaped);
-    else english.push(escaped);
-  }
-  korean.sort((a, b) => b.length - a.length);
-  english.sort((a, b) => b.length - a.length);
-  return {
-    words: [...words],
-    korean: korean.length > 0 ? new RegExp(korean.join('|'), 'gi') : null,
-    english: english.length > 0 ? new RegExp(`\\b(?:${english.join('|')})\\b`, 'gi') : null,
-  };
-}
-
-function sourceFilter(text: string, projection: ReturnType<typeof sourceProjection>): string {
-  let result = text;
-  if (projection.korean) {
-    projection.korean.lastIndex = 0;
-    result = result.replace(projection.korean, (match) => '*'.repeat(match.length));
-  }
-  if (projection.english) {
-    projection.english.lastIndex = 0;
-    result = result.replace(projection.english, (match) => '*'.repeat(match.length));
-  }
-  return result;
+  return [...words].filter(Boolean);
 }
 
 // The word set is sourced from content-shield (severity >= 2). These tests
@@ -55,15 +28,94 @@ function sourceFilter(text: string, projection: ReturnType<typeof sourceProjecti
 // masking actually fires.
 
 describe('profanity', () => {
-  it('keeps the generated projection equivalent for every selected source variation', () => {
-    const projection = sourceProjection();
-    for (const word of projection.words) {
-      const sample = /[\uAC00-\uD7AF\u3131-\u3163]/.test(word)
-        ? `문장${word}끝`
-        : `before ${word} after`;
-      const expected = sourceFilter(sample, projection);
-      expect(filterProfanity(sample)).toBe(expected);
-    }
+  it('masks every selected source variation that is not a listed exception', () => {
+    const exceptions = new Set([...ORDINARY_WORDS, ...NOUN_ONLY_WORDS]);
+    const unmasked = sourceWords().filter((word) => {
+      // Leet spellings that start or end in a symbol have no word boundary there.
+      if (exceptions.has(word) || !/^[\w가-힣ㄱ-ㅣ].*[\w가-힣ㄱ-ㅣ]$|^.$/.test(word)) return false;
+      return filterProfanity(`a ${word}!`) === `a ${word}!`;
+    });
+    expect(unmasked).toEqual([]);
+  });
+
+  it.each([
+    '우와 음질 진짜 좋네요',
+    '질문 있어요',
+    '2026년 노래 검색해줘',
+    '보라색 조명이랑 무지개색 조명',
+    '방탄소년단 색소폰 솔로',
+    '김치찌개랑 된장찌개 먹고 빨간 버튼 눌러요',
+    '사정이 있어서 하루 세끼 급식만 먹어요',
+    '한남동 가는 길',
+    '스포일러니까 보지 마세요',
+    '들어보지 않을래? 오늘 뭐 보지?',
+    '화면을 보지를 못했어요. 아직 보지도 않았어요',
+    '아직 자지 않는 사람? 왜 안 자지?',
+    '여자지만 혼자지',
+    '새끼손가락 걸고 새끼 고양이 보러 가요',
+    '소리가 자꾸 꺼져요',
+    '죽어도 못 보내',
+    '미친 듯이 좋아요',
+    '전염병 감염병 시발점',
+    '닮은꼴 미니미 피아노예요',
+    '아니 엄마가 동네 엄마들이랑 왔어요',
+    '엄마를 졸라서 샀어요',
+    '껌을 씹는 소리를 곱씹어 봐요',
+    '꿈을 좇는 사람',
+    '5개년 계획을 알리고자 해요',
+    '강조까지 처음경험 개발기간 최근친구',
+    'ㅇㅈ ㄱㅅ ㅈㅅ ㅈㅈ',
+    'J Balvin and j-hope',
+    'Die Musik ist gut, ho capito',
+    'Paki-play ulit, el este pregătit, version retardée',
+    '한 박자 뒤질 수 있어요',
+    '동시발매 즉시발송 임시발행 출시발표',
+    '동시발생 했어요',
+    '두개같은데요, 3개같은데',
+    '스피커 두개소리',
+    '허리띠 졸라매고',
+    '고양이가 새끼 낳았대',
+    '재즈 섹스텟 연주, 섹스테트',
+    '그만 보지 빨리 와요',
+    'ㅇㅈ같은데 ㅇㅈ까지',
+    '나쁜 년도 말고 이년아니고 삼년',
+    'Il y a du retard sur le son, des retards',
+    'Det sker tit',
+    'Låten är slut',
+    'Det sidste medieelement er slut',
+  ])('leaves everyday talk alone: %s', (text) => {
+    expect(filterProfanity(text)).toBe(text);
+  });
+
+  it.each([
+    ['야 시발 뭐야', '야 ** 뭐야'],
+    ['개새끼야', '***야'],
+    ['이 개년아', '이 **아'],
+    ['무지개새끼', '무지개**'],
+    ['미친놈이 또라이네', '***이 ***네'],
+    ['좆같은 소리', '*** 소리'],
+    ['씹 좆', '* *'],
+    ['졸라 시끄러워', '** 시끄러워'],
+    ['ㅅㅂ ㅈㄴ ㄱㅅㄲ', '** ** ***'],
+    ['니 엄마', '****'],
+    ['니 보지', '****'],
+    ['아 자지를 보지가', '아 *** ***'],
+    ['보지를 빨', '*** 빨'],
+    ['꺼져!', '**!'],
+    ['김치녀', '***'],
+    ['fuck야', '****야'],
+    ['자지 빨아줘', '*****줘'],
+    ['보지 빨아', '*****'],
+    ['ㅈ같네 ㅈ같은', '**네 ***'],
+    ['ㅈ까 ㅈ됐다', '** **다'],
+    ['썅년 나쁜년', '** ***'],
+    ['이년아', '***'],
+    ['미친 년 미친 놈', '**** ****'],
+    ['한 개소리', '한 ***'],
+    ['졸라매워', '**매워'],
+    ['you slut, tits, retarded', 'you ****, ****, ********'],
+  ])('still masks swearing: %s', (text, masked) => {
+    expect(filterProfanity(text)).toBe(masked);
   });
 
   describe('filterProfanity', () => {

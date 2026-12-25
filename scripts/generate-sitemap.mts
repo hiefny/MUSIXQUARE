@@ -10,17 +10,18 @@ import { localeSeoMetadata } from './locale-seo-metadata.mts';
 
 const ORIGIN = 'https://musixquare.com';
 const OUTPUT_PATH = 'public/sitemap.xml';
-const LOCALIZED_LASTMOD = '2026-09-01';
+const LOCALIZED_LASTMOD = '2026-10-14';
 const ENGLISH_ONLY_PAGES = [
   { path: '/blog', lastmod: '2026-07-18', changefreq: 'weekly', priority: '0.8' },
-  { path: '/history', lastmod: '2026-08-23', changefreq: 'monthly', priority: '0.8' },
+  { path: '/history', lastmod: '2026-09-03', changefreq: 'monthly', priority: '0.8' },
   { path: '/privacy', lastmod: '2026-10-21', changefreq: 'yearly', priority: '0.6' },
   { path: '/terms', lastmod: '2026-10-10', changefreq: 'yearly', priority: '0.6' },
   { path: '/faq', lastmod: '2026-10-10', changefreq: 'monthly', priority: '0.7' },
   { path: '/developers', lastmod: '2026-12-22', changefreq: 'monthly', priority: '0.7' },
-  { path: '/designsystem', lastmod: '2026-08-31', changefreq: 'monthly', priority: '0.5' },
+  { path: '/designsystem', lastmod: '2026-12-23', changefreq: 'monthly', priority: '0.5' },
   { path: '/translate', lastmod: '2026-09-08', changefreq: 'monthly', priority: '0.5' },
-  { path: '/sitemap', lastmod: '2026-09-11', changefreq: 'monthly', priority: '0.5' },
+  { path: '/sitemap', lastmod: '2026-11-27', changefreq: 'monthly', priority: '0.5' },
+  { path: '/status', lastmod: '2026-11-27', changefreq: 'monthly', priority: '0.5' },
 ] as const;
 
 function absolute(path: string): string {

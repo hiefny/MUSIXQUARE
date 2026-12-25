@@ -72,7 +72,7 @@ function materializedAbout(code: LanguageCode): ReturnType<typeof renderLocalize
 function materializedApp(code: LanguageCode): string {
   let output = appOutputs.get(code);
   if (!output) {
-    output = renderLocalizedApp(appHtml, code, materializedAbout(code).metadata);
+    output = renderLocalizedApp(appHtml, code);
     appOutputs.set(code, output);
   }
   return output;
@@ -148,6 +148,10 @@ describe('localized static HTML materialization', () => {
 
       expect(appDocument.documentElement.lang, `${option.code} app lang`).toBe(option.htmlLang);
       expect(aboutDocument.documentElement.lang, `${option.code} About lang`).toBe(option.htmlLang);
+      // The app's card is one English picture, so its text is what the picture says.
+      expect(
+        appDocument.querySelector<HTMLMetaElement>('meta[property="og:image:alt"]')?.content,
+      ).toBe('MUSIXQUARE: Play Together, Watch Together');
       for (const selector of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {
         expect(appDocument.querySelector<HTMLMetaElement>(selector)?.content).toBe(
           `${SITE_ORIGIN}/og-image.png`,

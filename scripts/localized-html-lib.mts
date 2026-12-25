@@ -32,13 +32,6 @@ const APP_ATTRIBUTE_BINDINGS = [
   ['data-placeholder', 'data-i18n-data-placeholder'],
 ] as const;
 
-interface AboutMetadata {
-  readonly description: string;
-  readonly ogDescription: string;
-  readonly ogImageAlt: string;
-  readonly twitterDescription: string;
-}
-
 function requireTranslation(dictionary: TranslationDictionary, key: string): string {
   const value = dictionary[key];
   if (value === undefined) throw new Error(`Missing app translation key: ${key}`);
@@ -292,11 +285,7 @@ function removeWhitespaceOnlyTextNodes(root: Node): void {
   for (const node of whitespaceNodes) node.remove();
 }
 
-export function localizeAppDocument(
-  document: Document,
-  code: LanguageCode,
-  aboutMetadata: AboutMetadata,
-): void {
+export function localizeAppDocument(document: Document, code: LanguageCode): void {
   const option = LANGUAGE_OPTIONS.find((candidate) => candidate.code === code);
   if (!option) throw new Error(`Unsupported app locale: ${code}`);
 
@@ -315,7 +304,6 @@ export function localizeAppDocument(
   meta(document, 'meta[property="og:title"]').content = title;
   meta(document, 'meta[property="og:description"]').content = description;
   meta(document, 'meta[property="og:url"]').content = pageUrl;
-  meta(document, 'meta[property="og:image:alt"]').content = aboutMetadata.ogImageAlt;
   meta(document, 'meta[name="twitter:title"]').content = title;
   meta(document, 'meta[name="twitter:description"]').content = description;
   canonical(document).href = pageUrl;
@@ -327,7 +315,7 @@ export function localizeAppDocument(
   replaceWebsiteSchema(document, code === 'en');
 }
 
-export function localizeAboutDocument(document: Document, code: LanguageCode): AboutMetadata {
+export function localizeAboutDocument(document: Document, code: LanguageCode): void {
   const option = LANGUAGE_OPTIONS.find((candidate) => candidate.code === code);
   if (!option) throw new Error(`Unsupported About locale: ${code}`);
 
@@ -352,39 +340,28 @@ export function localizeAboutDocument(document: Document, code: LanguageCode): A
   preserveAboutLocaleAcrossEditorialPages(document, code);
   placeAboutRestFontSheet(document, code);
   placeAboutDictionary(document, code);
-
-  return {
-    description: meta(document, 'meta[name="description"]').content,
-    ogDescription: meta(document, 'meta[property="og:description"]').content,
-    ogImageAlt: meta(document, 'meta[property="og:image:alt"]').content,
-    twitterDescription: meta(document, 'meta[name="twitter:description"]').content,
-  };
 }
 
 export function renderLocalizedAbout(
   aboutHtml: string,
   landingI18nJavaScript: string,
   code: LanguageCode,
-): { readonly html: string; readonly metadata: AboutMetadata } {
+): { readonly html: string } {
   const dom = new JSDOM(aboutHtml, {
     runScripts: 'outside-only',
     url: `${SITE_ORIGIN}${localizedAboutPath(code)}`,
   });
   dom.window.__landingLang = code;
   dom.window.eval(landingI18nJavaScript);
-  const metadata = localizeAboutDocument(dom.window.document, code);
+  localizeAboutDocument(dom.window.document, code);
   const html = dom.serialize();
   dom.window.close();
-  return { html, metadata };
+  return { html };
 }
 
-export function renderLocalizedApp(
-  appHtml: string,
-  code: LanguageCode,
-  aboutMetadata: AboutMetadata,
-): string {
+export function renderLocalizedApp(appHtml: string, code: LanguageCode): string {
   const dom = new JSDOM(appHtml, { url: `${SITE_ORIGIN}${localizedAppPath(code)}` });
-  localizeAppDocument(dom.window.document, code, aboutMetadata);
+  localizeAppDocument(dom.window.document, code);
   // Production comments and source indentation are not user-visible and add
   // several compressed KiB to every localized app shell. Keep the authored-
   // license marker while the source remains fully documented and formatted.

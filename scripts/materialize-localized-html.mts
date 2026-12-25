@@ -26,7 +26,7 @@ await Promise.all([
 
 for (const option of LANGUAGE_OPTIONS) {
   const localizedAbout = renderLocalizedAbout(aboutHtml, landingI18nJavaScript, option.code);
-  const localizedApp = renderLocalizedApp(appHtml, option.code, localizedAbout.metadata);
+  const localizedApp = renderLocalizedApp(appHtml, option.code);
   assertBootPreflightPinned(localizedApp, `[localized-html] ${localizedAppPath(option.code)}`);
   const outputDirectory =
     option.code === 'en' ? distRoot : path.join(distRoot, option.code.toLowerCase());

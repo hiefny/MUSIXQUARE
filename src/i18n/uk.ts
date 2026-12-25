@@ -22,7 +22,7 @@ const uk: Record<I18nKey, string> = {
   'common.close': 'Закрити',
   'common.skip_to_content': 'Перейти до вмісту',
   'common.skip_to_chat': 'Перейти до чату',
-  'common.skip_to_settings': 'Перейти до налаштувань',
+  'common.skip_to_settings': 'Перейти до розділу «Параметри»',
   'common.reset': 'Скинути',
   'common.clear_input': 'Очистити поле',
   'common.refresh': 'Оновити',
@@ -633,7 +633,7 @@ const uk: Record<I18nKey, string> = {
   'toast.email_copied': 'Адресу електронної пошти скопійовано!',
   'toast.settings_sync_enabled': 'Синхронізацію налаштувань увімкнено',
   'toast.settings_sync_admin_required':
-    'Синхронізацію налаштувань увімкнено\nДля цього пристрою вимкніть її в Налаштуваннях',
+    'Синхронізацію налаштувань увімкнено\nДля цього пристрою вимкніть її в Параметрах',
   'toast.language_load_failed': 'Не вдалося завантажити мову\nПеревірте інтернет-з’єднання',
   'toast.virtual_bass_on': 'Віртуальний бас увімкнено',
   'toast.virtual_bass_off': 'Віртуальний бас вимкнено',

@@ -859,6 +859,31 @@ const finalMark = (value: string): string => /[.。．।۔…!?！？؟]$/u.exe
 const notDescriptions = (keys: Iterable<string>): string[] =>
   [...keys].filter((key) => REGISTRY[key]?.kinds.join() !== 'description');
 
+describe('the Settings tab in guidance', () => {
+  it('sends people to the tab by the name on its button in every locale', () => {
+    const guidance = [
+      'common.skip_to_settings',
+      'demo.effects_step_subtitle',
+      'player.play_speakers_html',
+      'setup.change_later',
+      'toast.settings_sync_admin_required',
+    ];
+    const problems: string[] = [];
+    for (const [locale, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const byKey = dictionary as Readonly<Record<string, string>>;
+      // A case ending may change the last letters of the name.
+      const name = byKey['nav.settings']!.toLowerCase();
+      const stem = name.slice(0, Math.max(3, name.length - 3));
+      for (const key of guidance) {
+        // The toast's first line names settings sync, not the tab.
+        const place = byKey[key]!.split('\n').pop()!.toLowerCase();
+        if (!place.includes(stem)) problems.push(`${locale}.${key}: ${place}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
 describe('lock reason description copy', () => {
   it('describes a lock with description keys only', () => {
     // setControlUnavailable's describe option puts the reason ahead of the

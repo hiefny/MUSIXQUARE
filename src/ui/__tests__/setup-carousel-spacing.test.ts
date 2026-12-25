@@ -131,6 +131,20 @@ describe('welcome carousel spacing', () => {
     },
   );
 
+  it('lets a slide text take its whole column on a narrow window but no more', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const rules = parseCss(css);
+    // The two paddings around the text, on both sides.
+    expect(css).toMatch(/--setup-diagram-pad: clamp\([^)]*\) 24px;/);
+    expect(css).toMatch(/\n {2}\.ob-desc \{[^}]*padding: 0 16px;/);
+    expect(
+      declarations(rules, '.desktop-diagram-area .ob-slider-viewport', TWO_COLUMN),
+    ).toMatchObject({
+      width: 'var(--setup-slider-w)',
+      'max-width': `calc(100% + ${2 * (24 + 16)}px)`,
+    });
+  });
+
   it('sizes the dots as 9.0.850 did, with no tier sizes of their own', async () => {
     const css = await readFile('css/style.css', 'utf8');
     const desktop = await readFile('css/desktop.css', 'utf8');

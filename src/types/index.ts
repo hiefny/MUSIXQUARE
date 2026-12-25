@@ -1515,6 +1515,8 @@ interface BaseEventMap {
   'youtube:search-from-input': [];
   'youtube:search-results-shown': [];
   'youtube:link-preview-ready': [];
+  // The line under the box says why a link or a search failed.
+  'youtube:input-problem-shown': [];
   'youtube:load-from-input': [];
   'youtube:input-accepted': [];
   'youtube:queue-video': [videoId: string];

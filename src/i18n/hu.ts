@@ -22,7 +22,7 @@ const hu: Record<I18nKey, string> = {
   'common.close': 'Bezárás',
   'common.skip_to_content': 'Ugrás a tartalomhoz',
   'common.skip_to_chat': 'Ugrás a csevegéshez',
-  'common.skip_to_settings': 'Ugrás a beállításokhoz',
+  'common.skip_to_settings': 'Ugrás az Opciókhoz',
   'common.reset': 'Visszaállítás',
   'common.clear_input': 'Beírt szöveg törlése',
   'common.refresh': 'Frissítés',
@@ -640,7 +640,7 @@ const hu: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mail-cím kimásolva!',
   'toast.settings_sync_enabled': 'Beállításszinkronizálás bekapcsolva',
   'toast.settings_sync_admin_required':
-    'Beállításszinkronizálás bekapcsolva\nEhhez az eszközhöz kapcsold ki a Beállításokban',
+    'Beállításszinkronizálás bekapcsolva\nEhhez az eszközhöz kapcsold ki az Opciókban',
   'toast.language_load_failed':
     'Nem sikerült betölteni a nyelvet\nEllenőrizd az internetkapcsolatot',
   'toast.virtual_bass_on': 'Virtuális mélyhang bekapcsolva',

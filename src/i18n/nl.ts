@@ -25,7 +25,7 @@ const nl: Record<I18nKey, string> = {
   'common.close': 'Sluiten',
   'common.skip_to_content': 'Ga naar de inhoud',
   'common.skip_to_chat': 'Ga naar de chat',
-  'common.skip_to_settings': 'Ga naar de instellingen',
+  'common.skip_to_settings': 'Ga naar Opties',
   'common.reset': 'Resetten',
   'common.clear_input': 'Invoer wissen',
   'common.refresh': 'Vernieuwen',
@@ -650,7 +650,7 @@ const nl: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mailadres gekopieerd!',
   'toast.settings_sync_enabled': 'Instellingensynchronisatie staat aan',
   'toast.settings_sync_admin_required':
-    'Instellingensynchronisatie staat aan\nZet uit in Instellingen voor alleen dit apparaat',
+    'Instellingensynchronisatie staat aan\nZet uit in Opties voor alleen dit apparaat',
   'toast.language_load_failed': 'De taal kon niet worden geladen\nControleer je internetverbinding',
   'toast.virtual_bass_on': 'Virtuele bas staat aan',
   'toast.virtual_bass_off': 'Virtuele bas staat uit',

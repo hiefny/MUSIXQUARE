@@ -23,7 +23,7 @@ const ml: Record<I18nKey, string> = {
   'common.close': 'അടയ്ക്കുക',
   'common.skip_to_content': 'ഉള്ളടക്കത്തിലേക്ക് നീങ്ങുക',
   'common.skip_to_chat': 'ചാറ്റിലേക്ക് നീങ്ങുക',
-  'common.skip_to_settings': 'ക്രമീകരണങ്ങളിലേക്ക് നീങ്ങുക',
+  'common.skip_to_settings': 'സെറ്റിംഗിലേക്ക് നീങ്ങുക',
   'common.reset': 'പുനഃസജ്ജമാക്കുക',
   'common.clear_input': 'നൽകിയത് മായ്ക്കുക',
   'common.refresh': 'പുതുക്കുക',
@@ -612,7 +612,7 @@ const ml: Record<I18nKey, string> = {
   'toast.email_copied': 'ഇമെയിൽ വിലാസം പകർത്തി!',
   'toast.settings_sync_enabled': 'ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓണാണ്',
   'toast.settings_sync_admin_required':
-    'ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓണാണ്\nഈ ഡിവൈസിന് മാത്രം, ക്രമീകരണങ്ങളിൽ ഓഫ് ചെയ്യുക',
+    'ക്രമീകരണങ്ങളുടെ സിങ്ക് ഓണാണ്\nഈ ഡിവൈസിന് മാത്രം, സെറ്റിംഗിൽ ഓഫ് ചെയ്യുക',
   'toast.language_load_failed': 'ഭാഷ ലോഡ് ചെയ്യാനായില്ല\nഇന്റർനെറ്റ് ബന്ധം പരിശോധിക്കുക',
   'toast.virtual_bass_on': 'വിർച്വൽ ബാസ് ഓണാണ്',
   'toast.virtual_bass_off': 'വിർച്വൽ ബാസ് ഓഫാണ്',

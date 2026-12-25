@@ -347,6 +347,30 @@ describe('YouTube search keyboard and result activation', () => {
     expect(sheet.scrollTop).toBe(60);
   });
 
+  it('brings the line that refuses a link into view once the button has its new label', () => {
+    const { input } = setup();
+    const sheet = document.getElementById('youtube-url-overlay')!;
+    const button = document.getElementById('youtube-play-btn')!;
+    const line = document.getElementById('youtube-preview-status')!;
+    line.className = 'yt-preview-meta';
+    sheet.style.overflowY = 'auto';
+    // The label of the button that is off takes a second row of the buttons.
+    vi.spyOn(sheet, 'clientHeight', 'get').mockImplementation(() =>
+      button.dataset.mode === 'off' ? 100 : 200,
+    );
+    vi.spyOn(line, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 90 - sheet.scrollTop, 300, 60),
+    );
+    input.focus();
+    input.textContent = 'https://youtube.example/abc';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+
+    expect(line.dataset.i18n).toBe('youtube.invalid_link');
+    expect(button.dataset.mode).toBe('off');
+    expect(sheet.scrollTop).toBe(50);
+    expect(document.activeElement).toBe(input);
+  });
+
   it('closes after an accepted add as Cancel does, with focus back on the opener', async () => {
     const { input } = setup();
     document.body.insertAdjacentHTML(

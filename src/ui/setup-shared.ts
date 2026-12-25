@@ -295,6 +295,8 @@ export function hideSetupOverlay(): void {
     _setupOverlayAbort.abort();
     _setupOverlayAbort = null;
   }
+  _unsubscribeAutoJoinLanguage?.();
+  _unsubscribeAutoJoinLanguage = null;
 
   const overlay = setupEl('setup-overlay');
   const heldFocus = !!overlay?.contains(document.activeElement);
@@ -377,9 +379,13 @@ export function setupShowAutoJoinArea(show: boolean): void {
 }
 
 let _autoJoinCode = '';
+let _unsubscribeAutoJoinLanguage: (() => void) | null = null;
 
 export function setupSetAutoJoinCode(code: string): void {
   _autoJoinCode = code;
+  // An invite link's screen never starts the slides, so the line follows a
+  // late language file by itself until the screen goes (hideSetupOverlay).
+  _unsubscribeAutoJoinLanguage ??= bus.on('i18n:changed', refreshAutoJoinSubtitle);
   refreshAutoJoinSubtitle();
 }
 
@@ -851,8 +857,6 @@ export function initObCarousel(signal: AbortSignal): void {
     // way; the current slide stays in view.
     placeObSliderWithoutMotion();
     updateObCarouselA11y();
-    // The same screen's invite line, which lives as long as this listener.
-    refreshAutoJoinSubtitle();
   });
 
   const dispose = () => {

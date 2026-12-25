@@ -22,7 +22,7 @@ const it: Record<I18nKey, string> = {
   'common.close': 'Chiudi',
   'common.skip_to_content': 'Salta al contenuto',
   'common.skip_to_chat': 'Salta alla chat',
-  'common.skip_to_settings': 'Salta alle impostazioni',
+  'common.skip_to_settings': 'Salta alle Opzioni',
   'common.reset': 'Ripristina',
   'common.clear_input': 'Cancella il testo inserito',
   'common.refresh': 'Aggiorna',
@@ -647,7 +647,7 @@ const it: Record<I18nKey, string> = {
   'toast.email_copied': 'Indirizzo email copiato negli appunti!',
   'toast.settings_sync_enabled': 'La sincronizzazione delle impostazioni è attiva',
   'toast.settings_sync_admin_required':
-    'La sincronizzazione delle impostazioni è attiva\nPer questo dispositivo disattivala in Impostazioni',
+    'La sincronizzazione delle impostazioni è attiva\nPer questo dispositivo disattivala dalle Opzioni',
   'toast.language_load_failed': 'Impossibile caricare la lingua\nVerifica la connessione internet',
   'toast.virtual_bass_on': 'I bassi virtuali sono attivi',
   'toast.virtual_bass_off': 'I bassi virtuali sono disattivati',

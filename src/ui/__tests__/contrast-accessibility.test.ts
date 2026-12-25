@@ -673,6 +673,38 @@ describe('OS contrast accessibility styles', () => {
     ).toEqual([[['.chat-input:empty ~ .chat-send-btn'], 'color: GrayText;']]);
   });
 
+  it('greys the icon of a locked playlist row and keeps it readable on the current one', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
+
+    expect(firstRuleDeclarations(css, '.type-icon', 'fill').fill).toBe(
+      'var(--playlist-source-color)',
+    );
+    expect(
+      firstRuleDeclarations(
+        forcedCss,
+        'body.mode-system-audio #tab-playlist .playlist-list',
+        '--playlist-source-color',
+      ),
+    ).toEqual({ '--playlist-source-color': 'GrayText' });
+    // The filled row's icons are HighlightText, or CanvasText while tracks are picked.
+    expect(firstRuleDeclarations(forcedCss, '.track-item.active .type-icon')).toEqual({
+      fill: 'currentColor',
+    });
+  });
+
+  it('draws the ring of the YouTube box inside it, where the sheet cannot clip it', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));
+    const box = '.yt-search-input-wrapper .setup-join-input.yt-intro-text:focus';
+    expect(firstRuleDeclarations(forcedCss, box)).toEqual({ 'outline-offset': '-3px' });
+    expect(
+      firstRuleDeclarations(forcedCss, '.yt-search-input-wrapper .yt-intro-text:not(:empty)')[
+        'mask-image'
+      ],
+    ).toBe('none');
+  });
+
   it('gives the play button and the picked-track actions an icon that stands out from its fill', async () => {
     const css = await readFile('css/style.css', 'utf8');
     const forcedCss = css.slice(css.lastIndexOf('@media (forced-colors: active) {'));

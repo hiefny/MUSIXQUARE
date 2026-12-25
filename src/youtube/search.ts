@@ -525,6 +525,17 @@ export function setYouTubePrimaryButton(mode: YouTubePrimaryMode): void {
   if (mode !== 'busy') setButtonBusyFocus(playBtn, enabled ? 'on' : 'off');
 }
 
+/**
+ * Says why the link or the search leads to nothing. The button changes first:
+ * with a longer label the buttons can need a second row, and the line is brought
+ * into view in the space that is left.
+ */
+function showInputProblem(key: I18nKey, button: YouTubePrimaryMode): void {
+  setStatus(key, 'error');
+  setYouTubePrimaryButton(button);
+  bus.emit('youtube:input-problem-shown');
+}
+
 function setYouTubeSearchButton(enabled: boolean, busy = false): void {
   const searchBtn = document.getElementById('youtube-search-btn') as HTMLButtonElement | null;
   if (!searchBtn) return;
@@ -722,15 +733,14 @@ export async function searchYouTubeFromInput(inputValue: string): Promise<void> 
     clearSearchResults();
     // A timeout says nothing sure about the connection, so it only asks for
     // another try.
-    setStatus(
+    showInputProblem(
       e instanceof YouTubeSearchLimitedError
         ? 'youtube.search_limited'
         : e instanceof TypeError || isBrowserReportedOffline()
           ? 'error.network_issue'
           : 'youtube.search_failed',
-      'error',
+      'search',
     );
-    setYouTubePrimaryButton('search');
   } finally {
     if (_searchAbort === abort) {
       _searchAbort = null;
@@ -899,20 +909,21 @@ function renderPreviewCard(data: Record<string, unknown>): void {
 /** Another link is needed: nothing here can be added. */
 function showLinkRefusal(error: unknown): void {
   hidePreviewCard();
-  setStatus(
+  showInputProblem(
     error instanceof YouTubePlaylistTooLongError
       ? 'youtube.playlist_too_long'
       : 'youtube.link_refused',
-    'error',
+    'off',
   );
-  setYouTubePrimaryButton('off');
 }
 
 /** The link may be fine: Retry looks the same link up again. */
 function showLookupFailure(error: unknown): void {
   hidePreviewCard();
-  setStatus(isYouTubeUnreachable(error) ? 'error.network_issue' : 'youtube.fetch_failed', 'error');
-  setYouTubePrimaryButton('retry');
+  showInputProblem(
+    isYouTubeUnreachable(error) ? 'error.network_issue' : 'youtube.fetch_failed',
+    'retry',
+  );
 }
 
 export function fetchYouTubePreview(url: string): void {
@@ -973,8 +984,7 @@ export function fetchYouTubePreview(url: string): void {
 
   if (intent.kind === 'invalid-url' || (!videoId && !playlistId)) {
     hidePreviewCard();
-    setStatus('youtube.invalid_link', 'error');
-    setYouTubePrimaryButton('off');
+    showInputProblem('youtube.invalid_link', 'off');
     return;
   }
 

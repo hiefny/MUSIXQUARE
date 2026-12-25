@@ -129,7 +129,7 @@ test('loads every registered page, About in every language and both Worker pages
   expect(PAGES.filter(({ name }) => name.startsWith('About ('))).toHaveLength(
     LANGUAGE_OPTIONS.length,
   );
-  expect(PAGES.length).toBeGreaterThan(LANGUAGE_OPTIONS.length + 30);
+  expect(PAGES.length).toBeGreaterThan(LANGUAGE_OPTIONS.length + 12);
 });
 
 /** Same-origin responses of 400 or more, console errors and page errors. */

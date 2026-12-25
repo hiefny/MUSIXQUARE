@@ -458,6 +458,8 @@ function measureDialog(page: Page) {
       );
     };
     const overflowing = [...panel.querySelectorAll<HTMLElement>('*')].filter((node) => {
+      // The text for screen readers is a clipped dot beside the panel's edge.
+      if (node.classList.contains('sr-only')) return false;
       const rect = node.getBoundingClientRect();
       return rect.width > 0 && (rect.right > box.right + 0.5 || rect.left < box.left - 0.5);
     }).length;

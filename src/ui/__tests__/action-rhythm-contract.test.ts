@@ -636,8 +636,7 @@ describe('action pill rhythm contract', () => {
         rule.selectors.some((selector) => selector.includes('.sync-')),
       ),
     );
-    // Panel, display, hidden direction hint, pair; then the pair and its pills.
-    expect(syncRules).toHaveLength(6);
+    expect(syncRules).toHaveLength(5);
     for (const rule of syncRules) {
       expect(layerOf(rule), rule.selector).toBe('base');
       rule.walkDecls((declaration) => {
@@ -691,7 +690,7 @@ describe('action pill rhythm contract', () => {
         .flatMap((rule) => rule.selectors)
         .filter((selector) => selector.includes('.sync-')),
     );
-    expect(syncSelectors).toHaveLength(7);
+    expect(syncSelectors).toHaveLength(6);
     for (const selector of syncSelectors) expect(selector).not.toContain('keyboard-open');
 
     const accountSelectors = rulesUnder(SHORT_SCREEN)

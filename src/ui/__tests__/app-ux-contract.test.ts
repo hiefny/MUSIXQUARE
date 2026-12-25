@@ -790,7 +790,7 @@ describe('app UX markup contract', () => {
     expect(directionHint?.getAttribute('data-i18n')).toBe('player.manual_sync_hint');
     expect(directionHint?.classList.contains('sr-only')).toBe(false);
     expect(appStylesheet).toMatch(
-      /@media \(max-height: 360px\) \{[^@]*\.sync-direction-hint\s*\{\s*display:\s*none;\s*\}/u,
+      /@media \(max-height: 420px\) \{[^@]*\.sync-direction-hint\s*\{\s*display:\s*none;\s*\}/u,
     );
     for (const nudge of overlay?.querySelectorAll('.sync-nudge-btn') ?? []) {
       expect(nudge.getAttribute('aria-describedby')).toBe('manual-sync-direction-hint');

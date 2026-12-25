@@ -1262,6 +1262,61 @@ describe('one keyboard gate for focus rings in the app stylesheets', () => {
     }
   });
 
+  it('draws every ring in the one ring colour', () => {
+    const paler = selectorSites()
+      .filter((site) => afterGate(site.selector, RING) !== null)
+      .filter((site) => atRuleOf(site.rule.parent) !== FORCED)
+      .flatMap((site) =>
+        declarations(site.rule)
+          .filter((entry) => /^outline(?:-color)?: /u.test(entry) && entry !== 'outline: none')
+          .filter((entry) => !/^outline(?:: 2px solid|-color:) var\(--primary\)$/u.test(entry))
+          .map((entry) => `${site.file}:${site.line} ${entry}`),
+      );
+    expect(paler).toEqual([]);
+  });
+
+  it('brings a focused control into view with room for its ring', () => {
+    expect(compactRulesFor('.tab-body :is(a, button, input, [tabindex])')).toEqual([
+      { conditions: [], declarations: ['scroll-margin-block: 8px'] },
+    ]);
+  });
+
+  it('draws the spectrum ring on the wrapper, which the fade at its sides does not reach', () => {
+    const canvas = '#visualizerCanvas';
+    const wrapper = `${RING} body.viz-spectrum .vinyl-wrapper:has(> ${canvas}:focus-visible)`;
+    expect(compactRulesFor(`body.viz-spectrum ${canvas}`)[0]!.declarations.join()).toContain(
+      'mask-image',
+    );
+    expect(compactRulesFor(wrapper)).toEqual([
+      {
+        conditions: [],
+        declarations: ['outline: 2px solid var(--primary)', 'outline-offset: -3px'],
+      },
+      {
+        conditions: [FORCED],
+        declarations: ['outline: 3px solid Highlight', 'outline-offset: -3px'],
+      },
+    ]);
+    expect(compactRulesFor(`${wrapper} > canvas`)).toEqual([
+      { conditions: [], declarations: ['outline: none'] },
+    ]);
+    // The wrapper clips, so the wider forced ring stays inside the circle too.
+    expect(compactRulesFor(`${RING} ${canvas}:focus-visible`).at(-1)).toEqual({
+      conditions: [FORCED],
+      declarations: ['outline-offset: -3px !important'],
+    });
+  });
+
+  it('shows the dimmed full screen button at full strength under keyboard focus', () => {
+    const focus = `${RING} .mode-youtube .fullscreen-btn:focus-visible`;
+    expect(compactRulesFor(focus)).toEqual([{ conditions: [], declarations: ['opacity: 1'] }]);
+    // Unavailable stays dimmer: the same weight, and later in the same layer.
+    const order = selectorSites().map((site) => compact(site.selector));
+    expect(order.indexOf(compact(focus))).toBeLessThan(
+      order.indexOf(".video-wrapper .fullscreen-btn[aria-disabled='true']"),
+    );
+  });
+
   it('keeps a field focus mark on every focus in forced colours and rings controls by keyboard only', () => {
     expect(compactRulesFor(`${FORCED_FIELDS}:focus-visible`)).toEqual([
       {

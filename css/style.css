@@ -2343,6 +2343,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
   }
 
+  /* That fade would take the ring's two sides with it, so in this mode the
+     wrapper draws the ring. An engine without :has() keeps the canvas ring. */
+  :where(html:not([data-keyboard-navigation='off']))
+    body.viz-spectrum
+    .vinyl-wrapper:has(> #visualizerCanvas:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: -3px;
+  }
+
+  :where(html:not([data-keyboard-navigation='off']))
+    body.viz-spectrum
+    .vinyl-wrapper:has(> #visualizerCanvas:focus-visible)
+    > canvas {
+    outline: none;
+  }
+
   .video-wrapper {
     width: 100%;
     max-width: none;
@@ -3140,7 +3156,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html:not([data-keyboard-navigation='off'])) .playlist-reorder-handle:focus-visible {
     color: var(--primary);
-    outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+    outline: 2px solid var(--primary);
     outline-offset: 1px;
   }
 
@@ -3265,7 +3281,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .track-name:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+    outline: 2px solid var(--primary);
     outline-offset: 3px;
   }
 
@@ -3856,7 +3872,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      selects the row, so hovering anywhere on it lights its minus. */
   :where(html:not([data-keyboard-navigation='off'])) .btn-playlist-select:focus-visible {
     color: var(--primary);
-    outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+    outline: 2px solid var(--primary);
     outline-offset: 1px;
   }
 
@@ -4638,8 +4654,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
+  /* The reveal clips, so it reaches 5px past the sliders on both sides, with
+     padding to match: a slider's focus ring (4px out, 5px in forced colours)
+     is drawn whole and the sliders sit where they did. */
   .reverb-sliders-area {
-    padding-top: 24px;
+    padding: 24px 5px 0;
+    margin: 0 -5px;
   }
 
   /* Graphic EQ */
@@ -6163,7 +6183,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .administrator-permission-row:focus-visible {
-    outline: 2px solid rgba(var(--primary-rgb), 0.4);
+    outline: 2px solid var(--primary);
     outline-offset: 5px;
   }
 
@@ -12188,6 +12208,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
+  /* Focus scrolling stops as soon as the control itself is in view, flush with
+     the edge of the panel, which then cuts the ring drawn around it. The
+     margin brings the ring (at most 5px out) into view as well. It is on the
+     controls because the current-track follow reads the panel's scroll
+     padding (src/ui/scroll-viewport.ts). */
+  .tab-body :is(a, button, input, [tabindex]) {
+    scroll-margin-block: 8px;
+  }
+
   /* A container where focus waits draws its ring on its own edge: a tab panel
      from the skip link (src/ui/tabs.ts) or when its content leaves under
      focus, the chat log when its scroll-down button hides under focus, the
@@ -12320,6 +12349,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .mode-youtube .fullscreen-btn:active {
+    opacity: 1;
+  }
+
+  /* The dimming would fade the focus ring too. */
+  :where(html:not([data-keyboard-navigation='off'])) .mode-youtube .fullscreen-btn:focus-visible {
     opacity: 1;
   }
 
@@ -13478,6 +13512,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-sub);
   }
 
+  /* The drop sign is white, which is faint on the pale blue wash. */
+  html[data-theme='light'][data-contrast='more'] .file-drop-feedback-icon::before,
+  html[data-theme='light'][data-contrast='more'] .file-drop-feedback-icon::after {
+    background: var(--text-main);
+  }
+
   /* More contrast darkens the filled palette for text on fills (#6b4100),
      which would sink the chat limit gauge, a thin bar, on the near-black
      composer of dark more contrast (2.24:1). With more contrast the gauge
@@ -13659,6 +13699,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     html[data-theme='light']:not([data-contrast='normal']) .feature-badge {
       color: var(--text-sub);
+    }
+
+    html[data-theme='light']:not([data-contrast='normal']) .file-drop-feedback-icon::before,
+    html[data-theme='light']:not([data-contrast='normal']) .file-drop-feedback-icon::after {
+      background: var(--text-main);
     }
 
     html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper {
@@ -15160,6 +15205,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-color: HighlightText !important;
   }
 
+  /* The wrapper clips a ring drawn outside the visualizer, and in spectrum
+     mode the canvas fades its own two sides, so there the wrapper draws the
+     resting outline and the ring. */
+  :where(html:not([data-keyboard-navigation='off'])) #visualizerCanvas:focus-visible {
+    outline-offset: -3px !important;
+  }
+
+  body.viz-spectrum .vinyl-wrapper:has(> #visualizerCanvas[role='button']) {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+
+  body.viz-spectrum .vinyl-wrapper:has(> #visualizerCanvas) > canvas {
+    outline: none !important;
+  }
+
+  :where(html:not([data-keyboard-navigation='off']))
+    body.viz-spectrum
+    .vinyl-wrapper:has(> #visualizerCanvas:focus-visible) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+
   /* The pinned notice X touches the banner's top edge, which the desktop chat
      drawer clips: its system circle and focus ring both end 2px inside the
      32px target, like the normal ring, so neither meets the banner edge. The
@@ -15238,6 +15306,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: HighlightText !important;
   }
 
+  /* The play button's icon and loading ring are cut out in the page colour,
+     which is also ButtonFace in the built-in contrast themes. A press fills
+     the button with Highlight. */
+  .play-fab {
+    color: ButtonText;
+  }
+
+  .play-fab:not([aria-disabled='true']):not(:disabled):not([aria-busy='true']):active > svg {
+    color: HighlightText;
+  }
+
+  /* Move and Delete for picked tracks sit on Highlight as well. */
+  .playlist-selection-move svg,
+  .playlist-selection-delete svg {
+    color: HighlightText;
+  }
+
   /* The tap-to-play pill's fill is Highlight too (--primary-filled). Its icon
      only inherits a color and no rule sets another, so this needs no
      !important. */
@@ -15296,6 +15381,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .playlist-entry.is-removal-selected::before {
     background: Highlight;
     opacity: 0.35;
+  }
+
+  /* A transparent border shows here, and on a round row a lone bottom line
+     curls up at both ends. */
+  .track-item,
+  .device-row {
+    border-bottom: none;
   }
 
   :is(button, [role='button'], [role='switch'], [role='tab']):is(:disabled, [aria-disabled='true']),
@@ -15474,6 +15566,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-pinned-notice-time,
   .chat-pinned-notice-close {
     color: #ffc107;
+  }
+
+  /* A file dragged over the app shows a tint and a white sign, both of which
+     turn into the page colour here. */
+  .file-drop-feedback {
+    border: 4px solid Highlight;
+  }
+
+  .file-drop-feedback-icon::before,
+  .file-drop-feedback-icon::after {
+    background: CanvasText;
   }
 
   /* QR readability is functional, not decorative. Preserve a deterministic

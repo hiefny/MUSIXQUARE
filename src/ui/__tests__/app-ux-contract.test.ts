@@ -744,7 +744,9 @@ describe('app UX markup contract', () => {
     );
 
     // Each place keeps only its open spacing; .collapsed folds it to 0.
-    expect(rules('.reverb-sliders-area')).toEqual([{ 'padding-top': '24px' }]);
+    // The settings panels reach 5px past their sliders on both sides, so a
+    // slider's focus ring is not clipped; padding keeps the sliders in place.
+    expect(rules('.reverb-sliders-area')).toEqual([{ padding: '24px 5px 0', margin: '0 -5px' }]);
     expect(rules('.device-sublist-reveal')).toEqual([{ 'padding-bottom': '16px' }]);
     // The track list's reveal reaches 4px past the list on the top and both
     // sides, so a sub-row's focus ring is not clipped; padding puts the list

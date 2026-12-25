@@ -126,3 +126,13 @@ export const BOOT_SPLASH_CONTINUITY_BOX_KEY = 'mxqr-boot-continuity-box';
  * 7A-1, owner decision Q4).
  */
 export const PREVIOUS_AUDIO_RECOVERY_KEY = 'mxqr-prev-audio-recovery';
+
+/**
+ * How this device was set in its room, kept at pagehide for the room's Start
+ * screen in this tab (ui/returning-device-settings.ts): JSON with the room
+ * code, output role, manual sync, woofer cutoff and, while settings sync is
+ * off, volume and effects. The next document that starts setup uses it only
+ * when its address opens that same room, and removes it otherwise and once a
+ * join succeeds.
+ */
+export const DEVICE_SETTINGS_RETURN_KEY = 'mxqr-device-settings';

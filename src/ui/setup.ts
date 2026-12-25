@@ -44,7 +44,7 @@ import {
 import { animateTransition, runWithoutViewTransitions } from './dom.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
 import { returnToRoomStart } from '../core/navigation.ts';
-import { RECONNECT_TARGET_KEY } from '../core/navigation-contract.ts';
+import { DEVICE_SETTINGS_RETURN_KEY, RECONNECT_TARGET_KEY } from '../core/navigation-contract.ts';
 import { cancelPendingSessionSetup } from '../network/peer.ts';
 import { keepLinkCloseForNextPage, reportPreviousPageClose } from '../network/last-link-close.ts';
 import {
@@ -74,6 +74,7 @@ import {
   setPendingAutoJoinCode,
 } from './setup-shared.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
+import { initReturningDeviceSettings } from './returning-device-settings.ts';
 import { scheduleStandardRoomPrerequisiteWarmup } from '../network/standard-room-prerequisites.ts';
 import type { StandardRoomPinKickReason } from '../types/index.ts';
 import { bindOnboardingDebugGesture } from './onboarding-debug-gesture.ts';
@@ -450,6 +451,7 @@ export function initSetup(): void {
     setupSetGuestJoinError(null);
     try {
       sessionStorage.removeItem(RECONNECT_TARGET_KEY);
+      sessionStorage.removeItem(DEVICE_SETTINGS_RETURN_KEY);
     } catch {
       /* noop */
     }
@@ -748,6 +750,10 @@ export function initSetup(): void {
         scheduleDocumentReload(t('dialog.leaving_session'));
       });
   });
+
+  // This device's settings from the previous page, if this address returns to
+  // the same room (the login return path is already restored).
+  initReturningDeviceSettings(window.location.pathname.match(/^\/(\d{6})\/?$/)?.[1] ?? '');
 
   // The guest's last close before its disconnect reload, once (P4-D5 B).
   reportPreviousPageClose();

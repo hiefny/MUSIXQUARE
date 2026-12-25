@@ -2267,6 +2267,19 @@ describe('canonical effect state projection', () => {
     expect(showToast).not.toHaveBeenCalled();
   });
 
+  it('shows a woofer cutoff brought back from the previous page', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<input type="range" id="cutoff-slider" min="60" max="200" value="120"><span id="val-cutoff"></span>',
+    );
+    initSettings();
+
+    setState('audio.subFreq', 90);
+
+    expect(document.querySelector<HTMLInputElement>('#cutoff-slider')!.value).toBe('90');
+    expect(document.getElementById('val-cutoff')!.innerText).toBe('90 Hz');
+  });
+
   it('preserves the temporary Center presentation while system audio is captured', () => {
     const restoreProbe = configureSystemAudioCaptureActivityProbe(() => true);
     try {

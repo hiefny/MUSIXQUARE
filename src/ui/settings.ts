@@ -1050,6 +1050,11 @@ export function initSettings(): void {
     updateAudioEffect('cutoff', 'value', 120);
     setRangeValue(this, 120);
   });
+  _busScope.on('state:audio.subFreq', () => {
+    const hz = getState('audio.subFreq');
+    setRangeValueById('cutoff-slider', hz);
+    _setDisp('val-cutoff', hz + ' Hz');
+  });
 
   // Reverb preset grid
   document.querySelectorAll<HTMLElement>('#grid-reverb .ch-opt[data-rvb-type]').forEach((opt) => {

@@ -50,6 +50,7 @@ import { isProRoomCode } from '../pro-room/room-code.ts';
 import { describeProRoomJoinFailure, enterProRoomFromSetup } from '../pro-room/setup-flow.ts';
 import { initGuestQrScanner, stopGuestQrScanner } from './setup-qr-scanner.ts';
 import { isStandardRoomRole } from '../rooms/authority.ts';
+import { restoreReturningDeviceSettings } from './returning-device-settings.ts';
 
 // ─── Guest Flow ──────────────────────────────────────────────────
 
@@ -228,7 +229,7 @@ function _renderInviteLinkActions(retry = false, reloadRequired = false): void {
 }
 
 /** Join directly using the invite code from URL (skip code input step) */
-async function _handleInviteLinkJoin(mode: number): Promise<void> {
+async function _handleInviteLinkJoin(defaultMode: number): Promise<void> {
   if (
     _youtubeGate?.pending ||
     _waitingForActivation ||
@@ -245,6 +246,8 @@ async function _handleInviteLinkJoin(mode: number): Promise<void> {
   }
 
   const activation = prepareSetupStartFromGesture();
+  // An update, a reconnect or a PRO reload returns here in the same tab.
+  const mode = restoreReturningDeviceSettings(autoCode) ?? defaultMode;
 
   setPendingGuestRoleMode(mode);
   setState('network.lastJoinCode', autoCode);

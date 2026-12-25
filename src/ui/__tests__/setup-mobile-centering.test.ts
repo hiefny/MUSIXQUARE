@@ -29,18 +29,37 @@ describe('phone portrait setup centering', () => {
       /#setup-code-area > \.setup-code-area-bottom,\s*#setup-join-area > \.setup-code-area-bottom \{\s*margin-bottom: auto;\s*\}/,
     );
     expect(block).toMatch(
-      /#setup-code-area > \.setup-code-area-bottom \{\s*padding-bottom: calc\(27\.5px \+ 0\.08 \* min\(272px, 56vw, 36vh\)\);\s*padding-bottom: calc\(27\.5px \+ 0\.08 \* min\(272px, 56vw, 36dvh\)\);\s*\}/,
+      /#setup-code-area > \.setup-code-area-bottom \{\s*padding-bottom: calc\(\s*0\.08 \* min\(272px, 56vw, 36vh, max\(112px, calc\(100vh - 380px\)\)\) - 4\.5px\s*\);\s*padding-bottom: calc\(\s*0\.08 \* min\(272px, 56vw, 36dvh, max\(112px, calc\(100dvh - 380px\)\)\) - 4\.5px\s*\);\s*\}/,
     );
     expect(block).toMatch(
-      /#setup-join-area > \.setup-code-area-bottom \{\s*padding-bottom: calc\(45px \+ 0\.08 \* min\(272px, 56vw, 36vh\)\);\s*padding-bottom: calc\(45px \+ 0\.08 \* min\(272px, 56vw, 36dvh\)\);\s*\}/,
+      /#setup-join-area > \.setup-code-area-bottom \{\s*padding-bottom: calc\(\s*13px \+ 0\.08 \* min\(272px, 56vw, 36vh, max\(112px, calc\(100vh - 380px\)\)\)\s*\);\s*padding-bottom: calc\(\s*13px \+ 0\.08 \* min\(272px, 56vw, 36dvh, max\(112px, calc\(100dvh - 380px\)\)\)\s*\);\s*\}/,
     );
     expect(block).toMatch(
-      /#setup-welcome-area > \.ob-slider-block \{\s*flex: none;\s*margin-block: auto;\s*padding-bottom: 41px;\s*\}/,
+      /#setup-welcome-area > \.ob-slider-block \{\s*flex: none;\s*margin-block: auto;\s*padding-bottom: 9px;\s*\}/,
+    );
+  });
+
+  it('gives up the space around the block, then QR size, before a short screen scrolls', async () => {
+    const responsive = await stylesheetLayer('responsive');
+    const areas = ['#setup-welcome-area', '#setup-code-area', '#setup-join-area'];
+    // 24px under the header plus a 32px spacer: the shared 56px while it fits.
+    expect(responsive).toMatch(
+      new RegExp(
+        `${areas.map((area) => `${area} > \\.setup-header-text`).join(',\\s*')} \\{\\s*order: -1;\\s*margin-bottom: 24px;`,
+      ),
+    );
+    expect(responsive).toMatch(
+      new RegExp(
+        `${areas.flatMap((area) => [`${area}::before`, `${area}::after`]).join(',\\s*')} \\{\\s*content: '';\\s*flex: 0 1 32px;`,
+      ),
+    );
+    expect(responsive).toMatch(
+      /#setup-code-area \.setup-host-qr,\s*#setup-join-area > \.setup-guest-qr-stage \{\s*width: min\(272px, 56vw, 36vh, max\(112px, calc\(100vh - 380px\)\)\);\s*width: min\(272px, 56vw, 36dvh, max\(112px, calc\(100dvh - 380px\)\)\);/,
     );
   });
 
   it('keeps the gaps the bottom paddings are derived from', async () => {
-    // Above the block: the header's 56px margin, ~5px of line spacing under a
+    // Above the block: the header's 56px margin (24px and the spacer here), ~5px of line spacing under a
     // 16px / 1.5 subtitle, and the 8% transparent inset of the QR square (a
     // two-module margin around a 21-module code) or the 84% scan button. Below
     // it: the actions' 16px top padding, the nav row's 8px margin, and ~17.5px
@@ -65,5 +84,19 @@ describe('phone portrait setup centering', () => {
     expect(css).toMatch(/\.setup-join-input \{[^}]*padding: 8px 0;\s*font-size: 32px;/);
     expect(invite).toContain("const HOST_INVITE_ROOT = 'MUSIXQUARE.COM';");
     expect(invite).toMatch(/type: 'svg',\s*margin: 2,\s*errorCorrectionLevel: 'L'/);
+  });
+});
+
+describe('small phone held sideways', () => {
+  it('puts the invite code and the join code beside the QR square', async () => {
+    const responsive = await stylesheetLayer('responsive');
+    const block = responsive.match(
+      /@media \(min-width: 480px\) and \(max-width: 719\.98px\) and \(max-height: 480px\) \{\n([\s\S]*?)\n {2}\}/,
+    )?.[1];
+
+    expect(block).toMatch(/#setup-code-area,\s*#setup-join-area \{\s*flex-flow: row wrap;/);
+    expect(block).toMatch(
+      /#setup-code-area > \.setup-code-area-bottom,\s*#setup-join-area > \.setup-code-area-bottom \{\s*flex: 1 1 0;\s*min-width: 0;/,
+    );
   });
 });

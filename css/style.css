@@ -13706,9 +13706,36 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      line spacing under its last text line, and the 8% inset of the QR or
      scanner square (or the carousel viewport's 4px margin). Below it: the
      actions' 16px top padding, the carousel nav row's 8px margin, and on
-     방 만들기 about 17.5px under the code digits. A screen too short for the
-     content still scrolls as before. */
+     방 만들기 about 17.5px under the code digits.
+     A screen too short for the content first gives up the same space on both
+     sides: 32px of each gap is a spacer that shrinks to nothing, which leaves
+     24px under the header. Next the QR gets smaller, down to 112px, so the
+     code under it stays on the screen (380px is everything around the QR).
+     Only a screen shorter than that still scrolls. */
   @media (max-width: 719.98px) and (orientation: portrait) {
+    #setup-welcome-area > .setup-header-text,
+    #setup-code-area > .setup-header-text,
+    #setup-join-area > .setup-header-text {
+      order: -1;
+      margin-bottom: 24px;
+    }
+
+    #setup-welcome-area::before,
+    #setup-welcome-area::after,
+    #setup-code-area::before,
+    #setup-code-area::after,
+    #setup-join-area::before,
+    #setup-join-area::after {
+      content: '';
+      flex: 0 1 32px;
+    }
+
+    #setup-code-area .setup-host-qr,
+    #setup-join-area > .setup-guest-qr-stage {
+      width: min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px)));
+      width: min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px)));
+    }
+
     #setup-code-area > .setup-host-invite-stage,
     #setup-join-area > .setup-guest-qr-stage {
       margin-top: auto;
@@ -13719,23 +13746,119 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-bottom: auto;
     }
 
-    /* 56 + 5 + 8% inset - 16 - 17.5 */
+    /* 56 + 5 + 8% inset - 16 - 17.5, less the 32px spacer */
     #setup-code-area > .setup-code-area-bottom {
-      padding-bottom: calc(27.5px + 0.08 * min(272px, 56vw, 36vh));
-      padding-bottom: calc(27.5px + 0.08 * min(272px, 56vw, 36dvh));
+      padding-bottom: calc(
+        0.08 * min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px))) - 4.5px
+      );
+      padding-bottom: calc(
+        0.08 * min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px))) - 4.5px
+      );
     }
 
-    /* 56 + 5 + 8% inset - 16; the code field's underline is its visible edge. */
+    /* 56 + 5 + 8% inset - 16, less the 32px spacer; the code field's
+       underline is its visible edge. */
     #setup-join-area > .setup-code-area-bottom {
-      padding-bottom: calc(45px + 0.08 * min(272px, 56vw, 36vh));
-      padding-bottom: calc(45px + 0.08 * min(272px, 56vw, 36dvh));
+      padding-bottom: calc(
+        13px + 0.08 * min(272px, 56vw, 36vh, max(112px, calc(100vh - 380px)))
+      );
+      padding-bottom: calc(
+        13px + 0.08 * min(272px, 56vw, 36dvh, max(112px, calc(100dvh - 380px)))
+      );
     }
 
-    /* 56 + 5 + 4 - 8 - 16 */
+    /* 56 + 5 + 4 - 8 - 16, less the 32px spacer */
     #setup-welcome-area > .ob-slider-block {
       flex: none;
       margin-block: auto;
-      padding-bottom: 41px;
+      padding-bottom: 9px;
+    }
+  }
+  /* A phone browser with its toolbars open: the slides' text takes the whole
+     width of the step, so long translations need fewer lines. */
+  @media (max-width: 719.98px) and (max-height: 700px) and (orientation: portrait) {
+    #setup-welcome-area .ob-slide .ob-desc {
+      padding-inline: 0;
+    }
+  }
+  /* The shortest phones also draw the slides' picture smaller and closer, so
+     the text and the dots stay above the actions. */
+  @media (max-width: 719.98px) and (max-height: 620px) and (orientation: portrait) {
+    #setup-welcome-area .ob-slide .ob-icon-circle {
+      width: 56px;
+      height: 56px;
+      margin-bottom: 14.5px;
+    }
+
+    #setup-welcome-area .ob-icon-circle svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    #setup-welcome-area .ob-slide .ob-title {
+      margin-bottom: 7.5px;
+    }
+
+    #setup-welcome-area .ob-nav-row {
+      margin-top: 17.5px;
+    }
+  }
+  /* A small phone held sideways keeps the one-column screens but has no height
+     to spare: they give their empty margins to what the person came for. */
+  @media (max-width: 719.98px) and (max-height: 480px) {
+    .onboarding-overlay .setup-card.full-screen {
+      padding-block: 16px 0;
+    }
+
+    .onboarding-overlay .setup-card.full-screen .ob-actions {
+      padding-top: 8px;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    #media-source-overlay .setup-header-text,
+    #youtube-url-overlay .setup-header-text {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+  }
+  /* There the invite QR, or the QR scanner, stands beside the code instead of
+     above it. 190px is everything above and below that row. */
+  @media (min-width: 480px) and (max-width: 719.98px) and (max-height: 480px) {
+    #setup-code-area,
+    #setup-join-area {
+      flex-flow: row wrap;
+      align-content: flex-start;
+      align-items: center;
+      column-gap: 24px;
+    }
+
+    #setup-code-area > .setup-header-text,
+    #setup-join-area > .setup-header-text {
+      margin-bottom: 12px;
+    }
+
+    #setup-code-area > .setup-host-invite-stage,
+    #setup-join-area > .setup-guest-qr-stage {
+      flex: none;
+      margin: 0;
+    }
+
+    #setup-code-area > .setup-host-invite-stage {
+      width: auto;
+    }
+
+    #setup-code-area .setup-host-qr,
+    #setup-join-area > .setup-guest-qr-stage {
+      width: min(272px, max(96px, calc(100vh - 190px)));
+      width: min(272px, max(96px, calc(100dvh - 190px)));
+    }
+
+    #setup-code-area > .setup-code-area-bottom,
+    #setup-join-area > .setup-code-area-bottom {
+      flex: 1 1 0;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
     }
   }
   /* Compact sidebar geometry: 720–1279px wide, or wider but under 720px tall. */

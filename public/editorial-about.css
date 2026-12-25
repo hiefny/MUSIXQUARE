@@ -333,7 +333,7 @@ main {
 
 .lp-toast {
   position: fixed;
-  bottom: 40px;
+  bottom: calc(76px + var(--safe-bottom));
   left: 0;
   right: 0;
   display: flex;

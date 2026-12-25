@@ -507,7 +507,7 @@ describe('localized static HTML materialization', () => {
         const translate = (dom.window as unknown as { __landingT: (key: string) => string })
           .__landingT;
         expect(translate('code.toast_success')).toBe(
-          outcome === 'load' ? '招待リンクをコピーしました' : 'Invite link copied',
+          outcome === 'load' ? 'リンクをコピーしました' : 'Link copied',
         );
       } finally {
         dom.window.close();

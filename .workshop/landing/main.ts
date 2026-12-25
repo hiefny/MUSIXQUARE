@@ -1,5 +1,5 @@
 /**
- * MUSIXQUARE About page interactions: navigation progress, localized invite
+ * MUSIXQUARE About page interactions: navigation progress, the localized link
  * copy, reveal effects, and reduced-motion-aware product illustrations.
  */
 
@@ -176,7 +176,7 @@ function initSmoothAnchor(): void {
   });
 }
 
-function initCopyInvite(): void {
+function initCopyLink(): void {
   const btn = document.getElementById('lp-copy-link');
   const toast = document.getElementById('lp-toast');
   const toastMsg = document.getElementById('lp-toast-msg');
@@ -192,17 +192,17 @@ function initCopyInvite(): void {
     }, 2000);
   };
 
-  const copyInvite = async (): Promise<void> => {
+  const copyLink = async (): Promise<void> => {
     const url = 'https://musixquare.com';
     try {
       await navigator.clipboard.writeText(url);
-      flash(translateLanding('code.toast_success', 'Invite link copied'));
+      flash(translateLanding('code.toast_success', 'Link copied'));
     } catch {
       flash(translateLanding('code.toast_fail', 'Copy failed'));
     }
   };
   btn.addEventListener('click', () => {
-    copyInvite().catch((error: unknown) => {
+    copyLink().catch((error: unknown) => {
       console.error('[landing] Copy action failed unexpectedly.', error);
     });
   });
@@ -467,7 +467,7 @@ function boot(): void {
   initScrollProgress();
   initEditorialPageLoader();
   initPhoneTilt();
-  initCopyInvite();
+  initCopyLink();
   initRoomCount();
   initSyncClock();
   initCodeCycle();

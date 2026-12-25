@@ -4802,6 +4802,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
           muted: false,
         },
       },
+      { channel: 'chat-notice-snapshot', payload: { notice: null } },
     ]);
 
     const reconnectedMember = await joinProMember(room, {
@@ -4826,6 +4827,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
           muted: true,
         },
       },
+      { channel: 'chat-notice-snapshot', payload: { notice: null } },
     ]);
 
     // The replaced socket closing is not authoritative departure and must not
@@ -5129,7 +5131,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       vi.setSystemTime(notice.postedAtMs + 60_000);
       room = openRoom();
       expect(kept(await join('notice-late'))).toEqual([notice]);
-      expect(kept(present)).toEqual([]);
+      expect(kept(present)).toEqual([null]);
     });
 
     it('stores nothing from someone who may not post a notice', async () => {
@@ -5159,12 +5161,20 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       await send(owner, { kind: 'notice', text: notice.text });
       expect((await broadcastProPresence(room, 2, [], 2)).status).toBe(200);
       expect(await state.storage.get('proChatNotice')).toBeUndefined();
-      expect(kept(await join('notice-owner', 3))).toEqual([]);
+      expect(kept(await join('notice-owner', 3))).toEqual([null]);
+    });
+
+    it('tells a returning device that its notice went while the room was empty', async () => {
+      await send(owner, { kind: 'notice', text: notice.text });
+      await send(owner, { kind: 'notice-clear' });
+      expect((await broadcastProPresence(room, 2, [], 2)).status).toBe(200);
+      expect(await state.storage.get('proChatNotice')).toBeUndefined();
+      expect(kept(await join('notice-present', 3))).toEqual([null]);
     });
 
     it('forgets it when the word of the empty room never arrived', async () => {
       await send(owner, { kind: 'notice', text: notice.text });
-      expect(kept(await join('notice-owner', 3))).toEqual([]);
+      expect(kept(await join('notice-owner', 3))).toEqual([null]);
       expect(await state.storage.get('proChatNotice')).toBeUndefined();
     });
 
@@ -5179,8 +5189,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       await state.storage.put('proChatNotice', { v: 2, text: 'unknown' });
       room = openRoom();
       const late = await join('notice-late');
-      expect(kept(late)).toEqual([]);
-      expect(sent(late).at(-1)).toMatchObject({ channel: 'chat-control-snapshot' });
+      expect(kept(late)).toEqual([null]);
     });
   });
 

@@ -3988,7 +3988,7 @@ export class MusixquareRoom {
   private sendProChatNoticeSnapshot(
     ws: SocketPort,
     attachment: ProSocketAttachment,
-    record: ProChatNoticeRecord,
+    notice: ProChatNotice | null,
   ): void {
     // Its own channel: the app checks the exact fields of the control snapshot
     // and ignores a channel it does not know.
@@ -3997,7 +3997,7 @@ export class MusixquareRoom {
       version: 1,
       eventId: crypto.randomUUID(),
       channel: 'chat-notice-snapshot',
-      payload: { notice: record.notice },
+      payload: { notice },
       roomCode: attachment.roomId,
       roomGeneration: attachment.roomGeneration,
       coordinatorEpoch: attachment.coordinatorEpoch,
@@ -6694,14 +6694,16 @@ export class MusixquareRoom {
       // replacement cannot receive a snapshot intended for its predecessor.
       currentAttachment = this.currentProRealtimeAttachment(ws, currentAttachment);
       if (currentAttachment) this.sendProChatControlSnapshot(ws, currentAttachment, chatState);
-      const notice = await this.loadProChatNotice(
+      const noticeRecord = await this.loadProChatNotice(
         ticket.roomCode,
         ticket.roomGeneration,
         ticket.coordinatorEpoch,
       );
       currentAttachment = this.currentProRealtimeAttachment(ws, attachment);
-      if (notice && currentAttachment) {
-        this.sendProChatNoticeSnapshot(ws, currentAttachment, notice);
+      // Also when there is none: a returning device may still show a notice that
+      // went while it was away.
+      if (currentAttachment) {
+        this.sendProChatNoticeSnapshot(ws, currentAttachment, noticeRecord?.notice ?? null);
       }
     });
   }

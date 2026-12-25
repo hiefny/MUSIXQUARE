@@ -146,6 +146,19 @@ describe('welcome carousel spacing', () => {
     expect(`${css}\n${desktop}`).not.toMatch(/--setup-dot\b/u);
   });
 
+  it('takes presses around each dot without reaching its neighbours', async () => {
+    // Short laptop windows hide the arrows, so a mouse has only the dots.
+    const styleRules = parseCss(await readFile('css/style.css', 'utf8'));
+
+    expect(declarations(styleRules, '.ob-dots', null)).toMatchObject({ gap: '8px' });
+    expect(declarations(styleRules, '.ob-dot', null)).toMatchObject({ position: 'relative' });
+    expect(declarations(styleRules, '.ob-dot::before', null)).toEqual({
+      content: "''",
+      position: 'absolute',
+      inset: '-12px -4px -8px',
+    });
+  });
+
   it('optically centers the carousel chevrons symmetrically for LTR and RTL', async () => {
     const html = await readFile('index.html', 'utf8');
     const rtl = parseCss(await readFile('css/rtl.css', 'utf8'));

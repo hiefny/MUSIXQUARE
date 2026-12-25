@@ -8111,7 +8111,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
     background: var(--surface-3);
     cursor: pointer;
+    position: relative;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* A mouse has only the dots where the arrows are hidden, so each one takes
+     presses around it: halfway to its neighbours, and no further down than
+     the row's own margin. */
+  .ob-dot::before {
+    content: '';
+    position: absolute;
+    inset: -12px -4px -8px;
   }
 
   .ob-dot.active {

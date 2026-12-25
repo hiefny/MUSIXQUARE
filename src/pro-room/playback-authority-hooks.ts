@@ -722,6 +722,11 @@ export function cancelParticipantLocalProPlaybackPreparation(): boolean {
   return pending?.participantLocal === true && cancelProPlaybackPreparation(pending.authority);
 }
 
+/** Whether this device is re-applying the checkpoint it already applied. */
+export function isReapplyingProPlaybackCheckpoint(): boolean {
+  return activePreparation?.participantLocal === true;
+}
+
 /** Release obsolete preparation waits before an admitted COMMIT joins the serial queue. */
 export function cancelSupersededProPlaybackPreparation(
   authority: ProPlaybackAuthorityToken,

@@ -446,6 +446,32 @@ describe('YouTube loads on the paths the late PRO join shares (pinned 2026-11-02
     await Promise.all([firstRestore, secondRestore]);
   });
 
+  it('(4) a PRO room that comes back to its video after an interruption says nothing about the effects', async () => {
+    enterProRoom();
+    const { iframes } = installScriptedIframeApi();
+    const loads = vi.fn();
+    bus.on('youtube:load', loads);
+    const participant = FIRST.createParticipant();
+    const room = FIRST.snapshot(FIRST.checkpoint(1, 10, Date.now()));
+    participant.setCanonicalSnapshot(room);
+    const restore = participant.controller.restorePersistedPlayback(room);
+    await vi.advanceTimersByTimeAsync(100);
+    iframes[0]!.ready();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await restore;
+    expect(effectsToasts()).toBe(1);
+
+    // This device's own share stops the video, and its end brings it back.
+    bus.emit('youtube:stop-mode');
+    const back = participant.controller.requestReconciliation();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(loads).toHaveBeenCalledTimes(2);
+    expect(effectsToasts()).toBe(1);
+    iframes.at(-1)!.ready();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await back;
+  });
+
   it('(5) a load into the kept, ready iframe of an iPhone that misses READY is loaded again at the COMMIT catch-up, as today', async () => {
     platformUnderTest.ios = true;
     enterProRoom();

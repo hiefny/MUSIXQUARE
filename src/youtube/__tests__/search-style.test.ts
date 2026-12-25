@@ -36,6 +36,8 @@ describe('YouTube search and link preview styling', () => {
     expect(shortScreen).toMatch(
       /\.yt-search-results \{[^}]*max-height: none;[^}]*overflow: visible;/,
     );
+    // The fade classes from the upright list can outlive a turn of the phone.
+    expect(shortScreen).toMatch(/\.yt-search-results \{[^}]*\n\s+mask-image: none;/);
   });
 
   it('marks the keyboard row with an inner ring that no later rule turns off', async () => {

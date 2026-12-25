@@ -13705,6 +13705,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .yt-search-results {
       max-height: none;
       overflow: visible;
+      /* The list no longer scrolls, but a fade set while the phone was upright
+         stays on it after a turn. */
+      -webkit-mask-image: none;
+      mask-image: none;
     }
   }
   /* Compact sidebar geometry: 720–1279px wide, or wider but under 720px tall. */

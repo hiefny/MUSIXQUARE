@@ -75,6 +75,7 @@ export function initChatCopyGestures(): void {
   document.addEventListener(
     'keydown',
     (event) => {
+      if (event.defaultPrevented) return;
       const bubble = bubbleAt(event.target);
       if (!bubble || event.target !== bubble || (event.key !== 'Enter' && event.key !== ' '))
         return;

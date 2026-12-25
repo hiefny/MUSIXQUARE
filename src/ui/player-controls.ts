@@ -1253,7 +1253,7 @@ function syncVolumeAuthorityUI(): void {
 }
 
 function explainLockedVolume(event: Event): void {
-  if (!isSynchronizedVolumeLocked()) return;
+  if (event.defaultPrevented || !isSynchronizedVolumeLocked()) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   if (event instanceof KeyboardEvent && event.repeat) return;

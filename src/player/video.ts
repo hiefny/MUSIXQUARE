@@ -107,7 +107,24 @@ export function exitYouTubeFullscreen(
  * unaffected.
  */
 export function setYouTubeWrapperParked(wrapper: HTMLElement, parked: boolean): void {
-  wrapper.toggleAttribute('inert', parked);
+  setControlsInert(wrapper, parked);
+}
+
+function setControlsInert(element: HTMLElement, inert: boolean): void {
+  element.toggleAttribute('inert', inert);
+}
+
+/**
+ * Close controls that the current mode cannot use to the keyboard and screen
+ * readers too: CSS only blurs them and stops the pointer. The note that says
+ * why stays outside, and takes the focus the closed controls held.
+ */
+function setModeControlsClosed(controlsId: string, noteId: string, closed: boolean): void {
+  const controls = document.getElementById(controlsId);
+  if (!controls || controls.hasAttribute('inert') === closed) return;
+  const heldFocus = controls.contains(document.activeElement);
+  setControlsInert(controls, closed);
+  if (closed && heldFocus) document.getElementById(noteId)?.focus({ preventScroll: true });
 }
 
 function updateBodyModeClass(mode: PlaybackModeValue): void {
@@ -130,6 +147,10 @@ function updateBodyModeClass(mode: PlaybackModeValue): void {
   if (body.classList.contains('mode-system-audio') !== wantSysAudio) {
     body.classList.toggle('mode-system-audio', wantSysAudio);
   }
+
+  // After the classes: the notes are not rendered outside their mode.
+  setModeControlsClosed('youtube-settings-disabled-wrap', 'youtube-settings-note', wantYouTube);
+  setModeControlsClosed('playlist-ui', 'system-audio-playlist-note', wantSysAudio);
 
   if (ytContainer) {
     const hasIframe = !!ytContainer.querySelector('iframe');

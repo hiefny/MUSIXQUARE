@@ -258,7 +258,13 @@ interface PairAllowance {
 /** RO-24: `.inert =` and setAttribute/toggleAttribute/removeAttribute('inert'). */
 const INERT_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
   ['src/core/inert-ownership.ts', { count: 7, reason: 'the owner ledger itself' }],
-  ['src/player/video.ts', { count: 1, reason: 'element-local: the parked YouTube wrapper' }],
+  [
+    'src/player/video.ts',
+    {
+      count: 1,
+      reason: 'element-local: the parked YouTube wrapper and the controls a mode closes',
+    },
+  ],
   [
     'src/ui/demo-inline-controls.ts',
     { count: 1, reason: 'element-local: hidden demo inline controls' },

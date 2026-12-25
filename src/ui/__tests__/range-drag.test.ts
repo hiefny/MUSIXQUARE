@@ -220,6 +220,26 @@ describe('range drag direction', () => {
     expect(change).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ['ltr', 'ArrowRight', '55'],
+    ['ltr', 'ArrowDown', '45'],
+    ['rtl', 'ArrowRight', '45'],
+    ['rtl', 'ArrowUp', '55'],
+  ] as const)('moves a range by its own key distance in %s with %s', (direction, key, value) => {
+    const range = renderRange(direction);
+    range.dataset.keyboardStep = '5';
+    const change = vi.fn();
+    range.addEventListener('change', change);
+    installRangeDragGuard();
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    range.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(range.value).toBe(value);
+    expect(parseFloat(range.style.getPropertyValue('--range-progress'))).toBeCloseTo(Number(value));
+    expect(change).toHaveBeenCalledOnce();
+  });
+
   it('leaves LTR arrow keys to the browser', () => {
     const range = renderRange('ltr');
     installRangeDragGuard();

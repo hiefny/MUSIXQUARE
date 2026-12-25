@@ -390,20 +390,21 @@ test.describe('focus rings follow keyboard navigation', () => {
     await handle.click();
     await expect(handle).toBeFocused();
     expect(await focusRing(page), 'after the click').toMatchObject({ ring: false });
-    // The press started a pointer drag; Space grabs the row once its release
-    // has settled (Space before that does nothing).
+    // The press started a pointer drag; Enter grabs the row once its release
+    // has settled (Enter before that does nothing). Space after a press is the
+    // playback shortcut.
     const grabbed = () =>
       list.evaluate((element) => element.classList.contains('is-keyboard-reordering'));
     await expect
       .poll(
         async () => {
-          if (!(await grabbed())) await page.keyboard.press('Space');
+          if (!(await grabbed())) await page.keyboard.press('Enter');
           return grabbed();
         },
         { timeout: 5_000 },
       )
       .toBe(true);
-    expect(await focusRing(page), 'after Space').toMatchObject({ ring: false });
+    expect(await focusRing(page), 'after Enter').toMatchObject({ ring: false });
     await page.keyboard.press('ArrowDown');
     // The row moved down to second place with its focused handle.
     await expect

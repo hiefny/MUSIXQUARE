@@ -1504,7 +1504,7 @@ function initChatEventDelegation(): void {
     (e) => {
       const target = (e.target as HTMLElement)?.closest?.('.chat-timestamp[data-seek]');
       if (!target) return;
-      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.defaultPrevented || (e.key !== 'Enter' && e.key !== ' ')) return;
       e.preventDefault();
       e.stopPropagation();
       const sec = Number(target.getAttribute('data-seek'));

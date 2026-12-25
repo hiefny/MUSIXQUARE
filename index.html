@@ -1433,6 +1433,7 @@
               max="0"
               value="0"
               step="0.1"
+              data-keyboard-step="5"
               aria-disabled="true"
               aria-valuetext="No media playing"
               aria-label="Playback position"
@@ -1654,7 +1655,12 @@
         </div>
       </div>
       <div class="tab-body tab-body-anchor" data-custom-scroll>
-        <div class="playback-mode-note system-audio-playlist-note" id="system-audio-playlist-note">
+        <div
+          class="playback-mode-note system-audio-playlist-note"
+          id="system-audio-playlist-note"
+          role="note"
+          tabindex="-1"
+        >
           <span data-i18n="system_audio.sharing">Sharing System Audio</span>
         </div>
         <ul class="playlist-ul playlist-list" id="playlist-ui">
@@ -2191,6 +2197,7 @@
             class="playback-mode-note youtube-settings-note"
             id="youtube-settings-note"
             role="note"
+            tabindex="-1"
             data-i18n="help.youtube_no_effects"
           >
             In YouTube mode, role&nbsp;settings and audio&nbsp;effects are unavailable.

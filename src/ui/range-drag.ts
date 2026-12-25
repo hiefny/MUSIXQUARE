@@ -70,7 +70,45 @@ function applyRangeValue(range: HTMLInputElement, event: PointerEvent): void {
   range.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-function applyRtlHorizontalArrow(range: HTMLInputElement, event: KeyboardEvent): void {
+/**
+ * How far one arrow press moves a range whose own step is too fine for keys:
+ * `data-keyboard-step`, in the range's units. Null leaves the arrows to `step`.
+ */
+export function getRangeKeyboardStep(range: HTMLInputElement): number | null {
+  const step = Number(range.dataset.keyboardStep);
+  return Number.isFinite(step) && step > 0 ? step : null;
+}
+
+export function moveRangeValue(range: HTMLInputElement, from: number, distance: number): void {
+  const { min, max } = getRangeBounds(range);
+  const next = (from + distance).toFixed(getStepPrecision(range.step));
+  range.value = String(clamp(Number(next), min, max));
+  syncRangeProgress(range);
+}
+
+function applyKeyboardStep(range: HTMLInputElement, event: KeyboardEvent, step: number): void {
+  // A modified arrow is a browser shortcut (Back and Forward).
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  const increaseKey = getComputedStyle(range).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+  if (!horizontal && event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+
+  event.preventDefault();
+  const increase = event.key === (horizontal ? increaseKey : 'ArrowUp');
+  const previous = range.value;
+  moveRangeValue(range, Number(previous), increase ? step : -step);
+  if (range.value === previous) return;
+
+  range.dispatchEvent(new Event('input', { bubbles: true }));
+  range.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function applyArrowKey(range: HTMLInputElement, event: KeyboardEvent): void {
+  const keyboardStep = getRangeKeyboardStep(range);
+  if (keyboardStep !== null) {
+    applyKeyboardStep(range, event, keyboardStep);
+    return;
+  }
   if (getComputedStyle(range).direction !== 'rtl') return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
 
@@ -107,7 +145,7 @@ export function installRangeDragGuard(root: ParentNode = document): void {
     syncRangeProgress(range);
     range.addEventListener('input', () => syncRangeProgress(range));
     range.addEventListener('change', () => syncRangeProgress(range));
-    range.addEventListener('keydown', (event) => applyRtlHorizontalArrow(range, event));
+    range.addEventListener('keydown', (event) => applyArrowKey(range, event));
 
     const finishDrag = (event?: PointerEvent, commit = true) => {
       if (activePointerId === null) return;

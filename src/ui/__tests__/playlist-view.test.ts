@@ -3,7 +3,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { parse as parseCss, type AtRule, type Node as CssNode, type Rule } from 'postcss';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
 import { MSG } from '../../core/constants.ts';
@@ -42,6 +42,13 @@ vi.mock('../playlist-title-marquee.ts', () => ({
 }));
 
 let proRoomUploadQueue: ProRoomUploadQueue | null = null;
+
+// Korean is a lazy dictionary; once loaded, switching to it is synchronous.
+beforeAll(async () => {
+  setLanguageMode('ko');
+  await vi.dynamicImportSettled();
+  setLanguageMode('en');
+});
 
 beforeEach(() => {
   proRoomUploadQueue?.reset();

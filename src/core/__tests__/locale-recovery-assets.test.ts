@@ -13,7 +13,7 @@ describe('locale recovery production assets', () => {
   it('serializes all lazy dictionaries and their plural forms as data at one revision', async () => {
     const data = await loadAppLocaleRecoveryData(process.cwd());
     expect([...data.keys()]).toEqual(
-      LANGUAGE_OPTIONS.map(({ code }) => code).filter((code) => !['en', 'ko'].includes(code)),
+      LANGUAGE_OPTIONS.map(({ code }) => code).filter((code) => code !== 'en'),
     );
     expect(data.get('ar')).toEqual({ version: 1, locale: 'ar', dictionary: ar, pluralMessages });
     expect(data.get('ja')).toEqual({

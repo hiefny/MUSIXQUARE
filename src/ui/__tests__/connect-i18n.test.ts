@@ -3,7 +3,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { parse as parseCss } from 'postcss';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { APP_DICTIONARIES } from '../../i18n/catalogs.ts';
@@ -148,6 +148,13 @@ const FULL_ADMIN_PERMISSIONS_FOR_TEST = {
   'members.kick': true,
   'chat.notice': true,
 } as const;
+
+// Korean is a lazy dictionary; once loaded, switching to it is synchronous.
+beforeAll(async () => {
+  setLanguageMode('ko');
+  await vi.dynamicImportSettled();
+  setLanguageMode('en');
+});
 
 beforeEach(() => {
   __resetAccountStateForTests();

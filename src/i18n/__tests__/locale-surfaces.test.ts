@@ -111,7 +111,7 @@ describe('locale surface parity', () => {
       variableInitializer(appSource, 'src/i18n/index.ts', '_localeLoaders'),
       '_localeLoaders',
     );
-    expect([...lazyLocaleCodes, 'en', 'ko'].sort()).toEqual(expectedCodes);
+    expect([...lazyLocaleCodes, 'en'].sort()).toEqual(expectedCodes);
 
     const bootstrapCodes = objectKeys(
       variableInitializer(

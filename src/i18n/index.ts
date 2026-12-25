@@ -8,7 +8,6 @@
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { syncExclusivePressedState } from '../core/aria-state.ts';
-import ko from './ko.ts';
 import en from './en.ts';
 import { EN_PLURAL_MESSAGES } from './plural-en.ts';
 import {
@@ -44,7 +43,6 @@ let _mode: LanguageMode = 'system';
 let _resolved: LanguageCode = _resolveSystem();
 
 const _dicts: Partial<Record<LanguageCode, Record<string, string>>> = {
-  ko,
   en,
 };
 
@@ -78,6 +76,7 @@ const _localeLoaders: Partial<Record<LanguageCode, () => Promise<LocaleModule>>>
   nb: () => import('./nb.ts'),
   nl: () => import('./nl.ts'),
   ja: () => import('./ja.ts'),
+  ko: () => import('./ko.ts'),
   pl: () => import('./pl.ts'),
   pa: () => import('./pa.ts'),
   'pt-br': () => import('./pt-br.ts'),

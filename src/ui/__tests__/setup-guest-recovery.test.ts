@@ -40,6 +40,7 @@ const mocks = vi.hoisted(() => ({
       }
     }
   }),
+  setupPlaceCarousel: vi.fn((_screen: string) => {}),
   setupSetGuestJoinError: vi.fn((message: string | null, inviteLink = false, invalid = false) => {
     const renderError = (id: string, value: string | null): void => {
       const error = document.getElementById(id);
@@ -138,6 +139,7 @@ vi.mock('../setup-shared.ts', () => ({
   setOnInviteLinkRoleSelected: vi.fn(),
   setupEl: (id: string) => document.getElementById(id),
   setupShowCodeArea: vi.fn(),
+  setupPlaceCarousel: mocks.setupPlaceCarousel,
   setupShowAutoJoinArea: vi.fn(),
   setupShowJoinArea: vi.fn(),
   setupShowWelcome: vi.fn(),
@@ -247,7 +249,9 @@ describe('guest setup recovery', () => {
       mocks.pendingAutoCode = invite ? '123456' : null;
       startGuestFlow();
       const carousel = document.getElementById('ob-slider-area')!;
-      expect(carousel.hidden).toBe(true);
+      // A typed code hides the intro slides; an invite link's screen shows them.
+      expect(carousel.hidden).toBe(!invite);
+      expect(mocks.setupPlaceCarousel.mock.calls).toEqual(invite ? [['invite']] : []);
       expect(carousel.style.display).toBe('');
       const input = document.getElementById('setup-join-code') as HTMLInputElement;
       input.value = '123456';

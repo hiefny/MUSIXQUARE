@@ -3597,7 +3597,29 @@
             hidden
           >
             <div class="setup-header-text">
-              <h2 data-i18n="setup.welcome_title">Welcome</h2>
+              <div class="setup-brand-greeting-stage is-greeting-visible">
+                <div class="setup-greeting-row is-visible">
+                  <h2 class="setup-greeting-heading can-wrap">
+                    <button
+                      type="button"
+                      class="setup-language-button"
+                      data-setup-language-trigger
+                      aria-haspopup="dialog"
+                      aria-controls="language-dialog-overlay"
+                      data-i18n-aria-label="settings.language_select_aria"
+                      aria-label="Open language list"
+                    >
+                      <span class="setup-greeting-text" data-i18n="setup.welcome_title">Welcome</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path
+                          d="M3.5 12h17M12 3c2.4 2.47 3.6 5.47 3.6 9s-1.2 6.53-3.6 9M12 3C9.6 5.47 8.4 8.47 8.4 12s1.2 6.53 3.6 9"
+                        ></path>
+                      </svg>
+                    </button>
+                  </h2>
+                </div>
+              </div>
               <p id="setup-auto-join-subtitle"></p>
             </div>
             <p

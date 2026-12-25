@@ -63,6 +63,7 @@ import {
   hideSetupOverlay,
   setupShowCodeArea,
   setupShowJoinArea,
+  setupPlaceCarousel,
   setupShowAutoJoinArea,
   setupShowRoleArea,
   setupShowWelcome,
@@ -277,6 +278,36 @@ function runSetupEntry(callback: () => void): void {
   else runWithoutViewTransitions(callback);
 }
 
+/** Abort previous setup overlay listeners to prevent accumulation. */
+function renewSetupOverlaySignal(): AbortSignal {
+  getSetupOverlayAbort()?.abort();
+  const abort = new AbortController();
+  setSetupOverlayAbort(abort);
+  return abort.signal;
+}
+
+/** The intro slides and the language button, on the first screen and an invite link's. */
+function bindSetupIntro(signal: AbortSignal): void {
+  initObCarousel(signal);
+  bindOnboardingDebugGesture({
+    // Keep the hidden support gesture on the passive slide viewport so rapid
+    // use of Prev/Next/dots can never count as a developer unlock sequence.
+    target: setupEl('ob-slider-viewport'),
+    signal,
+    onOpen: openOnboardingDiagnostics,
+  });
+
+  setupEl('setup-overlay')?.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest('[data-setup-language-trigger]')) return;
+      openLanguageDialog();
+    },
+    { signal },
+  );
+}
+
 function initSetupOverlay(): void {
   // This callback is wired only to pre-session setup controls. Refuse to
   // downgrade a live room to `idle` if a future caller invokes it by mistake;
@@ -296,20 +327,10 @@ function initSetupOverlay(): void {
   cancelPendingSessionSetup();
   setState('setup.sessionStarted', false);
 
-  // Abort previous setup overlay listeners to prevent accumulation
-  const prevAbort = getSetupOverlayAbort();
-  if (prevAbort) prevAbort.abort();
-  const abort = new AbortController();
-  setSetupOverlayAbort(abort);
-  const signal = abort.signal;
+  const signal = renewSetupOverlaySignal();
 
   incrementHostCodeFlowId();
   setPendingAutoJoinCode(null); // Clear auto-join code when returning to onboarding
-  const sliderArea = setupEl('ob-slider-area');
-  // Visibility belongs to the setup flow; CSS chooses block on mobile and
-  // flex after this same carousel is moved into the desktop diagram panel.
-  if (sliderArea) sliderArea.hidden = false;
-
   // Single transition for the role/code/join→welcome swap so the
   // four DOM flips snapshot together instead of aborting each other.
   animateTransition(() => {
@@ -317,6 +338,9 @@ function initSetupOverlay(): void {
     setupShowJoinArea(false);
     setupShowAutoJoinArea(false);
     setupShowRoleArea(false);
+    // Visibility belongs to the setup flow; CSS chooses block on mobile and
+    // flex after this same carousel is moved into the desktop diagram panel.
+    setupPlaceCarousel('welcome');
     setupShowWelcome(true);
   });
   setupSetGuestJoinBusy(false);
@@ -353,24 +377,7 @@ function initSetupOverlay(): void {
   // the wordmark draws on the boot splash instead (owner decision 2026-11-15).
   showSetupOverlay();
   scheduleStandardRoomPrerequisiteWarmup();
-  initObCarousel(signal);
-  bindOnboardingDebugGesture({
-    // Keep the hidden support gesture on the passive slide viewport so rapid
-    // use of Prev/Next/dots can never count as a developer unlock sequence.
-    target: setupEl('ob-slider-viewport'),
-    signal,
-    onOpen: openOnboardingDiagnostics,
-  });
-
-  setupEl('setup-overlay')?.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target;
-      if (!(target instanceof Element) || !target.closest('[data-setup-language-trigger]')) return;
-      openLanguageDialog();
-    },
-    { signal },
-  );
+  bindSetupIntro(signal);
 }
 
 // ─── Wire goBack callbacks ───────────────────────────────────────
@@ -842,7 +849,9 @@ export function initSetup(): void {
             showSetupOverlay();
             // As on the first screen; a PRO room uses none of it.
             if (!isProRoomCode(startCode)) scheduleStandardRoomPrerequisiteWarmup();
+            const signal = renewSetupOverlaySignal();
             startGuestFlow();
+            bindSetupIntro(signal);
           });
         },
         200,

@@ -152,7 +152,7 @@ export function syncDesktopLeftPanel(): void {
       id: 'setup-join-area',
       diagram: (el) => el.querySelector('.setup-guest-qr-stage') as HTMLElement | null,
     },
-    { id: 'setup-auto-join-area', diagram: () => null },
+    { id: 'setup-auto-join-area', diagram: () => document.getElementById('ob-slider-area') },
     {
       id: 'setup-code-area',
       diagram: (el) => el.querySelector('.setup-host-invite-stage') as HTMLElement | null,
@@ -373,7 +373,21 @@ export function setupShowAutoJoinArea(show: boolean): void {
   const becameVisible = !!el && show && el.style.display !== 'flex';
   if (el) el.style.display = show ? 'flex' : 'none';
   syncDesktopLeftPanel();
+  if (show) scheduleObCarouselAutoplay();
   if (becameVisible) scheduleSetupScrollbarReveal();
+}
+
+/**
+ * The first screen and an invite link's Start screen show one set of intro
+ * slides, which moves to the one that opens. Call it while no step shows: the
+ * wide layout has given the slides back from its left panel then.
+ */
+export function setupPlaceCarousel(screen: 'welcome' | 'invite'): void {
+  const slider = setupEl('ob-slider-area');
+  if (!slider) return;
+  const above = setupEl(screen === 'invite' ? 'setup-auto-join-error' : 'setup-welcome-header');
+  if (above && above.nextElementSibling !== slider) above.after(slider);
+  slider.hidden = false;
 }
 
 let _autoJoinCode = '';
@@ -385,10 +399,11 @@ export function setupSetAutoJoinCode(code: string): void {
 
 // The line carries the code, which a data-i18n key cannot.
 function refreshAutoJoinSubtitle(): void {
-  const el = setupEl('setup-auto-join-subtitle');
-  if (el && _autoJoinCode) {
+  if (!_autoJoinCode) return;
+  // The wide layout's left panel shows a copy of the line.
+  document.querySelectorAll('[id="setup-auto-join-subtitle"]').forEach((el) => {
     el.textContent = t('setup.join_session_subtitle', { code: _autoJoinCode });
-  }
+  });
 }
 
 export function setupShowRoleArea(show: boolean): void {
@@ -625,15 +640,11 @@ function clearObCarouselAutoplayTimer(): void {
   clearManagedTimer(OB_CAROUSEL_AUTOPLAY_TIMER);
 }
 
-function isObCarouselWelcomeVisible(): boolean {
-  const overlay = setupEl('setup-overlay');
+function isObCarouselScreenVisible(): boolean {
+  if (!setupEl('setup-overlay')?.classList.contains('active')) return false;
   const welcome = setupEl('setup-welcome-area');
-  return (
-    !!overlay?.classList.contains('active') &&
-    !!welcome &&
-    !welcome.hidden &&
-    welcome.style.display !== 'none'
-  );
+  if (welcome && !welcome.hidden && welcome.style.display !== 'none') return true;
+  return setupEl('setup-auto-join-area')?.style.display === 'flex';
 }
 
 function canScheduleObCarouselAutoplay(): boolean {
@@ -643,7 +654,7 @@ function canScheduleObCarouselAutoplay(): boolean {
     !_obCarouselReducedMotion &&
     !_obCarouselHoverPaused &&
     !document.hidden &&
-    isObCarouselWelcomeVisible()
+    isObCarouselScreenVisible()
   );
 }
 

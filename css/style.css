@@ -1651,6 +1651,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
+  /* An invite link's "Welcome" is longer than "Hello!" and takes a second line
+     in some languages. The press area then grows with the text by padding,
+     and one line keeps the 44px height above. */
+  .setup-greeting-heading.can-wrap {
+    height: auto;
+  }
+
+  .can-wrap > .setup-language-button {
+    min-height: 0;
+    padding-block: max(0px, (44px - 1.2em) / 2);
+    margin-block: min(0px, (1.2em - 44px) / 2);
+    text-align: start;
+    white-space: normal;
+  }
+
+  .can-wrap > .setup-language-button svg {
+    flex: none;
+  }
+
   .setup-language-button svg {
     width: 20px;
     height: 20px;
@@ -14526,6 +14545,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      code under it stays on the screen (380px is everything around the QR).
      Only a screen shorter than that still scrolls. */
   @media (max-width: 719.98px) and (orientation: portrait) {
+    #setup-auto-join-area > .setup-header-text,
     #setup-welcome-area > .setup-header-text,
     #setup-code-area > .setup-header-text,
     #setup-join-area > .setup-header-text {
@@ -14533,6 +14553,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-bottom: 24px;
     }
 
+    /* What went wrong stays under the header, above the slides' spacer. */
+    #setup-auto-join-area > .setup-inline-error {
+      order: -1;
+    }
+
+    #setup-auto-join-area::before,
+    #setup-auto-join-area::after,
     #setup-welcome-area::before,
     #setup-welcome-area::after,
     #setup-code-area::before,
@@ -14581,6 +14608,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     /* 56 + 5 + 4 - 8 - 16, less the 32px spacer */
+    #setup-auto-join-area > .ob-slider-block,
     #setup-welcome-area > .ob-slider-block {
       flex: none;
       margin-block: auto;
@@ -14591,6 +14619,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      text takes the whole width of the step, so long translations need fewer
      lines. */
   @media (max-width: 719.98px) and (max-height: 700px) {
+    #setup-auto-join-area .ob-slide .ob-desc,
     #setup-welcome-area .ob-slide .ob-desc {
       padding-inline: 0;
     }
@@ -14598,21 +14627,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Shorter phones and windows also draw the slides' picture smaller and
      closer, so the text and the dots stay above the actions. */
   @media (max-width: 719.98px) and (max-height: 660px) {
+    #setup-auto-join-area .ob-slide .ob-icon-circle,
     #setup-welcome-area .ob-slide .ob-icon-circle {
       width: 56px;
       height: 56px;
       margin-bottom: 14.5px;
     }
 
+    #setup-auto-join-area .ob-icon-circle svg,
     #setup-welcome-area .ob-icon-circle svg {
       width: 26px;
       height: 26px;
     }
 
+    #setup-auto-join-area .ob-slide .ob-title,
     #setup-welcome-area .ob-slide .ob-title {
       margin-bottom: 7.5px;
     }
 
+    #setup-auto-join-area .ob-nav-row,
     #setup-welcome-area .ob-nav-row {
       margin-top: 17.5px;
     }
@@ -14625,16 +14658,24 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      line more pushes no dots behind the actions. A window under 481px high has
      no room for the slides either way and keeps the 56px. */
   @media (max-width: 719.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait) {
+    #setup-auto-join-area > .setup-header-text,
     #setup-welcome-area > .setup-header-text {
       width: auto;
       margin-inline-end: -28px;
       margin-bottom: 0;
     }
 
+    /* An error line under the header keeps its distance. */
+    #setup-auto-join-area:has(> [role='alert']:not([hidden])) > .setup-header-text {
+      margin-bottom: 24px;
+    }
+
+    #setup-auto-join-area::before,
     #setup-welcome-area::before {
       flex: 0 0.5714 56px;
     }
 
+    #setup-auto-join-area > .ob-slider-block,
     #setup-welcome-area > .ob-slider-block {
       width: auto;
       margin-inline: -28px;
@@ -14664,6 +14705,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      600px. */
   @media (max-width: 719.98px) and (max-height: 599.98px) and (orientation: landscape) {
     #setup-welcome-area > .ob-slider-block {
+      display: none;
+    }
+
+    #setup-auto-join-area > .ob-slider-block {
       display: none;
     }
   }

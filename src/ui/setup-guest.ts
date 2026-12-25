@@ -26,6 +26,7 @@ import {
   setOnInviteLinkRoleSelected,
   setupEl,
   setupShowCodeArea,
+  setupPlaceCarousel,
   setupShowAutoJoinArea,
   setupShowJoinArea,
   setupShowWelcome,
@@ -185,8 +186,11 @@ export function startGuestFlow(): void {
     log.warn('[Setup] set default guest role failed', e);
   }
 
+  const autoCode = getPendingAutoJoinCode();
+
   // Hide the carousel inside the transition: hidden before the snapshot, its
-  // area would flash empty before the join screen fades in.
+  // area would flash empty before the join screen fades in. An invite link's
+  // screen is the first one a person sees, so it shows the carousel itself.
   animateTransition(() => {
     setupShowCodeArea(false);
     setupShowJoinArea(false);
@@ -194,7 +198,8 @@ export function startGuestFlow(): void {
     setupShowWelcome(false);
     setupShowRoleArea(false);
     const sliderArea = setupEl('ob-slider-area');
-    if (sliderArea) sliderArea.hidden = true;
+    if (autoCode) setupPlaceCarousel('invite');
+    else if (sliderArea) sliderArea.hidden = true;
   });
 
   setupSetGuestJoinBusy(false);
@@ -202,7 +207,6 @@ export function startGuestFlow(): void {
   setState('network.myDeviceLabel', t('common.guest'));
   updateRoleBadge();
 
-  const autoCode = getPendingAutoJoinCode();
   if (autoCode) {
     setupSetAutoJoinCode(autoCode);
     animateTransition(() => {

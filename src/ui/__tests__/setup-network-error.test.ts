@@ -90,6 +90,7 @@ vi.mock('../setup-shared.ts', () => ({
   hideSetupOverlay: vi.fn(),
   setupShowCodeArea: vi.fn(),
   setupShowJoinArea: vi.fn(),
+  setupPlaceCarousel: vi.fn(),
   setupShowAutoJoinArea: vi.fn(),
   setupShowRoleArea: vi.fn(),
   setupShowWelcome: vi.fn(),

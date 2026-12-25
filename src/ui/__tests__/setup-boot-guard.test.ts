@@ -275,6 +275,31 @@ describe('first setup paint with a deferred native View Transition', () => {
     expect(document.getElementById('main-header')?.hasAttribute('inert')).toBe(true);
   });
 
+  it('gives an invite link the language button and the running intro slides', async () => {
+    const { openLanguageDialog } = await import('../settings.ts');
+    vi.mocked(openLanguageDialog).mockClear();
+    window.history.replaceState({}, '', '/123456');
+    setup.initSetup();
+    vi.advanceTimersByTime(200);
+
+    const area = document.getElementById('setup-auto-join-area')!;
+    const slider = area.querySelector<HTMLElement>('#ob-slider-area')!;
+    expect(slider.hidden).toBe(false);
+    expect(slider.querySelectorAll('.ob-slide')).toHaveLength(4);
+    expect(area.querySelector('h2')?.textContent?.trim()).toBe(en['setup.welcome_title']);
+
+    area.querySelector<HTMLElement>('[data-setup-language-trigger]')!.click();
+    expect(openLanguageDialog).toHaveBeenCalledOnce();
+
+    const current = () =>
+      [...slider.querySelectorAll('.ob-dot')].findIndex((dot) => dot.hasAttribute('aria-current'));
+    expect(current()).toBe(0);
+    vi.advanceTimersByTime(3_000);
+    expect(current()).toBe(1);
+    slider.querySelector<HTMLElement>('#ob-next')!.click();
+    expect(current()).toBe(2);
+  });
+
   it.each([
     ['/123456', 1],
     ['/000001', 0],

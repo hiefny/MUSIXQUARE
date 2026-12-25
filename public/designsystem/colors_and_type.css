@@ -324,34 +324,6 @@ html[data-theme='light'][data-contrast='more'] {
   }
 }
 
-/* The playlist preview and UI kit use the original mark for each background. */
-.playlist-video-on-light,
-html[data-theme='light'] .playlist-video-on-dark {
-  display: none;
-}
-
-html[data-theme='light'] .playlist-video-on-light {
-  display: block;
-}
-
-@media (forced-colors: active) and (prefers-color-scheme: dark) {
-  html[data-theme] .playlist-video-on-dark {
-    display: block;
-  }
-  html[data-theme] .playlist-video-on-light {
-    display: none;
-  }
-}
-
-@media (forced-colors: active) and (prefers-color-scheme: light) {
-  html[data-theme] .playlist-video-on-light {
-    display: block;
-  }
-  html[data-theme] .playlist-video-on-dark {
-    display: none;
-  }
-}
-
 /* ── Semantic type classes ─────────────────────── */
 body {
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);

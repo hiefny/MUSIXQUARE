@@ -8646,7 +8646,7 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(assetFetch).toHaveBeenCalledTimes(3);
   });
 
-  it('permanently retires every development-only UI kit alias before public routing', async () => {
+  it('permanently retires every address of the removed UI kit before public routing', async () => {
     const aliases = [
       '/ui_kits',
       '/ui_kits/',

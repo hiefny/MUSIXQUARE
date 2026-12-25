@@ -409,7 +409,7 @@ a first launch offline after an update recovers its fonts. The old
 
 Every page outside the app (About and its 42 copies, privacy, terms, FAQ,
 developers, translate, the sitemap, the blog and its articles, history, the
-design system with its previews and UI kit, events, admin and 404) draws with
+design system, events, admin and 404) draws with
 the app's faces and stacks and loads no font from script (owner decision
 2026-11-02 evening). The build concatenates the app's processed sheets into
 two stable sheets (`scripts/public-font-sheets.mts`, registered in

@@ -470,7 +470,6 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'tsconfig.browser-classic.json',
     'tsconfig.workshop-landing.json',
     'tsconfig.service-worker.json',
-    'tsconfig.ui-kit.json',
     'cloudflare/app-static-assets/_headers',
     // vite.config.ts helpers whose values reach the emitted App: browser
     // targets, the locale recovery assets and the computed button colours.
@@ -482,7 +481,6 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'scripts/translation-catalog-assets.ts',
     'scripts/service-worker-asset.ts',
     'scripts/service-worker-app-shell-guard-lib.mts',
-    'scripts/ui-kit-asset.ts',
     // The public font sheet plugin emits dist/web-fonts/first.css and rest.css.
     'scripts/public-font-sheets.mts',
     'scripts/materialize-app-static-headers.mts',

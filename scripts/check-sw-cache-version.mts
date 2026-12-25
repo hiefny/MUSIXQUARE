@@ -224,7 +224,6 @@ function isRuntimeAppPath(rawPath: string): boolean {
     'scripts/materialize-localized-html.mts',
     'scripts/localized-html-lib.mts',
     'scripts/locale-seo-metadata.mts',
-    'scripts/ui-kit-asset.ts',
     // The public font sheet plugin emits dist/web-fonts/first.css and rest.css.
     'scripts/public-font-sheets.mts',
     'vite.config.ts',
@@ -232,7 +231,6 @@ function isRuntimeAppPath(rawPath: string): boolean {
     'package-lock.json',
     'tsconfig.json',
     'tsconfig.service-worker.json',
-    'tsconfig.ui-kit.json',
   ]).has(filePath);
 }
 
@@ -247,8 +245,7 @@ function isScriptModule(filePath: string): boolean {
 // Every authored browser source the App build can bundle. Seeding the graph
 // from all of them, not only from the build entries, matches how the guard
 // already counts every non-test src/ and browser/ file as runtime, and it does
-// not depend on this script knowing every Vite, classic-runtime, or UI-kit
-// entry.
+// not depend on this script knowing every Vite or classic-runtime entry.
 function isBundledSourceRoot(filePath: string): boolean {
   if (filePath === 'index.html') return true;
   if (!isScriptModule(filePath) && !filePath.endsWith('.html')) return false;

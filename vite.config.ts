@@ -17,7 +17,6 @@ import {
   compileServiceWorkerAsset,
   injectServiceWorkerSource,
 } from './scripts/service-worker-asset.ts';
-import { uiKitAsset } from './scripts/ui-kit-asset.ts';
 import { auxiliaryBrowserAssets } from './scripts/auxiliary-browser-assets.ts';
 import { useAsyncConnectMiddleware } from './scripts/async-connect-middleware.ts';
 import { translationCatalogAssets } from './scripts/translation-catalog-assets.ts';
@@ -882,7 +881,6 @@ export function createViteConfig(env: DevEnvironment = {}): UserConfig {
     plugins: [
       serviceWorkerAsset(),
       classicRuntimeAssets(),
-      uiKitAsset(),
       auxiliaryBrowserAssets(),
       translationCatalogAssets(),
       localeRecoveryAssets(),

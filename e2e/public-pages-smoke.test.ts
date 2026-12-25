@@ -13,8 +13,7 @@
  * script adds the shared sheets once its completion message is out), and
  * the two pages the App Worker renders from its own markup (the admin page
  * and the blog article without a built blog page), rendered by the Worker
- * itself and served at their own paths. The UI kit is served in development
- * only.
+ * itself and served at their own paths.
  *
  * The local preview serves no API, so responses under /api/ and the console
  * lines Chromium logs for them are not counted.

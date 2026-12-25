@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 // Owner decision (2026-10-31, the app font switch): titles and display values
 // keep the font's own spacing in every language. The per-script title
 // tracking of 2026-10-28 (--title-letter-spacing: -0.02em in Latin, Cyrillic
-// and Greek UI languages, 0 elsewhere) is gone from the app, the design-system
-// mirror and the UI kit, so no rule on the title weight
+// and Greek UI languages, 0 elsewhere) is gone from the app and the
+// design-system mirror, so no rule on the title weight
 // (weight-role-contract.test.ts) sets a letter-spacing except the codes and
 // PIN digits, which keep their own wider tracking. Every negative
 // letter-spacing in the app is 0; deliberate positive tracking stays (invite
@@ -98,17 +98,14 @@ const APP_SHEETS = [
   'css/playback-actions.css',
 ] as const;
 
-// The design-system mirror and the UI kit, which followed the app's title
-// tracking and drop it with the app.
+// The design-system mirror, which followed the app's title tracking and drops
+// it with the app.
 const MIRROR_FILES = [
   'public/designsystem/colors_and_type.css',
   'public/designsystem/index.html',
   'public/designsystem/README.md',
   'public/editorial-design.css',
-  'browser/ui-kit/static/app/app.css',
-  'browser/ui-kit/static/app/README.md',
 ] as const;
-const PREVIEW_DIRECTORY = 'public/designsystem/preview';
 
 const read = (path: string): string => readFileSync(resolve(path), 'utf8');
 const normalize = (value: string): string => value.replace(/\s+/gu, ' ').trim();
@@ -130,14 +127,6 @@ interface StyleRule {
 
 const sheet = (path: string): Sheet => ({ path, root: parseCss(read(path)) });
 const appSheets = APP_SHEETS.map(sheet);
-
-/** The style blocks of an HTML page, as one sheet. */
-function pageStyles(path: string): Sheet {
-  const css = [...read(path).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gu)]
-    .map((match) => match[1])
-    .join('\n');
-  return { path, root: parseCss(css) };
-}
 
 function styleRules(sheets: readonly Sheet[]): StyleRule[] {
   const rules: StyleRule[] = [];
@@ -189,22 +178,17 @@ function sourceFiles(directory: string): string[] {
   return files;
 }
 
-const previewPaths = readdirSync(resolve(PREVIEW_DIRECTORY))
-  .filter((name) => name.endsWith('.html'))
-  .map((name) => `${PREVIEW_DIRECTORY}/${name}`);
-
 const appRules = styleRules(appSheets);
 const titleRules = appRules.filter((rule) =>
   values(rule.rule, 'font-weight').includes(TITLE_WEIGHT_READ),
 );
 
 describe('title tracking contract', () => {
-  it('has no title tracking token in the app, the design-system mirror or the UI kit', () => {
+  it('has no title tracking token in the app or the design-system mirror', () => {
     const files = [
       ...APP_SHEETS,
       'index.html',
       ...MIRROR_FILES,
-      ...previewPaths,
       ...sourceFiles('src'),
       ...sourceFiles('browser'),
     ];
@@ -391,8 +375,6 @@ describe('design-system title tracking mirror', () => {
   const tokenRules = styleRules([tokenSheet]);
   const editorial = sheet('public/editorial-design.css');
   const editorialRules = styleRules([editorial]);
-  const kitRules = styleRules([sheet('browser/ui-kit/static/app/app.css')]);
-  const previewRules = styleRules(previewPaths.map(pageStyles));
 
   it('kerns the body in the token sheet', () => {
     expect(values(findRule(tokenRules, 'body').rule, 'font-kerning')).toEqual(['normal']);
@@ -433,45 +415,5 @@ describe('design-system title tracking mirror', () => {
         .filter((rule) => values(rule.rule, 'letter-spacing').some(isNegative))
         .map((rule) => rule.selector),
     ).toEqual(editorialChrome);
-
-    // The preview cards.
-    for (const [path, selector] of [
-      ['public/designsystem/preview/type-scale.html', '.s28'],
-      ['public/designsystem/preview/type-scale.html', '.s24'],
-      ['public/designsystem/preview/type-scale.html', '.s20'],
-      ['public/designsystem/preview/toast-dialog.html', '.dtitle'],
-      ['public/designsystem/preview/section-group.html', '.title'],
-      ['public/designsystem/preview/type-family.html', '.display'],
-    ] as const) {
-      const rule = findRule(
-        previewRules.filter((entry) => entry.path === path),
-        selector,
-      ).rule;
-      expect(values(rule, 'font-weight'), `${path} ${selector}`).toEqual([TITLE_WEIGHT_READ]);
-      expect(values(rule, 'letter-spacing'), `${path} ${selector}`).toEqual([]);
-    }
-    expect(
-      previewRules
-        .filter((rule) => values(rule.rule, 'letter-spacing').some(isNegative))
-        .map(ruleKey),
-    ).toEqual(['public/designsystem/preview/type-weights.html .sp']);
-
-    // The UI kit's titles keep the normal tracking, and its invite code keeps
-    // its positive tracking.
-    const kitTitles = kitRules.filter((rule) =>
-      values(rule.rule, 'font-weight').some((value) => value.startsWith('var(--font-weight-title')),
-    );
-    expect(
-      kitTitles.map((rule) => `${rule.selector} | ${values(rule.rule, 'letter-spacing').join()}`),
-    ).toEqual([
-      '.mq-title | ',
-      '.mq-card-hdr h3 | ',
-      '.mq-track .title | ',
-      '.mq-setting-header h3 | ',
-      '.mq-invite .code | 0.12em',
-    ]);
-    expect(kitRules.filter((rule) => values(rule.rule, 'letter-spacing').some(isNegative))).toEqual(
-      [],
-    );
   });
 });

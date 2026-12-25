@@ -212,20 +212,6 @@ describe('CI quality and supply-chain gates', () => {
     expect(packageJson.scripts.typecheck).toContain('npm run typecheck:service-worker');
   });
 
-  it('guards and typechecks the TSX-backed stable UI kit asset', () => {
-    expect(packageJson.scripts['guard:ui-kit']).toBe('node scripts/check-ui-kit-asset.mts');
-    expect(packageJson.scripts['guard:ui-kit-build']).toBe(
-      'node scripts/check-ui-kit-asset.mts --dist',
-    );
-    expect(packageJson.scripts['typecheck:ui-kit']).toBe('tsc -p tsconfig.ui-kit.json');
-    expect(packageJson.scripts['build:checked']).toContain('npm run guard:ui-kit');
-    expect(packageJson.scripts['build:checked']).toContain('npm run guard:ui-kit-build');
-    expect(packageJson.scripts.typecheck).toContain('npm run guard:ui-kit');
-    expect(packageJson.scripts.typecheck).toContain('npm run typecheck:ui-kit');
-    expect(packageJson.scripts['format:tooling']).toContain('browser/**/*.{ts,tsx}');
-    expect(packageJson.scripts['format:check:tooling']).toContain('browser/**/*.{ts,tsx}');
-  });
-
   it('verifies registry signatures independently of the vulnerability audit', () => {
     expect(packageJson.scripts['security:signatures']).toBe('npm audit signatures');
     // Owner decision 2026-11-18: CI blocks on high advisories in what the App

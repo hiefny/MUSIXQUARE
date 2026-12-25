@@ -112,12 +112,6 @@ const appSheets = [
   playCss,
 ];
 
-function inlineStyles(path: string): Root {
-  const styles = [...read(path).matchAll(/<style>([\s\S]*?)<\/style>/gu)].map((match) => match[1]);
-  expect(styles.length, `${path} has no inline styles`).toBeGreaterThan(0);
-  return parseCss(styles.join('\n'));
-}
-
 /** The nearest conditional at-rule around a node; cascade layers apply everywhere. */
 function conditionOf(node: Node): string | null {
   for (let parent = node.parent; parent; parent = parent.parent) {
@@ -766,22 +760,17 @@ describe('action pill rhythm contract', () => {
 
   it('shows the same dialog rhythm on the design-system page and the sign-in completion card', () => {
     const designCss = parseCss(read('public/editorial-design.css'));
-    const previewCss = inlineStyles('public/designsystem/preview/toast-dialog.html');
     const completionCss = parseCss(read('public/account-complete.css'));
 
     expect({
       designGap: baseValue(designCss, '.dialog-actions', 'gap'),
       designPrimary: baseValue(designCss, '.dialog-primary', 'min-height'),
       designSecondary: baseValue(designCss, '.dialog-secondary', 'min-height'),
-      previewGap: baseValue(previewCss, '.drow', 'gap'),
-      previewPill: baseValue(previewCss, '.db', 'height'),
       completionPill: baseValue(completionCss, 'button', 'min-height'),
     }).toEqual({
       designGap: ACTION_GAP,
       designPrimary: PILL_HEIGHT,
       designSecondary: PILL_HEIGHT,
-      previewGap: ACTION_GAP,
-      previewPill: PILL_HEIGHT,
       completionPill: PILL_HEIGHT,
     });
   });

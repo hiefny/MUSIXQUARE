@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 
@@ -74,12 +74,5 @@ describe('page sharing images', () => {
       expect(png.readUInt32BE(16), `${name}: width`).toBe(1200);
       expect(png.readUInt32BE(20), `${name}: height`).toBe(630);
     }
-  });
-
-  it('uses the Design System image for every embedded component preview', async () => {
-    const directory = 'public/designsystem/preview';
-    const files = (await readdir(directory)).filter((file) => file.endsWith('.html'));
-    expect(files.length).toBeGreaterThan(0);
-    for (const file of files) await expectPageImage(`${directory}/${file}`, 'og-designsystem.png');
   });
 });

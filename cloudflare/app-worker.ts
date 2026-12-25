@@ -16665,9 +16665,6 @@ function cacheHeadersForPath(pathname: string, assetPathname = pathname): Record
       'X-Robots-Tag': 'noindex, nofollow',
     };
   }
-  if (pathname.toLowerCase().startsWith('/designsystem/preview/')) {
-    return { 'X-Robots-Tag': 'noindex' };
-  }
   if (
     assetPathname === '/admin.js' ||
     assetPathname === '/admin.css' ||

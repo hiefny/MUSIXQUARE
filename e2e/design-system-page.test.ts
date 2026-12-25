@@ -998,25 +998,6 @@ test('keeps the Design System rail and examples coherent at every layout size', 
   expect(consoleErrors).toEqual([]);
 });
 
-test('matches the playlist preview source icons to the selected theme', async ({ page }) => {
-  await page.goto('/designsystem/preview/playlist.html');
-  const marks = page.locator('.name img:visible');
-  for (const [theme, fill, asset] of [
-    ['dark', 'rgb(255, 255, 255)', 'white-12'],
-    ['light', 'rgb(102, 102, 102)', 'grey-12'],
-  ] as const) {
-    await page.evaluate((value) => {
-      document.documentElement.dataset.theme = value;
-    }, theme);
-    await expect(page.locator('.name .source').first()).toHaveCSS('fill', fill);
-    await expect(page.locator('.name .source.youtube')).toHaveCSS('fill', fill);
-    await expect(marks).toHaveCount(1);
-    await expect(marks).toHaveAttribute('src', `/icons/youtube/${asset}.svg`);
-    await expect(marks).toHaveCSS('height', '12px');
-    await expect(page.locator('.state')).toHaveCSS('fill', 'rgb(59, 130, 246)');
-  }
-});
-
 test('centres the pinned notice X on its header time, as the app does', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const viewport of [

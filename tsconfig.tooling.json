@@ -15,7 +15,6 @@
     "scripts/classic-runtime-assets.ts",
     "scripts/auxiliary-browser-assets.ts",
     "scripts/service-worker-asset.ts",
-    "scripts/ui-kit-asset.ts",
     "scripts/live-app-session-smoke.ts",
     "scripts/live-remote-share-smoke.ts",
     "scripts/status-browser-monitor.ts",

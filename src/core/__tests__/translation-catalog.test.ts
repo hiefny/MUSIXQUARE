@@ -128,7 +128,7 @@ describe('translation catalog production packaging', () => {
     const load = vi.spyOn(catalogSource, 'loadCatalogs').mockResolvedValue(catalogs);
     const middleware = await installCatalogMiddleware();
     expect(load).not.toHaveBeenCalled();
-    for (const url of ['/', '/ui-kit.js', '/translate', '/assets/unrelated.json']) {
+    for (const url of ['/', '/editorial-pages.js', '/translate', '/assets/unrelated.json']) {
       await expect(requestCatalogMiddleware(middleware, url)).resolves.toEqual({
         next: true,
         error: undefined,

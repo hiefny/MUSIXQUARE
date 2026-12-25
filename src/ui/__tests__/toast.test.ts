@@ -884,6 +884,20 @@ describe('toast that waits for a window', () => {
     expect(text()).toBe('Effects are off');
   });
 
+  it('runs out as usual when a window opens a second later', () => {
+    showToast('Track added', { afterWindow: () => true });
+    vi.advanceTimersByTime(1000);
+    setDialogOpen(true);
+    expect(shown()).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(shown()).toBe(false);
+
+    // The window was not opened by the same action, so nothing comes back.
+    vi.advanceTimersByTime(60_000);
+    setDialogOpen(false);
+    expect(shown()).toBe(false);
+  });
+
   it('is dropped when it no longer holds after the window', () => {
     let youtube = true;
     setDialogOpen(true);

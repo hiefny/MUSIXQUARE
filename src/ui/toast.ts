@@ -1032,7 +1032,8 @@ interface ToastOptions {
   /**
    * For a toast that can come together with a centred window and would cover
    * its buttons: it waits until the window is closed and any other toast has
-   * gone, and shows then only if this still returns true.
+   * gone, and shows then only if this still returns true. Under a window that
+   * opens later, from something else the person does, it runs out as usual.
    */
   afterWindow?: () => boolean;
 }
@@ -1042,13 +1043,20 @@ interface ToastRequest {
   options: ToastOptions;
 }
 
+// A window that opens this soon after a toast was opened by the same action.
+const TOAST_WITH_WINDOW_MS = 300;
 let _shownToast: ToastRequest | null = null;
+let _shownToastAt = 0;
 let _waitingToast: ToastRequest | null = null;
 let _stopWatchingWindows: (() => void) | null = null;
 
 function settleWaitingToast(): void {
   const windowOpen = isCenteredWindowOpen();
-  if (windowOpen && _shownToast?.options.afterWindow) {
+  if (
+    windowOpen &&
+    _shownToast?.options.afterWindow &&
+    performance.now() - _shownToastAt < TOAST_WITH_WINDOW_MS
+  ) {
     // The window opened over it.
     _waitingToast = _shownToast;
     hideToast();
@@ -1112,6 +1120,7 @@ export function showToast(msg: unknown, options: ToastOptions = {}): void {
       _waitingToast = null;
     }
     _shownToast = request;
+    _shownToastAt = performance.now();
     options.signal?.addEventListener(
       'abort',
       () => {

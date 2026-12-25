@@ -295,6 +295,20 @@ export function showPlacementToastForChannel(mode: number): void {
 // ─── Volume ──────────────────────────────────────────────────────
 
 let _preMuteVolume = 0.5;
+let _volumeKeyHeld = false;
+
+/**
+ * Remember the volume that unmuting returns to. A drag or a held key passes
+ * through ever lower values on its way to 0, so only a settled volume counts.
+ */
+function rememberAudibleVolume(): void {
+  const vol = getState('audio.masterVolume') ?? 1;
+  if (vol <= 0 || _volumeKeyHeld) return;
+  for (const id of ['volume-slider', 'demo-volume-slider']) {
+    if (getUiElement(id)?.classList.contains('is-dragging')) return;
+  }
+  _preMuteVolume = vol;
+}
 
 function updateVolumeIcon(): void {
   const vol = getState('audio.masterVolume') ?? 1;
@@ -452,6 +466,7 @@ function onVolChange(val: number): void {
     syncVolumeSlider();
     return;
   }
+  rememberAudibleVolume();
   showToast(t('common.volume_percent', { val: Math.round(val) }));
   if (isSettingsSyncEnabled() && canPublishSynchronizedSettings()) {
     bus.emit('settings-sync:publish-local');
@@ -1496,6 +1511,17 @@ export function initPlayerControls(): void {
   $on('volume-slider', 'change', function (this: HTMLInputElement) {
     onVolChange(Number(this.value));
   });
+  for (const id of ['volume-slider', 'demo-volume-slider']) {
+    $on(id, 'keydown', () => {
+      _volumeKeyHeld = true;
+    });
+    for (const released of ['keyup', 'blur']) {
+      $on(id, released, () => {
+        _volumeKeyHeld = false;
+        rememberAudibleVolume();
+      });
+    }
+  }
   $on('btn-sync', 'click', () => handleMainSyncBtn());
   _closeDemoInlineControls = bindDemoInlineControls({
     signal: domSignal,
@@ -1785,6 +1811,10 @@ export function initPlayerControls(): void {
 
   syncVolumeSlider();
   syncVolumeAuthorityUI();
+  _volumeKeyHeld = false;
+  rememberAudibleVolume();
+  // Room settings and window.mx change the volume without these sliders.
+  _busScope.on('state:audio.masterVolume', rememberAudibleVolume);
 
   // Keep vertical band drags from scrolling the containing tab on Android.
   installAndroidRangeScrollFix(domSignal);

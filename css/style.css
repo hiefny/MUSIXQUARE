@@ -1380,6 +1380,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
   }
 
+  /* The player's speaker is an 18px icon beside the rail. Its touch target is
+     the demo pill's 32 x 44px: it grows up, down and toward the transport,
+     never over the start of the rail. */
+  #vol-icon-btn {
+    position: relative;
+  }
+
+  #vol-icon-btn::before {
+    content: '';
+    position: absolute;
+    inset-block: -13px;
+    inset-inline: -14px 0;
+  }
+
   .volume-icon-button .volume-icon {
     display: block;
     width: 18px;

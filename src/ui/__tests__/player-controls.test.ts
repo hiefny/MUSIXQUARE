@@ -4665,6 +4665,48 @@ describe('initPlayerControls sync button', () => {
     expect(getState('audio.masterVolume')).toBe(0.63);
   });
 
+  it('unmutes to the volume from before a drag or a held key took it to 0', () => {
+    renderSyncControls();
+    setState('audio.masterVolume', 0.22);
+    bus.on('audio:set-volume', (volume: number) => {
+      setState('audio.masterVolume', volume);
+      bus.emit('audio:volume-changed', volume);
+    });
+    initPlayerControls();
+    const slider = document.getElementById('volume-slider') as HTMLInputElement;
+    const mute = document.getElementById('vol-icon-btn')!;
+    const slide = (value: number, ...events: string[]) => {
+      slider.value = String(value);
+      for (const type of events) slider.dispatchEvent(new Event(type, { bubbles: true }));
+    };
+
+    slider.classList.add('is-dragging');
+    slide(10, 'input');
+    slide(1, 'input');
+    slide(0, 'input');
+    slider.classList.remove('is-dragging');
+    slide(0, 'change');
+    mute.click();
+    expect(getState('audio.masterVolume')).toBe(0.22);
+
+    slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    slide(1, 'input', 'change');
+    slide(0, 'input', 'change');
+    slider.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }));
+    mute.click();
+    expect(getState('audio.masterVolume')).toBe(0.22);
+
+    // An older mute must not outlive a louder volume chosen since.
+    slider.classList.add('is-dragging');
+    slide(80, 'input');
+    slider.classList.remove('is-dragging');
+    slide(80, 'change');
+    // Another device mutes through settings sync.
+    bus.emit('audio:set-volume', 0);
+    mute.click();
+    expect(getState('audio.masterVolume')).toBe(0.8);
+  });
+
   it('keeps the demo mute icon locked for guests following synchronized volume', () => {
     renderSyncControls();
     setState('demo.active', true);

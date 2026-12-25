@@ -14099,16 +14099,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-bottom: 9px;
     }
   }
-  /* A phone browser with its toolbars open: the slides' text takes the whole
-     width of the step, so long translations need fewer lines. */
-  @media (max-width: 719.98px) and (max-height: 700px) and (orientation: portrait) {
+  /* A phone browser with its toolbars open, or a window that low: the slides'
+     text takes the whole width of the step, so long translations need fewer
+     lines. */
+  @media (max-width: 719.98px) and (max-height: 700px) {
     #setup-welcome-area .ob-slide .ob-desc {
       padding-inline: 0;
     }
   }
-  /* Shorter phones also draw the slides' picture smaller and closer, so the
-     text and the dots stay above the actions. */
-  @media (max-width: 719.98px) and (max-height: 660px) and (orientation: portrait) {
+  /* Shorter phones and windows also draw the slides' picture smaller and
+     closer, so the text and the dots stay above the actions. */
+  @media (max-width: 719.98px) and (max-height: 660px) {
     #setup-welcome-area .ob-slide .ob-icon-circle {
       width: 56px;
       height: 56px;
@@ -14169,9 +14170,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-bottom: 12px;
     }
   }
-  /* There is no room for the welcome slides between the greeting and the
-     actions: only a cut picture would show, so they stay away. */
-  @media (max-width: 719.98px) and (max-height: 480px) and (orientation: landscape) {
+  /* A phone held sideways, or a window that low, has no room for the welcome
+     slides between the greeting and the actions: only a cut picture would
+     show, so they stay away. The languages with the tallest lines need
+     600px. */
+  @media (max-width: 719.98px) and (max-height: 599.98px) and (orientation: landscape) {
     #setup-welcome-area > .ob-slider-block {
       display: none;
     }
@@ -14198,12 +14201,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin: 0;
     }
 
-    /* The code's own margin is 8% of its square: its first module, not the
-       square, starts where the title does. */
-    #setup-code-area > .setup-host-invite-stage {
-      width: auto;
+    /* The invite code and the scan button leave 8% of their square free on
+       every side: what is drawn, not the square, starts where the title does. */
+    #setup-code-area > .setup-host-invite-stage,
+    #setup-join-area > .setup-guest-qr-stage {
       margin-inline-start: calc(-0.08 * min(272px, max(96px, calc(100vh - 190px))));
       margin-inline-start: calc(-0.08 * min(272px, max(96px, calc(100dvh - 190px))));
+    }
+
+    #setup-code-area > .setup-host-invite-stage {
+      width: auto;
     }
 
     #setup-code-area .setup-host-qr,

@@ -31,7 +31,11 @@ import {
   shouldWaitForRemoteShare,
 } from '../share/remote-share.ts';
 import { registerHandlers, verifyOperator } from '../network/protocol.ts';
-import { clearGuestFilePause, rememberGuestFilePause } from './guest-file-pause.ts';
+import {
+  clearGuestFilePause,
+  rememberGuestFilePause,
+  takeInterruptedGuestFile,
+} from './guest-file-pause.ts';
 import { beginFileRequest, sendFileRequest } from '../network/file-request-authority.ts';
 import type { DataConnection, QueueItemId, ResidentFile } from '../types/index.ts';
 import {
@@ -222,6 +226,32 @@ function requestCurrentFile(queueItemId: QueueItemId, name: string, reason: stri
     name,
     reason,
   });
+}
+
+/**
+ * A demo stopped this file while it was arriving. The host has it loaded again
+ * when it sends its position after the demo, so ask then: the file is on its
+ * way before the host plays. Without it, the next PLAY makes the same request.
+ */
+function requestInterruptedFile(queueItemId: QueueItemId): void {
+  const item = getQueueItemById(queueItemId);
+  if (
+    item?.type !== 'file' ||
+    hasOwnedAudioBuffer(queueItemId) ||
+    getState('playback.lifecycle') !== PLAYBACK_STATE.IDLE ||
+    getState('transfer.state') !== TRANSFER_STATE.IDLE ||
+    getState('network.connectionType') === 'unknown' ||
+    isTrackFailed(getTrackKeyFromItem(item))
+  )
+    return;
+  if (isRemoteGuest() || isGuestR2FileDelivery(queueItemId)) {
+    if (!shouldWaitForRemoteShare()) return;
+    prepareRemoteShareWait(queueItemId, item.name, getRemoteWaitSessionId());
+    requestCurrentFile(queueItemId, item.name, 'remote_share_wait');
+    return;
+  }
+  setRecoveryTarget(queueItemId, item.name);
+  requestCurrentFile(queueItemId, item.name, 'no_buffer');
 }
 
 function setRecoveryTarget(queueItemId: QueueItemId, name: string): void {
@@ -709,6 +739,13 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
   // Regular PAUSE enters PAUSED only after the transport has stopped;
   // endOfPlaylist=true returned through the terminal branch above.
   transition({ type: 'PAUSE', time, queueItemId: incomingQueueItemId, endOfPlaylist });
+  if (
+    incomingQueueItemId &&
+    data.reason === 'seek' &&
+    !getState('demo.active') &&
+    takeInterruptedGuestFile(incomingQueueItemId)
+  )
+    requestInterruptedFile(incomingQueueItemId);
 }
 
 async function handleRequestPlay(

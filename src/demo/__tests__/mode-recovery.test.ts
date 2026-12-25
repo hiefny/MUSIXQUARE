@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
-import { clearAllManagedTimers } from '../../core/timers.ts';
+import { clearAllManagedTimers, setManagedTimer } from '../../core/timers.ts';
 import { t } from '../../i18n/index.ts';
 import { syncRoomEffectsUI } from '../../audio/effects.ts';
 import { handleData } from '../../network/protocol.ts';
@@ -24,6 +24,7 @@ import {
   standardRoomCapabilities,
 } from '../../network/standard-room-authority.ts';
 import { getCurrentAudioBuffer, setCurrentAudioBuffer } from '../../player/_state.ts';
+import { takeInterruptedGuestFile } from '../../player/guest-file-pause.ts';
 import type { LargeAudioTrack } from '../../player/file-playback-resource.ts';
 import {
   setPlaybackFilePaused,
@@ -1194,6 +1195,52 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     await flush(50);
   });
 
+  it.each([
+    { name: "the room's own equalizer", entry: [8, -4, 0, 5, 0], off: [8, -4, 0, 5, 0] },
+    { name: 'a flat one over a demo preset', entry: [5, 3, 0, -2, -3], off: [0, 0, 0, 0, 0] },
+    {
+      name: 'the one an administrator chose meanwhile',
+      entry: [8, -4, 0, 5, 0],
+      changed: [1, 2, 3, 2, 1],
+      off: [1, 2, 3, 2, 1],
+    },
+  ])('switching a tone boost off again returns to $name', async ({ entry, changed, off }) => {
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    setState('audio.eqValues', entry);
+    // Stand in for the effects owner, which commits each value.
+    bus.on('audio:update-effect', (type, _param, value) => {
+      if (type === 'vbass') setState('audio.virtualBass', value / 100);
+      if (type === 'exciter') setState('audio.exciter', value > 0);
+    });
+    bus.on('audio:set-eq', (band, value) => {
+      const next = [...getState('audio.eqValues')];
+      next[band] = value;
+      setState('audio.eqValues', next);
+    });
+    bus.emit('demo:enter');
+    await flush();
+    FakeXHR.pending[0]?.resolveOk();
+    await flush(50);
+    if (changed) {
+      setState('audio.eqValues', changed);
+      await flush(50);
+    }
+
+    for (const toggle of ['demo:toggle-bass', 'demo:toggle-treble'] as const) {
+      bus.emit(toggle);
+      await flush(50);
+      expect(getState('audio.eqValues')).not.toEqual(off);
+      bus.emit(toggle);
+      await flush(50);
+      expect(getState('audio.eqValues')).toEqual(off);
+    }
+
+    bus.emit('demo:request-exit');
+    await flush(50);
+    expect(getState('audio.eqValues')).toEqual(off);
+  });
+
   it('commits role and effect settings on a normal demo exit', async () => {
     setState('network.appRole', 'host');
     setState('setup.sessionStarted', true);
@@ -2353,6 +2400,122 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       expect(getState('files.current')).toBeNull();
       expect(states.at(-1)).toBe(false);
     });
+
+    it('keeps a file that was still loading selected, for the next press to load', async () => {
+      startHost();
+      loadHostFile();
+      setCurrentAudioBuffer(null);
+      setState('files.current', null);
+      bus.emit('ui:play-btn-state', false);
+      await runHostDemo();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('playlist.currentQueueItemId')).toBe(fileId);
+      expect(getState('player.currentTrackMeta')).toEqual(fileItem);
+      expect(getState('playback.mode')).toBeNull();
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it('is available with another file chosen during a demo that replaced a file', async () => {
+      startHost();
+      loadHostFile();
+      await runHostDemo();
+      const other = { ...fileItem, queueItemId: youtubeId, name: 'next.mp3' };
+      setState('playlist.items', [fileItem, other]);
+      setState('playlist.currentQueueItemId', other.queueItemId);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('playlist.currentQueueItemId')).toBe(other.queueItemId);
+      expect(getState('player.currentTrackMeta')).toEqual(other);
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it('shows the selected track of a stopped room again', async () => {
+      startHost();
+      loadHostFile();
+      setPlaybackIdle();
+      await runHostDemo();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('player.currentTrackMeta')).toEqual(fileItem);
+      expect(getState('playback.mode')).toBeNull();
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it.each([
+      { name: 'another track was chosen', items: [fileItem, youtubeItem], selected: youtubeId },
+      { name: 'the track was removed', items: [youtubeItem], selected: null },
+    ])('does not show the old title of a stopped room when $name', async ({ items, selected }) => {
+      startHost();
+      loadHostFile();
+      setPlaybackIdle();
+      await runHostDemo();
+      setState('playlist.items', items);
+      setState('playlist.currentQueueItemId', selected);
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('player.currentTrackMeta')).toBeNull();
+    });
+
+    it("keeps a guest's unfinished file selected and retires its waits", async () => {
+      const hostConn = { open: true, peer: 'host-1' } as DataConnection;
+      setState('network.hostConn', hostConn);
+      setState('playlist.items', [fileItem]);
+      setState('playlist.currentQueueItemId', fileId);
+      setPlaybackTrackMeta(fileItem);
+      setState('playback.lifecycle', 'DOWNLOADING');
+      setState('transfer.state', 'RECEIVING');
+      setState('playback.mode', 'file');
+      setState('playback.activity', 'pending');
+      const late = vi.fn();
+      for (const id of ['prepareWatchdog', 'chunkWatchdog', 'remote-share-wait-timeout'])
+        setManagedTimer(id, late, 15_000);
+      await runGuestDemo(null);
+      await flush(20_000);
+      expect(late).not.toHaveBeenCalled();
+      expect(takeInterruptedGuestFile(fileId)).toBe(true);
+
+      await handleData({ type: MSG.DEMO_EXIT }, getState('network.hostConn')!);
+      await flush(50);
+
+      expect(getState('playlist.currentQueueItemId')).toBe(fileId);
+      expect(getState('player.currentTrackMeta')).toEqual(fileItem);
+      expect(getState('playback.mode')).toBeNull();
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it.each([
+      { name: 'before', hostFirst: true },
+      { name: 'after', hostFirst: false },
+    ])(
+      "stands at the host's position when it arrives $name a guest's exit",
+      async ({ hostFirst }) => {
+        loadHostFile();
+        // The host's stop at entry reached this guest first.
+        setState('player.pausedAt', 0);
+        mocks.getTrackPosition.mockReturnValue(0);
+        await runGuestDemo(null);
+        const coverPage = holdExitCurtain();
+        // What the PAUSE handler writes for the host's position (playback.ts).
+        const hostPosition = () => setState('player.pausedAt', 66);
+
+        await handleData({ type: MSG.DEMO_EXIT }, getState('network.hostConn')!);
+        if (hostFirst) hostPosition();
+        await coverPage();
+        if (!hostFirst) hostPosition();
+
+        expect(getState('playback.activity')).toBe('paused');
+        expect(getState('player.pausedAt')).toBe(66);
+      },
+    );
 
     it('is unavailable after a demo that replaced system audio', async () => {
       const restore = watchRoomRestore();

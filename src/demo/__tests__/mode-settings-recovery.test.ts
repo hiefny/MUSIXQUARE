@@ -13,7 +13,7 @@ import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import { setCurrentAudioBuffer } from '../../player/_state.ts';
 
 import { setPlaybackFilePlaying, setPlaybackIdle } from '../../player/ownership.ts';
-import type { DataConnection } from '../../types/index.ts';
+import type { DataConnection, RoomCapability } from '../../types/index.ts';
 
 const mocks = vi.hoisted(() => ({
   play: vi.fn(
@@ -253,6 +253,47 @@ describe('demo failure preserves effects authority', () => {
     await handleData({ type: MSG.DEMO_EXIT }, conn);
     await flush(500);
     expect(getState('audio.reverbMix')).toBe(0.6);
+  });
+
+  /** What the demo's role, bass and reverb buttons leave on this device. */
+  async function chooseEffectsAndFinishDemo(conn: DataConnection): Promise<void> {
+    FakeXHR.pending[0]!.resolveOk();
+    await flush(50);
+    setState('audio.channelMode', -1);
+    setState('audio.virtualBass', 0.6);
+    setState('audio.eqValues', [5, 3, 0, -2, -3]);
+    setState('audio.reverbMix', 0.35);
+    await flush(50);
+    await handleData({ type: MSG.DEMO_EXIT }, conn);
+    await flush(500);
+  }
+
+  it("a synced guest returns to the room's effects after the demo and keeps its role", async () => {
+    const { conn, effects } = await setupSyncedGuest();
+    const room = effects.captureRoomEffectsState();
+
+    await chooseEffectsAndFinishDemo(conn);
+
+    expect(effects.captureRoomEffectsState()).toEqual(room);
+    expect(getState('audio.channelMode')).toBe(-1);
+    expect(syncRoomEffectsUI).toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: 'a guest whose settings sync is off', sync: false, capabilities: [] },
+    { name: 'an effects administrator', sync: true, capabilities: ['effects.control'] },
+  ])('$name keeps the effects chosen in the demo', async ({ sync, capabilities }) => {
+    const { conn, effects } = await setupSyncedGuest();
+    effects.setSettingsSyncEnabled(sync);
+    if (capabilities.length > 0) {
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', capabilities as RoomCapability[]);
+    }
+
+    await chooseEffectsAndFinishDemo(conn);
+
+    expect(getState('audio.virtualBass')).toBe(0.6);
+    expect(getState('audio.reverbMix')).toBe(0.35);
   });
 
   it('guest CDN failure must retain a host snapshot accepted during demo loading', async () => {

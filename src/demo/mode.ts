@@ -3,7 +3,7 @@ import { log } from '../core/log.ts';
 import { NOT_DESKTOP_LAYOUT_QUERY } from '../core/layout-breakpoints.ts';
 import { getState, setState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
-import { MSG } from '../core/constants.ts';
+import { MSG, PLAYBACK_STATE } from '../core/constants.ts';
 import { t } from '../i18n/index.ts';
 import { renderLocalizedPlaceholder } from '../i18n/placeholder.ts';
 import { loadDemoFile } from '../player/decode.ts';
@@ -35,7 +35,9 @@ import {
   play,
   stopAllMedia,
 } from '../player/transport.ts';
-import { cancelOutgoingFileTransfers } from '../storage/transfer.ts';
+import { resetRecoveryAuthority } from '../storage/recovery.ts';
+import { cancelIncomingFileTransfer, cancelOutgoingFileTransfers } from '../storage/transfer.ts';
+import { cancelRemoteShareWait } from '../share/remote-share.ts';
 import {
   applySettingsAsync,
   getAppliedRoomEffectsAuthority,
@@ -67,6 +69,7 @@ import { shouldRestoreDemoSnapshotMedia } from './restore-policy.ts';
 import { DEMO_PLAY_START_LEAD_MS, projectDemoPlay } from './playback-timing.ts';
 import { getPendingDemoHostStartAt, setDemoHostStartAt } from './host-start-anchor.ts';
 import { GUEST_START_SYNC_PING_DELAY_MS } from '../player/file-play-timing.ts';
+import { rememberInterruptedGuestFile } from '../player/guest-file-pause.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
 import {
   getRoomContext,
@@ -116,7 +119,8 @@ type DemoSnapshot = {
 };
 
 type RestoreSnapshotOptions = {
-  audio?: boolean;
+  // 'room-effects' leaves the output role, preamp and cutoff as they are.
+  audio?: boolean | 'room-effects';
   media?: boolean;
   isCurrent?: () => boolean;
 };
@@ -162,6 +166,8 @@ function observeDemoOperation(operation: Promise<unknown>, source: string): void
 }
 
 let _snapshot: DemoSnapshot | null = null;
+// The equalizer the room has without the demo's bass or treble button.
+let _demoBaseEq: readonly number[] = FLAT_EQ;
 let _visualizerPlaceholder: Comment | null = null;
 let _promptInFlight = false;
 let _suppressFirstRunPrompt = false;
@@ -330,15 +336,13 @@ function releaseSnapshotResource(snapshot: DemoSnapshot | null): void {
 }
 
 function failClosedDemoMediaRestore(snapshot: DemoSnapshot): void {
-  // Only clear the captured selection. A newer queue choice is not ours to
-  // erase even when its playback has not reached a non-idle lifecycle yet.
+  // The selected row stays selected while it is listed, whether it is the
+  // captured one or a newer choice. Its file is not loaded here: the host's
+  // Play loads it, and a guest asks the host for it again.
   const selectedQueueItemId = getState('playlist.currentQueueItemId');
   const stillSelected = selectedQueueItemId === snapshot.currentQueueItemId;
-  const successor =
-    selectedQueueItemId !== null && selectedQueueItemId !== snapshot.currentQueueItemId
-      ? getQueueItemById(selectedQueueItemId)
-      : null;
-  if (stillSelected) {
+  const selectedRow = getQueueItemById(selectedQueueItemId);
+  if (stillSelected && !selectedRow) {
     setState('playlist.currentQueueItemId', null);
   }
   if (getState('files.current')?.queueItemId === snapshot.currentQueueItemId) {
@@ -348,11 +352,11 @@ function failClosedDemoMediaRestore(snapshot: DemoSnapshot): void {
     setState('transfer.meta', {});
   }
   if (stillSelected) setCurrentAudioBuffer(null);
-  if (successor) {
+  if (selectedRow) {
     setCurrentAudioBuffer(null);
-    setPlaybackTrackMeta(successor);
+    setPlaybackTrackMeta(selectedRow);
     setPlaybackIdle();
-    bus.emit('ui:play-btn-state', false);
+    bus.emit('ui:play-btn-state', isPlayAvailableAfterDemo(snapshot));
     return;
   }
   if (
@@ -361,7 +365,24 @@ function failClosedDemoMediaRestore(snapshot: DemoSnapshot): void {
   ) {
     setPlaybackTrackMeta(null);
     setPlaybackIdle();
-    bus.emit('ui:play-btn-state', false);
+    bus.emit('ui:play-btn-state', isPlayAvailableAfterDemo(snapshot));
+  }
+}
+
+/**
+ * A room that was stopped still showed its selected track. Show it again while
+ * that row is selected and nothing newer has claimed the title.
+ */
+function restoreStoppedTrackTitle(snapshot: DemoSnapshot): void {
+  if (
+    !snapshot.currentTrackMeta ||
+    snapshot.currentQueueItemId === null ||
+    getState('playlist.currentQueueItemId') !== snapshot.currentQueueItemId ||
+    getState('player.currentTrackMeta') !== null
+  )
+    return;
+  if (getQueueItemById(snapshot.currentQueueItemId)) {
+    setPlaybackTrackMeta(snapshot.currentTrackMeta);
   }
 }
 
@@ -421,7 +442,7 @@ function restoreSnapshot(
       getState('audio.settingsSyncEnabled') && authority !== snapshot.effectsAuthority
         ? authority?.effects
         : undefined;
-    setChannelMode(snapshot.channelMode);
+    if (restoreAudio !== 'room-effects') setChannelMode(snapshot.channelMode);
     setState('audio.reverbMix', effects ? effects.reverb.mixPercent / 100 : snapshot.reverbMix);
     setState('audio.reverbDecay', effects?.reverb.decaySeconds ?? snapshot.reverbDecay);
     setState('audio.reverbPreDelay', effects?.reverb.preDelaySeconds ?? snapshot.reverbPreDelay);
@@ -437,8 +458,10 @@ function restoreSnapshot(
       effects ? effects.virtualBass.strengthPercent / 100 : snapshot.virtualBass,
     );
     setState('audio.exciter', effects?.virtualTreble.enabled ?? snapshot.exciter);
-    setState('audio.userPreampGain', snapshot.userPreampGain);
-    setState('audio.subFreq', snapshot.subFreq);
+    if (restoreAudio !== 'room-effects') {
+      setState('audio.userPreampGain', snapshot.userPreampGain);
+      setState('audio.subFreq', snapshot.subFreq);
+    }
     syncRoomEffectsUI();
   }
   if (restoreMedia && hasCurrentDemoRestoreAuthority(snapshot.room)) {
@@ -458,10 +481,15 @@ function restoreSnapshot(
       setState('transfer.meta', snapshot.transferMeta);
       setState('files.current', snapshot.currentFile);
       setCurrentAudioBuffer(snapshot.currentAudioBuffer);
-      setState(
-        'player.pausedAt',
-        Math.min(snapshot.pausedAt, snapshot.duration || snapshot.pausedAt),
-      );
+      // The host's stop at entry reaches a guest before the demo does, so a
+      // guest never captured the room's position. Only the host's messages set
+      // it, and the host's return can come before or after this one.
+      if (snapshot.room.coordinatorAtCapture) {
+        setState(
+          'player.pausedAt',
+          Math.min(snapshot.pausedAt, snapshot.duration || snapshot.pausedAt),
+        );
+      }
       setPlaybackFilePaused();
       bus.emit('ui:play-btn-state', true);
       if (snapshot.duration > 0) bus.emit('ui:duration-update', snapshot.duration);
@@ -494,6 +522,8 @@ function restoreSnapshot(
         bus.emit('ui:play-btn-state', false);
       } else if (snapshot.playback.mode === 'file') {
         failClosedDemoMediaRestore(snapshot);
+      } else if (snapshot.playback.mode === null) {
+        restoreStoppedTrackTitle(snapshot);
       }
     }
   }
@@ -504,6 +534,22 @@ function restoreSnapshot(
 function stopPlaybackForDemoEntry(playback: PlaybackModeActivity): void {
   if (playback.mode === 'system-audio') {
     bus.emit('system-audio:force-stop');
+  }
+
+  // A guest's unfinished file stops arriving when the host enters the demo.
+  // Retire its waits too, or they report a delay or a failure over the demo.
+  // The guest asks for the file again when the host is back from the demo.
+  const lifecycle = getState('playback.lifecycle');
+  if (
+    getState('network.hostConn') &&
+    (lifecycle === PLAYBACK_STATE.DOWNLOADING ||
+      lifecycle === PLAYBACK_STATE.AWAITING_PRELOAD ||
+      lifecycle === PLAYBACK_STATE.DECODING)
+  ) {
+    cancelIncomingFileTransfer('demo-entry');
+    cancelRemoteShareWait('demo-entry');
+    resetRecoveryAuthority();
+    rememberInterruptedGuestFile(getState('playlist.currentQueueItemId'));
   }
 
   stopAllMedia({
@@ -1267,7 +1313,18 @@ function getDemoEqPreset(bassOn: boolean, trebleOn: boolean): number[] {
   if (bassOn && trebleOn) return V_SHAPE_EQ;
   if (bassOn) return WARM_EQ;
   if (trebleOn) return BRIGHT_EQ;
-  return FLAT_EQ;
+  return [..._demoBaseEq];
+}
+
+/**
+ * Remember a settled equalizer that no demo button wrote: the one the demo
+ * started with, or one an administrator chose during it. Switching both tone
+ * buttons off returns to it.
+ */
+function rememberDemoBaseEq(): void {
+  const eqValues = getState('audio.eqValues');
+  if ([WARM_EQ, BRIGHT_EQ, V_SHAPE_EQ].some((preset) => eqMatches(eqValues, preset))) return;
+  _demoBaseEq = [...eqValues];
 }
 
 function applyDemoToneState(
@@ -1317,6 +1374,7 @@ function applyDemoEffectState(state: DemoEffectState): void {
 
 function syncDemoEffectStateFromAudio(): void {
   if (!getState('demo.active')) return;
+  rememberDemoBaseEq();
   applyDemoEffectState(readDemoEffectStateFromAudio(!!getState('demo.trebleBoostOn')));
   syncEffectButtons();
   broadcastDemoStateIfChanged();
@@ -1577,6 +1635,8 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
   markAppUsed();
   finishPendingDemoExitRestore();
   _snapshot = captureSnapshot();
+  _demoBaseEq = FLAT_EQ;
+  rememberDemoBaseEq();
   const initialEffectState = readDemoEffectStateFromAudio(false);
   stopPlaybackForDemoEntry(_snapshot.playback);
   setCurrentAudioBuffer(null);
@@ -1616,6 +1676,15 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
   // catch path exited demo, which also clears the queue).
   if (isCurrentDemoResult(result)) drainQueuedDemoEnter();
   return result;
+}
+
+/** A guest whose effects the room decides, and who may not change them. */
+function followsRoomEffects(): boolean {
+  return (
+    !!getState('network.hostConn') &&
+    getState('audio.settingsSyncEnabled') &&
+    !hasRoomCapability('effects.control')
+  );
 }
 
 function exitDemoMode(options: ExitDemoOptions = {}): void {
@@ -1673,17 +1742,19 @@ function exitDemoMode(options: ExitDemoOptions = {}): void {
             '[Demo] Skipping stale media snapshot restore; new playback started during exit',
           );
         }
-        // Completing the demo commits the role and effects the user just chose.
+        // Completing the demo commits the role and effects the user just chose,
+        // except the effects of a guest who follows the room's: those were for
+        // the demo only, and the guest could not switch them off afterwards.
         // Failed/interrupted entry paths opt back into restoring the audio
         // snapshot, while media restoration remains independent.
         // Clear the demo timeline before restoring the captured owner. The
         // restored file-mode projection must be the final writer.
         if (restoreMedia) bus.emit('ui:seek-reset');
+        const ownsAudio = _demoLoadGeneration === exitGeneration && isCurrentDemoRoom(exitRoom);
         restoreSnapshot(snapshot, {
           audio:
-            (options.restoreAudioSettings ?? false) &&
-            _demoLoadGeneration === exitGeneration &&
-            isCurrentDemoRoom(exitRoom),
+            ownsAudio &&
+            ((options.restoreAudioSettings ?? false) || (followsRoomEffects() && 'room-effects')),
           media: restoreMedia,
           isCurrent: () =>
             _demoLoadGeneration === exitGeneration &&

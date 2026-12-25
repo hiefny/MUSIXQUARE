@@ -89,6 +89,7 @@ beforeEach(async () => {
       'src/i18n/en.ts',
       `const en = { greet: 'Hello {{name}}', plain: 'Plain' }; export default en;`,
     ],
+    ['src/i18n/plural-en.ts', `export const EN_PLURAL_MESSAGES = {};`],
     ['src/i18n/ko.ts', `const ko = { greet: '안녕 {{name}}', plain: '문구' }; export default ko;`],
     [
       'src/i18n/fr.ts',

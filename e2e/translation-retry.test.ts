@@ -188,7 +188,7 @@ test('submission stops when the current draft cannot be saved', async ({ context
   await expect(page.locator('#save-status')).toHaveText('Not saved. Copy your changes.');
   await page.locator('#submit-suggestion').click();
   await expect(page.locator('#submit-status')).toHaveText(
-    'Save and review this draft before submitting.',
+    'Not submitted. Copy your changes, then reload the page.',
   );
   expect(requests).toEqual([]);
   await expect(page.locator('#proposal')).toHaveValue('Keep my unsaved<br>wording');

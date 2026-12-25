@@ -13,12 +13,18 @@ import {
 } from './community-client';
 import type { Draft, Entry } from './drafts';
 import { submissionRequestId } from './submission-request';
+import { setTextInPlace } from '../../src/ui/text-in-place';
 
 interface CommunityOptions {
   currentDraft(): Draft | undefined;
   canSubmit(): boolean;
   prepareDraft(draft: Draft): Promise<boolean>;
   onSubmitted(draft: Draft): void;
+}
+
+interface SuggestionRow {
+  item: HTMLLIElement;
+  update(suggestion: Suggestion): void;
 }
 
 export function initCommunity(options: CommunityOptions, root: Document = document) {
@@ -41,10 +47,19 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
   let session: AccountSessionResponse | null = null;
   let sessionLoading = true;
   let sessionRead: Promise<void> | undefined;
+  // The account the list was read for. The first list read goes out with the same
+  // cookie as the first session read, so that session answer needs no second list.
+  let listScope: string | null | undefined;
   let submitting = false;
   let active: AbortController | undefined;
   let cursor: string | null = null;
   let suggestions: Suggestion[] = [];
+  let retryAppend = false;
+  // Why the server refused a row action, for the list read its new session starts.
+  let refusal = '';
+  // Rows changed while a list read is under way: that read may be older than they are.
+  const changed = new Map<string, Suggestion>();
+  const rows = new Map<string, SuggestionRow>();
   let queryKey = '';
   let disposed = false;
   const busy = new Set<string>();
@@ -58,6 +73,11 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
     if (!disposed) boardStatus.textContent = communityErrorMessage(error);
   }
 
+  function sessionStopMessage(): string {
+    const code = session?.authenticated ? 'ACCOUNT_SESSION_CHANGED' : 'AUTH_REQUIRED';
+    return communityErrorMessage(new CommunityApiError(code, 0));
+  }
+
   function updateSubmit(): void {
     const signedOut = !!session?.configured && !session.authenticated;
     signIn.hidden = !signedOut;
@@ -68,41 +88,49 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
       submitting ||
       session?.configured === false ||
       (!!session?.authenticated && !options.canSubmit());
-    submit.textContent = submitting
-      ? 'Submitting…'
-      : sessionLoading
-        ? 'Checking sign-in…'
-        : !session
-          ? 'Retry sign-in'
-          : !session.configured
-            ? 'Sign-in unavailable'
-            : 'Submit publicly';
+    setTextInPlace(
+      submit,
+      submitting
+        ? 'Submitting…'
+        : sessionLoading
+          ? 'Checking sign-in…'
+          : !session
+            ? 'Retry sign-in'
+            : !session.configured
+              ? 'Sign-in unavailable'
+              : 'Submit publicly',
+    );
   }
 
   async function refreshSession(): Promise<void> {
-    if (sessionRead) return sessionRead;
-    sessionLoading = true;
+    // A known session stays usable while it is checked again: the server fences
+    // every mutation with its scope, so a changed account is refused there.
+    sessionLoading = !session;
     updateSubmit();
-    const previousScope = session?.statsScope;
+    if (sessionRead) return sessionRead;
     sessionRead = (async () => {
       try {
         const next = await getAccountSession();
         if (disposed) return;
         session = next;
+        const accountChanged = listScope !== undefined && listScope !== next.statsScope;
+        listScope = next.statsScope;
+        if (accountChanged && context) load(false, refusal).catch(reportFailure);
         element('community-account').textContent = next.authenticated
           ? next.account?.nickname || 'Contributor'
           : '';
       } catch {
         if (disposed) return;
-        session = null;
-        element('community-account').textContent = 'Sign-in unavailable';
+        if (!session) {
+          listScope ??= null;
+          element('community-account').textContent = 'Sign-in unavailable';
+        }
       } finally {
         sessionLoading = false;
         sessionRead = undefined;
         if (!disposed) {
           updateSubmit();
           render();
-          if (previousScope !== session?.statsScope && context) load().catch(reportFailure);
         }
       }
     })();
@@ -119,13 +147,14 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
     };
   }
 
-  async function load(append = false): Promise<void> {
+  async function load(append = false, notice = ''): Promise<void> {
     const nextQuery = query();
     if (!nextQuery || disposed) return;
     active?.abort();
     const request = new AbortController();
     active = request;
     queryKey = JSON.stringify(nextQuery);
+    changed.clear();
     if (!append) {
       suggestions = [];
       cursor = null;
@@ -142,17 +171,24 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
       );
       if (request.signal.aborted || disposed) return;
       const existing = new Map(suggestions.map((suggestion) => [suggestion.id, suggestion]));
-      for (const suggestion of page.suggestions) existing.set(suggestion.id, suggestion);
-      suggestions = [...existing.values()];
+      for (const suggestion of page.suggestions) {
+        existing.set(suggestion.id, changed.get(suggestion.id) ?? suggestion);
+      }
+      suggestions = [...existing.values()].filter(({ status }) => status !== 'withdrawn');
       cursor = page.nextCursor;
-      boardStatus.textContent = suggestions.length ? '' : 'No suggestions yet.';
+      // A row action may have reported its result while the list was loading.
+      if (boardStatus.textContent === 'Loading…') {
+        boardStatus.textContent = notice || (suggestions.length ? '' : 'No suggestions yet.');
+      }
       render();
     } catch (error) {
       if (request.signal.aborted || disposed) return;
       boardStatus.textContent = communityErrorMessage(error);
       retry.hidden = false;
+      retryAppend = append;
     } finally {
       if (active === request && !disposed) {
+        active = undefined;
         list.setAttribute('aria-busy', 'false');
         more.hidden = !cursor;
         more.disabled = false;
@@ -167,92 +203,119 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
     return node;
   }
 
-  function render(): void {
-    list.replaceChildren();
-    for (const suggestion of suggestions) {
-      const item = root.createElement('li');
-      item.className = 'translation-community-item';
-      const heading = text('div', '', 'translation-community-heading');
-      const author = text('span', suggestion.author || 'Contributor');
-      const status = suggestion.applied
-        ? 'Applied'
-        : suggestion.outdated
-          ? 'Outdated'
-          : {
-              pending: 'Pending review',
-              approved: 'Approved',
-              rejected: 'Declined',
-              withdrawn: 'Withdrawn',
-            }[suggestion.status];
-      heading.append(author, text('span', status, 'translation-community-status'));
-      item.append(heading);
-      item.append(
-        text(
-          'p',
-          `${suggestion.surface === 'app' ? 'App' : 'About'} · ${suggestion.key}`,
-          'translation-saved-key',
-        ),
-      );
-      const wording = text('p', suggestion.proposed, 'translation-community-wording');
-      wording.dir = 'auto';
-      wording.lang = suggestion.locale;
-      if (suggestion.proposed.length > 500) {
-        const expanded = root.createElement('details');
-        expanded.className = 'translation-community-expanded';
-        const summary = text('summary', `${suggestion.proposed.slice(0, 180)}…`);
-        summary.dir = 'auto';
-        expanded.append(summary, wording);
-        item.append(expanded);
-      } else item.append(wording);
-      if (suggestion.reason) item.append(text('p', suggestion.reason, 'translation-note'));
-      const comparison = root.createElement('details');
-      comparison.className = 'translation-text-preview';
-      comparison.append(text('summary', 'Compare'));
-      for (const [label, value] of [
-        ['Source(English)', suggestion.sourceEn],
-        ['Current translation', suggestion.current],
-      ]) {
-        comparison.append(text('p', label!, 'translation-reference-label'));
-        const source = text('p', value!, 'translation-community-wording');
-        source.dir = 'auto';
-        comparison.append(source);
-      }
-      item.append(comparison);
-      const actions = text('div', '', 'translation-community-actions');
-      const vote = root.createElement('button');
-      vote.type = 'button';
-      vote.className = 'translation-button translation-button--quiet';
-      vote.textContent = `${suggestion.voted ? 'Recommended' : 'Recommend'} · ${suggestion.votes}`;
-      vote.setAttribute('aria-pressed', String(suggestion.voted));
-      const closed = !['pending', 'approved'].includes(suggestion.status);
-      vote.disabled =
-        !session?.authenticated || sessionLoading || closed || busy.has(suggestion.id);
-      vote.addEventListener('click', () => {
-        changeSuggestion(suggestion, 'vote').catch(reportFailure);
-      });
-      actions.append(vote);
-      const date = root.createElement('time');
-      date.dateTime = new Date(suggestion.createdAt).toISOString();
-      date.textContent = new Date(suggestion.createdAt).toLocaleDateString();
-      actions.append(date);
-      if (
-        suggestion.owned &&
-        !suggestion.applied &&
-        ['pending', 'approved'].includes(suggestion.status)
-      ) {
-        const withdraw = root.createElement('button');
-        withdraw.type = 'button';
-        withdraw.className = 'translation-button translation-button--quiet';
-        withdraw.textContent = 'Withdraw';
-        withdraw.disabled = !session?.authenticated || sessionLoading || busy.has(suggestion.id);
-        withdraw.addEventListener('click', () => {
-          changeSuggestion(suggestion, 'withdraw').catch(reportFailure);
-        });
-        actions.append(withdraw);
-      }
-      item.append(actions);
-      list.append(item);
+  function createRow(suggestion: Suggestion): SuggestionRow {
+    let shown = suggestion;
+    const item = root.createElement('li');
+    item.className = 'translation-community-item';
+    const heading = text('div', '', 'translation-community-heading');
+    const author = text('span', '');
+    const status = text('span', '', 'translation-community-status');
+    heading.append(author, status);
+    item.append(heading);
+    item.append(
+      text(
+        'p',
+        `${suggestion.surface === 'app' ? 'App' : 'About'} · ${suggestion.key}`,
+        'translation-saved-key',
+      ),
+    );
+    const wording = text('p', suggestion.proposed, 'translation-community-wording');
+    wording.dir = 'auto';
+    wording.lang = suggestion.locale;
+    if (suggestion.proposed.length > 500) {
+      const expanded = root.createElement('details');
+      expanded.className = 'translation-community-expanded';
+      const summary = text('summary', `${suggestion.proposed.slice(0, 180)}…`);
+      summary.dir = 'auto';
+      summary.lang = suggestion.locale;
+      expanded.append(summary, wording);
+      item.append(expanded);
+    } else item.append(wording);
+    if (suggestion.reason) item.append(text('p', suggestion.reason, 'translation-note'));
+    const comparison = root.createElement('details');
+    comparison.className = 'translation-text-preview';
+    comparison.append(text('summary', 'Compare'));
+    for (const [label, value, lang] of [
+      ['Source (English)', suggestion.sourceEn, 'en'],
+      ['Current translation', suggestion.current, suggestion.locale],
+    ]) {
+      comparison.append(text('p', label!, 'translation-reference-label'));
+      const source = text('p', value!, 'translation-community-wording');
+      source.dir = 'auto';
+      source.lang = lang!;
+      comparison.append(source);
     }
+    item.append(comparison);
+    const actions = text('div', '', 'translation-community-actions');
+    const vote = root.createElement('button');
+    vote.type = 'button';
+    vote.className = 'translation-button translation-button--quiet';
+    vote.addEventListener('click', () => {
+      changeSuggestion(shown, 'vote').catch(reportFailure);
+    });
+    const date = root.createElement('time');
+    date.dateTime = new Date(suggestion.createdAt).toISOString();
+    date.textContent = new Date(suggestion.createdAt).toLocaleDateString();
+    const withdraw = root.createElement('button');
+    withdraw.type = 'button';
+    withdraw.className = 'translation-button translation-button--quiet';
+    withdraw.textContent = 'Withdraw';
+    withdraw.addEventListener('click', () => {
+      changeSuggestion(shown, 'withdraw').catch(reportFailure);
+    });
+    actions.append(vote, date);
+    item.append(actions);
+
+    return {
+      item,
+      update(next) {
+        shown = next;
+        author.textContent = next.author || 'Contributor';
+        status.textContent = next.applied
+          ? 'Applied'
+          : next.outdated
+            ? 'Outdated'
+            : {
+                pending: 'Pending review',
+                approved: 'Approved',
+                rejected: 'Declined',
+                withdrawn: 'Withdrawn',
+              }[next.status];
+        vote.textContent = `${next.voted ? 'Recommended' : 'Recommend'} · ${next.votes}`;
+        vote.setAttribute('aria-pressed', String(next.voted));
+        const open = ['pending', 'approved'].includes(next.status);
+        const signedIn = !!session?.authenticated && !sessionLoading;
+        vote.disabled = !signedIn || !open;
+        withdraw.disabled = !signedIn;
+        // Natively disabling the pressed button would drop the keyboard focus.
+        for (const action of [vote, withdraw]) {
+          if (busy.has(next.id)) action.setAttribute('aria-disabled', 'true');
+          else action.removeAttribute('aria-disabled');
+        }
+        if (!next.owned || next.applied || !open) withdraw.remove();
+        else if (!withdraw.parentNode) actions.append(withdraw);
+      },
+    };
+  }
+
+  /** Bring the rows up to date in place, so open comparisons and the focus stay. */
+  function render(): void {
+    const ids = new Set(suggestions.map(({ id }) => id));
+    for (const [id, { item }] of rows) {
+      if (ids.has(id)) continue;
+      item.remove();
+      rows.delete(id);
+    }
+    suggestions.forEach((suggestion, index) => {
+      let row = rows.get(suggestion.id);
+      if (!row) {
+        row = createRow(suggestion);
+        rows.set(suggestion.id, row);
+      }
+      row.update(suggestion);
+      const place = list.children[index] ?? null;
+      if (place !== row.item) list.insertBefore(row.item, place);
+    });
   }
 
   async function handleAuthError(error: unknown): Promise<void> {
@@ -260,6 +323,8 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
       error instanceof CommunityApiError &&
       ['AUTH_REQUIRED', 'ACCOUNT_SESSION_CHANGED'].includes(error.code)
     ) {
+      // The server refused the known session, so nothing may use it until the next read.
+      session = null;
       await refreshSession();
     }
   }
@@ -272,6 +337,8 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
     if (!scope || busy.has(suggestion.id)) return;
     const originalQuery = queryKey;
     busy.add(suggestion.id);
+    // Drop the result of an earlier action, but never the state of the list read.
+    if (!active && retry.hidden) boardStatus.textContent = '';
     render();
     try {
       const updated =
@@ -279,17 +346,19 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
           ? await recommendSuggestion(suggestion.id, !suggestion.voted, scope)
           : await withdrawSuggestion(suggestion.id, scope);
       if (disposed || session?.statsScope !== scope) return;
-      if (queryKey === originalQuery) {
-        suggestions = suggestions.map((item) => (item.id === updated.id ? updated : item));
-        // Cancel any older list read so it cannot restore the pre-mutation vote state.
-        await load();
-        if (queryKey === originalQuery && action === 'withdraw')
-          boardStatus.textContent = 'Suggestion withdrawn.';
-      }
+      changed.set(updated.id, updated);
+      suggestions = suggestions
+        .map((item) => (item.id === updated.id ? updated : item))
+        .filter(({ status }) => status !== 'withdrawn');
+      if (queryKey === originalQuery && action === 'withdraw')
+        boardStatus.textContent = 'Suggestion withdrawn.';
     } catch (error) {
       if (disposed) return;
-      if (queryKey === originalQuery) boardStatus.textContent = communityErrorMessage(error);
+      if (queryKey === originalQuery) {
+        boardStatus.textContent = refusal = communityErrorMessage(error);
+      }
       await handleAuthError(error);
+      refusal = '';
     } finally {
       busy.delete(suggestion.id);
       if (!disposed) render();
@@ -308,18 +377,28 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
     submitting = true;
     updateSubmit();
     submitStatus.textContent = 'Checking references…';
+    // Another account must not get this one's result, but the visitor is told.
+    const stopped = () => {
+      if (disposed) return true;
+      if (session?.statsScope === scope) return false;
+      if (options.currentDraft() === draft) submitStatus.textContent = sessionStopMessage();
+      return true;
+    };
     try {
       const requestId = await submissionRequestId(draft);
-      if (options.currentDraft() !== draft || session?.statsScope !== scope || disposed) return;
+      if (options.currentDraft() !== draft || stopped()) return;
       if (!(await options.prepareDraft(draft))) {
+        // A draft that is still fit to submit was stopped by its save.
         if (options.currentDraft() === draft)
-          submitStatus.textContent = 'Save and review this draft before submitting.';
+          submitStatus.textContent = options.canSubmit()
+            ? 'Not submitted. Copy your changes, then reload the page.'
+            : 'Review this draft before submitting.';
         return;
       }
-      if (options.currentDraft() !== draft || session?.statsScope !== scope || disposed) return;
+      if (options.currentDraft() !== draft || stopped()) return;
       submitStatus.textContent = 'Submitting…';
       await submitSuggestion(draft, requestId, scope);
-      if (disposed || session?.statsScope !== scope) return;
+      if (stopped()) return;
       const selected = options.currentDraft() === draft;
       options.onSubmitted(draft);
       if (selected) submitStatus.textContent = 'Submitted · Pending review';
@@ -351,7 +430,7 @@ export function initCommunity(options: CommunityOptions, root: Document = docume
     load(true).catch(reportFailure);
   });
   retry.addEventListener('click', () => {
-    load().catch(reportFailure);
+    load(retryAppend).catch(reportFailure);
   });
   const focus = () => {
     refreshSession().catch(reportFailure);

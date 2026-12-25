@@ -139,7 +139,8 @@
   background: var(--surface);
   color: var(--text-main);
   font-weight: 400;
-  font-size: 15px;
+  /* iPhones zoom the page into a focused field below 16px, in landscape too. */
+  font-size: 16px;
   line-height: 1.6;
   padding: 11px 13px;
 }
@@ -281,6 +282,9 @@
 }
 .translation-reference-label {
   margin-bottom: 7px;
+}
+/* A label is a paragraph in the comparison, where the document text rule is stronger. */
+.translation-doc .translation-reference-label {
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -356,7 +360,8 @@
   background: #ffe14c;
   border-color: #ffe14c;
 }
-.translation-doc :disabled {
+.translation-doc :disabled,
+.translation-doc [aria-disabled='true'] {
   cursor: default;
   opacity: 0.45;
 }
@@ -383,7 +388,7 @@
   padding: 22px 18px;
   margin: 0;
 }
-.translation-saved-key {
+.translation-doc .translation-saved-key {
   color: var(--text-muted);
   font-size: 11px;
   overflow-wrap: anywhere;
@@ -481,11 +486,6 @@
   scroll-margin-top: 28px;
 }
 @media (max-width: 480px) {
-  .translation-field select,
-  .translation-field input,
-  .translation-field textarea {
-    font-size: 16px;
-  }
   .translation-filters {
     grid-template-columns: 1fr;
     gap: 16px;

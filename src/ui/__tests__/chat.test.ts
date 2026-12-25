@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, onTestFinished, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CHAT_LIMIT_FLASH_HOLD_MS as HOLD } from '../../chat/message-length.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
@@ -2720,6 +2720,44 @@ describe('Chat Module', () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
       expect(input.getAttribute('aria-expanded')).toBe('false');
       expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+    });
+
+    it('removes no node while a command is typed, so Ctrl+Z takes back the whole text', async () => {
+      renderChatShell();
+      const { t } = await import('../../i18n/index.ts');
+      vi.mocked(t).mockImplementation((key: string) =>
+        key === 'chat.cmd_u_nick' ? '/nick [name]' : key,
+      );
+      onTestFinished(() => {
+        vi.mocked(t).mockImplementation((key: string) => key);
+      });
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      const input = document.getElementById('chat-input')!;
+      const list = document.getElementById('chat-command-suggestions')!;
+      const text = input.appendChild(document.createTextNode(''));
+      const observer = new MutationObserver(() => undefined);
+      observer.observe(document.body, { childList: true, subtree: true });
+      const type = (value: string) => {
+        text.data = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+
+      type('/');
+      const all = list.querySelectorAll('[role="option"]:not([hidden])').length;
+      type('/ni');
+      const shown = list.querySelectorAll<HTMLElement>('[role="option"]:not([hidden])');
+      expect(all).toBeGreaterThan(shown.length);
+      expect(shown).toHaveLength(1);
+      expect(shown[0]!.querySelector('.chat-cmd-usage')?.textContent).toBe('/nick [name]');
+      expect(input.getAttribute('aria-activedescendant')).toBe(shown[0]!.id);
+      type('/nick ');
+      type('/nick a');
+      type('/');
+      expect(list.querySelectorAll('[role="option"]:not([hidden])')).toHaveLength(all);
+      const removed = observer.takeRecords().filter(({ removedNodes }) => removedNodes.length > 0);
+      observer.disconnect();
+      expect(removed).toEqual([]);
     });
 
     it('clears unread badge when chat is cleared remotely', async () => {

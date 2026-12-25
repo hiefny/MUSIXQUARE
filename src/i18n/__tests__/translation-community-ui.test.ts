@@ -279,6 +279,213 @@ describe('translation community UI', () => {
       'account changed',
     );
   });
+
+  const row = (index: number, patch: Partial<Suggestion> = {}): Suggestion => ({
+    ...suggestion,
+    id: `c52bff23-52e7-4e84-a791-${String(index).padStart(12, '0')}`,
+    proposed: `Proposition ${index}`,
+    ...patch,
+  });
+  const rows = (from: number, to: number) =>
+    Array.from({ length: to - from }, (_, index) => row(from + index));
+  const items = () => [
+    ...dom.window.document.querySelectorAll<HTMLLIElement>('#community-suggestions > li'),
+  ];
+  const voteButton = (item: HTMLLIElement) =>
+    item.querySelector<HTMLButtonElement>('button[aria-pressed]')!;
+  const boardStatus = () => dom.window.document.getElementById('suggestions-status')?.textContent;
+  const submitStatus = () => dom.window.document.getElementById('submit-status')?.textContent;
+  const focusWindow = () => dom.window.dispatchEvent(new dom.window.Event('focus'));
+  const signedOut = { configured: true, authenticated: false, account: null, statsScope: null };
+
+  async function startWithTwoPages() {
+    api.list.mockResolvedValueOnce({ suggestions: rows(0, 20), nextCursor: 'next' });
+    await start();
+    api.list.mockResolvedValueOnce({ suggestions: rows(20, 40), nextCursor: 'last' });
+    button('suggestions-more').click();
+    await vi.waitFor(() => expect(items()).toHaveLength(40));
+  }
+
+  it('changes only the recommended row and keeps the loaded pages and the focus', async () => {
+    await startWithTwoPages();
+    const reads = api.list.mock.calls.length;
+    const answer = deferred<Suggestion>();
+    api.recommend.mockReturnValue(answer.promise);
+    const before = items();
+    const vote = voteButton(before[30]!);
+    vote.focus();
+    vote.click();
+    expect(vote.getAttribute('aria-disabled')).toBe('true');
+    expect(vote.disabled).toBe(false);
+    vote.click();
+    answer.resolve(row(30, { votes: 3, voted: true }));
+    await vi.waitFor(() => expect(vote.textContent).toBe('Recommended · 3'));
+    expect(vote.getAttribute('aria-pressed')).toBe('true');
+    expect(vote.hasAttribute('aria-disabled')).toBe(false);
+    expect(items()).toEqual(before);
+    expect(dom.window.document.activeElement).toBe(vote);
+    expect(api.recommend).toHaveBeenCalledOnce();
+    expect(api.list).toHaveBeenCalledTimes(reads);
+
+    api.recommend.mockResolvedValue(row(30));
+    vote.click();
+    await vi.waitFor(() => expect(vote.textContent).toBe('Recommend · 2'));
+    expect(api.recommend.mock.calls[1]?.[1]).toBe(false);
+  });
+
+  it('keeps a new vote and a withdrawal when an older list read answers later', async () => {
+    api.list.mockResolvedValueOnce({ suggestions: rows(0, 2), nextCursor: 'next' });
+    await start();
+    const older = deferred<{ suggestions: Suggestion[]; nextCursor: null }>();
+    api.list.mockReturnValueOnce(older.promise);
+    button('suggestions-more').click();
+    api.recommend.mockResolvedValue(row(0, { votes: 3, voted: true }));
+    api.withdraw.mockResolvedValue(row(1, { status: 'withdrawn' }));
+    const [first, second] = items();
+    voteButton(first!).click();
+    [...second!.querySelectorAll('button')]
+      .find((node) => node.textContent === 'Withdraw')!
+      .click();
+    await vi.waitFor(() => expect(boardStatus()).toBe('Suggestion withdrawn.'));
+    older.resolve({ suggestions: [row(0), row(1), row(2)], nextCursor: null });
+    await vi.waitFor(() =>
+      expect(items().map((item) => voteButton(item).textContent)).toEqual([
+        'Recommended · 3',
+        'Recommend · 2',
+      ]),
+    );
+    expect(items()[1]?.textContent).toContain('Proposition 2');
+    expect(boardStatus()).toBe('Suggestion withdrawn.');
+  });
+
+  it('continues from the loaded pages when Try again follows a failed Load more', async () => {
+    api.list.mockResolvedValueOnce({ suggestions: rows(0, 20), nextCursor: 'next' });
+    await start();
+    api.list.mockRejectedValueOnce(new Error('offline'));
+    button('suggestions-more').click();
+    await vi.waitFor(() => expect(button('suggestions-retry').hidden).toBe(false));
+    api.list.mockResolvedValueOnce({ suggestions: rows(20, 40), nextCursor: null });
+    button('suggestions-retry').click();
+    await vi.waitFor(() => expect(items()).toHaveLength(40));
+    expect(api.list.mock.lastCall?.[0]).toMatchObject({ cursor: 'next' });
+  });
+
+  it('reads the list once at start and leaves it alone when the account is unchanged', async () => {
+    api.list.mockResolvedValue({ suggestions: rows(0, 2), nextCursor: null });
+    await start();
+    expect(voteButton(items()[0]!).disabled).toBe(false);
+    expect(api.list).toHaveBeenCalledOnce();
+    const comparison = items()[0]!.querySelector<HTMLDetailsElement>(
+      'details.translation-text-preview',
+    )!;
+    comparison.open = true;
+    focusWindow();
+    await vi.waitFor(() => expect(api.session).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(items()[0]!.contains(comparison)).toBe(true);
+    expect(comparison.open).toBe(true);
+    expect(api.list).toHaveBeenCalledOnce();
+
+    api.session.mockResolvedValue({ ...signedIn, statsScope: 't'.repeat(43) });
+    focusWindow();
+    await vi.waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+  });
+
+  it('submits on the first click while a known sign-in is checked again', async () => {
+    await start();
+    const check = deferred<typeof signedIn>();
+    api.session.mockReturnValueOnce(check.promise);
+    focusWindow();
+    expect(button('submit-suggestion').textContent).toBe('Submit publicly');
+    expect(button('submit-suggestion').disabled).toBe(false);
+    button('submit-suggestion').click();
+    await vi.waitFor(() => expect(submitted).toHaveBeenCalledOnce());
+    check.resolve(signedIn);
+  });
+
+  it('shows the result when the sign-in check fails during the submission', async () => {
+    const request = deferred<Suggestion>();
+    api.submit.mockReturnValue(request.promise);
+    await start();
+    button('submit-suggestion').click();
+    await vi.waitFor(() => expect(api.submit).toHaveBeenCalledOnce());
+    api.session.mockRejectedValueOnce(new Error('offline'));
+    focusWindow();
+    await vi.waitFor(() => expect(api.session).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve));
+    request.resolve(suggestion);
+    await vi.waitFor(() => expect(submitStatus()).toBe('Submitted · Pending review'));
+    expect(button('submit-suggestion').textContent).toBe('Submit publicly');
+  });
+
+  it.each([
+    [signedOut, 'Sign in to continue.'],
+    [{ ...signedIn, statsScope: 't'.repeat(43) }, 'Your account changed. Try again.'],
+  ])('says why a submission stopped when the account changed meanwhile', async (next, message) => {
+    const check = deferred<boolean>();
+    prepare.mockReturnValueOnce(check.promise);
+    const request = deferred<Suggestion>();
+    api.submit.mockReturnValue(request.promise);
+    await start();
+    button('submit-suggestion').click();
+    await vi.waitFor(() => expect(prepare).toHaveBeenCalledOnce());
+    api.session.mockResolvedValue(next);
+    focusWindow();
+    await vi.waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    check.resolve(true);
+    await vi.waitFor(() => expect(submitStatus()).toBe(message));
+    expect(api.submit).not.toHaveBeenCalled();
+
+    // The same after the request has left: its result belongs to the other account.
+    api.session.mockResolvedValue(signedIn);
+    focusWindow();
+    await vi.waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
+    button('submit-suggestion').click();
+    await vi.waitFor(() => expect(api.submit).toHaveBeenCalledOnce());
+    expect(submitStatus()).toBe('Submitting…');
+    api.session.mockResolvedValue(next);
+    focusWindow();
+    await vi.waitFor(() => expect(api.list).toHaveBeenCalledTimes(4));
+    request.resolve(suggestion);
+    await vi.waitFor(() => expect(submitStatus()).toBe(message));
+    expect(submitted).not.toHaveBeenCalled();
+  });
+
+  it('keeps the reason of a refused recommendation after the list is read again', async () => {
+    api.list.mockResolvedValue({ suggestions: rows(0, 2), nextCursor: null });
+    await start();
+    api.recommend.mockRejectedValue(new CommunityApiError('AUTH_REQUIRED', 401));
+    api.session.mockResolvedValue(signedOut);
+    voteButton(items()[0]!).click();
+    await vi.waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(items()).toHaveLength(2));
+    expect(boardStatus()).toBe('Sign in to continue.');
+    // A later sign-in reads the list again; the old reason no longer applies.
+    api.session.mockResolvedValue(signedIn);
+    focusWindow();
+    await vi.waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(items()).toHaveLength(2));
+    expect(boardStatus()).toBe('');
+  });
+
+  it('marks every compared text with its own language', async () => {
+    api.list.mockResolvedValue({
+      suggestions: [row(0, { proposed: 'x'.repeat(501) })],
+      nextCursor: null,
+    });
+    await start();
+    const [item] = items();
+    expect(item!.querySelector<HTMLElement>('.translation-community-expanded summary')!.lang).toBe(
+      'fr',
+    );
+    const compared = item!.querySelectorAll<HTMLElement>(
+      '.translation-text-preview .translation-community-wording',
+    );
+    expect([...compared].map((node) => [node.textContent, node.lang])).toEqual([
+      [draft.sourceEn, 'en'],
+      [draft.current, 'fr'],
+    ]);
+  });
 });
 
 describe('translation editor submission integration', () => {
@@ -427,7 +634,7 @@ describe('translation editor submission integration', () => {
     button('submit-suggestion').click();
     await vi.waitFor(() =>
       expect(dom.window.document.getElementById('submit-status')?.textContent).toBe(
-        'Save and review this draft before submitting.',
+        'Not submitted. Copy your changes, then reload the page.',
       ),
     );
     expect(api.submit).not.toHaveBeenCalled();
@@ -446,7 +653,7 @@ describe('translation editor submission integration', () => {
     button('submit-suggestion').click();
     await vi.waitFor(() =>
       expect(dom.window.document.getElementById('submit-status')?.textContent).toBe(
-        'Save and review this draft before submitting.',
+        'Not submitted. Copy your changes, then reload the page.',
       ),
     );
     expect(api.submit).not.toHaveBeenCalled();
@@ -525,7 +732,7 @@ describe('translation editor submission integration', () => {
     ).toBeNull();
     expect(
       dom.window.document.querySelector('#source-en')?.previousElementSibling?.textContent,
-    ).toBe('Source(English)');
+    ).toBe('Source (English)');
     const pending = deferred<Suggestion>();
     api.submit.mockReturnValueOnce(pending.promise);
     const input = typeProposal('Vamos ouvir juntos.');
@@ -543,6 +750,24 @@ describe('translation editor submission integration', () => {
     expect(dom.window.document.getElementById('submit-status')?.textContent).toBe(
       'Submitted · Pending review',
     );
+  });
+
+  it('says a draft is saved locally only while there is one', async () => {
+    await startEditor();
+    const saveStatus = () => dom.window.document.getElementById('save-status')?.textContent;
+    const input = typeProposal('Vamos ouvir juntos.');
+    await vi.waitFor(() => expect(saveStatus()).toBe('Saved locally'));
+    button('submit-suggestion').click();
+    await vi.waitFor(() => expect(input.value).toBe(''));
+    expect(saveStatus()).toBe('');
+    typeProposal('Escutemos juntos.');
+    await vi.waitFor(() => expect(saveStatus()).toBe('Saved locally'));
+    button('clear-draft').click();
+    expect(saveStatus()).toBe('');
+    typeProposal('Escutemos juntos.');
+    typeProposal('');
+    expect(saveStatus()).toBe('Saving…');
+    await vi.waitFor(() => expect(saveStatus()).toBe(''));
   });
 
   it('restores saved drafts, filters them, and clears only the selected language draft', async () => {
@@ -573,6 +798,166 @@ describe('translation editor submission integration', () => {
     expect(dom.window.document.querySelectorAll('#phrases button')).toHaveLength(1);
     typeProposal('');
     expect(dom.window.document.querySelectorAll('#phrases button')).toHaveLength(0);
+  });
+
+  function saveInBrowser(...saved: Draft[]) {
+    dom.window.localStorage.setItem(
+      DRAFT_STORAGE_KEY,
+      JSON.stringify({ version: 1, drafts: saved }),
+    );
+  }
+  const stored = () =>
+    JSON.parse(dom.window.localStorage.getItem(DRAFT_STORAGE_KEY)!).drafts as Draft[];
+  const field = (id: string) => dom.window.document.getElementById(id) as HTMLTextAreaElement;
+  const issues = () => dom.window.document.getElementById('proposal-issues')?.textContent;
+
+  function showDraftsOnly() {
+    const filter = dom.window.document.getElementById('drafts-only') as HTMLInputElement;
+    filter.checked = true;
+    filter.dispatchEvent(new dom.window.Event('change'));
+    return Array.from(
+      dom.window.document.querySelectorAll<HTMLButtonElement>('#phrases button'),
+      (row) => row,
+    );
+  }
+
+  it('brings a cleared draft back once with Undo, on its own phrase only', async () => {
+    const other = { ...draft, id: 'about:hero.p', key: 'hero.p', current: 'Outra frase.' };
+    await startEditor();
+    api.catalog.mockResolvedValue({
+      locale: portuguese,
+      languages: [portuguese],
+      entries: [{ ...draft, current: 'Ouvir juntos.' }, other],
+    });
+    const language = dom.window.document.getElementById('language') as HTMLSelectElement;
+    language.dispatchEvent(new dom.window.Event('change'));
+    const row = (id: string) =>
+      dom.window.document.querySelector<HTMLButtonElement>(`[data-entry-id="${id}"]`);
+    await vi.waitFor(() => expect(row(other.id)).not.toBeNull());
+
+    typeProposal('Vamos ouvir juntos.');
+    field('reason').value = 'More natural';
+    field('reason').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    const clear = button('clear-draft');
+    expect(clear.textContent).toBe('Clear draft');
+    clear.click();
+    expect(field('proposal').value).toBe('');
+    expect(stored()).toEqual([]);
+    expect(clear.textContent).toBe('Undo');
+    expect(clear.disabled).toBe(false);
+
+    // The second click of a double-click must not bring the text straight back.
+    clear.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 2 }));
+    expect(field('proposal').value).toBe('');
+
+    row(other.id)!.click();
+    expect(clear.textContent?.trim()).toBe('Clear draft');
+    expect(clear.disabled).toBe(true);
+    row(draft.id)!.click();
+    clear.click();
+    expect(field('proposal').value).toBe('Vamos ouvir juntos.');
+    expect(field('reason').value).toBe('More natural');
+    expect(stored()).toMatchObject([
+      { id: draft.id, locale: 'pt-br', proposed: 'Vamos ouvir juntos.', reason: 'More natural' },
+    ]);
+    expect(clear.textContent).toBe('Clear draft');
+
+    // Nor may the second click of a double-click on Undo clear the text again.
+    clear.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, detail: 2 }));
+    expect(field('proposal').value).toBe('Vamos ouvir juntos.');
+    expect(clear.textContent).toBe('Clear draft');
+
+    clear.click();
+    typeProposal('Escutemos juntos.');
+    typeProposal('');
+    expect(clear.textContent).toBe('Clear draft');
+    expect(clear.disabled).toBe(true);
+  });
+
+  it('lists a draft of a phrase the app dropped, to read and clear but not to submit', async () => {
+    const orphan = {
+      ...draft,
+      locale: 'pt-br',
+      id: 'app:toast.retired',
+      surface: 'app' as const,
+      key: 'toast.retired',
+      current: 'Frase antiga.',
+      proposed: 'Frase melhor.',
+      reason: 'Shorter',
+    };
+    saveInBrowser(orphan, { ...orphan, locale: 'fr' });
+    await startEditor();
+    const rows = showDraftsOnly();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.textContent).toContain('toast.retired');
+    expect(rows[0]!.textContent).toContain('No longer used');
+    rows[0]!.click();
+    expect(dom.window.document.getElementById('editor')?.hidden).toBe(false);
+    expect(field('proposal').value).toBe('Frase melhor.');
+    expect(field('reason').value).toBe('Shorter');
+    expect(field('proposal').readOnly).toBe(true);
+    expect(field('reason').readOnly).toBe(true);
+    expect(issues()).toBe('The app no longer uses this phrase. Copy your text or clear the draft.');
+    expect(button('submit-suggestion').disabled).toBe(true);
+
+    button('clear-draft').click();
+    expect(dom.window.document.querySelectorAll('#phrases button')).toHaveLength(0);
+    expect(stored()).toMatchObject([{ locale: 'fr' }]);
+    button('clear-draft').click();
+    expect(stored()).toHaveLength(2);
+    expect(field('proposal').value).toBe('Frase melhor.');
+  });
+
+  it('keeps the text in view when the phrase leaves the app before the submission', async () => {
+    await startEditor();
+    typeProposal('Vamos ouvir juntos.');
+    api.catalog.mockResolvedValue({
+      locale: portuguese,
+      languages: [portuguese],
+      entries: [{ ...draft, id: 'about:hero.p', key: 'hero.p' }],
+    });
+    button('submit-suggestion').click();
+    await vi.waitFor(() => expect(issues()).toContain('The app no longer uses this phrase.'));
+    expect(dom.window.document.getElementById('editor')?.hidden).toBe(false);
+    expect(field('proposal').value).toBe('Vamos ouvir juntos.');
+    await vi.waitFor(() =>
+      expect(dom.window.document.getElementById('submit-status')?.textContent).toBe(
+        'Review this draft before submitting.',
+      ),
+    );
+    expect(button('submit-suggestion').disabled).toBe(true);
+    expect(api.submit).not.toHaveBeenCalled();
+    expect(showDraftsOnly()).toHaveLength(1);
+  });
+
+  it('removes no node while a suggestion is typed, so Ctrl+Z takes back the whole text', async () => {
+    await startEditor();
+    typeProposal('V');
+    const observer = new dom.window.MutationObserver(() => undefined);
+    observer.observe(dom.window.document, { childList: true, subtree: true });
+    typeProposal('Va');
+    // The pending save writes the status line too.
+    dom.window.dispatchEvent(new dom.window.PageTransitionEvent('pagehide'));
+    typeProposal('Vam');
+    expect(dom.window.document.getElementById('character-count')?.textContent).toBe('3 characters');
+    expect(dom.window.document.getElementById('save-status')?.textContent).toBe('Saving…');
+    const removed = observer.takeRecords().filter(({ removedNodes }) => removedNodes.length > 0);
+    expect(removed).toEqual([]);
+    observer.disconnect();
+  });
+
+  it('tells that a phrase has separate wording for some counts', async () => {
+    await startEditor();
+    const help = () => dom.window.document.getElementById('count-help')?.hidden;
+    expect(help()).toBe(true);
+    api.catalog.mockResolvedValue({
+      locale: portuguese,
+      languages: [portuguese],
+      entries: [{ ...draft, current: 'Ouvir juntos.' }],
+      separateCountForms: [draft.id],
+    });
+    dom.window.document.getElementById('language')!.dispatchEvent(new dom.window.Event('change'));
+    await vi.waitFor(() => expect(help()).toBe(false));
   });
 
   it('preserves another tab’s snapshot and keeps local edits available when saving is paused', async () => {
@@ -800,6 +1185,55 @@ describe('translation page language and phrase address', () => {
     });
   });
 
+  it('offers no draft filter and no waiting text while no catalog is loaded', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onTestFinished(() => consoleError.mockRestore());
+    const gates = [deferred<unknown>(), deferred<unknown>()];
+    let calls = 0;
+    await loadPage(
+      'https://musixquare.com/translate?locale=ja',
+      ['ko'],
+      () => gates[calls++]!.promise,
+    );
+    const drafts = () => dom.window.document.getElementById('drafts-only') as HTMLInputElement;
+    expect(drafts().disabled).toBe(true);
+    expect(languageSelect().textContent?.trim()).toBe('Loading…');
+    gates[0]!.reject(new Error('Catalog request failed: 503'));
+    await vi.waitFor(() => expect(button('retry').hidden).toBe(false));
+    expect(drafts().disabled).toBe(true);
+    expect(languageSelect().textContent?.trim()).toBe('Unavailable');
+
+    button('retry').click();
+    expect(languageSelect().textContent?.trim()).toBe('Loading…');
+    gates[1]!.resolve(catalogFor('ja'));
+    await editorShown();
+    expect(drafts().disabled).toBe(false);
+    expect(languageSelect().value).toBe('ja');
+  });
+
+  it('scrolls the list alone to the address phrase, and leaves it alone otherwise', async () => {
+    const rect = (top: number, height: number) => ({ top, height }) as DOMRect;
+    const open = async (search: string) => {
+      vi.unstubAllGlobals();
+      const page = loadPage(`https://musixquare.com/translate${search}`, ['ko'], (code) => {
+        // The page is in place by now: rows of 60px under a list that starts at 200.
+        dom.window.HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+          const rows = [...dom.window.document.querySelectorAll('#phrases button')];
+          const index = rows.indexOf(this);
+          return index < 0 ? rect(200, 100) : rect(200 + index * 60, 60);
+        };
+        return catalogFor(code);
+      });
+      await page;
+      await editorShown();
+      return dom.window.document.getElementById('phrases')!.scrollTop;
+    };
+    // The third row sits 120px down; the middle of a 100px list is 20px above it.
+    expect(await open('?phrase=app%3Aplay')).toBe(100);
+    expect(selectedKey()).toBe('play');
+    expect(await open('')).toBe(0);
+  });
+
   it('opens the list on the page that holds the address phrase', async () => {
     const many = Array.from({ length: 45 }, (_, index) => ({
       id: `app:phrase.${index}`,
@@ -876,6 +1310,62 @@ describe('translation page language and phrase address', () => {
     expect(dom.window.history.length).toBe(historyLength);
     const returnTo = `/translate${dom.window.location.search}`;
     expect(signInLinks()).toEqual([signInHref(returnTo), signInHref(returnTo)]);
+  });
+
+  it('keeps the shown phrase in the address when Back leaves a link of the page', async () => {
+    await openPage('https://musixquare.com/translate?locale=fr', ['ko-KR']);
+    const phrase = (id: string) =>
+      dom.window.document.querySelector<HTMLButtonElement>(`[data-entry-id="${id}"]`)!;
+    phrase('app:play').click();
+    dom.window.document.querySelector<HTMLAnchorElement>('a[href="#workspace"]')!.click();
+    await vi.waitFor(() => expect(dom.window.location.hash).toBe('#workspace'));
+    const historyLength = dom.window.history.length;
+    phrase('app:app.search_title').click();
+    dom.window.history.back();
+    await vi.waitFor(() => expect(dom.window.location.hash).toBe(''));
+    expect(selectedKey()).toBe('app.search_title');
+    await vi.waitFor(() =>
+      expect(Object.fromEntries(new URLSearchParams(dom.window.location.search))).toEqual({
+        locale: 'fr',
+        phrase: 'app:app.search_title',
+      }),
+    );
+    expect(dom.window.history.length).toBe(historyLength);
+  });
+
+  it('searches English and Turkish wording in any case, whatever the browser language', async () => {
+    const wording = ['Invite link copied', 'Copy invite', 'İptal', 'Işık'];
+    // A Turkish browser: the default lower case of I is ı.
+    const lower = String.prototype.toLocaleLowerCase;
+    const spy = vi.spyOn(String.prototype, 'toLocaleLowerCase').mockImplementation(function (
+      this: string,
+      locale?: Intl.LocalesArgument,
+    ) {
+      return lower.call(this, locale ?? 'tr');
+    });
+    onTestFinished(() => spy.mockRestore());
+    await openPage('https://musixquare.com/translate?locale=tr', ['tr'], (code) => ({
+      ...catalogFor(code),
+      entries: wording.map((current, index) => ({
+        ...entries[2]!,
+        id: `app:wording.${index}`,
+        key: `wording.${index}`,
+        current,
+      })),
+    }));
+    const search = dom.window.document.getElementById('search') as HTMLInputElement;
+    const found = (value: string) => {
+      search.value = value;
+      search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      return [...dom.window.document.querySelectorAll('.translation-phrase-text')].map(
+        (node) => node.textContent,
+      );
+    };
+    expect(found('invite')).toEqual(wording.slice(0, 2));
+    expect(found('INVITE')).toEqual(wording.slice(0, 2));
+    expect(found('iptal')).toEqual(['İptal']);
+    expect(found('İPTAL')).toEqual(['İptal']);
+    expect(found('ışık')).toEqual(['Işık']);
   });
 
   it('returns from sign-in to the same language and phrase', async () => {

@@ -113,7 +113,7 @@ describe('initSeekBar playback mode gates', () => {
     initSeekBar();
     setState('player.pausedAt', 42);
     expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('42');
-    expect(document.getElementById('time-curr')?.innerText).toBe('fmt:42');
+    expect(document.getElementById('time-curr')?.textContent).toBe('fmt:42');
     setState('player.pausedAt', 17);
     expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('17');
   });
@@ -129,7 +129,7 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.value).toBe('0');
     bus.emit('ui:duration-update', 600);
     expect(slider.value).toBe('240');
-    expect(document.getElementById('time-curr')?.innerText).toBe('fmt:240');
+    expect(document.getElementById('time-curr')?.textContent).toBe('fmt:240');
   });
 
   it('does not overwrite a playing timeline when its stored resume position changes', () => {
@@ -253,8 +253,8 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.max).toBe('0');
     // The unavailable value text is the bar's one-phrase state, not the toast.
     expect(slider.getAttribute('aria-valuetext')).toBe(t('system_audio.sharing'));
-    expect(document.getElementById('time-curr')?.innerText).toBe('-:--');
-    expect(document.getElementById('time-dur')?.innerText).toBe('-:--');
+    expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
+    expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
     expect(seekTo).not.toHaveBeenCalled();
   });
 
@@ -281,7 +281,7 @@ describe('initSeekBar playback mode gates', () => {
 
     slider.value = '42';
     slider.dispatchEvent(new Event('input'));
-    expect(current?.innerText).toBe('fmt:42');
+    expect(current?.textContent).toBe('fmt:42');
     expect(slider.getAttribute('aria-valuetext')).toBe('fmt:42');
 
     slider.dispatchEvent(new Event('change'));
@@ -471,7 +471,7 @@ describe('initSeekBar playback mode gates', () => {
     setState('playback.activity', 'paused');
 
     expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('18.25');
-    expect(document.getElementById('time-curr')?.innerText).toBe('fmt:18');
+    expect(document.getElementById('time-curr')?.textContent).toBe('fmt:18');
   });
 
   it('pins a PRO seek target through stale time updates and the internal prepare reset', () => {
@@ -499,7 +499,7 @@ describe('initSeekBar playback mode gates', () => {
     bus.emit('ui:seek-reset');
 
     expect(slider.value).toBe('42');
-    expect(current?.innerText).toBe('fmt:42');
+    expect(current?.textContent).toBe('fmt:42');
 
     bus.emit('pro-playback:ui-control-settled', {
       token: 41,
@@ -510,7 +510,7 @@ describe('initSeekBar playback mode gates', () => {
     });
 
     expect(slider.value).toBe('42.25');
-    expect(current?.innerText).toBe('fmt:42');
+    expect(current?.textContent).toBe('fmt:42');
   });
 
   it('holds an iOS-style pointer release draft until change admits the command', () => {
@@ -1204,7 +1204,7 @@ describe('initSeekBar playback mode gates', () => {
     });
 
     expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('48');
-    expect(document.getElementById('time-curr')?.innerText).toBe('fmt:48');
+    expect(document.getElementById('time-curr')?.textContent).toBe('fmt:48');
   });
 
   it('blocks seek interaction while playback is idle', () => {
@@ -1219,8 +1219,8 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.value).toBe('0');
     expect(slider.max).toBe('0');
     expect(slider.getAttribute('aria-valuetext')).toBe(t('player.no_media'));
-    expect(document.getElementById('time-curr')?.innerText).toBe('-:--');
-    expect(document.getElementById('time-dur')?.innerText).toBe('-:--');
+    expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
+    expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
     expect(seekTo).not.toHaveBeenCalled();
   });
 
@@ -1240,8 +1240,8 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.getAttribute('aria-disabled')).toBe('true');
     // The unavailable value text is the bar's one-phrase state, not the toast.
     expect(slider.getAttribute('aria-valuetext')).toBe(t('system_audio.sharing'));
-    expect(document.getElementById('time-curr')?.innerText).toBe('-:--');
-    expect(document.getElementById('time-dur')?.innerText).toBe('-:--');
+    expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
+    expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
   });
 });
 
@@ -1293,18 +1293,10 @@ describe('seek bar work while nothing changes on screen', () => {
     return writes;
   }
 
-  // jsdom has no innerText. Give these nodes the browser's plain-text behavior.
+  // The time texts keep one text node, so a write is a write to its data.
   function recordTextWrites(element: HTMLElement): string[] {
-    const writes: string[] = [];
-    Object.defineProperty(element, 'innerText', {
-      configurable: true,
-      get: () => element.textContent,
-      set: (value: string) => {
-        writes.push(value);
-        element.textContent = value;
-      },
-    });
-    return writes;
+    const text = element.appendChild(document.createTextNode(''));
+    return recordWrites(text, 'data', CharacterData.prototype);
   }
 
   function renderPlayPanel(active: boolean): void {
@@ -1394,7 +1386,7 @@ describe('seek bar work while nothing changes on screen', () => {
 
       // Synchronous: the View Transition captures the new tab after this callback.
       expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('47.25');
-      expect(document.getElementById('time-curr')?.innerText).toBe('fmt:47');
+      expect(document.getElementById('time-curr')?.textContent).toBe('fmt:47');
       expect(frames.size).toBe(1);
     } finally {
       cleanup();
@@ -1501,6 +1493,23 @@ describe('seek bar work while nothing changes on screen', () => {
       expect((document.getElementById('seek-slider') as HTMLInputElement).value).toBe('15');
       expect(frames.size).toBe(1);
     } finally {
+      cleanup();
+    }
+  });
+
+  it('moves the time without removing a node, so a chat draft keeps its undo step', () => {
+    const frames = installFrameQueue();
+    vi.spyOn(performance, 'now').mockReturnValue(1_000);
+    const observer = new MutationObserver(() => undefined);
+    try {
+      startFilePlayback(12);
+      observer.observe(document.body, { childList: true, subtree: true });
+      for (const timestamp of [2_100, 3_100]) frames.run(timestamp);
+      expect(document.getElementById('time-curr')?.textContent).toBe('fmt:14');
+      const removed = observer.takeRecords().filter(({ removedNodes }) => removedNodes.length > 0);
+      expect(removed).toEqual([]);
+    } finally {
+      observer.disconnect();
       cleanup();
     }
   });

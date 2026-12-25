@@ -5443,12 +5443,20 @@ function focusFormControl(form: HTMLFormElement, selector: string): void {
   form.querySelector<HTMLElement>(selector)?.focus();
 }
 
+// Chromium ends the typing step of a field when a node is removed, and Ctrl+Z
+// would then take back one letter at a time. Keep the preview's text node.
+function setPreviewText(target: Element, value: string): void {
+  const text = target.firstChild;
+  if (text instanceof Text && !text.nextSibling) text.data = value;
+  else target.textContent = value;
+}
+
 function updateProGrantCampaignFormPreview(): void {
   if (!proGrantCampaignFormEl) return;
   const slug = formControlValue(proGrantCampaignFormEl, 'slug').trim().toLowerCase();
   const slugPreview = proGrantCampaignFormEl.querySelector('[data-pro-grant-slug-preview]');
   if (slugPreview)
-    slugPreview.textContent = slug ? proGrantCampaignPublicPath(slug).slice(8) : 'event/';
+    setPreviewText(slugPreview, slug ? proGrantCampaignPublicPath(slug).slice(8) : 'event/');
   const rangePreview = proGrantCampaignFormEl.querySelector('[data-pro-grant-range-preview]');
   if (!rangePreview) return;
   try {
@@ -5456,10 +5464,13 @@ function updateProGrantCampaignFormPreview(): void {
       formControlValue(proGrantCampaignFormEl, 'roomStartCode'),
       Number(formControlValue(proGrantCampaignFormEl, 'roomCount')),
     );
-    rangePreview.textContent = `${roomCodes[0]}–${roomCodes.at(-1)} · ${formatter.format(roomCodes.length)} rooms · 1 per account`;
+    setPreviewText(
+      rangePreview,
+      `${roomCodes[0]}–${roomCodes.at(-1)} · ${formatter.format(roomCodes.length)} rooms · 1 per account`,
+    );
     rangePreview.classList.remove('is-error');
   } catch (error) {
-    rangePreview.textContent = adminErrorMessage(error, 'Check the room range.');
+    setPreviewText(rangePreview, adminErrorMessage(error, 'Check the room range.'));
     rangePreview.classList.add('is-error');
   }
 }

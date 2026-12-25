@@ -296,7 +296,7 @@ const uk: Record<I18nKey, string> = {
   'connect.permission_inherited': 'Входить до ролі',
   'connect.kick_member_message': 'Вилучити всі пристрої, підключені під іменем {{name}}?',
   'connect.device_toggle': 'Підключені пристрої користувача {{name}}',
-  'connect.device_label': 'Пристрій: {{platform}} ({{code}})',
+  'connect.device_label': 'Пристрій ({{platform}}, {{code}})',
   'connect.platform_other': 'інша платформа',
   'connect.current_device': 'Поточний пристрій',
   'connect.no_session': 'Спочатку почніть сеанс',

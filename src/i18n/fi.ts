@@ -295,7 +295,7 @@ const fi: Record<I18nKey, string> = {
   'connect.permission_inherited': 'Sisältyy',
   'connect.kick_member_message': 'Poistetaanko kaikki nimellä {{name}} yhdistetyt laitteet?',
   'connect.device_toggle': 'Käyttäjän {{name}} yhdistetyt laitteet',
-  'connect.device_label': 'Laite: {{platform}} ({{code}})',
+  'connect.device_label': 'Laite ({{platform}}, {{code}})',
   'connect.platform_other': 'Muu',
   'connect.current_device': 'Tämä laite',
   'connect.no_session': 'Aloita ensin istunto',

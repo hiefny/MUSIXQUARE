@@ -295,7 +295,7 @@ const da: Record<I18nKey, string> = {
   'connect.permission_inherited': 'Inkluderet',
   'connect.kick_member_message': 'Fjern alle enheder, der er forbundet som {{name}}?',
   'connect.device_toggle': 'Forbundne enheder for {{name}}',
-  'connect.device_label': 'Enhed: {{platform}} ({{code}})',
+  'connect.device_label': 'Enhed ({{platform}}, {{code}})',
   'connect.platform_other': 'Anden',
   'connect.current_device': 'Denne enhed',
   'connect.no_session': 'Start først en session',

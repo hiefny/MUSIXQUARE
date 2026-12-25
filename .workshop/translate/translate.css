@@ -225,6 +225,17 @@
 .translation-phrase-key {
   display: flex;
   justify-content: space-between;
+/* Forced colours draw the transparent edge of every row like the selected
+   one's, so there only the selected row has an edge. */
+@media (forced-colors: active) {
+  .translation-phrase:not([aria-current='true']) {
+    padding-inline-start: 20px;
+    border-inline-start: 0;
+  }
+  .translation-phrase[aria-current='true'] {
+    border-inline-start-color: Highlight;
+  }
+}
   align-items: baseline;
   gap: 12px;
   color: var(--text-muted);

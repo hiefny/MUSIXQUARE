@@ -391,6 +391,38 @@ describe('static page language picker', () => {
     dom.window.close();
   });
 
+  it('scrolls only the menu, just far enough, to keep the option that keys reach in view', async () => {
+    const { dom } = await createPickerHarness(false);
+    const { document } = dom.window;
+    const menu = document.querySelector<HTMLElement>('[data-static-lang-menu]')!;
+    const options = [...menu.querySelectorAll<HTMLAnchorElement>('[data-lang-set]')];
+    // 42 rows of 40px under 8px of padding, in a menu that shows 440px of them.
+    const [padding, row, view] = [8, 40, 440];
+    Object.defineProperty(menu, 'clientHeight', { value: view });
+    options.forEach((option, index) => {
+      Object.defineProperty(option, 'offsetTop', { value: padding + index * row });
+      Object.defineProperty(option, 'offsetHeight', { value: row });
+    });
+    const press = (key: string): number => {
+      document.activeElement!.dispatchEvent(
+        new dom.window.KeyboardEvent('keydown', { bubbles: true, key }),
+      );
+      return menu.scrollTop;
+    };
+
+    document.querySelector<HTMLButtonElement>('[data-static-lang-trigger]')!.click();
+    options[0].focus();
+    for (let index = 1; index < 10; index += 1) expect(press('ArrowDown')).toBe(0);
+    expect(press('ArrowDown')).toBe(padding + 11 * row + padding - view);
+    expect(press('End')).toBe(padding + options.length * row + padding - view);
+    // A row that is already in view moves nothing.
+    expect(press('ArrowUp')).toBe(padding + options.length * row + padding - view);
+    expect(press('Home')).toBe(0);
+    expect(press('ArrowUp')).toBe(padding + options.length * row + padding - view);
+
+    dom.window.close();
+  });
+
   it('uses a viewport-fixed, touch-contained scroller on mobile', async () => {
     const css = await readFile('public/static-language.css', 'utf8');
 

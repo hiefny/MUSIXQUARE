@@ -480,6 +480,16 @@
     );
   }
 
+  /** Moves focus to an option and scrolls only the menu, just far enough to show it. */
+  function focusOption(menu: HTMLElement, item: HTMLElement): void {
+    item.focus({ preventScroll: true });
+    const edge =
+      menu.firstElementChild instanceof HTMLElement ? menu.firstElementChild.offsetTop : 0;
+    const lowest = item.offsetTop - edge;
+    const highest = item.offsetTop + item.offsetHeight + edge - menu.clientHeight;
+    menu.scrollTop = Math.max(highest, Math.min(menu.scrollTop, lowest));
+  }
+
   function setMenuExpanded(menu: HTMLElement, expanded: boolean): void {
     menu.setAttribute('aria-hidden', String(!expanded));
     menu.querySelectorAll<HTMLElement>('[data-lang-set]').forEach((item) => {
@@ -617,7 +627,7 @@
         nextIndex = activeIndex < 0 || activeIndex === options.length - 1 ? 0 : activeIndex + 1;
       }
       const nextOption = options[nextIndex];
-      if (nextOption) nextOption.focus({ preventScroll: true });
+      if (nextOption) focusOption(menu, nextOption);
     });
 
     picker.addEventListener('keydown', function (event) {

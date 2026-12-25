@@ -2038,10 +2038,10 @@ export function handleEnded(): boolean {
 export function togglePlay(
   options: {
     /**
-     * What the transport button showed when it was pressed. A PRO endpoint can
-     * be silent while the room plays (a failed or locked iframe); its button
-     * then shows Play, and the press must rejoin this endpoint rather than send
-     * a room-wide Pause. Explicit play/pause callers omit it.
+     * What the transport button showed when it was pressed. A device can be
+     * silent while the room plays (a failed or locked iframe); its button then
+     * shows Play, and the press must rejoin this device rather than send a
+     * room-wide Pause. Explicit play/pause callers omit it.
      */
     readonly displayedPlaying?: boolean;
     /** Explicit commands preserve the target through the YouTube owner, even for an operator. */
@@ -2097,8 +2097,13 @@ export function togglePlay(
 
   // YouTube mode
   if (isYouTubeOwner()) {
-    if (options.desiredPlaying === undefined) bus.emit('youtube:toggle-play');
-    else bus.emit('youtube:toggle-play', options.desiredPlaying);
+    // A press asks for what the button showed. The iframe's own state cannot
+    // stand in for it: it can buffer, or be silent here while the room plays.
+    const desiredPlaying =
+      options.desiredPlaying ??
+      (options.displayedPlaying === undefined ? undefined : !options.displayedPlaying);
+    if (desiredPlaying === undefined) bus.emit('youtube:toggle-play');
+    else bus.emit('youtube:toggle-play', desiredPlaying);
     return;
   }
 
@@ -2176,6 +2181,25 @@ export function togglePlay(
         log.warn('[Play] Failed to advance the playlist after track end:', error);
         showToast(t('error.network_generic'));
       });
+    return;
+  }
+
+  // This device could not open the room's video, or stopped it. The host starts
+  // a stopped room; while the room plays it only sends the video here again.
+  if (
+    hostConn &&
+    canControlPlayback &&
+    !isActuallyPlaying &&
+    currentQueueItemId &&
+    getState('playback.mode') === null &&
+    !getState('demo.active') &&
+    playlistItems.find((item) => item.queueItemId === currentQueueItemId)?.type === 'youtube'
+  ) {
+    sendToHost({
+      type: MSG.REQUEST_YOUTUBE_PLAY,
+      queueItemId: currentQueueItemId,
+      needsVideo: true,
+    });
     return;
   }
 

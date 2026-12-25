@@ -439,6 +439,26 @@ export function afterStandardHostManualOffsetTransaction(listener: () => void): 
 }
 
 /**
+ * Keep a person's playback command until the offset edit settles, as playlist
+ * navigation is kept. It is dropped when another video took over meanwhile.
+ */
+export function deferPastStandardHostManualOffset(command: () => void): boolean {
+  if (!activeReservation) return false;
+  const queueItemId = getCurrentQueueItemId();
+  const sessionId = getCurrentSessionId();
+  const subIndex = getState('youtube.currentSubIndex');
+  return afterStandardHostManualOffsetTransaction(() => {
+    if (
+      queueItemId === getCurrentQueueItemId() &&
+      sessionId === getCurrentSessionId() &&
+      subIndex === getState('youtube.currentSubIndex')
+    ) {
+      command();
+    }
+  });
+}
+
+/**
  * Hard media transitions must synchronously invalidate a deferred command. The
  * setting stays: the start of the next media applies it.
  */

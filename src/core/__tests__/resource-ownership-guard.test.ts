@@ -2538,12 +2538,6 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
         // Another ledger query in place of the allowed one.
         const swapped = findingsOf(
           withSources((sources) => {
-            replaceIn(
-              sources,
-              player,
-              ' registerYouTubeStartClaim } from',
-              ' isYouTubeStartTimelineHeld, registerYouTubeStartClaim } from',
-            );
             replaceIn(sources, player, midSyncOwned, '      isYouTubeStartTimelineHeld() ||\n');
           }),
         );

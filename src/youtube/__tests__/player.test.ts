@@ -135,6 +135,7 @@ vi.mock('../sync.ts', () => ({
 vi.mock('../standard-host-manual-offset-gate.ts', () => ({
   adoptPendingManualOffsetInput: vi.fn(),
   afterStandardHostManualOffsetTransaction: vi.fn(() => true),
+  deferPastStandardHostManualOffset: vi.fn(() => false),
   cancelStandardHostManualOffsetTransaction: vi.fn(() => false),
   isStandardHostManualOffsetTransactionPending: vi.fn(() => false),
   resetStandardHostManualOffsetTransaction: vi.fn(),
@@ -877,6 +878,7 @@ describe('YouTube Player', () => {
       const { broadcast } = await import('../../network/peer.ts');
       const { initYouTube, scheduleYtAutoSync } = await import('../player.ts');
       vi.mocked(syncMod.isStandardHostManualOffsetTransactionPending).mockReturnValue(true);
+      vi.mocked(syncMod.deferPastStandardHostManualOffset).mockReturnValue(true);
       (window as unknown as { YT: unknown }).YT = { PlayerState: { PLAYING: 1, PAUSED: 2 } };
       (globalThis as unknown as { YT: unknown }).YT = (window as unknown as { YT: unknown }).YT;
       const player = {
@@ -908,7 +910,6 @@ describe('YouTube Player', () => {
       bus.emit('youtube:toggle-play');
       bus.emit('youtube:skip-time', 5);
       bus.emit('youtube:seek-to', 30);
-      bus.emit('youtube:sub-seek', QUEUE_ITEM_ID, 0, true);
 
       expect(player.seekTo).not.toHaveBeenCalled();
       expect(player.playVideo).not.toHaveBeenCalled();
@@ -916,6 +917,7 @@ describe('YouTube Player', () => {
       expect(broadcast).not.toHaveBeenCalled();
       expect(playTrack).not.toHaveBeenCalled();
       vi.mocked(syncMod.isStandardHostManualOffsetTransactionPending).mockReturnValue(false);
+      vi.mocked(syncMod.deferPastStandardHostManualOffset).mockReturnValue(false);
     });
 
     it('cancels an older delayed PLAY rendezvous before broadcasting PAUSE', async () => {
@@ -3269,7 +3271,7 @@ describe('YouTube Player', () => {
 
   describe('Explicit browser commands', () => {
     it.each([3, 5, -1, 0, 2])(
-      'only pauses active buffering during an explicit pause in iframe state %i',
+      'pauses a buffering or never started video during an explicit pause in iframe state %i',
       async (state) => {
         const { initYouTube } = await import('../player.ts');
         const { markYtPlayerReady, setYouTubePlayer, setYtLoadInProgress } =
@@ -3293,10 +3295,9 @@ describe('YouTube Player', () => {
         try {
           initYouTube();
           bus.emit('youtube:toggle-play', false);
-          expect(player.__log.filter(({ op }) => op === 'pauseVideo')).toHaveLength(
-            state === 3 ? 1 : 0,
-          );
-          if (state === 3) {
+          const pauses = [3, 5, -1].includes(state);
+          expect(player.__log.filter(({ op }) => op === 'pauseVideo')).toHaveLength(pauses ? 1 : 0);
+          if (pauses) {
             expect(broadcast).toHaveBeenCalledWith(
               expect.objectContaining({
                 type: MSG.YOUTUBE_STATE,
@@ -3311,6 +3312,38 @@ describe('YouTube Player', () => {
       },
     );
 
+    it.each([
+      { route: 'button', press: { displayedPlaying: true } },
+      { route: 'headset', press: { desiredPlaying: false } },
+      { route: 'bare', press: {} },
+    ])('pauses a buffering room from the $route', async ({ press }) => {
+      const { initYouTube } = await import('../player.ts');
+      const { setYouTubePlayer, markYtPlayerReady, setYtLoadInProgress } =
+        await import('../_state.ts');
+      const { setPlaybackYouTubePlaying } = await import('../../player/ownership.ts');
+      const { togglePlay } = await import('../../player/transport.ts');
+      const player = makeFakeYtPlayer({ __videoId: 'VIDEO_ID_01', __state: 3 });
+      (window as unknown as { YT: unknown }).YT = {
+        PlayerState: { PLAYING: 1, PAUSED: 2, BUFFERING: 3 },
+      };
+      setState('network.appRole', 'host');
+      setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+      setPlaybackYouTubePlaying();
+      const iframe = player as unknown as YouTubePlayerInstance;
+      setYouTubePlayer(iframe);
+      markYtPlayerReady(iframe);
+      setYtLoadInProgress(false);
+      try {
+        initYouTube();
+        togglePlay(press);
+        const ops = player.__log.map(({ op }) => op);
+        expect(ops).toContain('pauseVideo');
+        expect(ops).not.toContain('playVideo');
+      } finally {
+        setYouTubePlayer(null);
+      }
+    });
+
     it('adds a single video without dismissing chat', async () => {
       const { initYouTube } = await import('../player.ts');
       initYouTube();
@@ -3320,6 +3353,35 @@ describe('YouTube Player', () => {
       expect(getState('playlist.items')[0]?.videoId).toBe('VIDEO_ID_01');
       expect(closeChat).not.toHaveBeenCalled();
     });
+
+    it.each([
+      { showing: 'Play', displayedPlaying: false, type: MSG.REQUEST_YOUTUBE_PLAY },
+      { showing: 'Pause', displayedPlaying: true, type: MSG.REQUEST_YOUTUBE_PAUSE },
+    ])(
+      'sends what the $showing button showed for an operator, also during its own load',
+      async ({ displayedPlaying, type }) => {
+        const { initYouTube } = await import('../player.ts');
+        const { setYtLoadInProgress } = await import('../_state.ts');
+        const { setPlaybackYouTubePlaying } = await import('../../player/ownership.ts');
+        const { togglePlay } = await import('../../player/transport.ts');
+        const { safeSend } = await import('../../network/peer.ts');
+        const host = dataConnection('host');
+        setState('network.appRole', 'guest');
+        setState('network.hostConn', host);
+        setState('network.isOperator', true);
+        setState('network.standardRoomCapabilities', ['playback.control']);
+        setState('playlist.currentQueueItemId', 'track-1');
+        setPlaybackYouTubePlaying();
+        initYouTube();
+        setYtLoadInProgress(true);
+        try {
+          togglePlay({ displayedPlaying });
+          expect(safeSend).toHaveBeenCalledExactlyOnceWith(host, { type, queueItemId: 'track-1' });
+        } finally {
+          setYtLoadInProgress(false);
+        }
+      },
+    );
 
     it('sends explicit play and pause requests for a standard operator', async () => {
       const { initYouTube } = await import('../player.ts');

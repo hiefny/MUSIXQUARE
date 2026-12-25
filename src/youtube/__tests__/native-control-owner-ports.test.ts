@@ -140,6 +140,7 @@ function answerAutoSyncOwner(pending: () => boolean): void {
   configureYouTubePlayerRuntimeHooks({
     cancelPendingAutoSync: () => undefined,
     consumePendingAutoSyncOnReady: () => null,
+    getPendingAutoSyncState: () => null,
     isYouTubeAutoSyncPending: pending,
   });
 }

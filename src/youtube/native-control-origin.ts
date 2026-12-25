@@ -323,6 +323,23 @@ export function classifyYouTubeStableStateOrigin(
   return 'programmatic';
 }
 
+/**
+ * A start owner consumed this callback before it could be classified. Its own
+ * record goes with it, or the next real press would read as the app's. Several
+ * commands for one state produce one callback, so their records go together. A
+ * callback that never came leaves its record, which still covers a late one.
+ */
+export function consumeYouTubeStartOwnedState(player: YouTubePlayerInstance, state: number): void {
+  const activity = state === 1 ? 'playing' : state === 2 ? 'paused' : null;
+  const instrumentation = instrumentationByPlayer.get(player);
+  if (!activity || !instrumentation) return;
+  const expected = instrumentation.expected;
+  let end = expected.findIndex((entry) => entry.activity === activity);
+  if (end === -1) return;
+  while (expected[end]?.activity === activity) end += 1;
+  expected.splice(0, end);
+}
+
 export function clearYouTubeStableControlExpectations(player: YouTubePlayerInstance | null): void {
   if (!player) return;
   const instrumentation = instrumentationByPlayer.get(player);

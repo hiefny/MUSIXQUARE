@@ -5,6 +5,7 @@
  * so that iframe.ts, handlers.ts, and player.ts can all share state
  * without circular dependencies.
  */
+import { bus } from '../core/events.ts';
 import { SessionScope } from '../core/session-scope.ts';
 import { getState, setState } from '../core/state.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
@@ -259,7 +260,9 @@ export function replaceYtScope(): SessionScope {
 }
 
 export function setYtLoadInProgress(inProgress: boolean): void {
+  if (_ytLoadInProgress === inProgress) return;
   _ytLoadInProgress = inProgress;
+  bus.emit('youtube:load-progress-changed');
 }
 
 export function setLocalYouTubePaused(paused: boolean): void {

@@ -18,7 +18,7 @@ import {
   resetFileDeliveryPolicies,
 } from '../../share/file-delivery-policy.ts';
 import { setCurrentAudioBuffer } from '../_state.ts';
-import { setPlaybackFilePlaying } from '../ownership.ts';
+import { setPlaybackFilePaused, setPlaybackFilePlaying } from '../ownership.ts';
 
 const QID_A = '00000000-0000-4000-8000-000000000001';
 const QID_B = '00000000-0000-4000-8000-000000000002';
@@ -86,6 +86,7 @@ vi.mock('../../network/peer.ts', () => ({
 }));
 
 const { initPlayback } = await import('../playback.ts');
+const { togglePlay } = await import('../transport.ts');
 
 function item(queueItemId: string, name: string): PlaylistItem {
   return { queueItemId, type: 'file', name, title: name, videoId: null, playlistId: null };
@@ -237,8 +238,41 @@ describe('operator current-occurrence control boundary', () => {
     );
   });
 
+  it.each([
+    { type: 'youtube', request: { type: MSG.REQUEST_YOUTUBE_PLAY, needsVideo: true } },
+    { type: 'file', request: { type: MSG.REQUEST_PLAY, time: 0 } },
+  ] as const)(
+    'asks the host for Play, not for the $type row again, from an operator device that plays nothing',
+    ({ type, request }) => {
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['playback.control']);
+      setState('playlist.items', [{ ...item(QID_A, 'a'), type }]);
+      setState('playlist.currentQueueItemId', QID_A);
+
+      togglePlay({ displayedPlaying: false });
+
+      expect(mocks.sendToHost).toHaveBeenCalledExactlyOnceWith({ ...request, queueItemId: QID_A });
+    },
+  );
+
+  it('answers Play for a file that already plays to the sender alone', async () => {
+    const opConn = Object.assign(arrangeOperatorHost(), { send: vi.fn() });
+
+    await handleData({ type: MSG.REQUEST_PLAY, time: 4, queueItemId: QID_B }, opConn);
+
+    expect(mocks.startHostFileAndBroadcastPlay).not.toHaveBeenCalled();
+    expect(mocks.broadcast).not.toHaveBeenCalled();
+    expect(mocks.safeSend).toHaveBeenCalledExactlyOnceWith(
+      opConn,
+      expect.objectContaining({ type: MSG.PLAY, queueItemId: QID_B, name: 'b.mp3' }),
+    );
+  });
+
   it('does not broadcast canonical PLAY when play returns false', async () => {
     const opConn = arrangeOperatorHost();
+    setPlaybackFilePaused();
     mocks.startHostFileAndBroadcastPlay.mockResolvedValueOnce(false);
 
     await handleData({ type: MSG.REQUEST_PLAY, time: 4, queueItemId: QID_B }, opConn);
@@ -248,6 +282,7 @@ describe('operator current-occurrence control boundary', () => {
 
   it('contains a rejected play and does not broadcast canonical PLAY', async () => {
     const opConn = arrangeOperatorHost();
+    setPlaybackFilePaused();
     mocks.startHostFileAndBroadcastPlay.mockRejectedValueOnce(new Error('source start failed'));
 
     await handleData({ type: MSG.REQUEST_PLAY, time: 4, queueItemId: QID_B }, opConn);
@@ -257,6 +292,7 @@ describe('operator current-occurrence control boundary', () => {
 
   it('delegates the operator occurrence fence to the canonical start kernel', async () => {
     const opConn = arrangeOperatorHost();
+    setPlaybackFilePaused();
 
     await handleData({ type: MSG.REQUEST_PLAY, time: 4, queueItemId: QID_B }, opConn);
     expect(mocks.startHostFileAndBroadcastPlay).toHaveBeenCalledWith(

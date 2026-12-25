@@ -97,6 +97,7 @@ vi.mock('../sync.ts', () => ({
 vi.mock('../standard-host-manual-offset-gate.ts', () => ({
   adoptPendingManualOffsetInput: vi.fn(),
   cancelStandardHostManualOffsetTransaction: vi.fn(() => false),
+  deferPastStandardHostManualOffset: vi.fn(() => false),
   afterStandardHostManualOffsetTransaction: vi.fn(() => false),
   isStandardHostManualOffsetTransactionPending: vi.fn(() => false),
   resetStandardHostManualOffsetTransaction: vi.fn(),

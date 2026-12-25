@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   decodeQr: vi.fn(),
@@ -717,6 +717,123 @@ describe('guest setup QR scanner', () => {
     pending.resolve(late.stream);
     await flushScannerStart();
     expect(late.stop).toHaveBeenCalledOnce();
+  });
+
+  it('closes the open camera on Escape, and leaves the key alone otherwise', async () => {
+    const press = () => {
+      const key = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      (document.activeElement ?? document.body).dispatchEvent(key);
+      return key.defaultPrevented;
+    };
+    const cameraView = document.getElementById('setup-qr-camera')!;
+    const button = document.getElementById('btn-setup-qr-scan')!;
+    const camera = fakeCamera();
+    initGuestQrScanner({ isCurrent: () => true, onCode: vi.fn(), onError: vi.fn() });
+    expect(press()).toBe(false);
+
+    await openScannerWithReadyCamera(camera);
+    const stage = document.getElementById('setup-guest-qr-stage')!;
+    stage.setAttribute('inert', '');
+    expect(press()).toBe(false);
+    expect(cameraView.hidden).toBe(false);
+    stage.removeAttribute('inert');
+
+    expect(press()).toBe(true);
+    expect(cameraView.hidden).toBe(true);
+    expect(camera.stop).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(button);
+
+    await openScannerWithReadyCamera(fakeCamera());
+    const input = document.getElementById('setup-join-code')!;
+    input.focus();
+    expect(press()).toBe(true);
+    expect(cameraView.hidden).toBe(true);
+    expect(document.activeElement).toBe(input);
+  });
+
+  describe('while the browser asks to allow the camera', () => {
+    function askForPermission(): { answer: (state: PermissionState) => void } {
+      const status = Object.assign(new EventTarget(), { state: 'prompt' as PermissionState });
+      Object.defineProperty(navigator, 'permissions', {
+        configurable: true,
+        value: { query: vi.fn(async () => status) },
+      });
+      onTestFinished(() => {
+        Reflect.deleteProperty(navigator, 'permissions');
+      });
+      return {
+        answer: (state) => {
+          status.state = state;
+          status.dispatchEvent(new Event('change'));
+        },
+      };
+    }
+
+    async function pressScan(): Promise<{
+      pending: ReturnType<typeof deferred<MediaStream>>;
+      onError: ReturnType<typeof vi.fn>;
+    }> {
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+      });
+      const pending = deferred<MediaStream>();
+      getUserMedia.mockReturnValue(pending.promise);
+      const onError = vi.fn();
+      initGuestQrScanner({ isCurrent: () => true, onCode: vi.fn(), onError });
+      document.getElementById('btn-setup-qr-scan')?.click();
+      expect(getUserMedia).toHaveBeenCalledOnce();
+      await flushScannerStart();
+      return { pending, onError };
+    }
+
+    it('opens the camera for a person who took 30 seconds to allow it', async () => {
+      const permission = askForPermission();
+      const { pending, onError } = await pressScan();
+      const camera = fakeCamera();
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(onError).not.toHaveBeenCalled();
+      permission.answer('granted');
+      pending.resolve(camera.stream);
+      await runLayoutFrame();
+
+      expect(camera.stop).not.toHaveBeenCalled();
+      expect((document.getElementById('setup-qr-video') as HTMLVideoElement).srcObject).toBe(
+        camera.stream,
+      );
+      expect(onError).not.toHaveBeenCalled();
+    });
+
+    it('gives an allowed camera its 12 seconds from the answer', async () => {
+      const permission = askForPermission();
+      const { onError } = await pressScan();
+      await vi.advanceTimersByTimeAsync(20_000);
+      permission.answer('granted');
+      await vi.advanceTimersByTimeAsync(11_999);
+      expect(onError).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(onError).toHaveBeenCalledExactlyOnceWith('camera-start-stalled');
+    });
+
+    it('still ends a wait that nobody ever answers', async () => {
+      askForPermission();
+      const { onError } = await pressScan();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(onError).toHaveBeenCalledExactlyOnceWith('camera-start-stalled');
+    });
+
+    it('stops a camera allowed after the person closed the view', async () => {
+      const permission = askForPermission();
+      const { pending, onError } = await pressScan();
+      await vi.advanceTimersByTimeAsync(20_000);
+      document.getElementById('btn-setup-qr-close')?.click();
+      const late = fakeCamera();
+      permission.answer('granted');
+      pending.resolve(late.stream);
+      await flushScannerStart();
+      expect(late.stop).toHaveBeenCalledOnce();
+      expect(onError).not.toHaveBeenCalled();
+    });
   });
 
   it('silently cancels the watchdog while the document becomes hidden', async () => {

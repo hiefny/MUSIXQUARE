@@ -11,6 +11,11 @@ const VIDEO_ID = 'setup-qr-video';
 const CLOSE_BUTTON_ID = 'btn-setup-qr-close';
 const INVITE_QR_RE = /^(?:https?:\/\/)?(?:www\.)?musixquare\.com\/(\d{6})\/?$/i;
 const CAMERA_ACQUIRE_TIMEOUT_MS = 12_000;
+/**
+ * The limit while the browser asks the person to allow the camera. Not none:
+ * an installed iOS app can wait for a camera that never answers.
+ */
+const CAMERA_PERMISSION_TIMEOUT_MS = 60_000;
 const CAMERA_FIRST_FRAME_TIMEOUT_MS = 3_000;
 const CAMERA_FRAME_POLL_MS = 50;
 const CAMERA_LAYOUT_FALLBACK_MS = 100;
@@ -245,6 +250,15 @@ function bindScannerLifecycle(): void {
   window.addEventListener('pagehide', stopGuestQrScanner);
 }
 
+/** The camera permission, or null where the browser does not tell. */
+async function queryCameraPermission(): Promise<PermissionStatus | null> {
+  try {
+    return await navigator.permissions.query({ name: 'camera' });
+  } catch {
+    return null;
+  }
+}
+
 function acquireCameraStream(constraints: MediaStreamConstraints): Promise<CameraAcquisition> {
   let request: Promise<MediaStream>;
   try {
@@ -261,12 +275,30 @@ function acquireCameraStream(constraints: MediaStreamConstraints): Promise<Camer
       if (settled) return;
       settled = true;
       window.clearTimeout(timeout);
+      permission?.removeEventListener('change', onPermissionAnswer);
       if (scannerAttemptCancel === cancel) scannerAttemptCancel = null;
       resolve(result);
     };
     const cancel = (): void => finish({ kind: 'cancelled' });
-    const timeout = window.setTimeout(() => finish({ kind: 'timeout' }), CAMERA_ACQUIRE_TIMEOUT_MS);
+    let timeout = 0;
+    const allow = (ms: number): void => {
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => finish({ kind: 'timeout' }), ms);
+    };
+    let permission: PermissionStatus | null = null;
+    const onPermissionAnswer = (): void => {
+      if (permission?.state !== 'prompt') allow(CAMERA_ACQUIRE_TIMEOUT_MS);
+    };
+    allow(CAMERA_ACQUIRE_TIMEOUT_MS);
     scannerAttemptCancel = cancel;
+    // The time a person takes to answer is not the camera's: its own limit
+    // starts again with the answer.
+    void queryCameraPermission().then((status) => {
+      if (settled || status?.state !== 'prompt') return;
+      permission = status;
+      status.addEventListener('change', onPermissionAnswer);
+      allow(CAMERA_PERMISSION_TIMEOUT_MS);
+    });
 
     void request.then(
       (stream) => {
@@ -704,5 +736,16 @@ export function initGuestQrScanner(nextCallbacks: GuestQrScannerCallbacks): void
   elements.closeButton.addEventListener('click', () => {
     stopGuestQrScanner();
     elements.button.focus({ preventScroll: true });
+  });
+  // The setup screen is no window, so dom.ts's Escape does not reach it. A
+  // window over it makes it inert and keeps its own Escape.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    if (elements.camera.hidden || elements.camera.closest('[inert]')) return;
+    event.preventDefault();
+    const returnFocus = isFocusLost() || document.activeElement === elements.closeButton;
+    stopGuestQrScanner();
+    // Someone typing the code instead stays in its field.
+    if (returnFocus) elements.button.focus({ preventScroll: true });
   });
 }

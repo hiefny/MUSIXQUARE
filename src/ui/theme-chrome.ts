@@ -8,12 +8,8 @@
 
 type ResolvedTheme = 'dark' | 'light';
 
-const APP_THEME_COLORS: Record<ResolvedTheme, string> = {
-  dark: '#1a1a1a',
-  light: '#ffffff',
-};
-
-const DEMO_PANEL_FALLBACK_COLORS: Record<ResolvedTheme, string> = {
+/** The header's colour while the stylesheet cannot be read. */
+const FALLBACK_COLORS: Record<ResolvedTheme, string> = {
   dark: '#1a1a1a',
   light: '#ffffff',
 };
@@ -26,12 +22,16 @@ function getCurrentTheme(): ResolvedTheme {
   return normalizeTheme(document.documentElement.getAttribute('data-theme'));
 }
 
-function getCssToken(name: string, fallback: string): string {
+/**
+ * The header's own colour, which more contrast darkens. Forced colours give
+ * the token a system colour name, which browser chrome may not read.
+ */
+function getHeaderColor(theme: ResolvedTheme): string {
   try {
-    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    return value || fallback;
+    const value = getComputedStyle(document.documentElement).getPropertyValue('--surface-1').trim();
+    return value.startsWith('#') ? value : FALLBACK_COLORS[theme];
   } catch {
-    return fallback;
+    return FALLBACK_COLORS[theme];
   }
 }
 
@@ -58,11 +58,5 @@ function setColorSchemeMeta(theme: ResolvedTheme): void {
 export function syncAppThemeChrome(theme: string | null = getCurrentTheme()): void {
   const resolved = normalizeTheme(theme);
   setColorSchemeMeta(resolved);
-  setThemeColorMeta(APP_THEME_COLORS[resolved]);
-}
-
-export function syncDemoThemeChrome(theme: string | null = getCurrentTheme()): void {
-  const resolved = normalizeTheme(theme);
-  setColorSchemeMeta(resolved);
-  setThemeColorMeta(getCssToken('--surface-1', DEMO_PANEL_FALLBACK_COLORS[resolved]));
+  setThemeColorMeta(getHeaderColor(resolved));
 }

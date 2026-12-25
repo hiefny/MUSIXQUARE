@@ -98,11 +98,6 @@ vi.mock('../../ui/dom.ts', () => ({
   updateOverlayOpenClass: vi.fn(),
 }));
 
-vi.mock('../../ui/theme-chrome.ts', () => ({
-  syncAppThemeChrome: vi.fn(),
-  syncDemoThemeChrome: vi.fn(),
-}));
-
 /** Keep both CDN attempts pending until the test chooses the authority ordering. */
 class FakeXHR {
   static pending: FakeXHR[] = [];

@@ -83,11 +83,6 @@ vi.mock('../../ui/dom.ts', () => ({
   updateOverlayOpenClass: vi.fn(),
 }));
 
-vi.mock('../../ui/theme-chrome.ts', () => ({
-  syncAppThemeChrome: vi.fn(),
-  syncDemoThemeChrome: vi.fn(),
-}));
-
 describe('demo playback sync bootstrap', () => {
   beforeEach(async () => {
     vi.useFakeTimers();

@@ -83,11 +83,6 @@ vi.mock('../../ui/dom.ts', () => ({
   animateTransition: (callback: () => void) => callback(),
   updateOverlayOpenClass: vi.fn(),
 }));
-vi.mock('../../ui/theme-chrome.ts', () => ({
-  syncAppThemeChrome: vi.fn(),
-  syncDemoThemeChrome: vi.fn(),
-}));
-
 class DemoXHR {
   static pending: DemoXHR[] = [];
   status = 200;

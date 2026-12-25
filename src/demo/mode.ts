@@ -50,7 +50,6 @@ import { showDialog } from '../ui/dialog.ts';
 import { showLoader, showToast, updateLoader } from '../ui/toast.ts';
 import { beginBackSurfaceTransition, onWindowBack, updateOverlayOpenClass } from '../ui/dom.ts';
 import { syncExclusivePressedState } from '../core/aria-state.ts';
-import { syncAppThemeChrome, syncDemoThemeChrome } from '../ui/theme-chrome.ts';
 import type { FileMeta, QueueItemId, ResidentFile, TrackMeta } from '../types/index.ts';
 import {
   DEMO_TRACKS,
@@ -936,7 +935,6 @@ function transitionThroughDemoCurtain(onCovered: () => void, onRevealed?: () => 
 
 function applyDemoDomActive(overlay: HTMLElement | null): void {
   document.body.classList.add('mode-demo', 'demo-mobile');
-  syncDemoThemeChrome();
   if (overlay) {
     overlay.classList.remove('entering', 'exiting');
     overlay.classList.add('active');
@@ -951,7 +949,6 @@ function applyDemoDomActive(overlay: HTMLElement | null): void {
 function applyDemoDomInactive(overlay: HTMLElement | null): void {
   setDemoChromeHiding(false);
   document.body.classList.remove('mode-demo', 'demo-mobile');
-  syncAppThemeChrome();
   overlay?.classList.remove('active', 'entering', 'exiting');
   restoreVisualizer();
   bus.emit('visualizer:refresh-presentation');

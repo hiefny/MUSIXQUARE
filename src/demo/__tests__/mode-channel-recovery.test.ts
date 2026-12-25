@@ -90,11 +90,6 @@ vi.mock('../../ui/dom.ts', async (importOriginal) => ({
   updateOverlayOpenClass: vi.fn(),
 }));
 
-vi.mock('../../ui/theme-chrome.ts', () => ({
-  syncAppThemeChrome: vi.fn(),
-  syncDemoThemeChrome: vi.fn(),
-}));
-
 /** Manually resolvable XHR stand-in for fetchDemoBlob. */
 class FakeXHR {
   static pending: FakeXHR[] = [];

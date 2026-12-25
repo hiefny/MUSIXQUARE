@@ -136,11 +136,6 @@ vi.mock('../../ui/dom.ts', () => ({
   updateOverlayOpenClass: vi.fn(),
   animateTransition: vi.fn((fn: () => void) => fn()),
 }));
-vi.mock('../../ui/theme-chrome.ts', () => ({
-  syncAppThemeChrome: vi.fn(),
-  syncDemoThemeChrome: vi.fn(),
-}));
-
 import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';

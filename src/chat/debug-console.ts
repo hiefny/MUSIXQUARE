@@ -11,6 +11,7 @@
 import { getState } from '../core/state.ts';
 import { t } from '../i18n/index.ts';
 import { addSystemChatMessage } from '../ui/chat-render.ts';
+import { syncAppThemeChrome } from '../ui/theme-chrome.ts';
 import { showToast } from '../ui/toast.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { isAudioReady, getAudioContext } from '../audio/engine.ts';
@@ -84,6 +85,7 @@ function cmdDebugContrast(args: string[]): void {
   }
 
   const status = setContrastPreference(requested as ContrastPreference);
+  syncAppThemeChrome();
   addSystemChatMessage(formatContrastStatus(status));
 }
 

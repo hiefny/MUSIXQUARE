@@ -943,9 +943,12 @@ export async function shareRemoteFileIfNeeded(
     const stillOwned = isPreload
       ? isHostPreloadFile(file, queueItemId, sessionId)
       : isHostActiveFile(file, queueItemId);
+    // The demo keeps the room's row selected, but only the demo may sound. A
+    // guest asks for the file after it, and the cached descriptor answers.
+    const demoOwner = !isPreload && getState('demo.active');
     const externalOwner = !isPreload && isExternalOwner();
     if (foregroundUiOwner && ownsForegroundUploadUi(foregroundUiOwner)) {
-      if (stillOwned && !externalOwner) {
+      if (stillOwned && !externalOwner && !demoOwner) {
         publishForegroundUploadDone(descriptor, foregroundUiOwner);
         showLoader(false, undefined, REMOTE_UPLOAD_LOADER);
       } else {
@@ -959,6 +962,10 @@ export async function shareRemoteFileIfNeeded(
       log.debug(
         `[RemoteShare] ${isPreload ? 'Preload' : 'Active'} upload completed for stale track; descriptor not published`,
       );
+      return;
+    }
+    if (demoOwner) {
+      log.debug('[RemoteShare] Upload completed during the demo; descriptor not published');
       return;
     }
     // Blob identity can remain current across an external-owner switch.
@@ -1007,7 +1014,8 @@ export async function shareRemoteFileIfNeeded(
     if (
       currentRemoteShareRoomId() !== roomId ||
       !isHostActiveFile(file, queueItemId) ||
-      isExternalOwner()
+      isExternalOwner() ||
+      getState('demo.active')
     ) {
       clearOwnedForegroundUploadUi(foregroundUiOwner);
       log.debug('[RemoteShare] Stale foreground upload failed after playback moved on');

@@ -48,13 +48,24 @@ export function resolveYouTubeLiveStart(
     : Math.max(0, head - YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
 }
 
+/** The iframe whose last start was from the top, before it could name a live. */
+let unresolvedFreshStart: YouTubeLivePlayer | null = null;
+
+/**
+ * Remember a start from the top that could not resolve a live yet, or forget
+ * it with null once the room plays on or somebody chooses a position. A pause
+ * keeps it: that iframe rests wherever its stream opened, which nobody chose.
+ */
+export function setUnresolvedFreshYouTubeStart(player: YouTubeLivePlayer | null): void {
+  unresolvedFreshStart = player;
+}
+
 /**
  * Whether a PLAY at `position` is a fresh start. A live paused at its
- * beginning is not: only a drag to the bar's left end leaves it there.
+ * beginning is not when somebody dragged it to the bar's left end.
  */
 export function isFreshYouTubeStart(player: YouTubeLivePlayer, position: number): boolean {
-  return (
-    position <= YOUTUBE_FRESH_START_MAX_SEC &&
-    !(isYouTubeLive(player) && player.getPlayerState?.() === PAUSED)
-  );
+  const live = isYouTubeLive(player);
+  if (live && unresolvedFreshStart === player) return true;
+  return position <= YOUTUBE_FRESH_START_MAX_SEC && !(live && player.getPlayerState?.() === PAUSED);
 }

@@ -530,7 +530,12 @@ import {
   type ProYouTubeLeadPlatform,
   type ProYouTubeLeadSample,
 } from './pro-lead-learner.ts';
-import { isFreshYouTubeStart, isYouTubeLive, resolveYouTubeLiveStart } from './live-start.ts';
+import {
+  isFreshYouTubeStart,
+  isYouTubeLive,
+  resolveYouTubeLiveStart,
+  setUnresolvedFreshYouTubeStart,
+} from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 
 import type { YTNamespace, YouTubePlayerInstance } from './_state.ts';
@@ -861,6 +866,7 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
     _pendingAutoSyncOptions = { ..._pendingAutoSyncOptions, state: 1 };
     return;
   }
+  const pausesSharedStart = overrides?.state === 2 && isYouTubeStartTimelineHeld();
   invalidateYouTubeZeroStartPendingIntegration();
   // Any ordinary play/pause/seek supersedes a zero-start barrier or its short
   // post-release calibration window. The legacy rendezvous then remains the
@@ -889,9 +895,11 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
   const targetState = overrides?.state ?? 1; // Default to PLAYING
   const subIndex = overrides?.subIndex ?? getState('youtube.currentSubIndex') ?? -1;
   const videoId = (overrides?.videoId ?? player.getVideoData?.()?.video_id) || '';
-  const isFreshStart = overrides?.freshStart === true && targetState === 1;
+  // Pausing a shared start leaves a live where that start would have begun.
+  const isFreshStart = overrides?.freshStart === true || pausesSharedStart;
   const iframeTime = isFreshStart ? (player.getCurrentTime?.() ?? 0) : 0;
   const liveStart = isFreshStart ? resolveYouTubeLiveStart(player, iframeTime, videoId) : null;
+  setUnresolvedFreshYouTubeStart(isFreshStart && liveStart === null ? player : null);
   const skipSeek = liveStart === null ? overrides?.skipSeek : liveStart === iframeTime;
   const resolvedTarget = resolveCoordinatorLocalTarget(
     player,
@@ -980,15 +988,20 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
       // A start sent before the iframe knew its video was a live plays from
       // wherever the stream began. Send the room to the current point instead.
       const playedTo = isFreshStart && liveStart === null ? player.getCurrentTime() : null;
+      setUnresolvedFreshYouTubeStart(null);
       const lateLiveStart =
         playedTo === null ? null : resolveYouTubeLiveStart(player, playedTo, videoId);
       if (lateLiveStart !== null && lateLiveStart !== playedTo) {
-        scheduleYtAutoSync(lateLiveStart, {
-          ...overrides,
-          videoId,
-          skipSeek: false,
-          freshStart: false,
-        });
+        const restart = (): void => {
+          if (!isCurrent()) return;
+          scheduleYtAutoSync(lateLiveStart, {
+            ...overrides,
+            videoId,
+            skipSeek: false,
+            freshStart: false,
+          });
+        };
+        if (!deferPastStandardHostManualOffset(restart)) restart();
         return;
       }
 
@@ -2077,6 +2090,7 @@ function seekYouTubeFromApp(player: YouTubePlayerInstance, seconds: number): voi
       // Rescheduling clears it before setting up the new rendezvous.
       scheduleYtAutoSync(seconds);
     } else {
+      setUnresolvedFreshYouTubeStart(null);
       const resolvedTarget = resolveCoordinatorLocalTarget(player, seconds);
       markYtStateBroadcast();
       const queueItemId = getCurrentQueueItemId();
@@ -3224,12 +3238,12 @@ export function initYouTube(): void {
     const zeroStartVideoId = options.videoId || player.getVideoData?.()?.video_id || '';
     const freshStart =
       options.zeroStart !== false &&
-      (options.state ?? 1) === 1 &&
       zeroStartTarget >= 0 &&
       zeroStartTarget <= YOUTUBE_FRESH_START_MAX_SEC;
 
     if (
       options.zeroStart === true &&
+      (options.state ?? 1) === 1 &&
       freshStart &&
       tryBeginYouTubeZeroStart(
         zeroStartVideoId,

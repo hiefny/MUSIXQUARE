@@ -39,7 +39,10 @@ export interface YouTubeAutoSyncOverrides {
   skipSeek?: boolean;
   rendezvousDelayMs?: number;
   state?: number;
-  /** A start from the top: a live broadcast starts at its current point instead. */
+  /**
+   * A start from the top, or a pause that holds one: a live broadcast goes to
+   * its current point instead.
+   */
   freshStart?: boolean;
 }
 

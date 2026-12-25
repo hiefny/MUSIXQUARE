@@ -2565,7 +2565,7 @@ describe('Developer API read-only public Worker', () => {
       { type: 'play', expectedQueueItemId: QUEUE_ITEM_ID },
       { type: 'pause', extra: true },
       { type: 'seek' },
-      { type: 'seek', positionSeconds: 604_801 },
+      { type: 'seek', positionSeconds: 10 * 365 * 24 * 60 * 60 + 1 },
       { type: 'play_item', queueItemId: 'queue_item_000001' },
       { type: 'play_item', queueItemId: QUEUE_ITEM_ID, youtubeSubIndex: -1 },
       { type: 'play_item', queueItemId: QUEUE_ITEM_ID, youtubeSubIndex: 2.5 },

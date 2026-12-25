@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { connectHostAndGuest, setupGuest, setupHostAndStart } from './helpers/setup-flow.ts';
 import { cleanupContexts, createHostGuestContexts } from './helpers/context-factory.ts';
+import { useLocalPeerServer } from './helpers/peer-server.ts';
 import { readState, waitForToast } from './helpers/wait.ts';
 
 const DEMO_URL_PATTERN = 'https://demo.musixquare.com/linelight/*.m4a';
@@ -44,6 +45,7 @@ test.describe('Linelight demo mode', () => {
   test('first visit accept enters mobile demo overlay after host setup', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mockDemoTrack(page);
+    await useLocalPeerServer(page);
     await setupHostAndStart(page);
 
     await page.locator('#dialog-overlay.show').waitFor({ timeout: 10_000 });
@@ -412,6 +414,7 @@ test.describe('Linelight demo mode', () => {
   });
 
   test('first visit decline stores prompt choice after host setup', async ({ page }) => {
+    await useLocalPeerServer(page);
     await setupHostAndStart(page);
 
     await page.locator('#dialog-overlay.show').waitFor({ timeout: 10_000 });
@@ -601,6 +604,7 @@ test.describe('Linelight demo mode', () => {
   test('desktop demo uses the same guided landscape overlay after host setup', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockDemoTrack(page);
+    await useLocalPeerServer(page);
     await setupHostAndStart(page);
 
     await page.locator('#dialog-overlay.show').waitFor({ timeout: 10_000 });
@@ -720,6 +724,7 @@ test.describe('Linelight demo mode', () => {
     expect(desktopFinishActions.height).toBeLessThanOrEqual(60);
     expect(desktopFinishActions.actionsHeight).toBeLessThanOrEqual(62);
 
+    await page.context().route(INFO_URL, (route) => route.fulfill({ body: 'album' }));
     const popupPromise = page.waitForEvent('popup');
     await page.locator('[data-demo-info]').click();
     const popup = await popupPromise;

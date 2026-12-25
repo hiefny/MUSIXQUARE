@@ -137,6 +137,7 @@ const SEEK_DRAFT_RELEASE_TIMER = 'seekbar-draft-release';
 const SEEK_DRAFT_RELEASE_FALLBACK_MS = 350;
 // Keys and a screen reader's adjustments move the draft at once, and seek once,
 // after the last of them: every seek restarts the sound in the whole room.
+// While the room is paused there is no sound to restart, and Play may follow.
 const SEEK_KEY_COMMIT_TIMER = 'seekbar-key-commit';
 const SEEK_KEY_COMMIT_DELAY_MS = 350;
 /** Where the keys have moved the draft and nothing has seeked yet. */
@@ -275,6 +276,14 @@ function commitSeekKeys(slider: HTMLInputElement): void {
 }
 
 function scheduleSeekKeyCommit(slider: HTMLInputElement): void {
+  if (getPlaybackModeActivitySnapshot().activity === 'paused') {
+    commitSeekKeys(slider);
+    // Until the seek has landed, an older position must not repaint the bar
+    // and become the start of the next press.
+    beginSeekDraft(slider);
+    scheduleSeekDraftRelease(slider);
+    return;
+  }
   setManagedTimer(SEEK_KEY_COMMIT_TIMER, () => commitSeekKeys(slider), SEEK_KEY_COMMIT_DELAY_MS);
 }
 

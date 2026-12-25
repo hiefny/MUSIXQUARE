@@ -941,10 +941,46 @@ describe('initSeekBar playback mode gates', () => {
       expect(seekTo).toHaveBeenCalledExactlyOnceWith(42);
     });
 
-    it('returns to the real position when the seek is no longer allowed', () => {
+    it('seeks at once while paused, so that Play right after starts from there', () => {
       const slider = startSlider();
       vi.mocked(getTrackPosition).mockReturnValue(60);
       setState('playback.activity', 'paused');
+      const play = vi.fn();
+      bus.on('player:toggle-play', play);
+      press(slider, 'ArrowRight');
+      press(slider, 'ArrowRight', true);
+      expect(seekTo).not.toHaveBeenCalled();
+      release(slider, 'ArrowRight');
+      vi.advanceTimersByTime(100);
+      bus.emit('player:toggle-play');
+      setState('playback.activity', 'playing');
+      vi.advanceTimersByTime(1_000);
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(70);
+      expect(vi.mocked(seekTo).mock.invocationCallOrder[0]).toBeLessThan(
+        play.mock.invocationCallOrder[0]!,
+      );
+      expect(getState('player.isSeeking')).toBe(false);
+    });
+
+    it('adds up quick presses while paused, whatever position still arrives', () => {
+      const slider = startSlider();
+      vi.mocked(getTrackPosition).mockReturnValue(60);
+      setState('playback.activity', 'paused');
+      for (let index = 1; index <= 3; index += 1) {
+        press(slider, 'ArrowRight');
+        release(slider, 'ArrowRight');
+        bus.emit('ui:time-update', 'fmt:60', 'fmt:120', 60, 120);
+        expect(slider.value).toBe(String(60 + 5 * index));
+        vi.advanceTimersByTime(200);
+      }
+      expect(seekTo).toHaveBeenLastCalledWith(75);
+      vi.advanceTimersByTime(150);
+      expect(getState('player.isSeeking')).toBe(false);
+    });
+
+    it('returns to the real position when the seek is no longer allowed', () => {
+      const slider = startSlider();
+      vi.mocked(getTrackPosition).mockReturnValue(60);
       press(slider, 'ArrowRight');
       release(slider, 'ArrowRight');
       expect(slider.value).toBe('65');

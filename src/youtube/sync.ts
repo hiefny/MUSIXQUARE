@@ -109,6 +109,7 @@ import { isYouTubeStartSyncOwned, isYouTubeStartTimelineHeld } from './start-own
 import {
   cancelPendingYouTubeStartFromSync,
   isYouTubeAutoSyncPending,
+  isYouTubeLoadStatePending,
 } from './player-runtime-bridge.ts';
 import {
   cancelStandardHostManualOffsetTransaction,
@@ -375,6 +376,12 @@ export function broadcastYouTubeSync(isManual = false, stateOverride?: number): 
   // established seek/pause path remains unchanged once the controller is no
   // longer in flight.
   if (isYouTubeStartSyncOwned()) return;
+
+  // While the selected video's load still owes its start, the iframe can go on
+  // reporting the outgoing video: its id, position and state would take guests
+  // back to it. The start sends the next position. A load that never gets ready
+  // ends the wait at its own time limit and leaves YouTube mode.
+  if (isYouTubeLoadStatePending()) return;
 
   // A Standard-host local seek is not authoritative until the iframe reports
   // the exact target (and, for playlists, confirms native auto-advance is

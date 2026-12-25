@@ -171,15 +171,19 @@
               <dt>AI BOT beta requests</dt>
               <dd>
                 When a participant uses <code>/bot</code> in a PRO room, MUSIXQUARE sends the
-                command text, the minimum playlist metadata needed to carry it out, and, when search
-                is needed, a short search summary to the Google Gemini API. The command is also
-                displayed in room chat and can be seen by the other room participants. It does not
-                automatically attach media bytes or stored media URLs, the room's full chat history,
-                room PINs or API keys, or participant lists. Anything entered directly in the
-                command, including a URL, is part of the command text sent to Gemini, so users
-                should not enter secrets or other sensitive information. Gemini produces a one-shot
-                action plan, and MUSIXQUARE validates every proposed action against a fixed
-                allowlist before execution.
+                command text and the current room state to the Google Gemini API, even when the
+                command is not about the playlist. The room state includes the names, titles, and
+                artists of up to 100 tracks in the active playlist or the one the command names,
+                which track is selected, the number of tracks in each playlist, the playback,
+                repeat, and shuffle state, and the room's effect settings. Track names can be the
+                names of uploaded files. When search is needed, a short search summary is also sent.
+                The command is also displayed in room chat and can be seen by the other room
+                participants. It does not automatically attach media bytes or stored media URLs, the
+                room's full chat history, room PINs or API keys, or participant lists. Anything
+                entered directly in the command, including a URL, is part of the command text sent
+                to Gemini, so users should not enter secrets or other sensitive information. Gemini
+                produces a one-shot action plan, and MUSIXQUARE validates every proposed action
+                against a fixed allowlist before execution.
               </dd>
             </div>
             <div>
@@ -478,8 +482,8 @@
               rel="noopener noreferrer"
               >Google Gemini API</a
             >
-            to interpret commands using only the limited request data described above. Google's
-            processing is also subject to the
+            to interpret commands using the request data described above. Google's processing is
+            also subject to the
             <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer"
               >Google Privacy Policy</a
             >.

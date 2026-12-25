@@ -127,15 +127,27 @@ describe('policy-page accordions', () => {
     expect(aiBot).not.toBeNull();
     expect(aiBot?.open).toBe(false);
 
-    const disclosure = [
-      aiBot?.textContent ?? '',
-      privacy.window.document.body.textContent ?? '',
-    ].join(' ');
+    const normalizeText = (value: string): string => value.replace(/\s+/g, ' ').trim();
+    const faqText = normalizeText(aiBot?.textContent ?? '');
+    const privacyText = normalizeText(privacy.window.document.body.textContent ?? '');
+    // Both pages name the room data that goes to Gemini with a request.
+    for (const text of [faqText, privacyText]) {
+      for (const phrase of [
+        'names, titles, and artists of up to 100 tracks',
+        'number of tracks in each playlist',
+        'playback, repeat, and shuffle state',
+        "room's effect settings",
+      ]) {
+        expect(text).toContain(phrase);
+      }
+    }
+    expect(faqText).toContain('The room owner can also ask it to turn virtual treble on or off.');
+
+    const disclosure = [faqText, privacyText].join(' ');
     for (const phrase of [
       'PRO rooms',
       '/bot',
       'Google Gemini API',
-      'minimum playlist metadata',
       'stored media URLs',
       'full chat history',
       'API keys',
@@ -278,7 +290,7 @@ describe('policy-page accordions', () => {
     );
 
     expect(privacyText).toContain('Effective date: December 25, 2026');
-    expect(termsText).toContain('Effective date: October 10, 2026');
+    expect(termsText).toContain('Effective date: December 25, 2026');
     expect(faqText).toContain('Last updated: December 25, 2026');
     expect(faqText).toContain('New PRO rooms start without an entry password');
     expect(faqText).not.toContain('An active PRO room always requires');

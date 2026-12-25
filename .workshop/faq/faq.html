@@ -393,12 +393,16 @@
             <div>
               <dt>What is sent to Google Gemini?</dt>
               <dd>
-                MUSIXQUARE sends the command text, the minimum playlist metadata needed to carry it
-                out, and a short search summary only when search is needed. It does not
-                automatically attach media bytes or stored media URLs, the room's full chat history,
-                room passwords or API keys, or participant lists. Anything you type directly into
-                the command, including a URL, is part of the command text sent to Gemini, so do not
-                enter secrets or other sensitive information.
+                MUSIXQUARE sends the command text and the current room state, even when the command
+                is not about the playlist. This includes the names, titles, and artists of up to 100
+                tracks in the active playlist or the one the command names, which track is selected,
+                the number of tracks in each playlist, the playback, repeat, and shuffle state, and
+                the room's effect settings. Track names can be the names of uploaded files. A short
+                search summary is sent only when search is needed. It does not automatically attach
+                media bytes or stored media URLs, the room's full chat history, room passwords or
+                API keys, or participant lists. Anything you type directly into the command,
+                including a URL, is part of the command text sent to Gemini, so do not enter secrets
+                or other sensitive information.
               </dd>
             </div>
             <div>
@@ -406,12 +410,13 @@
               <dd>
                 It can answer questions, add up to three YouTube tracks per request, play a track in
                 the playlist, play, pause or skip to the next track, change repeat and shuffle, and
-                remove tracks or clear the playlist. An administrator also needs the permission for
-                the requested action, such as Manage media or Playback control. Gemini creates a
-                one-shot plan, and MUSIXQUARE executes only actions that pass its fixed server-side
-                allowlist and validation. This is an experimental feature, so a request may be
-                misunderstood, rejected, temporarily unavailable, or rate-limited. Review the result
-                and try again later when needed.
+                remove tracks or clear the playlist. The room owner can also ask it to turn virtual
+                treble on or off. An administrator also needs the permission for the requested
+                action, such as Manage media or Playback control. Gemini creates a one-shot plan,
+                and MUSIXQUARE executes only actions that pass its fixed server-side allowlist and
+                validation. This is an experimental feature, so a request may be misunderstood,
+                rejected, temporarily unavailable, or rate-limited. Review the result and try again
+                later when needed.
               </dd>
             </div>
           </dl>

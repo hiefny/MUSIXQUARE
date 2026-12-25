@@ -942,7 +942,7 @@ const ms: Record<I18nKey, string> = {
   'setup.spatial_audio_desc_html':
     'Tetapkan peranan bagi setiap peranti.<br>Mainkan audio kiri dan kanan secara berasingan<br>dan rasai bass yang mendalam daripada subwufer.',
   'setup.advanced_audio_desc_html':
-    'Padankan tetapan hos<br>dengan gema, penyama, kesan maya<br>dan pelbagai lagi di seluruh sistem.',
+    'Mengikut tetapan hos,<br>gunakan gema, penyama, kesan maya<br>dan pelbagai lagi di seluruh sistem.',
   'youtube.enter_link_desc_html': 'Hanya video atau senarai main awam boleh dimainkan.',
 
   // ─── Perkongsian Audio Sistem ────────────────────────────────────

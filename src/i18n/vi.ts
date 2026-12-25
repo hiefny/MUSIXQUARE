@@ -940,7 +940,7 @@ const vi: Record<I18nKey, string> = {
   'setup.spatial_audio_desc_html':
     'Đặt vai trò cho từng thiết bị.<br>Phát riêng âm thanh trái và phải<br>và cảm nhận âm trầm sâu từ loa siêu trầm.',
   'setup.advanced_audio_desc_html':
-    'Đồng bộ cài đặt của chủ phòng<br>với độ vang, bộ cân bằng âm thanh, hiệu ứng ảo<br>và nhiều tính năng khác trên toàn hệ thống.',
+    'Áp dụng độ vang, bộ cân bằng, hiệu ứng ảo<br>và các hiệu ứng khác cho cả hệ thống<br>theo cài đặt của chủ phòng.',
   'youtube.enter_link_desc_html': 'Chỉ có thể phát video hoặc danh sách phát công khai.',
   'legal.title': 'Lưu ý về dịch vụ',
   'legal.content_html':

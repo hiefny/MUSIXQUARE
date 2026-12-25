@@ -171,7 +171,7 @@ const bn: Record<I18nKey, string> = {
   'playlist.slots_title': 'একাধিক প্লেলিস্ট',
   'playlist.slots_subtitle': 'একাধিক প্লেলিস্ট ব্যবহার করে আপনি দ্রুত ট্র্যাকের সেট বদলাতে পারেন।',
   'playlist.slot_tracks': '{{count}}টি ট্র্যাক',
-  'playlist.move_title': '{{count}}টি ট্র্যাক সরান',
+  'playlist.move_title': '{{count}}টি ট্র্যাক অন্য প্লেলিস্টে সরান',
   'playlist.copy_action': 'কপি করুন',
   'playlist.move_action': 'সরান',
   'playlist.video_fallback': 'লোড হচ্ছে...',
@@ -180,7 +180,7 @@ const bn: Record<I18nKey, string> = {
   'playlist.host_update_required': 'এই রুম পরিচালনাকারী ডিভাইসটি আপডেট করুন',
   'playlist.queue_full': 'প্লেলিস্ট পূর্ণ হয়ে গেছে',
   'playlist.mutation_retry': 'প্লেলিস্ট বদলে গেছে\nআবার চেষ্টা করুন',
-  'transfer.host_busy': 'হোস্ট অন্য একটি ফাইল প্রসেস করছে\nএকটু পর আবার চেষ্টা করুন',
+  'transfer.host_busy': 'হোস্ট অন্য একটি ফাইল প্রসেস করছেন\nএকটু পর আবার চেষ্টা করুন',
 
   // ─── Role ────────────────────────────────────────────────────────
   'role.center_placement': 'ডিভাইসটি মাঝখানে রাখুন',
@@ -205,10 +205,10 @@ const bn: Record<I18nKey, string> = {
   'settings.language_desc': 'একটি ভাষা বেছে নিন অথবা সিস্টেমের ভাষা ব্যবহার করুন।',
   'settings.theme_desc': 'লাইট বা ডার্ক থিম বেছে নিন।',
   'player.visualizer_mode_hint': 'শব্দ কীভাবে দৃশ্যমান হবে তা বেছে নিন।',
-  'settings.ui_sounds_desc': 'নোটিফিকেশন, যোগ দেওয়া, চলে যাওয়া ও স্পর্শের শব্দ চালু বা বন্ধ করুন।',
+  'settings.ui_sounds_desc': 'নোটিশ, যোগ দেওয়া, চলে যাওয়া ও স্পর্শের শব্দ চালু বা বন্ধ করুন।',
   'settings.reverb_desc': 'শব্দের রিভার্ব ও অনুরণন সামঞ্জস্য করুন।',
   'settings.eq_desc': 'শব্দের টোন সামঞ্জস্য করুন। ভলিউম নিয়ন্ত্রণের সঙ্গে এটি ব্যবহার করুন।',
-  'settings.surround_desc': 'আরও নিমগ্ন শব্দের জন্য চ্যানেলগুলোর পৃথকতা বাড়ান।',
+  'settings.surround_desc': 'শব্দে আরও ডুবে থাকার অনুভূতি পেতে চ্যানেলগুলোর পৃথকতা বাড়ান।',
   'settings.bass_desc': 'আরও জোরালো প্রভাবের জন্য নিম্ন ফ্রিকোয়েন্সি কৃত্রিমভাবে তৈরি করুন।',
   'settings.exciter_desc': 'শব্দকে আরও পরিষ্কার করতে অতিউচ্চ ফ্রিকোয়েন্সি তৈরি করুন।',
   'settings.role_center_desc': 'এই ডিভাইসটি সেন্টার স্পিকার হিসেবে কাজ করছে।\nএটি মাঝখানে রাখুন।',
@@ -345,7 +345,7 @@ const bn: Record<I18nKey, string> = {
   'demo.prompt_later': 'পরে',
   'demo.try_later_toast': 'সহায়তা ট্যাব থেকে যেকোনো সময় এটি দেখতে পারবেন',
   'demo.track_info': 'ট্র্যাকের তথ্য',
-  'demo.exit': 'ডেমো থেকে বের হন',
+  'demo.exit': 'ট্যুর থেকে বের হন',
   'demo.credit': 'ডেমো ট্র্যাক',
   'demo.role_title': 'এই ডিভাইসের ভূমিকা নির্ধারণ করুন',
   'demo.effects_title': 'ইফেক্ট ব্যবহার করে দেখুন',
@@ -361,10 +361,10 @@ const bn: Record<I18nKey, string> = {
   'demo.step_effects': '3. ইফেক্ট',
   'demo.step_finish': '4. শেষ করুন',
   'demo.session_title': 'এটি {{code}} নম্বর রুম।',
-  'demo.session_subtitle': 'যেকোনো সময় অন্য ডিভাইস আমন্ত্রণ জানাতে পারবেন।',
+  'demo.session_subtitle': 'যেকোনো সময় অন্য ডিভাইসকে আমন্ত্রণ জানাতে পারবেন।',
   'demo.session_body_connected':
     'এখন {{count}}টি ডিভাইস সংযুক্ত আছে।\nপ্রতিটি ডিভাইসের ভূমিকা নির্ধারণ করুন।',
-  'demo.session_body_alone': 'এখন শুধু এই ডিভাইসটিতে চলছে।\nআরেকটি ডিভাইস আমন্ত্রণ জানান।',
+  'demo.session_body_alone': 'এখন শুধু এই ডিভাইসটিতে চলছে।\nএখনই আরেকটি ডিভাইসকে আমন্ত্রণ জানান।',
   'demo.effects_step_title': 'নিজের পছন্দের প্রিমিয়াম সাউন্ড তৈরি করুন।',
   'demo.effects_step_subtitle':
     'সেটিংস থেকে যেকোনো সময় এই উন্নত অ্যাকুস্টিক সেটিংস সূক্ষ্মভাবে ঠিক করতে পারবেন।',
@@ -378,7 +378,7 @@ const bn: Record<I18nKey, string> = {
   'setup.what_sound': 'এই ডিভাইসে কী বাজবে?',
   'setup.change_later': 'সেটিংস থেকে যেকোনো সময় এটি পরিবর্তন করতে পারবেন।',
   'setup.welcome_title': 'স্বাগতম',
-  'setup.join_session_subtitle': 'আপনি {{code}} নম্বর সেশনে যোগ দিতে যাচ্ছেন।',
+  'setup.join_session_subtitle': 'আপনি {{code}} নম্বর রুমে যোগ দিতে যাচ্ছেন।',
   'setup.select_role': 'একটি ভূমিকা বেছে নিন',
   'setup.select_role_alt': 'একটি ভূমিকা বেছে নিন',
   'setup.greeting': 'হ্যালো!',
@@ -434,7 +434,7 @@ const bn: Record<I18nKey, string> = {
   'chat.system_sender': 'সিস্টেম',
   'chat.bot_unavailable': 'BOT শুধু PRO রুমে পাওয়া যায়',
   'chat.bot_processing': 'BOT অনুরোধটি নিয়ে কাজ করছে...',
-  'chat.bot_completed': 'BOT-এর অনুরোধ সম্পন্ন হয়েছে',
+  'chat.bot_completed': 'BOT অনুরোধটি সম্পন্ন করেছে',
   'chat.bot_failed': 'BOT অনুরোধটি সম্পন্ন করতে পারেনি',
   'chat.bot_added_tracks': 'BOT ট্র্যাক যোগ করেছে: {{count}}',
   'chat.bot_added_and_playing': 'BOT {{count}}টি ট্র্যাক যোগ করেছে। প্লেব্যাক শুরু হয়েছে',
@@ -445,9 +445,9 @@ const bn: Record<I18nKey, string> = {
   'chat.large_local_track_system_message': 'এই ট্র্যাকের ফাইল অনেক বড় এবং কিছু ডিভাইসে নাও চলতে পারে।',
   'chat.device_track_unavailable_system_message': 'এই ডিভাইসটি বর্তমান ট্র্যাক চালাতে পারছে না।',
   'chat.system_audio_started_system_message':
-    'সিস্টেম অডিও শেয়ার করা শুরু হয়েছে। হোস্ট ও অতিথি ডিভাইসের মাঝে সামান্য বিলম্ব স্বাভাবিক। প্রতিধ্বনি এড়াতে হোস্ট ডিভাইসের ভলিউম কমিয়ে রাখুন।',
+    'সিস্টেম অডিও শেয়ার করা শুরু হয়েছে। হোস্ট ও অতিথি ডিভাইসের মাঝে সামান্য বিলম্ব স্বাভাবিক। প্রতিধ্বনি এড়াতে হোস্ট ডিভাইসের ভলিউম যতটা সম্ভব কমিয়ে দিন।',
   'chat.system_audio_stopped_system_message':
-    'সিস্টেম অডিও শেয়ার করা শেষ হয়েছে। এই ডিভাইসটি আবার স্পিকার হিসেবে কাজ করতে হোস্ট এখন ভলিউম বাড়াতে পারেন।',
+    'সিস্টেম অডিও শেয়ার করা শেষ হয়েছে। হোস্ট, আপনার ডিভাইসের ভলিউম আবার বাড়িয়ে দিন, যাতে সেটি আগের মতো স্পিকার হিসেবে কাজ করতে পারে।',
   'chat.remote_upload_limited_system_message':
     'ফাইল আপলোডের সীমা শেষ হয়েছে\nদূর থেকে যুক্ত অংশগ্রহণকারীরা পরে আবার চেষ্টা করুন',
   'chat.remote_storage_quota_system_message':
@@ -460,7 +460,7 @@ const bn: Record<I18nKey, string> = {
   'chat.pinned_close': 'নোটিশ সরান',
   'chat.cmd_whisper_from': '{{name}} থেকে ব্যক্তিগত বার্তা',
   'chat.cmd_whisper_to': '{{name}}-কে ব্যক্তিগত বার্তা',
-  'chat.cmd_target_not_found': 'লক্ষ্য পাওয়া যায়নি: {{target}}',
+  'chat.cmd_target_not_found': 'ডিভাইস পাওয়া যায়নি: {{target}}',
   'chat.cmd_no_permission': 'আপনার অনুমতি নেই',
   'chat.cmd_nick_changed': 'নাম পরিবর্তন করে {{name}} করা হয়েছে',
   'chat.cmd_already_op': '{{name}} ইতিমধ্যে অ্যাডমিন',
@@ -564,7 +564,7 @@ const bn: Record<I18nKey, string> = {
   'toast.added_tracks': '{{count}}টি ট্র্যাক যোগ করা হয়েছে',
   'toast.deleted_tracks': '{{count}}টি ট্র্যাক মুছে ফেলা হয়েছে',
   'toast.copied_tracks': '{{count}}টি ট্র্যাক কপি করা হয়েছে',
-  'toast.moved_tracks': '{{count}}টি ট্র্যাক সরানো হয়েছে',
+  'toast.moved_tracks': '{{count}}টি ট্র্যাক অন্য প্লেলিস্টে সরানো হয়েছে',
   'toast.preparing': 'প্রস্তুত হচ্ছে: {{name}}',
   'toast.file_save_error': 'ফাইল সেভ করতে সমস্যা: {{name}}',
   'toast.preparing_next': 'পরের ট্র্যাক প্রস্তুত হচ্ছে... ({{name}})',
@@ -877,9 +877,9 @@ const bn: Record<I18nKey, string> = {
   'setup.how_to_connect_html':
     'সংযোগ করতে হোস্টের দেওয়া <strong>6 সংখ্যার কোড</strong> লিখুন।<ul class="help-list"><li><strong>হোস্ট:</strong> “রুম তৈরি করুন” → কোড দেখুন</li><li><strong>অংশগ্রহণকারী:</strong> “রুমে যোগ দিন” → কোড লিখুন</li><li>হোস্টসহ সর্বোচ্চ <strong>100টি ডিভাইস</strong> সংযুক্ত হতে পারে।</li></ul>',
   'player.play_speakers_html':
-    'প্রতিটি অংশগ্রহণকারী একটি <strong>ভূমিকা (আউটপুট চ্যানেল)</strong> বেছে নেন।<ul class="help-list"><li><strong>সেন্টার:</strong> স্টেরিও (ডিফল্ট) আউটপুট</li><li><strong>বাম:</strong> <bdi dir="ltr">L</bdi> চ্যানেলের আউটপুট</li><li><strong>ডান:</strong> <bdi dir="ltr">R</bdi> চ্যানেলের আউটপুট</li><li><strong>বেস:</strong> নিম্ন ফ্রিকোয়েন্সির মিক্স আউটপুট</li></ul><strong>সেটিংস</strong> থেকে যেকোনো সময় ভূমিকা পরিবর্তন করতে পারবেন।',
+    'প্রত্যেক অংশগ্রহণকারী একটি <strong>ভূমিকা (আউটপুট চ্যানেল)</strong> বেছে নেন।<ul class="help-list"><li><strong>সেন্টার:</strong> স্টেরিও (ডিফল্ট) আউটপুট</li><li><strong>বাম:</strong> <bdi dir="ltr">L</bdi> চ্যানেলের আউটপুট</li><li><strong>ডান:</strong> <bdi dir="ltr">R</bdi> চ্যানেলের আউটপুট</li><li><strong>বেস:</strong> নিম্ন ফ্রিকোয়েন্সির মিক্স আউটপুট</li></ul><strong>সেটিংস</strong> থেকে যেকোনো সময় ভূমিকা পরিবর্তন করতে পারবেন।',
   'player.play_media_action_html':
-    'হোস্টের কাছে 3টি বিকল্প আছে।<ul class="help-list"><li><strong>লোকাল ফাইল লোড:</strong> নিজের ডিভাইস থেকে গান বেছে নিন। নির্ভুল সিঙ্ক সমর্থিত</li><li><strong>একসঙ্গে YouTube:</strong> ভিডিও ও প্লেলিস্ট সমর্থিত। চ্যানেল আলাদা করা বা অডিও ইফেক্ট পাওয়া যাবে না</li><li><strong>সিস্টেম অডিও শেয়ারিং:</strong> হোস্ট কম্পিউটারে Chromium-ভিত্তিক ব্রাউজার ব্যবহার করলে পাওয়া যাবে</li></ul>',
+    'হোস্টের কাছে 3টি বিকল্প আছে।<ul class="help-list"><li><strong>লোকাল ফাইল লোড করুন:</strong> নিজের ডিভাইস থেকে গান বেছে নিন। নির্ভুল সিঙ্ক সমর্থিত</li><li><strong>একসঙ্গে YouTube দেখুন:</strong> ভিডিও ও প্লেলিস্ট সমর্থিত। চ্যানেল আলাদা করা বা অডিও ইফেক্ট পাওয়া যাবে না</li><li><strong>সিস্টেম অডিও শেয়ারিং:</strong> হোস্ট কম্পিউটারে Chromium-ভিত্তিক ব্রাউজার ব্যবহার করলে পাওয়া যাবে</li></ul>',
   'help.need_help_html':
     '<ul class="help-list"><li><strong>কোড লিখেছেন, কিন্তু সংযোগ হচ্ছে না:</strong> কোড পরীক্ষা করে একটু পর আবার চেষ্টা করুন। কোম্পানি, স্কুল বা VPN নেটওয়ার্ক সংযোগে বাধা দিতে পারে।</li><li><strong>সংযোগ অস্থিতিশীল:</strong> লোকাল অংশগ্রহণকারীরা রাউটারের কাছাকাছি থাকার চেষ্টা করুন এবং দূর থেকে যুক্ত অংশগ্রহণকারীরা স্থিতিশীল ইন্টারনেট ব্যবহার করুন।</li><li><strong>অন্যান্য সমস্যা:</strong> নেটওয়ার্কের অবস্থা পরীক্ষা করুন এবং সব ডিভাইসে অ্যাপটি আবার চালু করুন। কোনো প্রশ্ন থাকলে <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> দেখুন অথবা একেবারে নিচে দেওয়া ইমেইলে যোগাযোগ করুন।</li></ul>',
   'chat.peer_connected': '{{name}} যোগ দিয়েছেন',

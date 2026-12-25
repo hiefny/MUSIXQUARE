@@ -1596,7 +1596,7 @@
 
     'remote.h2': 'Tidak berada di tempat yang sama?<br>Tiada masalah.',
     'remote.lead':
-      'Berbual, dengar muzik atau tonton YouTube bersama-sama walaupun berada di seberang bandar.',
+      'Berbual, dengar muzik atau tonton YouTube bersama-sama walaupun anda berjauhan.',
     'remote.chat_label': 'Sembang',
     'remote.chat_value': 'Sembang masa nyata',
     'remote.whisper_label': 'Bisikan',
@@ -1693,7 +1693,7 @@
 
     'remote.h2': 'Wala sa iisang lugar?<br>Walang problema.',
     'remote.lead':
-      'Mag-chat, makinig ng musika, o manood ng YouTube nang sabay kahit nasa magkabilang panig ng bayan.',
+      'Mag-chat, makinig ng musika, o manood ng YouTube nang sabay kahit magkakalayo kayo.',
     'remote.chat_label': 'Chat',
     'remote.chat_value': 'Real-time na chat',
     'remote.whisper_label': 'Pribadong mensahe',
@@ -2642,7 +2642,7 @@
     'code.toast_fail': 'कॉपी नहीं हो सका',
 
     'remote.h2': 'रूम में नहीं हैं?<br>कोई समस्या नहीं।',
-    'remote.lead': 'चाहे शहर के दूसरे छोर पर हों, चैट करें, संगीत सुनें या साथ में YouTube देखें।',
+    'remote.lead': 'चाहे एक-दूसरे से दूर हों, चैट करें, संगीत सुनें या साथ में YouTube देखें।',
     'remote.chat_label': 'चैट',
     'remote.chat_value': 'रियल-टाइम चैट',
     'remote.whisper_label': 'निजी संदेश',
@@ -2734,7 +2734,7 @@
     'code.toast_fail': 'কপি করা যায়নি',
 
     'remote.h2': 'একই জায়গায় নেই?<br>কোনো সমস্যা নেই।',
-    'remote.lead': 'শহরের অন্য প্রান্তে থেকেও চ্যাট করুন, গান শুনুন অথবা একসঙ্গে YouTube দেখুন।',
+    'remote.lead': 'একে অপরের থেকে দূরে থাকলেও চ্যাট করুন, গান শুনুন অথবা একসঙ্গে YouTube দেখুন।',
     'remote.chat_label': 'চ্যাট',
     'remote.chat_value': 'রিয়েল-টাইম চ্যাট',
     'remote.whisper_label': 'ব্যক্তিগত বার্তা',
@@ -2829,7 +2829,7 @@
 
     'remote.h2': 'அறையில் இல்லையா?<br>பிரச்சினை இல்லை.',
     'remote.lead':
-      'நகரின் மறுபுறம் இருந்தாலும் அரட்டையடிக்கலாம், இசை கேட்கலாம் அல்லது ஒன்றாக YouTube பார்க்கலாம்.',
+      'ஒருவருக்கொருவர் தொலைவில் இருந்தாலும் அரட்டையடிக்கலாம், இசை கேட்கலாம் அல்லது ஒன்றாக YouTube பார்க்கலாம்.',
     'remote.chat_label': 'அரட்டை',
     'remote.chat_value': 'நிகழ்நேர அரட்டை',
     'remote.whisper_label': 'தனிச் செய்தி',
@@ -2920,7 +2920,7 @@
     'code.toast_fail': 'కాపీ చేయడం సాధ్యపడలేదు',
 
     'remote.h2': 'ఒకే చోట లేరా?<br>సమస్య లేదు.',
-    'remote.lead': 'పట్టణానికి అవతలి వైపు నుంచైనా చాట్ చేయండి, సంగీతం వినండి లేదా కలిసి YouTube చూడండి.',
+    'remote.lead': 'ఒకరికొకరు దూరంగా ఉన్నా చాట్ చేయండి, సంగీతం వినండి లేదా కలిసి YouTube చూడండి.',
     'remote.chat_label': 'చాట్',
     'remote.chat_value': 'రియల్-టైమ్ చాట్',
     'remote.whisper_label': 'ప్రైవేట్ సందేశం',
@@ -3495,7 +3495,7 @@
     'code.toast_fail': 'कॉपी करता आली नाही',
 
     'remote.h2': 'एकाच ठिकाणी नाही?<br>काही हरकत नाही.',
-    'remote.lead': 'शहराच्या दुसऱ्या टोकावरूनही चॅट करा, संगीत ऐका किंवा YouTube वर एकत्र पाहा.',
+    'remote.lead': 'एकमेकांपासून दूर असलात तरी चॅट करा, संगीत ऐका किंवा YouTube वर एकत्र पाहा.',
     'remote.chat_label': 'चॅट',
     'remote.chat_value': 'रिअल-टाइम चॅट',
     'remote.whisper_label': 'कुजबुज',
@@ -3588,7 +3588,7 @@
     'code.toast_fail': 'કૉપિ થઈ શકી નહીં',
 
     'remote.h2': 'રૂમમાં નથી?<br>કોઈ વાંધો નહીં.',
-    'remote.lead': 'શહેરના બીજા છેડેથી પણ ચૅટ કરો, સંગીત સાંભળો અથવા YouTube પર સાથે જુઓ.',
+    'remote.lead': 'એકબીજાથી દૂર હો તો પણ ચૅટ કરો, સંગીત સાંભળો અથવા YouTube પર સાથે જુઓ.',
     'remote.chat_label': 'ચૅટ',
     'remote.chat_value': 'રિઅલ-ટાઇમ ચૅટ',
     'remote.whisper_label': 'ખાનગી વાત',
@@ -3680,7 +3680,7 @@
     'code.toast_fail': 'ನಕಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
 
     'remote.h2': 'ಒಂದೇ ಕೋಣೆಯಲ್ಲಿ ಇಲ್ಲವೇ?<br>ಪರವಾಗಿಲ್ಲ.',
-    'remote.lead': 'ನಗರದ ಇನ್ನೊಂದು ತುದಿಯಿಂದಲೂ ಚಾಟ್ ಮಾಡಿ, ಸಂಗೀತ ಆಲಿಸಿ ಅಥವಾ YouTube ಅನ್ನು ಒಟ್ಟಿಗೆ ವೀಕ್ಷಿಸಿ.',
+    'remote.lead': 'ಪರಸ್ಪರ ದೂರದಲ್ಲಿದ್ದರೂ ಚಾಟ್ ಮಾಡಿ, ಸಂಗೀತ ಆಲಿಸಿ ಅಥವಾ YouTube ಅನ್ನು ಒಟ್ಟಿಗೆ ವೀಕ್ಷಿಸಿ.',
     'remote.chat_label': 'ಚಾಟ್',
     'remote.chat_value': 'ರಿಯಲ್-ಟೈಮ್ ಚಾಟ್',
     'remote.whisper_label': 'ಖಾಸಗಿ ಮಾತು',
@@ -3774,7 +3774,7 @@
     'code.toast_fail': 'പകർത്താനായില്ല',
 
     'remote.h2': 'ഒരേ മുറിയിലല്ലേ?<br>പ്രശ്നമില്ല.',
-    'remote.lead': 'നഗരത്തിന്റെ മറുവശത്തായാലും ചാറ്റ് ചെയ്യൂ, സംഗീതം കേൾക്കൂ, അല്ലെങ്കിൽ ഒരുമിച്ച് YouTube കാണൂ.',
+    'remote.lead': 'പരസ്പരം അകലെയായാലും ചാറ്റ് ചെയ്യൂ, സംഗീതം കേൾക്കൂ, അല്ലെങ്കിൽ ഒരുമിച്ച് YouTube കാണൂ.',
     'remote.chat_label': 'ചാറ്റ്',
     'remote.chat_value': 'തത്സമയ ചാറ്റ്',
     'remote.whisper_label': 'സ്വകാര്യ സന്ദേശം',
@@ -3862,7 +3862,7 @@
     'code.toast_success': 'ਸੱਦਾ ਲਿੰਕ ਕਾਪੀ ਹੋ ਗਿਆ',
     'code.toast_fail': 'ਕਾਪੀ ਨਹੀਂ ਹੋ ਸਕੀ',
     'remote.h2': 'ਇੱਕੋ ਕਮਰੇ ਵਿੱਚ ਨਹੀਂ ਹੋ?<br>ਕੋਈ ਗੱਲ ਨਹੀਂ।',
-    'remote.lead': 'ਸ਼ਹਿਰ ਦੇ ਦੂਜੇ ਪਾਸੇ ਤੋਂ ਵੀ ਚੈਟ ਕਰੋ, ਸੰਗੀਤ ਸੁਣੋ ਜਾਂ ਇਕੱਠੇ YouTube ਵੇਖੋ।',
+    'remote.lead': 'ਇੱਕ-ਦੂਜੇ ਤੋਂ ਦੂਰ ਹੋ ਕੇ ਵੀ ਚੈਟ ਕਰੋ, ਸੰਗੀਤ ਸੁਣੋ ਜਾਂ ਇਕੱਠੇ YouTube ਵੇਖੋ।',
     'remote.chat_label': 'ਚੈਟ',
     'remote.chat_value': 'ਰੀਅਲ-ਟਾਈਮ ਚੈਟ',
     'remote.whisper_label': 'ਨਿੱਜੀ ਸੁਨੇਹਾ',

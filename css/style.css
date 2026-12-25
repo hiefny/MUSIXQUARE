@@ -13808,6 +13808,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-top: 17.5px;
     }
   }
+  /* There the welcome step's 56px sides are halved too: in most languages the
+     subtitle and the slides then take a line or two less. A window under 481px
+     high has no room for the slides either way and keeps the 56px. */
+  @media (max-width: 719.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait) {
+    #setup-overlay .setup-mobile-view > .setup-welcome-wrap:not(.ob-actions):not(.cscroll-track) {
+      padding-inline: 28px;
+    }
+  }
   /* A small phone held sideways keeps the one-column screens but has no height
      to spare: they give their empty margins to what the person came for. */
   @media (max-width: 719.98px) and (max-height: 480px) {

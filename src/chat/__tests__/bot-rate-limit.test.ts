@@ -18,4 +18,17 @@ describe('formatBotRetryDuration', () => {
   it('uses the active locale unit grammar', () => {
     expect(formatBotRetryDuration(3661, 'en')).toBe('1 hour 1 minute 1 second');
   });
+
+  it.each([
+    ['ru', 21, '21 с'],
+    ['ru', 61, '1 мин 1 с'],
+    ['uk', 61, '1 хв 1 с'],
+    ['cs', 61, '1 min 1 s'],
+    ['pl', 61, '1 min 1 sek.'],
+    ['kn', 61, '1 ನಿಮಿ 1 ಸೆಕೆಂ'],
+    // The long Arabic form of one minute one second has no number in it.
+    ['ar', 61, '1 د 1 ث'],
+  ])('uses units that need no case ending inside a %s sentence', (locale, seconds, expected) => {
+    expect(formatBotRetryDuration(seconds, locale)).toBe(expected);
+  });
 });

@@ -35,5 +35,25 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "/landing/install-home.png",
+      "sizes": "824x1784",
+      "type": "image/png",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "/landing/install-role.png",
+      "sizes": "824x1784",
+      "type": "image/png",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "/landing/install-playlist.png",
+      "sizes": "824x1784",
+      "type": "image/png",
+      "form_factor": "narrow"
+    }
   ]
 }

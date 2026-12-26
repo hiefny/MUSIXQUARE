@@ -773,7 +773,13 @@ describe('app UX markup contract', () => {
       const text = declarationsForSelector(selector).join('\n');
       expect(text, selector).toContain('overflow-wrap: anywhere');
       expect(text, selector).not.toContain('break-all');
+      // Safari before 15.4 and Chromium 79 do not know `anywhere`.
+      expect(text, selector).toContain('word-break: break-word');
     }
+    // The Korean rule takes word-break for itself, so its fallback is here.
+    expect(declarationsForSelector('html:lang(ko) .chat-bubble').join('\n')).toMatch(
+      /overflow-wrap: break-word;\s*overflow-wrap: anywhere;/u,
+    );
   });
 
   it('keeps Korean words whole in Help, the chat, a full notice and the sync hint', () => {

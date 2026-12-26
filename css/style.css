@@ -9742,11 +9742,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Korean words stay whole in messages, notices and the text being typed; a
-     longer word or link still breaks. */
+     longer word or link still breaks, also where `anywhere` is unknown. */
   html:lang(ko) .chat-bubble,
   html:lang(ko) .chat-input,
   html:lang(ko) .chat-pinned-notice-text {
     word-break: keep-all;
+    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
   }
 
   .chat-bubble.mine {
@@ -10255,6 +10257,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     user-select: text;
     /* As in the bubble: only a word longer than the line breaks inside. */
     overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   /* Typed text sits on a 20px line, as in the dialog and YouTube boxes. The
@@ -10771,6 +10774,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding-block: 0.2em 0.1em;
     margin-block: -0.2em -0.1em;
     overflow-wrap: anywhere;
+    word-break: break-word;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     line-clamp: 3;
@@ -11079,6 +11083,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-block: -0.2em -0.1em;
     text-align: start;
     overflow-wrap: anywhere;
+    word-break: break-word;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;

@@ -339,7 +339,7 @@ describe('one-line copy fits its line', () => {
   it('breaks no word of the media options on a 320px phone', async () => {
     const narrow = '(max-width: 359.98px)';
     const button = declarationsOf('.file-select-btn');
-    const icon = declarationsIn(narrow, '.btn-icon-bg');
+    const icon = { ...declarationsOf('.btn-icon-bg'), ...declarationsIn(narrow, '.btn-icon-bg') };
     // .onboarding-card's 28px and .setup-card's 28px sides, the 2px border.
     const width =
       320 -

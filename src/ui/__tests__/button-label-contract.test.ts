@@ -298,10 +298,11 @@ const GLOBAL_RESETS: Readonly<Record<string, { declaration: string; reason: stri
     declaration: 'font-family: inherit',
     reason: 'Form controls take the page font instead of the platform control font.',
   },
-  "html[dir='rtl'] :where(h1, h2, h3, h4, p, button, label, span, input, textarea)": {
-    declaration: 'letter-spacing: normal',
-    reason: 'Arabic and Hebrew text never takes tracking.',
-  },
+  "html[dir='rtl'] :where(h1, h2, h3, h4, p, button:not(.room-password-code), label, span:not(.invite-code-value), input:not(.setup-join-input):not(.dialog-input-segment), textarea)":
+    {
+      declaration: 'letter-spacing: normal',
+      reason: 'Arabic and Hebrew text never takes tracking.',
+    },
   "html[dir='rtl'] :where(input, textarea, select, button)": {
     declaration: 'font-family: inherit',
     reason: 'Right-to-left form controls keep the page script font.',
@@ -2395,7 +2396,7 @@ describe('action button label contract', () => {
     ]);
     expect(
       specificity(
-        "html[dir='rtl'] :where(h1, h2, h3, h4, p, button, label, span, input, textarea)",
+        "html[dir='rtl'] :where(h1, h2, h3, h4, p, button:not(.room-password-code), label, span:not(.invite-code-value), input:not(.setup-join-input):not(.dialog-input-segment), textarea)",
       ),
     ).toEqual([0, 1, 1]);
     expect(specificity('.play-actions-row :is(.play-action-label, #btn-sync) > *')).toEqual([
@@ -2760,7 +2761,7 @@ describe('action button label contract', () => {
               if (!matches) continue;
               for (const declaration of rule.declarations) {
                 const value = `${declaration.prop}: ${declaration.value}`;
-                if (GLOBAL_RESETS[selector.replace(/\s+/gu, ' ').trim()]?.declaration === value) {
+                if (GLOBAL_RESETS[normalizeSelector(selector)]?.declaration === value) {
                   continue;
                 }
                 if (!labelViolation(declaration, { name: selector, role: 'cta' })) continue;
@@ -2834,7 +2835,7 @@ describe('action button label contract', () => {
     for (const { root } of sheets) {
       root.walkRules((rule) => {
         for (const selector of rule.selectors) {
-          const key = selector.replace(/\s+/gu, ' ').trim();
+          const key = normalizeSelector(selector);
           if (!(key in GLOBAL_RESETS)) continue;
           rule.walkDecls((declaration) => {
             resets.set(key, [
@@ -2851,7 +2852,7 @@ describe('action button label contract', () => {
     // The right-to-left reset agrees with the label token it reaches.
     expect(`letter-spacing: ${LABEL_VALUES['--button-label-letter-spacing']}`).toBe(
       GLOBAL_RESETS[
-        "html[dir='rtl'] :where(h1, h2, h3, h4, p, button, label, span, input, textarea)"
+        "html[dir='rtl'] :where(h1, h2, h3, h4, p, button:not(.room-password-code), label, span:not(.invite-code-value), input:not(.setup-join-input):not(.dialog-input-segment), textarea)"
       ]!.declaration,
     );
   });

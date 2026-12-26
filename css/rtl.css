@@ -32,7 +32,21 @@
     transform-origin: right center;
   }
 
-  html[dir='rtl'] :where(h1, h2, h3, h4, p, button, label, span, input, textarea) {
+  /* Joined letters take no tracking. The codes, passwords and PINs are digits,
+     which do not join, and keep theirs. */
+  html[dir='rtl']
+    :where(
+      h1,
+      h2,
+      h3,
+      h4,
+      p,
+      button:not(.room-password-code),
+      label,
+      span:not(.invite-code-value),
+      input:not(.setup-join-input):not(.dialog-input-segment),
+      textarea
+    ) {
     letter-spacing: normal;
   }
 
@@ -86,6 +100,27 @@
     text-align: start;
   }
 
+  /* An empty box has no text to take its direction from and falls back to left
+   * to right, so its hint and caret stood on the far side. What is typed
+   * decides again from the first letter. */
+  html[dir='rtl'] #chat-input:empty,
+  html[dir='rtl'] .dialog-input:empty {
+    direction: rtl;
+  }
+
+  /* A track title keeps the order of its own script, but stands on the side
+   * where the page's other text starts. One too long for its box still
+   * overflows from its own start. */
+  html[dir='rtl'] .track-title {
+    padding: 0 var(--track-title-bleed) 0 24px;
+    text-align: right;
+  }
+
+  html[dir='rtl'] .track-name-text,
+  html[dir='rtl'] .sub-name {
+    text-align: right;
+  }
+
   /* Track subtitles alternate between localized prose and LTR technical
  * metadata such as "≈192 kbps · MP3". Let each value establish its own
  * paragraph direction without moving the row away from the RTL text edge. */
@@ -120,15 +155,17 @@
     unicode-bidi: isolate;
   }
 
-  /* Carousel navigation follows reading direction; playback transport remains
- * temporal and therefore keeps its established icon orientation. */
+  /* Carousel navigation and the way out follow reading direction; playback
+ * transport remains temporal and therefore keeps its established icon
+ * orientation. */
   html[dir='rtl'] .ob-nav-arrow svg,
   html[dir='rtl'] .demo-step-next svg,
+  html[dir='rtl'] .leave-session-btn svg,
   html[dir='rtl'] #btn-setup-back svg {
     transform: scaleX(-1);
   }
 
-  html[dir='rtl'] :where(.play-btn-group) {
+  html[dir='rtl'] :where(.play-btn-group, .demo-inline-transport) {
     direction: ltr;
     unicode-bidi: isolate;
   }

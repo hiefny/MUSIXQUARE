@@ -1615,9 +1615,10 @@ describe("a Standard guest's loading mark after its own prepare failed", () => {
       label: 'stall',
       run: (current) => {
         const fake = current.iframe();
-        // The target never becomes ready, and the iframe ignores every unMute.
+        // The target never becomes ready, and the iframe never reports the
+        // unmute, so the cleanup needs all its attempts.
         fake.getPlayerState = () => -1;
-        fake.__unMuteIgnoreCount = 1_000;
+        fake.isMuted = () => true;
       },
     };
     const mark = await watchMark(stalls, 11_000);

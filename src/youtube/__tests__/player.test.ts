@@ -2962,7 +2962,7 @@ describe('YouTube Player', () => {
     });
   });
 
-  describe('Playlist scrape reuse path', () => {
+  describe('Playlist row reuse path', () => {
     it('resets the requested sub-index when the same playlist is loaded as a new queue item', async () => {
       const { loadYouTubeVideo } = await import('../player.ts');
       const { setYouTubePlayer } = await import('../_state.ts');
@@ -3027,16 +3027,10 @@ describe('YouTube Player', () => {
       };
       setYouTubePlayer(player);
 
-      loadYouTubeVideo('secondEntry', 'playlist-repeat', true, 0);
+      loadYouTubeVideo('secondEntry', null, true, 0);
 
-      expect(player.cuePlaylist).toHaveBeenCalledWith(
-        expect.objectContaining({
-          list: 'playlist-repeat',
-          listType: 'playlist',
-          index: 0,
-          startSeconds: 0,
-        }),
-      );
+      expect(player.loadVideoById).toHaveBeenCalledWith('secondEntry');
+      expect(player.cuePlaylist).not.toHaveBeenCalled();
       expect(getState('youtube.currentSubIndex')).toBe(0);
     });
   });

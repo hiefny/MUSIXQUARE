@@ -592,7 +592,6 @@ const bn: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'একটি YouTube লিংক লিখুন',
   'youtube.tap_to_play': 'চালাতে ট্যাপ করুন',
   'youtube.added_to_playlist': 'প্লেলিস্টে যোগ করা হয়েছে',
-  'youtube.loading_large_playlist': 'বড় প্লেলিস্ট লোড হচ্ছে...',
   'youtube.search_button': 'খুঁজুন',
   'youtube.search_prompt': 'ভিডিও খুঁজতে Enter বা “খুঁজুন” চাপুন',
   'youtube.search_prompt_long': 'প্রথম 120টি অক্ষর দিয়ে খুঁজতে Enter বা “খুঁজুন” চাপুন',

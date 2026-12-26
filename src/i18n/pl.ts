@@ -616,7 +616,6 @@ const pl: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Wklej link z YouTube',
   'youtube.tap_to_play': 'DOTKNIJ, ABY ODTWORZYĆ',
   'youtube.added_to_playlist': 'Dodano do playlisty',
-  'youtube.loading_large_playlist': 'Wczytywanie dużej playlisty…',
   'youtube.search_button': 'Szukaj',
   'youtube.search_prompt': 'Naciśnij Enter lub Szukaj, aby znaleźć wideo',
   'youtube.search_prompt_long':

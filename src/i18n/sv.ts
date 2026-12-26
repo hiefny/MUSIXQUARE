@@ -611,7 +611,6 @@ const sv: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Ange en YouTube-länk',
   'youtube.tap_to_play': 'TRYCK FÖR ATT SPELA',
   'youtube.added_to_playlist': 'Tillagd i spellistan',
-  'youtube.loading_large_playlist': 'Läser in en stor spellista…',
   'youtube.search_button': 'Sök',
   'youtube.search_prompt': 'Tryck på Enter eller Sök för att hitta videor',
   'youtube.search_prompt_long': 'Tryck på Enter eller Sök för att söka med de första 120 tecknen',

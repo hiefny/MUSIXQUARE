@@ -324,8 +324,8 @@ export const YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS = 1500;
 
 /** Unavailable-video heuristic — if the host's player sits in a non-playing
  *  state (UNSTARTED / CUED / BUFFERING) for this long without recovering AND
- *  none of the legitimate-stall exceptions apply (iOS gate, tab hidden,
- *  playlist scraping), treat the video as unplayable and auto-skip. Covers
+ *  none of the legitimate-stall exceptions apply (iOS gate, tab hidden),
+ *  treat the video as unplayable and auto-skip. Covers
  *  the region-lock / age-gate cases where YouTube renders an error UI inside
  *  the iframe but never fires onError through the API.
  *  Chosen conservatively (18s) so slow networks and preroll-ad buffering

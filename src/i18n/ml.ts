@@ -587,7 +587,6 @@ const ml: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'ഒരു YouTube ലിങ്ക് നൽകുക',
   'youtube.tap_to_play': 'പ്ലേ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക',
   'youtube.added_to_playlist': 'പ്ലേലിസ്റ്റിൽ ചേർത്തു',
-  'youtube.loading_large_playlist': 'വലിയ പ്ലേലിസ്റ്റ് ലോഡ് ചെയ്യുന്നു...',
   'youtube.search_button': 'തിരയുക',
   'youtube.search_prompt': 'വീഡിയോകൾ കണ്ടെത്താൻ Enter അല്ലെങ്കിൽ “തിരയുക” അമർത്തുക',
   'youtube.search_prompt_long': 'ആദ്യത്തെ 120 അക്ഷരങ്ങൾ ഉപയോഗിച്ച് തിരയാൻ Enter അമർത്തുക അല്ലെങ്കിൽ തിരയുക',

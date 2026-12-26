@@ -888,49 +888,33 @@ describe('QA3 R17 actual registered lifecycle probes', () => {
         playlistId,
       } as TrackMeta);
       ytState.updateSubItemIds(playlistId, ['vidA000000A', 'vidA000000A', 'vidC000000C']);
-      // Native playlist discovery uses the iframe loader before the public
-      // queue path can resolve its manifest into single-video commands.
-      loadYouTubeVideo('vidA000000A', playlistId, false, 1);
-      broadcastMock.mockClear();
+      // Only a guest whose host named a list and no video starts a list.
+      setState('network.hostConn', { open: true } as never);
+      const playState = vi.fn();
+      bus.on('ui:update-play-state', playState);
+      loadYouTubeVideo(null, playlistId, false, 1);
       vi.mocked(player.getPlayerState).mockReturnValue(2);
       handle.fireStateChange(2);
-      expect(broadcastMock).not.toHaveBeenCalled();
+      expect(playState).not.toHaveBeenCalled();
       vi.mocked(player.getPlaylistIndex).mockReturnValue(1);
       handle.fireStateChange(2); // duplicate ID/index alone cannot prove new cue
-      expect(broadcastMock).not.toHaveBeenCalled();
+      expect(playState).not.toHaveBeenCalled();
       vi.mocked(player.getPlayerState).mockReturnValue(5);
       handle.fireStateChange(5);
       vi.mocked(player.getPlayerState).mockReturnValue(2);
       handle.fireStateChange(2);
-      expect(broadcastMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: MSG.YOUTUBE_STATE,
-          queueItemId: SECOND_QUEUE_ITEM_ID,
-          videoId: 'vidA000000A',
-          subIndex: 1,
-          state: 2,
-        }),
-      );
+      expect(playState).toHaveBeenCalledWith(false);
       expect(player.destroy).not.toHaveBeenCalled();
 
-      const nativeAdvance = vi.fn();
-      bus.on('youtube:sub-video-advanced', nativeAdvance);
+      // The list moves on by itself: the guest pauses and waits for its host.
       ytState.setCachedYtPlaylistIdx(1);
       vi.mocked(player.getPlaylistIndex).mockReturnValue(2);
       vi.mocked(player.getPlayerState).mockReturnValue(1);
       vi.mocked(player.getDuration).mockReturnValue(120);
-      // Native index updates first; the existing UI owner resolves the new
-      // playlist ID for its synchronized handoff while metadata still lags.
+      vi.mocked(player.pauseVideo!).mockClear();
       updateYouTubeUIForTests();
-      expect(nativeAdvance).toHaveBeenCalledOnce();
-      expect(getState('youtube.currentSubIndex')).toBe(2);
-      expect(broadcastMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: MSG.YOUTUBE_STATE,
-          videoId: 'vidC000000C',
-          subIndex: 2,
-        }),
-      );
+      expect(player.pauseVideo).toHaveBeenCalledOnce();
+      expect(getState('youtube.currentSubIndex')).toBe(1);
       expect(getManagedTimer('yt-reused-feedback-timeout')).toBeNull();
     },
   );

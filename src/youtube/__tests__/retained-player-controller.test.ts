@@ -178,7 +178,6 @@ describe('retained YouTube player controller', () => {
       controller.armHandoff(harness.player, {
         videoId: TARGET_VIDEO_ID,
         playlistId: null,
-        commandPlaylistId: null,
         autoplay: false,
         subIndex: 0,
         sessionId,
@@ -195,7 +194,6 @@ describe('retained YouTube player controller', () => {
       controller.armHandoff(harness.player, {
         videoId: SECOND_TARGET_VIDEO_ID,
         playlistId: null,
-        commandPlaylistId: null,
         autoplay: false,
         subIndex: 0,
         sessionId: replacementSessionId,
@@ -235,7 +233,6 @@ describe('retained YouTube player controller', () => {
         controller.armHandoff(harness.player, {
           videoId,
           playlistId: null,
-          commandPlaylistId: null,
           autoplay: false,
           subIndex,
           sessionId,
@@ -315,7 +312,6 @@ describe('retained YouTube player controller', () => {
       controller.armHandoff(harness.player, {
         videoId: TARGET_VIDEO_ID,
         playlistId: null,
-        commandPlaylistId: null,
         autoplay: false,
         subIndex: 0,
         sessionId,

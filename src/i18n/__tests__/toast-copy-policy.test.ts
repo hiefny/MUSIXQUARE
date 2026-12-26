@@ -164,7 +164,6 @@ const SHARED_TOAST_KEYS = [
   'youtube.live_sync_warning',
   'youtube.load_fail',
   'youtube.load_timeout',
-  'youtube.loading_large_playlist',
   'youtube.playlist_refused_video_added',
   'youtube.playlist_too_long',
   'youtube.ready',

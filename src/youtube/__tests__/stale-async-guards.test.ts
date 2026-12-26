@@ -328,21 +328,6 @@ afterEach(() => {
   delete (window as unknown as { onYouTubeIframeAPIReady?: unknown }).onYouTubeIframeAPIReady;
 });
 
-/** Host-side scrape load: mode youtube, no hostConn, playlistId present. */
-async function startHostScrapeLoad(
-  handlePlayer: YouTubePlayerInstance,
-  playlistId: string,
-): Promise<YtTestHandle> {
-  const { loadYouTubeVideo } = await import('../iframe.ts');
-  const handle = installYtNamespace(handlePlayer);
-  setPlaybackYouTubePlaying();
-  wireStopAllMediaChain();
-  loadYouTubeVideo(null, playlistId, false, 0);
-  return handle;
-}
-
-// ─── Scrape poll supersession ──────────────────────────────────────────────
-
 describe('IFrame runtime readiness identity', () => {
   it('keeps the player when its position cannot be read for a while', async () => {
     const { loadYouTubeVideo } = await import('../iframe.ts');
@@ -884,63 +869,6 @@ describe('autoplay-policy recovery', () => {
   });
 });
 
-describe('scrape poll supersession (F-2401)', () => {
-  it('a stale scrape poll step must not touch the player after the load was superseded', async () => {
-    const player = createMockYtPlayer([]);
-    const handle = await startHostScrapeLoad(player, 'PL_A');
-
-    // CUED during scrape → first poll step runs inline, next step scheduled.
-    handle.fireStateChange(5);
-    const stalePoll = lastTimerCallback('yt-scrape-poll');
-    expect(stalePoll).toBeDefined();
-
-    // Supersede: YT→YT switch to a plain video (reuse path — no scrape armed).
-    const { loadYouTubeVideo } = await import('../iframe.ts');
-    vi.mocked(player.pauseVideo!).mockClear();
-    vi.mocked(player.stopVideo!).mockClear();
-    loadYouTubeVideo('vidB000000B', null, false, 0);
-    expect(player.loadVideoById).toHaveBeenCalledWith('vidB000000B');
-    expect(player.pauseVideo).toHaveBeenCalledOnce();
-    expect(player.stopVideo).not.toHaveBeenCalled();
-
-    // The stale chain must die at its identity guard: no player reads, no
-    // _finishScrape (which would loadVideoById+playVideo the current track),
-    // no rescheduling.
-    vi.mocked(player.getPlaylist!).mockClear();
-    vi.mocked(player.loadVideoById!).mockClear();
-    vi.mocked(player.playVideo!).mockClear();
-    const armsBefore = timerArmCount('yt-scrape-poll');
-    stalePoll!();
-    expect(player.getPlaylist).not.toHaveBeenCalled();
-    expect(player.loadVideoById).not.toHaveBeenCalled();
-    expect(player.playVideo).not.toHaveBeenCalled();
-    expect(timerArmCount('yt-scrape-poll')).toBe(armsBefore);
-  });
-
-  it('a live (non-superseded) scrape poll still completes and applies the scrape', async () => {
-    const player = createMockYtPlayer(['subA1AAAAAA', 'subA2AAAAAA']);
-    const handle = await startHostScrapeLoad(player, 'PL_A');
-    setState('playlist.items', [
-      {
-        queueItemId: QUEUE_ITEM_ID,
-        type: 'youtube',
-        name: 'Row A',
-        playlistId: 'PL_A',
-      } as unknown as PlaylistItem,
-    ]);
-    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-
-    handle.fireStateChange(5);
-    // Poll 1 scheduled with prevCount=2 → poll 2 stabilizes and finishes.
-    lastTimerCallback('yt-scrape-poll')!();
-    expect(player.loadVideoById).toHaveBeenCalledWith('subA1AAAAAA', 0);
-    expect((getState('youtube.subItemsMap') || {})['PL_A']?.ids).toEqual([
-      'subA1AAAAAA',
-      'subA2AAAAAA',
-    ]);
-  });
-});
-
 // ─── YT→YT reuse cancels the pending seek-play timer ───────────────────────
 
 describe('YT→YT reuse timer cleanup (F-2407)', () => {
@@ -950,11 +878,14 @@ describe('YT→YT reuse timer cleanup (F-2407)', () => {
     const player = createMockYtPlayer([]);
 
     // First load establishes the player (non-reuse construct path).
-    await startHostScrapeLoad(player, 'PL_A');
+    const { loadYouTubeVideo } = await import('../iframe.ts');
+    installYtNamespace(player);
+    setPlaybackYouTubePlaying();
+    wireStopAllMediaChain();
+    loadYouTubeVideo('vidA000000A', null, false, 0);
     clearMock.mockClear();
 
-    // YT→YT switch to a plain video → skip-teardown reuse branch (player kept).
-    const { loadYouTubeVideo } = await import('../iframe.ts');
+    // YT→YT switch to another video → skip-teardown reuse branch (player kept).
     loadYouTubeVideo('vidB000000B', null, false, 0);
     expect(player.loadVideoById).toHaveBeenCalledWith('vidB000000B');
 
@@ -3911,60 +3842,6 @@ describe('retained iOS player teardown', () => {
     expect(ytConstructor).toHaveBeenCalledTimes(constructorCallsBeforeReplay);
   });
 
-  it('accepts a watch-plus-list target whose live playlist item differs from the URL video', async () => {
-    let residentVideoId = 'lastVideo01';
-    let livePlaylistIndex = -1;
-    let livePlaylistIds: string[] = [];
-    const retainedPlayer = {
-      ...createMockYtPlayer(),
-      cueVideoById: vi.fn((videoId: string) => {
-        residentVideoId = videoId;
-      }),
-      cuePlaylist: vi.fn(({ index = 0 }: { index?: number }) => {
-        livePlaylistIds = ['actualListItem02'];
-        livePlaylistIndex = index;
-        residentVideoId = livePlaylistIds[index] || '';
-      }),
-      getVideoData: vi.fn(() => ({ video_id: residentVideoId })),
-      getPlayerState: vi.fn(() => 5),
-      getPlaylistIndex: vi.fn(() => livePlaylistIndex),
-      getPlaylist: vi.fn(() => livePlaylistIds),
-    } satisfies YouTubePlayerInstance;
-    await startActivePlayer(retainedPlayer);
-    const stateMod = await import('../_state.ts');
-    const { stopYouTubeMode } = await import('../player.ts');
-    const { loadYouTubeVideo } = await import('../iframe.ts');
-    stateMod.setYtPrimed(true);
-    const applyVolume = vi.fn();
-    bus.on('audio:apply-youtube-volume', applyVolume);
-
-    stopYouTubeMode();
-    lastTimerCallback('yt-retained-player-park-confirm')?.();
-    lastTimerCallback('yt-retained-player-park-confirm')?.();
-    setState('playlist.items', [
-      {
-        queueItemId: SECOND_QUEUE_ITEM_ID,
-        type: 'youtube',
-        name: 'Playlist target',
-        videoId: 'urlEntryVideo01',
-        playlistId: 'playlist01',
-      } as unknown as PlaylistItem,
-    ]);
-    setState('playlist.currentQueueItemId', SECOND_QUEUE_ITEM_ID);
-
-    loadYouTubeVideo('urlEntryVideo01', 'playlist01', false, 0);
-
-    expect(retainedPlayer.cuePlaylist).toHaveBeenCalledOnce();
-    lastTimerCallback('yt-retained-player-target-confirm')?.();
-    expect(applyVolume).not.toHaveBeenCalled();
-    lastTimerCallback('yt-retained-player-target-confirm')?.();
-
-    expect(retainedPlayer.destroy).not.toHaveBeenCalled();
-    expect(stateMod.getYouTubePlayer()).toBe(retainedPlayer);
-    expect(stateMod.isYtPrimed()).toBe(true);
-    expect(applyVolume).toHaveBeenCalledOnce();
-  });
-
   it('completes a pure-playlist target on the confirmed PRIME iframe', async () => {
     let residentVideoId = 'lastVideo01';
     let livePlaylistIndex = -1;
@@ -4060,13 +3937,14 @@ describe('retained iOS player teardown', () => {
           queueItemId: SECOND_QUEUE_ITEM_ID,
           type: 'youtube',
           name: 'Mismatched playlist target',
-          videoId: 'urlEntryVideo01',
           playlistId: 'playlistMismatch01',
         } as unknown as PlaylistItem,
       ]);
       setState('playlist.currentQueueItemId', SECOND_QUEUE_ITEM_ID);
 
-      loadYouTubeVideo('urlEntryVideo01', 'playlistMismatch01', false, 1);
+      // Only a guest whose host named no video starts a list.
+      setState('network.hostConn', {} as DataConnection);
+      loadYouTubeVideo(null, 'playlistMismatch01', false, 1);
       for (let poll = 0; poll < 250; poll += 1) {
         lastTimerCallback('yt-retained-player-target-confirm')?.();
       }
@@ -4075,7 +3953,9 @@ describe('retained iOS player teardown', () => {
       expect(stateMod.getYouTubePlayer()).toBe(freshTarget);
       expect(ytConstructor).toHaveBeenLastCalledWith(
         'youtube-player',
-        expect.objectContaining({ videoId: 'urlEntryVideo01' }),
+        expect.objectContaining({
+          playerVars: expect.objectContaining({ list: 'playlistMismatch01', index: 1 }),
+        }),
       );
     },
   );
@@ -4116,23 +3996,23 @@ describe('retained iOS player teardown', () => {
         queueItemId: QUEUE_ITEM_ID,
         type: 'youtube',
         name: 'Stale playlist target',
-        videoId: 'staleUrl01',
         playlistId: 'playlistStale01',
       } as unknown as PlaylistItem,
       {
         queueItemId: SECOND_QUEUE_ITEM_ID,
         type: 'youtube',
         name: 'Latest playlist target',
-        videoId: 'latestUrl02',
         playlistId: 'playlistLatest02',
       } as unknown as PlaylistItem,
     ]);
     setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-    loadYouTubeVideo('staleUrl01', 'playlistStale01', false, 0);
+    // Only a guest whose host named no video starts a list.
+    setState('network.hostConn', {} as DataConnection);
+    loadYouTubeVideo(null, 'playlistStale01', false, 0);
     const staleGenerationPoll = lastTimerCallback('yt-retained-player-target-confirm');
 
     setState('playlist.currentQueueItemId', SECOND_QUEUE_ITEM_ID);
-    loadYouTubeVideo('latestUrl02', 'playlistLatest02', false, 1);
+    loadYouTubeVideo(null, 'playlistLatest02', false, 1);
     staleGenerationPoll?.();
     lastTimerCallback('yt-retained-player-park-confirm')?.();
     expect(applyVolume).not.toHaveBeenCalled();
@@ -4190,19 +4070,19 @@ describe('retained iOS player teardown', () => {
         queueItemId: QUEUE_ITEM_ID,
         type: 'youtube',
         name: 'First shared tuple playlist',
-        videoId: 'firstUrl01',
         playlistId: 'playlistBoundary01',
       } as unknown as PlaylistItem,
       {
         queueItemId: SECOND_QUEUE_ITEM_ID,
         type: 'youtube',
         name: 'Second shared tuple playlist',
-        videoId: 'secondUrl02',
         playlistId: 'playlistBoundary02',
       } as unknown as PlaylistItem,
     ]);
     setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-    loadYouTubeVideo('firstUrl01', 'playlistBoundary01', false, 0);
+    // Only a guest whose host named no video starts a list.
+    setState('network.hostConn', {} as DataConnection);
+    loadYouTubeVideo(null, 'playlistBoundary01', false, 0);
     lastTimerCallback('yt-retained-player-target-confirm')?.();
     lastTimerCallback('yt-retained-player-target-confirm')?.();
     expect(applyVolume).toHaveBeenCalledOnce();
@@ -4212,7 +4092,7 @@ describe('retained iOS player teardown', () => {
     holdNextPrimeCue = true;
     holdSecondPlaylistCue = true;
     setState('playlist.currentQueueItemId', SECOND_QUEUE_ITEM_ID);
-    loadYouTubeVideo('secondUrl02', 'playlistBoundary02', false, 0);
+    loadYouTubeVideo(null, 'playlistBoundary02', false, 0);
 
     // The outgoing playlist already exposes the exact video/index/state tuple
     // that the new list will eventually resolve to. It is not command proof:

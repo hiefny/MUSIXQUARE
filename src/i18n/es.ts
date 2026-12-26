@@ -494,7 +494,6 @@ const es: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Ingresa un enlace de YouTube',
   'youtube.tap_to_play': 'TOCA PARA REPRODUCIR',
   'youtube.added_to_playlist': 'Añadido a la lista de reproducción',
-  'youtube.loading_large_playlist': 'Cargando una lista de reproducción grande...',
   'youtube.search_button': 'Buscar',
   'youtube.search_prompt': 'Presiona Enter o Buscar para encontrar videos',
   'youtube.search_prompt_long':

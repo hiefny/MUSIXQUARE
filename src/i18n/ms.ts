@@ -615,7 +615,6 @@ const ms: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Sila masukkan pautan YouTube',
   'youtube.tap_to_play': 'KETIK UNTUK MAIN',
   'youtube.added_to_playlist': 'Ditambahkan pada senarai main',
-  'youtube.loading_large_playlist': 'Memuatkan senarai main yang besar...',
   'youtube.search_button': 'Cari',
   'youtube.search_prompt': 'Tekan Enter atau Cari untuk mencari video',
   'youtube.search_prompt_long': 'Tekan Enter atau Cari untuk mencari dengan 120 aksara pertama',

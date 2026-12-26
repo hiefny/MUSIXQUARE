@@ -585,7 +585,6 @@ const he: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'יש להזין קישור YouTube',
   'youtube.tap_to_play': 'לחצו להפעלה',
   'youtube.added_to_playlist': 'נוסף לרשימת ההשמעה',
-  'youtube.loading_large_playlist': 'רשימת השמעה גדולה נטענת...',
   'youtube.search_button': 'חיפוש',
   'youtube.search_prompt': 'לחצו על Enter או על חיפוש כדי למצוא סרטונים',
   'youtube.search_prompt_long': 'לחצו על Enter או על חיפוש כדי לחפש לפי 120 התווים הראשונים',

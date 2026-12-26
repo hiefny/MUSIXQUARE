@@ -849,7 +849,7 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
     { count: 13, reason: "guest prepare and receive of the current track's file" },
   ],
   ['src/ui/setup.ts', { count: 6, reason: 'clears a stale one when a guest join fails' }],
-  ['src/youtube/iframe.ts', { count: 9, reason: 'clears a file load when YouTube takes over' }],
+  ['src/youtube/iframe.ts', { count: 7, reason: 'clears a file load when YouTube takes over' }],
 ]);
 
 // ── CHECK 9 baselines: system-audio receive slot writers (RO-04) ─────────

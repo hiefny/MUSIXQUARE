@@ -627,7 +627,6 @@ const fil: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Maglagay ng link sa YouTube',
   'youtube.tap_to_play': 'I-TAP PARA I-PLAY',
   'youtube.added_to_playlist': 'Idinagdag sa playlist',
-  'youtube.loading_large_playlist': 'Nilo-load ang malaking playlist...',
   'youtube.search_button': 'Maghanap',
   'youtube.search_prompt': 'Pindutin ang Enter o Maghanap para makakita ng mga video',
   'youtube.search_prompt_long':

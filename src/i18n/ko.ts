@@ -589,7 +589,6 @@ const ko = {
   'youtube.enter_link_toast': 'YouTube 링크를 입력하세요',
   'youtube.tap_to_play': '탭하여 재생',
   'youtube.added_to_playlist': '재생목록에 추가됐어요',
-  'youtube.loading_large_playlist': '대형 플레이리스트를 불러오고 있어요',
   'youtube.search_button': '검색',
   'youtube.search_prompt': 'Enter 또는 검색을 눌러 영상을 찾아보세요',
   'youtube.search_prompt_long': 'Enter 또는 검색을 누르면 앞의 120자로 찾아요',

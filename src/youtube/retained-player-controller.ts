@@ -1,7 +1,6 @@
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { IS_IOS } from '../core/platform.ts';
-import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { isPlaybackModeYouTube } from '../player/ownership.ts';
 import { getCurrentQueueItemId } from '../player/queue-model.ts';
@@ -53,7 +52,6 @@ interface RetainedPlayerTargetRequest {
 }
 
 export interface RetainedPlayerHandoffRequest extends RetainedPlayerTargetRequest {
-  commandPlaylistId: string | null;
   sessionId: number;
   sameVideoReuse: boolean;
 }
@@ -123,12 +121,6 @@ export class RetainedYouTubePlayerController {
   sanitizePlaylistIndex(subIndex: number): number {
     if (!Number.isFinite(subIndex)) return 0;
     return Math.max(0, Math.trunc(subIndex));
-  }
-
-  resolveCommandPlaylistId(videoId: string | null, playlistId: string | null): string | null {
-    if (!playlistId) return null;
-    if (!videoId || !getState('network.hostConn')) return playlistId;
-    return null;
   }
 
   private clearTimers(): void {
@@ -544,8 +536,7 @@ export class RetainedYouTubePlayerController {
     const parking = this.parking;
     if (!player || parking?.player !== player) return 'ready';
     const invalidTarget =
-      (!request.videoId && !request.commandPlaylistId) ||
-      request.videoId === YOUTUBE_PRIME_VIDEO_ID;
+      (!request.videoId && !request.playlistId) || request.videoId === YOUTUBE_PRIME_VIDEO_ID;
     if (invalidTarget) {
       this.destroy(parking, false);
       return 'rebuilt';
@@ -554,7 +545,7 @@ export class RetainedYouTubePlayerController {
       parking.phase === 'parked' ||
       parking.phase === 'parking-prime' ||
       parking.phase === 'parking-prime-after-bounce';
-    if (request.commandPlaylistId && !hasConfirmedPrimeBoundary) {
+    if (request.playlistId && !hasConfirmedPrimeBoundary) {
       const parked = this.park(player);
       const replacementParking = this.parking;
       if (!parked || replacementParking?.player !== player) {
@@ -571,8 +562,8 @@ export class RetainedYouTubePlayerController {
     parking.sessionId = request.sessionId;
     parking.queueItemId = getCurrentQueueItemId();
     parking.targetVideoId = request.videoId;
-    parking.targetPlaylistId = request.commandPlaylistId;
-    parking.targetPlaylistIndex = request.commandPlaylistId ? request.subIndex : null;
+    parking.targetPlaylistId = request.playlistId;
+    parking.targetPlaylistIndex = request.playlistId ? request.subIndex : null;
     parking.retry = {
       videoId: request.videoId,
       playlistId: request.playlistId,
@@ -649,7 +640,6 @@ export class RetainedYouTubePlayerController {
     const result = this.armHandoff(player, {
       videoId: request.videoId,
       playlistId: null,
-      commandPlaylistId: null,
       autoplay: request.autoplay,
       subIndex: request.subIndex,
       sessionId: request.sessionId,
@@ -813,14 +803,6 @@ export class RetainedYouTubePlayerController {
       parking.targetPlaylistId === null
       ? 'matching'
       : 'different';
-  }
-
-  rebindActiveTargetToVideo(player: YouTubePlayerInstance, videoId: string): void {
-    const parking = this.parking;
-    if (!videoId || parking?.player !== player || parking.phase !== 'active-target') return;
-    parking.targetVideoId = videoId;
-    parking.targetPlaylistId = null;
-    parking.targetPlaylistIndex = null;
   }
 
   park(player: YouTubePlayerInstance): boolean {

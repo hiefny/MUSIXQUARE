@@ -613,7 +613,6 @@ const ru: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Вставьте ссылку на YouTube',
   'youtube.tap_to_play': 'НАЖМИТЕ, ЧТОБЫ ВОСПРОИЗВЕСТИ',
   'youtube.added_to_playlist': 'Добавлено в плейлист',
-  'youtube.loading_large_playlist': 'Загрузка большого плейлиста...',
   'youtube.search_button': 'Поиск',
   'youtube.search_prompt': 'Нажмите Enter или «Поиск», чтобы найти видео',
   'youtube.search_prompt_long': 'Нажмите Enter или «Поиск», чтобы искать по первым 120 символам',

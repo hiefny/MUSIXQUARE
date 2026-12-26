@@ -491,7 +491,6 @@ const ptBr: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Digite um link do YouTube',
   'youtube.tap_to_play': 'TOQUE PARA REPRODUZIR',
   'youtube.added_to_playlist': 'Adicionado à playlist',
-  'youtube.loading_large_playlist': 'Carregando playlist grande...',
   'youtube.search_button': 'Buscar',
   'youtube.search_prompt': 'Pressione Enter ou “Buscar” para encontrar vídeos',
   'youtube.search_prompt_long':

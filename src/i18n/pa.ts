@@ -579,7 +579,6 @@ const pa: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'ਕਿਰਪਾ ਕਰਕੇ YouTube ਲਿੰਕ ਦਾਖਲ ਕਰੋ',
   'youtube.tap_to_play': 'ਚਲਾਉਣ ਲਈ ਟੈਪ ਕਰੋ',
   'youtube.added_to_playlist': 'ਪਲੇਲਿਸਟ ਵਿੱਚ ਜੋੜ ਦਿੱਤਾ',
-  'youtube.loading_large_playlist': 'ਵੱਡੀ ਪਲੇਲਿਸਟ ਲੋਡ ਹੋ ਰਹੀ ਹੈ...',
   'youtube.search_button': 'ਖੋਜੋ',
   'youtube.search_prompt': 'ਵੀਡੀਓ ਲੱਭਣ ਲਈ Enter ਦਬਾਓ ਜਾਂ ਖੋਜੋ ਚੁਣੋ',
   'youtube.search_prompt_long': 'ਪਹਿਲੇ 120 ਅੱਖਰਾਂ ਨਾਲ ਖੋਜਣ ਲਈ Enter ਦਬਾਓ ਜਾਂ ਖੋਜੋ ਚੁਣੋ',

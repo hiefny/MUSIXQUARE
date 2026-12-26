@@ -611,7 +611,6 @@ const uk: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Введіть посилання YouTube',
   'youtube.tap_to_play': 'ТОРКНІТЬСЯ, ЩОБ ВІДТВОРИТИ',
   'youtube.added_to_playlist': 'Додано до плейліста',
-  'youtube.loading_large_playlist': 'Завантаження великого плейліста...',
   'youtube.search_button': 'Пошук',
   'youtube.search_prompt': 'Натисніть Enter або «Пошук», щоб знайти відео',
   'youtube.search_prompt_long': 'Натисніть Enter або «Пошук», щоб шукати за першими 120 символами',

@@ -492,7 +492,6 @@ const de: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Bitte YouTube-Link eingeben',
   'youtube.tap_to_play': 'ZUM ABSPIELEN TIPPEN',
   'youtube.added_to_playlist': 'Zur Playlist hinzugefügt',
-  'youtube.loading_large_playlist': 'Große Playlist wird geladen...',
   'youtube.search_button': 'Suchen',
   'youtube.search_prompt': 'Drücke die Eingabetaste oder „Suchen“, um Videos zu finden',
   'youtube.search_prompt_long':

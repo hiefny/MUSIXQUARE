@@ -597,7 +597,6 @@ const ur: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'YouTube لنک درج کریں',
   'youtube.tap_to_play': 'چلانے کے لیے دبائیں',
   'youtube.added_to_playlist': 'پلے لسٹ میں شامل ہو گیا',
-  'youtube.loading_large_playlist': 'بڑی پلے لسٹ لوڈ ہو رہی ہے...',
   'youtube.search_button': 'تلاش',
   'youtube.search_prompt': 'ویڈیوز ڈھونڈنے کے لیے Enter یا تلاش دبائیں',
   'youtube.search_prompt_long': 'پہلے 120 حروف سے تلاش کرنے کے لیے Enter یا تلاش دبائیں',

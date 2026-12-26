@@ -582,7 +582,6 @@ const te: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'YouTube లింక్‌ను నమోదు చేయండి',
   'youtube.tap_to_play': 'ప్లే చేయడానికి ట్యాప్ చేయండి',
   'youtube.added_to_playlist': 'ప్లేలిస్ట్‌కు జోడించబడింది',
-  'youtube.loading_large_playlist': 'పెద్ద ప్లేలిస్ట్ లోడ్ అవుతోంది...',
   'youtube.search_button': 'సెర్చ్',
   'youtube.search_prompt': 'వీడియోల కోసం Enter లేదా సెర్చ్ నొక్కండి',
   'youtube.search_prompt_long': 'మొదటి 120 అక్షరాలతో వెతకడానికి Enter లేదా సెర్చ్ నొక్కండి',

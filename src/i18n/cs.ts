@@ -608,7 +608,6 @@ const cs: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Zadejte odkaz YouTube',
   'youtube.tap_to_play': 'KLEPNUTÍM PŘEHRAJETE',
   'youtube.added_to_playlist': 'Přidáno do seznamu skladeb',
-  'youtube.loading_large_playlist': 'Načítá se rozsáhlý seznam videí...',
   'youtube.search_button': 'Hledat',
   'youtube.search_prompt': 'Videa vyhledáte stisknutím Enter nebo tlačítka Hledat',
   'youtube.search_prompt_long':

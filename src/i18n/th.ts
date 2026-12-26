@@ -83,11 +83,15 @@ const th: Record<I18nKey, string> = {
   'account.nickname_taken': 'ชื่อเล่นนี้ถูกใช้แล้ว',
   'account.nickname_saved': 'เปลี่ยนชื่อเล่นเป็น {{name}} แล้ว',
   'account.action_failed': 'อัปเดตบัญชีไม่ได้\nลองอีกครั้งภายหลัง',
+  'account.logout_failed': 'ออกจากระบบไม่ได้\nลองอีกครั้งภายหลัง',
   'account.delete_confirm_title': 'ลบบัญชีไหม?',
   'account.delete_confirm_message':
-    'ชื่อเล่น เซสชันการเข้าสู่ระบบ และสิทธิ์ในห้องที่ผูกกับบัญชีของคุณจะถูกลบ เนื้อหาที่แชร์ในห้องจะเป็นไปตามนโยบายการเก็บรักษาของห้องนั้น',
+    'ชื่อเล่น เซสชันการเข้าสู่ระบบ สถิติการฟัง และสิทธิ์ในห้องที่ผูกกับบัญชีของคุณจะถูกลบ หากคุณเป็นเจ้าของห้อง PRO ห้องนั้นจะปิดสำหรับทุกคนทันที และคุณจะเปิดอีกครั้งด้วยตัวเองไม่ได้ เนื้อหาที่แชร์ในห้องจะเป็นไปตามนโยบายการเก็บรักษาของห้องนั้น',
+  'account.deleting': 'กำลังลบบัญชีของคุณ',
   'account.delete_pending':
     'กำลังลบบัญชีของคุณ\nระบบกำลังจัดการสิทธิ์ PRO อย่างปลอดภัยและการลบจะเสร็จสิ้นโดยอัตโนมัติ',
+  'account.deleted': 'ลบบัญชีของคุณแล้ว',
+  'account.delete_failed': 'ยืนยันไม่ได้ว่าบัญชีของคุณถูกลบแล้วหรือไม่\nเปิดหน้าต่างบัญชีอีกครั้งในอีกสักครู่เพื่อตรวจสอบ',
   'common.previous': 'สไลด์ก่อนหน้า',
   'common.next_desc': 'สไลด์ถัดไป',
   'common.volume_percent': 'ระดับเสียง: {{val}}%',
@@ -459,7 +463,8 @@ const th: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'ถึงขีดจำกัดการแชร์ระยะไกลแล้ว\nการแชร์ไฟล์ภายในเครือข่ายยังใช้งานได้',
   'chat.remote_upload_failed_system_message':
-    'อัปโหลดไฟล์ระยะไกลไม่สำเร็จ\nผู้เข้าร่วมระยะไกลควรลองอีกครั้งในอีกสักครู่',
+    'อัปโหลดไฟล์ระยะไกลไม่สำเร็จ\nผู้เข้าร่วมระยะไกลจะฟังได้เมื่อเจ้าของห้องเล่นอีกครั้ง',
+  'chat.remote_file_too_large_system_message': 'ไฟล์นี้ใหญ่เกิน 200 MB จึงรับไม่ได้',
   'chat.host_background_system_message': 'อุปกรณ์ของเจ้าของห้องไปอยู่เบื้องหลัง ห้องอาจไม่เสถียร',
   'chat.host_unresponsive_system_message': 'อุปกรณ์ของเจ้าของห้องไม่ตอบสนอง ห้องอาจไม่เสถียร',
   'chat.host_back_system_message': 'เจ้าของห้องกลับมาแล้ว',
@@ -571,6 +576,7 @@ const th: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'ใช้โปรแกรมรักษาหน้าจอไม่ได้ขณะเล่น YouTube',
   'toast.device_disconnected': '{{name}} ตัดการเชื่อมต่อแล้ว',
+  'toast.devices_disconnected': 'อุปกรณ์ {{count}} เครื่องตัดการเชื่อมต่อแล้ว',
   'toast.device_conn_error': 'ข้อผิดพลาดการเชื่อมต่อของ {{name}}',
   'toast.device_kicked': '{{name}} ถูกนำออกแล้ว',
   'toast.remote_decode_device_wait': 'มีอุปกรณ์ที่ถอดรหัสรายการนี้ไม่ได้\nการเล่นจะดำเนินต่อสำหรับอุปกรณ์อื่น',
@@ -631,6 +637,7 @@ const th: Record<I18nKey, string> = {
   'toast.stop_sent': 'ส่งคำขอหยุดแล้ว',
   'toast.hprecision_sync': 'กำลังเตรียมเสียง...',
   'toast.file_ready': 'ไฟล์พร้อมแล้ว!\nกดเล่น',
+  'toast.file_ready_too_large_for_some': 'ไฟล์พร้อมแล้ว!\nผู้เข้าร่วมบางคนรับไฟล์นี้ไม่ได้เพราะใหญ่เกิน 200 MB',
   'toast.sync_not_in_system_audio': 'ใช้การซิงก์ไม่ได้ในโหมดแชร์เสียงระบบ',
   'toast.sync_not_ready': 'ยังไม่พร้อม\nลองอีกครั้งภายหลัง',
   'toast.sync_no_media': 'ไม่มีสื่อให้ซิงก์\nเลือกสื่อที่จะเล่นก่อน',
@@ -663,6 +670,7 @@ const th: Record<I18nKey, string> = {
   'share.remote.waiting': 'กำลังรอไฟล์ระยะไกล...',
   'share.remote.downloading': 'กำลังดาวน์โหลดไฟล์ระยะไกล...',
   'share.remote.upload_failed': 'แชร์ไฟล์ระยะไกลไม่สำเร็จ: {{msg}}',
+  'share.remote.retry_message': 'ผู้เข้าร่วมระยะไกลไม่ได้ยินแทร็กนี้ ลองอีกครั้งไหม',
   'share.remote.download_failed': 'ดาวน์โหลดไฟล์ระยะไกลไม่สำเร็จ: {{msg}}',
   'share.remote.timeout': 'แชร์ไฟล์ระยะไกลหมดเวลา',
   'share.remote.too_large': 'ไฟล์ใหญ่เกินไป (สูงสุด 200 MB)',
@@ -728,8 +736,7 @@ const th: Record<I18nKey, string> = {
   'dialog.refreshing_session': 'กำลังรีเฟรชห้อง...',
   'dialog.background_resume_title': 'แอปเพิ่งไปอยู่เบื้องหลังชั่วครู่',
   'dialog.audio_recovery_title': 'เสียงหยุดชั่วคราว',
-  'dialog.audio_recovery_message':
-    'หลังจากกลับมาจากเบื้องหลัง ระบบยังไม่สามารถกู้คืนเสียงบนอุปกรณ์นี้ได้ ห้องจะยังคงเชื่อมต่ออยู่ระหว่างที่เราปรับเสียงของอุปกรณ์นี้ให้ตรงกันอีกครั้ง',
+  'dialog.audio_recovery_message': 'ไม่มีเสียงออกจากอุปกรณ์นี้ กดปุ่มด้านล่างเพื่อกู้คืนเสียง ห้องจะยังคงเชื่อมต่ออยู่',
   'dialog.audio_recovery_action': 'กู้คืนเสียง',
   'dialog.background_resume_message': 'ถ้าซิงก์ไม่ตรงหรือเสียงไม่เล่น ให้ปิดแอปให้สนิทแล้วเปิดใหม่',
   'dialog.background_resume_host_message':
@@ -869,7 +876,7 @@ const th: Record<I18nKey, string> = {
   'help.install_app_html':
     'ชอบ MUSIXQUARE ใช่ไหม? คุณสามารถติดตั้งเป็นแอปได้<ul class="help-list"><li><strong>iOS:</strong> แชร์ → เพิ่มไปยังหน้าจอโฮม</li><li><strong>Android:</strong> เมนู → ติดตั้งแอป</li><li><strong>Windows / macOS (Chrome, Edge):</strong> ไอคอนติดตั้งในแถบที่อยู่</li><li><strong>macOS (Safari):</strong> แชร์ → เพิ่มไปยัง Dock</li></ul>',
   'help.local_recommended_html':
-    'การแชร์เสียงจะเสถียรที่สุดเมื่ออยู่บนเครือข่ายเดียวกัน<ul class="help-list"><li>ผู้เข้าร่วมระยะไกลสามารถใช้ฟีเจอร์เดียวกันได้</li><li>ผู้เข้าร่วมระยะไกลเชื่อมต่อผ่านอินเทอร์เน็ต เสียงจึงอาจมาช้าหรือไม่มาตามสภาพเครือข่าย</li><li>VPN หรือเครือข่ายที่จำกัดอาจทำให้การเชื่อมต่อไม่เสถียร</li></ul>',
+    'การแชร์เสียงจะเสถียรที่สุดเมื่ออยู่บนเครือข่ายเดียวกัน<ul class="help-list"><li>ผู้เข้าร่วมระยะไกลสามารถใช้ฟีเจอร์เดียวกันได้ แต่แต่ละไฟล์ต้องไม่เกิน 200 MB และการแชร์เสียงระบบจะสิ้นสุดอัตโนมัติหลังจาก 2 ชั่วโมง</li><li>ผู้เข้าร่วมระยะไกลเชื่อมต่อผ่านอินเทอร์เน็ต เสียงจึงอาจมาช้าหรือไม่มาตามสภาพเครือข่าย</li><li>VPN หรือเครือข่ายที่จำกัดอาจทำให้การเชื่อมต่อไม่เสถียร</li></ul>',
   'setup.how_to_connect_html':
     'ใส่ <strong>รหัส 6 หลัก</strong> จากเจ้าของห้องเพื่อเชื่อมต่อ<ul class="help-list"><li><strong>เจ้าของห้อง:</strong> “สร้างห้อง” → ดูรหัส</li><li><strong>ผู้เข้าร่วม:</strong> “เข้าร่วมห้อง” → ใส่รหัส</li><li>เชื่อมต่อได้สูงสุด <strong>100 เครื่อง รวมเจ้าของห้อง</strong></li></ul>',
   'player.play_speakers_html':
@@ -879,10 +886,12 @@ const th: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>ใส่รหัสแล้วแต่เชื่อมต่อไม่ได้:</strong> ตรวจสอบรหัสแล้วลองอีกครั้งในอีกสักครู่ เครือข่ายบริษัท โรงเรียน หรือ VPN อาจจำกัดการเชื่อมต่อ</li><li><strong>การเชื่อมต่อไม่เสถียร:</strong> ผู้เข้าร่วมในเครือข่ายเดียวกันควรอยู่ใกล้เราเตอร์มากขึ้น และผู้เข้าร่วมระยะไกลควรใช้การเชื่อมต่ออินเทอร์เน็ตที่เสถียร</li><li><strong>ไม่มีเสียง:</strong> เพิ่มระดับเสียงทั้งในอุปกรณ์และในแอป หากใช้ iPhone ให้ปิดโหมดเงียบด้วย</li><li><strong>เสียงไม่ตรงกัน:</strong> กด “ซิงก์” หากยังมีอุปกรณ์ที่เสียงช้าหรือเร็วไป ให้ปรับค่าของอุปกรณ์นั้นในหน้าต่างที่เปิดขึ้น</li><li><strong>ปัญหาอื่น ๆ:</strong> ตรวจสอบสถานะเครือข่ายและรีสตาร์ตแอปบนทุกอุปกรณ์ ดูได้ที่ <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">หน้าสถานะ</a> ว่าบริการทำงานอยู่หรือไม่ หากมีคำถาม โปรดดู <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> หรือติดต่อเราผ่านอีเมลด้านล่างสุด</li></ul>',
   'chat.peer_connected': '{{name}} เข้าร่วมแล้ว',
+  'chat.peers_connected': 'เข้าร่วมแล้ว {{count}} คน',
   'chat.tracks_added': '{{name}} เพิ่ม {{count}} รายการ',
   'chat.track_added_named': '{{name}} เพิ่ม 1 รายการ: {{title}}',
   'chat.tracks_added_named': '{{name}} เพิ่ม {{count}} รายการ รวมถึง {{title}}',
   'chat.peer_disconnected': '{{name}} ออกแล้ว',
+  'chat.peers_disconnected': 'ออกแล้ว {{count}} คน',
   'chat.participant_connection_unstable_recovering': 'การเชื่อมต่อของ {{name}} ไม่เสถียร กำลังพยายามกู้คืน',
   'chat.empty_html': 'ยังไม่มีข้อความ<br>ส่งข้อความแรกเลย!',
   'chat.msg_truncated': 'ข้อความถูกตัดเหลือ {{max}} ตัวอักษร',

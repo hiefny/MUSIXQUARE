@@ -92,8 +92,10 @@ import {
   pause,
   play,
   seekTo,
+  skipTime,
   startHostFileAndBroadcastPlay,
   stopAllMedia,
+  togglePlay,
 } from '../transport.ts';
 
 const QUEUE_ITEM_ID = '97111111-1111-4111-8111-111111111111';
@@ -632,6 +634,50 @@ describe('bounded file transport preparation', () => {
         queueItemId: QUEUE_ITEM_ID,
       }),
     );
+  });
+
+  it('starts from the new position when a pressed Play is moved while it is prepared', async () => {
+    const { track, pending, outputs } = controlledTrack();
+    setCurrentAudioBuffer(track);
+    setPlaybackFilePaused();
+    setState('player.pausedAt', 30);
+    togglePlay();
+    await advance();
+    expect(pending).toHaveLength(1);
+
+    seekTo(600);
+    skipTime(10);
+    skipTime(10);
+    expect(getTrackPosition()).toBeCloseTo(620);
+    await advance();
+    expect(pending[0]!.signal?.aborted).toBe(true);
+    pending.at(-1)!.resolve();
+    await advance();
+
+    expect(getState('playback.activity')).toBe('playing');
+    expect(outputs).toHaveLength(1);
+    expect(outputs[0]!.offset).toBeCloseTo(620);
+    expect(mocks.broadcast.mock.calls.filter(([message]) => message.type === MSG.PLAY)).toEqual([
+      [expect.objectContaining({ time: 620, queueItemId: QUEUE_ITEM_ID })],
+    ]);
+  });
+
+  it('keeps Pause newer than a Play that was moved while it was prepared', async () => {
+    const { track, pending, outputs } = controlledTrack();
+    setCurrentAudioBuffer(track);
+    setPlaybackFilePaused();
+    togglePlay();
+    await advance();
+    seekTo(600);
+    pause();
+    // A further move of the now paused file must not bring the Play back.
+    seekTo(700);
+    pending.forEach((entry) => entry.resolve());
+    await advance(100);
+
+    expect(getState('playback.activity')).toBe('paused');
+    expect(getTrackPosition()).toBeCloseTo(700);
+    expect(outputs).toHaveLength(0);
   });
 
   it('cancels older preparation and commits only the final rapid host seek', async () => {

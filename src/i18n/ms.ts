@@ -88,11 +88,16 @@ const ms: Record<I18nKey, string> = {
   'account.nickname_taken': 'Nama panggilan itu sudah digunakan',
   'account.nickname_saved': 'Nama panggilan ditukar kepada {{name}}',
   'account.action_failed': 'Tidak dapat mengemas kini akaun anda\nSila cuba lagi',
+  'account.logout_failed': 'Tidak dapat log keluar\nSila cuba lagi',
   'account.delete_confirm_title': 'Padam akaun anda?',
   'account.delete_confirm_message':
-    'Nama panggilan, sesi log masuk dan kebenaran bilik yang dipautkan dengan akaun anda akan dipadamkan. Kandungan yang dikongsi dalam bilik tertakluk pada dasar penyimpanan bilik tersebut.',
+    'Nama panggilan, sesi log masuk, statistik mendengar dan kebenaran bilik yang dipautkan dengan akaun anda akan dipadamkan. Jika anda memiliki bilik PRO, bilik itu akan ditutup serta-merta untuk semua orang dan anda tidak boleh membukanya semula sendiri. Kandungan yang dikongsi dalam bilik tertakluk pada dasar penyimpanan bilik tersebut.',
+  'account.deleting': 'Akaun anda sedang dipadamkan',
   'account.delete_pending':
     'Akaun anda sedang dipadamkan\nKebenaran PRO sedang dibersihkan dengan selamat dan pemadaman akan selesai secara automatik',
+  'account.deleted': 'Akaun anda telah dipadamkan',
+  'account.delete_failed':
+    'Tidak dapat mengesahkan sama ada akaun anda telah dipadamkan\nBuka semula tetingkap akaun sebentar lagi untuk menyemak',
   'common.previous': 'Slaid sebelumnya',
   'common.next_desc': 'Slaid seterusnya',
   'common.volume_percent': 'Kelantangan: {{val}}%',
@@ -491,7 +496,9 @@ const ms: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Had perkongsian jarak jauh dicapai.\nPerkongsian fail setempat masih tersedia.',
   'chat.remote_upload_failed_system_message':
-    'Muat naik fail jarak jauh gagal\nPeserta jarak jauh perlu cuba lagi sebentar nanti',
+    'Muat naik fail jarak jauh gagal\nPeserta jarak jauh boleh mendengar selepas hos memainkannya semula',
+  'chat.remote_file_too_large_system_message':
+    'Fail ini melebihi 200 MB, jadi tidak dapat diterima',
   'chat.host_background_system_message': 'Hos berada di latar belakang. Bilik mungkin tidak stabil',
   'chat.host_unresponsive_system_message':
     'Peranti hos tidak memberikan respons. Bilik mungkin tidak stabil',
@@ -611,6 +618,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Pemberitahuan dinamik ───────────────────────────────────────
   'toast.screensaver_youtube': 'Penyelamat skrin tidak tersedia semasa YouTube dimainkan',
   'toast.device_disconnected': '{{name}} terputus',
+  'toast.devices_disconnected': '{{count}} peranti terputus',
   'toast.device_conn_error': 'Ralat sambungan {{name}}',
   'toast.device_kicked': '{{name}} telah dikeluarkan',
   'toast.remote_decode_device_wait':
@@ -681,6 +689,8 @@ const ms: Record<I18nKey, string> = {
   'toast.stop_sent': 'Permintaan berhenti dihantar',
   'toast.hprecision_sync': 'Menyediakan audio…',
   'toast.file_ready': 'Fail anda sudah sedia!\nTekan Main',
+  'toast.file_ready_too_large_for_some':
+    'Fail anda sudah sedia!\nSesetengah peserta tidak dapat menerimanya kerana melebihi 200 MB',
   'toast.sync_not_in_system_audio':
     'Penyegerakan tidak tersedia dalam mod perkongsian audio sistem',
   'toast.sync_not_ready': 'Belum sedia\nCuba lagi sebentar nanti',
@@ -716,6 +726,7 @@ const ms: Record<I18nKey, string> = {
   'share.remote.waiting': 'Menunggu fail jarak jauh...',
   'share.remote.downloading': 'Memuat turun fail jarak jauh...',
   'share.remote.upload_failed': 'Perkongsian fail jarak jauh gagal: {{msg}}',
+  'share.remote.retry_message': 'Peserta jarak jauh tidak dapat mendengar trek ini. Cuba lagi?',
   'share.remote.download_failed': 'Muat turun fail jarak jauh gagal: {{msg}}',
   'share.remote.timeout': 'Perkongsian fail jarak jauh tamat masa',
   'share.remote.too_large': 'Fail terlalu besar (maksimum 200 MB)',
@@ -788,7 +799,7 @@ const ms: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Aplikasi beralih ke latar belakang seketika',
   'dialog.audio_recovery_title': 'Audio terjeda secara tidak dijangka',
   'dialog.audio_recovery_message':
-    'Audio peranti ini tidak pulih selepas kembali daripada latar belakang. Bilik anda akan kekal disambungkan sementara MUSIXQUARE menyelaraskan semula bunyi peranti ini.',
+    'Tiada bunyi daripada peranti ini. Tekan butang di bawah untuk memulihkan audionya. Bilik anda akan kekal disambungkan.',
   'dialog.audio_recovery_action': 'Pulihkan audio',
   'dialog.background_resume_message':
     'Jika penyegerakan terganggu atau audio tidak dimainkan, tutup aplikasi sepenuhnya dan buka semula.',
@@ -957,7 +968,7 @@ const ms: Record<I18nKey, string> = {
   'help.install_app_html':
     'Suka MUSIXQUARE? Anda boleh memasangnya sebagai aplikasi.<ul class="help-list"><li><strong>iOS:</strong> Kongsi → Tambah ke Skrin Utama</li><li><strong>Android:</strong> Menu → Pasang aplikasi</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Ikon pasang dalam bar alamat</li><li><strong>macOS (Safari):</strong> Kongsi → Tambah ke Dock</li></ul>',
   'help.local_recommended_html':
-    'Perkongsian audio paling stabil pada rangkaian yang sama.<ul class="help-list"><li>Peserta jarak jauh boleh menggunakan ciri yang sama.</li><li>Peserta jarak jauh disambungkan melalui internet, jadi bunyi mungkin lewat atau tidak sampai bergantung pada keadaan rangkaian.</li><li>VPN atau rangkaian terhad boleh menyebabkan sambungan tidak stabil.</li></ul>',
+    'Perkongsian audio paling stabil pada rangkaian yang sama.<ul class="help-list"><li>Peserta jarak jauh boleh menggunakan ciri yang sama, tetapi setiap fail terhad kepada 200 MB dan perkongsian audio sistem tamat secara automatik selepas 2 jam.</li><li>Peserta jarak jauh disambungkan melalui internet, jadi bunyi mungkin lewat atau tidak sampai bergantung pada keadaan rangkaian.</li><li>VPN atau rangkaian terhad boleh menyebabkan sambungan tidak stabil.</li></ul>',
   'setup.how_to_connect_html':
     'Masukkan <strong>kod 6 digit</strong> daripada hos untuk menyambung.<ul class="help-list"><li><strong>Hos:</strong> “Cipta Bilik” → semak kod</li><li><strong>Peserta:</strong> “Sertai Bilik” → masukkan kod</li><li>Sehingga <strong>100 peranti, termasuk hos</strong>, boleh disambungkan.</li></ul>',
   'player.play_speakers_html':
@@ -967,10 +978,12 @@ const ms: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Sudah memasukkan kod tetapi tidak dapat menyambung:</strong> Semak kod dan cuba lagi sebentar nanti. Rangkaian syarikat, sekolah atau VPN mungkin menyekat sambungan.</li><li><strong>Sambungan tidak stabil:</strong> Peserta setempat perlu cuba berada lebih dekat dengan penghala, manakala peserta jarak jauh perlu menggunakan sambungan internet yang stabil.</li><li><strong>Tiada bunyi:</strong> Kuatkan kelantangan pada peranti dan dalam aplikasi. Pada iPhone, matikan juga mod senyap.</li><li><strong>Peranti tidak segerak:</strong> Tekan “Segerak”. Jika sesuatu peranti masih lewat atau terlalu awal, laraskan nilainya dalam tetingkap yang dibuka.</li><li><strong>Masalah lain:</strong> Semak status rangkaian dan mulakan semula aplikasi pada semua peranti. Lihat <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">halaman status</a> untuk mengetahui sama ada perkhidmatan berfungsi. Jika anda mempunyai pertanyaan, sila rujuk <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> atau hubungi kami melalui e-mel di bahagian paling bawah.</li></ul>',
   'chat.peer_connected': '{{name}} telah menyertai',
+  'chat.peers_connected': '{{count}} orang telah menyertai',
   'chat.tracks_added': '{{name}} menambah {{count}} trek',
   'chat.track_added_named': '{{name}} menambah 1 trek: {{title}}',
   'chat.tracks_added_named': '{{name}} menambah {{count}} trek, termasuk {{title}}',
   'chat.peer_disconnected': '{{name}} telah keluar',
+  'chat.peers_disconnected': '{{count}} orang telah keluar',
   'chat.participant_connection_unstable_recovering':
     'Sambungan {{name}} tidak stabil. Sedang cuba memulihkannya.',
   'chat.empty_html': 'Belum ada mesej.<br>Hantar mesej pertama!',

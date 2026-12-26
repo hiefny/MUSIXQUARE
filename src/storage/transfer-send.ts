@@ -16,7 +16,11 @@ import {
   isBulkTransferWritablePeer,
 } from './chunk-pump.ts';
 import type { DataConnection, AnyProtocolMsg } from '../types/index.ts';
-import { freezeFileDeliveryMode, resolvePeerFileDelivery } from '../share/file-delivery-policy.ts';
+import {
+  freezeFileDeliveryMode,
+  isR2DeliveryRefused,
+  resolvePeerFileDelivery,
+} from '../share/file-delivery-policy.ts';
 import {
   BULK_LOCAL_BUFFER_LIMIT_BYTES,
   BULK_UNICAST_STALL_TIMEOUT_MS,
@@ -220,9 +224,10 @@ function armPendingBroadcastTimer(): void {
       _pendingBroadcast = null;
       // Repeat the exact-session metadata before bytes for peers that joined
       // or resolved their route after selection. Existing receivers retain
-      // their progress; only this settled track enters the chunk stream.
+      // their progress, a guest whose upload already failed must not start to
+      // wait again, and only this settled track enters the chunk stream.
       if (p.prepareMsg) {
-        sendFilePrepareByDelivery(p.prepareMsg, p.sessionId, { suppressOwnedDirect: true });
+        sendFilePrepareByDelivery(p.prepareMsg, p.sessionId, { suppressSettled: true });
       }
       broadcastFile(p.file, p.queueItemId, p.sessionId).catch((e) =>
         log.error('[Host] broadcastFile (debounced) failed:', e),
@@ -297,7 +302,7 @@ export function discardPendingBroadcastSuspension(suspension: PendingBroadcastSu
 export function sendFilePrepareByDelivery(
   prepareMsg: AnyProtocolMsg,
   sessionId: number | null,
-  options: { r2Only?: boolean; suppressOwnedDirect?: boolean; announcePending?: boolean } = {},
+  options: { r2Only?: boolean; suppressSettled?: boolean; announcePending?: boolean } = {},
 ): void {
   if (sessionId === null || !Number.isSafeInteger(sessionId) || sessionId <= 0) return;
   freezeFileDeliveryMode(sessionId);
@@ -321,7 +326,8 @@ export function sendFilePrepareByDelivery(
     if (delivery === 'unsupported') continue;
     const useR2 = delivery === 'r2';
     if (options.r2Only && !useR2) continue;
-    if (options.suppressOwnedDirect && !useR2 && queueItemId) {
+    if (options.suppressSettled && useR2 && isR2DeliveryRefused(conn, sessionId)) continue;
+    if (options.suppressSettled && !useR2 && queueItemId) {
       const owner = _peerTransferOwners.get(peer.id);
       if (owner && isExactPeerTransfer(owner, conn, queueItemId, sessionId)) continue;
     }

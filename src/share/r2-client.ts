@@ -14,9 +14,13 @@ import {
   isCapabilityChallengeCancelled,
 } from '../core/capability.ts';
 import { REMOTE_SHARE_MAX_BYTES } from '../core/constants.ts';
-import { log } from '../core/log.ts';
 import type { QueueItemId } from '../types/index.ts';
-import { cancelResponseBody, withRequestDeadline } from '../core/request-lifetime.ts';
+import {
+  abortableDelay,
+  cancelResponseBody,
+  raceWithAbortSignal,
+  withRequestDeadline,
+} from '../core/request-lifetime.ts';
 import { resolveRemoteShareEndpointPolicy } from './remote-share-endpoint.ts';
 import type { RemoteShareUploadAssertionRequest } from '../network/transport/types.ts';
 
@@ -90,6 +94,9 @@ interface RemoteShareSecurityConfig {
 
 const ENDPOINT_STORAGE_KEY = 'musixquare-remote-share-endpoint';
 const SESSION_REQUEST_PURPOSE = 'remote-share-upload-session-v3';
+const SESSION_CONFLICT_ERROR = 'REMOTE_SHARE_SESSION_CONFLICT';
+const COMPLETE_RETRY_DELAYS_MS = [1_000, 2_000, 4_000] as const;
+const COMPLETE_RETRY_ERROR_RE = /^REMOTE_SHARE_COMPLETE_(?:NETWORK|TIMEOUT|HTTP_5\d\d)$/u;
 const SESSION_ACTOR_PURPOSE = 'remote-share-session-actor-id:v3';
 const SESSION_ACTOR_STORAGE_KEY = 'musixquare-remote-share-session-actor-v3';
 const SESSION_ACTOR_SECRET_RE = /^[A-Za-z0-9_-]{43}$/u;
@@ -689,11 +696,18 @@ async function remoteShareSessionBodySha256(requestBody: string): Promise<string
   return bytesToBase64Url(new Uint8Array(digest));
 }
 
-async function uploadSessionIdentity(
-  meta: RemoteUploadMeta,
-): Promise<{ actorId: string; requestId: string }> {
-  const actorSecret = sessionActorSecret();
-  const canonical = JSON.stringify([
+/** Attempts of one upload whose request ID can no longer lead to a usable session. */
+interface RetiredUploadRequests {
+  count: number;
+  /** Removes the object of the last one; false while the Worker has not confirmed it. */
+  cleanup: () => Promise<boolean>;
+  cleaned: Promise<boolean>;
+}
+
+const retiredUploadRequests = new Map<string, RetiredUploadRequests>();
+
+function uploadRequestIdentity(meta: RemoteUploadMeta): readonly (string | number)[] {
+  return [
     SESSION_REQUEST_PURPOSE,
     meta.roomId,
     meta.sessionId,
@@ -701,7 +715,39 @@ async function uploadSessionIdentity(
     meta.name,
     meta.mime || 'application/octet-stream',
     meta.size,
-  ]);
+  ];
+}
+
+/**
+ * The Worker answers a repeated request ID with the session it issued first.
+ * That recovers a lost answer, but not a session whose upload was torn down:
+ * its one-shot PUT is spent, so the next attempt needs an ID of its own.
+ */
+function retireUploadRequest(
+  meta: RemoteUploadMeta,
+  cleanup: () => Promise<boolean> = () => Promise.resolve(true),
+): void {
+  const key = JSON.stringify(uploadRequestIdentity(meta));
+  retiredUploadRequests.set(key, {
+    count: (retiredUploadRequests.get(key)?.count ?? 0) + 1,
+    cleanup,
+    cleaned: cleanup(),
+  });
+}
+
+/** Give the room its reserved bytes back before the next attempt reserves them again. */
+async function settleRetiredUploadRequest(meta: RemoteUploadMeta): Promise<void> {
+  const retired = retiredUploadRequests.get(JSON.stringify(uploadRequestIdentity(meta)));
+  if (retired && !(await retired.cleaned)) await retired.cleanup();
+}
+
+async function uploadSessionIdentity(
+  meta: RemoteUploadMeta,
+): Promise<{ actorId: string; requestId: string }> {
+  const actorSecret = sessionActorSecret();
+  const identity = uploadRequestIdentity(meta);
+  const retired = retiredUploadRequests.get(JSON.stringify(identity))?.count;
+  const canonical = JSON.stringify(retired ? [...identity, retired] : identity);
   const [actorId, requestId] = await Promise.all([
     signSessionActorValue(actorSecret, SESSION_ACTOR_PURPOSE),
     signSessionActorValue(actorSecret, canonical),
@@ -713,6 +759,27 @@ async function uploadSessionIdentity(
 }
 
 async function requestUploadSession(
+  endpoint: string,
+  meta: RemoteUploadMeta,
+  signal?: AbortSignal,
+): Promise<RemoteUploadSessionResponse> {
+  const settled = settleRetiredUploadRequest(meta);
+  try {
+    await (signal ? raceWithAbortSignal(settled, signal) : settled);
+  } catch (error) {
+    throw new Error('REMOTE_SHARE_ABORTED', { cause: error });
+  }
+  try {
+    return await requestUploadSessionOnce(endpoint, meta, signal);
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== SESSION_CONFLICT_ERROR) throw error;
+    // The Worker still holds a spent session under this ID.
+    retireUploadRequest(meta);
+    return requestUploadSessionOnce(endpoint, meta, signal);
+  }
+}
+
+async function requestUploadSessionOnce(
   endpoint: string,
   meta: RemoteUploadMeta,
   signal?: AbortSignal,
@@ -761,13 +828,13 @@ async function requestUploadSession(
             body: requestBody,
             signal: requestSignal,
           });
-          let body: Partial<RemoteUploadSessionResponse> | null = null;
+          let body: (Partial<RemoteUploadSessionResponse> & { code?: unknown }) | null = null;
           try {
             body = (await readBoundedJson(
               response,
               REMOTE_SHARE_CONTROL_RESPONSE_MAX_BYTES,
               requestSignal,
-            )) as Partial<RemoteUploadSessionResponse> | null;
+            )) as (Partial<RemoteUploadSessionResponse> & { code?: unknown }) | null;
           } catch (error) {
             // Invalid/oversized JSON remains an ordinary invalid response, but
             // an intrinsic deadline must escape so the caller can distinguish
@@ -798,6 +865,9 @@ async function requestUploadSession(
       ({ response, body } = await requestOnce({ ...capabilityHeaders, ...assertionHeaders }));
     }
 
+    if (response.status === 409 && body?.code !== 'ROOM_STORAGE_QUOTA_EXCEEDED') {
+      throw new Error(SESSION_CONFLICT_ERROR);
+    }
     if (!response.ok) {
       throw new Error(`REMOTE_SHARE_SESSION_HTTP_${response.status}`);
     }
@@ -848,7 +918,31 @@ async function requestUploadSession(
   }
 }
 
+/**
+ * The object is already stored, and the Worker answers a repeated completion the
+ * same way. A lost or temporary answer therefore costs a short wait, not the
+ * whole upload. A refusal stays final.
+ */
 async function completeDirectUpload(
+  endpoint: string,
+  session: RemoteUploadSessionResponse,
+  meta: RemoteUploadMeta,
+  signal?: AbortSignal,
+): Promise<RemoteUploadResponse> {
+  for (const retryDelayMs of COMPLETE_RETRY_DELAYS_MS) {
+    try {
+      return await completeDirectUploadOnce(endpoint, session, meta, signal);
+    } catch (error) {
+      if (!(error instanceof Error) || !COMPLETE_RETRY_ERROR_RE.test(error.message)) throw error;
+    }
+    await abortableDelay(retryDelayMs, signal).catch((cause: unknown) => {
+      throw new Error('REMOTE_SHARE_ABORTED', { cause });
+    });
+  }
+  return completeDirectUploadOnce(endpoint, session, meta, signal);
+}
+
+async function completeDirectUploadOnce(
   endpoint: string,
   session: RemoteUploadSessionResponse,
   meta: RemoteUploadMeta,
@@ -924,9 +1018,9 @@ async function cleanupUploadSession(
   endpoint: string,
   session: RemoteUploadSessionResponse,
   meta: RemoteUploadMeta,
-): Promise<void> {
+): Promise<boolean> {
   try {
-    await withRequestDeadline(
+    return await withRequestDeadline(
       async (signal) => {
         const response = await fetch(
           `${endpoint}/object/${encodeURIComponent(meta.roomId)}/${encodeURIComponent(session.objectId)}`,
@@ -940,6 +1034,7 @@ async function cleanupUploadSession(
         // Best-effort cleanup has no response payload contract. Cancel the
         // bounded body instead of materializing an attacker-sized error page.
         await cancelResponseBody(response);
+        return response.ok;
       },
       {
         timeoutMs: REMOTE_SHARE_CONTROL_REQUEST_TIMEOUT_MS,
@@ -950,6 +1045,7 @@ async function cleanupUploadSession(
     // The object expires server-side even when this best-effort cleanup loses
     // a race with the direct PUT or the browser closes before it completes.
     // Cleanup is best effort and must never replace the original upload error.
+    return false;
   }
 }
 
@@ -989,9 +1085,7 @@ export async function uploadWholeObject(
       if (settled) return;
       settled = true;
       finalizeXhr();
-      cleanupUploadSession(endpoint, session, meta).catch((cleanupError: unknown) => {
-        log.warn('[RemoteShare] Upload cleanup task rejected unexpectedly', cleanupError);
-      });
+      retireUploadRequest(meta, () => cleanupUploadSession(endpoint, session, meta));
       reject(error);
     };
     try {
@@ -1124,14 +1218,27 @@ export function downloadWholeObject(
 
     let lastDownloadedBytes = 0;
     xhr.onprogress = (event) => {
-      if (event.loaded > expectedSize || (event.lengthComputable && event.total !== expectedSize)) {
+      // The body of an error answer has a length of its own, so its status decides.
+      const refused = xhr.status < 200 || xhr.status >= 300;
+      if (
+        refused ||
+        event.loaded > expectedSize ||
+        (event.lengthComputable && event.total !== expectedSize)
+      ) {
         finalizeXhr();
+        const status = xhr.status;
         try {
           xhr.abort();
         } catch {
           /* ignore */
         }
-        rejectOnce(new Error('REMOTE_SHARE_DOWNLOAD_SIZE_MISMATCH'));
+        rejectOnce(
+          new Error(
+            refused
+              ? `REMOTE_SHARE_DOWNLOAD_HTTP_${status}`
+              : 'REMOTE_SHARE_DOWNLOAD_SIZE_MISMATCH',
+          ),
+        );
         return;
       }
       if (event.loaded > lastDownloadedBytes) {

@@ -2078,6 +2078,7 @@ describe('YouTube Player', () => {
       expect(callback).toHaveBeenCalledWith(true);
       expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 1, {
         navigateToPlay: false,
+        continuesVideoOrder: true,
       });
       expect(player.loadVideoById).not.toHaveBeenCalled();
     });

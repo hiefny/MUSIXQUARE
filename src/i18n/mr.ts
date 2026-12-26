@@ -87,11 +87,16 @@ const mr: Record<I18nKey, string> = {
   'account.nickname_taken': 'हे टोपणनाव आधीपासून वापरात आहे',
   'account.nickname_saved': 'टोपणनाव बदलून {{name}} केले',
   'account.action_failed': 'तुमचे खाते अद्ययावत करता आले नाही\nपुन्हा प्रयत्न करा',
+  'account.logout_failed': 'साइन आउट करता आले नाही\nपुन्हा प्रयत्न करा',
   'account.delete_confirm_title': 'तुमचे खाते हटवायचे?',
   'account.delete_confirm_message':
-    'तुमचे टोपणनाव, साइन-इन सत्रे आणि खात्याशी जोडलेल्या रूमच्या परवानग्या हटवल्या जातील. रूममध्ये शेअर केलेल्या सामग्रीवर त्या रूमचे साठवण धोरण लागू राहील.',
+    'तुमचे टोपणनाव, साइन-इन सत्रे, ऐकण्याची आकडेवारी आणि खात्याशी जोडलेल्या रूमच्या परवानग्या हटवल्या जातील. तुम्ही PRO रूमचे मालक असाल, तर ती सर्वांसाठी लगेच बंद होईल आणि तुम्हाला ती स्वतः पुन्हा उघडता येणार नाही. रूममध्ये शेअर केलेल्या सामग्रीवर त्या रूमचे साठवण धोरण लागू राहील.',
+  'account.deleting': 'तुमचे खाते हटवले जात आहे',
   'account.delete_pending':
     'तुमचे खाते हटवले जात आहे\nPRO परवानग्या सुरक्षितपणे काढल्या जात असून प्रक्रिया आपोआप पूर्ण होईल',
+  'account.deleted': 'तुमचे खाते हटवले आहे',
+  'account.delete_failed':
+    'तुमचे खाते हटवले गेले की नाही याची खात्री करता आली नाही\nथोड्या वेळाने खात्याची विंडो पुन्हा उघडून तपासा',
   'common.previous': 'मागील स्लाइड',
   'common.next_desc': 'पुढील स्लाइड',
   'common.volume_percent': 'आवाज: {{val}}%',
@@ -469,7 +474,8 @@ const mr: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'दूरस्थ शेअरिंगची मर्यादा गाठली आहे.\nस्थानिक फाइल शेअरिंग अजूनही उपलब्ध आहे.',
   'chat.remote_upload_failed_system_message':
-    'दूरस्थ फाइल अपलोड अयशस्वी\nदूरस्थ सहभागींनी थोड्या वेळाने पुन्हा प्रयत्न करावा',
+    'दूरस्थ फाइल अपलोड अयशस्वी\nहोस्टने ती पुन्हा प्ले केल्यावर दूरस्थ सहभागी ऐकू शकतील',
+  'chat.remote_file_too_large_system_message': 'ही फाइल 200 MB पेक्षा मोठी असल्याने मिळू शकत नाही',
   'chat.host_background_system_message': 'होस्ट पार्श्वभूमीत आहेत. रूम अस्थिर असू शकते',
   'chat.host_unresponsive_system_message': 'होस्ट डिव्हाइस प्रतिसाद देत नाही. रूम अस्थिर असू शकते',
   'chat.host_back_system_message': 'होस्ट परत आले',
@@ -580,6 +586,7 @@ const mr: Record<I18nKey, string> = {
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube सुरू असताना स्क्रीनसेव्हर वापरता येत नाही',
   'toast.device_disconnected': '{{name}} यांचे कनेक्शन तुटले',
+  'toast.devices_disconnected': '{{count}} डिव्हाइसचे कनेक्शन तुटले',
   'toast.device_conn_error': '{{name}} यांच्या कनेक्शनमध्ये त्रुटी',
   'toast.device_kicked': '{{name}} यांना काढले आहे',
   'toast.remote_decode_device_wait':
@@ -643,6 +650,8 @@ const mr: Record<I18nKey, string> = {
   'toast.stop_sent': 'थांबवण्याची विनंती पाठवली',
   'toast.hprecision_sync': 'ऑडिओ तयार होत आहे…',
   'toast.file_ready': 'तुमची फाइल तयार आहे!\nप्ले दाबा',
+  'toast.file_ready_too_large_for_some':
+    'तुमची फाइल तयार आहे!\n200 MB पेक्षा मोठी असल्याने काही सहभागींना ती मिळू शकत नाही',
   'toast.sync_not_in_system_audio': 'सिस्टम ऑडिओ शेअरिंग मोडमध्ये सिंक उपलब्ध नाही',
   'toast.sync_not_ready': 'अद्याप तयार नाही\nथोड्या वेळाने पुन्हा प्रयत्न करा',
   'toast.sync_no_media': 'सिंक करण्यासाठी कोणतेही मीडिया नाही\nआधी प्ले करण्यासाठी काहीतरी निवडा',
@@ -677,6 +686,7 @@ const mr: Record<I18nKey, string> = {
   'share.remote.waiting': 'दूरस्थ फाइलची प्रतीक्षा आहे...',
   'share.remote.downloading': 'दूरस्थ फाइल डाउनलोड होत आहे...',
   'share.remote.upload_failed': 'दूरस्थ फाइल शेअर अयशस्वी: {{msg}}',
+  'share.remote.retry_message': 'दूरस्थ सहभागींना हा ट्रॅक ऐकू येत नाही. पुन्हा प्रयत्न करायचा?',
   'share.remote.download_failed': 'दूरस्थ फाइल डाउनलोड अयशस्वी: {{msg}}',
   'share.remote.timeout': 'दूरस्थ फाइल शेअरची वेळ संपली',
   'share.remote.too_large': 'फाइल खूप मोठी आहे (कमाल 200 MB)',
@@ -744,7 +754,7 @@ const mr: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'अ‍ॅप काही क्षण पार्श्वभूमीत गेले होते',
   'dialog.audio_recovery_title': 'ऑडिओ अनपेक्षितपणे थांबला',
   'dialog.audio_recovery_message':
-    'पार्श्वभूमीतून परतल्यानंतर या डिव्हाइसचा ऑडिओ पूर्ववत झाला नाही. MUSIXQUARE या डिव्हाइसचा आवाज पुन्हा जुळवत असताना रूमचे कनेक्शन सुरू राहील.',
+    'या डिव्हाइसमधून आवाज येत नाही. ऑडिओ पूर्ववत करण्यासाठी खालील बटण दाबा. रूमचे कनेक्शन सुरू राहील.',
   'dialog.audio_recovery_action': 'ऑडिओ पूर्ववत करा',
   'dialog.background_resume_message':
     'सिंक बिघडल्यास किंवा ऑडिओ प्ले होत नसल्यास अ‍ॅप पूर्णपणे बंद करून पुन्हा उघडा.',
@@ -903,7 +913,7 @@ const mr: Record<I18nKey, string> = {
   'help.install_app_html':
     'MUSIXQUARE आवडले? ते अ‍ॅप म्हणून इन्स्टॉल करू शकता.<ul class="help-list"><li><strong>iOS:</strong> शेअर → मुख्य स्क्रीनवर जोडा</li><li><strong>Android:</strong> मेनू → अ‍ॅप इन्स्टॉल करा</li><li><strong>Windows / macOS (Chrome, Edge):</strong> अ‍ॅड्रेस बारमधील इन्स्टॉल चिन्ह</li><li><strong>macOS (Safari):</strong> शेअर → Dock मध्ये जोडा</li></ul>',
   'help.local_recommended_html':
-    'एकाच नेटवर्कवर ऑडिओ शेअरिंग सर्वाधिक स्थिर असते.<ul class="help-list"><li>दूरस्थ सहभागीही तीच वैशिष्ट्ये वापरू शकतात.</li><li>दूरस्थ सहभागी इंटरनेटद्वारे कनेक्ट होतात, त्यामुळे नेटवर्कच्या स्थितीनुसार आवाज उशिरा येऊ शकतो किंवा येणारही नाही.</li><li>VPN किंवा निर्बंध असलेल्या नेटवर्कमुळे कनेक्शन अस्थिर होऊ शकते.</li></ul>',
+    'एकाच नेटवर्कवर ऑडिओ शेअरिंग सर्वाधिक स्थिर असते.<ul class="help-list"><li>दूरस्थ सहभागीही तीच वैशिष्ट्ये वापरू शकतात, पण प्रत्येक फाइल जास्तीत जास्त 200 MB असू शकते आणि सिस्टम ऑडिओ शेअरिंग 2 तासांनंतर आपोआप संपते.</li><li>दूरस्थ सहभागी इंटरनेटद्वारे कनेक्ट होतात, त्यामुळे नेटवर्कच्या स्थितीनुसार आवाज उशिरा येऊ शकतो किंवा येणारही नाही.</li><li>VPN किंवा निर्बंध असलेल्या नेटवर्कमुळे कनेक्शन अस्थिर होऊ शकते.</li></ul>',
   'setup.how_to_connect_html':
     'कनेक्ट होण्यासाठी होस्टकडील <strong>6-अंकी कोड</strong> प्रविष्ट करा.<ul class="help-list"><li><strong>होस्ट:</strong> “रूम तयार करा” → कोड तपासा</li><li><strong>सहभागी:</strong> “रूममध्ये सामील व्हा” → कोड प्रविष्ट करा</li><li><strong>होस्टसह जास्तीत जास्त 100 डिव्हाइस</strong> कनेक्ट होऊ शकतात.</li></ul>',
   'player.play_speakers_html':
@@ -913,10 +923,12 @@ const mr: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>कोड प्रविष्ट केला, पण कनेक्ट होत नाही:</strong> कोड तपासा आणि थोड्या वेळाने पुन्हा प्रयत्न करा. कंपनी, शाळा किंवा VPN नेटवर्क कनेक्शनवर निर्बंध घालू शकतात.</li><li><strong>अस्थिर कनेक्शन:</strong> स्थानिक सहभागींनी राउटरजवळ राहण्याचा प्रयत्न करावा आणि दूरस्थ सहभागींनी स्थिर इंटरनेट कनेक्शन वापरावे.</li><li><strong>आवाज येत नाही:</strong> डिव्हाइस आणि अ‍ॅपचा आवाज वाढवा. iPhone वर सायलेंट मोडही बंद करा.</li><li><strong>डिव्हाइस सिंकमध्ये नाहीत:</strong> “सिंक” दाबा. तरीही एखादे डिव्हाइस उशिरा किंवा आधी वाजत असल्यास, उघडणाऱ्या विंडोमध्ये त्याचे मूल्य समायोजित करा.</li><li><strong>इतर समस्या:</strong> नेटवर्कची स्थिती तपासा आणि सर्व डिव्हाइसवर अ‍ॅप पुन्हा सुरू करा. सेवा सुरू आहे का ते <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">स्थिती पेजवर</a> पाहा. प्रश्न असल्यास <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> पाहा किंवा अगदी तळाशी दिलेल्या ईमेलद्वारे आमच्याशी संपर्क साधा.</li></ul>',
   'chat.peer_connected': '{{name}} सामील झाले',
+  'chat.peers_connected': '{{count}} जण सामील झाले',
   'chat.tracks_added': '{{name}} यांनी {{count}} ट्रॅक जोडले',
   'chat.track_added_named': '{{name}} यांनी 1 ट्रॅक जोडला: {{title}}',
   'chat.tracks_added_named': '{{name}} यांनी {{title}} सह {{count}} ट्रॅक जोडले',
   'chat.peer_disconnected': '{{name}} बाहेर पडले',
+  'chat.peers_disconnected': '{{count}} जण बाहेर पडले',
   'chat.participant_connection_unstable_recovering':
     '{{name}} यांचे कनेक्शन अस्थिर आहे. पूर्ववत करण्याचा प्रयत्न सुरू आहे.',
   'chat.empty_html': 'अद्याप कोणतेही संदेश नाहीत.<br>पहिला संदेश पाठवा!',

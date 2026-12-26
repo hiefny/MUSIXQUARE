@@ -27,6 +27,7 @@ import { unicastPreload } from '../storage/preload.ts';
 import { broadcast, isRemoteGuest, safeSend, waitForGuestConnectionType } from '../network/peer.ts';
 import {
   cancelRemoteShareWait,
+  isRemoteFileRefused,
   prepareRemoteShareWait,
   shouldWaitForRemoteShare,
 } from '../share/remote-share.ts';
@@ -67,7 +68,7 @@ import {
   getLocalFilePendingStartDeadlineMs,
   getStandardHostPendingFileStartAt,
   handleEnded,
-  invalidatePendingFilePlayIntent,
+  movePausedHostFile,
   isFilePipelineBusyForPlay,
   skipTime,
   startHostFileAndBroadcastPlay,
@@ -334,6 +335,10 @@ function handleRemoteGuestPlay(
   setAt: number,
   monotonicSetAt: number,
 ): void {
+  if (isRemoteFileRefused(incomingQueueItemId)) {
+    log.debug('[Guest] PLAY ignored: the host cannot share this file');
+    return;
+  }
   if (shouldWaitForRemoteShare()) {
     const waitName = (typeof data.name === 'string' && data.name) || incomingItem.name || '';
     // Only escalate to the host when this PLAY arms a new descriptor wait.
@@ -763,10 +768,17 @@ function createRunningFilePlay(queueItemId: QueueItemId): AnyProtocolMsg {
   };
 }
 
-/** An operator's Play that must load its row first. */
-function loadRowForOperatorPlay(queueItemId: QueueItemId): void {
+/**
+ * An operator's Play that must load its row first. When it starts the list
+ * over, shuffle begins at the front of its order.
+ */
+function loadRowForOperatorPlay(queueItemId: QueueItemId, startsList = false): void {
   void loadPlaylistModule()
-    .then((mod) => mod.playTrack(queueItemId, undefined, { explicitPlaybackIntent: true }))
+    .then((mod) => {
+      const front =
+        startsList && getState('playlist.isShuffle') ? mod.getShuffleStartQueueItemId() : null;
+      return mod.playTrack(front ?? queueItemId, undefined, { explicitPlaybackIntent: true });
+    })
     .catch((error) => {
       log.warn('[Playback] Failed to load the playlist for an operator play request:', error);
       showToast(t('error.network_generic'));
@@ -795,14 +807,14 @@ async function handleRequestPlay(
   const playlistItems = getState('playlist.items') || [];
 
   // Deselected state (post end-of-playlist): an explicit Play for the first
-  // visible row reloads that occurrence instead of trying to resume stale PCM.
+  // visible row starts the list over instead of trying to resume stale PCM.
   if (currentQueueItemId === null && playlistItems[0]) {
     const firstQueueItemId = playlistItems[0].queueItemId;
     if (data.queueItemId !== firstQueueItemId) {
       log.debug('[Playback] Ignoring stale REQUEST_PLAY');
       return;
     }
-    loadRowForOperatorPlay(firstQueueItemId);
+    loadRowForOperatorPlay(firstQueueItemId, true);
     return;
   }
   if (data.queueItemId !== currentQueueItemId) {
@@ -944,9 +956,9 @@ async function handleRequestSeek(
       context: 'operator seek request',
     });
   } else {
-    invalidatePendingFilePlayIntent();
-    setState('player.pausedAt', time);
-    broadcast({ type: MSG.PAUSE, time, queueItemId: currentQueueItemId, reason: 'seek' });
+    movePausedHostFile(time, currentQueueItemId, 'operator seek request', () =>
+      verifyOperator(conn, data),
+    );
   }
   // SharedClock handles sync
 }

@@ -1,9 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { cleanupContexts, createHostGuestContexts } from './helpers/context-factory.ts';
+import {
+  cleanupContexts,
+  createHostGuestContexts,
+  useAnonymousAccountSession,
+} from './helpers/context-factory.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { connectHostAndGuest, setupHostAndStart } from './helpers/setup-flow.ts';
-import { readState } from './helpers/wait.ts';
+import { installSyntheticSystemAudio } from './helpers/system-audio-source.ts';
+import { navigateToTab, readState } from './helpers/wait.ts';
 
 const DEMO_TRACK_PATH = fileURLToPath(new URL('./fixtures/demo-track.mp3', import.meta.url));
 
@@ -122,6 +127,15 @@ async function waitForDemoAudio(page: Page): Promise<void> {
     .toBe(true);
 }
 
+/**
+ * Ping replies start nothing while a scheduled start is still ahead on this
+ * context's clock, which a suspend would freeze: let the start pass first.
+ */
+async function waitForStartedTrack(page: Page): Promise<void> {
+  await page.waitForTimeout(1_500);
+  await waitForDemoAudio(page);
+}
+
 /** Record every local output rejoin and recovery dialog request the page publishes from now on. */
 async function recordRejoins(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -154,6 +168,17 @@ async function suspendAndRejectResume(page: Page): Promise<void> {
     probe.rejectResume = true;
     await probe.context.suspend();
   });
+}
+
+async function setPageVisibility(page: Page, visibility: 'hidden' | 'visible'): Promise<void> {
+  await page.evaluate((next) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => next });
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      get: () => next === 'hidden',
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, visibility);
 }
 
 async function foregroundPage(page: Page): Promise<void> {
@@ -212,7 +237,214 @@ async function restoreThroughPrompt(page: Page): Promise<void> {
     .toBeGreaterThan(startedAt + 0.1);
 }
 
+/** Count every time the recovery dialog opens or closes from now on. */
+async function recordDialogChanges(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __dialogChanges: string[] };
+    w.__dialogChanges = [];
+    const overlay = document.querySelector('#dialog-overlay')!;
+    let shown = overlay.classList.contains('show');
+    new MutationObserver(() => {
+      const next = overlay.classList.contains('show');
+      if (next === shown) return;
+      shown = next;
+      w.__dialogChanges.push(next ? 'open' : 'close');
+    }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+  });
+}
+
+async function readDialogChanges(page: Page): Promise<string[]> {
+  return page.evaluate(() => (window as unknown as { __dialogChanges: string[] }).__dialogChanges);
+}
+
 test.describe('Demo output recovery', () => {
+  test('one recovery dialog waits for a guest through the ping replies, and its late tap restores the sound', async ({
+    browser,
+  }) => {
+    const pair = await createHostGuestContexts(browser);
+    try {
+      await Promise.all([
+        instrumentNativeOutput(pair.hostPage),
+        instrumentNativeOutput(pair.guestPage),
+      ]);
+      await connectHostAndGuest(pair.hostPage, pair.guestPage);
+      await enterDemo(pair.hostPage);
+      await Promise.all([waitForDemoAudio(pair.hostPage), waitForDemoAudio(pair.guestPage)]);
+      await waitForStartedTrack(pair.guestPage);
+      await recordRejoins(pair.guestPage);
+      await suspendAndRejectResume(pair.guestPage);
+      await foregroundPage(pair.guestPage);
+      await expectRecoveryPrompt(pair.guestPage);
+      await recordDialogChanges(pair.guestPage);
+      const requested = () =>
+        pair.guestPage.evaluate(
+          () => (window as unknown as ProbeWindow).__demoOutputProbe.requests.length,
+        );
+      const before = await requested();
+      // Each ping reply starts the file again and fails while the browser
+      // refuses the audio; a person needs longer than one of them to tap.
+      await expect.poll(requested, { timeout: 20_000 }).toBeGreaterThan(before + 3);
+      expect(await readDialogChanges(pair.guestPage)).toEqual([]);
+
+      await restoreThroughPrompt(pair.guestPage);
+      await pair.guestPage.waitForTimeout(2_000);
+      expect(await readDialogChanges(pair.guestPage)).toEqual(['close']);
+      await waitForDemoAudio(pair.guestPage);
+      await waitForDemoAudio(pair.hostPage);
+    } finally {
+      await cleanupContexts(pair);
+    }
+  });
+
+  test('the recovery dialog closes by itself when a ping reply brings the sound back', async ({
+    browser,
+  }) => {
+    const pair = await createHostGuestContexts(browser);
+    try {
+      await Promise.all([
+        instrumentNativeOutput(pair.hostPage),
+        instrumentNativeOutput(pair.guestPage),
+      ]);
+      await connectHostAndGuest(pair.hostPage, pair.guestPage);
+      await enterDemo(pair.hostPage);
+      await Promise.all([waitForDemoAudio(pair.hostPage), waitForDemoAudio(pair.guestPage)]);
+      await waitForStartedTrack(pair.guestPage);
+      await recordRejoins(pair.guestPage);
+      await suspendAndRejectResume(pair.guestPage);
+      await foregroundPage(pair.guestPage);
+      await expectRecoveryPrompt(pair.guestPage);
+      await recordDialogChanges(pair.guestPage);
+      await allowNativeResume(pair.guestPage);
+      await expect(pair.guestPage.locator('#dialog-overlay.show')).toHaveCount(0);
+      await waitForDemoAudio(pair.guestPage);
+      await pair.guestPage.waitForTimeout(2_000);
+      expect(await readDialogChanges(pair.guestPage)).toEqual(['close']);
+    } finally {
+      await cleanupContexts(pair);
+    }
+  });
+
+  test('a room change while the page is hidden leaves the recovery dialog for the return', async ({
+    page,
+  }) => {
+    await injectPeerServer(page);
+    await instrumentNativeOutput(page);
+    await setupHostAndStart(page);
+    await enterDemo(page);
+    await waitForDemoAudio(page);
+    await suspendAndRejectResume(page);
+    await foregroundPage(page);
+    await expectRecoveryPrompt(page);
+    await recordDialogChanges(page);
+
+    await setPageVisibility(page, 'hidden');
+    // What a changed room snapshot publishes, for the room this page is in.
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        __MUSIXQUARE_BUS__: { emit: (name: string, value: unknown) => void };
+      };
+      w.__MUSIXQUARE_BUS__.emit('state:room.context', { kind: 'standard' });
+    });
+    await setPageVisibility(page, 'visible');
+    await page.waitForTimeout(1_500);
+    expect(await readDialogChanges(page)).toEqual([]);
+    await expectRecoveryPrompt(page);
+    await restoreThroughPrompt(page);
+  });
+
+  test('a tap that the browser refuses shows the dialog again, and the next tap restores the sound', async ({
+    page,
+  }) => {
+    await injectPeerServer(page);
+    await instrumentNativeOutput(page);
+    await setupHostAndStart(page);
+    await enterDemo(page);
+    await waitForDemoAudio(page);
+    await suspendAndRejectResume(page);
+    await foregroundPage(page);
+    await expectRecoveryPrompt(page);
+    await recordDialogChanges(page);
+
+    await page.locator('#btn-dialog-ok').click();
+    await expect.poll(() => readDialogChanges(page)).toEqual(['close', 'open']);
+    // One dialog for one refused tap, not a loop.
+    await page.waitForTimeout(1_500);
+    expect(await readDialogChanges(page)).toEqual(['close', 'open']);
+    await expectRecoveryPrompt(page);
+    await restoreThroughPrompt(page);
+  });
+
+  test('a restart that ends while its request waits for another recovery dialog opens no dialog', async ({
+    page,
+  }) => {
+    await injectPeerServer(page);
+    await instrumentNativeOutput(page);
+    await setupHostAndStart(page);
+    await enterDemo(page);
+    await waitForDemoAudio(page);
+    await recordDialogChanges(page);
+    await page.evaluate(async () => {
+      const w = window as unknown as ProbeWindow & {
+        __MUSIXQUARE_BUS__: { emit: (name: string, value: unknown) => void };
+        __dialogChanges: string[];
+      };
+      const context = w.__demoOutputProbe.context!;
+      const until = async (label: string, ready: () => boolean): Promise<void> => {
+        const deadline = performance.now() + 5_000;
+        while (!ready()) {
+          if (performance.now() > deadline) throw new Error(`Timed out: ${label}`);
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+      };
+      const askForRecovery = (): void =>
+        w.__MUSIXQUARE_BUS__.emit('audio:output-recovery-needed', {
+          reason: 'context-not-running',
+          source: 'background-resume',
+          queueItemId: null,
+        });
+      const changes = (count: number) => () => w.__dialogChanges.length === count;
+      const tapDialog = (): void =>
+        document.querySelector<HTMLButtonElement>('#btn-dialog-ok')!.click();
+      const suspend = context.suspend.bind(context);
+      const resume = context.resume.bind(context);
+
+      // The first dialog's tap finds the clock frozen, and the suspend of the
+      // restart it prepares takes longer than its bounded wait.
+      askForRecovery();
+      await until('first dialog', changes(1));
+      const frozenAt = context.currentTime;
+      Object.defineProperty(context, 'currentTime', { configurable: true, get: () => frozenAt });
+      let suspends = 0;
+      let landSuspend = (): void => undefined;
+      context.suspend = () => {
+        suspends += 1;
+        return new Promise<void>((resolve, reject) => {
+          landSuspend = () => void suspend().then(resolve, reject);
+        });
+      };
+      tapDialog();
+      await until('restart preparation', () => suspends > 0);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+
+      // A second dialog's tap waits for its own resume when that restart is
+      // parked, so the restart's request queues behind it.
+      askForRecovery();
+      await until('second dialog', changes(3));
+      context.resume = () => new Promise<void>(() => undefined);
+      tapDialog();
+      context.resume = resume;
+      landSuspend();
+      await until('parked restart', () => context.state === 'suspended');
+
+      // The clock runs again, and a start proves it before that dialog ends.
+      Reflect.deleteProperty(context, 'currentTime');
+      w.__MUSIXQUARE_BUS__.emit('playback:refresh-current-position', 'background-resume');
+    });
+    await page.waitForTimeout(2_500);
+    await waitForDemoAudio(page);
+    expect(await readDialogChanges(page)).toEqual(['open', 'close', 'open', 'close']);
+  });
+
   test('guest automatic resume failure offers a trusted local recovery without stopping the host', async ({
     browser,
   }) => {
@@ -252,14 +484,15 @@ test.describe('Demo output recovery', () => {
         expect(await readRejoins(pair.guestPage)).toEqual(['audio-context-recovered']);
       } else {
         // On a loaded machine the guest's room PLAY can run while its resume
-        // is still refused: it fails and its dialog, with the same text,
-        // replaces the return's before the tap. That tap retries the failed
-        // PLAY, or a newer room PLAY starts the track first; a retry
-        // publishes no rejoin. The sound is back either way (above), the
-        // dialog adds no rejoin of its own, and the owner's at most once.
+        // is still refused: it fails and the open dialog serves it from then
+        // on. That tap restores the output, or a newer room PLAY starts the
+        // track first. The sound is back either way (above), with one rejoin
+        // at most, from the owner or from the dialog.
         expect(tapped).toBe('play');
         await pair.guestPage.waitForTimeout(2_000);
-        expect([[], ['audio-context-recovered']]).toContainEqual(await readRejoins(pair.guestPage));
+        expect([[], ['audio-context-recovered'], ['audio-recovery-gesture']]).toContainEqual(
+          await readRejoins(pair.guestPage),
+        );
         await waitForDemoAudio(pair.guestPage);
       }
     } finally {
@@ -340,5 +573,52 @@ test.describe('Demo output recovery', () => {
       ),
     ).toBe(decodedBeforeRecovery);
     expect(await readState(page, 'demo.currentTrackIndex')).toBe(0);
+  });
+});
+
+test.describe('Received system audio output recovery', () => {
+  test('a guest whose sound stays off gets the dialog, its tap restores the sound, and the end of the share closes it', async ({
+    browser,
+  }) => {
+    const pair = await createHostGuestContexts(browser);
+    const { hostPage: host, guestPage: guest } = pair;
+    const outputState = () =>
+      guest.evaluate(() => (window as unknown as ProbeWindow).__demoOutputProbe.context?.state);
+    try {
+      await Promise.all([installSyntheticSystemAudio(host), installSyntheticSystemAudio(guest)]);
+      await instrumentNativeOutput(guest);
+      await useAnonymousAccountSession(host, guest);
+      await connectHostAndGuest(host, guest);
+      await navigateToTab(host, 'play');
+      await host.locator('#btn-media-source').click();
+      await host.locator('#btn-system-audio').click();
+      await expect.poll(() => readState(guest, 'systemAudio.isReceiving')).toBe(true);
+      await expect.poll(outputState).toBe('running');
+      await recordRejoins(guest);
+      await recordDialogChanges(guest);
+
+      await suspendAndRejectResume(guest);
+      await foregroundPage(guest);
+      await expectRecoveryPrompt(guest);
+      await guest.waitForTimeout(3_000);
+      expect(await readDialogChanges(guest)).toEqual(['open']);
+      await allowNativeResume(guest);
+      await guest.locator('#btn-dialog-ok').click();
+      await expect.poll(outputState).toBe('running');
+      await guest.waitForTimeout(1_000);
+      expect(await readDialogChanges(guest)).toEqual(['open', 'close']);
+      expect(await readState(guest, 'systemAudio.isReceiving')).toBe(true);
+      expect(await readRejoins(guest)).toEqual(['audio-context-recovered']);
+
+      await suspendAndRejectResume(guest);
+      await expectRecoveryPrompt(guest);
+      await host.locator('#btn-media-source').click();
+      await expect.poll(() => readState(guest, 'systemAudio.isReceiving')).toBe(false);
+      await expect(guest.locator('#dialog-overlay.show')).toHaveCount(0);
+      expect(await readDialogChanges(guest)).toEqual(['open', 'close', 'open', 'close']);
+      await expect(host.locator('#dialog-overlay.show')).toHaveCount(0);
+    } finally {
+      await cleanupContexts(pair);
+    }
   });
 });

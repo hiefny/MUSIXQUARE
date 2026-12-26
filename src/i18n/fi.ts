@@ -87,11 +87,16 @@ const fi: Record<I18nKey, string> = {
   'account.nickname_taken': 'Nimimerkki on jo käytössä',
   'account.nickname_saved': 'Nimimerkiksi vaihdettiin {{name}}',
   'account.action_failed': 'Tilin päivittäminen epäonnistui\nYritä uudelleen',
+  'account.logout_failed': 'Uloskirjautuminen epäonnistui\nYritä uudelleen',
   'account.delete_confirm_title': 'Poistetaanko tilisi?',
   'account.delete_confirm_message':
-    'Nimimerkkisi, kirjautumisistuntosi ja tiliisi liitetyt huoneoikeudet poistetaan. Huoneessa jaettuun sisältöön sovelletaan huoneen säilytyskäytäntöä.',
+    'Nimimerkkisi, kirjautumisistuntosi, kuuntelutilastosi ja tiliisi liitetyt huoneoikeudet poistetaan. Jos omistat PRO-huoneen, se sulkeutuu heti kaikilta, etkä voi avata sitä itse uudelleen. Huoneessa jaettuun sisältöön sovelletaan huoneen säilytyskäytäntöä.',
+  'account.deleting': 'Tiliäsi poistetaan',
   'account.delete_pending':
     'Tiliäsi poistetaan\nPRO-oikeuksia siivotaan turvallisesti, ja poisto valmistuu automaattisesti',
+  'account.deleted': 'Tilisi on poistettu',
+  'account.delete_failed':
+    'Ei voitu varmistaa, poistettiinko tilisi\nAvaa tili-ikkuna hetken kuluttua uudelleen ja tarkista',
   'common.previous': 'Edellinen dia',
   'common.next_desc': 'Seuraava dia',
   'common.volume_percent': 'Äänenvoimakkuus: {{val}} %',
@@ -486,7 +491,9 @@ const fi: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Etäjaon tallennusraja täyttyi.\nPaikallisten tiedostojen jakaminen on edelleen käytettävissä.',
   'chat.remote_upload_failed_system_message':
-    'Tiedoston etälähetys epäonnistui\nEtäosallistujien kannattaa yrittää pian uudelleen',
+    'Tiedoston etälähetys epäonnistui\nEtäosallistujat voivat kuunnella, kun isäntä toistaa sen uudelleen',
+  'chat.remote_file_too_large_system_message':
+    'Tiedosto on yli 200 MB, joten sitä ei voi vastaanottaa',
   'chat.host_background_system_message': 'Isäntä on taustalla. Huone voi toimia epävakaasti',
   'chat.host_unresponsive_system_message': 'Isäntälaite ei vastaa. Huone voi toimia epävakaasti',
   'chat.host_back_system_message': 'Isäntä palasi',
@@ -601,6 +608,7 @@ const fi: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Näytönsäästäjä ei ole käytettävissä YouTuben toiston aikana',
   'toast.device_disconnected': 'Laitteen {{name}} yhteys katkesi',
+  'toast.devices_disconnected': '{{count}} laitteen yhteys katkesi',
   'toast.device_conn_error': 'Laitteen {{name}} yhteysvirhe',
   'toast.device_kicked': 'Laite {{name}} poistettiin',
   'toast.remote_decode_device_wait':
@@ -671,6 +679,8 @@ const fi: Record<I18nKey, string> = {
   'toast.stop_sent': 'Pysäytyspyyntö lähetettiin',
   'toast.hprecision_sync': 'Valmistellaan ääntä…',
   'toast.file_ready': 'Tiedosto on valmis!\nPaina Toista',
+  'toast.file_ready_too_large_for_some':
+    'Tiedosto on valmis!\nOsa osallistujista ei saa sitä, koska se on yli 200 MB',
   'toast.sync_not_in_system_audio':
     'Synkronointi ei ole käytettävissä järjestelmän äänen jakotilassa',
   'toast.sync_not_ready': 'Ei vielä valmis\nYritä hetken kuluttua uudelleen',
@@ -707,6 +717,8 @@ const fi: Record<I18nKey, string> = {
   'share.remote.waiting': 'Odotetaan etätiedostoa…',
   'share.remote.downloading': 'Ladataan etätiedostoa…',
   'share.remote.upload_failed': 'Tiedoston etäjako epäonnistui: {{msg}}',
+  'share.remote.retry_message':
+    'Etäosallistujat eivät kuule tätä kappaletta. Yritetäänkö uudelleen?',
   'share.remote.download_failed': 'Etätiedoston lataaminen epäonnistui: {{msg}}',
   'share.remote.timeout': 'Tiedoston etäjako aikakatkaistiin',
   'share.remote.too_large': 'Tiedosto on liian suuri (enintään 200 MB)',
@@ -775,7 +787,7 @@ const fi: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Sovellus siirtyi hetkeksi taustalle',
   'dialog.audio_recovery_title': 'Ääni keskeytyi odottamatta',
   'dialog.audio_recovery_message':
-    'Tämän laitteen ääni ei palautunut taustalta palaamisen jälkeen. Huoneyhteys säilyy, kun MUSIXQUARE synkronoi laitteen äänen uudelleen.',
+    'Tästä laitteesta ei kuulu ääntä. Palauta ääni painamalla alla olevaa painiketta. Huoneyhteys säilyy.',
   'dialog.audio_recovery_action': 'Palauta ääni',
   'dialog.background_resume_message':
     'Jos synkronointi ei toimi tai ääntä ei kuulu, sulje sovellus kokonaan ja avaa se uudelleen.',
@@ -941,7 +953,7 @@ const fi: Record<I18nKey, string> = {
   'help.install_app_html':
     'Pidätkö MUSIXQUAREsta? Voit asentaa sen sovellukseksi.<ul class="help-list"><li><strong>iOS:</strong> Jaa → Lisää Koti-valikkoon</li><li><strong>Android:</strong> Valikko → Asenna sovellus</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Osoiterivin asennuskuvake</li><li><strong>macOS (Safari):</strong> Jaa → Lisää Dockiin</li></ul>',
   'help.local_recommended_html':
-    'Äänen jakaminen on vakainta samassa verkossa.<ul class="help-list"><li>Etäosallistujat voivat käyttää samoja ominaisuuksia.</li><li>Etäosallistujat ovat yhteydessä internetin kautta, joten ääni voi tulla myöhässä tai jäädä kuulumatta verkkoyhteydestä riippuen.</li><li>VPN tai rajoitettu verkko voi tehdä yhteydestä epävakaan.</li></ul>',
+    'Äänen jakaminen on vakainta samassa verkossa.<ul class="help-list"><li>Etäosallistujat voivat käyttää samoja ominaisuuksia, mutta yksi tiedosto voi olla enintään 200 MB ja järjestelmän äänen jakaminen päättyy automaattisesti 2 tunnin kuluttua.</li><li>Etäosallistujat ovat yhteydessä internetin kautta, joten ääni voi tulla myöhässä tai jäädä kuulumatta verkkoyhteydestä riippuen.</li><li>VPN tai rajoitettu verkko voi tehdä yhteydestä epävakaan.</li></ul>',
   'setup.how_to_connect_html':
     'Muodosta yhteys antamalla isännältä saamasi <strong>6-numeroinen koodi</strong>.<ul class="help-list"><li><strong>Isäntä:</strong> ”Luo huone” → tarkista koodi</li><li><strong>Osallistuja:</strong> ”Liity huoneeseen” → anna koodi</li><li>Yhteyden voi muodostaa enintään <strong>100 laitetta isäntä mukaan lukien</strong>.</li></ul>',
   'player.play_speakers_html':
@@ -951,10 +963,12 @@ const fi: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Annoit koodin, mutta yhteyttä ei muodostu:</strong> Tarkista koodi ja yritä pian uudelleen. Yritys-, koulu- tai VPN-verkko voi rajoittaa yhteyttä.</li><li><strong>Yhteys on epävakaa:</strong> Paikallisten osallistujien kannattaa pysyä lähempänä reititintä, ja etäosallistujien kannattaa käyttää vakaata internetyhteyttä.</li><li><strong>Ääntä ei kuulu:</strong> Lisää äänenvoimakkuutta laitteessa ja sovelluksessa. Poista iPhonessa myös äänetön tila käytöstä.</li><li><strong>Laitteet eivät soi samaan aikaan:</strong> Paina ”Synkronoi”. Jos jokin laite on yhä jäljessä tai edellä, säädä sen arvoa avautuvassa ikkunassa.</li><li><strong>Muut ongelmat:</strong> Tarkista verkon tila ja käynnistä sovellus uudelleen kaikilla laitteilla. Näet <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">tilasivulta</a>, toimiiko palvelu. Jos sinulla on kysyttävää, tutustu <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ-sivuun</a> tai ota yhteyttä aivan alhaalla näkyvään sähköpostiosoitteeseen.</li></ul>',
   'chat.peer_connected': '{{name}} liittyi',
+  'chat.peers_connected': '{{count}} henkilöä liittyi',
   'chat.tracks_added': '{{name}} lisäsi {{count}} kappaletta',
   'chat.track_added_named': '{{name}} lisäsi yhden kappaleen: {{title}}',
   'chat.tracks_added_named': '{{name}} lisäsi {{count}} kappaletta, mukaan lukien {{title}}',
   'chat.peer_disconnected': '{{name}} poistui',
+  'chat.peers_disconnected': '{{count}} henkilöä poistui',
   'chat.participant_connection_unstable_recovering':
     'Käyttäjän {{name}} yhteys on epävakaa. Yhteyttä yritetään palauttaa.',
   'chat.empty_html': 'Ei vielä viestejä.<br>Lähetä ensimmäinen viesti!',

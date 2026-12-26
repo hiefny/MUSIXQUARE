@@ -2453,6 +2453,11 @@ function serializeSocketAttachment(ws: SocketPort, attachment: SocketAttachment)
   ws.serializeAttachment(stored);
 }
 
+/** A socket the room closed stays listed, across hibernation too, until its peer answers. */
+function isClosingSocket(ws: SocketPort): boolean {
+  return typeof ws.readyState === 'number' && ws.readyState !== 1;
+}
+
 function closeSocket(ws: SocketPort, code: number, reason: string): void {
   try {
     ws.close(code, reason);
@@ -2634,6 +2639,16 @@ export class MusixquareRoom {
   private proTicketUses: ProTicketUses | null;
   private proParticipantHighWater: ProParticipantHighWater | null;
   private proPresenceAuthority: ProPresenceAuthority | null | undefined;
+  /**
+   * The start the room is preparing, with the targets that had no open socket:
+   * a member who is entering counts for it, but its signaling ticket was signed
+   * before it. Memory only, as it is over within seconds.
+   */
+  private proUnreachedPrepare: {
+    readonly frame: JsonRecord;
+    readonly event: JsonRecord;
+    readonly targets: Set<string>;
+  } | null = null;
   private proChatControlState: ProChatControlState | null | undefined;
   // The room's last notice; undefined = not loaded, null = none was posted.
   private proChatNoticeRecord: ProChatNoticeRecord | null | undefined;
@@ -3708,10 +3723,8 @@ export class MusixquareRoom {
     // Index every socket before broadcasting expiry so a guest rehydrated
     // ahead of the host cannot lose the authoritative anonymous projection.
     for (const ws of expiredIdentitySockets) {
-      const attachment = readAttachment(ws);
-      if (attachment?.roomKind !== 'pro' && attachment?.auth === 'ok') {
-        this.notifyStandardRoomIdentity(ws, attachment, 'expired');
-      }
+      const attachment = this.currentStandardRoomAttachment(ws);
+      if (attachment) this.notifyStandardRoomIdentity(ws, attachment, 'expired');
     }
     if (sockets.length > 0) {
       // A prior alarm write and its immediate durable retry can both fail
@@ -3800,6 +3813,10 @@ export class MusixquareRoom {
         closeSocket(ws, 1012, 'ROOM_PASSWORD_CONFIGURATION_RETRY_REQUIRED');
         return false;
       }
+      // A replaced socket keeps its accepted attachment while it closes. It
+      // must never win over its successor, whatever the enumeration order. One
+      // that is closing without a successor stays indexed for its own release.
+      if (this.host && !isClosingSocket(this.host) && isClosingSocket(ws)) return false;
       this.host = ws;
       this.hostPeerId = attachment.peerId;
       return identityExpired;
@@ -3810,6 +3827,8 @@ export class MusixquareRoom {
       return false;
     }
     if (attachment.auth === 'ok') {
+      const indexed = this.guests.get(attachment.peerId);
+      if (indexed && !isClosingSocket(indexed) && isClosingSocket(ws)) return false;
       this.guests.set(attachment.peerId, ws);
       return identityExpired;
     }
@@ -4808,7 +4827,8 @@ export class MusixquareRoom {
         attachment.roomKind === 'pro' ||
         attachment.role !== 'host' ||
         attachment.auth !== 'ok' ||
-        this.standardPinRetrySockets.has(socket)
+        this.standardPinRetrySockets.has(socket) ||
+        isClosingSocket(socket)
       ) {
         continue;
       }
@@ -6485,6 +6505,7 @@ export class MusixquareRoom {
       coordinatorEpoch: value.coordinatorEpoch,
       event,
     };
+    const unreached = new Set(targets);
     let eligible = 0;
     let sentCount = 0;
     for (const [participantId, socket] of this.proMembers) {
@@ -6515,7 +6536,15 @@ export class MusixquareRoom {
         continue;
       }
       eligible += 1;
-      if (sendChecked(socket, frame)) sentCount += 1;
+      if (sendChecked(socket, frame)) {
+        sentCount += 1;
+        unreached.delete(attachment.presenceIncarnationId);
+      }
+    }
+    if (event.type === 'pro-playback-prepare') {
+      this.proUnreachedPrepare = { frame, event, targets: unreached };
+    } else if (event.type === 'pro-playback-cancel' || event.type === 'pro-playback-commit') {
+      this.proUnreachedPrepare = null;
     }
     return json({ broadcast: true, eligible, sent: sentCount });
   }
@@ -6683,6 +6712,7 @@ export class MusixquareRoom {
       roomGeneration: ticket.roomGeneration,
       ...workerVersionFields(this.env),
     });
+    this.sendUnreachedProPrepare(ws, ticket);
     await this.enqueueProChatMutation(async () => {
       let currentAttachment = this.currentProRealtimeAttachment(ws, attachment);
       if (!currentAttachment) return;
@@ -6706,6 +6736,23 @@ export class MusixquareRoom {
         this.sendProChatNoticeSnapshot(ws, currentAttachment, noticeRecord?.notice ?? null);
       }
     });
+  }
+
+  /** Give an entering member the PREPARE that was sent while its socket was opening. */
+  private sendUnreachedProPrepare(ws: SocketPort, ticket: ProSignalingTicket): void {
+    const unreached = this.proUnreachedPrepare;
+    if (
+      !unreached?.targets.has(ticket.presenceIncarnationId) ||
+      unreached.frame.roomCode !== ticket.roomCode ||
+      unreached.frame.roomGeneration !== ticket.roomGeneration ||
+      unreached.frame.coordinatorEpoch !== ticket.coordinatorEpoch
+    ) {
+      return;
+    }
+    const serverTimeMs = Date.now();
+    if (Number(unreached.event.deadlineAtMs) <= serverTimeMs) return;
+    const sentNow = { ...unreached.frame, event: { ...unreached.event, serverTimeMs } };
+    if (sendChecked(ws, sentNow)) unreached.targets.delete(ticket.presenceIncarnationId);
   }
 
   private acceptPendingHost(ws: SocketPort, roomId: string, peerId: string): void {

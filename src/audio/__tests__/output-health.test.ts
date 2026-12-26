@@ -59,6 +59,7 @@ vi.mock('../context-recovery.ts', () => ({
   consumeForegroundAudioContextClockHealthCheck: mocks.consumeForeground,
   getPendingForegroundAudioContextClockHealthCheck: mocks.getForegroundRequirement,
   isPlayRequestRestartOwned: mocks.isPlayRequestRestartOwned,
+  releaseUnclaimedPlayRequestRestart: () => undefined,
 }));
 
 import { inspectBackgroundFileOutput } from '../output-health.ts';
@@ -269,7 +270,7 @@ describe('background local-file output health', () => {
     expect(output.isPlaybackCurrent?.()).toBe(false);
     expect(mocks.probe).toHaveBeenCalledOnce();
     expect(mocks.consumeForeground).toHaveBeenCalledOnce();
-    expect(mocks.consumeForeground).toHaveBeenCalledWith(foregroundToken);
+    expect(mocks.consumeForeground).toHaveBeenCalledWith(foregroundToken, { clockProved: true });
   });
 
   it.each([

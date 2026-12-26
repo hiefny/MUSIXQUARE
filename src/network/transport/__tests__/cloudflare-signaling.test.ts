@@ -984,6 +984,197 @@ describe('bounded Standard-room ICE restart', () => {
     peer.destroy();
   });
 
+  it('repeats an unanswered restart offer inside the same grace and stops at its answer', async () => {
+    const { peer, conn, socket, pc } = await establishGuestWithSignalingState(true);
+    const createOffer = vi.spyOn(pc, 'createOffer');
+    vi.useFakeTimers();
+    pc.connectionState = 'disconnected';
+    pc.dispatch('connectionstatechange', {});
+    await vi.advanceTimersByTimeAsync(0);
+    const deadline = conn.iceRecoveryDeadline;
+    expect(sentOfType(socket, 'signal-offer')).toHaveLength(2);
+    const restart = sentOfType(socket, 'signal-offer')[1]!;
+
+    // The host was away from signaling, so the Worker had nobody to give it to.
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(sentOfType(socket, 'signal-offer')).toHaveLength(3);
+    // The guest's own socket is replaced meanwhile: only the admitted one carries it.
+    socket.dispatch('close');
+    peer.reconnect();
+    const reopened = FakeWebSocket.instances[1]!;
+    reopened.dispatch('open');
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(sentOfType(reopened, 'signal-offer')).toHaveLength(0);
+    reopened.dispatch(
+      'message',
+      JSON.stringify({ type: 'peer-open', peerId: peer.id, roomId: '123456' }),
+    );
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(sentOfType(reopened, 'signal-offer')).toEqual([restart]);
+    expect(createOffer).toHaveBeenCalledOnce();
+    expect(pc.rollbackCount).toBe(0);
+    expect(conn.iceRecoveryDeadline).toBe(deadline);
+
+    reopened.dispatch(
+      'message',
+      JSON.stringify({
+        type: 'signal-answer',
+        negotiationId: restart.negotiationId,
+        sdp: { type: 'answer', sdp: 'late-host-answer' },
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(pc.signalingState).toBe('stable');
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(sentOfType(reopened, 'signal-offer')).toHaveLength(1);
+    expect(conn.open).toBe(true);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(conn.open).toBe(false);
+    peer.destroy();
+  });
+
+  it('repeats no restart offer once the old path is back or the connection closed', async () => {
+    const { peer, conn, socket, pc } = await establishGuestWithSignalingState(true);
+    vi.useFakeTimers();
+    pc.connectionState = 'disconnected';
+    pc.dispatch('connectionstatechange', {});
+    await vi.advanceTimersByTimeAsync(0);
+    pc.connectionState = 'connected';
+    pc.dispatch('connectionstatechange', {});
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(sentOfType(socket, 'signal-offer')).toHaveLength(2);
+    conn.close();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(sentOfType(socket, 'signal-offer')).toHaveLength(2);
+    peer.destroy();
+  });
+
+  it('sends its answer again when a guest repeats a restart offer it already answered', async () => {
+    const { peer, conn, socket, pc } = await establishHostWithSignalingState('guest-repeat', true);
+    const restart = JSON.stringify({
+      type: 'signal-offer',
+      from: 'guest-repeat',
+      iceRestartVersion: 1,
+      negotiationId: NEXT_NEGOTIATION_ID,
+      restartOf: NEGOTIATION_ID,
+      sdp: { type: 'offer', sdp: 'restart-offer' },
+    });
+    socket.dispatch('message', restart);
+    await vi.waitFor(() => expect(sentOfType(socket, 'signal-answer')).toHaveLength(2));
+    socket.dispatch('message', restart);
+    await vi.waitFor(() => expect(sentOfType(socket, 'signal-answer')).toHaveLength(3));
+    const answers = sentOfType(socket, 'signal-answer');
+    expect(answers[2]).toEqual(answers[1]);
+    // The first offer, then one restart: the repetition applied no description.
+    expect(pc.remoteDescriptionHistory).toHaveLength(2);
+    expect(conn.open).toBe(true);
+    peer.destroy();
+  });
+
+  it.each(['remote offer applied', 'answer created'] as const)(
+    'takes the next restart after a guest left signaling with the %s',
+    async (step) => {
+      const { peer, conn, socket, pc } = await establishHostWithSignalingState('guest-left', true);
+      const answer = deferred<RTCSessionDescriptionInit>();
+      const applied = deferred<void>();
+      if (step === 'answer created') {
+        vi.spyOn(pc, 'createAnswer').mockReturnValueOnce(answer.promise);
+      } else {
+        const setRemoteDescription = pc.setRemoteDescription.bind(pc);
+        vi.spyOn(pc, 'setRemoteDescription').mockImplementationOnce(async (description) => {
+          await setRemoteDescription(description);
+          await applied.promise;
+        });
+      }
+      const restart = {
+        type: 'signal-offer',
+        from: 'guest-left',
+        iceRestartVersion: 1,
+        negotiationId: NEXT_NEGOTIATION_ID,
+        restartOf: NEGOTIATION_ID,
+        sdp: { type: 'offer', sdp: 'restart-offer' },
+      };
+      socket.dispatch('message', JSON.stringify(restart));
+      await vi.waitFor(() => expect(pc.signalingState).toBe('have-remote-offer'));
+      socket.dispatch('message', JSON.stringify({ type: 'peer-left', peerId: 'guest-left' }));
+      await flushAsync();
+      applied.resolve();
+      answer.resolve({ type: 'answer', sdp: 'abandoned-answer' });
+      await vi.waitFor(() => expect(pc.signalingState).toBe('stable'));
+      expect(pc.rollbackCount).toBe(1);
+      expect(sentOfType(socket, 'signal-answer')).toHaveLength(1);
+      expect(conn.open).toBe(true);
+
+      socket.dispatch(
+        'message',
+        JSON.stringify({ ...restart, negotiationId: 'third_negotiation_000001' }),
+      );
+      await vi.waitFor(() => expect(sentOfType(socket, 'signal-answer')).toHaveLength(2));
+      expect(pc.signalingState).toBe('stable');
+      expect(conn.open).toBe(true);
+      peer.destroy();
+    },
+  );
+
+  it('releases a finished media call without touching the restart that is still unanswered', async () => {
+    const { peer, conn, socket, pc } = await establishGuestWithSignalingState(true);
+    const incoming = vi.fn();
+    peer.on('call', incoming);
+    socket.dispatch(
+      'message',
+      JSON.stringify({
+        type: 'media-offer',
+        from: 'host',
+        callId: 'media-during-restart',
+        negotiationId: NEXT_NEGOTIATION_ID,
+        sdp: { type: 'offer', sdp: 'media-offer' },
+      }),
+    );
+    await vi.waitFor(() => expect(incoming).toHaveBeenCalledOnce());
+    (incoming.mock.calls[0]?.[0] as TransportMediaConnection).answer();
+    await vi.waitFor(() => expect(sentOfType(socket, 'media-answer')).toHaveLength(1));
+    pc.connectionState = 'disconnected';
+    pc.dispatch('connectionstatechange', {});
+    await vi.waitFor(() => expect(sentOfType(socket, 'signal-offer')).toHaveLength(2));
+    const restart = sentOfType(socket, 'signal-offer')[1]!;
+
+    socket.dispatch(
+      'message',
+      JSON.stringify({ type: 'media-close', callId: 'media-during-restart' }),
+    );
+    await flushAsync();
+    expect(conn.open).toBe(true);
+    expect(pc.signalingState).toBe('have-local-offer');
+    expect(pc.rollbackCount).toBe(0);
+
+    socket.dispatch(
+      'message',
+      JSON.stringify({
+        type: 'signal-answer',
+        negotiationId: restart.negotiationId,
+        sdp: { type: 'answer', sdp: 'restart-answer' },
+      }),
+    );
+    await vi.waitFor(() => expect(pc.signalingState).toBe('stable'));
+    expect(conn.open).toBe(true);
+
+    // The lane is free again: the next call negotiates on the same connection.
+    socket.dispatch(
+      'message',
+      JSON.stringify({
+        type: 'media-offer',
+        from: 'host',
+        callId: 'next-media',
+        negotiationId: 'third_negotiation_000001',
+        sdp: { type: 'offer', sdp: 'next-media-offer' },
+      }),
+    );
+    await vi.waitFor(() => expect(incoming).toHaveBeenCalledTimes(2));
+    (incoming.mock.calls[1]?.[0] as TransportMediaConnection).answer();
+    await vi.waitFor(() => expect(sentOfType(socket, 'media-answer')).toHaveLength(2));
+    peer.destroy();
+  });
+
   it('answers an exact host binding in place and ignores mismatched restart ownership', async () => {
     const { peer, conn, socket, pc } = await establishHostWithSignalingState('guest-restart', true);
     const onConnection = vi.fn();
@@ -1138,7 +1329,10 @@ describe('bounded Standard-room ICE restart', () => {
     pc.dispatch('connectionstatechange', {});
     const secondDeadline = conn.iceRecoveryDeadline;
     await vi.advanceTimersByTimeAsync(13_000);
-    expect(sentOfType(socket, 'signal-offer')).toHaveLength(3);
+    // The first data offer, the preceding restart and the new one.
+    expect(
+      new Set(sentOfType(socket, 'signal-offer').map((offer) => offer.negotiationId)).size,
+    ).toBe(3);
     expect(conn.iceRecoveryDeadline).toBe(secondDeadline);
     expect(conn.open).toBe(true);
     await vi.advanceTimersByTimeAsync(2_000);
@@ -6583,6 +6777,49 @@ describe('Cloudflare signaling/data-channel boundary', () => {
     expect(peer.disconnected).toBe(true);
   });
 
+  it('keeps a failed host reconnect to itself while a first claim still reports its error', async () => {
+    const { peer, conn, socket } = await establishHostWithSignalingState('live-guest', true);
+    const onError = vi.fn();
+    const onDisconnected = vi.fn();
+    peer.on('error', onError);
+    peer.on('disconnected', onDisconnected);
+    socket.dispatch('close');
+    expect(onDisconnected).toHaveBeenCalledOnce();
+
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      peer.reconnect();
+      expect(FakeWebSocket.instances).toHaveLength(attempt + 1);
+      FakeWebSocket.instances[attempt].dispatch('error');
+      FakeWebSocket.instances[attempt].dispatch('close');
+    }
+    // A page that cannot create another socket is one more failed attempt.
+    const others = Array.from(
+      { length: __cloudflareSignalingForTests.maxPageSignalingSocketHandles },
+      () => createGuestPeer(),
+    );
+    for (const other of others) other.connect('654321');
+    const created = FakeWebSocket.instances.length;
+    peer.reconnect();
+    expect(FakeWebSocket.instances).toHaveLength(created);
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(onDisconnected).toHaveBeenCalledOnce();
+    expect(peer.disconnected).toBe(true);
+    expect(conn.open).toBe(true);
+    for (const other of others) other.destroy();
+    peer.destroy();
+
+    __cloudflareSignalingForTests.resetPageSignalingSocketHandles();
+    installFakeWebSocket();
+    const claiming = createHostPeer();
+    const claimError = vi.fn();
+    claiming.on('error', claimError);
+    await Promise.resolve();
+    FakeWebSocket.instances[0].dispatch('error');
+    expect(claimError).toHaveBeenCalledOnce();
+    claiming.destroy();
+  });
+
   it('does not close a live data channel when signaling reports peer-left', async () => {
     const peer = createGuestPeer();
     const close = vi.fn();
@@ -6610,6 +6847,8 @@ describe('Cloudflare guest signaling reconnect', () => {
     expect(conn.open).toBe(true);
     expect(sentOfType(socket, 'signal-offer')).toHaveLength(1);
 
+    const onOpen = vi.fn();
+    peer.on('open', onOpen);
     socket.close();
 
     expect(onDisconnected).toHaveBeenCalledTimes(1);
@@ -6637,6 +6876,8 @@ describe('Cloudflare guest signaling reconnect', () => {
     await flushAsync();
 
     expect(peer.disconnected).toBe(false);
+    // The reconnect owner learns of the readmission here, as a host's does.
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(peer.id);
     expect(conn.open).toBe(true);
     // startGuestOffer's peerConnection early-return keeps the live data
     // channel untouched: exactly one offer total, none on the reopened socket.
@@ -6716,6 +6957,34 @@ describe('Cloudflare guest signaling reconnect', () => {
     // Mid-handshake sessions belong to the join-timeout path, not reconnect.
     expect(onDisconnected).not.toHaveBeenCalled();
     expect(FakeWebSocket.instances).toHaveLength(1);
+  });
+
+  it('keeps a live host connection when no further signaling socket can be created', async () => {
+    vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    const { peer, conn, socket } = await establishGuestWithSignalingState(true);
+    const onError = vi.fn();
+    conn.on('error', onError);
+    vi.useFakeTimers();
+    socket.dispatch('close');
+    // Reconnect sockets that never leave CONNECTING keep their page handles.
+    const handleLimit = __cloudflareSignalingForTests.maxPageSignalingSocketHandles;
+    for (let attempt = 1; attempt <= handleLimit; attempt += 1) {
+      peer.reconnect();
+      expect(FakeWebSocket.instances).toHaveLength(attempt + 1);
+      await vi.advanceTimersByTimeAsync(8_000);
+    }
+    peer.reconnect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(FakeWebSocket.instances).toHaveLength(handleLimit + 1);
+    expect(onError).not.toHaveBeenCalled();
+    expect(conn.open).toBe(true);
+    expect(peer.disconnected).toBe(true);
+
+    // A handle that ends lets the next attempt open a socket again.
+    FakeWebSocket.instances[1].dispatch('close');
+    peer.reconnect();
+    expect(FakeWebSocket.instances).toHaveLength(handleLimit + 2);
+    peer.destroy();
   });
 
   it('drops a room from the reconnect registry when its data connection closes', async () => {

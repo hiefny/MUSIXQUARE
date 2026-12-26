@@ -88,11 +88,16 @@ const sv: Record<I18nKey, string> = {
   'account.nickname_taken': 'Det smeknamnet används redan',
   'account.nickname_saved': 'Smeknamnet har ändrats till {{name}}',
   'account.action_failed': 'Det gick inte att uppdatera kontot\nFörsök igen',
+  'account.logout_failed': 'Det gick inte att logga ut\nFörsök igen',
   'account.delete_confirm_title': 'Vill du radera ditt konto?',
   'account.delete_confirm_message':
-    'Ditt smeknamn, dina inloggningssessioner och rumsbehörigheter som är kopplade till kontot raderas. Innehåll som delas i ett rum följer rummets lagringspolicy.',
+    'Ditt smeknamn, dina inloggningssessioner, din lyssningsstatistik och rumsbehörigheter som är kopplade till kontot raderas. Om du äger ett PRO-rum stängs det direkt för alla och du kan inte öppna det igen själv. Innehåll som delas i ett rum följer rummets lagringspolicy.',
+  'account.deleting': 'Ditt konto håller på att raderas',
   'account.delete_pending':
     'Ditt konto håller på att raderas\nPRO-behörigheter rensas på ett säkert sätt och raderingen slutförs automatiskt',
+  'account.deleted': 'Ditt konto har raderats',
+  'account.delete_failed':
+    'Det gick inte att bekräfta om ditt konto raderades\nÖppna kontofönstret igen om en stund och kontrollera',
   'common.previous': 'Föregående bild',
   'common.next_desc': 'Nästa bild',
   'common.volume_percent': 'Volym: {{val}} %',
@@ -489,7 +494,8 @@ const sv: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Gränsen för fjärrdelning har nåtts.\nLokal fildelning är fortfarande tillgänglig.',
   'chat.remote_upload_failed_system_message':
-    'Uppladdningen av fjärrfilen misslyckades\nFjärrdeltagare bör försöka igen om en stund',
+    'Uppladdningen av fjärrfilen misslyckades\nFjärrdeltagare kan lyssna när värden spelar upp den igen',
+  'chat.remote_file_too_large_system_message': 'Filen är större än 200 MB och kan inte tas emot',
   'chat.host_background_system_message': 'Värden är i bakgrunden. Rummet kan vara instabilt',
   'chat.host_unresponsive_system_message': 'Värdenheten svarar inte. Rummet kan vara instabilt',
   'chat.host_back_system_message': 'Värden är tillbaka',
@@ -607,6 +613,7 @@ const sv: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Skärmsläckaren är inte tillgänglig när YouTube spelas upp',
   'toast.device_disconnected': '{{name}} kopplades från',
+  'toast.devices_disconnected': '{{count}} enheter kopplades från',
   'toast.device_conn_error': 'Anslutningsfel för {{name}}',
   'toast.device_kicked': '{{name}} har tagits bort',
   'toast.remote_decode_device_wait':
@@ -676,6 +683,8 @@ const sv: Record<I18nKey, string> = {
   'toast.stop_sent': 'Begäran om att stoppa har skickats',
   'toast.hprecision_sync': 'Förbereder ljud…',
   'toast.file_ready': 'Filen är klar!\nTryck på Spela upp',
+  'toast.file_ready_too_large_for_some':
+    'Filen är klar!\nVissa deltagare kan inte ta emot den eftersom den är större än 200 MB',
   'toast.sync_not_in_system_audio': 'Synkronisering är inte tillgänglig när systemljud delas',
   'toast.sync_not_ready': 'Inte klart ännu\nFörsök igen om en stund',
   'toast.sync_no_media': 'Det finns inga medier att synkronisera\nVälj först något att spela upp',
@@ -710,6 +719,8 @@ const sv: Record<I18nKey, string> = {
   'share.remote.waiting': 'Väntar på fjärrfilen…',
   'share.remote.downloading': 'Laddar ner fjärrfilen…',
   'share.remote.upload_failed': 'Fjärrdelningen av filen misslyckades: {{msg}}',
+  'share.remote.retry_message':
+    'Fjärrdeltagare kan inte höra det här spåret. Vill du försöka igen?',
   'share.remote.download_failed': 'Nedladdningen av fjärrfilen misslyckades: {{msg}}',
   'share.remote.timeout': 'Tidsgränsen för fjärrdelning löpte ut',
   'share.remote.too_large': 'Filen är för stor (högst 200 MB)',
@@ -780,7 +791,7 @@ const sv: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Appen låg en kort stund i bakgrunden',
   'dialog.audio_recovery_title': 'Ljudet pausades oväntat',
   'dialog.audio_recovery_message':
-    'Ljudet på den här enheten återställdes inte efter att appen kom tillbaka från bakgrunden. Rummet förblir anslutet medan MUSIXQUARE synkroniserar om ljudet på enheten.',
+    'Det kommer inget ljud från den här enheten. Tryck på knappen nedan för att återställa ljudet. Rummet förblir anslutet.',
   'dialog.audio_recovery_action': 'Återställ ljud',
   'dialog.background_resume_message':
     'Stäng appen helt och öppna den igen om synkroniseringen inte fungerar eller ljudet inte spelas.',
@@ -946,7 +957,7 @@ const sv: Record<I18nKey, string> = {
   'help.install_app_html':
     'Gillar du MUSIXQUARE? Du kan installera tjänsten som en app.<ul class="help-list"><li><strong>iOS:</strong> Dela → Lägg till på hemskärmen</li><li><strong>Android:</strong> Meny → Installera app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Installationsikonen i adressfältet</li><li><strong>macOS (Safari):</strong> Dela → Lägg till i Dock</li></ul>',
   'help.local_recommended_html':
-    'Ljuddelning är mest stabil inom samma nätverk.<ul class="help-list"><li>Fjärrdeltagare kan använda samma funktioner.</li><li>Fjärrdeltagare ansluter via internet, så ljudet kan komma sent eller inte alls beroende på nätverksförhållandena.</li><li>En VPN-anslutning eller ett begränsat nätverk kan göra anslutningen instabil.</li></ul>',
+    'Ljuddelning är mest stabil inom samma nätverk.<ul class="help-list"><li>Fjärrdeltagare kan använda samma funktioner, men varje fil får vara högst 200 MB och delning av systemljud avslutas automatiskt efter 2 timmar.</li><li>Fjärrdeltagare ansluter via internet, så ljudet kan komma sent eller inte alls beroende på nätverksförhållandena.</li><li>En VPN-anslutning eller ett begränsat nätverk kan göra anslutningen instabil.</li></ul>',
   'setup.how_to_connect_html':
     'Ange värdens <strong>6-siffriga kod</strong> för att ansluta.<ul class="help-list"><li><strong>Värd:</strong> ”Skapa ett rum” → kontrollera koden</li><li><strong>Deltagare:</strong> ”Anslut till ett rum” → ange koden</li><li>Upp till <strong>100 enheter inklusive värden</strong> kan ansluta.</li></ul>',
   'player.play_speakers_html':
@@ -956,10 +967,12 @@ const sv: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Du angav koden men kan inte ansluta:</strong> Kontrollera koden och försök igen om en stund. Företags-, skol- eller VPN-nätverk kan begränsa anslutningen.</li><li><strong>Instabil anslutning:</strong> Lokala deltagare bör försöka stanna närmare routern och fjärrdeltagare bör använda en stabil internetanslutning.</li><li><strong>Inget ljud:</strong> Höj volymen på enheten och i appen. Stäng även av ljudlöst läge på en iPhone.</li><li><strong>Enheterna spelar inte i takt:</strong> Tryck på ”Synka”. Om en enhet fortfarande är sen eller tidig kan du justera dess värde i fönstret som öppnas.</li><li><strong>Andra problem:</strong> Kontrollera nätverksstatusen och starta om appen på alla enheter. På <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">statussidan</a> kan du se om tjänsten fungerar. Om du har frågor kan du läsa vår <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> eller kontakta oss via e-postadressen längst ner.</li></ul>',
   'chat.peer_connected': '{{name}} anslöt',
+  'chat.peers_connected': '{{count}} personer anslöt',
   'chat.tracks_added': '{{name}} lade till {{count}} spår',
   'chat.track_added_named': '{{name}} lade till 1 spår: {{title}}',
   'chat.tracks_added_named': '{{name}} lade till {{count}} spår, däribland {{title}}',
   'chat.peer_disconnected': '{{name}} lämnade',
+  'chat.peers_disconnected': '{{count}} personer lämnade',
   'chat.participant_connection_unstable_recovering':
     'Anslutningen för {{name}} är instabil. Försöker återställa den.',
   'chat.empty_html': 'Inga meddelanden ännu.<br>Skicka det första meddelandet!',
@@ -1022,6 +1035,9 @@ const sv: Record<I18nKey, string> = {
 export default sv;
 
 export const pluralMessages = {
+  'chat.peers_connected': { one: '{{count}} person anslöt' },
+  'chat.peers_disconnected': { one: '{{count}} person lämnade' },
+  'toast.devices_disconnected': { one: '{{count}} enhet kopplades från' },
   'playlist.selected_count': { one: '{{count}} vald' },
   'demo.session_body_connected': {
     one: '{{count}} enhet är ansluten just nu.\nAnge en roll för den här enheten.',

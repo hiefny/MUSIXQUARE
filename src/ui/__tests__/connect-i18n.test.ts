@@ -770,6 +770,47 @@ describe('connect signaling health status', () => {
     expect(getState('network.signalingHealth').status).toBe('exhausted');
   });
 
+  it('tells a host on the invite screen once when every attempt failed, and closes on recovery', async () => {
+    await startHostSessionWithQR();
+    setState('setup.sessionStarted', false);
+    const overlay = document.getElementById('signaling-recovery-overlay')!;
+    const publish = (status: 'reconnecting' | 'exhausted' | 'recovered') =>
+      setState('network.signalingHealth', {
+        status,
+        attempt: status === 'reconnecting' ? 1 : 0,
+        maxAttempts: 5,
+      });
+
+    publish('reconnecting');
+    expect(overlay.classList.contains('show')).toBe(false);
+    publish('exhausted');
+    expect(overlay.classList.contains('show')).toBe(true);
+    expect(document.getElementById('signaling-recovery-title')?.textContent).toBe('연결 복구 실패');
+
+    // Dismissed, it stays closed while the same outage goes on.
+    document.getElementById('btn-signaling-recovery-confirm')?.click();
+    publish('exhausted');
+    bus.emit('i18n:changed', 'ko');
+    expect(overlay.classList.contains('show')).toBe(false);
+
+    // A retry that fails tells again, and the recovery closes that dialog.
+    publish('reconnecting');
+    publish('exhausted');
+    expect(overlay.classList.contains('show')).toBe(true);
+    mockedRetryPeerSignalingConnection.mockImplementationOnce(() => {
+      publish('reconnecting');
+      return true;
+    });
+    document.getElementById('btn-signaling-recovery-retry')?.click();
+    await vi.waitFor(() => expect(mockedRetryPeerSignalingConnection).toHaveBeenCalledOnce());
+    expect(overlay.classList.contains('show')).toBe(false);
+    publish('exhausted');
+    expect(overlay.classList.contains('show')).toBe(true);
+    publish('recovered');
+    expect(overlay.classList.contains('show')).toBe(false);
+    expect(getState('network.sessionCode')).toBe('123456');
+  });
+
   it('restores focus when QR refresh replaces an in-flight recovery trigger', async () => {
     const originalButton = await startHostSessionWithQR();
     setState('network.signalingHealth', {

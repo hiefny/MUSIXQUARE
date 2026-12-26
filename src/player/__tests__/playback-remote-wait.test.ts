@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   sendToHost: vi.fn(),
   isRemoteGuest: vi.fn(() => true),
   waitForGuestConnectionType: vi.fn(() => Promise.resolve<'local' | 'remote'>('remote')),
+  isRemoteFileRefused: vi.fn((_queueItemId: string) => false),
   shouldWaitForRemoteShare: vi.fn(() => true),
   prepareRemoteShareWait: vi.fn(),
   cancelRemoteShareWait: vi.fn(),
@@ -62,6 +63,7 @@ vi.mock('../../network/peer.ts', () => ({
 }));
 
 vi.mock('../../share/remote-share.ts', () => ({
+  isRemoteFileRefused: mocks.isRemoteFileRefused,
   shouldWaitForRemoteShare: mocks.shouldWaitForRemoteShare,
   prepareRemoteShareWait: mocks.prepareRemoteShareWait,
   cancelRemoteShareWait: mocks.cancelRemoteShareWait,
@@ -90,6 +92,7 @@ describe('remote guest PLAY → remote-share wait escalation (DV-2)', () => {
     mocks.isRemoteGuest.mockReturnValue(true);
     mocks.waitForGuestConnectionType.mockResolvedValue('remote');
     mocks.shouldWaitForRemoteShare.mockReturnValue(true);
+    mocks.isRemoteFileRefused.mockReturnValue(false);
     setCurrentAudioBuffer(null);
     setState('network.hostConn', hostConn);
     setState('network.connectionType', 'remote');
@@ -149,6 +152,19 @@ describe('remote guest PLAY → remote-share wait escalation (DV-2)', () => {
       name: 'a.mp3',
       reason: 'remote_share_wait',
     });
+  });
+
+  it('neither waits nor asks again for a file its host can never share', async () => {
+    setState('playlist.currentQueueItemId', QID_C);
+    setState('playback.lifecycle', PLAYBACK_STATE.FAILED);
+    mocks.isRemoteFileRefused.mockImplementation((queueItemId: string) => queueItemId === QID_C);
+
+    await handleData({ type: MSG.PLAY, time: 5, queueItemId: QID_C }, hostConn);
+
+    expect(mocks.prepareRemoteShareWait).not.toHaveBeenCalled();
+    expect(mocks.exactHostSend).not.toHaveBeenCalled();
+    expect(mocks.showToast).not.toHaveBeenCalled();
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.FAILED);
   });
 
   it('uses remote share when a user filename matches a bundled demo asset', async () => {

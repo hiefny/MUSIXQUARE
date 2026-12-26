@@ -88,11 +88,16 @@ const fil: Record<I18nKey, string> = {
   'account.nickname_taken': 'Ginagamit na ang palayaw na iyon',
   'account.nickname_saved': 'Ang bago mong palayaw ay {{name}}',
   'account.action_failed': 'Hindi ma-update ang account mo\nPakisubukan muli',
+  'account.logout_failed': 'Hindi makapag-sign out\nPakisubukan muli',
   'account.delete_confirm_title': 'I-delete ang account mo?',
   'account.delete_confirm_message':
-    'Made-delete ang palayaw mo, mga session sa pag-sign in, at mga pahintulot sa kuwarto na naka-link sa account. Ang content na ibinahagi sa isang kuwarto ay sumusunod sa patakaran sa pagpapanatili ng kuwartong iyon.',
+    'Made-delete ang palayaw mo, mga session sa pag-sign in, istatistika ng pakikinig, at mga pahintulot sa kuwarto na naka-link sa account. Kung may-ari ka ng PRO room, agad itong magsasara para sa lahat at hindi mo ito mabubuksan muli nang mag-isa. Ang content na ibinahagi sa isang kuwarto ay sumusunod sa patakaran sa pagpapanatili ng kuwartong iyon.',
+  'account.deleting': 'Dine-delete na ang account mo',
   'account.delete_pending':
     'Dine-delete na ang account mo\nLigtas na nililinis ang mga pahintulot sa PRO at awtomatikong matatapos ang pag-delete',
+  'account.deleted': 'Na-delete na ang account mo',
+  'account.delete_failed':
+    'Hindi makumpirma kung na-delete ang account mo\nBuksan muli ang window ng account maya-maya para tingnan',
   'common.previous': 'Nakaraang slide',
   'common.next_desc': 'Susunod na slide',
   'common.volume_percent': 'Volume: {{val}}%',
@@ -499,7 +504,9 @@ const fil: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Naabot ang limitasyon sa malayuang pagbabahagi.\nAvailable pa rin ang lokal na pagbabahagi ng file.',
   'chat.remote_upload_failed_system_message':
-    'Nabigo ang malayuang pag-upload ng file\nSubukan muli maya-maya ng mga kalahok sa malayo',
+    'Nabigo ang malayuang pag-upload ng file\nMakakapakinig ang mga kalahok sa malayo kapag na-play ulit ng host',
+  'chat.remote_file_too_large_system_message':
+    'Lampas sa 200 MB ang file na ito, kaya hindi ito matatanggap',
   'chat.host_background_system_message':
     'Nasa background ang host. Maaaring hindi maging stable ang kuwarto',
   'chat.host_unresponsive_system_message':
@@ -624,6 +631,7 @@ const fil: Record<I18nKey, string> = {
   // ─── Dynamic na notification ─────────────────────────────────────
   'toast.screensaver_youtube': 'Hindi magagamit ang screensaver habang nagpe-play ang YouTube',
   'toast.device_disconnected': 'Nadiskonekta si {{name}}',
+  'toast.devices_disconnected': '{{count}} device ang nadiskonekta',
   'toast.device_conn_error': 'May error sa koneksyon ni {{name}}',
   'toast.device_kicked': 'Inalis si {{name}}',
   'toast.remote_decode_device_wait':
@@ -694,6 +702,8 @@ const fil: Record<I18nKey, string> = {
   'toast.stop_sent': 'Ipinadala ang hiling na huminto',
   'toast.hprecision_sync': 'Inihahanda ang audio…',
   'toast.file_ready': 'Handa na ang file mo!\nPindutin ang I-play',
+  'toast.file_ready_too_large_for_some':
+    'Handa na ang file mo!\nHindi ito matatanggap ng ilang kalahok dahil lampas ito sa 200 MB',
   'toast.sync_not_in_system_audio':
     'Hindi available ang sync sa mode ng pagbabahagi ng system audio',
   'toast.sync_not_ready': 'Hindi pa handa\nSubukan muli maya-maya',
@@ -728,6 +738,8 @@ const fil: Record<I18nKey, string> = {
   'share.remote.waiting': 'Hinihintay ang malayuang file...',
   'share.remote.downloading': 'Dina-download ang malayuang file...',
   'share.remote.upload_failed': 'Hindi maibahagi ang malayuang file: {{msg}}',
+  'share.remote.retry_message':
+    'Hindi naririnig ng mga kalahok sa malayo ang track na ito. Subukan muli?',
   'share.remote.download_failed': 'Hindi ma-download ang malayuang file: {{msg}}',
   'share.remote.timeout': 'Nag-timeout ang malayuang pagbabahagi ng file',
   'share.remote.too_large': 'Masyadong malaki ang file (maximum na 200 MB)',
@@ -799,7 +811,7 @@ const fil: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Sandaling napunta sa background ang app',
   'dialog.audio_recovery_title': 'Hindi inaasahang na-pause ang audio',
   'dialog.audio_recovery_message':
-    'Hindi bumalik ang audio ng device na ito matapos bumalik mula sa background. Mananatiling nakakonekta ang kuwarto mo habang muling inaayos ng MUSIXQUARE ang tunog ng device na ito.',
+    'Walang tunog mula sa device na ito. Pindutin ang button sa ibaba para ibalik ang audio. Mananatiling nakakonekta ang kuwarto mo.',
   'dialog.audio_recovery_action': 'Ibalik ang audio',
   'dialog.background_resume_message':
     'Kung hindi naka-sync o walang audio, ganap na isara ang app at buksan itong muli.',
@@ -967,7 +979,7 @@ const fil: Record<I18nKey, string> = {
   'help.install_app_html':
     'Gusto mo ang MUSIXQUARE? Maaari mo itong i-install bilang app.<ul class="help-list"><li><strong>iOS:</strong> Ibahagi → Idagdag sa Home Screen</li><li><strong>Android:</strong> Menu → I-install ang app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Icon ng pag-install sa address bar</li><li><strong>macOS (Safari):</strong> Ibahagi → Idagdag sa Dock</li></ul>',
   'help.local_recommended_html':
-    'Pinaka-stable ang pagbabahagi ng audio sa iisang network.<ul class="help-list"><li>Magagamit ng mga kalahok na nakakonekta sa malayo ang parehong mga feature.</li><li>Sa internet kumokonekta ang mga kalahok na nakakonekta sa malayo, kaya maaaring mahuli o hindi dumating ang tunog depende sa network.</li><li>Maaaring maging hindi stable ang koneksyon sa VPN o pinaghihigpitang network.</li></ul>',
+    'Pinaka-stable ang pagbabahagi ng audio sa iisang network.<ul class="help-list"><li>Magagamit ng mga kalahok na nakakonekta sa malayo ang parehong mga feature, pero hanggang 200 MB lang ang bawat file at awtomatikong natatapos ang pagbabahagi ng system audio pagkalipas ng 2 oras.</li><li>Sa internet kumokonekta ang mga kalahok na nakakonekta sa malayo, kaya maaaring mahuli o hindi dumating ang tunog depende sa network.</li><li>Maaaring maging hindi stable ang koneksyon sa VPN o pinaghihigpitang network.</li></ul>',
   'setup.how_to_connect_html':
     'Ilagay ang <strong>6-digit na code</strong> mula sa host para kumonekta.<ul class="help-list"><li><strong>Host:</strong> “Gumawa ng Kuwarto” → tingnan ang code</li><li><strong>Kalahok:</strong> “Sumali sa Kuwarto” → ilagay ang code</li><li>Hanggang <strong>100 device, kasama ang host</strong>, ang maaaring kumonekta.</li></ul>',
   'player.play_speakers_html':
@@ -977,10 +989,12 @@ const fil: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Inilagay ang code pero hindi makakonekta:</strong> Suriin ang code at subukan muli maya-maya. Maaaring paghigpitan ng network sa kumpanya, paaralan, o VPN ang koneksyon.</li><li><strong>Hindi stable ang koneksyon:</strong> Dapat lumapit sa router ang mga lokal na kalahok, at gumamit ng stable na internet ang mga kalahok na nakakonekta sa malayo.</li><li><strong>Walang tunog:</strong> Lakasan ang volume sa device at sa app. Sa iPhone, i-off din ang silent mode.</li><li><strong>Hindi sabay ang mga device:</strong> Pindutin ang “I-sync”. Kung huli o nauuna pa rin ang isang device, ayusin ang value nito sa window na bubukas.</li><li><strong>Iba pang problema:</strong> Suriin ang status ng network at i-restart ang app sa lahat ng device. Tingnan sa <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">status page</a> kung gumagana ang serbisyo. Kung mayroon kang tanong, tingnan ang <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> o makipag-ugnayan sa amin gamit ang email sa pinakailalim.</li></ul>',
   'chat.peer_connected': 'Sumali si {{name}}',
+  'chat.peers_connected': '{{count}} tao ang sumali',
   'chat.tracks_added': 'Nagdagdag si {{name}} ng {{count}} track',
   'chat.track_added_named': 'Nagdagdag si {{name}} ng 1 track: {{title}}',
   'chat.tracks_added_named': 'Nagdagdag si {{name}} ng {{count}} track, kabilang ang {{title}}',
   'chat.peer_disconnected': 'Umalis si {{name}}',
+  'chat.peers_disconnected': '{{count}} tao ang umalis',
   'chat.participant_connection_unstable_recovering':
     'Hindi stable ang koneksyon ni {{name}}. Sinusubukang ibalik ito.',
   'chat.empty_html': 'Wala pang mensahe.<br>Ipadala ang unang mensahe!',

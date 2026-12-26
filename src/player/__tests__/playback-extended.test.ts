@@ -475,6 +475,54 @@ describe('togglePlay file pipeline guard', () => {
     );
   });
 
+  it('starts a shuffled list at the front of its order', async () => {
+    const playTrack = vi.fn().mockResolvedValue(undefined);
+    lazyPlaylistMocks.loadPlaylistModule.mockResolvedValueOnce({
+      playTrack,
+      getShuffleStartQueueItemId: () => QID_NEW,
+    });
+    setState('network.appRole', 'host');
+    setState('playlist.items', [
+      playlistItem(QID_OLD, 'first.mp3', 'First'),
+      playlistItem(QID_NEW, 'second.mp3', 'Second'),
+    ]);
+    setState('playlist.currentQueueItemId', null);
+    setState('playlist.isShuffle', true);
+
+    togglePlay();
+
+    await vi.waitFor(() =>
+      expect(playTrack).toHaveBeenCalledWith(QID_NEW, undefined, { explicitPlaybackIntent: true }),
+    );
+  });
+
+  it.each([
+    { isShuffle: true, rows: 2, type: MSG.REQUEST_NEXT_TRACK, queueItemId: null },
+    { isShuffle: true, rows: 1, type: MSG.REQUEST_TRACK_CHANGE, queueItemId: QID_OLD },
+    { isShuffle: false, rows: 2, type: MSG.REQUEST_TRACK_CHANGE, queueItemId: QID_OLD },
+  ])(
+    'asks the host with $type when shuffle is $isShuffle over $rows rows',
+    ({ isShuffle, rows, type, queueItemId }) => {
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', dataConnection('host-1'));
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['playback.control']);
+      setState(
+        'playlist.items',
+        [
+          playlistItem(QID_OLD, 'first.mp3', 'First'),
+          playlistItem(QID_NEW, 'second.mp3', 'Second'),
+        ].slice(0, rows),
+      );
+      setState('playlist.currentQueueItemId', null);
+      setState('playlist.isShuffle', isShuffle);
+
+      togglePlay();
+
+      expect(sendToHost).toHaveBeenCalledWith({ type, queueItemId });
+    },
+  );
+
   it('marks a missing-buffer Play retry as explicit playback intent', async () => {
     const playTrack = vi.fn().mockResolvedValue(undefined);
     lazyPlaylistMocks.loadPlaylistModule.mockResolvedValueOnce({ playTrack });
@@ -631,6 +679,33 @@ describe('handleRequestPlay file pipeline guard', () => {
       expect(playTrack).toHaveBeenCalledWith(QID_OLD, undefined, {
         explicitPlaybackIntent: true,
       }),
+    );
+  });
+
+  it('answers an operator Play from the deselected state with the front of the shuffled order', async () => {
+    const playTrack = vi.fn().mockResolvedValue(undefined);
+    lazyPlaylistMocks.loadPlaylistModule.mockResolvedValueOnce({
+      playTrack,
+      getShuffleStartQueueItemId: () => QID_NEW,
+    });
+    setState('network.appRole', 'host');
+    setState('playlist.items', [
+      playlistItem(QID_OLD, 'first.mp3', 'First'),
+      playlistItem(QID_NEW, 'second.mp3', 'Second'),
+    ]);
+    setState('playlist.currentQueueItemId', null);
+    setState('playlist.isShuffle', true);
+    const opConn = dataConnection('op-1');
+    setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
+    setState('network.connectedPeers', [
+      { ...connectedPeer(1), id: 'op-1', label: 'OP', isOp: true, conn: opConn },
+    ]);
+
+    initPlayback();
+    await handleData({ type: MSG.REQUEST_PLAY, time: 0, queueItemId: QID_OLD }, opConn);
+
+    await vi.waitFor(() =>
+      expect(playTrack).toHaveBeenCalledWith(QID_NEW, undefined, { explicitPlaybackIntent: true }),
     );
   });
 

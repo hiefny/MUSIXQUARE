@@ -16,7 +16,7 @@ import { escapeHtml, escapeAttr } from './dom.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { t } from '../i18n/index.ts';
-import type { EventMap } from '../types/index.ts';
+import type { EventMap, PresenceNotice, SystemChatMessageOptions } from '../types/index.ts';
 import { showDialog } from './dialog.ts';
 import { log } from '../core/log.ts';
 // Import the pure oEmbed fetcher leaf, NOT youtube/search.ts — the search
@@ -263,10 +263,24 @@ function pruneOldMessages(container: HTMLElement, isAtBottom: boolean): void {
 
   const focused = document.activeElement;
   const heldFocus = focused !== null && container.contains(focused);
-  removeOldestChatRows(container, overflow);
+  removeOldestChatRows(container, overflow - removeOldestPresenceNotices(container, overflow));
   removeEmptyChatDates(container);
   // Focus moves only when a pruned row took it; a kept message keeps it.
   if (heldFocus && !focused.isConnected) keepFocusInChatDrawer();
+}
+
+/**
+ * Join and leave notices give way before anything else, so a crowd coming and
+ * going does not push out the conversation. The newest entry stays readable.
+ */
+function removeOldestPresenceNotices(container: HTMLElement, count: number): number {
+  let removed = 0;
+  for (const group of container.querySelectorAll<HTMLElement>('.chat-group[data-presence]')) {
+    if (removed >= count || group === container.lastElementChild) break;
+    group.remove();
+    removed += 1;
+  }
+  return removed;
 }
 
 function removeOldestChatRows(container: HTMLElement, count: number): void {
@@ -491,16 +505,6 @@ export function addChatMessage(
 // System messages bypass `chat:message-rendered` on purpose: they're local
 // notices (command output, errors) that shouldn't touch preview/unread.
 
-interface SystemChatMessageOptions {
-  /** The first line heads command output (/help, /users, /debug). */
-  heading?: boolean;
-  /**
-   * Names a row that says nothing new when it repeats: it is left out while
-   * only system rows follow the last one with this name.
-   */
-  repeatKey?: string;
-}
-
 /** Whether the rows after the newest message already hold this system row. */
 function endsWithSystemRow(container: HTMLElement, repeatKey: string): boolean {
   let group = container.lastElementChild;
@@ -509,6 +513,52 @@ function endsWithSystemRow(container: HTMLElement, repeatKey: string): boolean {
     group = group.previousElementSibling;
   }
   return false;
+}
+
+// A few people coming at once stay named. From four within the gap on, their
+// rows become one that counts them, so a crowd does not fill the log.
+const PRESENCE_BURST_GAP_MS = 5000;
+const PRESENCE_BURST_MIN_NAMES = 4;
+/** Who the row of a join or leave notice stands for, and when it last changed. */
+const presenceRows = new WeakMap<Element, { names: ReadonlySet<string>; at: number }>();
+
+/** Count the notice in the newest row of its burst. False when it needs its own row. */
+function joinPresenceBurst(
+  container: HTMLElement,
+  notice: PresenceNotice,
+  now: number,
+  timeStr: string,
+): boolean {
+  const names = new Set([notice.name]);
+  const rows: HTMLElement[] = [];
+  let next = now;
+  for (let group = container.lastElementChild; group; group = group.previousElementSibling) {
+    const row = presenceRows.get(group);
+    // Any other message ends the burst. Joins and leaves may alternate in one.
+    if (!row || !(group instanceof HTMLElement)) break;
+    if (group.dataset.presence !== notice.kind) continue;
+    if (next - row.at > PRESENCE_BURST_GAP_MS) break;
+    next = row.at;
+    rows.push(group);
+    for (const name of row.names) names.add(name);
+  }
+  // A device that keeps coming back counts once.
+  if (rows.length === 0 || names.size < PRESENCE_BURST_MIN_NAMES) return false;
+
+  const [newest, ...older] = rows;
+  for (const group of older) group.remove();
+  const text = t(notice.kind === 'joined' ? 'chat.peers_connected' : 'chat.peers_disconnected', {
+    count: names.size,
+  });
+  const textNode = newest.querySelector<HTMLElement>('.chat-text');
+  if (textNode) {
+    textNode.textContent = text;
+    applyUserTextFontFallback(textNode, text);
+  }
+  const timeNode = newest.querySelector<HTMLElement>('.chat-time');
+  if (timeNode) timeNode.innerText = timeStr;
+  presenceRows.set(newest, { names, at: now });
+  return true;
 }
 
 export function addSystemChatMessage(text: string, options: SystemChatMessageOptions = {}): void {
@@ -521,9 +571,18 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   const now = new Date();
   const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
 
+  if (options.presence && joinPresenceBurst(container, options.presence, now.getTime(), timeStr)) {
+    if (isAtBottom) container.scrollTop = container.scrollHeight;
+    return;
+  }
+
   const group = document.createElement('div');
   group.className = 'chat-group chat-enter others system';
   if (options.repeatKey) group.dataset.repeatKey = options.repeatKey;
+  if (options.presence) {
+    group.dataset.presence = options.presence.kind;
+    presenceRows.set(group, { names: new Set([options.presence.name]), at: now.getTime() });
+  }
 
   const senderNode = document.createElement('div');
   senderNode.className = 'chat-sender';

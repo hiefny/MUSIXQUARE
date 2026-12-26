@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
-import { MSG } from '../../core/constants.ts';
+import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import type { DataConnection, RemoteFileSharePayload } from '../../types/index.ts';
@@ -32,8 +32,8 @@ import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import { handleFilePrepare } from '../../storage/transfer-receive.ts';
 import { resetStoredFileAdmissionsForTests } from '../../storage/storage.ts';
-import { showToast } from '../../ui/toast.ts';
-import { initRemoteShare } from '../remote-share.ts';
+import { showLoader, showToast } from '../../ui/toast.ts';
+import { initRemoteShare, isRemoteFileRefused } from '../remote-share.ts';
 import {
   reserveRemoteTransportMemoryWithinBudget,
   resolveDecodeMemoryBudget,
@@ -76,6 +76,15 @@ class DownloadXhr {
         }),
       );
   }
+  /** The Worker refuses with a short JSON body. */
+  refuse(status: number): void {
+    this.status = status;
+    this.response = new ArrayBuffer(31);
+    this.onprogress?.(
+      new ProgressEvent('progress', { lengthComputable: true, loaded: 31, total: 31 }),
+    );
+    if (!this.aborted) this.onload?.();
+  }
   finish(): void {
     if (this.aborted) return;
     this.response = new ArrayBuffer(SIZE);
@@ -101,7 +110,7 @@ function descriptor(sessionId: number): RemoteFileSharePayload {
     delivery: 'r2',
   };
 }
-async function prepare(queueItemId: string, sessionId: number): Promise<void> {
+async function prepare(queueItemId: string, sessionId: number, uploading?: true): Promise<void> {
   await handleFilePrepare(
     {
       type: MSG.FILE_PREPARE,
@@ -111,6 +120,7 @@ async function prepare(queueItemId: string, sessionId: number): Promise<void> {
       name: queueItemId === Q1 ? 'a.mp3' : 'b.mp3',
       size: SIZE,
       mime: 'audio/mpeg',
+      ...(uploading ? { uploading } : {}),
     },
     conn,
   );
@@ -162,6 +172,165 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(window, '__MUSIXQUARE_REMOTE_SHARE_ENDPOINT__');
+});
+
+describe('remote wait of a guest that is still decoding', () => {
+  it('reports a failed upload at once when the host changed the track during the decode', async () => {
+    setState('playback.lifecycle', PLAYBACK_STATE.DECODING);
+    await prepare(Q2, 8);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+
+    await handleData(
+      {
+        type: MSG.REMOTE_FILE_UNAVAILABLE,
+        name: 'b.mp3',
+        queueItemId: Q2,
+        sessionId: 8,
+        delivery: 'r2',
+      },
+      conn,
+    );
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.FAILED);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.remote_upload_failed_system_message');
+    expect(showLoader).toHaveBeenLastCalledWith(false);
+    await vi.advanceTimersByTimeAsync(315_001);
+    expect(showToast).toHaveBeenCalledOnce();
+  });
+});
+
+describe('remote wait while the host is still uploading', () => {
+  it('waits as long as the host keeps announcing the file, then ends on time', async () => {
+    await prepare(Q1, 7);
+    for (let minute = 1; minute <= 12; minute++) {
+      await vi.advanceTimersByTimeAsync(60_000);
+      await prepare(Q1, 7, true);
+    }
+    expect(showToast).not.toHaveBeenCalled();
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+    await vi.advanceTimersByTimeAsync(314_999);
+    expect(showToast).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('share.remote.timeout');
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.FAILED);
+  });
+
+  it('starts over with a full deadline when a stalled upload goes on after all', async () => {
+    await prepare(Q1, 7);
+    await vi.advanceTimersByTimeAsync(315_000);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.FAILED);
+
+    await prepare(Q1, 7, true);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+    expect(showLoader).toHaveBeenLastCalledWith(true, 'share.remote.waiting');
+    await vi.advanceTimersByTimeAsync(314_999);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.FAILED);
+  });
+
+  it('does not put a running download back under the wait deadline', async () => {
+    await prepare(Q1, 7);
+    const pending = handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(7) }, conn);
+    const xhr = DownloadXhr.instances[0]!;
+    await prepare(Q1, 7);
+    for (let minute = 1; minute <= 6; minute++) {
+      await vi.advanceTimersByTimeAsync(60_000);
+      xhr.progress(minute);
+    }
+    xhr.finish();
+    await pending;
+    expect(showToast).not.toHaveBeenCalled();
+  });
+});
+
+it('plays the file when the host uploads it again after the guest gave up', async () => {
+  await prepare(Q1, 7);
+  await handleData(
+    {
+      type: MSG.REMOTE_FILE_UNAVAILABLE,
+      queueItemId: Q1,
+      sessionId: 7,
+      name: 'track.mp3',
+      limited: false,
+      delivery: 'r2',
+    },
+    conn,
+  );
+  expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.FAILED);
+  const pending = handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(7) }, conn);
+  expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+  DownloadXhr.instances.at(-1)!.finish();
+  await pending;
+  expect(getState('playback.lifecycle')).not.toBe(PLAYBACK_STATE.FAILED);
+  expect(getState('files.current')?.queueItemId ?? getState('preload.ready')?.queueItemId).toBe(Q1);
+});
+
+it('stays failed when the repeat right after a selection follows its own failed download', async () => {
+  await prepare(Q1, 7);
+  const pending = handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(7) }, conn);
+  DownloadXhr.instances[0]!.refuse(404);
+  await pending;
+  expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.FAILED);
+  // The host cannot know of this failure, and nothing else follows its repeat.
+  await prepare(Q1, 7);
+  expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.FAILED);
+});
+
+describe('a file its host can never share', () => {
+  const refuse = (sessionId: number, reason?: string) =>
+    handleData(
+      {
+        type: MSG.REMOTE_FILE_UNAVAILABLE,
+        name: 'a.mp3',
+        queueItemId: Q1,
+        sessionId,
+        delivery: 'r2',
+        ...(reason ? { reason } : {}),
+      },
+      conn,
+    );
+
+  it('keeps the warm next track and stays quiet until the host selects the file again', async () => {
+    await prepare(Q1, 7);
+    await refuse(7, 'too-large');
+    expect(isRemoteFileRefused(Q1)).toBe(true);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('chat.remote_file_too_large_system_message');
+
+    const preload = handleData(
+      {
+        type: MSG.REMOTE_FILE_SHARE,
+        ...descriptor(8),
+        queueItemId: Q2,
+        name: 'b.mp3',
+        preload: true,
+      },
+      conn,
+    );
+    DownloadXhr.instances[0]!.finish();
+    await preload;
+    await prepare(Q1, 7);
+    await refuse(7, 'too-large');
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.FAILED);
+    expect(getState('preload.ready')).toMatchObject({ queueItemId: Q2, sessionId: 8 });
+    expect(showToast).toHaveBeenCalledOnce();
+
+    await prepare(Q1, 9);
+    expect(isRemoteFileRefused(Q1)).toBe(false);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+  });
+
+  it('waits again after any other failure, and in another room', async () => {
+    await prepare(Q1, 7);
+    await refuse(7);
+    expect(isRemoteFileRefused(Q1)).toBe(false);
+    await prepare(Q1, 7, true);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+
+    await refuse(7, 'too-large');
+    expect(isRemoteFileRefused(Q1)).toBe(true);
+    setState('network.hostConn', { ...conn, peer: 'replacement-host' });
+    expect(isRemoteFileRefused(Q1)).toBe(false);
+  });
 });
 
 describe('remote download ownership across selection', () => {
@@ -231,6 +400,65 @@ describe('remote download ownership across selection', () => {
     expect(getState('share.remote').download.status).toBe('error');
     expect(showToast).toHaveBeenCalledWith('share.remote.download_failed');
     expect(showToast).not.toHaveBeenCalledWith('share.remote.timeout');
+  });
+
+  it('waits out a passing server fault whose answer carries a body of its own', async () => {
+    await prepare(Q1, 7);
+    const pending = handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(7) }, conn);
+    for (const [index, waitMs] of [1_000, 3_000].entries()) {
+      DownloadXhr.instances[index]!.refuse(503);
+      await vi.advanceTimersByTimeAsync(waitMs - 1);
+      expect(DownloadXhr.instances).toHaveLength(index + 1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(DownloadXhr.instances).toHaveLength(index + 2);
+    }
+    DownloadXhr.instances[2]!.finish();
+    await pending;
+    expect(getState('preload.ready')).toMatchObject({ queueItemId: Q1, sessionId: 7 });
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('ends the repeats after the third wait, and at once for a refusal', async () => {
+    await prepare(Q1, 7);
+    const offline = handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(7) }, conn);
+    for (const waitMs of [1_000, 3_000, 8_000]) {
+      DownloadXhr.instances.at(-1)!.onerror?.();
+      await vi.advanceTimersByTimeAsync(waitMs);
+    }
+    expect(DownloadXhr.instances).toHaveLength(4);
+    DownloadXhr.instances.at(-1)!.onerror?.();
+    await offline;
+    expect(getState('share.remote').download.error).toBe('share.remote.network_error');
+
+    await prepare(Q1, 8);
+    const expired = handleData({ type: MSG.REMOTE_FILE_SHARE, ...descriptor(8) }, conn);
+    DownloadXhr.instances.at(-1)!.refuse(404);
+    await expired;
+    expect(DownloadXhr.instances).toHaveLength(5);
+    expect(getState('share.remote').download.error).toBe('share.remote.expired');
+  });
+
+  it('repeats a next-track GET the same way and drops its wait when the host changes', async () => {
+    const preload = handleData(
+      {
+        type: MSG.REMOTE_FILE_SHARE,
+        ...descriptor(8),
+        queueItemId: Q2,
+        name: 'b.mp3',
+        preload: true,
+      },
+      conn,
+    );
+    DownloadXhr.instances[0]!.onerror?.();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(DownloadXhr.instances).toHaveLength(2);
+    DownloadXhr.instances[1]!.onerror?.();
+    await vi.advanceTimersByTimeAsync(1_000);
+    setState('network.hostConn', { ...conn, peer: 'replacement-host' });
+    await preload;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(DownloadXhr.instances).toHaveLength(2);
+    expect(showToast).not.toHaveBeenCalled();
   });
 
   it('aborts a rebound GET and stays silent after the host connection is replaced', async () => {

@@ -6,14 +6,15 @@ import { bus } from '../../core/events.ts';
 import { setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { fetchOEmbedTitle } from '../../youtube/oembed.ts';
-import { addChatMessage, addWhisperMessage } from '../chat-render.ts';
+import { addChatMessage, addSystemChatMessage, addWhisperMessage } from '../chat-render.ts';
 
 vi.mock('../../core/log.ts', () => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
 vi.mock('../../i18n/index.ts', () => ({
-  t: (key: string, params?: { name?: string }) => {
+  t: (key: string, params?: { name?: string; count?: number }) => {
+    if (params?.count !== undefined) return `${key} ${params.count}`;
     if (key === 'chat.cmd_whisper_to') return `To ${params?.name}`;
     if (key === 'chat.cmd_whisper_from') return `From ${params?.name}`;
     return key;
@@ -253,5 +254,92 @@ describe('ordered chat text and YouTube bubbles', () => {
       expect(group.querySelectorAll('.chat-row')).toHaveLength(2);
       expect(group.querySelectorAll('.chat-time')).toHaveLength(1);
     }
+  });
+
+  it('gives up join and leave notices before any other message at the row cap', () => {
+    const messages = Array.from({ length: 15 }, (_, index) => `Message ${index}`);
+    for (const text of messages) addChatMessage('Peer', text, false);
+    addSystemChatMessage('Playlist notice');
+    for (let index = 0; index < 100; index += 1) {
+      const name = `Peer ${index}`;
+      addSystemChatMessage(`Joined ${index}`, { presence: { kind: 'joined', name } });
+      addSystemChatMessage(`Left ${index}`, { presence: { kind: 'left', name } });
+      vi.advanceTimersByTime(10_000);
+    }
+
+    expect(document.querySelectorAll('.chat-row')).toHaveLength(200);
+    expect(sources().filter(Boolean)).toEqual(messages);
+    const texts = bubbles().map((bubble) => bubble.textContent);
+    expect(texts).toContain('Playlist notice');
+    expect(texts).not.toContain('Joined 0');
+    expect(texts.at(-1)).toBe('Left 99');
+  });
+
+  it('still shows a new join notice when messages alone fill the log', () => {
+    for (let index = 0; index < 200; index += 1) addChatMessage('Peer', `Message ${index}`, false);
+    addSystemChatMessage('First joined', { presence: { kind: 'joined', name: 'First' } });
+    addSystemChatMessage('Second joined', { presence: { kind: 'joined', name: 'Second' } });
+
+    expect(document.querySelectorAll('.chat-row')).toHaveLength(200);
+    expect(bubbles().at(-1)?.textContent).toBe('Second joined');
+    // The first notice made room for the second, so only one message left.
+    expect(sources()[0]).toBe('Message 1');
+  });
+});
+
+describe('join and leave notices of a crowd', () => {
+  const texts = () => bubbles().map((bubble) => bubble.textContent);
+  function notice(kind: 'joined' | 'left', name: string): void {
+    addSystemChatMessage(`${name} ${kind}`, { presence: { kind, name } });
+  }
+
+  it('keeps three names and turns the fourth within seconds into one counting row', () => {
+    addChatMessage('Peer', 'Hello', false);
+    for (const name of ['A', 'B', 'C']) {
+      notice('joined', name);
+      vi.advanceTimersByTime(1_000);
+    }
+    expect(texts()).toEqual(['Hello', 'A joined', 'B joined', 'C joined']);
+
+    notice('joined', 'D');
+    expect(texts()).toEqual(['Hello', 'chat.peers_connected 4']);
+    for (let index = 0; index < 96; index += 1) {
+      vi.advanceTimersByTime(1_000);
+      notice('joined', `Late ${index}`);
+    }
+    expect(texts()).toEqual(['Hello', 'chat.peers_connected 100']);
+    expect(document.querySelectorAll('.chat-group.system .chat-time')).toHaveLength(1);
+  });
+
+  it('counts joins and leaves apart although they alternate', () => {
+    for (const name of ['A', 'B', 'C', 'D', 'E']) {
+      notice('joined', name);
+      notice('left', name);
+    }
+    expect(texts()).toEqual(['chat.peers_connected 5', 'chat.peers_disconnected 5']);
+  });
+
+  it('counts a device that keeps coming back once', () => {
+    for (const name of ['A', 'A', 'A', 'A', 'B', 'C']) notice('joined', name);
+    expect(texts()).toHaveLength(6);
+    notice('joined', 'D');
+    notice('joined', 'D');
+    expect(texts()).toEqual(['chat.peers_connected 4']);
+  });
+
+  it('starts anew after another message or a pause', () => {
+    for (const name of ['A', 'B', 'C', 'D']) notice('joined', name);
+    addChatMessage('Peer', 'Welcome', false);
+    notice('joined', 'E');
+    vi.advanceTimersByTime(5_001);
+    for (const name of ['F', 'G', 'H']) notice('joined', name);
+    expect(texts()).toEqual([
+      'chat.peers_connected 4',
+      'Welcome',
+      'E joined',
+      'F joined',
+      'G joined',
+      'H joined',
+    ]);
   });
 });

@@ -33,7 +33,7 @@ import {
   formatChatDisplayName,
   upsertBotChatMessage,
 } from '../ui/chat-render.ts';
-import type { DataConnection, DeviceInfo } from '../types/index.ts';
+import type { DataConnection, DeviceInfo, SystemChatMessageOptions } from '../types/index.ts';
 import { formatBotRetryDuration } from './bot-rate-limit.ts';
 import { extractBotPrompt } from './bot-syntax.ts';
 import { playAnnouncementSound, playChatSystemEventSound } from '../audio/ui-sounds.ts';
@@ -398,7 +398,7 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
       if (localized !== i18nKey) text = localized;
     }
     if (text) {
-      addSystemChatMessage(text);
+      addSystemChatMessage(text, systemNoticeOptions(i18nKey, i18nParams));
       playChatSystemEventSound(i18nKey || undefined, i18nParams);
     }
     return;
@@ -1010,6 +1010,16 @@ function handleChatFilter(data: Record<string, unknown>, conn?: DataConnection):
   addSystemChatMessage(on ? t('chat.cmd_filter_on') : t('chat.cmd_filter_off'));
 }
 
+function systemNoticeOptions(
+  i18nKey: string | undefined,
+  params: Record<string, string | number> | undefined,
+): SystemChatMessageOptions | undefined {
+  const name = String(params?.name ?? '');
+  if (i18nKey === 'chat.peer_connected') return { presence: { kind: 'joined', name } };
+  if (i18nKey === 'chat.peer_disconnected') return { presence: { kind: 'left', name } };
+  return undefined;
+}
+
 function handleChatSystem(data: Record<string, unknown>, conn?: DataConnection): void {
   // Host should never receive a raw chat-system — host injects system
   // chat lines via local addSystemChatMessage() calls (no network round
@@ -1030,7 +1040,7 @@ function handleChatSystem(data: Record<string, unknown>, conn?: DataConnection):
   }
 
   if (text) {
-    addSystemChatMessage(text);
+    addSystemChatMessage(text, systemNoticeOptions(i18nKey, i18nParams));
     playChatSystemEventSound(i18nKey, i18nParams);
   }
 }
@@ -1073,7 +1083,7 @@ export function announceSystemMessageLocally(
   params?: Record<string, string | number>,
 ): void {
   const fallbackText = t(i18nKey, params);
-  bus.emit('chat:system-message', fallbackText);
+  bus.emit('chat:system-message', fallbackText, systemNoticeOptions(i18nKey, params));
   playChatSystemEventSound(i18nKey, params);
 }
 

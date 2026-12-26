@@ -11,7 +11,7 @@ import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
 import { MAX_GUEST_SLOTS, MSG, PEER_NAME_PREFIX } from '../core/constants.ts';
-import { setManagedTimer, clearManagedTimer, delay } from '../core/timers.ts';
+import { setManagedTimer, clearManagedTimer, getManagedTimer, delay } from '../core/timers.ts';
 import { getDevicePlatform } from '../core/platform.ts';
 import type {
   DataConnection,
@@ -351,16 +351,17 @@ export function broadcastExcept(
   });
 }
 
-/**
- * Build and broadcast device list to all peers.
- */
-export function broadcastDeviceList(): void {
+const DEVICE_LIST_TIMER = 'device-list-broadcast';
+/** Joins this close together share one device list. */
+const DEVICE_LIST_COALESCE_MS = 200;
+
+function buildDeviceList() {
   const myId = getState('network.myId');
   const connectedPeers = getState('network.connectedPeers');
   const myMemberId = getState('network.myMemberId');
   const myMemberDisplayNumber = getState('network.myMemberDisplayNumber');
 
-  const list = [
+  return [
     {
       id: myId,
       label: getState('network.myDeviceLabel') || 'HOST',
@@ -393,10 +394,41 @@ export function broadcastDeviceList(): void {
         ...(p.roomCapabilities == null ? {} : { capabilities: [...p.roomCapabilities] }),
       })),
   ];
+}
 
+/**
+ * Build and broadcast device list to all peers now. Departures, kicks and
+ * permission changes use this; it also covers a scheduled broadcast.
+ */
+export function broadcastDeviceList(): void {
+  clearManagedTimer(DEVICE_LIST_TIMER);
+  const list = buildDeviceList();
   const msg = { type: MSG.DEVICE_LIST_UPDATE, list };
   broadcast(msg);
   bus.emit('network:device-list', list);
+}
+
+/**
+ * Publish a peer that joined or whose connection type became known. That peer
+ * gets the list at once, because it reads its own entry (label, connection
+ * type) before the first file frame. The rest of the room gets one list for
+ * every such change of the next moment, so a crowd joining together does not
+ * cost a full list per join and device. The first change starts the window and
+ * later ones do not extend it.
+ */
+export function publishPeerInDeviceList(conn: DataConnection): void {
+  safeSend(conn, { type: MSG.DEVICE_LIST_UPDATE, list: buildDeviceList() });
+  if (getManagedTimer(DEVICE_LIST_TIMER) !== null) return;
+  const ownerId = getState('network.myId');
+  setManagedTimer(
+    DEVICE_LIST_TIMER,
+    () => {
+      // The room this list belongs to is gone.
+      if (getState('network.myId') !== ownerId) return;
+      broadcastDeviceList();
+    },
+    DEVICE_LIST_COALESCE_MS,
+  );
 }
 
 /**

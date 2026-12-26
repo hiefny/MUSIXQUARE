@@ -805,6 +805,196 @@ describe('R2 canonical whole-object upload', () => {
     await expect(pending).rejects.toThrow('REMOTE_SHARE_DIRECT_UPLOAD_HTTP_500');
   });
 
+  function uploadWorker(
+    options: {
+      onSession?: (request: number) => Response | null;
+      onComplete?: (request: number) => Response | Promise<Response>;
+      onDelete?: (request: number) => Response;
+    } = {},
+  ) {
+    const expiresAt = Date.now() + 86_400_000;
+    const cleanupToken = `${'c'.repeat(40)}.${'t'.repeat(43)}`;
+    const uploadHeaders = canonicalUploadHeaders(expiresAt, cleanupToken);
+    const upload = presignedUpload(uploadHeaders);
+    const requestIds: string[] = [];
+    const calls: string[] = [];
+    let completions = 0;
+    let deletions = 0;
+    const completed = () =>
+      Response.json({
+        objectId,
+        downloadUrl,
+        storedSize: 4,
+        expiresAt,
+        cleanupToken,
+        downloadToken,
+      });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === `${endpoint}/security-config`) return securityConfig();
+        if (url === `${endpoint}/session`) {
+          calls.push('session');
+          requestIds.push((JSON.parse(String(init?.body)) as { requestId: string }).requestId);
+          return (
+            options.onSession?.(requestIds.length) ??
+            Response.json({
+              uploadUrl: upload.uploadUrl,
+              uploadHeaders,
+              uploadUrlExpiresAt: upload.uploadUrlExpiresAt,
+              completeToken,
+              objectId,
+              expiresAt,
+              cleanupToken,
+            })
+          );
+        }
+        if (url === `${endpoint}/complete`) {
+          calls.push('complete');
+          return options.onComplete?.(++completions) ?? completed();
+        }
+        if (init?.method === 'DELETE') {
+          calls.push('delete');
+          return options.onDelete?.(++deletions) ?? Response.json({ ok: true });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      }),
+    );
+    return { calls, completed, requestIds };
+  }
+
+  async function startUpload(signal?: AbortSignal) {
+    const { uploadWholeObject } = await import('../r2-client.ts');
+    return uploadWholeObject(
+      new Blob(['data']),
+      {
+        roomId,
+        name: 'song.mp3',
+        mime: 'audio/mpeg',
+        size: 4,
+        sessionId: 7,
+        queueItemId,
+        requestRoomUploadAssertion: issueRoomUploadAssertion,
+      },
+      undefined,
+      signal,
+    );
+  }
+
+  async function settlePut(index: number, status: number): Promise<void> {
+    await vi.waitFor(() => expect(FakeXmlHttpRequest.instances).toHaveLength(index + 1));
+    const xhr = FakeXmlHttpRequest.instances[index]!;
+    if (status === 0) {
+      xhr.onerror?.call(xhr as unknown as XMLHttpRequest, new ProgressEvent('error'));
+      return;
+    }
+    xhr.status = status;
+    xhr.onload?.call(xhr as unknown as XMLHttpRequest, new ProgressEvent('load'));
+  }
+
+  it('asks for a new session after a torn-down upload, once its object is cleaned up', async () => {
+    const worker = uploadWorker({
+      onDelete: (request) =>
+        request === 1 ? new Response(null, { status: 503 }) : Response.json({ ok: true }),
+    });
+
+    const first = startUpload();
+    first.catch(() => {});
+    await settlePut(0, 0);
+    await expect(first).rejects.toThrow('REMOTE_SHARE_UPLOAD_NETWORK');
+
+    const second = startUpload();
+    await settlePut(1, 200);
+    await expect(second).resolves.toMatchObject({ objectId });
+    expect(worker.calls).toEqual(['session', 'delete', 'delete', 'session', 'complete']);
+    expect(worker.requestIds[1]).not.toBe(worker.requestIds[0]);
+  });
+
+  it('keeps the request ID when only the session answer was lost', async () => {
+    const worker = uploadWorker({
+      onSession: (request) => {
+        if (request === 1) throw new TypeError('Failed to fetch');
+        return null;
+      },
+    });
+
+    await expect(startUpload()).rejects.toThrow('REMOTE_SHARE_SESSION_NETWORK');
+    const second = startUpload();
+    await settlePut(0, 200);
+    await second;
+    expect(worker.requestIds[1]).toBe(worker.requestIds[0]);
+  });
+
+  it('replaces a spent session once and keeps a storage refusal apart from it', async () => {
+    const spent = () => Response.json({ error: 'upload session replay expired' }, { status: 409 });
+    const worker = uploadWorker({ onSession: (request) => (request === 1 ? spent() : null) });
+    const pending = startUpload();
+    await settlePut(0, 200);
+    await expect(pending).resolves.toMatchObject({ objectId });
+    expect(new Set(worker.requestIds).size).toBe(2);
+
+    uploadWorker({ onSession: spent });
+    await expect(startUpload()).rejects.toThrow('REMOTE_SHARE_SESSION_CONFLICT');
+
+    const full = uploadWorker({
+      onSession: () =>
+        Response.json(
+          { error: 'room storage quota exceeded', code: 'ROOM_STORAGE_QUOTA_EXCEEDED' },
+          { status: 409 },
+        ),
+    });
+    await expect(startUpload()).rejects.toThrow('REMOTE_SHARE_SESSION_HTTP_409');
+    expect(full.requestIds).toHaveLength(1);
+  });
+
+  it('repeats a completion whose answer was lost instead of dropping the stored object', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const worker = uploadWorker({
+      onComplete: (request) => {
+        if (request === 1) throw new TypeError('Failed to fetch');
+        if (request === 2) return new Response(null, { status: 503 });
+        return worker.completed();
+      },
+    });
+    const pending = startUpload();
+    await settlePut(0, 200);
+    await vi.advanceTimersByTimeAsync(3_000);
+
+    await expect(pending).resolves.toMatchObject({ objectId, downloadToken });
+    expect(worker.calls).toEqual(['session', 'complete', 'complete', 'complete']);
+    expect(FakeXmlHttpRequest.instances).toHaveLength(1);
+  });
+
+  it('gives up a completion that keeps failing and stops at once on a refusal or an abort', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const failing = uploadWorker({ onComplete: () => new Response(null, { status: 503 }) });
+    const exhausted = startUpload();
+    exhausted.catch(() => {});
+    await settlePut(0, 200);
+    await vi.advanceTimersByTimeAsync(7_000);
+    await expect(exhausted).rejects.toThrow('REMOTE_SHARE_COMPLETE_HTTP_503');
+    expect(failing.calls).toEqual(['session', ...Array(4).fill('complete'), 'delete']);
+
+    const refused = uploadWorker({ onComplete: () => new Response(null, { status: 403 }) });
+    const denied = startUpload();
+    denied.catch(() => {});
+    await settlePut(1, 200);
+    await expect(denied).rejects.toThrow('REMOTE_SHARE_COMPLETE_HTTP_403');
+    expect(refused.calls).toEqual(['session', 'complete', 'delete']);
+
+    const abandoned = uploadWorker({ onComplete: () => new Response(null, { status: 503 }) });
+    const abort = new AbortController();
+    const cancelled = startUpload(abort.signal);
+    cancelled.catch(() => {});
+    await settlePut(2, 200);
+    await vi.waitFor(() => expect(abandoned.calls).toContain('complete'));
+    abort.abort();
+    await expect(cancelled).rejects.toThrow('REMOTE_SHARE_ABORTED');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(abandoned.calls).toEqual(['session', 'complete', 'delete']);
+  });
+
   it('ignores the mutable development host seam on production app hosts', async () => {
     vi.stubGlobal('location', {
       hostname: 'musixquare.com',

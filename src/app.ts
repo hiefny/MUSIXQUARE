@@ -55,12 +55,14 @@ import { UPDATE_COMPLETION_KEY } from './core/navigation-contract.ts';
 import { initAudio, isAudioReady } from './audio/engine.ts';
 import { applySettings, applySettingsAsync, initEffectsHandlers } from './audio/effects.ts';
 import { setChannelMode } from './audio/channel.ts';
-import { isPlaybackPlayingFile } from './player/ownership.ts';
+import { isPlaybackPlayingFile, isPlaybackPlayingSystemAudio } from './player/ownership.ts';
 import { inspectBackgroundFileOutput } from './audio/output-health.ts';
+import { getExistingAudioContext } from './audio/context.ts';
 import {
   beginAudioOutputGestureRecovery,
   claimPlayRequestAttemptForDialog,
   getPendingPlaybackScopeAttemptForHealth,
+  isPlayRequestRestartOwned,
   recheckInterruptedFileOutput,
   retireAudioContextRecoveryAttempt,
   whenPlayRequestAttemptReprepared,
@@ -85,6 +87,7 @@ import { registerSystemCaptureListeners } from './audio/system-capture.ts';
 import { initStandardOperatorFileUplink } from './network/operator-file-uplink.ts';
 import {
   getRoomContext,
+  isStandardRoomMember,
   hasGuestsInStandardRoomHere,
   isStandardRoomOpenHere,
   isStandardRoomRole,
@@ -217,11 +220,14 @@ function initWakeLock(): void {
 
 interface AudioRecoveryIdentity {
   readonly intent: 'restore-playing-output' | 'retry-failed-play';
-  readonly playback: LocalFileOutputIdentity;
+  /** null: the system-audio share this device receives. */
+  readonly playback: LocalFileOutputIdentity | null;
   readonly sourceIntentIsCurrent?: () => boolean;
   readonly playRequestAttemptToken?: object;
   readonly confirmPlayRequestAttempt?: (attemptToken: object) => boolean;
   readonly retry?: () => Promise<boolean>;
+  /** Stands in for a request that went stale while its output stayed broken. */
+  readonly restoresOutputOnly?: true;
 }
 
 interface AudioRecoveryRequest {
@@ -230,10 +236,17 @@ interface AudioRecoveryRequest {
   readonly identity: AudioRecoveryIdentity;
 }
 
+/** The recovery dialog on screen (or closing after its tap). */
+interface ActiveAudioRecovery {
+  readonly abortController: AbortController;
+  /** What its tap serves: a newer request for the same output takes this place. */
+  request: AudioRecoveryRequest;
+  /** What its tap acts for, once it came. */
+  tapped: AudioRecoveryIdentity | null;
+}
+
 let audioRecoveryPrompt: Promise<boolean> | null = null;
-let activeAudioRecoveryIdentity: AudioRecoveryIdentity | null = null;
-let activeAudioRecoveryAbortController: AbortController | null = null;
-let activeAudioRecoveryGestureActivated = false;
+let activeAudioRecovery: ActiveAudioRecovery | null = null;
 let pendingAudioRecoveryRequest: AudioRecoveryRequest | null = null;
 const longBackgroundWarning = createLongBackgroundWarning({
   hasAudioRecoveryPrompt: () => audioRecoveryPrompt !== null,
@@ -272,9 +285,24 @@ function captureAudioRecoveryIdentity(
   };
 }
 
-function audioRecoveryPlaybackIdentityStillCurrent(identity: AudioRecoveryIdentity): boolean {
+function isReceivingSystemAudioShare(): boolean {
+  return isPlaybackPlayingSystemAudio() && getState('systemAudio.isReceiving');
+}
+
+function isSameAudioRecoveryOutput(
+  left: AudioRecoveryIdentity,
+  right: AudioRecoveryIdentity,
+): boolean {
+  return left.playback && right.playback
+    ? localFileOutputIdentitiesEqual(left.playback, right.playback)
+    : left.playback === right.playback;
+}
+
+function audioRecoveryOutputStillCurrent(identity: AudioRecoveryIdentity): boolean {
+  if (!identity.playback) {
+    return getState('setup.sessionStarted') && isReceivingSystemAudioShare();
+  }
   return Boolean(
-    document.visibilityState === 'visible' &&
     getState('setup.sessionStarted') &&
     getState('playback.mode') === 'file' &&
     (identity.intent === 'retry-failed-play' || isPlaybackPlayingFile()) &&
@@ -284,11 +312,109 @@ function audioRecoveryPlaybackIdentityStillCurrent(identity: AudioRecoveryIdenti
   );
 }
 
+function audioRecoveryPlaybackIdentityStillCurrent(identity: AudioRecoveryIdentity): boolean {
+  return document.visibilityState === 'visible' && audioRecoveryOutputStillCurrent(identity);
+}
+
 function audioRecoveryIdentityStillCurrent(identity: AudioRecoveryIdentity): boolean {
   return (
     identity.sourceIntentIsCurrent?.() !== false &&
     audioRecoveryPlaybackIdentityStillCurrent(identity)
   );
+}
+
+/** No owner has given this device its sound back yet. */
+function isAudioOutputStillBroken(): boolean {
+  const context = getExistingAudioContext();
+  return (
+    !context ||
+    String(context.state) !== 'running' ||
+    isPlayRequestRestartOwned(context) ||
+    getPendingPlaybackScopeAttemptForHealth() !== null
+  );
+}
+
+/**
+ * A Standard guest's failed start of a file that already plays only aligns
+ * this device, and every ping reply supersedes it. A restore does the same
+ * and outlives those replies, so the dialog's tap restores instead.
+ */
+function isGuestCatchUpStart(identity: AudioRecoveryIdentity): boolean {
+  return (
+    identity.intent === 'retry-failed-play' && isStandardRoomMember() && isPlaybackPlayingFile()
+  );
+}
+
+/**
+ * Whether the open dialog still has something to restore. A request that a
+ * newer start superseded keeps it while the same file plays with no sound,
+ * and a hidden page alone never closes it: the return shows it again.
+ */
+function isAudioRecoveryDialogStillNeeded(identity: AudioRecoveryIdentity): boolean {
+  if (!audioRecoveryOutputStillCurrent(identity)) return false;
+  if (
+    identity.sourceIntentIsCurrent?.() !== false &&
+    !identity.restoresOutputOnly &&
+    !isGuestCatchUpStart(identity)
+  ) {
+    return true;
+  }
+  return (!identity.playback || isPlaybackPlayingFile()) && isAudioOutputStillBroken();
+}
+
+/**
+ * What a tap on the dialog does now: its own request while that is current,
+ * otherwise a plain restore of the same output, which resumes the audio and
+ * starts nothing by itself. null: that output is gone.
+ */
+function resolveAudioRecoveryTap(served: AudioRecoveryIdentity): AudioRecoveryIdentity | null {
+  if (audioRecoveryIdentityStillCurrent(served) && !isGuestCatchUpStart(served)) return served;
+  if (!audioRecoveryPlaybackIdentityStillCurrent(served)) return null;
+  const attemptToken = served.playRequestAttemptToken;
+  return {
+    intent:
+      !served.playback || isPlaybackPlayingFile() ? 'restore-playing-output' : 'retry-failed-play',
+    playback: served.playback,
+    playRequestAttemptToken:
+      attemptToken && claimPlayRequestAttemptForDialog(attemptToken) ? attemptToken : undefined,
+    restoresOutputOnly: true,
+  };
+}
+
+/**
+ * Hand a newer request for the same output to the dialog on screen, which
+ * stays as it is until its tap. false: no such dialog waits.
+ */
+function serveWithOpenAudioRecoveryDialog(request: AudioRecoveryRequest): boolean {
+  const active = activeAudioRecovery;
+  if (
+    !active ||
+    active.tapped ||
+    active.abortController.signal.aborted ||
+    !isSameAudioRecoveryOutput(active.request.identity, request.identity)
+  ) {
+    return false;
+  }
+  const served = active.request.identity;
+  if (
+    request.identity.intent === 'restore-playing-output' &&
+    served.intent === 'retry-failed-play' &&
+    audioRecoveryIdentityStillCurrent(served) &&
+    !isGuestCatchUpStart(served)
+  ) {
+    // A restore would lose the start this dialog still retries (a seek).
+    return true;
+  }
+  const nextToken = request.identity.playRequestAttemptToken;
+  // Its restart ended before this dialog could take it: nothing newer to serve.
+  if (nextToken && !claimPlayRequestAttemptForDialog(nextToken)) return true;
+  // A restart parked for this dialog's tap stays its to resume.
+  const heldToken = served.playRequestAttemptToken;
+  active.request =
+    !nextToken && heldToken && claimPlayRequestAttemptForDialog(heldToken)
+      ? { ...request, identity: { ...request.identity, playRequestAttemptToken: heldToken } }
+      : request;
+  return true;
 }
 
 function observeAudioRecoveryOperation(operation: Promise<unknown>, source: string): void {
@@ -314,7 +440,7 @@ function isSameAudioRecoveryIdentity(
 ): boolean {
   return (
     left.intent === right.intent &&
-    localFileOutputIdentitiesEqual(left.playback, right.playback) &&
+    isSameAudioRecoveryOutput(left, right) &&
     left.sourceIntentIsCurrent === right.sourceIntentIsCurrent &&
     left.playRequestAttemptToken === right.playRequestAttemptToken &&
     left.confirmPlayRequestAttempt === right.confirmPlayRequestAttempt &&
@@ -347,39 +473,58 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
   // The forced update dialog owns the screen (RO-51): its Apply leaves the
   // page, so no recovery dialog opens behind it, follow-ups included.
   if (isForcedAppUpdatePending()) return Promise.resolve(false);
-  const { reason, source, identity } = request;
+  const { source, identity } = request;
   if (!audioRecoveryIdentityStillCurrent(identity)) return Promise.resolve(false);
   if (audioRecoveryPrompt) {
-    if (
-      activeAudioRecoveryIdentity &&
-      isSameAudioRecoveryIdentity(activeAudioRecoveryIdentity, identity)
-    ) {
-      if (activeAudioRecoveryGestureActivated) pendingAudioRecoveryRequest = request;
-      return audioRecoveryPrompt;
-    }
+    if (serveWithOpenAudioRecoveryDialog(request)) return audioRecoveryPrompt;
     pendingAudioRecoveryRequest = request;
-    activeAudioRecoveryAbortController?.abort();
+    const served = activeAudioRecovery?.request.identity;
+    if (
+      !served ||
+      !(
+        isSameAudioRecoveryIdentity(served, identity) ||
+        // The tap being served realigns this guest: its next start only waits.
+        (isGuestCatchUpStart(identity) && isSameAudioRecoveryOutput(served, identity))
+      )
+    ) {
+      activeAudioRecovery?.abortController.abort();
+    }
     return audioRecoveryPrompt;
+  }
+  // This dialog takes the play-request attempt it serves: only such an
+  // attempt is parked again after an outside resume and holds the context
+  // for its tap (Phase 7 7B-2 and 7B-3). A notice declined or dropped before
+  // this point leaves its attempt to the next PLAY's clock check. One that
+  // ended while its request waited behind another dialog has no tap to serve.
+  if (
+    identity.playRequestAttemptToken &&
+    !claimPlayRequestAttemptForDialog(identity.playRequestAttemptToken)
+  ) {
+    return Promise.resolve(false);
   }
 
   const abortController = new AbortController();
-  activeAudioRecoveryIdentity = identity;
-  activeAudioRecoveryAbortController = abortController;
+  const active: ActiveAudioRecovery = { abortController, request, tapped: null };
+  activeAudioRecovery = active;
 
   let operationCommitted = false;
   let operationHealthClaimed = false;
   const operationStillCurrent = (): boolean =>
     !abortController.signal.aborted &&
-    (activeAudioRecoveryIdentity === identity || operationCommitted) &&
-    (operationHealthClaimed && identity.intent === 'restore-playing-output'
-      ? audioRecoveryPlaybackIdentityStillCurrent(identity)
-      : audioRecoveryIdentityStillCurrent(identity));
-  const enqueuePreparedPlayRequestRestart = (preparation: PlayRequestRestartPreparation): void => {
+    active.tapped !== null &&
+    (activeAudioRecovery === active || operationCommitted) &&
+    (operationHealthClaimed && active.tapped.intent === 'restore-playing-output'
+      ? audioRecoveryPlaybackIdentityStillCurrent(active.tapped)
+      : audioRecoveryIdentityStillCurrent(active.tapped));
+  const enqueuePreparedPlayRequestRestart = (
+    preparation: PlayRequestRestartPreparation,
+    acting: AudioRecoveryIdentity,
+  ): void => {
     const enqueue = (): void => {
       if (
         abortController.signal.aborted ||
         !preparation.isCurrent() ||
-        !audioRecoveryIdentityStillCurrent(identity)
+        !audioRecoveryIdentityStillCurrent(acting)
       ) {
         return;
       }
@@ -387,15 +532,12 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
         reason: 'clock-stalled',
         source,
         identity: {
-          ...identity,
+          ...acting,
           playRequestAttemptToken: preparation.attemptToken,
         },
       };
-      if (audioRecoveryPrompt) {
+      if (activeAudioRecovery === active) {
         pendingAudioRecoveryRequest = next;
-        if (activeAudioRecoveryIdentity !== identity) {
-          activeAudioRecoveryAbortController?.abort();
-        }
         return;
       }
       observeAudioRecoveryOperation(runAudioRecoveryRequest(next), 'queued recovery');
@@ -420,9 +562,8 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
   // 7B-2). Transport's one notice and its closures stay as they are.
   let reprepared: Promise<boolean> | null = null;
   const noteReprepared = (): void => {
-    if (!reprepared && identity.playRequestAttemptToken) {
-      reprepared = whenPlayRequestAttemptReprepared(identity.playRequestAttemptToken);
-    }
+    const attemptToken = active.request.identity.playRequestAttemptToken;
+    if (!reprepared && attemptToken) reprepared = whenPlayRequestAttemptReprepared(attemptToken);
   };
   const showAgainWhenReprepared = (parked: Promise<boolean>, attemptToken: object): void => {
     observeAudioRecoveryOperation(
@@ -430,15 +571,15 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
         if (!ready) return;
         // Another dialog owns the screen now, or the request is no longer
         // current: let the attempt go, as the close would have.
-        if (
-          audioRecoveryPrompt ||
-          isForcedAppUpdatePending() ||
-          !audioRecoveryIdentityStillCurrent(identity)
-        ) {
+        const again = resolveAudioRecoveryTap(active.request.identity);
+        if (audioRecoveryPrompt || isForcedAppUpdatePending() || !again) {
           retireAudioContextRecoveryAttempt(attemptToken);
           return;
         }
-        observeAudioRecoveryOperation(runAudioRecoveryRequest(request), 'reprepared recovery');
+        observeAudioRecoveryOperation(
+          runAudioRecoveryRequest({ ...active.request, identity: again }),
+          'reprepared recovery',
+        );
       }),
       'recovery re-park',
     );
@@ -446,13 +587,6 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
   // Whatever asked for it, this dialog explains the return from the
   // background itself, so the generic warning steps aside for this return.
   longBackgroundWarning.yieldToAudioRecovery();
-  // This dialog takes the play-request attempt it serves: only such an
-  // attempt is parked again after an outside resume and holds the context
-  // for its tap (Phase 7 7B-2 and 7B-3). A notice declined or dropped before
-  // this point leaves its attempt to the next PLAY's clock check.
-  if (identity.playRequestAttemptToken) {
-    claimPlayRequestAttemptForDialog(identity.playRequestAttemptToken);
-  }
   const operation = showDialog({
     title: t('dialog.audio_recovery_title'),
     message: t('dialog.audio_recovery_message'),
@@ -462,27 +596,27 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
     defaultFocus: 'primary',
     signal: abortController.signal,
     onPrimaryActivation: () => {
-      if (!operationStillCurrent()) {
-        noteReprepared();
-        return;
-      }
-      activeAudioRecoveryGestureActivated = true;
+      noteReprepared();
+      if (reprepared || abortController.signal.aborted) return;
+      const acting = resolveAudioRecoveryTap(active.request.identity);
+      if (!acting) return;
+      active.tapped = acting;
       primeIosAudioFromGesture();
       // The owner picks the branch and resumes inside this activation; after
       // the dialog closes it waits, checks the clock and commits or prepares
       // a restart, reading this dialog's currency (RO-01, Phase 7 7C-2).
       gesture = beginAudioOutputGestureRecovery(
         {
-          playRequestAttemptToken: identity.playRequestAttemptToken,
-          intent: identity.intent,
+          playRequestAttemptToken: acting.playRequestAttemptToken,
+          intent: acting.intent,
         },
         {
           isCurrent: operationStillCurrent,
           signal: abortController.signal,
-          confirm: identity.confirmPlayRequestAttempt,
+          confirm: acting.confirmPlayRequestAttempt,
           unhealthy: (health) => {
             log.warn('[Audio] Output remains unhealthy after gesture recovery', {
-              reason,
+              reason: active.request.reason,
               health: health.reason,
               state: health.state,
             });
@@ -492,7 +626,8 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
     },
   })
     .then(async (result) => {
-      if (result.action !== 'ok' || !gesture || !operationStillCurrent()) {
+      const acting = active.tapped;
+      if (result.action !== 'ok' || !gesture || !acting || !operationStillCurrent()) {
         if (result.action === 'ok') noteReprepared();
         return false;
       }
@@ -503,23 +638,33 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
         // incident for the next actionable activation.
         pendingAudioRecoveryRequest = {
           reason: 'clock-stalled',
-          source,
-          identity,
+          source: active.request.source,
+          identity: acting,
+        };
+        return false;
+      }
+      if (recovery.kind === 'not-running') {
+        // The browser refused this tap's resume, or gave no answer in time:
+        // the sound is still off, so the dialog waits for another tap.
+        pendingAudioRecoveryRequest ??= {
+          reason: 'context-not-running',
+          source: active.request.source,
+          identity: acting,
         };
         return false;
       }
       if (recovery.kind === 'clock-stalled') {
-        enqueuePreparedPlayRequestRestart(recovery.preparation);
+        enqueuePreparedPlayRequestRestart(recovery.preparation, acting);
         return false;
       }
       if (recovery.kind !== 'recovered') return false;
       operationHealthClaimed = true;
-      if (identity.intent === 'retry-failed-play') {
-        const started = await identity.retry?.();
+      if (acting.intent === 'retry-failed-play') {
+        const started = await acting.retry?.();
         if (
           !started ||
           !operationStillCurrent() ||
-          !audioRecoveryPlaybackIdentityStillCurrent(identity)
+          !audioRecoveryPlaybackIdentityStillCurrent(acting)
         ) {
           // A foreground restart the owner confirmed empties its slot: there
           // is no restart left to retire or re-arm.
@@ -530,14 +675,20 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
       await applySettingsAsync();
       if (!operationStillCurrent()) return false;
       operationCommitted = true;
-      if (identity.intent === 'restore-playing-output' && !recovery.rejoinEmitted) {
+      if (
+        acting.playback &&
+        acting.intent === 'restore-playing-output' &&
+        !recovery.rejoinEmitted
+      ) {
         bus.emit('playback:local-output-rejoin', {
           reason: 'audio-recovery-gesture',
           mode: 'file',
           isCurrent: operationStillCurrent,
         });
       }
-      log.info('[Audio] Local output recovered from foreground interruption', { reason });
+      log.info('[Audio] Local output recovered from foreground interruption', {
+        reason: active.request.reason,
+      });
       return true;
     })
     .catch((error) => {
@@ -546,15 +697,14 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
     })
     .finally(() => {
       if (audioRecoveryPrompt !== operation) return;
-      const attemptToken = identity.playRequestAttemptToken;
+      const attemptToken = active.request.identity.playRequestAttemptToken;
       if (attemptToken && !reprepared) retireAudioContextRecoveryAttempt(attemptToken);
       audioRecoveryPrompt = null;
-      activeAudioRecoveryIdentity = null;
-      activeAudioRecoveryAbortController = null;
-      activeAudioRecoveryGestureActivated = false;
+      activeAudioRecovery = null;
       const next = pendingAudioRecoveryRequest;
       pendingAudioRecoveryRequest = null;
-      if (next) {
+      // A tap that brought the sound back has realigned a guest already.
+      if (next && !(operationHealthClaimed && isGuestCatchUpStart(next.identity))) {
         queueMicrotask(() => {
           observeAudioRecoveryOperation(runAudioRecoveryRequest(next), 'follow-up recovery');
         });
@@ -572,12 +722,16 @@ function runAudioRecoveryRequest(request: AudioRecoveryRequest): Promise<boolean
  * Sync must not start a competing one.
  */
 async function resumeAudioForBackgroundRecovery(request?: LocalOutputCheck): Promise<boolean> {
-  if (!isPlaybackPlayingFile()) return false;
+  if (!isPlaybackPlayingFile() && !isReceivingSystemAudioShare()) return false;
 
   // The app guard is registered before the lazily-created AudioContext
   // binding. Yield one task so every visibility listener can publish its
   // exact incident before the inspector captures one-shot recovery tokens.
   await delay(0);
+  if (isReceivingSystemAudioShare() && getPendingPlaybackScopeAttemptForHealth()) {
+    // The owner resumes a received share and asks for its dialog by itself.
+    longBackgroundWarning.yieldToAudioRecovery();
+  }
   if (!isPlaybackPlayingFile()) return false;
   if (request) {
     if (pendingOutputCheck !== request) return false;
@@ -700,8 +854,16 @@ function initAudioOutputRecovery(): void {
   subscribeForcedAppUpdatePresentation(() => {
     longBackgroundWarning.yieldToForcedUpdate();
     pendingAudioRecoveryRequest = null;
-    activeAudioRecoveryAbortController?.abort();
+    activeAudioRecovery?.abortController.abort();
   });
+  const withdrawSettledDialog = (): void => {
+    const active = activeAudioRecovery;
+    if (!active) return;
+    const needed = active.tapped
+      ? audioRecoveryIdentityStillCurrent(active.tapped)
+      : isAudioRecoveryDialogStillNeeded(active.request.identity);
+    if (!needed) active.abortController.abort();
+  };
   const abortSupersededRecovery = (): void => {
     if (
       pendingOutputCheck &&
@@ -711,15 +873,11 @@ function initAudioOutputRecovery(): void {
     ) {
       pendingOutputCheck = null;
     }
-    if (
-      activeAudioRecoveryIdentity &&
-      !audioRecoveryIdentityStillCurrent(activeAudioRecoveryIdentity)
-    ) {
-      activeAudioRecoveryAbortController?.abort();
-    }
+    withdrawSettledDialog();
   };
   bus.on('state:playback.activity', abortSupersededRecovery);
   bus.on('state:playback.mode', abortSupersededRecovery);
+  bus.on('state:systemAudio.isReceiving', abortSupersededRecovery);
   bus.on('state:playlist.currentQueueItemId', abortSupersededRecovery);
   bus.on('state:files.current', abortSupersededRecovery);
   bus.on('state:demo.active', abortSupersededRecovery);
@@ -731,7 +889,11 @@ function initAudioOutputRecovery(): void {
     if (reason !== 'audio-context-recovered') return;
     // WebKit can grant the original resume after the deadline, before the
     // user taps. Withdraw only a prompt the verified attempt no longer owns.
-    if (!activeAudioRecoveryGestureActivated) abortSupersededRecovery();
+    if (!activeAudioRecovery?.tapped) withdrawSettledDialog();
+  });
+  // A newer start that played (a guest's next ping reply) ends the wait too.
+  bus.on('ui:loop-start', () => {
+    if (!activeAudioRecovery?.tapped) withdrawSettledDialog();
   });
   bus.on('player:recovered-output-replaced', (previous, current) => {
     // Quick Look can interrupt, briefly recover and then freeze the new source
@@ -804,15 +966,25 @@ function initAudioOutputRecovery(): void {
       longBackgroundWarning.yieldToAudioRecovery();
     }
     observeAudioRecoveryOperation(
-      requestAudioOutputRecovery(
-        event.reason,
-        event.source,
-        event.queueItemId,
-        event.isCurrent,
-        event.playRequestAttemptToken,
-        event.confirmPlayRequestAttempt,
-        event.retry,
-      ),
+      event.mode === 'system-audio'
+        ? runAudioRecoveryRequest({
+            reason: event.reason,
+            source: event.source,
+            identity: {
+              intent: 'restore-playing-output',
+              playback: null,
+              sourceIntentIsCurrent: event.isCurrent,
+            },
+          })
+        : requestAudioOutputRecovery(
+            event.reason,
+            event.source,
+            event.queueItemId,
+            event.isCurrent,
+            event.playRequestAttemptToken,
+            event.confirmPlayRequestAttempt,
+            event.retry,
+          ),
       'event-triggered recovery',
     );
   });

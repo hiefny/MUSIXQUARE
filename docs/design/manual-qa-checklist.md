@@ -126,6 +126,9 @@ Also verify:
 
 - The tracks visited in step 2 (forward) match the tracks visited in step 4
   in the same order. Round-trip prev/next returns to the same track.
+- Next until the end plays every track once. After the end, Play starts at the
+  front of the shuffled order and plays every track again. With repeat-all each
+  pass keeps the same order. Host, administrator, and PRO rooms behave alike.
 
 **Fail symptoms** (the pre-`fb5d5f0` bug):
 
@@ -172,7 +175,7 @@ pathological-bitrate file), `small2.mp3`. Host + guest.
 **Expected:**
 
 - Within 10 seconds of attempting track 1, a toast appears (`"디코딩이
-  너무 오래 걸려요. 다음 곡으로 넘어갑니다."`)
+너무 오래 걸려요. 다음 곡으로 넘어갑니다."`)
 - Playback auto-advances to track 2 (`small2.mp3`)
 - Console shows `[Lifecycle] DECODING → FAILED` then a new `DOWNLOADING`
   from the host's advance
@@ -299,12 +302,21 @@ pathological-bitrate file), `small2.mp3`. Host + guest.
 **Action:**
 
 1. Toggle shuffle ON
+2. Add a file and a YouTube link while the shuffled list plays
 
 **Expected:**
 
+- The current track is the first of the new order, so every other track still
+  plays once
+- The added tracks land among the ones that have not played yet
 - Preload is regenerated for the new shuffle-next track
 - No "수신 중" or stuck loader on guest
 - Next track on advance is the newly-chosen shuffle-next
+- With a YouTube playlist playing, the current video is the first of a shuffled
+  order of its videos. Every other video plays once, also those that already
+  played, and then the next track starts. A video chosen by hand starts such an
+  order again, and with repeat-all each round keeps the same order. PRO rooms
+  behave alike.
 
 ---
 

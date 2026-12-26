@@ -34,6 +34,8 @@ import { ServerProRoomNetworkBridge } from '../network-bridge.ts';
 import * as serverClock from '../network-bridge.ts';
 import { installProClockSnapshotMocks } from './__helpers__/pro-clock-fixture.ts';
 import {
+  isProPlaybackTrackSelectionPending,
+  getProPlaybackTargetPosition,
   registerProPlaybackMediaEndpoint,
   registerProPlaybackCommandHandler,
   routeProPlaybackCommand,
@@ -1108,6 +1110,51 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
 
       const authority = commitMedia.mock.calls[0]?.[0].authority as ProPlaybackAuthorityToken;
       resolveCommit({ status: 'applied', authority });
+      await vi.waitFor(() => expect(loadingStates).toEqual([true, false]));
+    } finally {
+      off();
+    }
+  });
+
+  it('shows loading from the press on a track until its start settles or is refused', async () => {
+    const loadingStates: boolean[] = [];
+    const off = bus.on('pro-playback:transition-loading', (loading) => loadingStates.push(loading));
+    const select = () =>
+      routeProPlaybackCommand({
+        kind: 'select',
+        queueItemId: QUEUE_ITEM_ID,
+        positionSeconds: 0,
+        youtubeSubIndex: 0,
+        youtubeVideoId: VIDEO_ID,
+      });
+    try {
+      executeCommand.mockRejectedValueOnce(new ProRoomApiError('INVALID_PLAYBACK_TARGET', 400));
+      select();
+      expect(loadingStates).toEqual([true]);
+      await vi.waitFor(() => expect(loadingStates).toEqual([true, false]));
+
+      loadingStates.length = 0;
+      executeCommand.mockResolvedValueOnce({
+        schemaVersion: 1,
+        roomCode: ROOM_CODE,
+        status: 'preparing',
+        transition: prepareEvent(TRANSITION_READY),
+        playback: playback(0),
+        serverTimeMs: 10_000,
+      });
+      select();
+      await vi.waitFor(() => expect(reportReady).toHaveBeenCalled());
+      expect(isProPlaybackTrackSelectionPending()).toBe(false);
+      expect(loadingStates).toEqual([true]);
+      acceptProRoomRealtimeFrameForTests(
+        serverFrame(commitEvent(TRANSITION_READY) as unknown as Record<string, unknown>),
+      );
+      await vi.waitFor(() => expect(loadingStates).toEqual([true, false]));
+
+      loadingStates.length = 0;
+      executeCommand.mockImplementationOnce(() => new Promise(() => undefined));
+      select();
+      requestProRoomLeave();
       await vi.waitFor(() => expect(loadingStates).toEqual([true, false]));
     } finally {
       off();
@@ -4312,6 +4359,7 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
     expect(executeCommand.mock.calls[0]?.[0].command).toEqual({
       type: 'next',
       baseRevision: 1,
+      automatic: true,
     });
   });
 
@@ -4373,6 +4421,308 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
       off();
     }
   });
+
+  it('names the pending transition when a seek belongs to the track it prepares', async () => {
+    acceptProRoomRealtimeFrameForTests(
+      serverFrame(commitEvent(null, 1) as unknown as Record<string, unknown>),
+    );
+    await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+    const answer = (transition: ProRoomPlaybackPrepareEvent) =>
+      executeCommand.mockResolvedValueOnce({
+        schemaVersion: 1,
+        roomCode: ROOM_CODE,
+        status: 'preparing',
+        transition,
+        playback: playback(1),
+        serverTimeMs: 10_000,
+      });
+    const chosen: ProRoomPlaybackPrepareEvent = {
+      ...prepareEvent(TRANSITION_READY, 1),
+      target: playback(2, { queueItemId: ADDED_QUEUE_ITEM_ID, youtubeVideoId: ADDED_VIDEO_ID }),
+    };
+    answer(chosen);
+    routeProPlaybackCommand({
+      kind: 'select',
+      queueItemId: ADDED_QUEUE_ITEM_ID,
+      positionSeconds: 0,
+      youtubeSubIndex: 0,
+      youtubeVideoId: ADDED_VIDEO_ID,
+    });
+    await vi.waitFor(() => expect(isProPlaybackTrackSelectionPending()).toBe(false));
+    executeCommand.mockClear();
+
+    const moved = { ...chosen, transitionId: TRANSITION_FAILED };
+    answer({ ...moved, target: { ...chosen.target, positionSeconds: 30 } });
+    answer({ ...moved, transitionId: TRANSITION_COMMIT });
+    for (const positionSeconds of [30, 40]) {
+      routeProPlaybackCommand({ kind: 'seek', queueItemId: ADDED_QUEUE_ITEM_ID, positionSeconds });
+    }
+    await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledTimes(2));
+    expect(
+      executeCommand.mock.calls.map((call: [{ command: unknown }]) => call[0].command),
+    ).toEqual([
+      {
+        type: 'seek',
+        baseRevision: 1,
+        positionSeconds: 30,
+        pendingTransitionId: TRANSITION_READY,
+      },
+      // The first seek replaced the transition; the second one follows it.
+      {
+        type: 'seek',
+        baseRevision: 1,
+        positionSeconds: 40,
+        pendingTransitionId: TRANSITION_FAILED,
+      },
+    ]);
+  });
+
+  it('knows where the room is moving until this device has applied it', async () => {
+    acceptProRoomRealtimeFrameForTests(
+      serverFrame(commitEvent(null, 1) as unknown as Record<string, unknown>),
+    );
+    await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(getProPlaybackTargetPosition(QUEUE_ITEM_ID)).toBeNull());
+    const moved = prepareEvent(TRANSITION_READY, 1);
+    moved.target = playback(2, { positionSeconds: 104 });
+    acceptProRoomRealtimeFrameForTests(serverFrame(moved as unknown as Record<string, unknown>));
+    expect(getProPlaybackTargetPosition(QUEUE_ITEM_ID)).toBe(104);
+    expect(getProPlaybackTargetPosition(ADDED_QUEUE_ITEM_ID)).toBeNull();
+
+    let apply!: () => void;
+    commitMedia.mockImplementationOnce(
+      (request) =>
+        new Promise((resolve) => {
+          apply = () => resolve({ status: 'applied', authority: request.authority });
+        }),
+    );
+    const commit = commitEvent(TRANSITION_READY, 2);
+    commit.playback = { ...moved.target, updatedAtMs: commit.executeAtMs };
+    acceptProRoomRealtimeFrameForTests(serverFrame(commit as unknown as Record<string, unknown>));
+    await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledTimes(2));
+    expect(getProPlaybackTargetPosition(QUEUE_ITEM_ID)).toBeGreaterThanOrEqual(104);
+    apply();
+    await vi.waitFor(() => expect(getProPlaybackTargetPosition(QUEUE_ITEM_ID)).toBeNull());
+  });
+
+  it('steps Next on from the start being prepared, also when that start commits on the way', async () => {
+    acceptProRoomRealtimeFrameForTests(
+      serverFrame(commitEvent(null, 1) as unknown as Record<string, unknown>),
+    );
+    await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+    executeCommand.mockClear();
+    const press = () =>
+      routeProPlaybackCommand({ kind: 'next', queueItemId: QUEUE_ITEM_ID, positionSeconds: 0 });
+    const prepared = prepareEvent(TRANSITION_READY, 1);
+    executeCommand.mockResolvedValueOnce({
+      schemaVersion: 1,
+      roomCode: ROOM_CODE,
+      status: 'preparing',
+      transition: prepared,
+      playback: playback(1),
+      serverTimeMs: 10_000,
+    });
+    let refuse!: (error: unknown) => void;
+    executeCommand.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          refuse = reject;
+        }),
+    );
+    press();
+    press();
+    await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledTimes(2));
+    acceptProRoomRealtimeFrameForTests(
+      serverFrame({
+        ...commitEvent(TRANSITION_READY, 2),
+        playback: prepared.target,
+      } as unknown as Record<string, unknown>),
+    );
+    refuse(new ProRoomApiError('PLAYBACK_REVISION_CONFLICT', 409));
+    await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledTimes(3));
+    expect(
+      executeCommand.mock.calls.map((call: [{ command: unknown }]) => call[0].command),
+    ).toEqual([
+      { type: 'next', baseRevision: 1 },
+      { type: 'next', baseRevision: 1, pendingTransitionId: TRANSITION_READY },
+      { type: 'next', baseRevision: 2 },
+    ]);
+  });
+
+  it.each([
+    ['the same video at another position', { positionSeconds: 5_000 }, false, true],
+    ['the same video at another position after its commit', { positionSeconds: 5_000 }, true, true],
+    ['another track', { queueItemId: ADDED_QUEUE_ITEM_ID, youtubeVideoId: ADDED_VIDEO_ID }, false],
+    [
+      'another track after its commit',
+      { queueItemId: ADDED_QUEUE_ITEM_ID, youtubeVideoId: ADDED_VIDEO_ID },
+      true,
+    ],
+    ['the same video again after another track played', {}, 'another track'],
+  ])(
+    'follows the named start of a Next on the way when it is replaced by %s',
+    async (_name, target, committed, sentAgain = false) => {
+      acceptProRoomRealtimeFrameForTests(
+        serverFrame(commitEvent(null, 1) as unknown as Record<string, unknown>),
+      );
+      await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+      const prepare = (
+        transitionId: string,
+        baseRevision: number,
+        overrides: Partial<ProRoomPlaybackCheckpoint> = {},
+      ) =>
+        acceptProRoomRealtimeFrameForTests(
+          serverFrame({
+            ...prepareEvent(transitionId, baseRevision),
+            target: playback(baseRevision + 1, overrides),
+          } as unknown as Record<string, unknown>),
+        );
+      prepare(TRANSITION_READY, 1);
+      executeCommand.mockClear();
+      let refuse!: (error: unknown) => void;
+      executeCommand.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            refuse = reject;
+          }),
+      );
+      routeProPlaybackCommand({ kind: 'next', queueItemId: QUEUE_ITEM_ID, positionSeconds: 0 });
+      await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledOnce());
+
+      if (committed) {
+        const played =
+          committed === 'another track'
+            ? { queueItemId: ADDED_QUEUE_ITEM_ID, youtubeVideoId: ADDED_VIDEO_ID }
+            : {};
+        acceptProRoomRealtimeFrameForTests(
+          serverFrame({
+            ...commitEvent(committed === true ? TRANSITION_READY : null, 2),
+            playback: playback(2, played),
+          } as unknown as Record<string, unknown>),
+        );
+        await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledTimes(2));
+      }
+      const baseRevision = committed ? 2 : 1;
+      prepare(TRANSITION_FAILED, baseRevision, target);
+      const heartbeat = vi.mocked(ProRoomApiClient.prototype.heartbeat);
+      heartbeat.mockClear();
+      refuse(new ProRoomApiError('PLAYBACK_REVISION_CONFLICT', 409));
+      await vi.waitFor(() => expect(heartbeat).toHaveBeenCalled());
+      if (sentAgain) await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledTimes(2));
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      const next = { type: 'next' };
+      expect(
+        executeCommand.mock.calls.map((call: [{ command: unknown }]) => call[0].command),
+      ).toEqual([
+        { ...next, baseRevision: 1, pendingTransitionId: TRANSITION_READY },
+        ...(sentAgain ? [{ ...next, baseRevision, pendingTransitionId: TRANSITION_FAILED }] : []),
+      ]);
+    },
+  );
+
+  it('runs a Next pressed right after a selection only when the server took the selection', async () => {
+    acceptProRoomRealtimeFrameForTests(
+      serverFrame(commitEvent(null, 1) as unknown as Record<string, unknown>),
+    );
+    await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+    const selectThenNext = () => {
+      executeCommand.mockClear();
+      routeProPlaybackCommand({
+        kind: 'select',
+        queueItemId: QUEUE_ITEM_ID,
+        positionSeconds: 0,
+        youtubeSubIndex: 0,
+        youtubeVideoId: VIDEO_ID,
+      });
+      routeProPlaybackCommand({ kind: 'next', queueItemId: QUEUE_ITEM_ID, positionSeconds: 0 });
+    };
+    executeCommand.mockRejectedValueOnce(new ProRoomApiError('INVALID_PLAYBACK_TARGET', 400));
+    selectThenNext();
+    await vi.waitFor(() => expect(isProPlaybackTrackSelectionPending()).toBe(false));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(executeCommand).toHaveBeenCalledOnce();
+
+    executeCommand.mockResolvedValueOnce({
+      schemaVersion: 1,
+      roomCode: ROOM_CODE,
+      status: 'preparing',
+      transition: prepareEvent(TRANSITION_READY, 1),
+      playback: playback(1),
+      serverTimeMs: 10_000,
+    });
+    selectThenNext();
+    await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledTimes(2));
+    expect(executeCommand.mock.calls[1]?.[0].command).toEqual({
+      type: 'next',
+      baseRevision: 1,
+      pendingTransitionId: TRANSITION_READY,
+    });
+  });
+
+  it.each([
+    ['takes', ['select', 'next']],
+    ['refuses', ['select', 'select']],
+  ])(
+    'lets a live answer in between leave a Next alone when the server %s the chosen track',
+    async (outcome, sent) => {
+      acceptProRoomRealtimeFrameForTests(
+        serverFrame(commitEvent(null, 1) as unknown as Record<string, unknown>),
+      );
+      await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+      const live = prepareEvent(TRANSITION_READY, 1);
+      acceptProRoomRealtimeFrameForTests(serverFrame(live as unknown as Record<string, unknown>));
+      executeCommand.mockClear();
+      let settle!: () => void;
+      executeCommand.mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            settle = () =>
+              outcome === 'refuses'
+                ? reject(new ProRoomApiError('INVALID_PLAYBACK_TARGET', 400))
+                : resolve({
+                    schemaVersion: 1,
+                    roomCode: ROOM_CODE,
+                    status: 'preparing',
+                    transition: {
+                      ...prepareEvent(TRANSITION_FAILED, 1),
+                      target: playback(2, {
+                        queueItemId: ADDED_QUEUE_ITEM_ID,
+                        youtubeVideoId: ADDED_VIDEO_ID,
+                      }),
+                    },
+                    playback: playback(1),
+                    serverTimeMs: 10_000,
+                  });
+          }),
+      );
+      const select = {
+        kind: 'select' as const,
+        queueItemId: ADDED_QUEUE_ITEM_ID,
+        positionSeconds: 0,
+        youtubeSubIndex: 0,
+        youtubeVideoId: ADDED_VIDEO_ID,
+      };
+      routeProPlaybackCommand(select);
+      // This device answers the start of the live that the choice replaces.
+      routeProPlaybackCommand({
+        ...select,
+        queueItemId: QUEUE_ITEM_ID,
+        youtubeVideoId: VIDEO_ID,
+        positionSeconds: 5_000,
+        basePlaybackRevision: 1,
+      });
+      routeProPlaybackCommand({ kind: 'next', queueItemId: QUEUE_ITEM_ID, positionSeconds: 0 });
+      await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledOnce());
+      settle();
+      await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledTimes(2));
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(
+        executeCommand.mock.calls.map(
+          (call: [{ command: { type: string } }]) => call[0].command.type,
+        ),
+      ).toEqual(sent);
+    },
+  );
 
   it('does not mistake another participant revision for a provisional local command', async () => {
     acceptProRoomRealtimeFrameForTests(

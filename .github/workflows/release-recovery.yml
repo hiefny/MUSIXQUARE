@@ -12,7 +12,7 @@ on:
         required: true
         type: boolean
       mutation_authorized:
-        description: Whether the deploy persisted its pre-mutation checkpoint
+        description: "'true' when the deploy reported the authorization, 'unknown' when its runner reported nothing"
         required: true
         type: string
 
@@ -112,11 +112,68 @@ jobs:
           echo '::error::Coherent-production state is indeterminate; automatic recovery was withheld.'
           exit 1
 
+      # The checkpoint is uploaded before the first production mutation. When the
+      # deploy runner was lost before it could report its outputs, a missing
+      # checkpoint artifact therefore proves that production was not changed.
+      - name: Classify production mutation authorization
+        id: mutation_authorization
+        if: steps.production_commit_state.outputs.state == 'absent'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MUTATION_AUTHORIZED: ${{ inputs.mutation_authorized }}
+        run: |
+          if [[ "$MUTATION_AUTHORIZED" == 'true' ]]; then
+            echo 'authorized=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          artifact_name="production-recovery-checkpoint-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          set +e
+          artifact_list="$(
+            gh api \
+              -H 'Accept: application/vnd.github+json' \
+              "/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100&name=${artifact_name}"
+          )"
+          api_status=$?
+          set -e
+          if (( api_status != 0 )); then
+            echo 'authorized=indeterminate' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          authorized="$(
+            jq -er --arg name "$artifact_name" \
+              'if type != "object" then "indeterminate"
+               elif (.total_count | type) != "number" or (.artifacts | type) != "array"
+                 then "indeterminate"
+               elif .total_count < 0 or .total_count > 100
+                 or (.total_count | floor) != .total_count
+                 or .total_count != (.artifacts | length)
+                 then "indeterminate"
+               elif .total_count == 0 then "false"
+               elif .total_count == 1
+                 and (.artifacts[0] | type) == "object"
+                 and .artifacts[0].name == $name
+                 and .artifacts[0].expired == false
+                 then "true"
+               else "indeterminate" end' \
+              <<< "$artifact_list"
+          )" || authorized='indeterminate'
+          echo "authorized=${authorized}" >> "$GITHUB_OUTPUT"
+
+      - name: Stop on indeterminate production mutation authorization
+        if: steps.mutation_authorization.outputs.authorized == 'indeterminate'
+        run: |
+          echo "### MUSIXQUARE failed-release recovery" >> "$GITHUB_STEP_SUMMARY"
+          echo "- The deploy runner reported nothing and the artifact inventory could not show whether it had persisted its checkpoint. Recovery left production unchanged for manual verification." >> "$GITHUB_STEP_SUMMARY"
+          echo '::error::Production mutation authorization is indeterminate; automatic recovery was withheld.'
+          exit 1
+
       # Checkout must precede checkpoint extraction. actions/checkout defaults
       # to clean=true and would delete an artifact downloaded into the workspace
       # before the independent recovery tooling can read it.
       - name: Checkout exact failed release
-        if: steps.production_commit_state.outputs.state == 'absent'
+        if: steps.mutation_authorization.outputs.authorized == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -124,7 +181,7 @@ jobs:
 
       - name: Download immutable pre-mutation recovery checkpoint
         id: recovery_checkpoint
-        if: steps.production_commit_state.outputs.state == 'absent'
+        if: steps.mutation_authorization.outputs.authorized == 'true'
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -134,7 +191,7 @@ jobs:
       - name: Retry immutable recovery checkpoint download
         id: recovery_checkpoint_retry
         if: >-
-          steps.production_commit_state.outputs.state == 'absent' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint.outcome != 'success'
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -145,7 +202,7 @@ jobs:
       - name: Download recorded signaling Custom Domain attempt evidence
         id: signaling_domain_attempt
         if: >-
-          steps.production_commit_state.outputs.state == 'absent' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           (inputs.target == 'all' || inputs.target == 'signaling')
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -156,7 +213,7 @@ jobs:
       - name: Recover signaling Custom Domain deployment-start evidence
         id: signaling_domain_start
         if: >-
-          steps.production_commit_state.outputs.state == 'absent' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           (inputs.target == 'all' || inputs.target == 'signaling') &&
           steps.signaling_domain_attempt.outcome != 'success'
         continue-on-error: true
@@ -168,7 +225,7 @@ jobs:
       - name: Recover pre-deploy signaling Custom Domain authorization
         id: signaling_domain_authorization
         if: >-
-          steps.production_commit_state.outputs.state == 'absent' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           (inputs.target == 'all' || inputs.target == 'signaling') &&
           steps.signaling_domain_attempt.outcome != 'success' &&
           steps.signaling_domain_start.outcome != 'success'
@@ -180,7 +237,7 @@ jobs:
 
       - name: Classify immutable recovery checkpoint availability
         id: recovery_checkpoint_ready
-        if: always() && steps.production_commit_state.outputs.state == 'absent'
+        if: always() && steps.mutation_authorization.outputs.authorized == 'true'
         shell: bash
         run: |
           download_succeeded=false
@@ -279,12 +336,12 @@ jobs:
       - name: Explain unavailable recovery checkpoint
         if: >-
           always() &&
-          steps.production_commit_state.outputs.state == 'absent' &&
-          (steps.recovery_checkpoint_ready.outputs.available != 'true' ||
-           inputs.mutation_authorized != 'true')
+          (steps.mutation_authorization.outputs.authorized == 'false' ||
+           (steps.mutation_authorization.outputs.authorized == 'true' &&
+            steps.recovery_checkpoint_ready.outputs.available != 'true'))
         run: |
           echo "### MUSIXQUARE failed-release recovery" >> "$GITHUB_STEP_SUMMARY"
-          if [[ "${{ inputs.mutation_authorized }}" == 'true' ]]; then
+          if [[ "${{ steps.mutation_authorization.outputs.authorized }}" == 'true' ]]; then
             echo "- The deploy job authorized production mutation, but both immutable-checkpoint download attempts failed. Recovery stopped without guessing; retrieve the persisted artifact and repair forward." >> "$GITHUB_STEP_SUMMARY"
             echo '::error::Recovery checkpoint retrieval failed after production mutation was authorized.'
             exit 1
@@ -293,7 +350,7 @@ jobs:
 
       - name: Setup Node.js for recovery
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -302,14 +359,14 @@ jobs:
 
       - name: Install recovery tooling with pinned npm
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true'
         run: corepack npm ci
 
       - name: Assess persisted R2 recovery constraints
         id: fallback_r2_policy_assessment
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true'
         continue-on-error: true
         timeout-minutes: 5
@@ -328,7 +385,7 @@ jobs:
       - name: Reassert disabled PRO generation fence
         id: fallback_generation_fence
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true' &&
           inputs.target == 'all'
         continue-on-error: true
@@ -351,7 +408,7 @@ jobs:
       - name: Assess persisted Worker compatibility floors
         id: fallback_worker_floor_assessment
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true' &&
           inputs.target != 'remote-share'
         continue-on-error: true
@@ -374,7 +431,7 @@ jobs:
       - name: Restore signaling Custom Domain baseline before Worker rollback
         id: fallback_signaling_domain_recovery
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true' &&
           (inputs.target == 'all' || inputs.target == 'signaling')
         continue-on-error: true
@@ -388,7 +445,7 @@ jobs:
       - name: Restore release-owned Workers or record a forward-repair boundary
         id: fallback_worker_recovery
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true'
         continue-on-error: true
         timeout-minutes: 20
@@ -451,7 +508,7 @@ jobs:
       - name: Freshly verify signaling Custom Domain baseline
         id: fallback_signaling_domain_verification
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true' &&
           (inputs.target == 'all' || inputs.target == 'signaling') &&
           always()
@@ -466,7 +523,7 @@ jobs:
       - name: Reconcile persisted R2 policy with recovered Workers
         id: fallback_r2_policy_reconciliation
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true' &&
           always()
         continue-on-error: true
@@ -483,7 +540,7 @@ jobs:
       - name: Verify final paired R2 and Worker recovery boundary
         id: fallback_final_verification
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true' &&
           always()
         timeout-minutes: 10
@@ -499,7 +556,7 @@ jobs:
       - name: Freshly verify persisted Worker compatibility floors
         id: fallback_worker_floor_verification
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true' &&
           inputs.target != 'remote-share' &&
           always()
@@ -519,7 +576,7 @@ jobs:
 
       - name: Upload independent recovery report
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true' &&
           always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -531,7 +588,7 @@ jobs:
 
       - name: Failed-release recovery summary
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true' &&
           always()
         run: |
@@ -550,7 +607,7 @@ jobs:
 
       - name: Fail independent recovery when automatic recovery is incomplete
         if: >-
-          inputs.mutation_authorized == 'true' &&
+          steps.mutation_authorization.outputs.authorized == 'true' &&
           steps.recovery_checkpoint_ready.outputs.available == 'true' &&
           always() &&
           (steps.fallback_r2_policy_assessment.outcome == 'failure' ||

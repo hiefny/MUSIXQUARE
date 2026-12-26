@@ -86,11 +86,16 @@ const ur: Record<I18nKey, string> = {
   'account.nickname_taken': 'یہ عرفی نام پہلے ہی استعمال ہو رہا ہے',
   'account.nickname_saved': 'عرفی نام بدل کر {{name}} کر دیا گیا',
   'account.action_failed': 'آپ کا اکاؤنٹ اپ ڈیٹ نہیں ہو سکا\nدوبارہ کوشش کریں',
+  'account.logout_failed': 'سائن آؤٹ نہیں ہو سکا\nدوبارہ کوشش کریں',
   'account.delete_confirm_title': 'اپنا اکاؤنٹ حذف کریں؟',
   'account.delete_confirm_message':
-    'آپ کا عرفی نام، سائن ان سیشنز، اور اکاؤنٹ سے منسلک کمرے کی اجازتیں حذف کر دی جائیں گی۔ کمرے میں شیئر کیا گیا مواد اس کمرے کی برقرار رکھنے کی پالیسی کے تابع ہوگا۔',
+    'آپ کا عرفی نام، سائن ان سیشنز، سننے کے اعداد و شمار، اور اکاؤنٹ سے منسلک کمرے کی اجازتیں حذف کر دی جائیں گی۔ اگر آپ PRO کمرے کے مالک ہیں تو وہ فوراً سب کے لیے بند ہو جائے گا اور آپ اسے خود دوبارہ نہیں کھول سکیں گے۔ کمرے میں شیئر کیا گیا مواد اس کمرے کی برقرار رکھنے کی پالیسی کے تابع ہوگا۔',
+  'account.deleting': 'آپ کا اکاؤنٹ حذف کیا جا رہا ہے',
   'account.delete_pending':
     'آپ کا اکاؤنٹ حذف کیا جا رہا ہے\nPRO کی اجازتیں محفوظ طریقے سے ہٹائی جا رہی ہیں، اور حذف کرنے کا عمل خودکار طور پر مکمل ہو جائے گا',
+  'account.deleted': 'آپ کا اکاؤنٹ حذف کر دیا گیا ہے',
+  'account.delete_failed':
+    'تصدیق نہیں ہو سکی کہ آپ کا اکاؤنٹ حذف ہوا یا نہیں\nتھوڑی دیر بعد اکاؤنٹ ونڈو دوبارہ کھول کر دیکھیں',
   'common.previous': 'پچھلی سلائیڈ',
   'common.next_desc': 'اگلی سلائیڈ',
   'common.volume_percent': 'آواز: {{val}}%',
@@ -477,7 +482,9 @@ const ur: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'دور سے شیئر کرنے کی اسٹوریج حد پوری ہو گئی۔\nمقامی فائل شیئرنگ اب بھی دستیاب ہے۔',
   'chat.remote_upload_failed_system_message':
-    'دور سے شیئر کرنے کے لیے فائل اپ لوڈ ناکام ہوا\nدور کے شرکا کچھ دیر بعد دوبارہ کوشش کریں',
+    'دور سے شیئر کرنے کے لیے فائل اپ لوڈ ناکام ہوا\nمیزبان کے اسے دوبارہ چلانے پر دور کے شرکا سن سکیں گے',
+  'chat.remote_file_too_large_system_message':
+    'یہ فائل 200 MB سے بڑی ہے، اس لیے موصول نہیں ہو سکتی',
   'chat.host_background_system_message': 'میزبان پس منظر میں ہیں۔ کمرہ غیر مستحکم ہو سکتا ہے',
   'chat.host_unresponsive_system_message':
     'میزبان کا آلہ جواب نہیں دے رہا۔ کمرہ غیر مستحکم ہو سکتا ہے',
@@ -594,6 +601,7 @@ const ur: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube چلنے کے دوران اسکرین سیور دستیاب نہیں ہے',
   'toast.device_disconnected': '{{name}} منقطع ہو گیا',
+  'toast.devices_disconnected': '{{count}} آلات منقطع ہو گئے',
   'toast.device_conn_error': '{{name}} کے کنکشن میں خرابی',
   'toast.device_kicked': '{{name}} کو نکال دیا گیا',
   'toast.remote_decode_device_wait':
@@ -664,6 +672,8 @@ const ur: Record<I18nKey, string> = {
   'toast.stop_sent': 'روکنے کی درخواست بھیج دی گئی',
   'toast.hprecision_sync': 'آڈیو تیار ہو رہی ہے…',
   'toast.file_ready': 'آپ کی فائل تیار ہے!\nچلانے کا بٹن دبائیں',
+  'toast.file_ready_too_large_for_some':
+    'آپ کی فائل تیار ہے!\n200 MB سے بڑی ہونے کی وجہ سے کچھ شرکا اسے وصول نہیں کر سکتے',
   'toast.sync_not_in_system_audio': 'سسٹم آڈیو شیئرنگ موڈ میں سنک دستیاب نہیں',
   'toast.sync_not_ready': 'ابھی تیار نہیں\nکچھ دیر بعد دوبارہ کوشش کریں',
   'toast.sync_no_media': 'سنک کرنے کے لیے کوئی میڈیا نہیں\nپہلے چلانے کے لیے کچھ منتخب کریں',
@@ -696,6 +706,7 @@ const ur: Record<I18nKey, string> = {
   'share.remote.waiting': 'دور کی فائل کا انتظار ہے...',
   'share.remote.downloading': 'دور کی فائل ڈاؤن لوڈ ہو رہی ہے...',
   'share.remote.upload_failed': 'دور سے شیئر کی جانے والی فائل اپ لوڈ نہیں ہو سکی: {{msg}}',
+  'share.remote.retry_message': 'دور کے شرکا یہ ٹریک نہیں سن سکتے۔ دوبارہ کوشش کریں؟',
   'share.remote.download_failed': 'دور کی فائل ڈاؤن لوڈ نہیں ہو سکی: {{msg}}',
   'share.remote.timeout': 'دور سے فائل شیئر کرنے کا وقت ختم ہو گیا',
   'share.remote.too_large': 'فائل بہت بڑی ہے (زیادہ سے زیادہ 200 MB)',
@@ -766,7 +777,7 @@ const ur: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'ایپ کچھ دیر کے لیے پس منظر میں چلی گئی تھی',
   'dialog.audio_recovery_title': 'آڈیو غیر متوقع طور پر رک گئی',
   'dialog.audio_recovery_message':
-    'پس منظر سے واپس آنے کے بعد اس آلے کی آڈیو بحال نہیں ہوئی۔ MUSIXQUARE اس آلے کی آواز دوبارہ سنک کرے گا، اور کمرہ منسلک رہے گا۔',
+    'اس آلے سے آواز نہیں آ رہی۔ آڈیو بحال کرنے کے لیے نیچے دیا گیا بٹن دبائیں۔ کمرہ منسلک رہے گا۔',
   'dialog.audio_recovery_action': 'آڈیو بحال کریں',
   'dialog.background_resume_message':
     'اگر سنک درست نہ ہو یا آڈیو نہ چلے تو ایپ مکمل بند کر کے دوبارہ کھولیں۔',
@@ -932,7 +943,7 @@ const ur: Record<I18nKey, string> = {
   'help.install_app_html':
     'MUSIXQUARE پسند آیا؟ آپ اسے ایپ کے طور پر انسٹال کر سکتے ہیں۔<ul class="help-list"><li><strong>iOS:</strong> شیئر ← ہوم اسکرین میں شامل کریں</li><li><strong>Android:</strong> مینیو ← ایپ انسٹال کریں</li><li><strong>Windows / macOS (Chrome, Edge):</strong> ایڈریس بار میں انسٹال آئیکن</li><li><strong>macOS (Safari):</strong> شیئر ← Dock میں شامل کریں</li></ul>',
   'help.local_recommended_html':
-    'ایک ہی نیٹ ورک پر آڈیو شیئرنگ سب سے زیادہ مستحکم ہوتی ہے۔<ul class="help-list"><li>دور کے شرکا بھی یہی خصوصیات استعمال کر سکتے ہیں۔</li><li>دور کے شرکا انٹرنیٹ کے ذریعے منسلک ہوتے ہیں، اس لیے نیٹ ورک کے حالات کے مطابق آواز دیر سے آ سکتی ہے یا نہیں بھی آ سکتی۔</li><li>VPN یا محدود نیٹ ورک کنکشن کو غیر مستحکم بنا سکتا ہے۔</li></ul>',
+    'ایک ہی نیٹ ورک پر آڈیو شیئرنگ سب سے زیادہ مستحکم ہوتی ہے۔<ul class="help-list"><li>دور کے شرکا بھی یہی خصوصیات استعمال کر سکتے ہیں، لیکن ہر فائل زیادہ سے زیادہ 200 MB کی ہو سکتی ہے اور سسٹم آڈیو شیئرنگ 2 گھنٹے بعد خودکار طور پر ختم ہو جاتی ہے۔</li><li>دور کے شرکا انٹرنیٹ کے ذریعے منسلک ہوتے ہیں، اس لیے نیٹ ورک کے حالات کے مطابق آواز دیر سے آ سکتی ہے یا نہیں بھی آ سکتی۔</li><li>VPN یا محدود نیٹ ورک کنکشن کو غیر مستحکم بنا سکتا ہے۔</li></ul>',
   'setup.how_to_connect_html':
     'منسلک ہونے کے لیے میزبان کا <strong>6 ہندسوں کا کوڈ</strong> درج کریں۔<ul class="help-list"><li><strong>میزبان:</strong> ”کمرہ بنائیں“ ← کوڈ دیکھیں</li><li><strong>شریک:</strong> ”کمرے میں شامل ہوں“ ← کوڈ درج کریں</li><li><strong>میزبان سمیت 100 آلات</strong> تک منسلک ہو سکتے ہیں۔</li></ul>',
   'player.play_speakers_html':
@@ -942,10 +953,12 @@ const ur: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>کوڈ درج کیا لیکن کنکشن نہیں ہوا:</strong> کوڈ چیک کر کے کچھ دیر بعد دوبارہ کوشش کریں۔ کمپنی، اسکول یا VPN نیٹ ورک کنکشن محدود کر سکتے ہیں۔</li><li><strong>غیر مستحکم کنکشن:</strong> مقامی شرکا راؤٹر کے قریب رہنے کی کوشش کریں، اور دور کے شرکا مستحکم انٹرنیٹ استعمال کریں۔</li><li><strong>آواز نہیں آ رہی:</strong> آلے اور ایپ کی آواز بڑھائیں۔ iPhone پر سائلنٹ موڈ بھی بند کریں۔</li><li><strong>آلات سنک میں نہیں:</strong> ”سنک“ دبائیں۔ اگر کوئی آلہ اب بھی دیر سے یا پہلے چل رہا ہو تو کھلنے والی ونڈو میں اس کی قدر ایڈجسٹ کریں۔</li><li><strong>دیگر مسائل:</strong> نیٹ ورک کی حالت چیک کر کے تمام آلات پر ایپ دوبارہ شروع کریں۔ سروس چل رہی ہے یا نہیں، یہ <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اسٹیٹس کے صفحے</a> پر دیکھیں۔ سوال ہو تو <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اکثر پوچھے گئے سوالات</a> دیکھیں یا بالکل نیچے دی گئی ای میل سے رابطہ کریں۔</li></ul>',
   'chat.peer_connected': '{{name}} شامل ہوئے',
+  'chat.peers_connected': '{{count}} لوگ شامل ہوئے',
   'chat.tracks_added': '{{name}} نے {{count}} ٹریک شامل کیے',
   'chat.track_added_named': '{{name}} نے 1 ٹریک شامل کیا: {{title}}',
   'chat.tracks_added_named': '{{name}} نے {{count}} ٹریک شامل کیے، جن میں {{title}} شامل ہے',
   'chat.peer_disconnected': '{{name}} نکل گئے',
+  'chat.peers_disconnected': '{{count}} لوگ نکل گئے',
   'chat.participant_connection_unstable_recovering':
     '{{name}} کا کنکشن غیر مستحکم ہے۔ بحال کرنے کی کوشش ہو رہی ہے۔',
   'chat.empty_html': 'ابھی کوئی پیغام نہیں۔<br>پہلا پیغام بھیجیں!',

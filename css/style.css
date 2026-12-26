@@ -6531,7 +6531,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .account-dialog-static-title[hidden],
-  .account-dialog-nickname[hidden],
   .account-google-button[hidden],
   .account-dialog-title-edit[hidden],
   .account-dialog-login-actions[hidden],
@@ -6657,17 +6656,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The waiting line while the account loads (src/ui/account.ts). */
   .account-dialog-message[data-account-waiting] {
     font-weight: var(--font-weight-label);
-  }
-
-  .account-dialog-nickname {
-    display: block;
-    margin: 10px 0 2px;
-    color: var(--text-main);
-    font-size: 22px;
-    font-weight: var(--font-weight-title);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .account-dialog-stats {
@@ -7117,7 +7105,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 30px 32px 8px;
   }
 
-  /* A title word longer than the line breaks rather than leave the dialog
+  /* Korean titles break between words, like the message below them. A title
+     word longer than the line breaks rather than leave the dialog
      (owner decision 2026-10-29; the Tamil host-unresponsive title ran 2.4px
      out at 320px). Japanese and Chinese keep their words whole below. */
   .dialog-title {
@@ -7126,6 +7115,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
     min-width: 0;
     overflow-wrap: anywhere;
+    word-break: keep-all;
   }
 
   .dialog-message {

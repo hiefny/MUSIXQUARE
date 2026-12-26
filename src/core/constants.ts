@@ -132,6 +132,8 @@ export const PEER_NAME_PREFIX = 'Peer';
  *  the side-route request and offer windows, which the two ends enforce on
  *  each other, stay their own literals in control-isolation.ts. */
 export const RTC_INTERRUPTION_GRACE_MS = 15_000;
+/** How long an admitted peer's signaling reconnect may take to connect, and then to be admitted. */
+export const SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS = 8_000;
 
 // ─── Chat Wire Caps ────────────────────────────────────────────────
 // Cross-client WIRE CONTRACT — keep bit-identical across releases (deployed

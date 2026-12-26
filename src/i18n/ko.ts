@@ -85,11 +85,15 @@ const ko = {
   'account.nickname_taken': '이미 사용 중인 닉네임이에요',
   'account.nickname_saved': '{{name}} 님으로 바꿨어요',
   'account.action_failed': '계정 정보를 변경하지 못했어요\n잠시 후 다시 시도해 주세요',
+  'account.logout_failed': '로그아웃하지 못했어요\n잠시 후 다시 시도해 주세요',
   'account.delete_confirm_title': '계정을 삭제할까요?',
   'account.delete_confirm_message':
-    '닉네임, 로그인 세션, 계정에 연결된 방 권한이 삭제돼요. 방에 공유한 콘텐츠는 해당 방의 보관 정책을 따라요.',
+    '닉네임, 로그인 세션, 감상 기록, 계정에 연결된 방 권한이 삭제돼요. PRO 방을 소유하고 있다면 그 방도 모두에게 바로 닫히고, 직접 다시 열 수 없어요. 방에 공유한 콘텐츠는 해당 방의 보관 정책을 따라요.',
+  'account.deleting': '계정을 삭제하고 있어요',
   'account.delete_pending':
     '계정을 삭제하고 있어요\nPRO 권한을 안전하게 정리 중이며 삭제는 자동으로 마무리돼요',
+  'account.deleted': '계정을 삭제했어요',
+  'account.delete_failed': '계정이 삭제됐는지 확인하지 못했어요\n잠시 후 계정 창에서 확인해 주세요',
   'common.previous': '이전 설명',
   'common.next_desc': '다음 설명',
   'common.volume_percent': '볼륨: {{val}}%',
@@ -474,7 +478,8 @@ const ko = {
   'chat.remote_storage_quota_system_message':
     '원격 공유 한도에 도달했어요.\n로컬 파일 공유는 계속 사용할 수 있어요.',
   'chat.remote_upload_failed_system_message':
-    '원격 파일 업로드에 실패했어요\n원격 참여자는 잠시 후 다시 시도해 주세요',
+    '원격 파일 업로드에 실패했어요\n방장이 다시 재생하면 들을 수 있어요',
+  'chat.remote_file_too_large_system_message': '이 파일은 200MB가 넘어서 받을 수 없어요',
   'chat.host_background_system_message': '방장이 백그라운드에 있어요. 방이 불안정할 수 있어요',
   'chat.host_unresponsive_system_message': '방장 기기가 응답하지 않아요. 방이 불안정할 수 있어요',
   'chat.host_back_system_message': '방장이 다시 돌아왔어요',
@@ -587,6 +592,7 @@ const ko = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': '유튜브 재생 중에는 화면 보호기를 사용할 수 없어요',
   'toast.device_disconnected': '{{name}} 연결이 끊어졌어요',
+  'toast.devices_disconnected': '기기 {{count}}대의 연결이 끊겼어요',
   'toast.device_conn_error': '{{name}} 연결 오류',
   'toast.device_kicked': '{{name}} 님을 내보냈어요',
   'toast.remote_decode_device_wait':
@@ -651,6 +657,8 @@ const ko = {
   'toast.stop_sent': '정지 요청을 보냈어요',
   'toast.hprecision_sync': '오디오를 준비하고 있어요...',
   'toast.file_ready': '파일이 준비됐어요!\n재생 버튼을 눌러 보세요',
+  'toast.file_ready_too_large_for_some':
+    '파일이 준비됐어요!\n200MB가 넘어서 못 받는 참여자가 있어요',
   'toast.sync_not_in_system_audio': '시스템 오디오 공유 중에는 동기화를 사용할 수 없어요',
   'toast.sync_not_ready': '아직 준비 중이에요\n잠시 후 다시 시도해 주세요',
   'toast.sync_no_media': '동기화할 미디어가 없어요\n먼저 재생할 미디어를 선택해 주세요',
@@ -684,6 +692,7 @@ const ko = {
   'share.remote.waiting': '원격 파일을 기다리고 있어요...',
   'share.remote.downloading': '원격 파일을 받고 있어요...',
   'share.remote.upload_failed': '원격 공유 실패: {{msg}}',
+  'share.remote.retry_message': '원격 참여자가 이 트랙을 들을 수 없어요. 다시 시도할까요?',
   'share.remote.download_failed': '원격 파일 받기 실패: {{msg}}',
   'share.remote.timeout': '원격 파일 대기 시간이 초과됐어요',
   'share.remote.too_large': '파일이 너무 커요 (200MB 이하만 가능)',
@@ -752,7 +761,7 @@ const ko = {
   'dialog.background_resume_title': '앱이 잠시 백그라운드로 넘어갔어요',
   'dialog.audio_recovery_title': '오디오가 잠시 멈췄어요',
   'dialog.audio_recovery_message':
-    '백그라운드에서 돌아온 뒤 이 기기의 오디오를 복구하지 못했어요. 방 연결은 유지한 채 이 기기의 소리만 다시 맞출게요.',
+    '이 기기에서 소리가 나지 않아요. 아래 버튼을 누르면 방 연결은 유지한 채 이 기기의 소리만 다시 켜요.',
   'dialog.audio_recovery_action': '오디오 다시 켜기',
   'dialog.background_resume_message':
     '싱크가 맞지 않거나 소리가 나지 않으면 앱을 완전히 종료한 뒤 다시 열어 주세요.',
@@ -909,7 +918,7 @@ const ko = {
   'help.install_app_html':
     'MUSIXQUARE가 마음에 든다면 앱처럼 설치할 수 있어요.<ul class="help-list"><li><strong>iOS:</strong> 공유 → 홈 화면에 추가</li><li><strong>Android:</strong> 메뉴 → 앱 설치</li><li><strong>Windows / macOS (Chrome, Edge):</strong> 주소창 설치 아이콘</li><li><strong>macOS (Safari):</strong> 공유 → Dock에 추가</li></ul>',
   'help.local_recommended_html':
-    '같은 네트워크에서 오디오 공유가 가장 안정적이에요.<ul class="help-list"><li>원격 참여자도 모든 기능을 동일하게 이용할 수 있어요.</li><li>원격 참여자는 인터넷을 거쳐 연결돼요. 네트워크 상태에 따라 소리가 늦거나 안 나올 수 있어요.</li><li>VPN을 켰거나 회사, 학교처럼 제한된 네트워크에서는 연결이 불안정할 수 있어요.</li></ul>',
+    '같은 네트워크에서 오디오 공유가 가장 안정적이에요.<ul class="help-list"><li>원격 참여자도 같은 기능을 쓸 수 있어요. 다만 파일은 하나에 200MB까지이고, 시스템 오디오 공유는 2시간이 지나면 자동으로 끝나요.</li><li>원격 참여자는 인터넷을 거쳐 연결돼요. 네트워크 상태에 따라 소리가 늦거나 안 나올 수 있어요.</li><li>VPN을 켰거나 회사, 학교처럼 제한된 네트워크에서는 연결이 불안정할 수 있어요.</li></ul>',
   'setup.how_to_connect_html':
     '방장이 알려주는 <strong>6자리 코드</strong>를 입력해 연결해요.<ul class="help-list"><li><strong>방장:</strong> “방 만들기” → 코드 확인</li><li><strong>참여자:</strong> “방 참여하기” → 코드 입력</li><li>연결할 수 있는 기기 수는 <strong>방장 포함 최대 100대</strong>예요.</li></ul>',
   'player.play_speakers_html':
@@ -919,10 +928,12 @@ const ko = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>코드를 입력했는데 연결이 안 돼요:</strong> 코드를 다시 확인하고 잠시 후 다시 시도해 주세요. 회사/학교망이나 VPN에서는 연결이 제한될 수 있어요.</li><li><strong>연결이 불안정해요:</strong> 로컬 참여자는 공유기 가까이에서, 원격 참여자는 안정적인 인터넷 환경에서 시도해 주세요.</li><li><strong>소리가 안 나요:</strong> 기기와 앱의 볼륨을 높여 주세요. iPhone은 무음 모드도 꺼 주세요.</li><li><strong>싱크가 어긋나요:</strong> “동기화”를 눌러 주세요. 그래도 어긋나면 이어서 열리는 창에서 이 기기의 값을 조절해 주세요.</li><li><strong>기타 문제:</strong> 네트워크 상태를 확인하고 모든 기기의 앱을 다시 시작해 주세요. 서비스에 문제가 없는지는 <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">상태 페이지</a>에서 볼 수 있어요. 문의사항이 있으시다면 <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>를 참고해 주시거나 맨 하단의 이메일로 연락해 주세요.</li></ul>',
   'chat.peer_connected': '{{name}}님이 입장했어요',
+  'chat.peers_connected': '{{count}}명이 입장했어요',
   'chat.tracks_added': '{{name}} 님이 트랙 {{count}}개를 추가했어요',
   'chat.track_added_named': '{{name}} 님이 트랙 1개를 추가했어요: {{title}}',
   'chat.tracks_added_named': '{{name}} 님이 트랙 {{count}}개를 추가했어요: {{title}} 외',
   'chat.peer_disconnected': '{{name}}님이 퇴장했어요',
+  'chat.peers_disconnected': '{{count}}명이 퇴장했어요',
   'chat.participant_connection_unstable_recovering':
     '{{name}} 님의 연결이 불안정해요. 복구를 시도 중이에요.',
   'chat.empty_html': '아직 메시지가 없어요.<br>첫 메시지를 보내 보세요!',

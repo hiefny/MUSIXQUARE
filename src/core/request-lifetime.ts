@@ -1,3 +1,5 @@
+import { delay } from './timers.ts';
+
 export const DEFAULT_CONTROL_REQUEST_TIMEOUT_MS = 15_000;
 
 class ControlResponseTooLargeError extends Error {
@@ -112,6 +114,11 @@ export function raceWithAbortSignal<T>(
     );
     if (signal.aborted) onAbort();
   });
+}
+
+/** A wait between two tries of one operation; it rejects as soon as the operation is aborted. */
+export function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  return signal ? raceWithAbortSignal(delay(ms), signal) : delay(ms);
 }
 
 export async function withRequestDeadline<T>(

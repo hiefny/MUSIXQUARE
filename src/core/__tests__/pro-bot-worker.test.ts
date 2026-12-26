@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import appWorker from '../../../cloudflare/app-worker.ts';
+import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';
 import { handleProBotRequest, proBotInternalsForTests } from '../../../cloudflare/pro-bot.ts';
 
 const ROOM_CODE = '000001';
@@ -9,8 +10,10 @@ const GEMINI_KEY = 'test-gemini-key-'.padEnd(32, 'g');
 const YOUTUBE_KEY = 'test-youtube-key';
 const QUEUE_ITEM_ID_1 = '11111111-1111-4111-8111-111111111111';
 const QUEUE_ITEM_ID_2 = '22222222-2222-4222-8222-222222222222';
-const ACTION_NOT_CONFIRMED_KO = '요청을 실행하지 않았어요.';
-const ACTION_NOT_CONFIRMED_EN = 'I did not run that action.';
+const ACTION_NOT_CONFIRMED_KO =
+  '요청을 실행하지 않았어요. "재즈 두 트랙 추가해줘"나 "다음 트랙 틀어줘"처럼 말해 보세요.';
+const ACTION_NOT_CONFIRMED_EN =
+  'I did not run that action. Try a request like "add two jazz tracks" or "play the next track".';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -1254,8 +1257,31 @@ describe('PRO BOT Gemini plan and YouTube normalization', () => {
     for (const [prompt, enabled] of [
       ['turn virtual treble on', true],
       ['disable the exciter', false],
+      ['turn on virtual treble', true],
+      ['please turn off the virtual treble', false],
+      ['switch the exciter on', true],
+      ['activate the treble', true],
+      ['virtual treble on', true],
       ['가상 트레블 켜줘', true],
       ['트레블 꺼줘', false],
+      ['가상 트레블 활성화해줘', true],
+      ['가상 트레블 비활성화해줘', false],
+      ['트레블 비 활성화 해 줘', false],
+      ['트레블 활성화 해제해줘', false],
+      ['익사이터 켜줘', true],
+      ['익사이터 꺼줘', false],
+      ['고음 효과 활성화해줘', true],
+      ['가상 트레블 활성화시켜줘', true],
+      ['가상 트레블 비활성화 시켜줘', false],
+      ['가상 트레블 해제시켜줘', false],
+      ['가상 트레블 활성화 취소해줘', false],
+      ['가상 트레블 활성화 상태로 해줘', true],
+      ['가상 트레블 활성화 중이면 꺼줘', false],
+      ['turn off virtual treble on this song', false],
+      ['turn virtual treble off on this song', false],
+      ['turn off treble on all songs', false],
+      ['turn on virtual treble, it is off', true],
+      ['turn off virtual treble and turn on shuffle', false],
     ] as const) {
       const plan = { intent: 'virtual_treble', virtualTrebleEnabled: enabled };
       expect(isVirtualTrebleControlPrompt(prompt), prompt).toBe(true);
@@ -1270,7 +1296,26 @@ describe('PRO BOT Gemini plan and YouTube normalization', () => {
       ).toBe(false);
     }
 
-    expect(isVirtualTrebleControlPrompt("don't turn virtual treble on")).toBe(false);
+    for (const prompt of [
+      "don't turn virtual treble on",
+      "don't turn off virtual treble",
+      '익사이터 켜지 마',
+      'I like the treble on this song',
+      '고음 효과 끄지 마',
+      '가상 트레블 활성화하지 마',
+      '가상 트레블 비활성화하지 마세요',
+    ]) {
+      expect(isVirtualTrebleControlPrompt(prompt), prompt).toBe(false);
+    }
+    // Both directions leave open what is wanted.
+    for (const virtualTrebleEnabled of [true, false]) {
+      expect(
+        planMatchesPromptScope('turn on virtual treble and then turn off virtual treble', {
+          intent: 'virtual_treble',
+          virtualTrebleEnabled,
+        }),
+      ).toBe(false);
+    }
     expect(
       planMatchesPromptScope('is virtual treble on?', {
         intent: 'answer',
@@ -1298,6 +1343,120 @@ describe('PRO BOT Gemini plan and YouTube normalization', () => {
         shuffleEnabled: true,
       }),
     ).toBe(true);
+  });
+
+  it('answers questions about the state of the room without changing it', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    const answer = { intent: 'answer', answer: 'It is on.' };
+    const actions = [
+      { intent: 'queue_mode', shuffleEnabled: true },
+      { intent: 'queue_mode', shuffleEnabled: false },
+      { intent: 'queue_mode', repeatMode: 'all' },
+      { intent: 'queue_mode', repeatMode: 'one' },
+      { intent: 'queue_mode', repeatMode: 'off' },
+      { intent: 'virtual_treble', virtualTrebleEnabled: true },
+      { intent: 'virtual_treble', virtualTrebleEnabled: false },
+      { intent: 'playback', playbackCommand: 'play' },
+      { intent: 'playback', playbackCommand: 'pause' },
+      { intent: 'playback', playbackCommand: 'next' },
+      { intent: 'add_youtube', trackQueries: ['Song Artist'], playAddedIndex: 0 },
+      { intent: 'play_existing', queueItemId: QUEUE_ITEM_ID_1 },
+    ];
+    for (const prompt of [
+      '셔플 켜져 있어?',
+      '셔플 켜져있나요?',
+      '셔플 꺼져 있어?',
+      '셔플 켜진 거야?',
+      '셔플이 켜졌는지 알려줘',
+      '셔플 켜도 돼?',
+      '셔플 켜야 돼?',
+      '지금 반복 켜져 있어?',
+      '반복 뭐로 설정돼 있어?',
+      '반복 설정 알려줘',
+      '셔플 설정 상태 알려줘',
+      '반복 설정 상태가 어때?',
+      '셔플 켜 있어?',
+      '반복 꺼 있나요?',
+      '트레블 켜져 있어?',
+      '가상 트레블 활성화돼 있어?',
+      '익사이터 꺼진 거 맞아?',
+      '익사이터 켜면 뭐가 좋아?',
+      '가상 트레블 활성화 상태야?',
+      '가상 트레블 활성화 상태 알려줘',
+      '가상 트레블 활성화 상태로 돼 있어?',
+      '가상 트레블 활성화 여부 알려줘',
+      '가상 트레블 활성화했어?',
+      '가상 트레블 활성화 중이야?',
+      '가상 트레블 활성화 맞아?',
+      '가상 트레블 활성화야?',
+      '가상 트레블 활성화가 뭐야?',
+      '가상 트레블 비활성화 상태야?',
+      '다음 트랙은 뭐야?',
+      '다음 트랙 뭐야?',
+      '다음곡 누구 노래야?',
+      '다음 트랙 제목 알려줘',
+      '지금 무슨 노래 재생 중이야?',
+      '재생 중인 노래 뭐야?',
+      '음악 멈춰 있어?',
+      '음악 일시정지 상태야?',
+      'Is shuffle on?',
+      'shuffle on?',
+      'so is repeat still on?',
+      'tell me if shuffle is on',
+      'shuffle is on, right?',
+      'repeat is set to one, right?',
+      'treble on?',
+      'which song is next?',
+      'tell me the name of the next song',
+      "give me the next song's title",
+      '다음 곡으로 뭐가 나와?',
+    ]) {
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(true);
+      for (const plan of actions) {
+        expect(planMatchesPromptScope(prompt, plan), `${prompt} -> ${plan.intent}`).toBe(false);
+      }
+    }
+
+    // A request stays one, also when it is polite or names the present state.
+    const [shuffleOn, shuffleOff, repeatAll, , , trebleOn, , , pause, next] = actions;
+    for (const [prompt, plan] of [
+      ['셔플 켜줄래?', shuffleOn],
+      ['셔플 켜 줄 수 있어?', shuffleOn],
+      ['셔플 켜져 있게 해줘', shuffleOn],
+      ['셔플 켜진 상태로 해줘', shuffleOn],
+      ['셔플 꺼 있으면 켜줘', shuffleOn],
+      ['셔플 꺼져 있으면 켜줘', shuffleOn],
+      ['셔플 켜져 있으면 꺼줘', shuffleOff],
+      ['shuffle on', shuffleOn],
+      ['Can you turn shuffle on?', shuffleOn],
+      ['make sure shuffle is on', shuffleOn],
+      ['shuffle is on, turn it off', shuffleOff],
+      ['shuffle is off, turn it on', shuffleOn],
+      ['반복 설정해줘', repeatAll],
+      ['트레블 켜줄래?', trebleOn],
+      ['트레블 꺼져 있으면 켜줘', trebleOn],
+      ['음악 멈춰줄래?', pause],
+      ['음악 멈춰 있게 해줘', pause],
+      ['음악 멈춰져 있도록 해줘', pause],
+      ['음악 일시정지된 상태로 해줘', pause],
+      ['Could you pause the music?', pause],
+      ['다음 트랙 뭐든 넘겨줘', next],
+      ['다음 트랙 틀어줄래?', next],
+      ['next song please', next],
+      ['next song, what is this', next],
+      ['next song pls what is this trash', next],
+      ['give me the next song now, what is this', next],
+      ['this is trash, who added it? next song', next],
+      ['이 노래 뭐야 다음 곡으로', next],
+      ['이 노래 누가 넣었어 다음 곡으로', next],
+      ['이 노래 언제 끝나 다음 트랙으로', next],
+      ['이 노래 누가 넣었어? 다음 곡!', next],
+      ['이 노래 뭐야 다음 곡', next],
+      ['skip to the next song, whatever it is', next],
+    ] as const) {
+      expect(planMatchesPromptScope(prompt, plan), prompt).toBe(true);
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(false);
+    }
   });
 
   it('never normalizes an executable action prompt to a model answer', () => {
@@ -1768,6 +1927,28 @@ describe('PRO BOT Gemini plan and YouTube normalization', () => {
       },
       { intent: 'remove_items', queueItemIds: [QUEUE_ITEM_ID_1], queueItemId: QUEUE_ITEM_ID_1 },
       { intent: 'clear_queue', queueItemIds: [QUEUE_ITEM_ID_1] },
+    ]) {
+      expect(parsePlan(invalid), JSON.stringify(invalid)).toBeNull();
+    }
+  });
+
+  it('ignores "play nothing new" on plans that add no track', () => {
+    const { parsePlan } = proBotInternalsForTests;
+    for (const plan of [
+      { intent: 'play_existing', queueItemId: QUEUE_ITEM_ID_1 },
+      { intent: 'remove_items', queueItemIds: [QUEUE_ITEM_ID_1] },
+      { intent: 'clear_queue' },
+      { intent: 'virtual_treble', virtualTrebleEnabled: true },
+      { intent: 'playback', playbackCommand: 'pause' },
+      { intent: 'queue_mode', shuffleEnabled: true },
+    ]) {
+      expect(parsePlan({ ...plan, playAddedIndex: -1 }), plan.intent).toEqual(plan);
+    }
+    // Any other value asks for a second action.
+    for (const invalid of [
+      { intent: 'clear_queue', playAddedIndex: 0 },
+      { intent: 'remove_items', queueItemIds: [QUEUE_ITEM_ID_1], playAddedIndex: null },
+      { intent: 'clear_queue', playAddedIndex: -1, queueItemIds: [QUEUE_ITEM_ID_1] },
     ]) {
       expect(parsePlan(invalid), JSON.stringify(invalid)).toBeNull();
     }
@@ -2546,11 +2727,15 @@ describe('PRO BOT room playlist selection', () => {
       answer: 'Playing track 34 of playlist 2.',
       playlist: 2,
     });
-    for (const prompt of ['플레이리스트 2의 34번 곡 재생해줘', '2번 플레이리스트 34번 곡 틀어줘']) {
+    for (const prompt of [
+      '재생목록 2의 34번 곡 재생해줘',
+      '플레이리스트 2의 34번 곡 재생해줘',
+      '2번 플레이리스트 34번 곡 틀어줘',
+    ]) {
       await expect(executedBotPlan(prompt, room), prompt).resolves.toEqual({
         intent: 'play_existing',
         queueItemId: slotQueueItemId(2, 34),
-        answer: '플레이리스트 2의 34번 트랙을 재생할게요.',
+        answer: '재생목록 2의 34번 트랙을 재생할게요.',
         playlist: 2,
       });
     }
@@ -2558,6 +2743,25 @@ describe('PRO BOT room playlist selection', () => {
       intent: 'answer',
       answer: 'That track number is not in playlist 2.',
     });
+    await expect(executedBotPlan('재생목록 2의 41번 곡 틀어줘', room)).resolves.toEqual({
+      intent: 'answer',
+      answer: '재생목록 2에 해당 순번의 트랙이 없어요.',
+    });
+  });
+
+  it('plays a numbered track without a search even when the request says now or latest', async () => {
+    const room = multiPlaylistRoom(1, [3, 4, 0]);
+    for (const [prompt, playlist, ordinal] of [
+      ['지금 3번 트랙 틀어줘', 1, 3],
+      ['지금 재생목록 2의 3번 트랙 틀어줘', 2, 3],
+      ['play track 2 now', 1, 2],
+    ] as const) {
+      // Without a prepared plan, any call to a provider fails the request.
+      await expect(executedBotPlan(prompt, room), prompt).resolves.toMatchObject({
+        intent: 'play_existing',
+        queueItemId: slotQueueItemId(playlist, ordinal),
+      });
+    }
   });
 
   it('keeps the named playlist in the plan when the request names the active one', async () => {
@@ -2668,7 +2872,7 @@ describe('PRO BOT room playlist selection', () => {
     });
     await expect(executedBotPlan('플레이리스트 3의 1번 곡 재생해줘', legacyRoom)).resolves.toEqual({
       intent: 'answer',
-      answer: '해당 플레이리스트를 찾을 수 없어요.',
+      answer: '해당 재생목록을 찾을 수 없어요.',
     });
     // An older room has one playlist, number 1, which is active.
     await expect(executedBotPlan('play track 1 of playlist 1', legacyRoom)).resolves.toEqual({
@@ -2682,7 +2886,10 @@ describe('PRO BOT room playlist selection', () => {
     ).resolves.toEqual({ intent: 'answer', answer: ACTION_NOT_CONFIRMED_EN });
     await expect(
       executedBotPlan('clear playlist 2', room, { intent: 'clear_queue', answer: 'Clearing.' }),
-    ).resolves.toEqual({ intent: 'answer', answer: ACTION_NOT_CONFIRMED_EN });
+    ).resolves.toEqual({
+      intent: 'answer',
+      answer: 'To remove only some tracks, tell me their numbers, for example "remove track 3".',
+    });
     await expect(
       executedBotPlan('play track 1 of playlist 2', { ...room, playlists: [{ playlist: 1 }] }),
     ).resolves.toEqual({ intent: 'answer', answer: 'That playlist is not available.' });
@@ -2709,7 +2916,7 @@ describe('PRO BOT room playlist selection', () => {
     ]) {
       await expect(executedBotPlan(prompt, room), prompt).resolves.toEqual({
         intent: 'answer',
-        answer: '해당 플레이리스트를 찾을 수 없어요.',
+        answer: '해당 재생목록을 찾을 수 없어요.',
       });
     }
   });
@@ -2776,5 +2983,1370 @@ describe('PRO BOT room playlist selection', () => {
     ]) {
       expect(parsePlan(invalid), JSON.stringify(invalid)).toBeNull();
     }
+  });
+});
+
+describe('PRO BOT everyday wording', () => {
+  const add = { intent: 'add_youtube', trackQueries: ['Song Artist'], playAddedIndex: -1 };
+  const play = { intent: 'playback', playbackCommand: 'play' };
+  const pause = { intent: 'playback', playbackCommand: 'pause' };
+  const next = { intent: 'playback', playbackCommand: 'next' };
+  const answer = { intent: 'answer', answer: 'A reply.' };
+
+  it('runs common ways to add, start, stop and skip, with or without a space', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    for (const [prompt, plan] of [
+      ['재즈 두 트랙 넣어줘', add],
+      ['테스트 노래 넣어 줘', add],
+      ['이 노래 넣어줄 수 있어?', add],
+      ['음악 꺼줘', pause],
+      ['노래 좀 꺼 줄래?', pause],
+      ['음악 정지', pause],
+      ['재생 중지해 줘', pause],
+      ['노래 그만 틀어줘', pause],
+      ['turn off the music', pause],
+      ['turn the music off', pause],
+      ['다음 노래로 넘어가 줘', next],
+      ['다음 노래 틀어 줘', next],
+      ['이 노래 별로야 다음 노래로 넘어가 줘', next],
+      ['다시 틀어줘', play],
+      ['이어서 재생해 줘', play],
+      ['노래 좀 틀어 줘', play],
+      ['음악 켜줘', play],
+      ['turn on the music', play],
+    ] as const) {
+      expect(planMatchesPromptScope(prompt, plan), prompt).toBe(true);
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(false);
+    }
+    expect(proBotInternalsForTests.requestedQueueOrdinal('3번 트랙 틀어 줘')).toBe(3);
+  });
+
+  it('keeps negated, reported and unrelated uses of the same words out of the room', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    for (const prompt of [
+      '이 노래 넣지 마',
+      '이 노래 넣어주지 마',
+      '노래 그만 넣어줘',
+      '노래 넣어도 돼?',
+      '노래 끄지 마',
+      '노래 꺼주지 마',
+      '음악 꺼졌어',
+      '노래 꺼줘서 고마워',
+      '노래 켜져 있어?',
+      '다음 노래 뭐야?',
+      '다음 노래로 넘어가지 마',
+      "don't turn off the music",
+      '불 꺼줘',
+      '자동 재생 꺼줘',
+      '휴대폰 음악 꺼줘',
+    ]) {
+      for (const plan of [add, play, pause, next]) {
+        expect(planMatchesPromptScope(prompt, plan), `${prompt} -> ${plan.intent}`).toBe(false);
+      }
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(true);
+    }
+    // The same verbs switch shuffle, repeat and virtual treble.
+    for (const prompt of ['셔플 꺼줘', '반복 재생 꺼줘', '노래 반복 꺼줘', '트레블 꺼줘']) {
+      expect(planMatchesPromptScope(prompt, pause), prompt).toBe(false);
+    }
+    // Stopping one song to hear another is a track request.
+    expect(planMatchesPromptScope('이 노래 그만 틀고 다른 노래 틀어줘', add)).toBe(true);
+    expect(planMatchesPromptScope('노래 그만 틀어줘', add)).toBe(false);
+  });
+
+  it('does not stop or skip at once when the request is for later', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    for (const prompt of [
+      '30분 뒤에 음악 꺼줘',
+      '한 시간 후에 노래 멈춰줘',
+      '10시에 음악 꺼줘',
+      '이따가 음악 꺼줘',
+      '이 노래 끝나고 음악 꺼줘',
+      '10분 뒤에 다음 노래로 넘어가 줘',
+      'turn off the music in 10 minutes',
+      'turn off the music after this song',
+      'stop the music later',
+      '음악 꺼줘 30분 뒤에',
+      '음악 꺼줘, 이따',
+      '음악 꺼줘 이 노래 끝나고 바로',
+      '이따가 다음 노래로 넘어가 줘',
+      'stop the music, but later',
+      'stop the music, wait until after this song',
+      'in 10 minutes, pause the music',
+      'I want you to pause the music in 10 minutes',
+      "turn off the music in 10 minutes, I'll be back later",
+      '30분만 있다가 음악 꺼줘',
+      '10분만 더 있다가 음악 꺼줘',
+      '삼십 분 뒤에 음악 꺼줘',
+      '나갈 때 음악 꺼줘',
+      // The time of the reason is also the time of the stop.
+      '30분 뒤에 잘 거니까 그때 음악 꺼줘',
+      '10분 뒤에 나갈 거니까 그때 음악 꺼줘',
+      '1시간 뒤에 자니까 그때 되면 음악 꺼줘',
+      '30분 뒤에 나가야 하니까 그 전에 음악 꺼줘',
+      '5분 뒤에 회의니까 그때 음악 멈춰줘',
+      '30분 뒤에 나가야 하니까 나갈 때 음악 꺼줘',
+      '음악 꺼줘 30분 뒤에 나갈 거니까 그때',
+      'I leave in 10 minutes, so stop the music at that point',
+      'stop the music, I leave in 10 minutes, so do it then',
+      // Small words after or before the time change nothing.
+      '음악 꺼줘 10분 뒤에 고마워',
+      '음악 꺼줘 10분 뒤에 고마워 나 잘게',
+      '음악 꺼줘 10분 뒤에 부탁할게',
+      '음악 꺼줘 10분 뒤에 ㅋㅋ',
+      '음악 꺼줘 10분 뒤에 봇',
+      '음악 꺼줘 10분 뒤에 알았지',
+      '음악 꺼줘 10분 뒤에 말이야',
+      '음악 꺼줘 30분 뒤에 자동으로',
+      '음악 꺼줘 이따가 나갈 때',
+      '음악 꺼줘 이 노래 끝나고 나서',
+      '다음 트랙으로 넘어가줘 이 노래 끝나고 나서',
+      'stop the music, maybe in 10 minutes',
+      'stop the music, if possible in 10 minutes',
+      'stop the music, thanks, say in 10 minutes',
+      "stop the music, let's say in 10 minutes",
+      '음악 꺼줘 10분 뒤에 꺼 주시면 됩니다',
+      '30분 뒤에 회의가 있습니다. 그때 음악 멈춰 주세요',
+      '30분 뒤에 회의가 있습니다. 그 전에 음악 멈춰 주세요',
+      'I leave in 10 minutes so stop the music then',
+      'I leave in 10 minutes so stop the music at that point',
+      // Everyday words for a short while, a clock time or the end of a track.
+      '좀 있다가 음악 꺼줘',
+      '좀 있다 음악 꺼줘',
+      '잠깐만 있다가 음악 꺼줘',
+      '조금만 있다가 음악 꺼줘',
+      '11:30에 음악 꺼줘',
+      '열한 시에 음악 꺼줘',
+      'turn off the music in about 30 minutes',
+      'turn off the music 30 minutes from now',
+    ]) {
+      for (const plan of [pause, next]) {
+        expect(planMatchesPromptScope(prompt, plan), `${prompt} -> ${plan.intent}`).toBe(false);
+      }
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(true);
+    }
+    // "듣고" also asks for a track to listen to, so only the control is checked.
+    for (const prompt of [
+      '이 노래만 듣고 음악 꺼줘',
+      '이 곡만 듣고 음악 꺼줘',
+      '두 곡만 더 듣고 음악 꺼줘',
+      '이 노래만 듣고 다음 곡으로 넘어가줘',
+    ]) {
+      for (const plan of [pause, next]) {
+        expect(planMatchesPromptScope(prompt, plan), `${prompt} -> ${plan.intent}`).toBe(false);
+      }
+    }
+  });
+
+  it('stops or skips at once when only something else is for later', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    for (const [prompt, plan] of [
+      ['음악 멈춰줘 이따가 다시 들을게', pause],
+      ['음악 멈춰줘, 이따가 다시 듣자', pause],
+      ['음악 일시정지해줘 5분 뒤에 올게', pause],
+      ['5분 뒤에 올게 음악 꺼줘', pause],
+      ['10분 뒤에 회의라서 음악 꺼줘', pause],
+      ["pause the music, I'll be back later", pause],
+      ["pause the music, we'll continue later", pause],
+      ['pause the music, back in 5 minutes', pause],
+      ["I'll be back later, pause the music", pause],
+      ['skip this song, maybe later', next],
+      ["skip this song, I'll listen to it later", next],
+      ['다음 트랙으로 넘어가줘 이건 이따가 듣자', next],
+      ['이 곡은 이따가 듣고 다음 곡 틀어줘', next],
+      ['음악 꺼줘 10분 뒤에 나갈게 고마워', pause],
+      ['음악 멈춰줘 이따가 다시 틀어줘', pause],
+      ['음악 멈춰줘 10분 뒤에 회의 있어', pause],
+      ['5분 뒤에 올게 음악 멈춰줘 그때 다시 듣자', pause],
+      ['3시에 회의야 음악 멈춰줘', pause],
+      ['음악 꺼줘 이따 봐', pause],
+      ['음악 꺼줘 이따가 말고 지금', pause],
+      ['stop the music now, not later', pause],
+      ["pause the music, I'll be back in 10 minutes and then we continue", pause],
+      ['음악 멈춰 주세요. 5분 뒤에 시작하겠습니다', pause],
+      ['음악 멈춰줘 잠시 후 공지 있습니다', pause],
+      ['음악 멈춰줘 10분 뒤에 다시 오겠습니다', pause],
+      ['5분 뒤에 회의가 있습니다. 음악을 멈춰 주세요', pause],
+      ['잠시 후에 시작합니다. 음악 멈춰 주세요', pause],
+      ['30분 뒤에 나갑니다 음악 멈춰줘', pause],
+      ['음악 멈춰줘 이따가 계속하자', pause],
+      ['음악 멈춰줘 이따가 계속해요', pause],
+      ['음악 멈춰줘 이따가 이어서 들어요', pause],
+      ['음악 멈춰줘 3시에 약속 있거든', pause],
+      ['음악 꺼줘 11:30에 회의 있어', pause],
+      ['맨날 이 노래만 듣고 있네 다음 곡 틀어줘', next],
+      ['I have a meeting in 10 minutes so stop the music', pause],
+    ] as const) {
+      expect(planMatchesPromptScope(prompt, plan), prompt).toBe(true);
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(false);
+    }
+  });
+
+  it('names requests that do run when it refuses one', () => {
+    const { actionNotConfirmedAnswer, normalizePlanForExecution, planMatchesPromptScope } =
+      proBotInternalsForTests;
+    expect(normalizePlanForExecution('노래 끄지 마', pause)).toEqual({
+      intent: 'answer',
+      answer: actionNotConfirmedAnswer('노래 끄지 마'),
+    });
+    for (const [language, addition, skip] of [
+      ['노래', '재즈 두 트랙 추가해줘', '다음 트랙 틀어줘'],
+      ['song', 'add two jazz tracks', 'play the next track'],
+    ] as const) {
+      expect(actionNotConfirmedAnswer(language)).toContain(`"${addition}"`);
+      expect(actionNotConfirmedAnswer(language)).toContain(`"${skip}"`);
+      expect(planMatchesPromptScope(addition, add), addition).toBe(true);
+      expect(planMatchesPromptScope(skip, next), skip).toBe(true);
+    }
+  });
+
+  it('repeats and shuffles when the request says what to repeat or shuffle', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    const mode = (fields: Record<string, unknown>) => ({ intent: 'queue_mode', ...fields });
+    const one = mode({ repeatMode: 'one' });
+    const all = mode({ repeatMode: 'all' });
+    const off = mode({ repeatMode: 'off' });
+    const shuffle = mode({ shuffleEnabled: true });
+    const ordered = mode({ shuffleEnabled: false });
+    for (const [prompt, plan, contradiction] of [
+      ['이 노래 반복해줘', one, off],
+      ['한 트랙 반복해 줘', one, all],
+      ['전체 반복해줘', all, one],
+      ['재생목록 반복해줘', all, off],
+      ['노래 섞어줘', shuffle, ordered],
+      ['이 방 노래 좀 섞어줘', shuffle, ordered],
+      ['재생목록에 있는 노래 다 섞어줘', shuffle, ordered],
+      ['지금 있는 노래 섞어서 틀어줘', shuffle, ordered],
+      ['셔플로 틀어 줘', shuffle, ordered],
+      ['노래 랜덤으로 틀어줘', shuffle, ordered],
+      ['재생목록을 랜덤으로 재생해줘', shuffle, ordered],
+      ['재생목록을 셔플로 틀어줘', shuffle, ordered],
+      ['플레이리스트를 랜덤으로 틀어줘', shuffle, ordered],
+      ['이제부터 랜덤으로 틀어줘', shuffle, ordered],
+      ['지금부터 셔플로 틀어줘', shuffle, ordered],
+      ['앞으로 랜덤으로 틀어줘', shuffle, ordered],
+      ['계속 랜덤으로 틀어줘', shuffle, ordered],
+      ['노래 계속 랜덤으로 틀어줘', shuffle, ordered],
+      ['순서 랜덤으로 틀어줘', shuffle, ordered],
+      ['노래 순서를 랜덤으로 재생해줘', shuffle, ordered],
+      ['오늘은 노래 섞어서 틀어줘', shuffle, ordered],
+      ['봇 셔플로 틀어줘', shuffle, ordered],
+      ['여기 있는 곡들 랜덤으로 틀어줘', shuffle, ordered],
+      ['넣어둔 노래 섞어서 틀어줘', shuffle, ordered],
+      ['추가한 트랙 섞어줘', shuffle, ordered],
+      ['남은 노래 섞어서 틀어줘', shuffle, ordered],
+      ['재생목록에 있는 노래들 섞어줘', shuffle, ordered],
+      ['노래 셔플해줘', shuffle, ordered],
+      ['음악 셔플해줘', shuffle, ordered],
+      ['재생목록 셔플해줘', shuffle, ordered],
+      ['플레이리스트 셔플해줘', shuffle, ordered],
+      ['전체 셔플해줘', shuffle, ordered],
+      ['이제 셔플해줘', shuffle, ordered],
+      ['셔플로 해줘', shuffle, ordered],
+      ['랜덤으로 돌려줘', shuffle, ordered],
+      ['재생목록에 있는 거 섞어줘', shuffle, ordered],
+      ['재생목록에 있는 거 랜덤으로 틀어줘', shuffle, ordered],
+      ['넣어둔 것들 섞어줘', shuffle, ordered],
+      ['repeat this song', one, all],
+      ['repeat all', all, off],
+      ['shuffle the playlist', shuffle, ordered],
+      ['Can you shuffle my songs?', shuffle, ordered],
+      // Turning a named mode off is not a request for that mode.
+      ['한 트랙 반복 꺼줘', off, one],
+      ['turn off repeat one', off, one],
+      ['반복 해제해줘', off, all],
+      ['셔플 해제', ordered, shuffle],
+      ['turn off shuffle', ordered, shuffle],
+    ] as const) {
+      expect(planMatchesPromptScope(prompt, plan), prompt).toBe(true);
+      expect(planMatchesPromptScope(prompt, contradiction), prompt).toBe(false);
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(false);
+    }
+    for (const prompt of [
+      '전체 반복이 뭐야?',
+      '한 트랙 반복이랑 전체 반복 차이가 뭐야?',
+      'what does repeat all do?',
+      '방금 말한 거 반복해줘',
+      '이 노래 반복하지 마',
+      '노래 섞지 마',
+      'repeat the question',
+      'shuffle the cards',
+    ]) {
+      for (const plan of [one, all, off, shuffle, ordered]) {
+        expect(planMatchesPromptScope(prompt, plan), prompt).toBe(false);
+      }
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(true);
+    }
+    // A mix of songs is a wish for tracks.
+    for (const prompt of [
+      '재즈 섞어서 틀어줘',
+      '재즈 노래 섞어서 틀어줘',
+      '신나는 노래랑 잔잔한 노래 섞어서 틀어줘',
+      '신나는 음악 섞어서 틀어줘',
+      '아이유 노래 랜덤으로 틀어줘',
+      '재즈 셔플로 틀어줘',
+      '이제부터 재즈 랜덤으로 틀어줘',
+      '오늘은 아이유 노래들 섞어서 틀어줘',
+      '계속 신나는 노래 랜덤으로 틀어줘',
+    ]) {
+      expect(planMatchesPromptScope(prompt, shuffle), prompt).toBe(false);
+      expect(planMatchesPromptScope(prompt, add), prompt).toBe(true);
+    }
+    for (const prompt of ['재즈 노래 섞어줘', '재즈 셔플해줘', '신나는 거 섞어줘', '셔플하지 마']) {
+      expect(planMatchesPromptScope(prompt, shuffle), prompt).toBe(false);
+    }
+  });
+
+  it('tells a condition from "while doing" and from the words of a title', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    for (const prompt of [
+      '공부하면서 들을 노래 세 트랙 추가해줘',
+      '라면 먹으면서 들을 노래 추가해줘',
+      '일 끝나면 들을 노래 추가해줘',
+      '시험 끝난 뒤에 들을 노래 세 트랙 추가해줘',
+      '이승환 어떻게 사랑이 그래요 추가해줘',
+      '태연 만약에 추가해줘',
+      'When I Was Your Man 추가해줘',
+      '브루노 마스 When I Was Your Man 추가해 줘',
+      'Add When I Was Your Man',
+      'Add the song If I Were a Boy',
+      'add when i was your man by bruno mars',
+      'add "if you leave"',
+    ]) {
+      expect(planMatchesPromptScope(prompt, add), prompt).toBe(true);
+    }
+    for (const prompt of [
+      '이 노래 끝나면 다음 트랙 틀어줘',
+      '노래 끝난 뒤에 재즈 틀어줘',
+      '비가 온다고 하면 노래 틀어줘',
+      '내일이라면 노래 틀어줘',
+      '만약에 비가 온다면 노래 틀어줘',
+      '나중에 재즈 틀어줘',
+      '왜 자꾸 이 노래만 틀어줘',
+      '봇은 왜 재즈만 틀어줘',
+      '이 노래 어떻게 추가해',
+      'play Blinding Lights when I say go',
+      'play when this song by Drake ends',
+      'play it if you can',
+      'Play when I say so',
+    ]) {
+      for (const plan of [add, play, next]) {
+        expect(planMatchesPromptScope(prompt, plan), `${prompt} -> ${plan.intent}`).toBe(false);
+      }
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(true);
+    }
+  });
+
+  it('keeps the words of a title out of the check of the command', () => {
+    const { planMatchesPromptScope, requestedQueueOrdinal, requiresGrounding } =
+      proBotInternalsForTests;
+    const existing = { intent: 'play_existing', queueItemId: QUEUE_ITEM_ID_1 };
+    for (const prompt of [
+      'Play Telephone by Lady Gaga',
+      "Play Don't Start Now by Dua Lipa",
+      "play don't start now by dua lipa",
+      "Play Don't Start Now",
+      "Play the song Don't Start Now",
+      'Play Video Games by Lana Del Rey',
+      'play video games by lana del rey',
+      'Play Video Games',
+      'Play Video Games and Telephone',
+      "Play It's Raining Men by The Weather Girls",
+      'Play Should I Stay or Should I Go by The Clash',
+      'Play Computer Love by Kraftwerk',
+      'Play Song 2 by Blur',
+      'play song 7 Years',
+      'Play 7 Rings',
+      'Play 1999 by Prince',
+      '"저녁 하늘" 틀어줘',
+      '라면인건가 틀어줘',
+      'Telephone 틀어줘요',
+      'How You Remind Me 틀어줄래?',
+    ]) {
+      expect(planMatchesPromptScope(prompt, add), prompt).toBe(true);
+      expect(planMatchesPromptScope(prompt, existing), prompt).toBe(true);
+      expect(requestedQueueOrdinal(prompt), prompt).toBeNull();
+      // Nothing is claimed in words without being done.
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(false);
+    }
+    expect(planMatchesPromptScope("Add Don't Start Now", add)).toBe(true);
+    expect(planMatchesPromptScope("Add Don't Start Now", existing)).toBe(false);
+    // "Now" in the title is no wish for current music.
+    expect(requiresGrounding("Play the song Don't Start Now")).toBe(false);
+    expect(requiresGrounding('Play Latest Songs by Drake')).toBe(true);
+    for (const [prompt, ordinal] of [
+      ['play track 2 please', 2],
+      ['play song 2', 2],
+      ['play track 2, thanks', 2],
+      ['play item 3 now', 3],
+      ['play track 3 asap', 3],
+      ['play track 3 because I like it', 3],
+      ["play track 3 it's great", 3],
+      ['play track 3 while we wait', 3],
+      ['play track 3 bot', 3],
+      ['play item 3 one more time', 3],
+      ['play track 3 (the good one)', 3],
+      ['play track 3 & 4', 3],
+      ['play track 3 \u{1F3B5}', 3],
+      ['play track 3 by the way', 3],
+      ['play track 3 by itself', 3],
+      ['play song 3 asap', 3],
+      ['play song 3 because I like it', 3],
+      ['play song 3 by the way', 3],
+      ['play track 3 by Blur', null],
+      ["play song 22 (Taylor's Version)", null],
+    ] as const) {
+      expect(requestedQueueOrdinal(prompt), prompt).toBe(ordinal);
+    }
+  });
+
+  it('lets tracks through for a title that could also be something else', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    for (const prompt of [
+      '저녁 하늘 틀어줘',
+      '저녁 하늘 틀어줘요',
+      '저녁 하늘 틀어줄래?',
+      '저녁 하늘 틀어줘?',
+      '저녁 하늘 틀어줘ㅋㅋ',
+      '저녁 하늘 틀어줘 고마워',
+      '저녁 하늘 추가해줄래?',
+      '저녁 하늘 들려주세요 ㅎㅎ',
+      '저녁 하늘 재생해줘요',
+      '게임 오버 담아줄래요?',
+      '공부의 신 넣어줘요',
+      '내 곁에 있어줘 틀어줄래?',
+      'Video Games 틀어줄래?',
+      '에일리 저녁 하늘 추가해줘',
+      '게임 오버 틀어줘',
+      '내 곁에 있어 틀어줘',
+      'Video Games 틀어줘',
+      "Don't Start Now 틀어줘",
+      '공부할 때 듣기 좋은 거 추가해줘',
+      'play 7 rings',
+      "play don't start now",
+      "play me don't start now",
+      "play the song don't start now",
+      'play what is love',
+      'play how deep is your love',
+      'play why does it always rain on me',
+      'play is this love',
+      'play are you gonna be my girl',
+      'play could you be loved',
+      "play can't help falling in love",
+      "play i can't feel my face",
+      'can you play 7 rings?',
+      'can you play bad guy?',
+      'Can you play Bad Guy by Billie Eilish?',
+      // A question about what the BOT can do keeps its answer.
+      'Can you play FLAC?',
+      'Pon Despacito',
+      'Pon Despacito por favor',
+      'Ponme Un Año',
+      'pon una canción de Shakira',
+      'Añade Despacito',
+      "Mets Papaoutai s'il te plaît",
+      'Spiel Atemlos',
+      'Füge Atemlos hinzu',
+      'Metti Volare',
+      'Toca Garota de Ipanema',
+      'Включи Группа крови',
+      'Putar Akad',
+      'Mở Lạc Trôi',
+      'เปิด ทรงอย่างแบด',
+      'Şımarık çal',
+      'アイドルをかけて',
+      'アイドルをかけてください',
+      '播放稻香',
+      '请播放 稻香',
+    ]) {
+      expect(planMatchesPromptScope(prompt, add), prompt).toBe(true);
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(true);
+    }
+  });
+
+  it('understands a bare title in every language of the app', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    const requests: Record<(typeof LANGUAGE_OPTIONS)[number]['code'], readonly string[]> = {
+      en: ['play what is love'],
+      ko: ['저녁 하늘 틀어줘'],
+      ja: ['アイドルを再生', 'アイドルかけてよ', 'アイドルが聴きたい', 'アイドルを追加'],
+      'zh-hans': ['放稻香', '我想听稻香', '放一首稻香', '帮我添加稻香'],
+      'zh-hant': ['放稻香', '我想聽稻香', '請幫我播放稻香', '新增稻香'],
+      es: ['Pon Despacito', '¿Puedes poner Despacito?'],
+      'pt-br': ['Toca Garota de Ipanema', 'Pode tocar Garota de Ipanema?'],
+      fr: ['Mets-moi Papaoutai', 'Tu peux mettre Papaoutai ?'],
+      de: ['Spiel Atemlos', 'Kannst du Atemlos spielen?'],
+      nl: ['Speel Zoutelande', 'Kun je Zoutelande spelen?'],
+      it: ['Metti Volare', 'Puoi mettere Volare?'],
+      pl: ['Puść Małomiasteczkowy', 'Możesz puścić Małomiasteczkowy?'],
+      ru: ['Включи Группа крови', 'Можешь включить Группа крови?'],
+      tr: ['Şımarık çal'],
+      id: ['Putar Akad'],
+      vi: ['Mở Lạc Trôi'],
+      th: ['เปิด ทรงอย่างแบด'],
+      hi: ['केसरिया चलाओ', 'केसरिया जोड़ें'],
+      bn: ['কেয়ামত চালাও', 'কেয়ামত যোগ করুন'],
+      ta: ['நாட்டு நாட்டு போடு', 'நாட்டு நாட்டு சேர்'],
+      te: ['నాటు నాటు ప్లే చేయి', 'నాటు నాటు జోడించు'],
+      ms: ['Mainkan Isabella', 'Pasang Isabella'],
+      fil: ['I-play Anak', 'Idagdag Anak'],
+      ar: ['شغل نور العين', 'شغّل نور العين', 'أضف نور العين'],
+      ur: ['کیسریا چلاؤ', 'کیسریا شامل کریں'],
+      he: ['נגן ירושלים של זהב', 'הוסף ירושלים של זהב'],
+      uk: ['Увімкни Стефанія', 'Додай Стефанія'],
+      ro: ['Pune Dragostea Din Tei', 'Adaugă Dragostea Din Tei'],
+      cs: ['Pusť Holky z naší školky', 'Přidej Holky z naší školky'],
+      el: ['Παίξε Ζορμπάς', 'Πρόσθεσε Ζορμπάς'],
+      fa: ['گل سنگم را پخش کن', 'گل سنگم را اضافه کن'],
+      mr: ['झिंगाट वाजवा', 'झिंगाट जोडा'],
+      gu: ['કેસરિયો વગાડો', 'કેસરિયો ઉમેરો'],
+      kn: ['ಬೊಂಬೆ ಹೇಳುತೈತೆ ಹಾಕಿ', 'ಬೊಂಬೆ ಹೇಳುತೈತೆ ಸೇರಿಸಿ'],
+      ml: ['മലരേ പ്ലേ ചെയ്യൂ', 'മലരേ ചേർക്കുക'],
+      pa: ['ਲਾਹੌਰ ਚਲਾਓ', 'ਲਾਹੌਰ ਜੋੜੋ'],
+      sv: ['Spela Dancing Queen', 'Sätt på Waterloo', 'Lägg till Waterloo'],
+      da: ['Afspil Barbie Girl', 'Sæt Barbie Girl på', 'Tilføj Barbie Girl'],
+      nb: ['Spill av Optimist', 'Legg til Optimist'],
+      fi: ['Soita Sandstorm', 'Lisää Sandstorm'],
+      hu: ['Játszd le a Gyöngyhajú lányt'],
+      bg: ['Пусни Лудо младо', 'Добави Лудо младо'],
+    };
+    for (const { code } of LANGUAGE_OPTIONS) {
+      for (const prompt of requests[code]) {
+        expect(planMatchesPromptScope(prompt, add), `${code}: ${prompt}`).toBe(true);
+      }
+    }
+  });
+
+  it('refuses tracks for things that are no music, in any language', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    const existing = { intent: 'play_existing', queueItemId: QUEUE_ITEM_ID_1 };
+    for (const prompt of [
+      'play a joke',
+      'Play A Joke',
+      'PLAY A JOKE',
+      'Play News',
+      'play a joke by george carlin',
+      'play a video by mrbeast',
+      'Play the latest podcast by Joe Rogan',
+      'Play Cooking Videos',
+      'play video games',
+      'play 20 questions',
+      'can you play a game?',
+      'can you play 20 questions?',
+      'can you add 5 minutes?',
+      'play what is love when i arrive',
+      "play it if you can't wait",
+      'play when i say so',
+      'play what the weather is',
+      'could you play it later?',
+      'add 5 minutes',
+      'Add 2 And 2',
+      'Play Music On My Phone',
+      'play music by drake on my phone',
+      'Play Telephone by Lady Gaga on Spotify',
+      'play my spotify playlist by mood',
+      'Play Hello when I arrive',
+      'play jazz if the room is empty by five',
+      "Don't Play Telephone By Lady Gaga",
+      '뉴스 틀어줘',
+      '날씨 좀 틀어줘',
+      '뉴스 틀어줘요',
+      '날씨 틀어줄래?',
+      '게임 영상 틀어줘ㅋㅋ',
+      '게임 틀어줘 고마워',
+      'Spotify에서 테스트가수 틀어줄래?',
+      '웃긴 이야기 하나 들려줘',
+      '게임 영상 틀어줘',
+      'podcast 틀어줘',
+      '에어컨 26도로 틀어줘',
+      '타이머 10분 추가해줘',
+      '저녁 하늘 틀지 마',
+      '저녁에 재즈 틀어줘',
+      '게임 끝나면 저녁 하늘 틀어줘',
+      'Spotify에서 테스트가수 틀어줘',
+      'Spotify에서 테스트 노래 틀어줘',
+      'pon una alarma',
+      'Pon la luz',
+      'pon un chiste',
+      'Pon Despacito mañana',
+      'Pon Despacito cuando termine esta',
+      '¿Pon Despacito?',
+      'Spiel nicht Atemlos',
+      'включи свет',
+      '電話をかけて',
+      '今日の天気をかけて',
+      'アイドルをかけないで',
+      '不要播放稻香',
+      'Pon pausa',
+      'Pon el volumen al 50',
+      'Pon la siguiente',
+      '播放下一首',
+      '播放新闻',
+      '放影片',
+      '放大一点',
+      '放下手机',
+      '放歌',
+      '動画を再生',
+      '¿Puedes poner la luz?',
+      'Kannst du das Licht anmachen?',
+      'Kannst du Atemlos später spielen?',
+      'spill the tea',
+      'Sätt på ljuset',
+      'Spela Waterloo i morgon',
+      'Spill av nyheter',
+      'Soita äidille',
+      'Увімкни світло',
+      'Увімкни музику',
+      'Pusť světlo',
+      'Pune lumina',
+      'Βάλε το φως',
+      'شغل الضوء',
+      'شغل الأغنية التالية',
+      'הפעל המזגן',
+      'लाइट चलाओ',
+      'गाना चलाओ',
+      'केसरिया मत चलाओ',
+      'چراغ را پخش کن',
+      'آهنگ بعدی را پخش کن',
+    ]) {
+      expect(planMatchesPromptScope(prompt, add), prompt).toBe(false);
+      expect(planMatchesPromptScope(prompt, existing), prompt).toBe(false);
+      expect(planMatchesPromptScope(prompt, answer), prompt).toBe(true);
+    }
+  });
+
+  it('plays the track of a bare title that it adds', async () => {
+    const room = multiPlaylistRoom(1, [8, 0, 0]);
+    const plan = {
+      intent: 'add_youtube',
+      trackQueries: ['Test Song'],
+      playAddedIndex: 0,
+      answer: 'ok',
+    };
+    for (const [prompt, playAddedIndex] of [
+      ["Play Don't Start Now", 0],
+      ['play song 7 Years', 0],
+      ['Pon Despacito', 0],
+      ['저녁 하늘 틀어줘', 0],
+      ["Add Don't Start Now", -1],
+      ['Añade Despacito', -1],
+      ['저녁 하늘 추가해줘', -1],
+    ] as const) {
+      await expect(executedBotPlan(prompt, room, plan), prompt).resolves.toMatchObject({
+        intent: 'add_youtube',
+        playAddedIndex,
+      });
+    }
+  });
+
+  it('searches YouTube for a request that names it as the place to look', () => {
+    const { planMatchesPromptScope } = proBotInternalsForTests;
+    for (const prompt of [
+      '유튜브에서 테스트 노래 찾아서 추가해줘',
+      '유튜브에서 테스트 가수 신곡 찾아서 추가해줘',
+      '유튜브에 있는 노래 추가해줘',
+      '유튜브 인기곡 추가해줘',
+      'Find a lofi song on YouTube and add it',
+      'add Test Song from YouTube',
+      'Add Telephone by Lady Gaga from YouTube',
+      '"Telephone" 추가해줘',
+    ]) {
+      expect(planMatchesPromptScope(prompt, add), prompt).toBe(true);
+    }
+    for (const prompt of ['Play Telephone by Lady Gaga', '테스트가수 휴대폰 틀어줘']) {
+      expect(planMatchesPromptScope(prompt, { ...add, playAddedIndex: 0 }), prompt).toBe(true);
+    }
+    for (const prompt of [
+      '유튜브에서 요리 영상 찾아서 추가해줘',
+      '내 유튜브 재생목록에 이 노래 추가해줘',
+      '유튜브 플레이리스트에 이 노래 추가해줘',
+      '유튜브에 이 노래 추가해줘',
+      '유튜브 뮤직에서 이 노래 틀어줘',
+      '유튜브에서 노래 찾아서 내 스포티파이에 추가해줘',
+      'add this song to YouTube',
+      'add this song to my YouTube playlist',
+      '유튜브에서 노래 꺼줘',
+      '유튜브에서 3번 트랙 틀어줘',
+      'play track 1 on YouTube',
+      '휴대폰으로 노래 틀어줘',
+      '내 휴대폰 틀어줘',
+      'play my phone',
+    ]) {
+      for (const plan of [add, play, pause, next]) {
+        expect(planMatchesPromptScope(prompt, plan), `${prompt} -> ${plan.intent}`).toBe(false);
+      }
+    }
+  });
+
+  it('adds exactly the linked YouTube videos without a model or a search', async () => {
+    const run = async (prompt: string, embeddable = true) => {
+      const executed: Array<{ plan: Record<string, unknown>; tracks: unknown[] }> = [];
+      const namespace = roomNamespace(async (request) => {
+        if (new URL(request.url).pathname === '/internal/bot/context') {
+          return Response.json({ leaseToken: LEASE_TOKEN, room: multiPlaylistRoom(1, [2, 0, 0]) });
+        }
+        executed.push((await request.json()) as (typeof executed)[number]);
+        return Response.json({ ok: true, summary: 'Added.', addedCount: 1, playbackChanged: true });
+      });
+      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+        expect(`${url.origin}${url.pathname}`).toBe('https://www.googleapis.com/youtube/v3/videos');
+        const id = url.searchParams.get('id');
+        return Response.json({
+          items: [
+            {
+              id,
+              snippet: { title: `Video ${id}`, channelTitle: 'Channel' },
+              status: { embeddable },
+            },
+          ],
+        });
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const response = await appWorker.fetch(
+        botRequest({ body: { prompt, requestId: REQUEST_ID } }),
+        appBotEnvironment(namespace, { GEMINI_API_KEY: GEMINI_KEY, YOUTUBE_API_KEY: YOUTUBE_KEY }),
+      );
+      return { response, executed, lookups: fetchMock.mock.calls.length };
+    };
+
+    for (const [prompt, playAddedIndex] of [
+      ['https://youtu.be/dQw4w9WgXcQ 추가해줘', -1],
+      ['유튜브 영상 추가해줘 https://m.youtube.com/watch?v=dQw4w9WgXcQ', -1],
+      ['play https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL1&t=3s', 0],
+      ['이 노래 말고 https://youtube.com/shorts/dQw4w9WgXcQ?si=x 틀어 줘', 0],
+    ] as const) {
+      const { response, executed, lookups } = await run(prompt);
+      expect(response.status, prompt).toBe(200);
+      expect(lookups, prompt).toBe(1);
+      expect(executed, prompt).toMatchObject([
+        {
+          plan: { intent: 'add_youtube', playAddedIndex },
+          tracks: [{ videoId: 'dQw4w9WgXcQ', name: 'Video dQw4w9WgXcQ' }],
+        },
+      ]);
+    }
+    const two = await run('add https://youtu.be/dQw4w9WgXcQ and https://youtu.be/M7lc1UVf-VE');
+    expect(two.executed[0]?.tracks).toHaveLength(2);
+
+    // A video that cannot play in the room is reported, not replaced.
+    const blocked = await run('https://youtu.be/dQw4w9WgXcQ 추가해줘', false);
+    expect(blocked.response.status).toBe(503);
+    await expect(blocked.response.json()).resolves.toEqual({ error: 'BOT_NO_RESULTS' });
+    expect(blocked.executed).toEqual([]);
+
+    // More than the linked video, another place or a playlist link is refused.
+    for (const prompt of [
+      'https://youtu.be/dQw4w9WgXcQ 비슷한 노래 추가해줘',
+      'https://youtu.be/dQw4w9WgXcQ 말고 재즈 노래 틀어줘',
+      '재즈 두 트랙이랑 https://youtu.be/dQw4w9WgXcQ 추가해줘',
+      'https://youtu.be/dQw4w9WgXcQ 내 유튜브 재생목록에 추가해줘',
+      'https://www.youtube.com/playlist?list=PL1 추가해줘',
+    ]) {
+      const { executed, lookups } = await run(prompt);
+      expect(lookups, prompt).toBe(0);
+      expect(executed, prompt).toMatchObject([
+        { plan: { intent: 'answer', answer: ACTION_NOT_CONFIRMED_KO }, tracks: [] },
+      ]);
+    }
+    for (const prompt of [
+      'https://youtu.be/dQw4w9WgXcQ 이 노래 뭐야?',
+      'https://youtu.be/dQw4w9WgXcQ 추가하지 마',
+      'https://youtu.be/dQw4w9WgXcQ 어떻게 추가해?',
+    ]) {
+      expect(proBotInternalsForTests.planLinkedYouTubeVideos(prompt), prompt).toBeNull();
+    }
+  });
+
+  it('plays a numbered track of the room list when no YouTube playlist is on', async () => {
+    const room = multiPlaylistRoom(1, [6, 0, 0]);
+    for (const [prompt, ordinal] of [
+      ['플레이리스트에서 3번 트랙 틀어줘', 3],
+      ['플레이리스트 3번 트랙 틀어 줘', 3],
+      ['플리에서 4번 노래 재생해줘', 4],
+      ['플레이리스트에서 2번 영상 틀어줘', 2],
+    ] as const) {
+      await expect(executedBotPlan(prompt, room), prompt).resolves.toEqual({
+        intent: 'play_existing',
+        queueItemId: slotQueueItemId(1, ordinal),
+        answer: `${ordinal}번 트랙을 재생할게요.`,
+      });
+    }
+    const third = { intent: 'play_existing', queueItemId: slotQueueItemId(1, 3), answer: 'ok' };
+    for (const prompt of [
+      'play the third song in the playlist',
+      '플레이리스트에서 세 번째 곡 틀어줘',
+      '플레이리스트 3번째 트랙 틀어줘',
+    ]) {
+      await expect(executedBotPlan(prompt, room, third), prompt).resolves.toMatchObject({
+        intent: 'play_existing',
+        queueItemId: slotQueueItemId(1, 3),
+      });
+    }
+    // A YouTube playlist that is on, or named, keeps the number to itself.
+    const onYouTubePlaylist = {
+      ...room,
+      currentYoutubeSubItemNumber: 1,
+      playlist: room.playlist.map((item, index) =>
+        index === 0 ? { ...item, youtubeSubItemCount: 9 } : item,
+      ),
+    };
+    await expect(
+      executedBotPlan('플레이리스트에서 3번 트랙 틀어줘', onYouTubePlaylist, {
+        intent: 'play_existing',
+        queueItemId: slotQueueItemId(1, 1),
+        youtubeSubItemNumber: 3,
+        answer: 'ok',
+      }),
+    ).resolves.toMatchObject({ queueItemId: slotQueueItemId(1, 1), youtubeSubItemNumber: 3 });
+    await expect(
+      executedBotPlan('유튜브 플레이리스트에서 3번 트랙 틀어줘', room, third),
+    ).resolves.toEqual({ intent: 'answer', answer: ACTION_NOT_CONFIRMED_KO });
+    // A count is not a position.
+    await expect(
+      executedBotPlan('플레이리스트에 신나는 노래 3곡 넣고 틀어줘', room, {
+        intent: 'add_youtube',
+        trackQueries: ['Test Song'],
+        playAddedIndex: 0,
+        answer: 'ok',
+      }),
+    ).resolves.toMatchObject({ intent: 'add_youtube', playAddedIndex: 0 });
+  });
+
+  it('reads first to tenth the same way for tracks, YouTube items and playlists', async () => {
+    const { parseRoomPlaylistSelection, requestedYoutubeSubItemNumber } = proBotInternalsForTests;
+    for (const [prompt, position] of [
+      ['유튜브 플레이리스트의 첫 영상 틀어줘', 1],
+      ['유튜브 플레이리스트의 둘번째 영상 틀어줘', 2],
+      ['유튜브 플레이리스트의 여섯 번째 영상 틀어줘', 6],
+      ['유튜브 플레이리스트의 열 번째 영상 틀어줘', 10],
+      ['play the seventh video in the YouTube playlist', 7],
+      // Two tracks, not the second one.
+      ['유튜브 플레이리스트에서 두 곡 틀어줘', null],
+      // The end of a higher number.
+      ['유튜브 플레이리스트의 열두 번째 영상 틀어줘', null],
+      ['play the twenty-first video in the YouTube playlist', null],
+    ] as const) {
+      expect(requestedYoutubeSubItemNumber(prompt), prompt).toBe(position);
+    }
+    const room = multiPlaylistRoom(1, [6, 0, 0]);
+    const sixth = { intent: 'play_existing', queueItemId: slotQueueItemId(1, 6), answer: 'ok' };
+    await expect(
+      executedBotPlan('플레이리스트에서 여섯 번째 곡 틀어줘', room, sixth),
+    ).resolves.toMatchObject({ queueItemId: slotQueueItemId(1, 6) });
+    await expect(letsRemove('여섯 번째 트랙 지워줘', [6])).resolves.toBe(true);
+    for (const [prompt, ordinal] of [
+      ['열두 번째 트랙 지워줘', 2],
+      ['열 두 번째 트랙 지워줘', 2],
+      ['delete the twenty-first track', 1],
+      ['delete the twenty first track', 1],
+    ] as const) {
+      await expect(letsRemove(prompt, [ordinal]), prompt).resolves.toBe(false);
+    }
+    expect(parseRoomPlaylistSelection('열두 번째 플레이리스트 틀어줘').playlist).toBeNull();
+    expect(parseRoomPlaylistSelection('play the twenty-second playlist').playlist).toBeNull();
+  });
+
+  /** Whether the server lets a model plan that removes exactly these tracks through. */
+  async function letsRemove(prompt: string, ordinals: readonly number[]): Promise<boolean> {
+    const { buildPlan, normalizePlanForExecution, parseRoomPlaylistSelection } =
+      proBotInternalsForTests;
+    const room = multiPlaylistRoom(1, [6, 0, 0]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        geminiPlanResponse({
+          intent: 'remove_items',
+          queueItemIds: ordinals.map((ordinal) => slotQueueItemId(1, ordinal)),
+          answer: 'ok',
+        }),
+      ),
+    );
+    try {
+      const plan = await buildPlan(
+        prompt,
+        { room: { ...room, currentQueueItemId: slotQueueItemId(1, 2) } },
+        '',
+        { GEMINI_API_KEY: GEMINI_KEY },
+        new AbortController().signal,
+      );
+      return (
+        normalizePlanForExecution(parseRoomPlaylistSelection(prompt).prompt, plan).intent ===
+        'remove_items'
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  it('reads every track position a deletion names', async () => {
+    for (const [prompt, ordinals] of [
+      ['네 번째 트랙 지워줘', [4]],
+      ['다섯 번째 노래 삭제해 줘', [5]],
+      ['3번째 트랙 지워줘', [3]],
+      ['3번 지워줘', [3]],
+      ['1번과 3번 트랙 삭제해줘', [1, 3]],
+      ['1, 2, 5번 트랙 지워줘', [1, 2, 5]],
+      ['1번 트랙이랑 마지막 트랙 지워줘', [1, 6]],
+      ['1번부터 3번 트랙까지 지워줘', [1, 2, 3]],
+      ['지금 나오는 노래 지워줘', [2]],
+      ['지금 재생 중인 트랙이랑 4번 트랙 지워줘', [2, 4]],
+      ['remove tracks 1, 2 and 5', [1, 2, 5]],
+      ['remove track 1 and 3', [1, 3]],
+      ['remove the first and third songs', [1, 3]],
+      ['remove the currently playing song', [2]],
+      ['1번 트랙부터 마지막 트랙까지 지워줘', [1, 2, 3, 4, 5, 6]],
+      ['remove from track 3 to track 5', [3, 4, 5]],
+      ['remove track 3 from the queue', [3]],
+      ['위에서 세 번째 노래 지워줘', [3]],
+      // The same words elsewhere do not widen what is meant.
+      ['아까부터 거슬리는 3번 트랙 지워줘', [3]],
+      ['앞으로 안 들을 3번 트랙 지워줘', [3]],
+      ['이 노래 이상해 지워줘', [2]],
+      ["remove track 3, I'll add it back after lunch", [3]],
+      ['3번 트랙 이제 다 들었으니까 지워줘', [3]],
+      ['1번부터 3번까지 노래 다 지워줘', [1, 2, 3]],
+      ['1번과 3번 트랙 좀 전부 다 지워줘', [1, 3]],
+      ['remove all of tracks 1 to 3', [1, 2, 3]],
+      ['remove these songs: track 1, track 3', [1, 3]],
+      ['remove the first and last tracks', [1, 6]],
+      ['remove the third track from the top', [3]],
+      // "둘 다" counts the tracks that were named.
+      ['1번이랑 3번 트랙 둘 다 지워줘', [1, 3]],
+      ['1번 트랙이랑 3번 트랙 둘 다 지워줘', [1, 3]],
+      ['이 노래랑 3번 트랙 둘 다 지워줘', [2, 3]],
+      ['"Track 1-1"이랑 3번 트랙 둘 다 지워줘', [1, 3]],
+      ['1번, 2번, 3번 트랙 셋 다 지워줘', [1, 2, 3]],
+      ['1번, 2번, 3번 트랙 세 개 다 지워줘', [1, 2, 3]],
+      ['1번부터 3번 트랙까지 한꺼번에 다 지워줘', [1, 2, 3]],
+      // A reason about the same track names no other one.
+      ['이 노래 내 거 아니니까 지워줘', [2]],
+      ['이 노래 듣기 싫은 노래야 지워줘', [2]],
+      ['3번 트랙 이상한 거 같아 지워줘', [3]],
+      ['delete this song, I hate songs like this', [2]],
+      ['delete this song because songs like this are boring', [2]],
+      ['remove track 3 because songs like that are boring', [3]],
+      ['remove this song, we already heard tracks from this album', [2]],
+      ['I hate songs like this, delete this song', [2]],
+    ] as const) {
+      expect(await letsRemove(prompt, ordinals), prompt).toBe(true);
+      expect(await letsRemove(prompt, [...ordinals].slice(1)), prompt).toBe(false);
+      expect(await letsRemove(prompt, [...ordinals, ordinals.includes(6 as never) ? 5 : 6])).toBe(
+        false,
+      );
+    }
+  });
+
+  it('removes nothing for the tracks before, after or up to a position', async () => {
+    const room = {
+      currentQueueItemId: 'b',
+      playlistItemCount: 6,
+      playlist: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({
+        queueItemId: id,
+        name: `Song ${id}`,
+      })),
+    };
+    for (const [prompt, named, meant] of [
+      ['delete everything after track 3', [3], [4, 5, 6]],
+      ['delete all songs before track 3', [3], [1, 2]],
+      ['delete everything up to track 3', [3], [1, 2, 3]],
+      ['remove the songs after this song', [2], [3, 4, 5, 6]],
+      ['remove track 3 and everything after it', [3], [3, 4, 5, 6]],
+      ['remove tracks from this song onwards', [2], [2, 3, 4, 5, 6]],
+      ['remove the songs between track 2 and track 5', [2, 5], [3, 4]],
+      ['remove the third song to the last song', [3, 6], [3, 4, 5, 6]],
+      ['remove the second to last track', [2, 3, 4, 5, 6], [5]],
+      ['remove the third to last song', [3, 4, 5, 6], [4]],
+      ['remove the next to last track', [6], [5]],
+      ['3번 트랙부터 끝까지 지워줘', [3], [3, 4, 5, 6]],
+      ['3번 트랙부터 다 지워줘', [3], [3, 4, 5, 6]],
+      ['3번 트랙까지 지워줘', [3], [1, 2, 3]],
+      ['3번 트랙 이후로 다 지워줘', [3], [4, 5, 6]],
+      ['3번 트랙 뒤에 있는 노래 다 지워줘', [3], [4, 5, 6]],
+      ['3번 트랙 앞에 있는 노래 다 지워줘', [3], [1, 2]],
+      ['이 노래 뒤로 다 지워줘', [2], [3, 4, 5, 6]],
+      ['이 노래부터 5번 트랙까지 지워줘', [2, 5], [2, 3, 4, 5]],
+      ['2번 트랙과 5번 트랙 사이 노래 지워줘', [2, 5], [3, 4]],
+      ['뒤에서 두 번째 트랙 지워줘', [2], [5]],
+      ['마지막에서 두 번째 노래 지워줘', [2], [5]],
+      ['remove the 2nd-last track', [2, 3, 4, 5, 6], [5]],
+      ['remove the third-last track', [3, 4, 5, 6], [4]],
+      ['remove the third track from the end', [3], [4]],
+      ['remove the third song from the bottom', [3], [4]],
+      ['remove track 3 from the bottom', [3], [4]],
+      ['remove track 3 and the following tracks', [3], [3, 4, 5, 6]],
+      ['remove everything under track 3', [3], [4, 5, 6]],
+      ['remove everything behind track 3', [3], [4, 5, 6]],
+      ['remove the songs around track 3', [3], [2, 4]],
+      ['remove everything besides track 3', [3], [1, 2, 4, 5, 6]],
+      ['remove everything aside from track 3', [3], [1, 2, 4, 5, 6]],
+      ['keep only track 3, remove everything else', [3], [1, 2, 4, 5, 6]],
+      ['keep track 3 and remove track 5', [3, 5], [5]],
+      ['remove all the songs near track 3', [3], [2, 4]],
+      ['3번 트랙만 두고 다 지워줘', [3], [1, 2, 4, 5, 6]],
+      ['3번 트랙만 놔두고 다 지워줘', [3], [1, 2, 4, 5, 6]],
+      ['3번 트랙은 냅두고 다 지워줘', [3], [1, 2, 4, 5, 6]],
+      ['3번 트랙만 남겨 놓고 다 지워줘', [3], [1, 2, 4, 5, 6]],
+      ['이 노래만 두고 다 지워줘', [2], [1, 3, 4, 5, 6]],
+      ['1번 트랙은 놔두고 2번 트랙 지워줘', [1, 2], [2]],
+      ['3번 트랙 아닌 거 다 지워줘', [3], [1, 2, 4, 5, 6]],
+      ['3번 트랙 후 다 지워줘', [3], [4, 5, 6]],
+      ['마지막 트랙 전 트랙 지워줘', [6], [5]],
+      ['3번 트랙 주변 노래 지워줘', [3], [2, 4]],
+      ['거꾸로 세 번째 트랙 지워줘', [3], [4]],
+      ['3번 트랙은 놔둬 5번 트랙 지워줘', [3, 5], [5]],
+      ['3번 트랙은 냅둬 5번 트랙 지워줘', [3, 5], [5]],
+      ['마지막 트랙 바로 전 지워줘', [6], [5]],
+      ['remove songs like track 3', [3], [1, 2]],
+      ['remove songs from the same artist as track 3', [3], [1, 2, 3]],
+      ['remove track 3 and songs like it', [3], [1, 2, 3]],
+      ['songs like track 3, remove them', [3], [1, 2]],
+      ['remove songs from this album and delete track 3', [3], [1, 2, 3]],
+      ['1번이랑 3번 트랙 셋 다 지워줘', [1, 3], [1, 2, 3]],
+      ['3번 트랙 같은 거 지워줘', [3], [1, 2]],
+      ['이 노래 내 거 아니니까 다 지워줘', [2], [1, 3, 4, 5, 6]],
+    ] as const) {
+      expect(await letsRemove(prompt, named), prompt).toBe(false);
+      expect(await letsRemove(prompt, meant), prompt).toBe(false);
+      const hint = proBotInternalsForTests.planUnresolvedDeletion(prompt, room);
+      expect(hint?.answer, prompt).toMatch(/번호로 알려 주세요|tell me their numbers/u);
+    }
+    // A title in quotes is a position too.
+    const { planUnresolvedDeletion } = proBotInternalsForTests;
+    expect(planUnresolvedDeletion('"Song a" 뒤에 있는 노래 지워줘', room)).not.toBeNull();
+    expect(planUnresolvedDeletion('remove the songs after "Song a"', room)).not.toBeNull();
+    expect(planUnresolvedDeletion('remove "Song a" from the queue', room)).toBeNull();
+    expect(planUnresolvedDeletion('remove all songs named "Song a"', room)).toBeNull();
+  });
+
+  it('removes nothing when only part of a deletion was understood', async () => {
+    for (const [prompt, ordinals] of [
+      ['7번 국도 지워줘', [6]],
+      ['3번 트랙터 지워줘', [3]],
+      // The current track is 2, and "아이 노래" is not "이 노래".
+      ['아이 노래 지워줘', [2]],
+      ['3곡 지워줘', [3]],
+      ['1번 트랙이랑 마지막 두 곡 지워줘', [1]],
+      ['1번과 30번 트랙 지워줘', [1]],
+      ['3번 트랙 빼고 다 지워줘', [3]],
+      ['remove everything except track 3', [3]],
+      ['1번 말고 3번 트랙 지워줘', [1]],
+      ['이 노래 다음 곡 지워줘', [2]],
+      ['"없는 노래"랑 3번 트랙 지워줘', [3]],
+      ['3번 트랙 지우고 5번 트랙 틀어줘', [3]],
+      ['4번부터 2번까지 지워줘', [4]],
+      ['알람 3번 지워줘', [3]],
+      ['remove 1 song', [1]],
+      ['3번 트랙이랑 신나는 노래 지워줘', [3]],
+      ['신나는 노래랑 3번 트랙 지워줘', [3]],
+      ['remove track 3 and the jazz songs', [3]],
+    ] as const) {
+      expect(await letsRemove(prompt, ordinals), prompt).toBe(false);
+    }
+  });
+
+  /** Whether the server lets a model plan that clears the whole list through. */
+  async function letsClear(prompt: string): Promise<boolean> {
+    const { buildPlan, normalizePlanForExecution } = proBotInternalsForTests;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => geminiPlanResponse({ intent: 'clear_queue', answer: 'ok' })),
+    );
+    try {
+      const plan = await buildPlan(
+        prompt,
+        { room: multiPlaylistRoom(1, [6, 0, 0]) },
+        '',
+        { GEMINI_API_KEY: GEMINI_KEY },
+        new AbortController().signal,
+      );
+      return normalizePlanForExecution(prompt, plan).intent === 'clear_queue';
+    } catch {
+      return false;
+    }
+  }
+
+  it('clears the list only when no word of the request can mean a part of it', async () => {
+    for (const prompt of [
+      '다 지워줘',
+      '이 방 트랙 다 지워줘',
+      '재생목록에 있는 노래 다 지워줘',
+      '지금 있는 노래 전부 지워 주세요',
+      '있는 거 한 번에 다 지워줘',
+      '전곡 삭제해줘',
+      '내 재생목록 비워줘',
+      '재생목록비워줘',
+      '다 지우고 재즈 틀어줘',
+      'delete entire playlist',
+      'remove all songs',
+      'alle Lieder löschen',
+      '清空播放列表',
+      'すべての曲を削除して',
+      'все песни удали',
+      // Greetings, thanks and reasons do not narrow the list.
+      'Can you clear the queue for me?',
+      'Clear the queue for me',
+      'Please clear the whole playlist, thank you',
+      'could you please empty the playlist, thanks',
+      'empty the queue pls',
+      'Hey bot, clear the queue',
+      "let's clear the queue",
+      'I want you to clear the queue',
+      "clear the queue, we're done",
+      'delete everything from my list',
+      '노래 다 지워줘ㅋㅋ',
+      '노래 다 지워줘 ㅎㅎ',
+      '노래 다 지워줘 고마워',
+      '노래 다 지워줘 봇',
+      '재생목록 다 지워줘 얼른',
+      '재생목록 비워줘 다시 시작하게',
+      '재생목록 처음부터 끝까지 다 지워줘',
+    ]) {
+      expect(await letsClear(prompt), prompt).toBe(true);
+    }
+    for (const prompt of [
+      '아이유 노래 다 지워줘',
+      '이가은 노래 전부 삭제해줘',
+      '다비치 노래 다 지워줘',
+      '노래방 노래 다 지워줘',
+      '듣기 싫은 노래 다 지워줘',
+      '내가 추가한 노래 다 지워줘',
+      '남은 노래 다 지워줘',
+      '이 노래들 다 지워줘',
+      '이 노래 다 지워줘',
+      '다 지워줘 아이유 노래만',
+      '아이유 노래 다 지우고 재즈 틀어줘',
+      '봇 노래 다 지워줘',
+      '고마워 노래 다 지워줘',
+      '노래 다 지워줘 봇 노래만',
+      'remove all bot songs',
+      'remove all songs from bot',
+      'remove all thank you songs',
+      'delete all my songs',
+      'remove all songs I want to remove',
+      'remove all songs that are for me',
+      "remove all songs we're done with",
+      'remove all songs by Drake',
+      'remove all songs longer than 5 minutes',
+      'alle Lieder von Drake löschen',
+      'ドレイクの曲をすべて削除して',
+    ]) {
+      expect(await letsClear(prompt), prompt).toBe(false);
+    }
+  });
+
+  it('says how to remove some tracks when the request does not number them', async () => {
+    const guidance = {
+      ko: '일부 트랙만 지우려면 번호로 알려 주세요. "3번 트랙 지워줘"처럼 말하면 돼요.',
+      en: 'To remove only some tracks, tell me their numbers, for example "remove track 3".',
+    };
+    const orAll = {
+      ko: `${guidance.ko} 모두 지우려면 "재생목록 비워줘"라고 말해 주세요.`,
+      en: `${guidance.en} To remove all of them, say "clear the queue".`,
+    };
+    expect(await letsClear('재생목록 비워줘')).toBe(true);
+    expect(await letsClear('clear the queue')).toBe(true);
+    for (const [prompt, answer] of [
+      ['재생목록 비워줘 다들 집에 갔어', orAll.ko],
+      ['clear the queue because everyone left', orAll.en],
+      ['파티 끝났어 노래 다 지워줘', orAll.ko],
+      ['지금까지 넣은 노래 다 지워줘', orAll.ko],
+      ['우리가 넣은 노래 전부 지워줘', orAll.ko],
+      ['남은 노래 모두 지워줘', orAll.ko],
+      ['노래 다 지워줘 파티 끝났어', orAll.ko],
+      ['the party is over, remove all songs', orAll.en],
+      ['remove everything we added', orAll.en],
+      ['재생목록 2에 넣은 노래 다 지워줘', guidance.ko],
+      ['다 지워줘 아이유 노래만', guidance.ko],
+      ['우리가 넣은 아이유 노래 다 지워줘', guidance.ko],
+      // "재생목록 비워줘" clears only the active playlist.
+      ['재생목록 1 다 지워줘 다들 집에 갔어', orAll.ko],
+      ['재생목록 2 다 지워줘 다들 집에 갔어', guidance.ko],
+      ['재생목록에 있는 아이유 노래 다 지워줘', guidance.ko],
+      ['아이유 노래 다 지워줘', guidance.ko],
+      ['듣기 싫은 노래 다 지워줘', guidance.ko],
+      ['3번 트랙 빼고 다 지워줘', guidance.ko],
+      ['이 노래 다음 곡 지워줘', guidance.ko],
+      ['remove all songs by Drake', guidance.en],
+      ['remove everything except track 3', guidance.en],
+    ] as const) {
+      const fetchMock = vi.fn();
+      const executed: Array<{ plan: unknown }> = [];
+      vi.stubGlobal('fetch', fetchMock);
+      const namespace = roomNamespace(async (request) => {
+        if (new URL(request.url).pathname === '/internal/bot/context') {
+          return Response.json({ leaseToken: LEASE_TOKEN, room: multiPlaylistRoom(1, [6, 2, 0]) });
+        }
+        executed.push((await request.json()) as { plan: unknown });
+        return Response.json({ ok: true, summary: 'ok', addedCount: 0, playbackChanged: false });
+      });
+      const response = await appWorker.fetch(
+        botRequest({ body: { prompt, requestId: REQUEST_ID } }),
+        appBotEnvironment(namespace, { GEMINI_API_KEY: GEMINI_KEY }),
+      );
+      expect(response.status, prompt).toBe(200);
+      expect(fetchMock, prompt).not.toHaveBeenCalled();
+      expect(executed, prompt).toMatchObject([{ plan: { intent: 'answer', answer } }]);
+    }
+    const { planUnresolvedDeletion } = proBotInternalsForTests;
+    const room = {
+      currentQueueItemId: 'a',
+      playlist: [
+        { queueItemId: 'a', name: 'Same Song' },
+        { queueItemId: 'b', name: 'Other Song' },
+      ],
+    };
+    for (const prompt of [
+      '다 지워줘',
+      '1번과 2번 트랙 다 지워줘',
+      '"Other Song" 지워줘',
+      '이 노래 다 지워줘',
+      '노래 다 지우지 마',
+      '노래 다 지우는 법 알려줘',
+      '채팅 다 지워줘',
+      '아이유 노래 추가해줘',
+    ]) {
+      expect(planUnresolvedDeletion(prompt, room), prompt).toBeNull();
+    }
+  });
+
+  it('says how to delete when it refuses a deletion', async () => {
+    const { normalizePlanForExecution } = proBotInternalsForTests;
+    const some = {
+      ko: '일부 트랙만 지우려면 번호로 알려 주세요. "3번 트랙 지워줘"처럼 말하면 돼요.',
+      en: 'To remove only some tracks, tell me their numbers, for example "remove track 3".',
+    };
+    const orAll = {
+      ko: `${some.ko} 모두 지우려면 "재생목록 비워줘"라고 말해 주세요.`,
+      en: `${some.en} To remove all of them, say "clear the queue".`,
+    };
+    const remove = { intent: 'remove_items', queueItemIds: [slotQueueItemId(1, 1)], answer: 'ok' };
+    const refusal = (prompt: string, plan: Record<string, unknown> = remove) =>
+      normalizePlanForExecution(prompt, plan).answer;
+    for (const prompt of [
+      '첫눈 발라드 지워줘',
+      '첫눈 발라드 삭제해줘',
+      '방금 추가한 노래 지워줘',
+      '첫눈 발라드 지우고 재즈 틀어줘',
+    ]) {
+      expect(refusal(prompt), prompt).toBe(orAll.ko);
+    }
+    expect(refusal('remove the Drake one')).toBe(orAll.en);
+    expect(refusal('please remove the Drake one')).toBe(orAll.en);
+    // Someone who said it this way, or meant something else, needs no such help.
+    for (const [prompt, plan] of [
+      ['3번 트랙 지워줘', answer],
+      ['이 노래 지워줘', answer],
+      ['재생목록 비워줘', answer],
+      ['첫눈 발라드 지우지 마', remove],
+      ['채팅 지워줘', remove],
+      ['내 폰에서 첫눈 지워줘', remove],
+      ['play Silver Springs later', remove],
+      // A deletion that is over, or one in a title, asks for something else.
+      ['방금 삭제한 노래 다시 추가해줘', remove],
+      ['실수로 삭제했어 다시 추가해줘', remove],
+      ['삭제한 거 되돌려줘', remove],
+      ['삭제 취소해줘', remove],
+      ['지워지지 않는 노래 틀어줘', remove],
+      ['play the song Delete Forever', remove],
+      ['play "Remove Me"', remove],
+    ] as const) {
+      expect(refusal(prompt, plan), prompt).toMatch(/재즈 두 트랙|two jazz tracks/u);
+    }
+    // "재생목록 비워줘" clears the active playlist, not the named one.
+    const room = multiPlaylistRoom(1, [6, 2, 0]);
+    const clear = { intent: 'clear_queue', answer: 'ok' };
+    await expect(executedBotPlan('재생목록 2 다 지워줘', room, clear)).resolves.toMatchObject({
+      intent: 'answer',
+      answer: some.ko,
+    });
+    await expect(
+      executedBotPlan('재생목록 2에서 첫눈 발라드 지워줘', room, {
+        ...remove,
+        queueItemIds: [slotQueueItemId(2, 1)],
+      }),
+    ).resolves.toMatchObject({ intent: 'answer', answer: some.ko });
+    await expect(executedBotPlan('첫눈 발라드 지워줘', room, remove)).resolves.toMatchObject({
+      intent: 'answer',
+      answer: orAll.ko,
+    });
+  });
+
+  it('finds tracks after the first 100 by number, as the current one and as the last', async () => {
+    const full = multiPlaylistRoom(1, [150, 1_000, 0]);
+    const room = { ...full, currentQueueItemId: slotQueueItemId(1, 130) };
+    const remove = (playlist: number, ...ordinals: number[]) => ({
+      intent: 'remove_items',
+      queueItemIds: ordinals.map((ordinal) => slotQueueItemId(playlist, ordinal)),
+      answer: 'ok',
+    });
+
+    await expect(executedBotPlan('120번 트랙 재생해줘', room)).resolves.toEqual({
+      intent: 'play_existing',
+      queueItemId: slotQueueItemId(1, 120),
+      answer: '120번 트랙을 재생할게요.',
+    });
+    await expect(executedBotPlan('play track 1000 of playlist 2', room)).resolves.toMatchObject({
+      queueItemId: slotQueueItemId(2, 1_000),
+      playlist: 2,
+    });
+    await expect(executedBotPlan('151번 트랙 재생해줘', room)).resolves.toEqual({
+      intent: 'answer',
+      answer: '재생목록에 해당 순번의 트랙이 없어요.',
+    });
+
+    for (const [prompt, plan] of [
+      ['마지막 트랙 지워줘', remove(1, 150)],
+      ['119번부터 121번까지 지워줘', remove(1, 119, 120, 121)],
+      ['이 트랙 지워줘', remove(1, 130)],
+    ] as const) {
+      await expect(executedBotPlan(prompt, room, plan), prompt).resolves.toMatchObject({
+        intent: 'remove_items',
+        queueItemIds: plan.queueItemIds,
+      });
+    }
+    await expect(executedBotPlan('마지막 트랙 지워줘', room, remove(1, 100))).rejects.toThrow();
+
+    // The model reads the first 100 tracks and only the later ones that count.
+    let positions: number[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const text = JSON.parse(String(init?.body)).contents[0].parts[0].text as string;
+        const state = /ROOM_STATE_UNTRUSTED_JSON:\n(\{.*\})/u.exec(text)?.[1] ?? '{}';
+        positions = JSON.parse(state).playlist.map((item: { position: number }) => item.position);
+        return geminiPlanResponse(remove(1, 119, 120, 121));
+      }),
+    );
+    await proBotInternalsForTests.buildPlan(
+      '119번부터 121번 트랙까지 지워줘',
+      { room },
+      '',
+      { GEMINI_API_KEY: GEMINI_KEY },
+      new AbortController().signal,
+    );
+    expect(positions.slice(0, 100)).toEqual(Array.from({ length: 100 }, (_, index) => index + 1));
+    expect(positions.slice(100)).toEqual([119, 120, 121, 130, 150]);
+  });
+
+  it('does not take the end of a shortened list for the last track', async () => {
+    const full = multiPlaylistRoom(1, [150, 0, 0]);
+    const listed = full.playlist.slice(0, 100);
+    const room = {
+      ...full,
+      playlist: listed,
+      playlists: full.playlists.map((entry) => ({ ...entry, items: entry.items.slice(0, 100) })),
+    };
+    await expect(
+      executedBotPlan('마지막 트랙 지워줘', room, {
+        intent: 'remove_items',
+        queueItemIds: [slotQueueItemId(1, 100)],
+        answer: 'ok',
+      }),
+    ).rejects.toThrow();
+    await expect(executedBotPlan('120번 트랙 재생해줘', room)).resolves.toEqual({
+      intent: 'answer',
+      answer: ACTION_NOT_CONFIRMED_KO,
+    });
   });
 });

@@ -64,6 +64,8 @@ import {
 } from '../cloudflare/status-contract.ts';
 import {
   ClaimGate,
+  LIVE_CHECK_ANALYTICS_REPORT,
+  LIVE_CHECK_ANALYTICS_SCRIPT,
   MONITOR_MAINTENANCE,
   MONITOR_PASSING,
   MONITOR_REASONS,
@@ -106,10 +108,6 @@ const BOOT_TERMINAL_SELECTOR =
   'html[data-bootstrap-state="ready"], html[data-bootstrap-state="degraded"], ' +
   'html[data-bootstrap-state="aborted"]';
 const ROOM_CODE_RE = /^[1-9]\d{5}$/u;
-// Web Analytics' beacon script and its report endpoint: monitor page views are
-// not visitors.
-const ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com/**';
-const ANALYTICS_REPORT = /\/cdn-cgi\/rum(?:[/?#]|$)/u;
 // The host context routes every socket and every request that could reach
 // signaling; the gate classifies each one.
 const EVERY_WEBSOCKET = /^wss?:/u;
@@ -238,8 +236,8 @@ async function newMonitorContext(browser: Browser, gate: ClaimGate | null) {
     viewport: { width: 1440, height: 900 },
     serviceWorkers: 'block',
   });
-  await context.route(ANALYTICS_SCRIPT, abortRoute);
-  await context.route(ANALYTICS_REPORT, abortRoute);
+  await context.route(LIVE_CHECK_ANALYTICS_SCRIPT, abortRoute);
+  await context.route(LIVE_CHECK_ANALYTICS_REPORT, abortRoute);
   if (gate) {
     await context.routeWebSocket(EVERY_WEBSOCKET, (route) => routeMonitorWebSocket(route, gate));
     await context.route(SIGNALING_HOST_REQUEST, (route) => routeMonitorRequest(route, gate));

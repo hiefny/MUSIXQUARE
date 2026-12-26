@@ -266,6 +266,11 @@ function resolve(from: PlaybackStateValue, ev: Event): TransitionResult {
         if (ev.variant === 'same-file') return { stay: true };
         if (ev.variant === 'preload-match')
           return { next: PLAYBACK_STATE.DECODING, loadSource: LOAD_SOURCE.PRELOAD_PROMOTED };
+        if (ev.variant === 'preload-waiting')
+          return {
+            next: PLAYBACK_STATE.AWAITING_PRELOAD,
+            loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
+          };
         // supersede. Host loads validate epoch/sessionId; guest finalization
         // validates its transfer-session snapshot and intentionally ignores
         // load-epoch bumps.

@@ -880,9 +880,9 @@ describe('preloadNextTrack shuffle target (SA-01)', () => {
   });
 
   it('does NOT stage a random preload at shuffle pass end with repeat OFF', async () => {
-    setState('playlist.currentQueueItemId', getState('playlist.items')[2]!.queueItemId);
     setRepeatMode(0, false);
     setShuffle(true, false);
+    setState('playlist.currentQueueItemId', getState('playlist.items')[2]!.queueItemId);
 
     schedulePreload(0);
     await vi.advanceTimersByTimeAsync(600);
@@ -906,9 +906,9 @@ describe('preloadNextTrack shuffle target (SA-01)', () => {
   });
 
   it('still preloads the wrap target at pass end with repeat ALL', async () => {
-    setState('playlist.currentQueueItemId', getState('playlist.items')[2]!.queueItemId);
     setRepeatMode(1, false);
     setShuffle(true, false);
+    setState('playlist.currentQueueItemId', getState('playlist.items')[2]!.queueItemId);
 
     schedulePreload(0);
     await vi.advanceTimersByTimeAsync(600);

@@ -40,6 +40,8 @@ import {
 } from './local-file-output-identity.ts';
 import { cancelProRoomPlaylistFileResolution } from '../pro-room/media-hooks.ts';
 import {
+  getProPlaybackTargetPosition,
+  isProPlaybackTrackSelectionPending,
   isProPlaybackAuthorityToken,
   routeProPlaybackCommand,
   type ProPlaybackCommitRequest,
@@ -287,6 +289,8 @@ let largeFilePreparation: AbortController | null = null;
 interface PlayLockOwner {
   readonly generation: number;
   readonly acquiredAtMs: number;
+  readonly startFence: number;
+  readonly shouldApply?: () => boolean;
   phase: PlayLockPhase;
   phaseAtMs: number;
 }
@@ -472,10 +476,43 @@ function revokeInFlightPlayStart(): void {
   largeFilePreparation?.abort();
 }
 
-export function invalidatePendingFilePlayIntent(): void {
+function invalidatePendingFilePlayIntent(): void {
   clearPendingPlayIntent();
   failedPlayRecoveryGeneration += 1;
   revokeInFlightPlayStart();
+}
+
+/**
+ * A pressed PLAY still prepares its source. A failed PLAY that waits for its
+ * recovery tap holds no lock and does not count.
+ */
+function isFilePlayStarting(): boolean {
+  if (pendingPlayIntent) return pendingPlayIntent.shouldApply?.() !== false;
+  return (
+    playLockOwner !== null &&
+    playLockOwner.startFence === playStartFence &&
+    playLockOwner.shouldApply?.() !== false
+  );
+}
+
+/**
+ * Move a file that is not audible. Paused, it stays paused there; while a PLAY
+ * is still preparing it, that PLAY starts again from the new position.
+ */
+export function movePausedHostFile(
+  time: number,
+  queueItemId: QueueItemId | null,
+  context: string,
+  shouldApply?: () => boolean,
+): void {
+  const starting = isFilePlayStarting();
+  invalidatePendingFilePlayIntent();
+  setState('player.pausedAt', time);
+  broadcast({ type: MSG.PAUSE, time, queueItemId, reason: 'seek' });
+  if (!starting || !queueItemId) return;
+  startHostFileAndBroadcastPlay({ time, queueItemId, shouldApply, context }).catch((error) => {
+    log.warn(`[Transport] ${context} escaped its transport boundary`, error);
+  });
 }
 
 /** A pending decode may finish, but a later PAUSE must revoke its automatic PLAY. */
@@ -1086,10 +1123,20 @@ function limitToTrackLength(time: number): number {
 }
 
 /**
+ * A position belongs to the track on the screen, which a selection waiting for
+ * the PRO server is about to replace. Say so, as the seek bar does.
+ */
+function refuseSeekDuringTrackSelection(): boolean {
+  if (!isProPlaybackTrackSelectionPending() || !hasRoomCapability('playback.control')) return false;
+  showToast(t('toast.sync_not_ready'));
+  return true;
+}
+
+/**
  * Unified seek handler for every role and supported playback mode.
  */
 export function seekTo(requestedTime: number): void {
-  if (isGuestBlocked()) return;
+  if (isGuestBlocked() || refuseSeekDuringTrackSelection()) return;
   const time = limitToTrackLength(requestedTime);
   const hostConn = getState('network.hostConn');
   const canControlPlayback = hasRoomCapability('playback.control');
@@ -1144,10 +1191,7 @@ export function seekTo(requestedTime: number): void {
       log.warn('[Seek] Host start escaped its transport boundary', error);
     });
   } else {
-    // Paused: update position + broadcast
-    invalidatePendingFilePlayIntent();
-    setState('player.pausedAt', time);
-    broadcast({ type: MSG.PAUSE, time, queueItemId, reason: 'seek' });
+    movePausedHostFile(time, queueItemId, 'host seek');
   }
 }
 
@@ -1230,6 +1274,8 @@ export async function play(
   playLockOwner = {
     generation: myPlayInvocation,
     acquiredAtMs: lockStartTime,
+    startFence: myPlayStartFence,
+    shouldApply,
     phase: 'ensure-running',
     phaseAtMs: lockStartTime,
   };
@@ -2134,22 +2180,34 @@ export function togglePlay(
   const pausedAt = getState('player.pausedAt') || 0;
 
   // Deselected state (e.g. after end-of-playlist reset): no track is selected
-  // but the playlist is non-empty. Pressing play should restart from track 0
-  // rather than silently resuming the stale audio buffer with "미디어 없음"
-  // still showing in the title.
+  // but the playlist is non-empty. Pressing play should restart from track 0,
+  // or from the front of the shuffled order, rather than silently resuming the
+  // stale audio buffer with "미디어 없음" still showing in the title.
   if (!isActuallyPlaying && !currentQueueItemId && playlistItems.length > 0) {
     const firstItem = playlistItems[0];
     const firstQueueItemId = firstItem?.queueItemId;
     if (!firstQueueItemId) return;
+    const isShuffle = getState('playlist.isShuffle');
     if (!hostConn) {
       void loadPlaylistModule()
-        .then((mod) => mod.playTrack(firstQueueItemId, undefined, { explicitPlaybackIntent: true }))
+        .then((mod) =>
+          mod.playTrack(
+            (isShuffle ? mod.getShuffleStartQueueItemId() : null) ?? firstQueueItemId,
+            undefined,
+            { explicitPlaybackIntent: true },
+          ),
+        )
         .catch((error) => {
           log.warn('[Play] Failed to restart the first playlist item:', error);
           showToast(t('error.network_generic'));
         });
     } else if (canControlPlayback) {
-      sendToHost({ type: MSG.REQUEST_TRACK_CHANGE, queueItemId: firstQueueItemId });
+      // Only the host knows the shuffled order. Its Next starts at the front.
+      sendToHost(
+        isShuffle && playlistItems.length > 1
+          ? { type: MSG.REQUEST_NEXT_TRACK, queueItemId: null }
+          : { type: MSG.REQUEST_TRACK_CHANGE, queueItemId: firstQueueItemId },
+      );
     }
     return;
   }
@@ -2347,8 +2405,11 @@ export function skipTime(sec: number, shouldApply?: () => boolean): void {
 
   if (isCompatIdle()) return;
   if (isSystemAudioOwner()) return; // No skip on live stream
+  if (refuseSeekDuringTrackSelection()) return;
+  // A PRO room that is still moving there counts a second press from its target.
+  const skipOrigin = getProPlaybackTargetPosition(queueItemId) ?? getTrackPosition();
   const requestedSkipTarget = limitToTrackLength(
-    Math.max(0, getTrackPosition() + (Number.isFinite(sec) ? sec : 0)),
+    Math.max(0, skipOrigin + (Number.isFinite(sec) ? sec : 0)),
   );
   if (
     routeProPlaybackCommand(
@@ -2397,9 +2458,7 @@ export function skipTime(sec: number, shouldApply?: () => boolean): void {
       log.warn('[Skip] Host start escaped its transport boundary', error);
     });
   } else {
-    invalidatePendingFilePlayIntent();
-    setState('player.pausedAt', target);
-    broadcast({ type: MSG.PAUSE, time: target, queueItemId, reason: 'seek' });
+    movePausedHostFile(target, queueItemId, 'host skip', shouldApply);
   }
 }
 

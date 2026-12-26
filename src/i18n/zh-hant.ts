@@ -84,10 +84,14 @@ const zhHant: Record<I18nKey, string> = {
   'account.nickname_taken': '這個暱稱已被使用',
   'account.nickname_saved': '暱稱已變更為 {{name}}',
   'account.action_failed': '無法更新帳號\n請稍後再試',
+  'account.logout_failed': '無法登出\n請稍後再試',
   'account.delete_confirm_title': '刪除帳號？',
   'account.delete_confirm_message':
-    '你的暱稱、登入工作階段以及與帳號連結的房間權限將被刪除。已在房間中分享的內容仍依該房間的保留政策處理。',
+    '你的暱稱、登入工作階段、聆聽統計以及與帳號連結的房間權限將被刪除。如果你擁有 PRO 房間，該房間會立即對所有人關閉，且你無法自行重新開放。已在房間中分享的內容仍依該房間的保留政策處理。',
+  'account.deleting': '正在刪除你的帳號',
   'account.delete_pending': '正在刪除你的帳號\n系統正安全清理 PRO 權限，刪除作業將自動完成',
+  'account.deleted': '你的帳號已刪除',
+  'account.delete_failed': '無法確認你的帳號是否已刪除\n請稍後重新開啟帳號視窗查看',
   'common.previous': '上一張投影片',
   'common.next_desc': '下一張投影片',
   'common.volume_percent': '音量：{{val}}%',
@@ -475,6 +479,7 @@ const zhHant: Record<I18nKey, string> = {
   'share.remote.waiting': '正在等待遠端檔案…',
   'share.remote.downloading': '正在下載遠端檔案…',
   'share.remote.upload_failed': '遠端檔案分享失敗：{{msg}}',
+  'share.remote.retry_message': '遠端參與者聽不到這首曲目。要重試嗎？',
   'share.remote.download_failed': '遠端檔案下載失敗：{{msg}}',
   'share.remote.timeout': '遠端檔案分享逾時',
   'share.remote.too_large': '檔案太大（最大 200 MB）',
@@ -524,6 +529,7 @@ const zhHant: Record<I18nKey, string> = {
   // Toast
   'toast.screensaver_youtube': '播放 YouTube 時無法使用螢幕保護程式',
   'toast.device_disconnected': '{{name}} 已中斷連線',
+  'toast.devices_disconnected': '{{count}} 台裝置已中斷連線',
   'toast.device_conn_error': '{{name}} 連線錯誤',
   'toast.device_kicked': '{{name}} 已被移出房間',
   'toast.remote_decode_device_wait': '有裝置無法解碼此項目\n其他裝置會繼續播放',
@@ -578,6 +584,7 @@ const zhHant: Record<I18nKey, string> = {
   'toast.stop_sent': '停止請求已送出',
   'toast.hprecision_sync': '正在準備音訊…',
   'toast.file_ready': '檔案已準備好！\n請按下播放鍵',
+  'toast.file_ready_too_large_for_some': '檔案已準備好！\n檔案超過 200 MB，部分參與者無法接收',
   'toast.sync_not_in_system_audio': '系統音訊分享模式無法使用同步',
   'toast.sync_not_ready': '尚未準備好\n請稍後再試',
   'toast.sync_no_media': '沒有可同步的媒體\n請先選擇要播放的媒體',
@@ -642,8 +649,7 @@ const zhHant: Record<I18nKey, string> = {
   'dialog.refreshing_session': '正在重新整理房間…',
   'dialog.background_resume_title': '應用程式短暫進入背景',
   'dialog.audio_recovery_title': '音訊意外暫停了',
-  'dialog.audio_recovery_message':
-    '從背景返回後，此裝置的音訊未能恢復。房間連線會保持不變，MUSIXQUARE 將重新校準此裝置的聲音。',
+  'dialog.audio_recovery_message': '此裝置沒有聲音。按下方按鈕即可恢復音訊，房間連線會保持不變。',
   'dialog.audio_recovery_action': '恢復音訊',
   'dialog.background_resume_message': '如果同步不準或沒有聲音，請完全關閉應用程式後重新開啟。',
   'dialog.background_resume_host_message':
@@ -819,7 +825,9 @@ const zhHant: Record<I18nKey, string> = {
     '系統音訊分享已結束。房主可以恢復裝置音量，繼續將裝置作為喇叭使用。',
   'chat.remote_upload_limited_system_message': '檔案上傳已達限制\n遠端參與者請稍後再試',
   'chat.remote_storage_quota_system_message': '已達遠端分享上限。\n仍可繼續使用本機檔案分享。',
-  'chat.remote_upload_failed_system_message': '遠端檔案上傳失敗\n遠端參與者請稍後重試',
+  'chat.remote_upload_failed_system_message':
+    '遠端檔案上傳失敗\n房主重新播放後，遠端參與者即可收聽',
+  'chat.remote_file_too_large_system_message': '此檔案超過 200 MB，無法接收',
   'chat.host_background_system_message': '房主已進入背景，房間可能會不穩定',
   'chat.host_unresponsive_system_message': '房主裝置沒有回應，房間可能會不穩定',
   'chat.host_back_system_message': '房主回來了',
@@ -881,10 +889,12 @@ const zhHant: Record<I18nKey, string> = {
   'chat.copied': '已複製聊天訊息',
   'chat.copy_hint': '按 Enter 鍵複製這則聊天訊息',
   'chat.peer_connected': '{{name}} 已加入',
+  'chat.peers_connected': '{{count}} 人已加入',
   'chat.tracks_added': '{{name}} 新增了 {{count}} 項',
   'chat.track_added_named': '{{name}} 新增了 1 項：{{title}}',
   'chat.tracks_added_named': '{{name}} 新增了 {{count}} 項，包括 {{title}}',
   'chat.peer_disconnected': '{{name}} 已離開',
+  'chat.peers_disconnected': '{{count}} 人已離開',
   'chat.participant_connection_unstable_recovering': '{{name}} 的連線不穩定，正在嘗試恢復。',
   'chat.empty_html': '還沒有訊息。<br>傳送第一則訊息吧！',
   'chat.msg_truncated': '訊息已截斷為 {{max}} 個字元',
@@ -896,7 +906,7 @@ const zhHant: Record<I18nKey, string> = {
   'help.install_app_html':
     '喜歡 MUSIXQUARE 嗎？你可以將它安裝為應用程式。<ul class="help-list"><li><strong>iOS：</strong>分享 → 加入主畫面</li><li><strong>Android：</strong>選單 → 安裝應用程式</li><li><strong>Windows / macOS (Chrome, Edge)：</strong>網址列中的安裝圖示</li><li><strong>macOS (Safari)：</strong>分享 → 加入 Dock</li></ul>',
   'help.local_recommended_html':
-    '音訊分享在同一網路上最穩定。<ul class="help-list"><li>遠端參與者也可以使用相同功能。</li><li>遠端參與者透過網際網路連線，因此聲音可能延遲，或因網路狀況而收不到。</li><li>VPN 或受限網路可能讓連線不穩定。</li></ul>',
+    '音訊分享在同一網路上最穩定。<ul class="help-list"><li>遠端參與者也可以使用相同功能，但單一檔案上限為 200 MB，系統音訊分享會在 2 小時後自動結束。</li><li>遠端參與者透過網際網路連線，因此聲音可能延遲，或因網路狀況而收不到。</li><li>VPN 或受限網路可能讓連線不穩定。</li></ul>',
   'setup.how_to_connect_html':
     '輸入房主提供的<strong>6 位數邀請碼</strong>進行連線。<ul class="help-list"><li><strong>房主：</strong>「建立房間」→ 查看邀請碼</li><li><strong>參與者：</strong>「加入房間」→ 輸入邀請碼</li><li>包含房主在內，最多可連線 <strong>100 台裝置</strong>。</li></ul>',
   'player.play_speakers_html':

@@ -117,6 +117,8 @@ interface ForegroundClockHealthIncident {
    * (restartHiddenStartWindowAfterLoss).
    */
   hiddenStartSample: HiddenStartClockSample | null;
+  /** Consumed by a healthy sample, which also answers a start still sampling it. */
+  clockProved: boolean;
 }
 
 /**
@@ -330,6 +332,8 @@ interface AudioContextResumeFlight<Result> {
   readonly settled: Promise<Result>;
   /** The same deadline stays available after an early native settlement. */
   readonly deadline: Promise<void>;
+  /** The native call's own settlement, which can come after the deadline or never. */
+  readonly native: Promise<void>;
   /** Until the running state promotes it, it is refused, or its owner drops it. */
   readonly active: () => boolean;
   /** The owner retired or replaced its attempt: the resume promotes nothing any more. */
@@ -392,6 +396,8 @@ interface ForegroundAudioContextClockHealthCheck {
   readonly context: AudioContext;
   readonly token: object;
   readonly isCurrent: () => boolean;
+  /** Another healthy sample settled this incident, and no newer one was armed since. */
+  readonly wasProvedHealthy: () => boolean;
   /**
    * Wall time which was not matched by AudioContext.currentTime while hidden:
    * since the hidden edge, or since App 9.0.850 since the last hidden start
@@ -867,6 +873,7 @@ function requestAudioContextResume<Result>(
   return {
     settled,
     deadline,
+    native: nativeResume,
     active: () => entry.active,
     drop: () => dropRecoveryResume(entry),
   };
@@ -1005,6 +1012,25 @@ export function isPlayRequestRestartOwned(context: AudioContext): boolean {
 }
 
 /**
+ * A visible return found a playing file on a context parked for a restart
+ * that no dialog has taken: its notice was dropped while the page was hidden,
+ * and a file that plays has no next PLAY to take it. Give it up without a
+ * resume of its own, keep its incident, and leave the output to the return's
+ * inspection. A restart still parking, held by a dialog or resuming stays.
+ */
+export function releaseUnclaimedPlayRequestRestart(context: AudioContext): void {
+  const attempt = pendingPlayRequestAttempt;
+  if (
+    attempt?.context === context &&
+    ownsAttempt(attempt) &&
+    attempt.phase === 'awaiting-gesture' &&
+    !attempt.dialog
+  ) {
+    retirePlayRequestAttempt(attempt, false);
+  }
+}
+
+/**
  * Holding (ownership record Decision 6, Phase 7 7B-3): the current attempt
  * is parking the context for its dialog's tap, parked for the tap of a
  * dialog that has taken it, or resuming it from that tap. An attempt parked
@@ -1065,6 +1091,7 @@ function armForegroundAudioContextClockHealthCheck(
     generation: ++foregroundClockHealthGeneration,
     hiddenSample,
     hiddenStartSample: hiddenSample ? { ...hiddenSample, keptUp: true } : null,
+    clockProved: false,
   };
   pendingForegroundClockHealthIncident = incident;
   return incident.token;
@@ -1094,6 +1121,8 @@ export function getPendingForegroundAudioContextClockHealthCheck(): ForegroundAu
       pendingForegroundClockHealthIncident === incident &&
       foregroundClockHealthGeneration === incident.generation &&
       String(incident.context.state) !== 'closed',
+    wasProvedHealthy: () =>
+      incident.clockProved && foregroundClockHealthGeneration === incident.generation,
     getHiddenContinuityGapSeconds: () => {
       const from = incident.hiddenSample;
       if (
@@ -1111,13 +1140,17 @@ export function getPendingForegroundAudioContextClockHealthCheck(): ForegroundAu
   };
 }
 
-/** Consume only the exact incident sampled by the caller. */
-export function consumeForegroundAudioContextClockHealthCheck(token: object): boolean {
+/** Consume only the exact incident sampled by the caller; `clockProved` when its sample was healthy. */
+export function consumeForegroundAudioContextClockHealthCheck(
+  token: object,
+  { clockProved = false }: { clockProved?: boolean } = {},
+): boolean {
   const incident = pendingForegroundClockHealthIncident;
   if (!incident || incident.token !== token) return false;
   if (pendingPlayRequestAttempt?.checkToken === token) {
     retirePlayRequestAttempt(pendingPlayRequestAttempt);
   }
+  incident.clockProved = clockProved;
   pendingForegroundClockHealthIncident = null;
   return true;
 }
@@ -1391,7 +1424,8 @@ export function confirmPlayRequestAttemptHealth(attemptToken: object): boolean {
   return true;
 }
 
-type RejoinMode = 'file' | 'youtube';
+/** 'system-audio' is a share this device receives; its own share plays elsewhere. */
+type RejoinMode = 'file' | 'youtube' | 'system-audio';
 type RecoveryCause = 'state-interruption' | 'background-clock-stalled';
 
 interface PlaybackIdentity {
@@ -1462,8 +1496,8 @@ export function isAudioOutputRecoveryHolding(): boolean {
 }
 
 /**
- * This owner's part: a file attempt it still holds, for the playing item, in
- * a phase before its tap's resume has landed (its suspend lease serves it
+ * This owner's part: a file's or a received share's attempt it still holds,
+ * for what plays now, in a phase before its tap's resume has landed (its suspend lease serves it
  * only while it prepares the suspend). Never an OS interruption waiting for
  * its automatic resume, and never a YouTube attempt: no dialog asks for that
  * tap, so holding it could silence UI sounds until the next lock-screen PLAY.
@@ -1473,7 +1507,7 @@ function playbackScopeHolding(): boolean {
   return Boolean(
     recovery &&
     ownsAttempt(recovery) &&
-    recovery.identity.mode === 'file' &&
+    recovery.identity.mode !== 'youtube' &&
     (recovery.phase === 'preparing-suspend' ||
       recovery.phase === 'awaiting-gesture' ||
       recovery.phase === 'gesture-resuming') &&
@@ -1486,7 +1520,9 @@ function activePlaybackIdentity(): PlaybackIdentity | null {
     return null;
   }
   const mode = getState('playback.mode');
-  if (mode !== 'file' && mode !== 'youtube') return null;
+  if (mode === null || (mode === 'system-audio' && !getState('systemAudio.isReceiving'))) {
+    return null;
+  }
   const demoOutput =
     mode === 'file' && getState('demo.active') ? captureLocalFileOutputIdentity() : null;
   if (mode === 'file' && getState('demo.active') && !demoOutput) return null;
@@ -1496,7 +1532,9 @@ function activePlaybackIdentity(): PlaybackIdentity | null {
     roomKind: room.kind,
     roomId: room.roomId,
     roomEpoch: room.epoch,
-    queueItemId: demoOutput ? null : getState('playlist.currentQueueItemId'),
+    // A share is live audio with no place in the queue.
+    queueItemId:
+      demoOutput || mode === 'system-audio' ? null : getState('playlist.currentQueueItemId'),
     residentFile: mode === 'file' ? getState('files.current') : null,
     demoOutput,
   };
@@ -1516,6 +1554,14 @@ function identitiesEqual(left: PlaybackIdentity, right: PlaybackIdentity): boole
   );
 }
 
+/** The queue file or the received share, which report a resume that stays refused at its deadline. */
+function reportsAtResumeDeadline(identity: PlaybackIdentity): boolean {
+  return (
+    identity.mode === 'system-audio' ||
+    (identity.mode === 'file' && captureLocalFileOutputIdentity()?.kind === 'queue-file')
+  );
+}
+
 function identityStillCurrent(identity: PlaybackIdentity): boolean {
   const current = activePlaybackIdentity();
   return !!current && identitiesEqual(current, identity);
@@ -1531,6 +1577,23 @@ function retirePlaybackScopeAttempt(recovery: PlaybackScopeAttempt): void {
   if (recovery.generation === playbackScopeGeneration) playbackScopeGeneration += 1;
 }
 
+/**
+ * Retire an attempt whose output stopped or changed before its clock was
+ * proved. The visible return had handed it the next PLAY's clock check, so a
+ * file's attempt arms one again, unless one is pending for this context
+ * already (the hidden boundary's keeps its continuity).
+ */
+function retireUnprovedPlaybackScopeAttempt(recovery: PlaybackScopeAttempt): void {
+  const owesClockCheck = recovery.identity.mode === 'file' && !recovery.completed;
+  retirePlaybackScopeAttempt(recovery);
+  if (
+    owesClockCheck &&
+    getPendingForegroundAudioContextClockHealthCheck()?.context !== recovery.context
+  ) {
+    armForegroundAudioContextClockHealthCheck(recovery.context);
+  }
+}
+
 function settleSuspendPreparation(recovery: PlaybackScopeAttempt, prepared: boolean): void {
   const settle = recovery.settlePreparation;
   recovery.preparation = null;
@@ -1542,7 +1605,8 @@ function settleSuspendPreparation(recovery: PlaybackScopeAttempt, prepared: bool
  * This owner's answers to the suspend ledger (RO-01, Phase 7 7B-4). A
  * retired attempt answers as not waiting, so a lease it held ends
  * for nobody. After two lost suspends the attempt gives up and arms the next
- * PLAY's clock check; a later request taking its place retires it.
+ * PLAY's clock check, as one whose output stopped while it prepared does; a
+ * later request taking its place retires it.
  */
 function scopeSuspendRequest(attempt: () => PlaybackScopeAttempt): AudioContextSuspendRequest {
   const preparing = (): boolean => {
@@ -1555,7 +1619,7 @@ function scopeSuspendRequest(attempt: () => PlaybackScopeAttempt): AudioContextS
   };
   const lost = (): void => {
     const recovery = attempt();
-    if (ownsAttempt(recovery)) retirePlaybackScopeAttempt(recovery);
+    if (ownsAttempt(recovery)) retireUnprovedPlaybackScopeAttempt(recovery);
     settleSuspendPreparation(recovery, false);
   };
   return {
@@ -1623,9 +1687,15 @@ function createPlaybackScopeAttempt(
   return recovery;
 }
 
+/**
+ * The one notice of a parking. The dialog cannot open on a hidden page, so a
+ * parking that lands there keeps its notice for the visible return
+ * (continueRecoveryInForeground).
+ */
 function emitPreparedRecovery(recovery: PlaybackScopeAttempt): void {
   if (
     recovery.preparedNotificationSent ||
+    document.visibilityState !== 'visible' ||
     !ownsAttempt(recovery) ||
     recovery.phase !== 'awaiting-gesture' ||
     !identityStillCurrent(recovery.identity)
@@ -1636,6 +1706,7 @@ function emitPreparedRecovery(recovery: PlaybackScopeAttempt): void {
   bus.emit('audio:output-recovery-needed', {
     reason: 'clock-stalled',
     source: 'background-resume',
+    ...(recovery.identity.mode === 'system-audio' && { mode: recovery.identity.mode }),
     queueItemId: recovery.identity.queueItemId,
     isCurrent: () => ownsAttempt(recovery) && identityStillCurrent(recovery.identity),
   });
@@ -1665,7 +1736,7 @@ function adoptRetiredSuspendForCurrentPlayback(context: AudioContext, bindingTok
   if (!isAudioContextPrepared(context)) return;
 
   const identity = activePlaybackIdentity();
-  if (!identity || identity.mode !== 'file') return;
+  if (!identity || identity.mode === 'youtube') return;
   if (recovery && (!ownsAttempt(recovery) || !identitiesEqual(recovery.identity, identity))) {
     retirePlaybackScopeAttempt(recovery);
     recovery = null;
@@ -1757,6 +1828,7 @@ function reportBlockedResume(recovery: PlaybackScopeAttempt): void {
   bus.emit('audio:output-recovery-needed', {
     reason: 'context-not-running',
     source: 'background-resume',
+    ...(recovery.identity.mode === 'system-audio' && { mode: recovery.identity.mode }),
     queueItemId: recovery.identity.queueItemId,
     isCurrent: () => ownsAttempt(recovery) && identityStillCurrent(recovery.identity),
   });
@@ -1794,7 +1866,7 @@ function scheduleAutomaticClockVerification(recovery: PlaybackScopeAttempt): voi
         return;
       }
       if (!identityStillCurrent(recovery.identity) || health.reason === 'superseded') {
-        retirePlaybackScopeAttempt(recovery);
+        retireUnprovedPlaybackScopeAttempt(recovery);
         return;
       }
       if (health.healthy) {
@@ -1930,11 +2002,7 @@ function resumeContext(
   // inspector defers to this attempt, so only this owner can offer a gesture.
   // WebKit can settle resume() before returning to running. Give that edge
   // the rest of this same flight's budget before asking for a tap.
-  if (
-    source === 'automatic' &&
-    recovery.identity.mode === 'file' &&
-    captureLocalFileOutputIdentity()?.kind === 'queue-file'
-  ) {
+  if (source === 'automatic' && reportsAtResumeDeadline(recovery.identity)) {
     Promise.all([flight.settled, flight.deadline])
       .then(() => {
         if (recovery.resume !== flight || verifySilentFileResume(recovery)) return;
@@ -2009,12 +2077,11 @@ function verifySilentFileResume(recovery: PlaybackScopeAttempt): boolean {
   if (
     recovery.cause !== 'state-interruption' ||
     recovery.phase !== 'awaiting-resume' ||
-    recovery.identity.mode !== 'file' ||
     document.visibilityState !== 'visible' ||
     String(recovery.context.state) !== 'running' ||
     !ownsAttempt(recovery) ||
     !identityStillCurrent(recovery.identity) ||
-    captureLocalFileOutputIdentity()?.kind !== 'queue-file'
+    !reportsAtResumeDeadline(recovery.identity)
   ) {
     return false;
   }
@@ -2101,7 +2168,7 @@ function confirmPlaybackScopeAttemptHealth(attemptToken: object): ContextResumeR
   recovery.clockVerified = true;
   const foregroundCheck = getPendingForegroundAudioContextClockHealthCheck();
   if (foregroundCheck?.context === recovery.context) {
-    consumeForegroundAudioContextClockHealthCheck(foregroundCheck.token);
+    consumeForegroundAudioContextClockHealthCheck(foregroundCheck.token, { clockProved: true });
   }
   const rejoinEmitted = completeRunningPlaybackScopeAttempt(recovery);
   return {
@@ -2139,9 +2206,8 @@ export function retireAudioContextRecoveryAttempt(attemptToken: object): boolean
  * A trusted PLAY resumed the context for this exact file attempt, but the
  * attempt's output no longer plays (a local PAUSE stopped it), so it can never
  * prove its clock (owner answer Q12, C1-I5 lock-screen pause, Phase 7 7B-6).
- * Retire it and arm the next PLAY's clock check in its place, as an attempt
- * that gives up does, unless one is pending for this context already (the
- * hidden boundary's keeps its continuity). The PLAY then rejoins the room
+ * Retire it and arm the next PLAY's clock check in its place
+ * (retireUnprovedPlaybackScopeAttempt). The PLAY then rejoins the room
  * itself. true when the attempt was retired here.
  */
 function retireStalePlaybackScopeAttempt(attemptToken: object): boolean {
@@ -2157,10 +2223,7 @@ function retireStalePlaybackScopeAttempt(attemptToken: object): boolean {
   ) {
     return false;
   }
-  retireAudioContextRecoveryAttempt(attemptToken);
-  if (getPendingForegroundAudioContextClockHealthCheck()?.context !== recovery.context) {
-    armForegroundAudioContextClockHealthCheck(recovery.context);
-  }
+  retireUnprovedPlaybackScopeAttempt(recovery);
   return true;
 }
 
@@ -2180,7 +2243,7 @@ async function escalatePlaybackScopeAttemptToClockStalled(
   recovery: PlaybackScopeAttempt,
 ): Promise<PlaybackScopeEscalationResult> {
   if (recovery.cause === 'background-clock-stalled') {
-    if (recovery.identity.mode !== 'file' || recovery.frozenTapReparked) return 'rejected';
+    if (recovery.identity.mode === 'youtube' || recovery.frozenTapReparked) return 'rejected';
     recovery.frozenTapReparked = true;
   }
   recovery.cause = 'background-clock-stalled';
@@ -2284,10 +2347,12 @@ interface GestureFlightResult {
  * unless the owner's commit published one); a frozen clock was escalated to a
  * playback-scope attempt prepared for a new tap while the dialog still acts
  * (it shows the same request again); a play-request restart was prepared for
- * a frozen clock (the dialog queues its request); or nothing is left to do.
+ * a frozen clock (the dialog queues its request); the context still does not
+ * run while the dialog acts, its resume refused or never landed (the dialog
+ * shows the same request again, once per tap); or nothing is left to do.
  */
 type AudioOutputGestureOutcome =
-  | { readonly kind: 'stopped' | 'escalated' }
+  | { readonly kind: 'stopped' | 'escalated' | 'not-running' }
   | { readonly kind: 'clock-stalled'; readonly preparation: PlayRequestRestartPreparation }
   | { readonly kind: 'recovered'; readonly rejoinEmitted: boolean };
 
@@ -2443,11 +2508,44 @@ function recoverPlayRequestFromGesture(
 }
 
 /**
+ * The tap's resume of a playback-scope attempt did not reach running by its
+ * deadline. One still in flight gets the rest of the dialog's 5 s limit: when
+ * it lands, the owner verifies it and no dialog comes back. Refused, or with
+ * no answer by then, the attempt still waits and the sound is still off.
+ */
+async function waitForLateGestureResume(
+  attemptToken: object,
+  caller: AudioOutputGestureCaller,
+): Promise<AudioOutputGestureOutcome> {
+  const flight = pendingPlaybackScopeAttempt?.resume;
+  if (flight?.active() && !caller.signal.aborted) {
+    let endWait!: () => void;
+    const ended = new Promise<void>((resolve) => {
+      endWait = resolve;
+    });
+    caller.signal.addEventListener('abort', endWait);
+    await raceAudioRecoveryDeadline(
+      DEADLINE_CLOCK_REQUIREMENT,
+      Promise.race([flight.native.catch(() => undefined), ended]),
+      delay(AUDIO_RECOVERY_CLOCK_REQUIREMENT_WAIT_MS),
+    );
+    caller.signal.removeEventListener('abort', endWait);
+  }
+  return caller.isCurrent() &&
+    isPlaybackScopeAttemptCurrent(attemptToken) &&
+    String(getExistingAudioContext()?.state) !== 'running'
+    ? { kind: 'not-running' }
+    : GESTURE_STOPPED;
+}
+
+/**
  * The playback scope's branch, for a restore while a file attempt accepts
  * the gesture: the tap is the attempt's first step; after the dialog closed,
  * the 1 s wait and the second step (7C-1), with the dialog's currency and
  * its log of an unhealthy clock. A frozen clock escalated to a prepared
- * attempt asks for the same request again while the dialog acts.
+ * attempt asks for the same request again while the dialog acts, and so does
+ * a resume that left this attempt's context parked: the attempt still waits,
+ * and its late running state, verified by the owner, withdraws that dialog.
  */
 function recoverPlaybackScopeFromGesture(
   attemptToken: object,
@@ -2467,13 +2565,16 @@ function recoverPlaybackScopeFromGesture(
         running: resumed.running,
         isCurrent: caller.isCurrent,
         unhealthy: caller.unhealthy,
-      }).then((recovery): AudioOutputGestureOutcome => {
+      }).then((recovery): AudioOutputGestureOutcome | Promise<AudioOutputGestureOutcome> => {
         if (
           recovery.kind === 'escalated' &&
           recovery.escalation === 'prepared' &&
           caller.isCurrent()
         ) {
           return { kind: 'escalated' };
+        }
+        if (recovery.kind === 'not-running') {
+          return waitForLateGestureResume(attemptToken, caller);
         }
         return recovery.kind === 'recovered'
           ? { kind: 'recovered', rejoinEmitted: resumed.rejoinEmitted || recovery.rejoinEmitted }
@@ -2507,11 +2608,12 @@ function recoverPlaybackScopeFromGesture(
 function recoverUnownedContextFromGesture(
   caller: AudioOutputGestureCaller,
 ): AudioOutputGestureRecovery {
-  // Cancel a pending attempt that accepts the gesture before the resume, so
-  // nothing can commit that attempt, publish its rejoin, park the context
-  // again under the dialog's clock check or wait on for a later gesture, and
-  // the dialog's own retry or rejoin follows.
-  const pendingAttemptToken = getPendingPlaybackScopeAttemptForGesture();
+  // Cancel a pending attempt before the resume, one still parking the
+  // context too, so nothing can commit that attempt, publish its rejoin,
+  // park the context again under the dialog's clock check or wait on for a
+  // later gesture, and the dialog's own retry or rejoin follows. A suspend
+  // it has in flight is the ledger's to undo.
+  const pendingAttemptToken = getPendingPlaybackScopeAttemptForHealth();
   if (pendingAttemptToken) retireAudioContextRecoveryAttempt(pendingAttemptToken);
   countAudioRecovery(RESUME_DIALOG);
   const flight = restartAudioContextFromGesture()
@@ -2562,7 +2664,10 @@ function recoverUnownedContextFromGesture(
             retirePlayRequestAttemptForNextPlay(preparation.attemptToken, context);
           }
         }
-        return GESTURE_STOPPED;
+        // Refused, or no answer within the limit: the sound is still off.
+        return health.reason === 'not-running' && caller.isCurrent()
+          ? { kind: 'not-running' }
+          : GESTURE_STOPPED;
       }
       return { kind: 'recovered', rejoinEmitted: false };
     },
@@ -2590,7 +2695,10 @@ export function beginAudioOutputGestureRecovery(
   if (selector.playRequestAttemptToken) {
     return recoverPlayRequestFromGesture(selector.playRequestAttemptToken, caller);
   }
-  if (selector.intent === 'restore-playing-output' && hasPendingPlaybackScopeAttempt('file')) {
+  if (
+    selector.intent === 'restore-playing-output' &&
+    (hasPendingPlaybackScopeAttempt('file') || hasPendingPlaybackScopeAttempt('system-audio'))
+  ) {
     const attemptToken = getPendingPlaybackScopeAttemptForGesture();
     return attemptToken ? recoverPlaybackScopeFromGesture(attemptToken, caller) : null;
   }
@@ -2640,7 +2748,8 @@ const FILE_START_NOT_RUNNING: FileStartClockVerdict = { kind: 'context-not-runni
  * one incident a hidden -> visible return armed is sampled first. With none
  * pending the answer is null at once: the PLAY goes on with no wait. The
  * incident's currency is read before the caller's, in the probe and once
- * after it. A healthy clock consumes the incident; a frozen one has the
+ * after it. An incident that another healthy sample settled meanwhile lets a
+ * current PLAY go on. A healthy clock consumes the incident; a frozen one has the
  * play-request restart park the context before any dialog shows, so the
  * button's gesture resumes it synchronously, and the answer carries that
  * preparation (nothing is read after it); an inconclusive sample proceeds and
@@ -2659,7 +2768,14 @@ export function checkForegroundClockBeforeFileStart(
     (async (): Promise<FileStartClockVerdict> => {
       const isCurrent = (): boolean => check.isCurrent() && caller.isCurrent();
       const health = await probeClockWithoutResume(check.context, isCurrent);
-      if (!isCurrent()) return FILE_START_ABORT;
+      if (!isCurrent()) {
+        // The return's own check (output-health.ts, or a playback-scope
+        // attempt's) can settle the incident while this PLAY samples it.
+        if (!check.wasProvedHealthy() || !caller.isCurrent()) return FILE_START_ABORT;
+        return String(check.context.state) === 'running'
+          ? FILE_START_PROCEED
+          : FILE_START_NOT_RUNNING;
+      }
       if (health.healthy) {
         consumeForegroundAudioContextClockHealthCheck(check.token);
         return FILE_START_PROCEED;
@@ -2933,14 +3049,55 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
   activeBindingToken = bindingToken;
   if (pendingPlaybackScopeAttempt) retirePlaybackScopeAttempt(pendingPlaybackScopeAttempt);
   activePlaybackScopeAttempt = null;
-  const retireSupersededDemoOutput = (): void => {
+  const retireSupersededOutput = (): void => {
     if (disposed || activeBindingToken !== bindingToken) return;
     const recovery = activePlaybackScopeAttempt;
-    if (recovery?.identity.demoOutput && !identityStillCurrent(recovery.identity)) {
+    if (
+      (recovery?.identity.demoOutput || recovery?.identity.mode === 'system-audio') &&
+      !identityStillCurrent(recovery.identity)
+    ) {
       // Retire even a completed gesture token so it cannot retain the previous
       // demo's decoded PCM after exit or carry a late resume into its successor.
-      retirePlaybackScopeAttempt(recovery);
+      // A share that ended leaves nothing to restore either.
+      retireUnprovedPlaybackScopeAttempt(recovery);
     }
+  };
+  /**
+   * A received share needs its own look at the context: it has no return
+   * inspection (output-health.ts reads a file's source), and its reception
+   * can start or start again while the context is already parked.
+   */
+  const recoverReceivedShare = (): void => {
+    const identity = activePlaybackIdentity();
+    if (
+      disposed ||
+      activeBindingToken !== bindingToken ||
+      document.visibilityState !== 'visible' ||
+      identity?.mode !== 'system-audio' ||
+      !isAudioContextPrepared(context) ||
+      (pendingPlaybackScopeAttempt && identityStillCurrent(pendingPlaybackScopeAttempt.identity))
+    ) {
+      return;
+    }
+    // A restart of the file that played before: its dialog, if any, has its
+    // own way out, which restores the context.
+    releaseUnclaimedPlayRequestRestart(context);
+    if (!isPlayRequestRestartOwned(context)) handleInterruption(String(context.state));
+  };
+  const checkReceivedShareClock = async (): Promise<void> => {
+    const identity = activePlaybackIdentity();
+    if (identity?.mode !== 'system-audio' || String(context.state) !== 'running') return;
+    const isCurrent = (): boolean =>
+      !disposed &&
+      activeBindingToken === bindingToken &&
+      !pendingPlaybackScopeAttempt &&
+      identityStillCurrent(identity);
+    const health = await probeClockWithoutResume(context, isCurrent);
+    if (health.reason !== 'clock-stalled' || !isCurrent()) return;
+    await prepareStalledPlaybackScopeAttempt(
+      createPlaybackScopeAttempt(context, identity, bindingToken, 'background-clock-stalled'),
+      { notifyWhenPrepared: true },
+    );
   };
   const disposeIdentityObservers = [
     bus.on('player:buffer-changed', () => {
@@ -2950,16 +3107,26 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
       // the old buffer while a native promise is outstanding.
       const recovery = pendingPlaybackScopeAttempt;
       if (recovery?.identity.mode === 'file' && recovery.cause === 'state-interruption') {
-        retirePlaybackScopeAttempt(recovery);
+        retireUnprovedPlaybackScopeAttempt(recovery);
       }
-      retireSupersededDemoOutput();
+      retireSupersededOutput();
     }),
-    bus.on('state:demo.active', retireSupersededDemoOutput),
-    bus.on('state:demo.currentTrackIndex', retireSupersededDemoOutput),
-    bus.on('state:playback.activity', retireSupersededDemoOutput),
-    bus.on('state:playback.mode', retireSupersededDemoOutput),
-    bus.on('state:room.context', retireSupersededDemoOutput),
-    bus.on('state:setup.sessionStarted', retireSupersededDemoOutput),
+    bus.on('state:demo.active', retireSupersededOutput),
+    bus.on('state:demo.currentTrackIndex', retireSupersededOutput),
+    ...(
+      [
+        'state:systemAudio.isReceiving',
+        'state:playback.activity',
+        'state:playback.mode',
+        'state:room.context',
+        'state:setup.sessionStarted',
+      ] as const
+    ).map((event) =>
+      bus.on(event, () => {
+        retireSupersededOutput();
+        recoverReceivedShare();
+      }),
+    ),
   ];
 
   const continueRecoveryInForeground = (recovery: PlaybackScopeAttempt): void => {
@@ -2983,6 +3150,7 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
       return;
     }
     if (verifySilentFileResume(recovery)) return;
+    if (recovery.cause === 'background-clock-stalled') emitPreparedRecovery(recovery);
     // Either cause: a running attempt that could not prove its clock while
     // hidden has no other prober on return (fix lane G7). A stalled attempt is
     // never resumed here; only its trusted gesture resumes it.
@@ -3027,6 +3195,10 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
       recovery = null;
     }
     if (recovery && ownsAttempt(recovery) && identityStillCurrent(recovery.identity)) {
+      // Each return may ask once more for a resume that is still refused:
+      // the dialog that is open serves the newer request, and one that never
+      // opened, or closed while the page was hidden, opens now.
+      recovery.blockedResumeReported = false;
       const foregroundCheck = getPendingForegroundAudioContextClockHealthCheck();
       if (foregroundCheck?.context === context) {
         consumeForegroundAudioContextClockHealthCheck(foregroundCheck.token);
@@ -3064,6 +3236,10 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
       // fallback for that bootstrap edge even though it has no hidden sample.
       foregroundHealthToken = armForegroundAudioContextClockHealthCheck(context);
     }
+    recoverReceivedShare();
+    checkReceivedShareClock().catch((error) => {
+      log.warn('[Audio] Received share clock check failed', error);
+    });
   };
 
   /** A suspended or interrupted context that no suspend lease or fence waits for. */
@@ -3099,15 +3275,16 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
       // session alive while iOS moves the page to the background. Calling
       // resume() here is deliberately best-effort and synchronous with the
       // native statechange; health proof, UI, and room rejoin remain gated
-      // by scheduleAutomaticClockVerification() until foreground. YouTube
-      // and idle contexts have no Web Audio output to preserve and must not
-      // manufacture a hidden resume.
-      const canAttemptHiddenFileResume =
+      // by scheduleAutomaticClockVerification() until foreground. A received
+      // share plays through this context too. YouTube and idle contexts have
+      // no Web Audio output to preserve and must not manufacture a hidden
+      // resume.
+      const canAttemptHiddenResume =
         document.visibilityState === 'hidden' &&
-        identity?.mode === 'file' &&
-        getState('playback.lifecycle') === PLAYBACK_STATE.PLAYING;
+        (identity?.mode === 'system-audio' ||
+          (identity?.mode === 'file' && getState('playback.lifecycle') === PLAYBACK_STATE.PLAYING));
       if (
-        (document.visibilityState === 'visible' || canAttemptHiddenFileResume) &&
+        (document.visibilityState === 'visible' || canAttemptHiddenResume) &&
         !recovery.gestureResume
       ) {
         resumeContext(recovery, 'automatic').catch((error) => {
@@ -3200,14 +3377,14 @@ export function bindAudioContextInterruptionRecovery(context: AudioContext): () 
   /**
    * A suspend landed inside the late fence that no attempt waits for. Other
    * playback (YouTube) has no dialog, so it is the interruption it would be
-   * outside the fence (owner answer Q6, Phase 7 7B-4). A local file, or
-   * nothing playing, is left to the ledger, which undoes the retired suspend;
-   * a file is then adopted for its recovery dialog.
+   * outside the fence (owner answer Q6, Phase 7 7B-4). A local file, a
+   * received share, or nothing playing, is left to the ledger, which undoes
+   * the retired suspend; a file or a share is then adopted for its dialog.
    */
   const takeLateSuspend = (): boolean => {
     if (disposed || activeBindingToken !== bindingToken) return false;
     const identity = activePlaybackIdentity();
-    if (!identity || identity.mode === 'file') return false;
+    if (identity?.mode !== 'youtube') return false;
     handleInterruption(String(context.state));
     return true;
   };

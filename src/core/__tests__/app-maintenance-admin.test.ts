@@ -685,6 +685,42 @@ describe('app maintenance administration', () => {
     expect(prepare).not.toHaveBeenCalled();
   });
 
+  it.each([true, false])(
+    'removes the digests of deleted account sessions every minute (maintenance %s)',
+    async (maintenance) => {
+      vi.useFakeTimers();
+      const now = Date.parse('2026-11-26T05:31:00.000Z');
+      vi.setSystemTime(now);
+      const control = createServiceControl(maintenance);
+      const waits: Promise<unknown>[] = [];
+      const runs: Array<{ sql: string; values: unknown[] }> = [];
+      const authDb = {
+        prepare: (sql: string) => ({
+          bind: (...values: unknown[]) => ({
+            run: async () => {
+              runs.push({ sql, values });
+              return { success: true, meta: { changes: 0 } };
+            },
+            all: async () => ({ results: [] }),
+          }),
+        }),
+      };
+      await appWorker.scheduled(
+        { cron: '* * * * *' },
+        { MUSIXQUARE_SERVICE_CONTROL: control.binding, MUSIXQUARE_AUTH_DB: authDb },
+        { waitUntil: (promise: Promise<unknown>) => void waits.push(promise) },
+      );
+      await Promise.all(waits);
+      // A row that expires before the next minute's run goes with this one.
+      expect(runs).toEqual([
+        {
+          sql: 'DELETE FROM mxqr_account_deleted_sessions WHERE expires_at <= ?1',
+          values: [now + 60_000],
+        },
+      ]);
+    },
+  );
+
   it('keeps the status page, its API, the monitor report and the note editor up during maintenance', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-26T05:31:00.000Z'));

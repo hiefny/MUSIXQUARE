@@ -87,11 +87,16 @@ const pa: Record<I18nKey, string> = {
   'account.nickname_taken': 'ਇਹ ਉਪਨਾਮ ਪਹਿਲਾਂ ਹੀ ਵਰਤਿਆ ਜਾ ਰਿਹਾ ਹੈ',
   'account.nickname_saved': 'ਉਪਨਾਮ ਬਦਲ ਕੇ {{name}} ਕਰ ਦਿੱਤਾ ਗਿਆ',
   'account.action_failed': 'ਤੁਹਾਡਾ ਖਾਤਾ ਅੱਪਡੇਟ ਨਹੀਂ ਹੋ ਸਕਿਆ\nਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
+  'account.logout_failed': 'ਸਾਈਨ ਆਉਟ ਨਹੀਂ ਹੋ ਸਕਿਆ\nਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'account.delete_confirm_title': 'ਆਪਣਾ ਖਾਤਾ ਮਿਟਾਉਣਾ ਹੈ?',
   'account.delete_confirm_message':
-    'ਤੁਹਾਡਾ ਉਪਨਾਮ, ਸਾਈਨ-ਇਨ ਸੈਸ਼ਨ ਅਤੇ ਖਾਤੇ ਨਾਲ ਜੁੜੀਆਂ ਰੂਮ ਇਜਾਜ਼ਤਾਂ ਮਿਟਾ ਦਿੱਤੀਆਂ ਜਾਣਗੀਆਂ। ਰੂਮ ਵਿੱਚ ਸਾਂਝੀ ਕੀਤੀ ਸਮੱਗਰੀ ਉੱਤੇ ਉਸ ਰੂਮ ਦੀ ਸੰਭਾਲ ਨੀਤੀ ਲਾਗੂ ਰਹੇਗੀ।',
+    'ਤੁਹਾਡਾ ਉਪਨਾਮ, ਸਾਈਨ-ਇਨ ਸੈਸ਼ਨ, ਸੁਣਨ ਦੇ ਅੰਕੜੇ ਅਤੇ ਖਾਤੇ ਨਾਲ ਜੁੜੀਆਂ ਰੂਮ ਇਜਾਜ਼ਤਾਂ ਮਿਟਾ ਦਿੱਤੀਆਂ ਜਾਣਗੀਆਂ। ਜੇ ਤੁਸੀਂ PRO ਰੂਮ ਦੇ ਮਾਲਕ ਹੋ, ਤਾਂ ਉਹ ਤੁਰੰਤ ਸਾਰਿਆਂ ਲਈ ਬੰਦ ਹੋ ਜਾਵੇਗਾ ਅਤੇ ਤੁਸੀਂ ਉਸ ਨੂੰ ਆਪ ਦੁਬਾਰਾ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕੋਗੇ। ਰੂਮ ਵਿੱਚ ਸਾਂਝੀ ਕੀਤੀ ਸਮੱਗਰੀ ਉੱਤੇ ਉਸ ਰੂਮ ਦੀ ਸੰਭਾਲ ਨੀਤੀ ਲਾਗੂ ਰਹੇਗੀ।',
+  'account.deleting': 'ਤੁਹਾਡਾ ਖਾਤਾ ਮਿਟਾਇਆ ਜਾ ਰਿਹਾ ਹੈ',
   'account.delete_pending':
     'ਤੁਹਾਡਾ ਖਾਤਾ ਮਿਟਾਇਆ ਜਾ ਰਿਹਾ ਹੈ\nPRO ਇਜਾਜ਼ਤਾਂ ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਹਟਾਈਆਂ ਜਾ ਰਹੀਆਂ ਹਨ ਅਤੇ ਮਿਟਾਉਣ ਦੀ ਪ੍ਰਕਿਰਿਆ ਆਪਣੇ ਆਪ ਪੂਰੀ ਹੋ ਜਾਵੇਗੀ',
+  'account.deleted': 'ਤੁਹਾਡਾ ਖਾਤਾ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ',
+  'account.delete_failed':
+    'ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋ ਸਕੀ ਕਿ ਤੁਹਾਡਾ ਖਾਤਾ ਮਿਟਿਆ ਜਾਂ ਨਹੀਂ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਖਾਤੇ ਦੀ ਵਿੰਡੋ ਦੁਬਾਰਾ ਖੋਲ੍ਹ ਕੇ ਦੇਖੋ',
   'common.previous': 'ਪਿਛਲੀ ਸਲਾਈਡ',
   'common.next_desc': 'ਅਗਲੀ ਸਲਾਈਡ',
   'common.volume_percent': 'ਆਵਾਜ਼: {{val}}%',
@@ -468,7 +473,8 @@ const pa: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'ਦੂਰੋਂ ਸਾਂਝਾ ਕਰਨ ਦੀ ਹੱਦ ਪੂਰੀ ਹੋ ਗਈ ਹੈ।\nਸਥਾਨਕ ਫ਼ਾਈਲ ਸਾਂਝੀ ਕਰਨਾ ਹਾਲੇ ਵੀ ਉਪਲਬਧ ਹੈ।',
   'chat.remote_upload_failed_system_message':
-    'ਦੂਰਲੀ ਫ਼ਾਈਲ ਅੱਪਲੋਡ ਅਸਫਲ ਰਿਹਾ\nਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ',
+    'ਦੂਰਲੀ ਫ਼ਾਈਲ ਅੱਪਲੋਡ ਅਸਫਲ ਰਿਹਾ\nਹੋਸਟ ਦੇ ਇਸ ਨੂੰ ਦੁਬਾਰਾ ਚਲਾਉਣ ’ਤੇ ਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਸੁਣ ਸਕਣਗੇ',
+  'chat.remote_file_too_large_system_message': 'ਇਹ ਫ਼ਾਈਲ 200 MB ਤੋਂ ਵੱਡੀ ਹੈ, ਇਸ ਲਈ ਨਹੀਂ ਮਿਲ ਸਕਦੀ',
   'chat.host_background_system_message': 'ਹੋਸਟ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਹਨ। ਰੂਮ ਅਸਥਿਰ ਹੋ ਸਕਦਾ ਹੈ',
   'chat.host_unresponsive_system_message': 'ਹੋਸਟ ਡਿਵਾਈਸ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ। ਰੂਮ ਅਸਥਿਰ ਹੋ ਸਕਦਾ ਹੈ',
   'chat.host_back_system_message': 'ਹੋਸਟ ਵਾਪਸ ਆ ਗਏ ਹਨ',
@@ -579,6 +585,7 @@ const pa: Record<I18nKey, string> = {
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube ਚੱਲਣ ਦੌਰਾਨ ਸਕ੍ਰੀਨਸੇਵਰ ਉਪਲਬਧ ਨਹੀਂ ਹੈ',
   'toast.device_disconnected': '{{name}} ਦਾ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ',
+  'toast.devices_disconnected': '{{count}} ਡਿਵਾਈਸਾਂ ਦਾ ਕਨੈਕਸ਼ਨ ਟੁੱਟ ਗਿਆ',
   'toast.device_conn_error': '{{name}} ਦੇ ਕਨੈਕਸ਼ਨ ਵਿੱਚ ਗੜਬੜ',
   'toast.device_kicked': '{{name}} ਨੂੰ ਕੱਢ ਦਿੱਤਾ ਗਿਆ',
   'toast.remote_decode_device_wait':
@@ -642,6 +649,8 @@ const pa: Record<I18nKey, string> = {
   'toast.stop_sent': 'ਰੋਕਣ ਦੀ ਬੇਨਤੀ ਭੇਜੀ ਗਈ',
   'toast.hprecision_sync': 'ਆਡੀਓ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ…',
   'toast.file_ready': 'ਤੁਹਾਡੀ ਫ਼ਾਈਲ ਤਿਆਰ ਹੈ!\nਚਲਾਓ ਬਟਨ ਦਬਾਓ',
+  'toast.file_ready_too_large_for_some':
+    'ਤੁਹਾਡੀ ਫ਼ਾਈਲ ਤਿਆਰ ਹੈ!\n200 MB ਤੋਂ ਵੱਡੀ ਹੋਣ ਕਰਕੇ ਕੁਝ ਭਾਗੀਦਾਰਾਂ ਨੂੰ ਇਹ ਨਹੀਂ ਮਿਲ ਸਕਦੀ',
   'toast.sync_not_in_system_audio': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨ ਵਾਲੇ ਮੋਡ ਵਿੱਚ ਸਿੰਕ ਉਪਲਬਧ ਨਹੀਂ ਹੈ',
   'toast.sync_not_ready': 'ਹਾਲੇ ਤਿਆਰ ਨਹੀਂ ਹੈ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'toast.sync_no_media': 'ਸਿੰਕ ਕਰਨ ਲਈ ਕੋਈ ਮੀਡੀਆ ਨਹੀਂ ਹੈ\nਪਹਿਲਾਂ ਚਲਾਉਣ ਲਈ ਕੁਝ ਚੁਣੋ',
@@ -676,6 +685,7 @@ const pa: Record<I18nKey, string> = {
   'share.remote.waiting': 'ਦੂਰਲੀ ਫ਼ਾਈਲ ਦੀ ਉਡੀਕ ਹੈ...',
   'share.remote.downloading': 'ਦੂਰਲੀ ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਹੋ ਰਹੀ ਹੈ...',
   'share.remote.upload_failed': 'ਦੂਰਲੀ ਫ਼ਾਈਲ ਸਾਂਝੀ ਕਰਨਾ ਅਸਫਲ ਰਿਹਾ: {{msg}}',
+  'share.remote.retry_message': 'ਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਇਹ ਟਰੈਕ ਨਹੀਂ ਸੁਣ ਸਕਦੇ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨੀ ਹੈ?',
   'share.remote.download_failed': 'ਦੂਰਲੀ ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਅਸਫਲ ਰਿਹਾ: {{msg}}',
   'share.remote.timeout': 'ਦੂਰਲੀ ਫ਼ਾਈਲ ਸਾਂਝੀ ਕਰਨ ਦਾ ਸਮਾਂ ਮੁੱਕ ਗਿਆ',
   'share.remote.too_large': 'ਫ਼ਾਈਲ ਬਹੁਤ ਵੱਡੀ ਹੈ (ਵੱਧ ਤੋਂ ਵੱਧ 200 MB)',
@@ -743,7 +753,7 @@ const pa: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'ਐਪ ਥੋੜ੍ਹੇ ਸਮੇਂ ਲਈ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਚਲੀ ਗਈ ਸੀ',
   'dialog.audio_recovery_title': 'ਆਡੀਓ ਅਚਾਨਕ ਰੁਕ ਗਿਆ',
   'dialog.audio_recovery_message':
-    'ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚੋਂ ਵਾਪਸ ਆਉਣ ਤੋਂ ਬਾਅਦ ਇਸ ਡਿਵਾਈਸ ਦਾ ਆਡੀਓ ਬਹਾਲ ਨਹੀਂ ਹੋਇਆ। MUSIXQUARE ਜਦੋਂ ਇਸ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਮੁੜ ਮਿਲਾਏਗਾ, ਤੁਹਾਡਾ ਰੂਮ ਕਨੈਕਟ ਰਹੇਗਾ।',
+    'ਇਸ ਡਿਵਾਈਸ ਤੋਂ ਆਵਾਜ਼ ਨਹੀਂ ਆ ਰਹੀ। ਆਡੀਓ ਬਹਾਲ ਕਰਨ ਲਈ ਹੇਠਾਂ ਦਿੱਤਾ ਬਟਨ ਦਬਾਓ। ਤੁਹਾਡਾ ਰੂਮ ਕਨੈਕਟ ਰਹੇਗਾ।',
   'dialog.audio_recovery_action': 'ਆਡੀਓ ਬਹਾਲ ਕਰੋ',
   'dialog.background_resume_message': 'ਜੇ ਸਿੰਕ ਠੀਕ ਨਾ ਹੋਵੇ ਜਾਂ ਆਡੀਓ ਨਾ ਚੱਲੇ ਤਾਂ ਐਪ ਪੂਰੀ ਤਰ੍ਹਾਂ ਬੰਦ ਕਰਕੇ ਮੁੜ ਖੋਲ੍ਹੋ।',
   'dialog.background_resume_host_message':
@@ -897,7 +907,7 @@ const pa: Record<I18nKey, string> = {
   'help.install_app_html':
     'MUSIXQUARE ਪਸੰਦ ਹੈ? ਤੁਸੀਂ ਇਸ ਨੂੰ ਐਪ ਵਜੋਂ ਇੰਸਟਾਲ ਕਰ ਸਕਦੇ ਹੋ।<ul class="help-list"><li><strong>iOS:</strong> ਸਾਂਝਾ ਕਰੋ → ਹੋਮ ਸਕ੍ਰੀਨ ਉੱਤੇ ਜੋੜੋ</li><li><strong>Android:</strong> ਮੀਨੂ → ਐਪ ਇੰਸਟਾਲ ਕਰੋ</li><li><strong>Windows / macOS (Chrome, Edge):</strong> ਐਡਰੈੱਸ ਬਾਰ ਵਿੱਚ ਇੰਸਟਾਲ ਆਈਕਨ</li><li><strong>macOS (Safari):</strong> ਸਾਂਝਾ ਕਰੋ → Dock ਵਿੱਚ ਜੋੜੋ</li></ul>',
   'help.local_recommended_html':
-    'ਇੱਕੋ ਨੈੱਟਵਰਕ ਉੱਤੇ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਸਭ ਤੋਂ ਸਥਿਰ ਹੁੰਦਾ ਹੈ।<ul class="help-list"><li>ਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਵੀ ਉਹੀ ਖ਼ੂਬੀਆਂ ਵਰਤ ਸਕਦੇ ਹਨ।</li><li>ਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਇੰਟਰਨੈੱਟ ਰਾਹੀਂ ਕਨੈਕਟ ਹੁੰਦੇ ਹਨ, ਇਸ ਲਈ ਨੈੱਟਵਰਕ ਹਾਲਾਤ ਅਨੁਸਾਰ ਆਵਾਜ਼ ਦੇਰ ਨਾਲ ਆ ਸਕਦੀ ਹੈ ਜਾਂ ਨਹੀਂ ਵੀ ਆ ਸਕਦੀ।</li><li>VPN ਜਾਂ ਪਾਬੰਦੀ ਵਾਲਾ ਨੈੱਟਵਰਕ ਕਨੈਕਸ਼ਨ ਨੂੰ ਅਸਥਿਰ ਕਰ ਸਕਦਾ ਹੈ।</li></ul>',
+    'ਇੱਕੋ ਨੈੱਟਵਰਕ ਉੱਤੇ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਸਭ ਤੋਂ ਸਥਿਰ ਹੁੰਦਾ ਹੈ।<ul class="help-list"><li>ਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਵੀ ਉਹੀ ਖ਼ੂਬੀਆਂ ਵਰਤ ਸਕਦੇ ਹਨ, ਪਰ ਹਰੇਕ ਫ਼ਾਈਲ ਵੱਧ ਤੋਂ ਵੱਧ 200 MB ਦੀ ਹੋ ਸਕਦੀ ਹੈ ਅਤੇ ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ 2 ਘੰਟਿਆਂ ਬਾਅਦ ਆਪਣੇ ਆਪ ਮੁੱਕ ਜਾਂਦਾ ਹੈ।</li><li>ਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਇੰਟਰਨੈੱਟ ਰਾਹੀਂ ਕਨੈਕਟ ਹੁੰਦੇ ਹਨ, ਇਸ ਲਈ ਨੈੱਟਵਰਕ ਹਾਲਾਤ ਅਨੁਸਾਰ ਆਵਾਜ਼ ਦੇਰ ਨਾਲ ਆ ਸਕਦੀ ਹੈ ਜਾਂ ਨਹੀਂ ਵੀ ਆ ਸਕਦੀ।</li><li>VPN ਜਾਂ ਪਾਬੰਦੀ ਵਾਲਾ ਨੈੱਟਵਰਕ ਕਨੈਕਸ਼ਨ ਨੂੰ ਅਸਥਿਰ ਕਰ ਸਕਦਾ ਹੈ।</li></ul>',
   'setup.how_to_connect_html':
     'ਕਨੈਕਟ ਕਰਨ ਲਈ ਹੋਸਟ ਦਾ <strong>6-ਅੰਕਾਂ ਵਾਲਾ ਕੋਡ</strong> ਦਾਖਲ ਕਰੋ।<ul class="help-list"><li><strong>ਹੋਸਟ:</strong> “ਰੂਮ ਬਣਾਓ” → ਕੋਡ ਵੇਖੋ</li><li><strong>ਭਾਗੀਦਾਰ:</strong> “ਰੂਮ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ” → ਕੋਡ ਦਾਖਲ ਕਰੋ</li><li><strong>ਹੋਸਟ ਸਮੇਤ ਵੱਧ ਤੋਂ ਵੱਧ 100 ਡਿਵਾਈਸਾਂ</strong> ਕਨੈਕਟ ਹੋ ਸਕਦੀਆਂ ਹਨ।</li></ul>',
   'player.play_speakers_html':
@@ -907,10 +917,12 @@ const pa: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>ਕੋਡ ਦਾਖਲ ਕੀਤਾ ਪਰ ਕਨੈਕਟ ਨਹੀਂ ਹੁੰਦਾ:</strong> ਕੋਡ ਵੇਖੋ ਅਤੇ ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਕੰਪਨੀ, ਸਕੂਲ ਜਾਂ VPN ਨੈੱਟਵਰਕ ਕਨੈਕਸ਼ਨ ਉੱਤੇ ਪਾਬੰਦੀ ਲਾ ਸਕਦੇ ਹਨ।</li><li><strong>ਅਸਥਿਰ ਕਨੈਕਸ਼ਨ:</strong> ਸਥਾਨਕ ਭਾਗੀਦਾਰ ਰਾਊਟਰ ਦੇ ਨੇੜੇ ਰਹਿਣ ਦੀ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਅਤੇ ਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਸਥਿਰ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵਰਤਣ।</li><li><strong>ਆਵਾਜ਼ ਨਹੀਂ ਆਉਂਦੀ:</strong> ਡਿਵਾਈਸ ਅਤੇ ਐਪ ਦੀ ਆਵਾਜ਼ ਵਧਾਓ। iPhone ਉੱਤੇ ਸਾਈਲੈਂਟ ਮੋਡ ਵੀ ਬੰਦ ਕਰੋ।</li><li><strong>ਡਿਵਾਈਸਾਂ ਸਿੰਕ ਵਿੱਚ ਨਹੀਂ ਹਨ:</strong> “ਸਿੰਕ” ਦਬਾਓ। ਜੇ ਕੋਈ ਡਿਵਾਈਸ ਹਾਲੇ ਵੀ ਦੇਰ ਨਾਲ ਜਾਂ ਪਹਿਲਾਂ ਵੱਜੇ, ਤਾਂ ਖੁੱਲ੍ਹਣ ਵਾਲੀ ਵਿੰਡੋ ਵਿੱਚ ਉਸਦਾ ਮੁੱਲ ਬਦਲੋ।</li><li><strong>ਹੋਰ ਸਮੱਸਿਆਵਾਂ:</strong> ਨੈੱਟਵਰਕ ਦੀ ਸਥਿਤੀ ਵੇਖੋ ਅਤੇ ਸਾਰੀਆਂ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਐਪ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ। ਸੇਵਾ ਚੱਲ ਰਹੀ ਹੈ ਜਾਂ ਨਹੀਂ, ਇਹ <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ਸਥਿਤੀ ਪੰਨੇ</a> ਉੱਤੇ ਵੇਖੋ। ਕੋਈ ਸਵਾਲ ਹੋਵੇ ਤਾਂ <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> ਵੇਖੋ ਜਾਂ ਸਭ ਤੋਂ ਹੇਠਾਂ ਦਿੱਤੀ ਈਮੇਲ ਰਾਹੀਂ ਸਾਡੇ ਨਾਲ ਸੰਪਰਕ ਕਰੋ।</li></ul>',
   'chat.peer_connected': '{{name}} ਸ਼ਾਮਲ ਹੋਏ',
+  'chat.peers_connected': '{{count}} ਲੋਕ ਸ਼ਾਮਲ ਹੋਏ',
   'chat.tracks_added': '{{name}} ਨੇ {{count}} ਟਰੈਕ ਜੋੜੇ',
   'chat.track_added_named': '{{name}} ਨੇ 1 ਟਰੈਕ ਜੋੜਿਆ: {{title}}',
   'chat.tracks_added_named': '{{name}} ਨੇ {{title}} ਸਮੇਤ {{count}} ਟਰੈਕ ਜੋੜੇ',
   'chat.peer_disconnected': '{{name}} ਬਾਹਰ ਚਲੇ ਗਏ',
+  'chat.peers_disconnected': '{{count}} ਲੋਕ ਬਾਹਰ ਚਲੇ ਗਏ',
   'chat.participant_connection_unstable_recovering':
     '{{name}} ਦਾ ਕਨੈਕਸ਼ਨ ਅਸਥਿਰ ਹੈ। ਇਸ ਨੂੰ ਬਹਾਲ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਹੋ ਰਹੀ ਹੈ।',
   'chat.empty_html': 'ਹਾਲੇ ਕੋਈ ਸੁਨੇਹਾ ਨਹੀਂ ਹੈ।<br>ਪਹਿਲਾ ਸੁਨੇਹਾ ਭੇਜੋ!',

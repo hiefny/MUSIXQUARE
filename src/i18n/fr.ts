@@ -88,11 +88,16 @@ const fr: Record<I18nKey, string> = {
   'account.nickname_taken': 'Ce pseudo est déjà utilisé',
   'account.nickname_saved': 'Pseudo remplacé par {{name}}',
   'account.action_failed': 'Impossible de mettre à jour le compte\nRéessayez',
+  'account.logout_failed': 'Déconnexion impossible\nRéessayez',
   'account.delete_confirm_title': 'Supprimer votre compte ?',
   'account.delete_confirm_message':
-    'Votre pseudo, vos sessions de connexion et les droits de salon liés à votre compte seront supprimés. Le contenu partagé dans un salon suit la politique de conservation de ce salon.',
+    'Votre pseudo, vos sessions de connexion, vos statistiques d’écoute et les droits de salon liés à votre compte seront supprimés. Si vous êtes propriétaire d’un salon PRO, il fermera immédiatement pour tout le monde et vous ne pourrez pas le rouvrir vous-même. Le contenu partagé dans un salon suit la politique de conservation de ce salon.',
+  'account.deleting': 'Votre compte est en cours de suppression',
   'account.delete_pending':
     'Votre compte est en cours de suppression\nLes droits PRO sont retirés en toute sécurité et la suppression se terminera automatiquement',
+  'account.deleted': 'Votre compte a été supprimé',
+  'account.delete_failed':
+    'Impossible de confirmer la suppression de votre compte\nRouvrez la fenêtre du compte dans un instant pour vérifier',
   'common.previous': 'Diapositive précédente',
   'common.next_desc': 'Diapositive suivante',
   'common.volume_percent': 'Volume : {{val}} %',
@@ -510,6 +515,8 @@ const fr: Record<I18nKey, string> = {
   'share.remote.waiting': 'En attente du fichier partagé à distance…',
   'share.remote.downloading': 'Téléchargement du fichier partagé à distance…',
   'share.remote.upload_failed': 'Échec du partage du fichier à distance : {{msg}}',
+  'share.remote.retry_message':
+    'Les participants distants n’entendent pas cette piste. Réessayer ?',
   'share.remote.download_failed': 'Échec du téléchargement du fichier partagé à distance : {{msg}}',
   'share.remote.timeout': 'Délai du partage de fichier à distance dépassé',
   'share.remote.too_large': 'Fichier trop volumineux (200 Mo max)',
@@ -573,6 +580,7 @@ const fr: Record<I18nKey, string> = {
   'toast.screensaver_youtube':
     'L’économiseur d’écran est indisponible pendant la lecture sur YouTube',
   'toast.device_disconnected': 'Déconnexion de {{name}}',
+  'toast.devices_disconnected': '{{count}} appareils déconnectés',
   'toast.device_conn_error': 'Erreur de connexion de {{name}}',
   'toast.device_kicked': 'L’appareil {{name}} a été expulsé',
   'toast.remote_decode_device_wait':
@@ -640,6 +648,8 @@ const fr: Record<I18nKey, string> = {
   'toast.stop_sent': 'Demande d’arrêt envoyée',
   'toast.hprecision_sync': 'Préparation de l’audio…',
   'toast.file_ready': 'Votre fichier est prêt !\nAppuyez sur Lecture',
+  'toast.file_ready_too_large_for_some':
+    'Votre fichier est prêt !\nCertains participants ne peuvent pas le recevoir, car il dépasse 200 Mo',
   'toast.sync_not_in_system_audio':
     'Synchronisation indisponible pendant le partage de l’audio système',
   'toast.sync_not_ready': 'La synchronisation n’est pas encore prête\nRéessayez dans un instant',
@@ -715,7 +725,7 @@ const fr: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'L’application est brièvement passée en arrière-plan',
   'dialog.audio_recovery_title': 'Le son s’est interrompu de façon inattendue',
   'dialog.audio_recovery_message':
-    'Le son de cet appareil n’a pas repris après le retour depuis l’arrière-plan. La connexion au salon restera active pendant que MUSIXQUARE resynchronise le son de cet appareil.',
+    'Cet appareil n’émet aucun son. Appuyez sur le bouton ci-dessous pour rétablir le son. La connexion au salon restera active.',
   'dialog.audio_recovery_action': 'Activer le son',
   'dialog.background_resume_message':
     'Si la synchronisation est décalée ou si aucun son n’est diffusé, fermez complètement l’application puis rouvrez-la.',
@@ -925,7 +935,8 @@ const fr: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'La limite de partage distant est atteinte.\nLe partage de fichiers en local reste disponible.',
   'chat.remote_upload_failed_system_message':
-    'Échec de l’envoi du fichier à distance\nLes participants distants peuvent réessayer dans un instant',
+    'Échec de l’envoi du fichier à distance\nLes participants distants pourront écouter si l’hôte relance la lecture',
+  'chat.remote_file_too_large_system_message': 'Ce fichier dépasse 200 Mo et ne peut pas être reçu',
   'chat.host_background_system_message': 'L’hôte est en arrière-plan. Le salon peut être instable',
   'chat.host_unresponsive_system_message':
     'L’appareil de l’hôte ne répond pas. Le salon peut être instable',
@@ -990,10 +1001,12 @@ const fr: Record<I18nKey, string> = {
   'chat.copied': 'Message copié',
   'chat.copy_hint': 'Appuyez sur Entrée pour copier ce message',
   'chat.peer_connected': '{{name}} a rejoint le salon',
+  'chat.peers_connected': '{{count}} personnes ont rejoint le salon',
   'chat.tracks_added': '{{name}} a ajouté {{count}} pistes',
   'chat.track_added_named': '{{name}} a ajouté 1 piste : {{title}}',
   'chat.tracks_added_named': '{{name}} a ajouté {{count}} pistes, dont {{title}}',
   'chat.peer_disconnected': '{{name}} a quitté le salon',
+  'chat.peers_disconnected': '{{count}} personnes ont quitté le salon',
   'chat.participant_connection_unstable_recovering':
     'La connexion de {{name}} est instable. Tentative de rétablissement.',
   'chat.empty_html': 'Aucun message pour l’instant.<br>Envoyez le premier message !',
@@ -1004,7 +1017,7 @@ const fr: Record<I18nKey, string> = {
   'help.install_app_html':
     'Vous aimez MUSIXQUARE ? Vous pouvez l’installer comme une application.<ul class="help-list"><li><strong>iOS :</strong> Partager → Sur l’écran d’accueil</li><li><strong>Android :</strong> Menu → Installer l’application</li><li><strong>Windows / macOS (Chrome, Edge) :</strong> Icône d’installation dans la barre d’adresse</li><li><strong>macOS (Safari) :</strong> Partager → Ajouter au Dock</li></ul>',
   'help.local_recommended_html':
-    'Le partage audio est plus stable sur le même réseau.<ul class="help-list"><li>Les participants distants peuvent utiliser les mêmes fonctionnalités.</li><li>Les participants distants se connectent par Internet ; le son peut donc arriver en retard ou ne pas arriver selon l’état du réseau.</li><li>Un VPN ou un réseau restreint peut rendre la connexion instable.</li></ul>',
+    'Le partage audio est plus stable sur le même réseau.<ul class="help-list"><li>Les participants distants peuvent utiliser les mêmes fonctionnalités, mais chaque fichier est limité à 200 Mo et le partage de l’audio système prend fin automatiquement après 2 heures.</li><li>Les participants distants se connectent par Internet ; le son peut donc arriver en retard ou ne pas arriver selon l’état du réseau.</li><li>Un VPN ou un réseau restreint peut rendre la connexion instable.</li></ul>',
   'setup.how_to_connect_html':
     'Saisissez le <strong>code à 6 chiffres</strong> de l’hôte pour vous connecter.<ul class="help-list"><li><strong>Hôte :</strong> « Créer un salon » → consulter le code</li><li><strong>Participant :</strong> « Rejoindre un salon » → saisir le code</li><li>Jusqu’à <strong>100 appareils, hôte compris</strong>, peuvent se connecter.</li></ul>',
   'player.play_speakers_html':
@@ -1044,6 +1057,9 @@ export const pluralMessages = {
   'chat.tracks_added_named': {
     one: '{{name}} a ajouté {{count}} piste, dont {{title}}',
   },
+  'chat.peers_connected': { one: '{{count}} personne a rejoint le salon' },
+  'chat.peers_disconnected': { one: '{{count}} personne a quitté le salon' },
+  'toast.devices_disconnected': { one: '{{count}} appareil déconnecté' },
   'toast.added_tracks': { one: '{{count}} piste ajoutée' },
   'toast.deleted_tracks': { one: '{{count}} piste supprimée' },
   'toast.copied_tracks': { one: '{{count}} piste copiée' },

@@ -30,7 +30,7 @@ describe('count-sensitive translations', () => {
   });
 
   it('registers every audited count-sensitive message', () => {
-    expect(Object.keys(PLURAL_PARAM_BY_KEY)).toHaveLength(20);
+    expect(Object.keys(PLURAL_PARAM_BY_KEY)).toHaveLength(23);
   });
 
   it('uses natural English singular and plural copy for all count-sensitive messages', async () => {
@@ -57,6 +57,12 @@ describe('count-sensitive translations', () => {
       ['chat.cmd_slowmode_wait', { sec: 2 }, 'Wait 2 seconds before sending'],
       ['toast.added_tracks', { count: 1 }, '1 track added'],
       ['toast.added_tracks', { count: 2 }, '2 tracks added'],
+      ['chat.peers_connected', { count: 1 }, '1 person joined'],
+      ['chat.peers_connected', { count: 12 }, '12 people joined'],
+      ['chat.peers_disconnected', { count: 1 }, '1 person left'],
+      ['chat.peers_disconnected', { count: 12 }, '12 people left'],
+      ['toast.devices_disconnected', { count: 1 }, '1 device disconnected'],
+      ['toast.devices_disconnected', { count: 12 }, '12 devices disconnected'],
       ['toast.deleted_tracks', { count: 1 }, 'Deleted 1 track'],
       ['toast.deleted_tracks', { count: 2 }, 'Deleted 2 tracks'],
       ['chat.tracks_added', { name: 'Alex', count: 1 }, 'Alex added 1 track'],

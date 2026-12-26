@@ -82,17 +82,39 @@ export type ProPlaybackCommandHandler = (
   intent: Readonly<ProPlaybackUserIntent>,
 ) => void | Promise<void>;
 
+/** The position the room is moving an item to while this device's media is not there yet. */
+type ProPlaybackTargetPositionReader = (queueItemId: QueueItemId) => number | null;
+
 let commandHandler: ProPlaybackCommandHandler | null = null;
+let targetPositionReader: ProPlaybackTargetPositionReader | null = null;
 let selectionCommandSequence = 0;
 const pendingSelectionCommands = new Set<number>();
 
 export function registerProPlaybackCommandHandler(
   handler: ProPlaybackCommandHandler | null,
+  readTargetPosition: ProPlaybackTargetPositionReader | null = null,
 ): () => void {
   commandHandler = handler;
+  targetPositionReader = readTargetPosition;
   return () => {
-    if (commandHandler === handler) commandHandler = null;
+    if (commandHandler !== handler) return;
+    commandHandler = null;
+    targetPositionReader = null;
   };
+}
+
+/**
+ * Where a relative move starts while the room prepares a position: the seek
+ * this device asked for last, else the start the server is preparing. Preparing
+ * a file reads 0 locally until it is decoded. Null once the local position is
+ * the room's again, and outside PRO rooms.
+ */
+export function getProPlaybackTargetPosition(queueItemId: QueueItemId | null): number | null {
+  if (!queueItemId) return null;
+  if (activeUiControl?.kind === 'seek' && activeUiControl.queueItemId === queueItemId) {
+    return activeUiControl.targetSeconds;
+  }
+  return targetPositionReader?.(queueItemId) ?? null;
 }
 
 /**
@@ -225,7 +247,16 @@ export function routeProPlaybackCommand(
     return true;
   }
 
-  if (intent.kind !== 'select' && isProPlaybackTrackSelectionPending()) {
+  // Commands run in order, so these wait behind the selection: Next and
+  // Previous step on from its track, Pause and Stop keep it from starting.
+  if (
+    isProPlaybackTrackSelectionPending() &&
+    intent.kind !== 'select' &&
+    intent.kind !== 'next' &&
+    intent.kind !== 'previous' &&
+    intent.kind !== 'pause' &&
+    intent.kind !== 'stop'
+  ) {
     log.debug('[PRO Playback] Ignored control while a track selection is awaiting admission');
     return true;
   }

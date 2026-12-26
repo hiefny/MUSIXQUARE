@@ -42,6 +42,7 @@ import {
   stripRecognizedAudioFileExtension,
 } from '../media/audio-file.ts';
 import { transition } from './lifecycle.ts';
+import { resetPlaylistVideoOrder, startPlaylistVideoPass } from './playlist-video-order.ts';
 
 import {
   schedulePreload,
@@ -107,7 +108,11 @@ import {
 import { showToast } from '../ui/toast.ts';
 import { showDialog } from '../ui/dialog.ts';
 import { hasFileShareWarned, markFileShareWarned } from '../ui/large-room-warnings.ts';
-import { cancelRemoteShareWait, shareRemoteFileIfNeeded } from '../share/remote-share.ts';
+import {
+  cancelRemoteShareWait,
+  isTooLargeForSomeGuest,
+  shareRemoteFileIfNeeded,
+} from '../share/remote-share.ts';
 import { hasQueueAuthority, markQueueAuthorityReady } from '../network/queue-authority.ts';
 import { resetRecoveryAuthority } from '../storage/recovery.ts';
 import { getRoomContext, hasRoomCapability, isCoordinator } from '../rooms/authority.ts';
@@ -236,6 +241,8 @@ interface PlayTrackOptions {
   explicitPlaybackIntent?: boolean;
   /** Preserve a new same-video occurrence after its previous row was removed. */
   forceNewYouTubeOccurrence?: boolean;
+  /** Next or Previous inside a YouTube playlist row, not a new start in it. */
+  continuesVideoOrder?: boolean;
   /** Explicit proof that this invocation applies a canonical PRO frame. */
   proAuthority?: ProPlaybackAuthorityToken;
   /** PREPARE loads/cues this occurrence without starting it. */
@@ -298,10 +305,13 @@ function clampRestorePosition(positionSeconds: number): number {
 // ─── Shuffle Order (Fisher-Yates) ──────────────────────────────────
 // A persistent permutation of queue occurrence IDs so that prev/next in shuffle
 // mode traverse a stable order — going back and then forward returns to the
-// same track. Regenerated on:
+// same track. A new order starts at the current track, so one pass plays every
+// track once. Regenerated on:
 //   - shuffle toggled ON
-//   - new occurrences are added (removal/reorder preserve surviving ID order)
-//   - full shuffle exhausted with repeat-all (reshuffle for a fresh pass)
+//   - another playlist becomes active
+// Removal and reorder keep it, new occurrences join the part that has not
+// played yet, and repeat-all replays it. A YouTube playlist is one row here;
+// playlist-video-order.ts shuffles the videos inside it.
 
 let _shuffleOrder: QueueItemId[] = [];
 let _shufflePosition = 0;
@@ -344,12 +354,16 @@ function generateShuffleOrder(): boolean {
   if (playlist.length === 0) {
     return installShuffleOrder([]);
   }
-  const order = playlist.map((item) => item.queueItemId);
+  const currentQueueItemId = getCurrentQueueItemId();
+  const order = playlist
+    .map((item) => item.queueItemId)
+    .filter((queueItemId) => queueItemId !== currentQueueItemId);
   // Fisher-Yates in-place shuffle
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
+  if (currentQueueItemId && order.length < playlist.length) order.unshift(currentQueueItemId);
   return installShuffleOrder(order);
 }
 
@@ -362,12 +376,28 @@ export function reconcileShuffleOrderForCurrentPlaylist(): void {
   }
   const survivingOrder = _shuffleOrder.filter((queueItemId) => liveIds.has(queueItemId));
   const survivingIds = new Set(survivingOrder);
-  const hasNewItems = playlist.some((item) => !survivingIds.has(item.queueItemId));
-  // Preserve the established random traversal across removal/reorder. Adding
-  // new occurrences intentionally starts a fresh pass, matching the existing
-  // MUSIXQUARE shuffle behavior.
-  if (!hasNewItems) installShuffleOrder(survivingOrder);
-  else generateShuffleOrder();
+  const addedIds = playlist
+    .map((item) => item.queueItemId)
+    .filter((queueItemId) => !survivingIds.has(queueItemId));
+  const currentQueueItemId = getCurrentQueueItemId();
+  if (currentQueueItemId && addedIds.includes(currentQueueItemId)) {
+    // Nothing was selected before the add, so the new current track starts a pass.
+    generateShuffleOrder();
+    return;
+  }
+  // Tracks that already played keep their place. New ones land anywhere after
+  // the current track, and after the next track when it is already preloaded.
+  let firstPosition = currentQueueItemId ? survivingOrder.indexOf(currentQueueItemId) + 1 : 0;
+  const preloadedQueueItemId = getState('preload.nextQueueItemId');
+  if (preloadedQueueItemId && survivingOrder[firstPosition] === preloadedQueueItemId) {
+    firstPosition += 1;
+  }
+  for (const queueItemId of addedIds) {
+    const openPositions = survivingOrder.length - firstPosition + 1;
+    const position = firstPosition + Math.floor(Math.random() * openPositions);
+    survivingOrder.splice(position, 0, queueItemId);
+  }
+  installShuffleOrder(survivingOrder);
 }
 
 function ensureShuffleOrderValid(): void {
@@ -426,24 +456,18 @@ export function getShuffleNextQueueItemId(): QueueItemId | null {
   return getShuffleNextPlayableQueueItemId();
 }
 
-export function advanceToShuffleNextQueueItemId(
-  preferredQueueItemId: QueueItemId | null = null,
-): QueueItemId | null {
+/** The row a pass starts with while shuffle is on and nothing is selected. */
+export function getShuffleStartQueueItemId(): QueueItemId | null {
+  ensureShuffleOrderValid();
+  return _shuffleOrder[0] ?? null;
+}
+
+export function advanceToShuffleNextQueueItemId(): QueueItemId | null {
   ensureShuffleOrderValid();
   const repeatMode = getState('playlist.repeatMode') || 0;
   const playlist = getState('playlist.items') || [];
   const currentQueueItemId = getCurrentQueueItemId();
   if (playlist.length <= 1) return null;
-
-  if (
-    preferredQueueItemId !== null &&
-    preferredQueueItemId !== currentQueueItemId &&
-    getQueueItemById(preferredQueueItemId, playlist)
-  ) {
-    const pos = _shuffleOrder.indexOf(preferredQueueItemId);
-    if (pos >= 0) _shufflePosition = pos;
-    return preferredQueueItemId;
-  }
 
   const anchor = currentQueueItemId ? _shuffleOrder.indexOf(currentQueueItemId) : -1;
   if (anchor >= 0) _shufflePosition = anchor;
@@ -452,23 +476,10 @@ export function advanceToShuffleNextQueueItemId(
     return _shuffleOrder[0] ?? null;
   }
 
-  const nextPos = _shufflePosition + 1;
+  let nextPos = _shufflePosition + 1;
   if (nextPos >= _shuffleOrder.length) {
     if (repeatMode !== 1) return null;
-
-    generateShuffleOrder();
-    _shufflePosition = 0;
-    let nextQueueItemId =
-      _shuffleOrder[0] === currentQueueItemId && _shuffleOrder.length > 1
-        ? _shuffleOrder[1]
-        : _shuffleOrder[0];
-    if (nextQueueItemId === currentQueueItemId && _shuffleOrder.length > 1) {
-      nextQueueItemId = _shuffleOrder[1];
-      _shufflePosition = 1;
-    } else {
-      _shufflePosition = nextQueueItemId ? _shuffleOrder.indexOf(nextQueueItemId) : 0;
-    }
-    return nextQueueItemId ?? null;
+    nextPos = 0;
   }
 
   _shufflePosition = nextPos;
@@ -482,7 +493,11 @@ export function advanceToShufflePreviousQueueItemId(): QueueItemId | null {
   if (playlist.length <= 1) return null;
 
   const currentQueueItemId = getCurrentQueueItemId();
-  const anchor = currentQueueItemId ? _shuffleOrder.indexOf(currentQueueItemId) : -1;
+  if (!currentQueueItemId) {
+    _shufflePosition = 0;
+    return _shuffleOrder[0] ?? null;
+  }
+  const anchor = _shuffleOrder.indexOf(currentQueueItemId);
   if (anchor >= 0) _shufflePosition = anchor;
 
   let prevPos = _shufflePosition - 1;
@@ -646,6 +661,7 @@ export function setShuffle(
       ? installShuffleOrder(restoredOrder)
       : generateShuffleOrder()
     : resetShuffleOrder();
+  resetPlaylistVideoOrder();
 
   // Preload was chosen under the opposite mode — the stale hint may point to
   // a track that is no longer the "next" under the new mode (sequential vs
@@ -813,6 +829,10 @@ export async function playTrack(
     item.type !== 'youtube' &&
     (!!item.file || (isProRoomPersistentPlaylistFile(queueItemId) && !!_residentFile));
   const _bufferMatchesTrack = !!getCurrentAudioBuffer() && _resident?.queueItemId === queueItemId;
+
+  if (!appliesServerAuthority && !hostConn && item.playlistId && !options.continuesVideoOrder) {
+    startPlaylistVideoPass(queueItemId, requestedTrackSubIndex ?? 0);
+  }
 
   // Re-clicking the exact YouTube occurrence is a replay request, not a new
   // iframe load. Reusing youtube:load here can stop/cue the already-resident
@@ -1433,7 +1453,13 @@ export async function playTrack(
 
     if (isFirstTrackLoad) setState('player.isFirstTrackLoad', false);
     if (waitsForManualFirstStart) {
-      showToast(t('toast.file_ready'));
+      showToast(
+        t(
+          isTooLargeForSomeGuest(queueItemId)
+            ? 'toast.file_ready_too_large_for_some'
+            : 'toast.file_ready',
+        ),
+      );
     } else {
       startLocalFileAndBroadcastPlay({
         time: 0,
@@ -1523,7 +1549,6 @@ export function playNextTrack(): void {
   const playlist = getState('playlist.items') || [];
   const currentIndex = getCurrentQueueItemIndex();
   const isShuffle = getState('playlist.isShuffle');
-  const preloadedQueueItemId = getState('preload.nextQueueItemId');
 
   if (playlist.length === 0) return;
 
@@ -1538,7 +1563,7 @@ export function playNextTrack(): void {
       }
       nextQueueItemId = playlist[0]?.queueItemId ?? null;
     } else {
-      nextQueueItemId = advanceToShuffleNextQueueItemId(preloadedQueueItemId);
+      nextQueueItemId = advanceToShuffleNextQueueItemId();
       if (!nextQueueItemId) {
         handleEndOfPlaylist('shuffle-end');
         return;
@@ -1996,6 +2021,7 @@ function switchActivePlaylistAsHost(slot: number): boolean {
 
   commitPlaylistItems(incoming, { currentQueueItemId: null });
   resetShuffleOrder();
+  resetPlaylistVideoOrder();
   if (getState('playlist.isShuffle')) generateShuffleOrder();
   // Guests hear of the switch before the new tracks, so a deletion they wait
   // for never takes the replaced list as its confirmation.
@@ -2270,7 +2296,6 @@ function appendStandardHostFiles(
   commitPlaylistItems(playlist, {
     currentQueueItemId: shouldAutoPlay ? firstAddedQueueItemId : previousCurrentQueueItemId,
   });
-  if (getState('playlist.isShuffle')) generateShuffleOrder();
   broadcastPlaylistSnapshot();
   bus.emit('playlist:items-added', addedQueueItemIds);
   announce();
@@ -3139,6 +3164,12 @@ export function initPlaylist(): void {
         500,
       );
     }
+  });
+
+  // Place new rows in the shuffle order before a later selection moves the
+  // current track.
+  bus.on('playlist:items-added', () => {
+    if (getState('playlist.isShuffle')) reconcileShuffleOrderForCurrentPlaylist();
   });
 
   // Handle MediaSession navigation requests

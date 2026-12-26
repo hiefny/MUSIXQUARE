@@ -437,7 +437,31 @@ transition:
 
 Pause is a server-ordered sound-off commit and does not wait for readiness.
 Seeking while paused updates a paused anchor without making sound. A later play
-still uses the barrier.
+still uses the barrier. A seek of a playing YouTube video to two or more
+seconds past its server-known length is that video's natural end: the room goes
+on by the same repeat, playlist, and last-track rules.
+
+A command that arrives while a start is being prepared acts on that start.
+Play joins it. A seek within the media being prepared, also after a pause,
+prepares it again at the new position; when that media is not the committed one,
+the App names the transition it saw in `pendingTransitionId`, and a name that is
+no longer pending is refused as a revision conflict. A seek without the name
+moves the committed media. Pause cancels the start: it keeps the position of a
+move within the committed media, and leaves a room idle that had not started
+yet. Developer API commands name nothing and always act on the pending start, in
+the order the room receives them; an earlier API command whose start is kept
+ends as `applied`.
+
+Next and Previous step on from the start that the App names in
+`pendingTransitionId`, so the room moves by as many tracks as one person
+pressed. A press that names nothing was made without seeing a pending start and
+steps on from the committed track: two people pressing Next at the same moment
+share one step.
+
+The cohort is the room's active presence, so it can name a member who is still
+entering. Its signaling ticket was signed before the PREPARE; signaling then
+sends the PREPARE once when that member's socket opens, and the App keeps the
+playback frames of a channel that opened before its room is ready.
 
 A newly accepted command atomically supersedes an in-flight transition. The
 server publishes `playback.cancel` for the old `transitionId`; late READY,
@@ -550,6 +574,11 @@ rebased onto a later canonical revision.
   remain a later product decision rather than an implied property of v1.
 - Reports from a prior item, prior transition, replaced tab, prior control
   epoch, or already-advanced revision cannot affect playback.
+- While a transition is pending, a report about the outgoing track may only join
+  it: an `ended` report, or a YouTube playlist's own step into its next video
+  (`next` with `automatic: true`), whose result differs from the pending target is
+  stale, so it cannot replace what a person just chose. An `unavailable` report
+  is stale in the same way unless the pending target is the media it names.
 
 Natural completion also has a server-owned path. While at least one participant
 remains, owner departure or browser suspension does not pause the playlist.
@@ -627,7 +656,19 @@ File registration and legacy backfill are covered in the
 
 Queue traversal, shuffle, repeat-one, repeat-all, and YouTube playlist
 sub-index selection are server reducer operations. UI controls, ENDED reports,
-BOT requests, and Developer API requests all invoke that same reducer.
+BOT requests, and Developer API requests all invoke that same reducer. While
+shuffle is on, the videos inside a playlist row also follow a shuffled order
+that starts at the selected video. The room stores a seed, the row, and that
+start in `playlistVideoShuffle` instead of the order itself, outside the
+exact-key `queueMode` object and outside every public answer. A pending
+transition has its own start there until COMMIT. A command that acts on the
+pending start stays in its order, and a report or an unnamed press that joins it
+leaves that order alone. A video chosen by hand always starts a new order, also
+when it is the one being prepared. The App's own selection of the same video at
+a later position, which moves the start of a live to the point on air, stays in
+the order of that start. The room refuses it with `409
+PLAYBACK_OBSERVATION_STALE` when something else is already being prepared,
+because that choice is newer.
 
 ### 9. Presence, sleep, and wake
 

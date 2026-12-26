@@ -66,8 +66,11 @@ ROOM_STATE_CAPACITY_EXCEEDED`, `403 PERMISSION_REQUIRED`. Replays use the snapsh
 ## BOT
 
 - `/internal/bot/context` keeps `room.playlist` (the active one) and adds `room.activePlaylist`
-  and `room.playlists` (all three, up to 100 items each). The app-side room response limit for
-  BOT calls is 1 MiB (was 256 KiB) so three long playlists fit.
+  and `room.playlists` (all three, every item). The first 100 items of a playlist and the current
+  item carry their labels; the others carry only `queueItemId`. The app-side room response limit
+  for BOT calls is 1 MiB (was 256 KiB), which three playlists of 1,000 items fit.
+- The app Worker resolves numbers, "last" and the current track against the full list. The model
+  reads the first 100 items plus the current, the last and the numbered ones.
 - `cloudflare/pro-bot.ts` reads a room playlist number from the request ("playlist 2",
   "플레이리스트 2", "2번 플레이리스트", ...), resolves track ordinals and deletion targets
   against that playlist, refuses ambiguous or unavailable playlists, and sends `playlist` only

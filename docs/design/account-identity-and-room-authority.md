@@ -135,8 +135,8 @@ The App Worker authenticates the account session and, where a room service needs
 identity, issues a short-lived room/audience-bound assertion. Downstream Workers
 must reject browser-supplied identity headers unless the App Worker has stripped
 and replaced them. No browser-provided account ID is an authorization input.
-For ten minutes after account deletion, a bounded deleted-session digest can
-mint only a room/peer/role-bound deletion-audience assertion. Its signature
+For at most ten minutes after account deletion, a bounded deleted-session digest
+can mint only a room/peer/role-bound deletion-audience assertion. Its signature
 purpose is separate from attachment assertions, and signaling accepts account
 identity deletion only through that verifier. Logout and logout-all do not
 create this deletion handoff state.

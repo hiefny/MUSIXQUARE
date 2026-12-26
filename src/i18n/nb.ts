@@ -88,11 +88,16 @@ const nb: Record<I18nKey, string> = {
   'account.nickname_taken': 'Dette kallenavnet er allerede i bruk',
   'account.nickname_saved': 'Kallenavnet er endret til {{name}}',
   'account.action_failed': 'Kunne ikke oppdatere kontoen din\nPrøv igjen',
+  'account.logout_failed': 'Kunne ikke logge ut\nPrøv igjen',
   'account.delete_confirm_title': 'Vil du slette kontoen din?',
   'account.delete_confirm_message':
-    'Kallenavnet ditt, innloggingsøktene og romtillatelsene som er knyttet til kontoen, blir slettet. Innhold som er delt i et rom, følger rommets retningslinjer for oppbevaring.',
+    'Kallenavnet ditt, innloggingsøktene, lyttestatistikken og romtillatelsene som er knyttet til kontoen, blir slettet. Hvis du eier et PRO-rom, stenges det med en gang for alle, og du kan ikke åpne det igjen selv. Innhold som er delt i et rom, følger rommets retningslinjer for oppbevaring.',
+  'account.deleting': 'Kontoen din blir slettet',
   'account.delete_pending':
     'Kontoen din blir slettet\nPRO-tillatelsene fjernes på en sikker måte, og slettingen fullføres automatisk',
+  'account.deleted': 'Kontoen din er slettet',
+  'account.delete_failed':
+    'Kunne ikke bekrefte om kontoen din ble slettet\nÅpne kontovinduet igjen om litt for å sjekke',
   'common.previous': 'Forrige bilde',
   'common.next_desc': 'Neste bilde',
   'common.volume_percent': 'Volum: {{val}} %',
@@ -488,7 +493,8 @@ const nb: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Grensen for fjerndeling er nådd.\nLokal fildeling er fortsatt tilgjengelig.',
   'chat.remote_upload_failed_system_message':
-    'Opplasting av fjernfilen mislyktes\nFjerndeltakere bør prøve igjen snart',
+    'Opplasting av fjernfilen mislyktes\nFjerndeltakere kan lytte når verten spiller den av igjen',
+  'chat.remote_file_too_large_system_message': 'Denne filen er på over 200 MB og kan ikke mottas',
   'chat.host_background_system_message': 'Verten har appen i bakgrunnen. Rommet kan være ustabilt',
   'chat.host_unresponsive_system_message': 'Vertsenheten svarer ikke. Rommet kan være ustabilt',
   'chat.host_back_system_message': 'Verten er tilbake',
@@ -605,6 +611,7 @@ const nb: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Skjermspareren er ikke tilgjengelig under avspilling av YouTube',
   'toast.device_disconnected': '{{name}} ble frakoblet',
+  'toast.devices_disconnected': '{{count}} enheter ble frakoblet',
   'toast.device_conn_error': 'Tilkoblingsfeil for {{name}}',
   'toast.device_kicked': '{{name}} er fjernet',
   'toast.remote_decode_device_wait':
@@ -671,6 +678,8 @@ const nb: Record<I18nKey, string> = {
   'toast.stop_sent': 'Forespørselen om å stoppe er sendt',
   'toast.hprecision_sync': 'Forbereder lyd…',
   'toast.file_ready': 'Filen din er klar!\nTrykk på Spill av',
+  'toast.file_ready_too_large_for_some':
+    'Filen din er klar!\nNoen deltakere kan ikke motta den fordi den er på over 200 MB',
   'toast.sync_not_in_system_audio': 'Synkronisering er utilgjengelig mens systemlyd deles',
   'toast.sync_not_ready': 'Ikke klar ennå\nPrøv igjen om litt',
   'toast.sync_no_media':
@@ -706,6 +715,7 @@ const nb: Record<I18nKey, string> = {
   'share.remote.waiting': 'Venter på fjernfilen…',
   'share.remote.downloading': 'Laster ned fjernfilen…',
   'share.remote.upload_failed': 'Fjerndeling av filen mislyktes: {{msg}}',
+  'share.remote.retry_message': 'Fjerndeltakere kan ikke høre dette sporet. Vil du prøve igjen?',
   'share.remote.download_failed': 'Nedlasting av fjernfilen mislyktes: {{msg}}',
   'share.remote.timeout': 'Fjerndelingen fikk tidsavbrudd',
   'share.remote.too_large': 'Filen er for stor (maks. 200 MB)',
@@ -775,7 +785,7 @@ const nb: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Appen var en kort stund i bakgrunnen',
   'dialog.audio_recovery_title': 'Lyden ble uventet satt på pause',
   'dialog.audio_recovery_message':
-    'Lyden på denne enheten ble ikke gjenopprettet etter at appen kom tilbake fra bakgrunnen. Rommet forblir tilkoblet mens MUSIXQUARE synkroniserer lyden på denne enheten på nytt.',
+    'Det kommer ingen lyd fra denne enheten. Trykk på knappen nedenfor for å slå på lyden igjen. Rommet forblir tilkoblet.',
   'dialog.audio_recovery_action': 'Slå på lyd',
   'dialog.background_resume_message':
     'Lukk appen helt og åpne den igjen hvis synkroniseringen ikke virker, eller lyden ikke spilles av.',
@@ -940,7 +950,7 @@ const nb: Record<I18nKey, string> = {
   'help.install_app_html':
     'Liker du MUSIXQUARE? Du kan installere tjenesten som en app.<ul class="help-list"><li><strong>iOS:</strong> Del → Legg til på Hjem-skjermen</li><li><strong>Android:</strong> Meny → Installer app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Installasjonsikonet i adressefeltet</li><li><strong>macOS (Safari):</strong> Del → Legg til i Dock</li></ul>',
   'help.local_recommended_html':
-    'Lyddeling er mest stabil på samme nettverk.<ul class="help-list"><li>Fjerndeltakere kan bruke de samme funksjonene.</li><li>Fjerndeltakere kobles til via internett, så lyden kan komme for sent eller ikke i det hele tatt, avhengig av nettverksforholdene.</li><li>En VPN-tilkobling eller et begrenset nettverk kan gjøre tilkoblingen ustabil.</li></ul>',
+    'Lyddeling er mest stabil på samme nettverk.<ul class="help-list"><li>Fjerndeltakere kan bruke de samme funksjonene, men hver fil kan være på maks. 200 MB, og deling av systemlyd avsluttes automatisk etter 2 timer.</li><li>Fjerndeltakere kobles til via internett, så lyden kan komme for sent eller ikke i det hele tatt, avhengig av nettverksforholdene.</li><li>En VPN-tilkobling eller et begrenset nettverk kan gjøre tilkoblingen ustabil.</li></ul>',
   'setup.how_to_connect_html':
     'Skriv inn vertens <strong>6-sifrede kode</strong> for å koble til.<ul class="help-list"><li><strong>Vert:</strong> «Opprett et rom» → se koden</li><li><strong>Deltaker:</strong> «Bli med i et rom» → skriv inn koden</li><li>Opptil <strong>100 enheter inkludert verten</strong> kan koble til.</li></ul>',
   'player.play_speakers_html':
@@ -950,10 +960,12 @@ const nb: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Du skrev inn koden, men kan ikke koble til:</strong> Sjekk koden, og prøv igjen om litt. Bedrifts-, skole- eller VPN-nettverk kan begrense tilkoblingen.</li><li><strong>Ustabil tilkobling:</strong> Lokale deltakere bør prøve å være nærmere ruteren, og fjerndeltakere bør bruke en stabil internettilkobling.</li><li><strong>Ingen lyd:</strong> Skru opp volumet på enheten og i appen. Slå også av lydløs modus på en iPhone.</li><li><strong>Enhetene er ikke i takt:</strong> Trykk på «Synk». Hvis en enhet fortsatt er forsinket eller for tidlig, kan du justere verdien i vinduet som åpnes.</li><li><strong>Andre problemer:</strong> Sjekk nettverksstatusen, og start appen på nytt på alle enheter. Se på <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">statussiden</a> om tjenesten fungerer. Hvis du har spørsmål, kan du se vår <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> eller kontakte oss på e-postadressen nederst.</li></ul>',
   'chat.peer_connected': '{{name}} ble med',
+  'chat.peers_connected': '{{count}} personer ble med',
   'chat.tracks_added': '{{name}} la til {{count}} spor',
   'chat.track_added_named': '{{name}} la til 1 spor: {{title}}',
   'chat.tracks_added_named': '{{name}} la til {{count}} spor, blant annet {{title}}',
   'chat.peer_disconnected': '{{name}} forlot rommet',
+  'chat.peers_disconnected': '{{count}} personer forlot rommet',
   'chat.participant_connection_unstable_recovering':
     'Tilkoblingen til {{name}} er ustabil. Prøver å gjenopprette den.',
   'chat.empty_html': 'Ingen meldinger ennå.<br>Send den første meldingen!',
@@ -1016,6 +1028,9 @@ const nb: Record<I18nKey, string> = {
 export default nb;
 
 export const pluralMessages = {
+  'chat.peers_connected': { one: '{{count}} person ble med' },
+  'chat.peers_disconnected': { one: '{{count}} person forlot rommet' },
+  'toast.devices_disconnected': { one: '{{count}} enhet ble frakoblet' },
   'demo.session_body_connected': {
     one: '{{count}} enhet er tilkoblet nå.\nAngi en rolle for denne enheten.',
   },

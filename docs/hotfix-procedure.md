@@ -280,7 +280,11 @@ delaying failure detection.
 The complete deploy job has a four-hour ceiling. A separate 90-minute
 `always()` recovery job consumes the persisted pre-mutation checkpoint, so a
 deploy-job timeout cannot remove the paired R2/Worker ownership assessment and
-forward-repair artifact.
+forward-repair artifact. It also starts when the deploy runner was lost before
+it could report the job's outputs. The checkpoint is uploaded before the first
+mutation, so the recovery job then reads the run's artifact inventory: with a
+checkpoint it recovers from it, without one it changes nothing, and an
+unreadable inventory stops it for operator review.
 These durations are workflow execution ceilings, not uptime objectives, RTO, or
 RPO. The repository does not currently define formal uptime/latency SLOs, an
 on-call paging integration, or a recurring data-restore drill. The recovery
@@ -331,6 +335,9 @@ subprotocol-only client could be paired with an older incompatible Worker.
 Signaling still delegates PRO chat and authority decisions to the PRO room
 Worker. If signaling cannot be verified as restored, recovery keeps the current
 PRO Worker instead of creating a known broken new-signaling/old-PRO pairing.
+When the release also deployed the App and that App cannot be verified as
+restored, recovery keeps the Developer API facade/backend pair as well, because
+the App serves the API guide and OpenAPI document that describe the pair.
 That dependency fence is reported as a partial failure for operator review.
 
 The same dependency is fenced in the forward direction. Before any approved

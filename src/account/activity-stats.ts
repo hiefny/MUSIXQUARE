@@ -20,11 +20,13 @@ import {
   subscribeAccount,
   type AccountSnapshot,
 } from './state.ts';
+import { getExistingAudioContext } from '../audio/context.ts';
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { RECONNECT_TARGET_KEY } from '../core/navigation-contract.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
+import { getYouTubePlayer } from '../youtube/_state.ts';
 
 type PlaybackMode = 'file' | 'youtube' | 'system-audio' | null;
 type PlaybackActivity = 'idle' | 'paused' | 'playing' | 'pending';
@@ -52,6 +54,13 @@ interface AccountActivityRuntimeSnapshot {
   connectedDevices: readonly AccountActivityDevice[];
 }
 
+/** The clock of what this device plays now. It stands still when the sound does. */
+interface AccountActivityOutputClock {
+  timeMs: number;
+  /** How far a reading may be behind the sound. */
+  toleranceMs: number;
+}
+
 interface AccountActivityStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -73,6 +82,8 @@ interface AccountActivityStatsDependencies {
   subscribeVisibility: (listener: () => void) => () => void;
   subscribePageHide: (listener: () => void) => () => void;
   isVisible: () => boolean;
+  /** Null while this device gives no sound for the mode. */
+  readOutputClock: (mode: PlaybackMode) => AccountActivityOutputClock | null;
   addStats: (input: AccountStatsDelta, statsScope: string) => Promise<AccountStats>;
   scheduler: AccountActivityScheduler;
   storage: AccountActivityStorage | null;
@@ -120,9 +131,21 @@ interface ForegroundFlush {
 // stay below the gap limit, which #advance treats as a suspended page.
 const SAMPLE_INTERVAL_MS = 1_000;
 const MAX_OBSERVED_SAMPLE_GAP_MS = 2_500;
+// Browsers delay the timers of a hidden page by seconds while its sound goes
+// on, and wake a silent one once a minute. A hidden interval may therefore be
+// longer, but it counts only when the output clock ran through all of it.
+const MAX_HIDDEN_SAMPLE_GAP_MS = 65_000;
+const AUDIO_CLOCK_TOLERANCE_MS = 500;
+// The iframe reports its position by messages that a hidden page delays too.
+const YOUTUBE_CLOCK_TOLERANCE_MS = 3_000;
+const YOUTUBE_PLAYING_STATE = 1;
 const TRACK_COUNT_MAX_THRESHOLD_MS = 10_000;
 const TRACK_COUNT_DURATION_FRACTION = 0.5;
 const LEADERSHIP_SETTLE_MS = 1_000;
+// How long the counting device must be missing before another one takes over.
+// Longer than a short reconnect takes, so a device that drops for a moment and
+// comes back does not count the same interval as its successor.
+const LEADERSHIP_HANDOVER_MS = 60_000;
 const AUTO_FLUSH_DELAY_MS = 30_000;
 
 const MAX_BATCH: AccountStatsDelta = {
@@ -169,10 +192,11 @@ function normalizedJoinOrder(value: number | undefined): number {
 }
 
 /**
- * Pick one physical device for an authenticated member. The choice is frozen
- * for the participation, so a temporary directory update cannot make two
- * devices count the same interval. Earlier join order wins; device id is the
- * deterministic tie breaker used by PRO projections that group member rows.
+ * Pick one physical device for an authenticated member. The tracker keeps its
+ * choice through a temporary directory update, so two devices cannot count the
+ * same interval; #reviewLeadership moves it when the change lasts. Earlier
+ * join order wins; device id is the deterministic tie breaker used by PRO
+ * projections that group member rows.
  */
 function electCurrentDeviceLeader(
   runtime: Readonly<AccountActivityRuntimeSnapshot>,
@@ -278,7 +302,11 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
   #resumeSessionCounted = false;
   #participationLeader: boolean | null = null;
 
-  #lastSampleAt: number;
+  #lastSampleAt = 0;
+  /** Read at #lastSampleAt, and only while the page is hidden. */
+  #lastOutputClock: AccountActivityOutputClock | null = null;
+  /** How far the output clock has fallen behind since it last ran. */
+  #outputLagMs = 0;
   #eligible = false;
   #trackKey: string | null = null;
   #trackDurationSeconds: number | null = null;
@@ -303,7 +331,7 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
     this.#statsScope = deps.readStatsScope();
     this.#visible = deps.isVisible();
     this.#sessionActive = this.#runtime.sessionStarted;
-    this.#lastSampleAt = deps.now();
+    this.#markSample(deps.now());
 
     const canResume =
       this.#sessionActive ||
@@ -378,12 +406,13 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
       this.#participationLeader === null
     ) {
       this.#rescheduleLeadershipDecision();
-    } else if (this.#sessionActive && this.#participationLeader === true && this.#authenticated) {
-      this.#countSessionOnce();
+    } else if (this.#sessionActive && this.#participationLeader !== null && this.#authenticated) {
+      if (this.#participationLeader) this.#countSessionOnce();
+      this.#reviewLeadership();
     }
 
     this.#refreshEligibility();
-    this.#lastSampleAt = now;
+    this.#markSample(now);
 
     // leaveSession() clears every managed timer before publishing its reset
     // batch. Re-arm both tracker timers from any relevant state edge.
@@ -409,7 +438,7 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
     // publication. Reconcile its already-published scope before selecting a
     // batch, so a read for account B never joins account A's pending activity.
     if (!this.#disposed) this.sync();
-    // Capture the final visible interval immediately before the account UI
+    // Capture the final interval immediately before the account UI
     // reads its aggregates. The regular sampler may still be up to one tick
     // behind when the user opens the panel.
     if (!this.#disposed) {
@@ -547,14 +576,43 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
     safeStorageRemove(this.#deps.storage, accountStorage.sessionCounted);
   }
 
+  /** Start the next interval with the mode and visibility that apply to it. */
+  #markSample(now: number): void {
+    this.#lastSampleAt = now;
+    this.#lastOutputClock = this.#visible
+      ? null
+      : this.#deps.readOutputClock(this.#runtime.playbackMode);
+    if (!this.#lastOutputClock) this.#outputLagMs = 0;
+  }
+
+  /**
+   * The room can stay "playing" while a phone has stopped the sound of a
+   * hidden page or froze the page, so a hidden interval needs its own proof.
+   * The lag adds up over intervals: one sample is shorter than the YouTube
+   * tolerance, so a clock that stands still would pass each of them alone.
+   */
+  #intervalWasHeard(elapsed: number, before: AccountActivityOutputClock | null): boolean {
+    if (this.#visible) return elapsed <= MAX_OBSERVED_SAMPLE_GAP_MS;
+    const after = this.#lastOutputClock;
+    if (!before || !after) return false;
+    // A track change or a seek can move the position back; that proves nothing.
+    const advanced = Math.max(0, after.timeMs - before.timeMs);
+    // A clock that runs again starts afresh, so neither an earlier stop nor a
+    // slow drift between the two clocks keeps later intervals out.
+    if (advanced >= elapsed / 2) this.#outputLagMs = 0;
+    this.#outputLagMs += Math.max(0, elapsed - advanced);
+    return elapsed <= MAX_HIDDEN_SAMPLE_GAP_MS && this.#outputLagMs <= after.toleranceMs;
+  }
+
   #advance(now: number): void {
     const elapsed = now - this.#lastSampleAt;
-    this.#lastSampleAt = now;
+    const outputClock = this.#lastOutputClock;
+    this.#markSample(now);
     if (
       !this.#eligible ||
       !Number.isFinite(elapsed) ||
       elapsed <= 0 ||
-      elapsed > MAX_OBSERVED_SAMPLE_GAP_MS
+      !this.#intervalWasHeard(elapsed, outputClock)
     ) {
       return;
     }
@@ -647,7 +705,6 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
     this.#eligible =
       this.#authenticated &&
       this.#statsScope !== null &&
-      this.#visible &&
       this.#sessionActive &&
       this.#participationLeader === true &&
       this.#runtime.playbackMode !== null &&
@@ -672,7 +729,39 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
     this.#queueDelta({ sessionCountDelta: 1 });
   }
 
-  #rescheduleLeadershipDecision(): void {
+  /**
+   * Another device of this account counts here. It has counted this
+   * participation, and it counts the track that plays now, so neither may be
+   * added again when this device takes over.
+   */
+  #leaveCountingToLeader(): void {
+    if (!this.#sessionCounted) {
+      this.#sessionCounted = true;
+      safeStorageWrite(this.#deps.storage, accountStorage.sessionCounted, '1');
+    }
+    if (this.#trackKey && this.#runtime.playbackActivity === 'playing') {
+      this.#countedTrackKeys.add(this.#trackKey);
+    }
+  }
+
+  /**
+   * Follow the directory after the first decision: stop soon when an earlier
+   * device is there, and take over only when none was for the whole handover
+   * delay. A directory without this device's own row (its link is down) or
+   * without its verified identity proves nothing.
+   */
+  #reviewLeadership(): void {
+    const { myDeviceId, connectedDevices } = this.#runtime;
+    const elected = connectedDevices.some((device) => device.id === myDeviceId)
+      ? electCurrentDeviceLeader(this.#runtime)
+      : null;
+    if (elected === false && this.#participationLeader === false) this.#leaveCountingToLeader();
+    if (elected === null || elected === this.#participationLeader) this.#cancelLeadershipTimer();
+    else
+      this.#rescheduleLeadershipDecision(elected ? LEADERSHIP_HANDOVER_MS : LEADERSHIP_SETTLE_MS);
+  }
+
+  #rescheduleLeadershipDecision(delayMs = LEADERSHIP_SETTLE_MS): void {
     // Peer telemetry can publish more often than the settling interval. Keep
     // the current decision deadline and read the latest directory when it
     // fires; account/participation changes explicitly cancel their old timer.
@@ -685,8 +774,7 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
           this.#disposed ||
           !this.#authenticated ||
           this.#statsScope === null ||
-          !this.#sessionActive ||
-          this.#participationLeader !== null
+          !this.#sessionActive
         ) {
           return;
         }
@@ -696,18 +784,19 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
         this.#runtime = this.#deps.readRuntime();
         const leader = electCurrentDeviceLeader(this.#runtime);
         if (leader === null) {
-          this.#rescheduleLeadershipDecision();
+          if (this.#participationLeader === null) this.#rescheduleLeadershipDecision();
           return;
         }
         this.#participationLeader = leader;
         this.#reconcileTrackKey();
-        if (this.#participationLeader) this.#countSessionOnce();
+        if (leader) this.#countSessionOnce();
+        else this.#leaveCountingToLeader();
         this.#refreshEligibility();
-        this.#lastSampleAt = now;
+        this.#markSample(now);
         // Leadership is an eligibility edge without a state publication.
         this.#syncSampling();
       },
-      LEADERSHIP_SETTLE_MS,
+      delayMs,
     );
   }
 
@@ -740,8 +829,8 @@ class ActivityStatsTracker implements AccountActivityStatsTracker {
 
   /**
    * Sample only while an interval can count. Every eligibility edge calls
-   * this; #advance already skips ineligible time, so an idle, hidden or
-   * signed-out page has nothing to sample.
+   * this; #advance already skips ineligible time, so an idle or signed-out
+   * page has nothing to sample.
    */
   #syncSampling(): void {
     this.#stopSampling?.();
@@ -951,6 +1040,30 @@ function createManagedScheduler(): AccountActivityScheduler {
   };
 }
 
+/**
+ * Files and system audio play through the shared AudioContext, whose clock
+ * stops when the browser suspends or interrupts it; YouTube reports its own
+ * state and position.
+ */
+function readOutputClock(mode: PlaybackMode): AccountActivityOutputClock | null {
+  if (mode === null) return null;
+  if (mode !== 'youtube') {
+    const context = getExistingAudioContext();
+    return context?.state === 'running'
+      ? { timeMs: context.currentTime * 1_000, toleranceMs: AUDIO_CLOCK_TOLERANCE_MS }
+      : null;
+  }
+  try {
+    const player = getYouTubePlayer();
+    if (player?.getPlayerState() !== YOUTUBE_PLAYING_STATE) return null;
+    const timeMs = player.getCurrentTime() * 1_000;
+    return Number.isFinite(timeMs) ? { timeMs, toleranceMs: YOUTUBE_CLOCK_TOLERANCE_MS } : null;
+  } catch {
+    // A player that is still loading or already gone has no working methods.
+    return null;
+  }
+}
+
 function subscribeVisibility(listener: () => void): () => void {
   if (typeof document === 'undefined') return () => {};
   document.addEventListener('visibilitychange', listener);
@@ -987,6 +1100,7 @@ function createProductionDependencies(): AccountActivityStatsDependencies {
     subscribeVisibility,
     subscribePageHide,
     isVisible: () => typeof document === 'undefined' || document.visibilityState === 'visible',
+    readOutputClock,
     addStats: addAccountStats,
     scheduler: createManagedScheduler(),
     storage,
@@ -1024,9 +1138,11 @@ export async function disposeAccountActivityStats(flushPending = true): Promise<
 export const __accountActivityStatsForTests = {
   SAMPLE_INTERVAL_MS,
   MAX_OBSERVED_SAMPLE_GAP_MS,
+  MAX_HIDDEN_SAMPLE_GAP_MS,
   TRACK_COUNT_MAX_THRESHOLD_MS,
   TRACK_COUNT_DURATION_FRACTION,
   LEADERSHIP_SETTLE_MS,
+  LEADERSHIP_HANDOVER_MS,
   AUTO_FLUSH_DELAY_MS,
   SESSION_COUNTED_STORAGE_KEY: accountStorage.sessionCounted,
   RECONNECT_TARGET_STORAGE_KEY: RECONNECT_TARGET_KEY,

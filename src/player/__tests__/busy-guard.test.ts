@@ -19,15 +19,27 @@ import { transition } from '../lifecycle.ts';
 import { setPlaybackFilePaused, setPlaybackFilePlaying } from '../ownership.ts';
 import { getPendingPlayTime, setCurrentAudioBuffer } from '../_state.ts';
 import { play, seekTo, skipTime, togglePlay } from '../transport.ts';
-import { registerProPlaybackCommandHandler } from '../../pro-room/playback-authority-hooks.ts';
 import { playPrevTrack } from '../playlist.ts';
+import {
+  registerProPlaybackCommandHandler,
+  resetProPlaybackAuthorityHooks,
+  routeProPlaybackCommand,
+  type ProPlaybackUserIntent,
+} from '../../pro-room/playback-authority-hooks.ts';
 import { initPlayback } from '../playback.ts';
+import { showToast } from '../../ui/toast.ts';
+import { t } from '../../i18n/index.ts';
 import type {
   ConnectedPeer,
   DataConnection,
   PlaylistItem,
   QueueItemId,
 } from '../../types/index.ts';
+
+vi.mock('../../ui/toast.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../ui/toast.ts')>()),
+  showToast: vi.fn(),
+}));
 
 let nextQueueItemIdValue = 1;
 
@@ -190,6 +202,83 @@ describe('busy-window guards (SA-04 family)', () => {
     skipTime(10);
     expect(send).not.toHaveBeenCalled();
     expect(getState('player.pausedAt')).toBe(0);
+  });
+
+  function enterProRoom(): void {
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 7,
+      snapshotRevision: 1,
+      capabilities: ['playback.control'],
+    });
+  }
+
+  it('says that a chosen PRO track is not ready when a time link or skip is pressed', () => {
+    enterProRoom();
+    const handler = vi.fn(() => new Promise<void>(() => undefined));
+    const unregister = registerProPlaybackCommandHandler(handler);
+    try {
+      setPlaybackFilePlaying();
+      routeProPlaybackCommand({
+        kind: 'select',
+        queueItemId: getState('playlist.items')[0]!.queueItemId!,
+        positionSeconds: 0,
+        youtubeSubIndex: null,
+        youtubeVideoId: null,
+      });
+      seekTo(90);
+      skipTime(10);
+      expect(handler).toHaveBeenCalledOnce();
+      expect(vi.mocked(showToast).mock.calls).toEqual([
+        [t('toast.sync_not_ready')],
+        [t('toast.sync_not_ready')],
+      ]);
+    } finally {
+      unregister();
+      resetProPlaybackAuthorityHooks();
+    }
+  });
+
+  it('skipTime adds up in a PRO room while the new position is being prepared', () => {
+    enterProRoom();
+    const intents: ProPlaybackUserIntent[] = [];
+    let roomTarget: number | null = null;
+    const unregister = registerProPlaybackCommandHandler(
+      (intent) => {
+        intents.push(intent);
+      },
+      () => roomTarget,
+    );
+    const positions = () => intents.splice(0).map((intent) => intent.positionSeconds);
+    try {
+      setPlaybackFilePlaying();
+      setState('player.pausedAt', 104);
+      setState('playback.activity', 'paused');
+      skipTime(10);
+      // Preparing the file again leaves the local position at 0.
+      enterBusyWindow();
+      skipTime(10);
+      skipTime(-30);
+      expect(positions()).toEqual([114, 124, 94]);
+
+      // Another device moved the room: count from where the room is going.
+      resetProPlaybackAuthorityHooks();
+      roomTarget = 60;
+      skipTime(10);
+      expect(positions()).toEqual([70]);
+
+      // The target belongs to its own track only.
+      setState('playlist.currentQueueItemId', getState('playlist.items')[0]?.queueItemId ?? null);
+      roomTarget = null;
+      skipTime(10);
+      expect(positions()).toEqual([10]);
+    } finally {
+      unregister();
+      resetProPlaybackAuthorityHooks();
+    }
   });
 
   it('handleRequestSeek (OP → host) drops the seek while preparing', async () => {

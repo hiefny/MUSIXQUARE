@@ -87,6 +87,13 @@ export const STATUS_MONITOR_TOKEN_REFRESH_MARGIN_MS = 60_000;
  */
 export const STATUS_MONITOR_REFUSED_CLOSE_CODE = 1013;
 
+/**
+ * Web Analytics' beacon script and its report endpoint. Page views of an
+ * automated check are not visitors, so every live check aborts both.
+ */
+export const LIVE_CHECK_ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com/**';
+export const LIVE_CHECK_ANALYTICS_REPORT = /\/cdn-cgi\/rum(?:[/?#]|$)/u;
+
 const RESPONSE_MAX_BYTES = 64 * 1024;
 // The report and claim routes refuse a bearer token above 8 KiB.
 const OIDC_TOKEN_MAX_BYTES = 8 * 1024;
@@ -996,7 +1003,7 @@ export function connectionAfterWebsite(website: MonitorResult): MonitorResult {
 
 /**
  * A row of the Connect panel's device list for a device other than the page's
- * own. The host's list keeps only peers it marked connected: broadcastDeviceList
+ * own. The host's list keeps only peers it marked connected: buildDeviceList
  * (src/network/peer-state.ts) filters on status 'connected', the same check
  * broadcast() makes before it sends a chat message, and renderConnectDeviceList
  * (src/ui/connect.ts) marks the page's own row is-current-member. On the host

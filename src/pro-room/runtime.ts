@@ -307,6 +307,13 @@ function observeProRoomRuntimeTask(operation: Promise<unknown>, context: string)
 }
 
 let active = false;
+/**
+ * Playback frames of a control channel that opened while its room is still
+ * being entered. finalizeOpenedRoom replays them; a newly opened channel, whose
+ * ticket carries the room's pending transition, starts over.
+ */
+let entryPlaybackFrames: { frame: ProServerEventEnvelope; receivedAtMs: number }[] = [];
+const ENTRY_PLAYBACK_FRAMES_MAX = 8;
 let refreshInFlight = false;
 let visibilityBound = false;
 let visibilityPlaybackRecoveryPending = false;
@@ -2738,11 +2745,13 @@ async function persistQueueModeCheckpoint(): Promise<void> {
     }
     if (!isCurrent()) return;
     acceptedQueueMode = accepted;
+    retireQueueModeFieldIntent(intentRevision);
     if (queueModeIntentRevision === intentRevision) {
       queueModeCheckpointDirty = false;
-      queueModeFieldIntentRevision = { repeatMode: 0, shuffleEnabled: 0 };
       queueModeCheckpointRetryAttempt = 0;
     }
+    // The server starts a new shuffle order at its own current row.
+    restoreAcceptedQueueModeWithPendingIntent();
   });
 }
 
@@ -4636,15 +4645,27 @@ async function finalizeOpenedRoom(
   });
   // A channel that did not open delivers no transition: the ticket that opens
   // it carries the room's pending one, and the snapshot's playback is restored.
-  const pendingTransition =
+  const ticketTransition =
     controlChannel === 'open' ? bridge.consumePendingPlaybackTransition() : null;
+  // A transition that began after that ticket came over the open channel.
+  const entryFrames = entryPlaybackFrames;
+  entryPlaybackFrames = [];
+  const pendingTransition =
+    ticketTransition ??
+    entryFrames
+      .map(({ frame }) =>
+        isRoomFrame(frame) ? parseProRoomPlaybackPrepareEvent(frame.event) : null,
+      )
+      .find((prepare) => prepare !== null);
   // The room's first snapshot is applied. A Start-screen entry's loader stays
   // only while the playback the room lands on (a pending PREPARE's target
   // first) still has a file to download here.
   if (entryLoader) {
     settleEntryConnectingLoader(entryLoader, pendingTransition?.target ?? snapshot.playback);
   }
-  if (pendingTransition) playbackController.acceptPrepare(pendingTransition);
+  if (ticketTransition) playbackController.acceptPrepare(ticketTransition);
+  for (const { frame, receivedAtMs } of entryFrames)
+    acceptProRoomRealtimeFrame(frame, receivedAtMs);
   void refreshSystemAudioState().catch((error) => {
     log.warn('[PRO] Initial system-audio state refresh failed', error);
   });
@@ -4981,6 +5002,7 @@ function acceptQueueAddition(frame: ProQueueAdditionFrame): void {
 }
 
 onProRoomRealtimeConnection((connected) => {
+  if (connected) entryPlaybackFrames = [];
   if (!active) return;
   if (connected) {
     // A channel that opened ends a spent recovery's slow rebuild (RO-29).
@@ -4994,18 +5016,27 @@ onProRoomRealtimeConnection((connected) => {
   requestProRoomTransportRecovery();
 });
 
+function isRoomFrame(frame: ProServerEventEnvelope | ProRealtimeRelayEnvelope): boolean {
+  const context = getState('room.context');
+  return (
+    context.kind === 'pro' &&
+    context.roomId === frame.roomCode &&
+    context.epoch === frame.coordinatorEpoch
+  );
+}
+
 function acceptProRoomRealtimeFrame(
   frame: ProServerEventEnvelope | ProRealtimeRelayEnvelope,
+  receivedAtMs = Date.now(),
 ): void {
-  if (!active) return;
-  const context = getState('room.context');
-  if (
-    context.kind !== 'pro' ||
-    context.roomId !== frame.roomCode ||
-    context.epoch !== frame.coordinatorEpoch
-  ) {
+  if (!active) {
+    if (frame.type === 'pro-server-event' && frame.event.type.startsWith('pro-playback-')) {
+      entryPlaybackFrames.push({ frame, receivedAtMs });
+      if (entryPlaybackFrames.length > ENTRY_PLAYBACK_FRAMES_MAX) entryPlaybackFrames.shift();
+    }
     return;
   }
+  if (!isRoomFrame(frame)) return;
 
   if (frame.type === 'pro-realtime') {
     receiveProRoomRealtimeChat(frame);
@@ -5014,7 +5045,7 @@ function acceptProRoomRealtimeFrame(
 
   const prepareEvent = parseProRoomPlaybackPrepareEvent(frame.event);
   if (prepareEvent) {
-    playbackController.acceptPrepare(prepareEvent, Date.now());
+    playbackController.acceptPrepare(prepareEvent, receivedAtMs);
     return;
   }
   const commitEvent = parseProRoomPlaybackCommitEvent(frame.event);
@@ -5049,7 +5080,7 @@ export function acceptProRoomRealtimeFrameForTests(
   acceptProRoomRealtimeFrame(frame);
 }
 
-onProRoomRealtimeEvent(acceptProRoomRealtimeFrame);
+onProRoomRealtimeEvent((frame) => acceptProRoomRealtimeFrame(frame));
 
 bus.on('pro-room:kick-member', (memberIdOrLegacyParticipantId) => {
   const context = getState('room.context');

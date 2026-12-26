@@ -8,13 +8,19 @@
 
 import { log } from '../core/log.ts';
 import { t } from '../i18n/index.ts';
+import { APP_UPDATE_REQUIRED_ERROR_TYPE } from '../../cloudflare/app-build-floor-contract.ts';
 import { bus } from '../core/events.ts';
 import { getState, setState, batchSetState } from '../core/state.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
 import { forgetJoinedRoom, isRoomStartCode, returnToRoomStart } from '../core/navigation.ts';
 import { deactivateNoSleep } from '../core/wake-lock.ts';
 import { showDialog } from '../ui/dialog.ts';
-import { MAX_GUEST_SLOTS, TRANSFER_STATE, PLAYBACK_STATE } from '../core/constants.ts';
+import {
+  MAX_GUEST_SLOTS,
+  PLAYBACK_STATE,
+  SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS,
+  TRANSFER_STATE,
+} from '../core/constants.ts';
 import { clearAllManagedTimers, clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { stopWorkerTimer } from './sync-worker.ts';
 import type { DataConnection, AnyProtocolMsg, PeerInstance } from '../types/index.ts';
@@ -35,7 +41,8 @@ import { clearCurrentAccountLoginReturn } from '../account/login-return.ts';
 import {
   acceptStandardRoomAccountAuthorityIdentity,
   getRoomContext,
-  isActiveStandardRoomCoordinator,
+  isStandardRoomOpenHere,
+  isStandardRoomMember,
 } from '../rooms/authority.ts';
 import {
   getStandardRoomTurnCredentials,
@@ -48,8 +55,11 @@ import {
   publishSignalingReconnectAttempt,
   publishSignalingRecovered,
   resetSignalingHealth,
+  SIGNALING_HINT_RETRY_MAX_MS,
   SIGNALING_RECOVERY_BACKOFF_MS,
   SIGNALING_RECOVERY_MAX_ATTEMPTS,
+  SIGNALING_SLOW_RETRY_MAX_MS,
+  SIGNALING_SLOW_RETRY_MIN_MS,
 } from './signaling-health.ts';
 
 // ─── Sub-module imports (only names used locally in this file) ───────
@@ -558,11 +568,16 @@ export async function createHostSessionWithShortCode(maxAttempts = 12): Promise<
 // the user left the session), we bail and reset the counter.
 //
 // Backoff total: 1+2+4+8+15 = 30s across 5 attempts (SIGNALING_RECOVERY_BACKOFF_MS
-// in signaling-health.ts). After that an active, recoverable room keeps its
-// existing channels/media and exposes the failed signaling state in Connect.
+// in signaling-health.ts), plus the time the last attempt may take to be
+// admitted. After that an active, recoverable room keeps its existing
+// channels/media and exposes the failed signaling state in Connect, and a
+// Standard room goes on trying quietly every 30 to 60 s: a line that returns
+// while the page stays visible gives the browser nothing to report.
 // A guest with no surviving room surface still falls through to the
 // lost-session dialog below.
 let _reconnectAttempts = 0;
+/** A refusal no later attempt can turn: another room has the code, or this build is too old. */
+let _signalingReconnectRefused = false;
 const MAX_RECONNECT_ATTEMPTS = SIGNALING_RECOVERY_MAX_ATTEMPTS;
 let _browserConnectivityRecoveryBound = false;
 
@@ -582,16 +597,12 @@ function stopExpiredSignalingRecovery(peer: PeerInstance): boolean {
   return true;
 }
 
-function isRecoverableStandardHost(): boolean {
-  return isActiveStandardRoomCoordinator();
-}
-
 function bindBrowserConnectivityRecovery(): void {
   if (_browserConnectivityRecoveryBound || typeof window === 'undefined') return;
   _browserConnectivityRecoveryBound = true;
 
   window.addEventListener('offline', () => {
-    if (!isRecoverableStandardHost()) return;
+    if (!isStandardRoomOpenHere()) return;
     const peer = getPeer();
     if (!peer || peer.destroyed) return;
     if (stopExpiredSignalingRecovery(peer)) return;
@@ -601,9 +612,12 @@ function bindBrowserConnectivityRecovery(): void {
   });
 
   window.addEventListener('online', () => {
-    if (!isRecoverableStandardHost()) return;
     const peer = getPeer();
     if (!peer || peer.destroyed) return;
+    if (!isStandardRoomOpenHere()) {
+      resumeExhaustedGuestSignaling(peer);
+      return;
+    }
     const health = getState('network.signalingHealth').status;
     if (!peer.disconnected && health !== 'exhausted') return;
 
@@ -660,8 +674,32 @@ async function performScheduledPeerReconnect(expectedPeer: PeerInstance): Promis
     log.warn('[Transport] reconnect() threw:', (error as Error)?.message ?? error);
   }
   // Check after the next backoff window. If reconnect() succeeded, this sees
-  // !peer.disconnected and resets the counter.
+  // !peer.disconnected and resets the counter. The last attempt has no next
+  // window: it is over only when its admission limit has passed.
+  if (_reconnectAttempts >= MAX_RECONNECT_ATTEMPTS && peer.disconnected && !peer.destroyed) {
+    if (stopExpiredSignalingRecovery(peer)) return;
+    armSignalingReconnect(peer, attemptPeerReconnect, SIGNALING_RECONNECT_ADMISSION_TIMEOUT_MS);
+    return;
+  }
   attemptPeerReconnect();
+}
+
+function armSignalingReconnect(peer: PeerInstance, run: () => void, delay: number): void {
+  setManagedTimer(
+    'peer-signaling-reconnect',
+    () => {
+      // This timer belongs to the peer generation that scheduled it. A newer
+      // init can replace the singleton before the backoff expires; never let
+      // the old generation reconnect or reset counters for its successor.
+      if (getPeer() !== peer) return;
+      if (peer.destroyed) {
+        _reconnectAttempts = 0;
+        return;
+      }
+      run();
+    },
+    delay,
+  );
 }
 
 function attemptPeerReconnect(): void {
@@ -681,9 +719,10 @@ function attemptPeerReconnect(): void {
   }
   if (_reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
     log.warn(
-      `[Transport] Gave up on signaling reconnect after ${MAX_RECONNECT_ATTEMPTS} attempts. New peers can't join until session restart`,
+      `[Transport] Signaling reconnect failed ${MAX_RECONNECT_ATTEMPTS} times. New peers can't join until it returns`,
     );
     publishSignalingExhausted(MAX_RECONNECT_ATTEMPTS);
+    scheduleSlowSignalingRetry(peer);
     return;
   }
 
@@ -696,23 +735,54 @@ function attemptPeerReconnect(): void {
     `[Transport] Scheduling signaling reconnect attempt ${_reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} in ${delay}ms`,
   );
 
-  setManagedTimer(
-    'peer-signaling-reconnect',
+  armSignalingReconnect(
+    peer,
     () => {
-      // This timer belongs to the peer generation that scheduled it. A newer
-      // init can replace the singleton before the backoff expires; never let
-      // the old generation reconnect or reset counters for its successor.
-      if (getPeer() !== peer) return;
-      if (peer.destroyed) {
-        _reconnectAttempts = 0;
-        return;
-      }
       performScheduledPeerReconnect(peer).catch((error) => {
         log.warn('[Transport] Scheduled signaling reconnect failed', error);
       });
     },
     delay,
   );
+}
+
+function canRetrySignalingSlowly(): boolean {
+  if (_signalingReconnectRefused) return false;
+  if (isStandardRoomOpenHere()) return true;
+  return isStandardRoomMember() && getState('network.hostConn')?.open === true;
+}
+
+function scheduleSlowSignalingRetry(
+  peer: PeerInstance,
+  delay = SIGNALING_SLOW_RETRY_MIN_MS +
+    Math.random() * (SIGNALING_SLOW_RETRY_MAX_MS - SIGNALING_SLOW_RETRY_MIN_MS),
+): void {
+  if (!canRetrySignalingSlowly()) return;
+  armSignalingReconnect(peer, () => retrySignalingSlowly(peer), delay);
+}
+
+/** One attempt outside the budget: the published state stays 'exhausted' until it succeeds. */
+function retrySignalingSlowly(peer: PeerInstance): void {
+  if (stopExpiredSignalingRecovery(peer)) return;
+  if (!peer.disconnected) {
+    _reconnectAttempts = 0;
+    publishSignalingRecovered();
+    return;
+  }
+  if (!canRetrySignalingSlowly()) return;
+  try {
+    peer.reconnect?.();
+  } catch (error) {
+    log.warn('[Transport] reconnect() threw:', (error as Error)?.message ?? error);
+  }
+  scheduleSlowSignalingRetry(peer);
+}
+
+/** The host retries at once on a browser hint; its participants spread theirs out. */
+function resumeExhaustedGuestSignaling(peer: PeerInstance): void {
+  if (!isStandardRoomMember() || !peer.disconnected) return;
+  if (getState('network.signalingHealth').status !== 'exhausted') return;
+  scheduleSlowSignalingRetry(peer, Math.random() * SIGNALING_HINT_RETRY_MAX_MS);
 }
 
 /**
@@ -724,7 +794,7 @@ export function retryPeerSignalingConnection(): boolean {
   if (
     !peer ||
     peer.destroyed ||
-    !getState('setup.sessionStarted') ||
+    (!getState('setup.sessionStarted') && !isStandardRoomOpenHere()) ||
     getState('room.context').kind !== 'standard'
   ) {
     return false;
@@ -736,6 +806,7 @@ export function retryPeerSignalingConnection(): boolean {
   }
 
   clearManagedTimer('peer-signaling-reconnect');
+  _signalingReconnectRefused = false;
   _reconnectAttempts = 1;
   publishSignalingReconnectAttempt(_reconnectAttempts, MAX_RECONNECT_ATTEMPTS);
   performScheduledPeerReconnect(peer).catch((error) => {
@@ -849,7 +920,7 @@ export function recoverPeerAfterBackground(hiddenMs: number): TransportBackgroun
   if (
     hiddenMs > 0 &&
     getPeer() === peer &&
-    isRecoverableStandardHost() &&
+    isStandardRoomOpenHere() &&
     peer.disconnected &&
     getState('network.signalingHealth').status === 'exhausted'
   ) {
@@ -858,6 +929,8 @@ export function recoverPeerAfterBackground(hiddenMs: number): TransportBackgroun
     // not a reason to leave an active host's exhausted signaling owner parked.
     // Keep the same room identity, channels, and bounded retry budget.
     retryPeerSignalingConnection();
+  } else if (hiddenMs > 0 && getPeer() === peer) {
+    resumeExhaustedGuestSignaling(peer);
   }
   if (result.status === 'stale-connection-closed') {
     // guest.ts owns the specific HOST_DISCONNECTED surface. Do not leave a
@@ -928,6 +1001,18 @@ function setupPeerEvents(peer: PeerInstance): void {
       log.debug('[Transport] Peer initialization error delegated to init owner');
       return;
     }
+    if (peer.disconnected) {
+      const type =
+        err && typeof err === 'object' ? (err as Record<string, unknown>).type : undefined;
+      if (type === 'id-taken' || type === APP_UPDATE_REQUIRED_ERROR_TYPE) {
+        _signalingReconnectRefused = true;
+      }
+      if (getState('network.signalingHealth').status === 'exhausted') {
+        // The Connect surface already shows the outage; a quiet retry adds nothing.
+        log.warn('[Transport] Quiet signaling retry refused:', err);
+        return;
+      }
+    }
     log.error('[Transport] Error:', err);
     const appRole = getState('network.appRole');
     const hostConn = getState('network.hostConn');
@@ -966,6 +1051,7 @@ function setupPeerEvents(peer: PeerInstance): void {
     // "new peer can join" until the user reloads. We retry with backoff;
     // existing data channels keep working throughout.
     _reconnectAttempts = 0; // fresh budget per disconnect event
+    _signalingReconnectRefused = false;
     attemptPeerReconnect();
 
     // The transport 'disconnected' event fires when the WebSocket to the signaling server
@@ -984,8 +1070,9 @@ function setupPeerEvents(peer: PeerInstance): void {
     //   2. After 5s grace, peer.disconnected must STILL be true.
     //   3. AND there must be no functional data connection (host: no live
     //      ConnectedPeer.conn; guest: hostConn closed). A standard host room
-    //      with a valid code remains recoverable even before its first guest,
-    //      so it stays in place and exposes the Connect-tab recovery action.
+    //      with a valid code remains recoverable even before its first guest
+    //      and before Start, so it stays in place and exposes the Connect-tab
+    //      recovery action, or on the invite screen the same dialog.
     const appRole = getState('network.appRole');
     if (appRole !== 'host' && appRole !== 'guest') return;
 

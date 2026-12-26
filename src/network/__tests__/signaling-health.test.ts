@@ -143,6 +143,20 @@ describe('signaling health state', () => {
     expect(getState('network.signalingHealth').status).toBe('healthy');
   });
 
+  it('keeps a Standard host eligible from its invite code on, and nobody else before Start', () => {
+    setState('setup.sessionStarted', false);
+    setState('network.appRole', 'host');
+    setState('network.sessionCode', '');
+    expect(canRecoverSignalingInPlace()).toBe(false);
+    setState('network.sessionCode', '123456');
+    expect(canRecoverSignalingInPlace()).toBe(true);
+    setState('network.sessionCode', '000001');
+    expect(canRecoverSignalingInPlace()).toBe(false);
+    setState('network.sessionCode', '123456');
+    setState('network.appRole', 'guest');
+    expect(canRecoverSignalingInPlace()).toBe(false);
+  });
+
   it('keeps a media-only ordinary session and an accepted PRO room eligible', () => {
     setState('setup.sessionStarted', true);
     setState('network.appRole', 'guest');

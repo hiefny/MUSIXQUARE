@@ -86,10 +86,14 @@ const ar: Record<I18nKey, string> = {
   'account.nickname_taken': 'هذا الاسم المستعار مستخدم بالفعل',
   'account.nickname_saved': 'تغيّر الاسم المستعار إلى {{name}}',
   'account.action_failed': 'تعذّر تحديث حسابك\nيرجى المحاولة مرة أخرى',
+  'account.logout_failed': 'تعذّر تسجيل الخروج\nيرجى المحاولة مرة أخرى',
   'account.delete_confirm_title': 'هل تريد حذف حسابك؟',
   'account.delete_confirm_message':
-    'سيُحذف اسمك المستعار وجلسات تسجيل الدخول وأذونات الغرف المرتبطة بالحساب. ويخضع المحتوى الذي شاركته في غرفة لسياسة الاحتفاظ الخاصة بها.',
+    'سيُحذف اسمك المستعار وجلسات تسجيل الدخول وإحصاءات الاستماع وأذونات الغرف المرتبطة بالحساب. وإذا كنت تملك غرفة PRO، فستُغلق فورًا للجميع ولن تتمكن من إعادة فتحها بنفسك. ويخضع المحتوى الذي شاركته في غرفة لسياسة الاحتفاظ الخاصة بها.',
+  'account.deleting': 'جارٍ حذف حسابك',
   'account.delete_pending': 'جارٍ حذف حسابك\nتُزال أذونات PRO بأمان، وستكتمل عملية الحذف تلقائيًا',
+  'account.deleted': 'تم حذف حسابك',
+  'account.delete_failed': 'تعذّر التأكد من حذف حسابك\nافتح نافذة الحساب مجددًا بعد قليل للتحقق',
   'common.previous': 'الشريحة السابقة',
   'common.next_desc': 'الشريحة التالية',
   'common.volume_percent': 'مستوى الصوت: {{val}}%',
@@ -467,7 +471,8 @@ const ar: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'تم بلوغ حد التخزين للمشاركة عن بُعد.\nلا تزال مشاركة الملفات محليًا متاحة.',
   'chat.remote_upload_failed_system_message':
-    'فشل رفع الملف للمشاركة عن بُعد\nعلى المشاركين عن بُعد المحاولة بعد قليل',
+    'فشل رفع الملف للمشاركة عن بُعد\nيمكن للمشاركين عن بُعد الاستماع إذا أعاد المضيف تشغيله',
+  'chat.remote_file_too_large_system_message': 'يتجاوز هذا الملف 200 MB، لذلك لا يمكنك استلامه',
   'chat.host_background_system_message': 'المضيف في الخلفية. قد تكون الغرفة غير مستقرة',
   'chat.host_unresponsive_system_message': 'جهاز المضيف لا يستجيب. قد تكون الغرفة غير مستقرة',
   'chat.host_back_system_message': 'عاد المضيف',
@@ -581,6 +586,7 @@ const ar: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'لا يمكن استخدام شاشة التوقف أثناء تشغيل YouTube',
   'toast.device_disconnected': 'انقطع اتصال {{name}}',
+  'toast.devices_disconnected': 'الأجهزة التي انقطع اتصالها: {{count}}',
   'toast.device_conn_error': 'خطأ في اتصال {{name}}',
   'toast.device_kicked': 'تمت إزالة {{name}}',
   'toast.remote_decode_device_wait':
@@ -649,6 +655,8 @@ const ar: Record<I18nKey, string> = {
   'toast.stop_sent': 'تم إرسال طلب الإيقاف',
   'toast.hprecision_sync': 'جارٍ تحضير الصوت…',
   'toast.file_ready': 'ملفك جاهز!\nاضغط تشغيل',
+  'toast.file_ready_too_large_for_some':
+    'ملفك جاهز!\nلا يستطيع بعض المشاركين استلامه لأنه يتجاوز 200 MB',
   'toast.sync_not_in_system_audio': 'المزامنة غير متاحة في وضع مشاركة صوت النظام',
   'toast.sync_not_ready': 'ليست جاهزة بعد\nحاول مجددًا بعد قليل',
   'toast.sync_no_media': 'لا توجد وسائط لمزامنتها\nاختر شيئًا لتشغيله أولًا',
@@ -681,6 +689,8 @@ const ar: Record<I18nKey, string> = {
   'share.remote.waiting': 'جارٍ انتظار الملف البعيد...',
   'share.remote.downloading': 'جارٍ تنزيل الملف البعيد...',
   'share.remote.upload_failed': 'فشل رفع الملف للمشاركة عن بُعد: {{msg}}',
+  'share.remote.retry_message':
+    'لا يستطيع المشاركون عن بُعد سماع هذا المقطع. هل تريد المحاولة مرة أخرى؟',
   'share.remote.download_failed': 'فشل تنزيل الملف البعيد: {{msg}}',
   'share.remote.timeout': 'انتهت مهلة مشاركة الملف عن بُعد',
   'share.remote.too_large': 'الملف كبير جدًا (200 MB كحد أقصى)',
@@ -749,7 +759,7 @@ const ar: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'انتقل التطبيق إلى الخلفية لفترة وجيزة',
   'dialog.audio_recovery_title': 'توقف الصوت مؤقتًا على نحو غير متوقع',
   'dialog.audio_recovery_message':
-    'لم يستعد هذا الجهاز الصوت بعد الرجوع من الخلفية. ستظل الغرفة متصلة بينما يعيد MUSIXQUARE محاذاة صوت هذا الجهاز.',
+    'لا يصدر صوت من هذا الجهاز. اضغط الزر أدناه لاستعادة صوته. ستظل الغرفة متصلة.',
   'dialog.audio_recovery_action': 'استعادة الصوت',
   'dialog.background_resume_message':
     'إذا اختلت المزامنة أو لم يعمل الصوت، فأغلق التطبيق بالكامل ثم افتحه مجددًا.',
@@ -907,7 +917,7 @@ const ar: Record<I18nKey, string> = {
   'help.install_app_html':
     'هل أعجبك MUSIXQUARE؟ يمكنك تثبيته كتطبيق.<ul class="help-list"><li><strong>iOS:</strong> مشاركة ← إضافة إلى الشاشة الرئيسية</li><li><strong>Android:</strong> القائمة ← تثبيت التطبيق</li><li><strong>Windows / macOS (Chrome, Edge):</strong> أيقونة التثبيت في شريط العنوان</li><li><strong>macOS (Safari):</strong> مشاركة ← إضافة إلى Dock</li></ul>',
   'help.local_recommended_html':
-    'تكون مشاركة الصوت أكثر استقرارًا على الشبكة نفسها.<ul class="help-list"><li>يمكن للمشاركين عن بُعد استخدام الميزات نفسها.</li><li>يتصل المشاركون عن بُعد عبر الإنترنت، لذلك قد يصل الصوت متأخرًا أو لا يصل بحسب ظروف الشبكة.</li><li>قد تجعل شبكة VPN أو الشبكة المقيّدة الاتصال غير مستقر.</li></ul>',
+    'تكون مشاركة الصوت أكثر استقرارًا على الشبكة نفسها.<ul class="help-list"><li>يمكن للمشاركين عن بُعد استخدام الميزات نفسها، لكن الحد الأقصى لكل ملف هو 200 MB، وتنتهي مشاركة صوت النظام تلقائيًا بعد ساعتين.</li><li>يتصل المشاركون عن بُعد عبر الإنترنت، لذلك قد يصل الصوت متأخرًا أو لا يصل بحسب ظروف الشبكة.</li><li>قد تجعل شبكة VPN أو الشبكة المقيّدة الاتصال غير مستقر.</li></ul>',
   'setup.how_to_connect_html':
     'أدخل <strong>الرمز المؤلف من 6 أرقام</strong> الذي يظهر لدى المضيف للاتصال.<ul class="help-list"><li><strong>المضيف:</strong> «إنشاء غرفة» ← راجع الرمز</li><li><strong>المشارك:</strong> «الانضمام إلى غرفة» ← أدخل الرمز</li><li>يمكن اتصال ما يصل إلى <strong>100 جهاز، بما فيها جهاز المضيف</strong>.</li></ul>',
   'player.play_speakers_html':
@@ -917,10 +927,12 @@ const ar: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>أدخلت الرمز لكن تعذّر الاتصال:</strong> تحقق من الرمز وحاول مجددًا بعد قليل. قد تقيّد شبكات الشركات أو المدارس أو شبكات VPN الاتصال.</li><li><strong>الاتصال غير مستقر:</strong> على المشاركين المحليين الاقتراب من جهاز التوجيه، وعلى المشاركين عن بُعد استخدام اتصال إنترنت مستقر.</li><li><strong>لا يوجد صوت:</strong> ارفع مستوى الصوت في الجهاز وفي التطبيق. على iPhone، أوقف الوضع الصامت أيضًا.</li><li><strong>الأجهزة غير متزامنة:</strong> اضغط «مزامنة». إذا ظل أحد الأجهزة متأخرًا أو متقدمًا، فاضبط قيمته في النافذة التي تُفتح.</li><li><strong>مشكلات أخرى:</strong> تحقق من حالة الشبكة وأعد تشغيل التطبيق على جميع الأجهزة. راجع <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">صفحة الحالة</a> لمعرفة ما إذا كانت الخدمة تعمل. إذا كانت لديك أسئلة، فراجع <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">الأسئلة الشائعة</a> أو تواصل معنا عبر البريد الإلكتروني في أسفل الصفحة.</li></ul>',
   'chat.peer_connected': 'انضم {{name}}',
+  'chat.peers_connected': 'انضم {{count}} من المشاركين',
   'chat.tracks_added': 'أضاف {{name}} {{count}} من المقاطع',
   'chat.track_added_named': 'أضاف {{name}} مقطعًا واحدًا: {{title}}',
   'chat.tracks_added_named': 'أضاف {{name}} {{count}} من المقاطع، منها {{title}}',
   'chat.peer_disconnected': 'غادر {{name}}',
+  'chat.peers_disconnected': 'غادر {{count}} من المشاركين',
   'chat.participant_connection_unstable_recovering':
     'اتصال {{name}} غير مستقر. جارٍ محاولة استعادته.',
   'chat.empty_html': 'لا توجد رسائل بعد.<br>أرسل الرسالة الأولى!',

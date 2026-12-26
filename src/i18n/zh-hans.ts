@@ -85,10 +85,14 @@ const zhHans: Record<I18nKey, string> = {
   'account.nickname_taken': '该昵称已被使用',
   'account.nickname_saved': '昵称已改为 {{name}}',
   'account.action_failed': '无法更新账号\n请稍后重试',
+  'account.logout_failed': '无法退出登录\n请稍后重试',
   'account.delete_confirm_title': '删除账号？',
   'account.delete_confirm_message':
-    '你的昵称、登录会话以及与账号关联的房间权限将被删除。已在房间中共享的内容仍遵循该房间的保留政策。',
+    '你的昵称、登录会话、收听统计以及与账号关联的房间权限将被删除。如果你拥有 PRO 房间，该房间会立即对所有人关闭，且你无法自行重新开放。已在房间中共享的内容仍遵循该房间的保留政策。',
+  'account.deleting': '正在删除你的账号',
   'account.delete_pending': '正在删除你的账号\n系统正安全清理 PRO 权限，删除将自动完成',
+  'account.deleted': '你的账号已删除',
+  'account.delete_failed': '无法确认你的账号是否已删除\n请稍后重新打开账号窗口查看',
   'common.previous': '上一张幻灯片',
   'common.next_desc': '下一张幻灯片',
   'common.volume_percent': '音量：{{val}}%',
@@ -476,6 +480,7 @@ const zhHans: Record<I18nKey, string> = {
   'share.remote.waiting': '正在等待远程文件...',
   'share.remote.downloading': '正在下载远程文件...',
   'share.remote.upload_failed': '远程文件共享失败：{{msg}}',
+  'share.remote.retry_message': '远程参与者听不到这首曲目。要重试吗？',
   'share.remote.download_failed': '远程文件下载失败：{{msg}}',
   'share.remote.timeout': '远程文件共享超时',
   'share.remote.too_large': '文件太大（最大 200 MB）',
@@ -525,6 +530,7 @@ const zhHans: Record<I18nKey, string> = {
   // Toast
   'toast.screensaver_youtube': '播放 YouTube 时无法使用屏幕保护程序',
   'toast.device_disconnected': '{{name}} 已断开连接',
+  'toast.devices_disconnected': '{{count}} 台设备已断开连接',
   'toast.device_conn_error': '{{name}} 连接错误',
   'toast.device_kicked': '{{name}} 已被移出房间',
   'toast.remote_decode_device_wait': '有设备无法解码当前媒体\n其他设备会继续播放',
@@ -579,6 +585,7 @@ const zhHans: Record<I18nKey, string> = {
   'toast.stop_sent': '停止请求已发送',
   'toast.hprecision_sync': '正在准备音频...',
   'toast.file_ready': '文件已准备好！\n请点击播放',
+  'toast.file_ready_too_large_for_some': '文件已准备好！\n文件超过 200 MB，部分参与者无法接收',
   'toast.sync_not_in_system_audio': '系统音频共享模式下无法使用同步',
   'toast.sync_not_ready': '尚未准备好\n请稍后再试',
   'toast.sync_no_media': '没有可同步的媒体\n请先选择要播放的媒体',
@@ -643,8 +650,7 @@ const zhHans: Record<I18nKey, string> = {
   'dialog.refreshing_session': '正在重新加载房间...',
   'dialog.background_resume_title': '应用短暂进入了后台',
   'dialog.audio_recovery_title': '音频意外暂停了',
-  'dialog.audio_recovery_message':
-    '从后台返回后，此设备的音频未能恢复。房间连接会保持不变，MUSIXQUARE 将重新校准此设备的声音。',
+  'dialog.audio_recovery_message': '此设备没有声音。点击下方按钮即可恢复音频，房间连接会保持不变。',
   'dialog.audio_recovery_action': '恢复音频',
   'dialog.background_resume_message': '如果同步不准或没有声音，请完全关闭应用后重新打开。',
   'dialog.background_resume_host_message':
@@ -819,7 +825,9 @@ const zhHans: Record<I18nKey, string> = {
     '系统音频共享已结束。房主可以调回设备音量，让自己的设备重新用作音箱。',
   'chat.remote_upload_limited_system_message': '文件上传已达到限制\n远程参与者请稍后再试',
   'chat.remote_storage_quota_system_message': '已达到远程共享限额。\n本地文件共享仍可继续使用。',
-  'chat.remote_upload_failed_system_message': '远程文件上传失败\n远程参与者请稍后重试',
+  'chat.remote_upload_failed_system_message':
+    '远程文件上传失败\n房主重新播放后，远程参与者即可收听',
+  'chat.remote_file_too_large_system_message': '此文件超过 200 MB，无法接收',
   'chat.host_background_system_message': '房主已进入后台，房间可能不稳定',
   'chat.host_unresponsive_system_message': '房主设备无响应，房间可能不稳定',
   'chat.host_back_system_message': '房主回来了',
@@ -881,10 +889,12 @@ const zhHans: Record<I18nKey, string> = {
   'chat.copied': '已复制聊天消息',
   'chat.copy_hint': '按 Enter 键复制这条聊天消息',
   'chat.peer_connected': '{{name}} 已加入',
+  'chat.peers_connected': '{{count}} 人已加入',
   'chat.tracks_added': '{{name}} 添加了 {{count}} 个媒体项',
   'chat.track_added_named': '{{name}} 添加了 1 个媒体项：{{title}}',
   'chat.tracks_added_named': '{{name}} 添加了 {{count}} 个媒体项，包括 {{title}}',
   'chat.peer_disconnected': '{{name}} 已离开',
+  'chat.peers_disconnected': '{{count}} 人已离开',
   'chat.participant_connection_unstable_recovering': '{{name}} 的连接不稳定，正在尝试恢复。',
   'chat.empty_html': '还没有消息。<br>发送第一条消息吧！',
   'chat.msg_truncated': '消息已截断为 {{max}} 个字符',
@@ -896,7 +906,7 @@ const zhHans: Record<I18nKey, string> = {
   'help.install_app_html':
     '喜欢 MUSIXQUARE 吗？你可以将它安装为应用。<ul class="help-list"><li><strong>iOS：</strong>共享 → 添加到主屏幕</li><li><strong>Android：</strong>菜单 → 安装应用</li><li><strong>Windows / macOS (Chrome, Edge)：</strong>地址栏中的安装图标</li><li><strong>macOS (Safari)：</strong>共享 → 添加到程序坞</li></ul>',
   'help.local_recommended_html':
-    '音频共享在同一网络上最稳定。<ul class="help-list"><li>远程参与者也可以使用相同功能。</li><li>远程参与者通过互联网连接，因此声音可能延迟，或因网络状况而收不到。</li><li>VPN 或受限网络可能导致连接不稳定。</li></ul>',
+    '音频共享在同一网络上最稳定。<ul class="help-list"><li>远程参与者也可以使用相同功能，但单个文件最大为 200 MB，系统音频共享会在 2 小时后自动结束。</li><li>远程参与者通过互联网连接，因此声音可能延迟，或因网络状况而收不到。</li><li>VPN 或受限网络可能导致连接不稳定。</li></ul>',
   'setup.how_to_connect_html':
     '输入房主提供的<strong>6 位邀请码</strong>即可连接。<ul class="help-list"><li><strong>房主：</strong>“创建房间” → 查看邀请码</li><li><strong>参与者：</strong>“加入房间” → 输入邀请码</li><li>包括房主设备在内，最多可连接 <strong>100 台设备</strong>。</li></ul>',
   'player.play_speakers_html':

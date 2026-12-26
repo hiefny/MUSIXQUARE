@@ -613,6 +613,58 @@ describe('network initialization ownership', () => {
     expect(mocks.showToast).not.toHaveBeenCalled();
   });
 
+  async function hostOnTheInviteScreen(): Promise<{ peer: FiringPeer; code: string }> {
+    vi.useFakeTimers();
+    const peer = makePeer('INVITING-HOST', true);
+    mocks.createTransportPeer.mockResolvedValueOnce(peer);
+    const code = await createHostSessionWithShortCode(1);
+    setState('network.sessionCode', code);
+    expect(getState('setup.sessionStarted')).toBe(false);
+    return { peer, code };
+  }
+
+  it('keeps the room of a host on the invite screen through a signaling loss', async () => {
+    const { peer, code } = await hostOnTheInviteScreen();
+
+    peer.fire('disconnected');
+    await vi.advanceTimersByTimeAsync(7_000);
+    expect(getState('network.signalingHealth').status).toBe('reconnecting');
+    expect(peer.reconnect).toHaveBeenCalledTimes(3);
+    peer.disconnected = false;
+    peer.fire('open', peer.id);
+    expect(getState('network.signalingHealth').status).toBe('recovered');
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(mocks.showDialog).not.toHaveBeenCalled();
+    expect(mocks.scheduleDocumentReload).not.toHaveBeenCalled();
+    expect(getState('network.sessionCode')).toBe(code);
+    expect(getPeer()).toBe(peer);
+  });
+
+  it('gives the invite screen the same browser hints, retry and end as a started room', async () => {
+    const { peer } = await hostOnTheInviteScreen();
+    const markUnavailable = vi.fn(() => true);
+    peer.markSignalingUnavailable = markUnavailable;
+    window.dispatchEvent(new Event('offline'));
+    expect(markUnavailable).toHaveBeenCalledOnce();
+
+    peer.fire('disconnected');
+    await vi.advanceTimersByTimeAsync(38_000);
+    expect(getState('network.signalingHealth').status).toBe('exhausted');
+    expect(peer.reconnect).toHaveBeenCalledTimes(5);
+    window.dispatchEvent(new Event('online'));
+    expect(peer.reconnect).toHaveBeenCalledTimes(6);
+    await vi.advanceTimersByTimeAsync(37_000);
+    expect(retryPeerSignalingConnection()).toBe(true);
+    expect(peer.reconnect).toHaveBeenCalledTimes(11);
+
+    cancelPendingSessionSetup();
+    expect(getState('network.signalingHealth').status).toBe('healthy');
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(peer.reconnect).toHaveBeenCalledTimes(11);
+    expect(mocks.showDialog).not.toHaveBeenCalled();
+  });
+
   it('publishes bounded partial signaling recovery and briefly reports success', async () => {
     vi.useFakeTimers();
     const peer = makePeer('STANDARD-HOST', true);
@@ -696,7 +748,7 @@ describe('network initialization ownership', () => {
       bus.on('system-audio:force-stop', stopSystemAudio);
 
       peer.fire('disconnected');
-      await vi.advanceTimersByTimeAsync(30_000);
+      await vi.advanceTimersByTimeAsync(38_000);
 
       expect(getState('network.signalingHealth').status).toBe('exhausted');
       expect(getState('network.hostConn')).toBe(hostConn);
@@ -720,7 +772,7 @@ describe('network initialization ownership', () => {
     bus.on('player:stop-all-media', stopMedia);
 
     peer.fire('disconnected');
-    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(38_000);
     expect(peer.reconnect).toHaveBeenCalledTimes(5);
     expect(getState('network.signalingHealth').status).toBe('exhausted');
 
@@ -735,7 +787,7 @@ describe('network initialization ownership', () => {
     // A second hint must not reset the already active bounded retry flight.
     recoverPeerAfterBackground(60_000);
     expect(peer.reconnect).toHaveBeenCalledTimes(6);
-    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(38_000);
     expect(peer.reconnect).toHaveBeenCalledTimes(10);
     expect(getState('network.signalingHealth').status).toBe('exhausted');
 
@@ -744,6 +796,7 @@ describe('network initialization ownership', () => {
     }
     expect(peer.reconnect).toHaveBeenCalledTimes(10);
     setState('setup.sessionStarted', false);
+    setState('network.sessionCode', '');
     recoverPeerAfterBackground(60_000);
     expect(peer.reconnect).toHaveBeenCalledTimes(10);
     expect(mocks.showDialog).not.toHaveBeenCalled();
@@ -903,7 +956,7 @@ describe('network initialization ownership', () => {
     ]);
 
     peer.fire('disconnected');
-    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(38_000);
 
     expect(peer.reconnect).toHaveBeenCalledTimes(5);
     expect(getState('network.signalingHealth')).toEqual({
@@ -912,6 +965,26 @@ describe('network initialization ownership', () => {
       maxAttempts: 5,
     });
     expect(mocks.showDialog).not.toHaveBeenCalled();
+  });
+
+  it('never reports exhaustion while the last signaling attempt can still succeed', async () => {
+    const { peer } = await playingStandardHostRecordingReconnects();
+    const statuses: string[] = [];
+    bus.on('state:network.signalingHealth', () =>
+      statuses.push(getState('network.signalingHealth').status),
+    );
+
+    peer.fire('disconnected');
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(peer.reconnect).toHaveBeenCalledTimes(5);
+    await vi.advanceTimersByTimeAsync(7_000);
+    peer.disconnected = false;
+    peer.fire('open', peer.id);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(statuses).not.toContain('exhausted');
+    expect(statuses.slice(-2)).toEqual(['recovered', 'healthy']);
+    expect(peer.reconnect).toHaveBeenCalledTimes(5);
   });
 
   async function playingStandardHostRecordingReconnects(): Promise<{
@@ -929,7 +1002,7 @@ describe('network initialization ownership', () => {
     return { peer, reconnectTimes };
   }
 
-  it('reconnects signaling 1, 3, 7, 15 and 30 s after a drop, then publishes exhaustion', async () => {
+  it('reconnects signaling 1, 3, 7, 15 and 30 s after a drop, then publishes exhaustion once the last one ran out', async () => {
     const { peer, reconnectTimes } = await playingStandardHostRecordingReconnects();
     const start = Date.now();
 
@@ -952,12 +1025,118 @@ describe('network initialization ownership', () => {
       1_000, 3_000, 7_000, 15_000, 30_000,
     ]);
     expect(attempts).toEqual([2, 3, 4, 5]);
+    await vi.advanceTimersByTimeAsync(7_999);
+    expect(getState('network.signalingHealth').status).toBe('reconnecting');
+    await vi.advanceTimersByTimeAsync(1);
     expect(getState('network.signalingHealth')).toEqual({
       status: 'exhausted',
       attempt: 0,
       maxAttempts: 5,
     });
+  });
+
+  it('keeps trying quietly every 30 to 60 s after exhaustion until the host is admitted', async () => {
+    const { peer, reconnectTimes } = await playingStandardHostRecordingReconnects();
+    const errors = vi.fn();
+    bus.on('network:error', errors);
+    peer.fire('disconnected');
+    await vi.advanceTimersByTimeAsync(38_000);
+    const statuses: string[] = [];
+    bus.on('state:network.signalingHealth', () =>
+      statuses.push(getState('network.signalingHealth').status),
+    );
+    reconnectTimes.splice(0);
+    const exhaustedAt = Date.now();
+
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(reconnectTimes.map((time) => time - exhaustedAt)).toEqual([]);
+    random.mockReturnValue(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(reconnectTimes).toHaveLength(1);
+    peer.fire('error', Object.assign(new Error('SERVICE_MAINTENANCE'), { type: 'network' }));
+    await vi.advanceTimersByTimeAsync(600_000);
+    random.mockRestore();
+    expect(reconnectTimes.length).toBeGreaterThanOrEqual(10);
+    expect(statuses).toEqual([]);
+    expect(errors).not.toHaveBeenCalled();
+    expect(mocks.showDialog).not.toHaveBeenCalled();
+    expect(mocks.showToast).not.toHaveBeenCalled();
+
+    peer.disconnected = false;
+    peer.fire('open', peer.id);
+    expect(statuses).toEqual(['recovered']);
+    const settled = reconnectTimes.length;
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(reconnectTimes).toHaveLength(settled);
+    expect(getManagedTimer('peer-signaling-reconnect')).toBeNull();
+  });
+
+  it.each(['id-taken', 'app-update-required'])(
+    'stops the quiet retries once the server refuses them with %s, until someone asks again',
+    async (type) => {
+      const { peer, reconnectTimes } = await playingStandardHostRecordingReconnects();
+      peer.fire('disconnected');
+      await vi.advanceTimersByTimeAsync(100_000);
+      peer.fire('error', Object.assign(new Error('REFUSED'), { type }));
+      reconnectTimes.splice(0);
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(reconnectTimes).toEqual([]);
+      expect(getState('network.signalingHealth').status).toBe('exhausted');
+
+      expect(retryPeerSignalingConnection()).toBe(true);
+      expect(reconnectTimes).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(37_000 + 60_000);
+      expect(reconnectTimes.length).toBeGreaterThan(5);
+    },
+  );
+
+  it('ends the quiet retries with the session', async () => {
+    const { peer } = await playingStandardHostRecordingReconnects();
+    peer.fire('disconnected');
+    await vi.advanceTimersByTimeAsync(38_000);
+    expect(getManagedTimer('peer-signaling-reconnect')).not.toBeNull();
+    leaveSession();
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(peer.reconnect).toHaveBeenCalledTimes(5);
+  });
+
+  async function exhaustedStandardGuest(): Promise<{ peer: FiringPeer; hostConn: DataConnection }> {
+    vi.useFakeTimers();
+    const peer = makePeer('STANDARD-GUEST', true);
+    mocks.createTransportPeer.mockResolvedValueOnce(peer);
+    await createHostSessionWithShortCode(1);
+    const hostConn = { open: true, close: vi.fn() } as unknown as DataConnection;
+    setState('setup.sessionStarted', true);
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', hostConn);
+    peer.fire('disconnected');
+    await vi.advanceTimersByTimeAsync(38_000);
+    expect(peer.reconnect).toHaveBeenCalledTimes(5);
+    expect(getState('network.signalingHealth').status).toBe('exhausted');
+    return { peer, hostConn };
+  }
+
+  it.each([
+    ['an online event', () => window.dispatchEvent(new Event('online'))],
+    ['a foreground return', () => recoverPeerAfterBackground(1_000)],
+  ])('brings an exhausted guest back within 3 s of %s', async (_name, hint) => {
+    const { peer } = await exhaustedStandardGuest();
+    hint();
+    expect(peer.reconnect).toHaveBeenCalledTimes(5);
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(peer.reconnect).toHaveBeenCalledTimes(6);
+    expect(getState('network.signalingHealth').status).toBe('exhausted');
     await vi.advanceTimersByTimeAsync(60_000);
+    expect(peer.reconnect.mock.calls.length).toBeGreaterThan(6);
+  });
+
+  it('does not revive a guest whose host connection ended', async () => {
+    const { peer, hostConn } = await exhaustedStandardGuest();
+    (hostConn as { open: boolean }).open = false;
+    window.dispatchEvent(new Event('online'));
+    recoverPeerAfterBackground(60_000);
+    await vi.advanceTimersByTimeAsync(300_000);
     expect(peer.reconnect).toHaveBeenCalledTimes(5);
   });
 
@@ -968,7 +1147,7 @@ describe('network initialization ownership', () => {
   ])('restarts exhausted host signaling at attempt 1 after %s', async (_name, hint) => {
     const { peer, reconnectTimes } = await playingStandardHostRecordingReconnects();
     peer.fire('disconnected');
-    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(38_000);
     expect(getState('network.signalingHealth').status).toBe('exhausted');
     reconnectTimes.length = 0;
     const restart = Date.now();
@@ -980,7 +1159,7 @@ describe('network initialization ownership', () => {
       attempt: 2,
       maxAttempts: 5,
     });
-    await vi.advanceTimersByTimeAsync(28_999);
+    await vi.advanceTimersByTimeAsync(36_999);
     expect(getState('network.signalingHealth').status).toBe('reconnecting');
     await vi.advanceTimersByTimeAsync(1);
 
@@ -1175,6 +1354,7 @@ describe('network initialization ownership', () => {
       expect(getState('network.signalingHealth').attempt).toBe(3);
       await vi.advanceTimersByTimeAsync(27_000);
       expect(peerB.reconnect).toHaveBeenCalledTimes(5);
+      await vi.advanceTimersByTimeAsync(8_000);
       expect(getState('network.signalingHealth').status).toBe('exhausted');
     },
   );

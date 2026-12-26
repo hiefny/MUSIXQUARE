@@ -134,6 +134,7 @@ describe('policy-page accordions', () => {
     for (const text of [faqText, privacyText]) {
       for (const phrase of [
         'names, titles, and artists of up to 100 tracks',
+        'which track is selected, with its name, title, and artist even when it comes after the first 100',
         'number of tracks in each playlist',
         'playback, repeat, and shuffle state',
         "room's effect settings",

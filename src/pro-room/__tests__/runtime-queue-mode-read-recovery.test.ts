@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState } from '../../core/state.ts';
 import { clearManagedTimer, getManagedTimer } from '../../core/timers.ts';
-import { toggleRepeat, toggleShuffle } from '../../player/playlist.ts';
+import {
+  capturePlaylistQueueModeState,
+  toggleRepeat,
+  toggleShuffle,
+} from '../../player/playlist.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import { ProRoomApiClient, type ProRoomSignalingAccess } from '../api.ts';
 import {
@@ -122,6 +126,8 @@ describe('PRO queue-mode required-read recovery', () => {
   let canonical: ProRoomSnapshot;
   let mode: ProRoomQueueModeSnapshot;
   let puts: ModeWrite[];
+  /** The row the server has current when it turns shuffle on. */
+  let serverCurrent: QueueItemId | null;
   let readStatus: number;
   let reads: number;
   let holdNextRead: boolean;
@@ -142,6 +148,7 @@ describe('PRO queue-mode required-read recovery', () => {
       shuffleOrder: [],
     };
     puts = [];
+    serverCurrent = null;
     readStatus = 200;
     reads = 0;
     holdNextRead = false;
@@ -203,7 +210,9 @@ describe('PRO queue-mode required-read recovery', () => {
           ...mode,
           repeatMode: body.repeatMode,
           shuffleEnabled: body.shuffleEnabled,
-          shuffleOrder: body.shuffleOrder,
+          shuffleOrder: serverCurrent
+            ? [serverCurrent, ...body.shuffleOrder.filter((id) => id !== serverCurrent)]
+            : body.shuffleOrder,
           revision: mode.revision + 1,
         };
         canonical = { ...canonical, queueModeRevision: mode.revision };
@@ -406,6 +415,23 @@ describe('PRO queue-mode required-read recovery', () => {
     await vi.advanceTimersByTimeAsync(400);
     expect(puts).toHaveLength(1);
     expectEnabled(field);
+  });
+
+  it('adopts the order the server started at its own current row', async () => {
+    await join();
+    await appendFromAnotherParticipant();
+    toggleShuffle();
+    const sent = capturePlaylistQueueModeState().shuffleOrder;
+    serverCurrent = sent[1]!;
+    await vi.advanceTimersByTimeAsync(400);
+    expect(puts).toHaveLength(1);
+    expect(capturePlaylistQueueModeState().shuffleOrder).toEqual([sent[1], sent[0]]);
+
+    serverCurrent = null;
+    toggleRepeat();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(puts).toHaveLength(2);
+    expect(puts[1]!.shuffleOrder).toEqual([sent[1], sent[0]]);
   });
 
   it('does not publish defaults merely because a read recovers', async () => {

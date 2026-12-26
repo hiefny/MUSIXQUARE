@@ -85,11 +85,16 @@ const fa: Record<I18nKey, string> = {
   'account.nickname_taken': 'این نام مستعار قبلاً استفاده شده است',
   'account.nickname_saved': 'نام مستعار به {{name}} تغییر کرد',
   'account.action_failed': 'حساب به‌روزرسانی نشد\nدوباره تلاش کنید',
+  'account.logout_failed': 'خروج انجام نشد\nدوباره تلاش کنید',
   'account.delete_confirm_title': 'حساب حذف شود؟',
   'account.delete_confirm_message':
-    'نام مستعار، نشست‌های ورود و مجوزهای اتاق مرتبط با حساب حذف می‌شوند. محتوای به‌اشتراک‌گذاشته‌شده در هر اتاق تابع سیاست نگه‌داری همان اتاق است.',
+    'نام مستعار، نشست‌های ورود، آمار گوش دادن و مجوزهای اتاق مرتبط با حساب حذف می‌شوند. اگر مالک اتاق PRO باشید، آن اتاق بلافاصله برای همه بسته می‌شود و خودتان نمی‌توانید دوباره آن را باز کنید. محتوای به‌اشتراک‌گذاشته‌شده در هر اتاق تابع سیاست نگه‌داری همان اتاق است.',
+  'account.deleting': 'حساب شما در حال حذف است',
   'account.delete_pending':
     'حساب شما در حال حذف است\nمجوزهای PRO به‌صورت ایمن پاک‌سازی می‌شوند و حذف به‌طور خودکار پایان می‌یابد',
+  'account.deleted': 'حساب شما حذف شد',
+  'account.delete_failed':
+    'مشخص نشد که حساب شما حذف شده است یا نه\nکمی بعد پنجرهٔ حساب را دوباره باز کنید و بررسی کنید',
   'common.previous': 'اسلاید قبلی',
   'common.next_desc': 'اسلاید بعدی',
   'common.volume_percent': 'صدا: {{val}}%',
@@ -474,7 +479,8 @@ const fa: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'فضای اشتراک‌گذاری راه دور پر شده است.\nاشتراک‌گذاری محلی فایل همچنان در دسترس است.',
   'chat.remote_upload_failed_system_message':
-    'بارگذاری فایل برای اشتراک‌گذاری راه دور انجام نشد\nشرکت‌کنندگان راه دور کمی بعد دوباره تلاش کنند',
+    'بارگذاری فایل برای اشتراک‌گذاری راه دور انجام نشد\nشرکت‌کنندگان راه دور پس از پخش دوبارهٔ آن توسط میزبان می‌توانند گوش دهند',
+  'chat.remote_file_too_large_system_message': 'این فایل بزرگ‌تر از 200 MB است و قابل دریافت نیست',
   'chat.host_background_system_message': 'میزبان در پس‌زمینه است. ممکن است اتاق پایدار نباشد',
   'chat.host_unresponsive_system_message': 'دستگاه میزبان پاسخ نمی‌دهد. ممکن است اتاق پایدار نباشد',
   'chat.host_back_system_message': 'میزبان برگشت',
@@ -592,6 +598,7 @@ const fa: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'هنگام پخش YouTube نمی‌توان از محافظ صفحه استفاده کرد',
   'toast.device_disconnected': 'اتصال {{name}} قطع شد',
+  'toast.devices_disconnected': 'اتصال {{count}} دستگاه قطع شد',
   'toast.device_conn_error': 'خطای اتصال {{name}}',
   'toast.device_kicked': '{{name}} حذف شد',
   'toast.remote_decode_device_wait':
@@ -657,6 +664,8 @@ const fa: Record<I18nKey, string> = {
   'toast.stop_sent': 'درخواست توقف فرستاده شد',
   'toast.hprecision_sync': 'صدا در حال آماده‌سازی است…',
   'toast.file_ready': 'فایل آماده است!\nپخش را بزنید',
+  'toast.file_ready_too_large_for_some':
+    'فایل آماده است!\nبرخی شرکت‌کنندگان نمی‌توانند آن را دریافت کنند، چون بزرگ‌تر از 200 MB است',
   'toast.sync_not_in_system_audio': 'همگام‌سازی در حالت اشتراک‌گذاری صدای سیستم در دسترس نیست',
   'toast.sync_not_ready': 'هنوز آماده نیست\nکمی بعد دوباره تلاش کنید',
   'toast.sync_no_media': 'رسانه‌ای برای همگام‌سازی نیست\nابتدا چیزی برای پخش انتخاب کنید',
@@ -689,6 +698,8 @@ const fa: Record<I18nKey, string> = {
   'share.remote.waiting': 'در انتظار فایل راه دور...',
   'share.remote.downloading': 'فایل راه دور در حال دریافت است...',
   'share.remote.upload_failed': 'بارگذاری فایل برای اشتراک‌گذاری راه دور انجام نشد: {{msg}}',
+  'share.remote.retry_message':
+    'شرکت‌کنندگان راه دور نمی‌توانند این قطعه را بشنوند. دوباره تلاش شود؟',
   'share.remote.download_failed': 'دریافت فایل راه دور انجام نشد: {{msg}}',
   'share.remote.timeout': 'مهلت اشتراک‌گذاری فایل راه دور تمام شد',
   'share.remote.too_large': 'فایل بیش‌ازحد بزرگ است (حداکثر 200 MB)',
@@ -758,7 +769,7 @@ const fa: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'برنامه برای لحظه‌ای به پس‌زمینه رفت',
   'dialog.audio_recovery_title': 'صدا به‌طور غیرمنتظره متوقف شد',
   'dialog.audio_recovery_message':
-    'صدای این دستگاه پس از بازگشت از پس‌زمینه بازیابی نشد. هنگام همگام‌سازی دوبارهٔ صدای دستگاه توسط MUSIXQUARE، اتاق متصل می‌ماند.',
+    'صدایی از این دستگاه پخش نمی‌شود. برای بازیابی صدا، دکمهٔ زیر را بزنید. اتاق متصل می‌ماند.',
   'dialog.audio_recovery_action': 'بازیابی صدا',
   'dialog.background_resume_message':
     'اگر صدا همگام نیست یا پخش نمی‌شود، برنامه را کامل ببندید و دوباره باز کنید.',
@@ -920,7 +931,7 @@ const fa: Record<I18nKey, string> = {
   'help.install_app_html':
     'MUSIXQUARE را دوست دارید؟ می‌توانید آن را به‌صورت برنامه نصب کنید.<ul class="help-list"><li><strong>iOS:</strong> اشتراک‌گذاری ← افزودن به صفحهٔ اصلی</li><li><strong>Android:</strong> منو ← نصب برنامه</li><li><strong>Windows / macOS (Chrome, Edge):</strong> نماد نصب در نوار نشانی</li><li><strong>macOS (Safari):</strong> اشتراک‌گذاری ← افزودن به Dock</li></ul>',
   'help.local_recommended_html':
-    'اشتراک‌گذاری صدا در یک شبکهٔ مشترک پایدارتر است.<ul class="help-list"><li>شرکت‌کنندگان راه دور می‌توانند از همان امکانات استفاده کنند.</li><li>شرکت‌کنندگان راه دور از طریق اینترنت متصل می‌شوند؛ بنابراین بسته به وضعیت شبکه ممکن است صدا دیر برسد یا نرسد.</li><li>VPN یا شبکهٔ محدود ممکن است اتصال را ناپایدار کند.</li></ul>',
+    'اشتراک‌گذاری صدا در یک شبکهٔ مشترک پایدارتر است.<ul class="help-list"><li>شرکت‌کنندگان راه دور می‌توانند از همان امکانات استفاده کنند، اما هر فایل حداکثر 200 MB است و اشتراک‌گذاری صدای سیستم پس از 2 ساعت به‌طور خودکار پایان می‌یابد.</li><li>شرکت‌کنندگان راه دور از طریق اینترنت متصل می‌شوند؛ بنابراین بسته به وضعیت شبکه ممکن است صدا دیر برسد یا نرسد.</li><li>VPN یا شبکهٔ محدود ممکن است اتصال را ناپایدار کند.</li></ul>',
   'setup.how_to_connect_html':
     'برای اتصال، <strong>کد 6 رقمی</strong> میزبان را وارد کنید.<ul class="help-list"><li><strong>میزبان:</strong> «ساخت اتاق» ← مشاهدهٔ کد</li><li><strong>شرکت‌کننده:</strong> «پیوستن به اتاق» ← وارد کردن کد</li><li>تا <strong>100 دستگاه، با احتساب میزبان</strong> می‌توانند متصل شوند.</li></ul>',
   'player.play_speakers_html':
@@ -930,10 +941,12 @@ const fa: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>کد را وارد کردید اما متصل نمی‌شود:</strong> کد را بررسی کنید و کمی بعد دوباره تلاش کنید. شبکه‌های شرکت، مدرسه یا VPN ممکن است اتصال را محدود کنند.</li><li><strong>اتصال ناپایدار:</strong> شرکت‌کنندگان محلی به مسیریاب نزدیک‌تر شوند و شرکت‌کنندگان راه دور از اینترنت پایدار استفاده کنند.</li><li><strong>صدایی پخش نمی‌شود:</strong> صدای دستگاه و برنامه را زیاد کنید. در iPhone حالت بی‌صدا را هم خاموش کنید.</li><li><strong>دستگاه‌ها هماهنگ نیستند:</strong> «سینک» را بزنید. اگر دستگاهی هنوز عقب یا جلو است، مقدار آن را در پنجره‌ای که باز می‌شود تنظیم کنید.</li><li><strong>مشکل دیگر:</strong> وضعیت شبکه را بررسی و برنامه را در همهٔ دستگاه‌ها دوباره راه‌اندازی کنید. برای دیدن اینکه سرویس کار می‌کند یا نه، به <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">صفحهٔ وضعیت</a> سر بزنید. برای پرسش‌های بیشتر، <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">پرسش‌های متداول</a> را ببینید یا با ایمیل پایین صفحه تماس بگیرید.</li></ul>',
   'chat.peer_connected': '{{name}} پیوست',
+  'chat.peers_connected': '{{count}} نفر پیوستند',
   'chat.tracks_added': '{{name}} تعداد {{count}} قطعه اضافه کرد',
   'chat.track_added_named': '{{name}} یک قطعه اضافه کرد: {{title}}',
   'chat.tracks_added_named': '{{name}} تعداد {{count}} قطعه، از جمله {{title}}، اضافه کرد',
   'chat.peer_disconnected': '{{name}} خارج شد',
+  'chat.peers_disconnected': '{{count}} نفر خارج شدند',
   'chat.participant_connection_unstable_recovering':
     'اتصال {{name}} پایدار نیست. بازیابی در حال انجام است.',
   'chat.empty_html': 'هنوز پیامی نیست.<br>نخستین پیام را بفرستید!',

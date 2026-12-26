@@ -399,9 +399,10 @@
                 MUSIXQUARE sends the command text and the current room state, even when the command
                 is not about the playlist. This includes the names, titles, and artists of up to 100
                 tracks in the active playlist or the one the command names, which track is selected,
-                the number of tracks in each playlist, the playback, repeat, and shuffle state, and
-                the room's effect settings. Track names can be the names of uploaded files. A short
-                search summary is sent only when search is needed. It does not automatically attach
+                with its name, title, and artist even when it comes after the first 100, the number
+                of tracks in each playlist, the playback, repeat, and shuffle state, and the room's
+                effect settings. Track names can be the names of uploaded files. A short search
+                summary is sent only when search is needed. It does not automatically attach
                 media bytes or stored media URLs, the room's full chat history, room passwords or
                 API keys, or participant lists. Anything you type directly into the command,
                 including a URL, is part of the command text sent to Gemini, so do not enter secrets

@@ -419,6 +419,30 @@ describe('completed translation factual contracts', () => {
     }
   });
 
+  it('names the remote participants when it says who can listen after a failed upload', () => {
+    // The first line speaks of the file only, so "they" would mean nobody here.
+    const remoteParticipants = {
+      ar: 'مشاركين عن بُعد',
+      bg: 'Отдалечените участници',
+      bn: 'দূর থেকে যুক্ত অংশগ্রহণকারীরা',
+      cs: 'Vzdálení účastníci',
+      da: 'Fjerndeltagere',
+      el: 'Τα απομακρυσμένα μέλη',
+      fa: 'شرکت‌کنندگان راه دور',
+    } as const satisfies Partial<Record<LanguageCode, string>>;
+    for (const [language, name] of Object.entries(remoteParticipants)) {
+      const dictionary = APP_DICTIONARIES[language as keyof typeof remoteParticipants];
+      for (const key of [
+        'chat.remote_upload_limited_system_message',
+        'chat.remote_upload_failed_system_message',
+      ] as const) {
+        const lines = dictionary[key].split('\n');
+        expect(lines, `${language}.${key}`).toHaveLength(2);
+        expect(lines[1], `${language}.${key}`).toContain(name);
+      }
+    }
+  });
+
   it('gives the lazy-feature recovery dialog its own refresh copy in every locale', () => {
     const english = APP_DICTIONARIES.en;
     const titleKey = 'dialog.feature_refresh_title';

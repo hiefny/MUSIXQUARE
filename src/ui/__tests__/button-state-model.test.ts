@@ -1531,6 +1531,96 @@ describe('controls that cannot be used', () => {
   );
 });
 
+describe('colours that follow the palette', () => {
+  const colour = (element: Element, property: string, viewport = PHONE): string =>
+    computedValue(element, cascade(element, null, property, viewport)!.declared.value, viewport);
+  /** Every palette by the app's own switch, and more contrast asked for by the OS. */
+  const palettes = [
+    ...PALETTES.map((palette) => ({ palette, os: false })),
+    { palette: 'dark more contrast', os: true },
+    { palette: 'light more contrast', os: true },
+  ] as const;
+  const show = (target: Element, palette: Palette, os: boolean): Viewport => {
+    applyState(target, palette, 'rest');
+    if (os) document.documentElement.removeAttribute('data-contrast');
+    return { ...PHONE, prefersContrast: os };
+  };
+
+  it('draws the logo in the header in the colour of the other titles', () => {
+    document.body.innerHTML = `<header id="main-header">
+      <button class="app-logo header-default-content" id="app-logo" data-target></button>
+      <div class="header-loading-text"></div></header>`;
+    const logo = document.querySelector('[data-target]')!;
+    const status = document.querySelector('.header-loading-text')!;
+    const start = readFileSync(resolve('index.html'), 'utf8');
+    for (const { palette, os } of palettes) {
+      const viewport = show(logo, palette, os);
+      const drawn = colour(logo, 'color', viewport);
+      expect(drawn, palette).toBe(colour(status, 'color', viewport));
+      if (palette === 'light more contrast') expect(drawn).toBe('#000000');
+      // The start screen's logo turns into this one.
+      if (!palette.endsWith('more contrast'))
+        expect(start).toContain(`--boot-splash-fg: ${drawn};`);
+    }
+  });
+
+  it.each(['mine', 'others'])('draws the label of a whisper purple (%s)', (side) => {
+    document.body.innerHTML = `
+      <div class="chat-group ${side} whisper"><div class="chat-sender whisper-label" data-whisper></div></div>
+      <div class="chat-group ${side}"><div class="chat-sender" data-message></div></div>`;
+    const whisper = document.querySelector('[data-whisper]')!;
+    const message = document.querySelector('[data-message]')!;
+    for (const { palette, os } of palettes) {
+      const viewport = show(whisper, palette, os);
+      const drawn = colour(whisper, 'color', viewport);
+      expect(drawn, palette).toBe(palette === 'light more contrast' ? '#5c2eb8' : '#9370db');
+      expect(colour(message, 'color', viewport), palette).toBe(
+        computedValue(message, 'var(--text-sub)', viewport),
+      );
+      if (!palette.endsWith('more contrast')) continue;
+      // The phone sheet and the wide layout's column lie on these.
+      for (const ground of ['var(--surface-1)', 'var(--bg)']) {
+        expect(
+          contrastRatio(rgba(drawn), rgba(computedValue(whisper, ground, viewport))),
+          `${palette} ${ground}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('keeps the keyboard ring visible on a video, bright or dark, in light more contrast', () => {
+    document.body.innerHTML = `<div class="video-wrapper">
+        <button id="youtube-ios-sync-overlay" data-state-focus-visible><span class="dialog-primary" data-pill></span></button>
+        <button class="fullscreen-btn" id="btn-fullscreen" data-state-focus-visible data-full></button>
+      </div>
+      <div id="screensaver-overlay"><button data-state-focus-visible data-back></button></div>`;
+    const [pill, full, back] = ['pill', 'full', 'back'].map((name) =>
+      document.querySelector(`[data-${name}]`)!,
+    );
+    const outline = (element: Element, viewport: Viewport): string =>
+      colour(element, 'outline', viewport);
+    for (const { palette, os } of palettes) {
+      const viewport = show(document.body, palette, os);
+      const ring = palette === 'light more contrast' ? '#ffffff' : 'var(--primary)';
+      const drawn = computedValue(document.body, ring, viewport);
+      expect(outline(pill!, viewport), palette).toBe(`2px solid ${drawn}`);
+      for (const element of [full!, back!]) {
+        expect(colour(element, 'outline-color', viewport), palette).toBe(drawn);
+      }
+      expect(colour(full!, 'box-shadow', viewport), palette).toBe(
+        `0 0 0 5px ${palette === 'light more contrast' ? 'rgba(0, 0, 0, 0.6)' : 'transparent'}`,
+      );
+    }
+    // The veil under the pill and the line around the full screen ring are the
+    // same black, which leaves a white video this grey.
+    expect(readFileSync(resolve('src/youtube/iframe.ts'), 'utf8')).toMatch(
+      /overlay\.style\.cssText = `[^`]*background:rgba\(0,0,0,0\.6\);/u,
+    );
+    const white = rgba('#ffffff');
+    expect(contrastRatio(white, over(rgba('rgba(0, 0, 0, 0.6)'), white))).toBeGreaterThan(5.7);
+  });
+});
+
 describe('chat text', () => {
   const bubble = (classes: string) =>
     `<div class="chat-group mine"><div class="chat-row"><div class="chat-bubble ${classes}"><div class="chat-text">Listen at <span class="chat-timestamp" data-seek="83" data-target>1:23</span></div></div></div></div>`;

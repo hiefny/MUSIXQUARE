@@ -49,6 +49,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        darkens it and forced colors use ButtonText. */
     --danger-foreground: #ff3b30;
     --youtube-filled: #ff0033;
+    /* The label above a whisper: its bubble's purple (owner decision
+       2026-12-26). Light high contrast darkens it to 7.4:1 or more. */
+    --whisper-label: #9370db;
+    /* The keyboard ring of what lies on a video or the screensaver, which
+       are dark in every theme, and the line that sets it off from a bright
+       picture. Light high contrast makes the ring white, because its own
+       blue sinks there (owner decision 2026-12-26). */
+    --picture-ring: var(--primary);
+    --picture-ring-line: transparent;
     --accent: var(--primary);
     --text-main: #eeeeee;
     --text-sub: #a1a1aa;
@@ -1676,11 +1685,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .setup-language-button {
       transition: none;
     }
-  }
-
-  /* Light Mode Logo Overrides */
-  [data-theme='light'] .app-logo {
-    color: #212529;
   }
 
   /* Loading Text (Hidden by default, moves up from below) */
@@ -9763,11 +9767,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
-  .whisper-label {
-    color: #9370db;
-  }
-
-  /* Notice bubble */
+  /* The name above a bubble */
   .chat-sender {
     font-size: 11px;
     font-weight: var(--font-weight-label);
@@ -9775,6 +9775,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-bottom: 4px;
     margin-inline-start: 2px;
     text-transform: none;
+  }
+
+  /* A whisper's label is a .chat-sender too, so this follows it. */
+  .whisper-label {
+    color: var(--whisper-label);
   }
 
   .chat-group.mine .chat-sender {
@@ -13050,8 +13055,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html:not([data-keyboard-navigation='off']))
     #youtube-ios-sync-overlay:focus-visible
     > .dialog-primary {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--picture-ring);
     outline-offset: 2px;
+  }
+
+  /* The full screen button's ring lies on the video itself, with no veil
+     under it, so a line around the ring keeps it off a bright picture. */
+  :where(html:not([data-keyboard-navigation='off'])) .fullscreen-btn:focus-visible {
+    outline-color: var(--picture-ring);
+    box-shadow: 0 0 0 5px var(--picture-ring-line);
+  }
+
+  /* The Back button that shows until the screensaver has loaded. */
+  :where(html:not([data-keyboard-navigation='off'])) #screensaver-overlay > button:focus-visible {
+    outline-color: var(--picture-ring);
   }
 
   /* ─── Accessibility: Reduced Motion ─────────────────────────── */
@@ -14348,6 +14365,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --primary: #0047a8;
     --primary-rgb: 0, 71, 168;
     --danger-foreground: #a4001d;
+    --whisper-label: #5c2eb8;
+    --picture-ring: #ffffff;
+    --picture-ring-line: rgba(0, 0, 0, 0.6);
     /* Lighter than the dark high-contrast tints so #a4001d keeps 4.5:1 on
        them, at rest and on hover. */
     --control-danger: rgba(176, 0, 32, 0.16);
@@ -14552,6 +14572,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --primary: #0047a8;
       --primary-rgb: 0, 71, 168;
       --danger-foreground: #a4001d;
+      --whisper-label: #5c2eb8;
+      --picture-ring: #ffffff;
+      --picture-ring-line: rgba(0, 0, 0, 0.6);
       --control-danger: rgba(176, 0, 32, 0.16);
       --control-danger-hover: rgba(176, 0, 32, 0.212);
       --text-main: #000000;

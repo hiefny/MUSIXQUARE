@@ -458,6 +458,10 @@ export function initSetup(): void {
         joinInput.blur();
       }
     };
+    // The step empties or refills the field without an input event.
+    joinInput.addEventListener('focus', () => {
+      keptDigits = joinInput.value.length;
+    });
     joinInput.addEventListener('beforeinput', (e) => {
       if (e.inputType === 'insertText' && e.data && !/\d/.test(toAsciiDigits(e.data))) {
         e.preventDefault();

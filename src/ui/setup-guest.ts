@@ -8,6 +8,7 @@
  */
 
 import { log } from '../core/log.ts';
+import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { getState, setState } from '../core/state.ts';
 import { PEER_NAME_PREFIX } from '../core/constants.ts';
 import { cancelPendingSessionSetup, joinSession } from '../network/peer.ts';
@@ -369,10 +370,10 @@ function proceedToGuestCode(mode: number): void {
     'horizontal-with-back',
     () => {
       prepareGuestStartControls();
-      // Not before: the field takes no focus until its step shows. With a
-      // mouse the code can be typed at once; on a touch screen the keyboard
-      // would cover the QR button.
-      if (hasHoverPointer()) input?.focus({ preventScroll: true });
+      // Not before: the field takes no focus until its step shows. On a
+      // computer the code can be typed at once; on a phone or tablet, with a
+      // pen or mouse too, the keyboard would cover the QR button.
+      if (hasHoverPointer() && !IS_IOS && !IS_ANDROID) input?.focus({ preventScroll: true });
     },
   );
 

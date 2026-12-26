@@ -10,7 +10,14 @@ import { failOpenSetupBootGuard } from '../setup-boot-guard.ts';
 // Keep the setup orchestrator, its DOM updates, and the transition adapter real.
 // The only deferred UI boundary below is the browser's native update callback.
 vi.mock('../../core/capability.ts', () => ({ cancelCapabilityChallenge: vi.fn() }));
+const platform = vi.hoisted(() => ({ ios: false, android: false }));
 vi.mock('../../core/platform.ts', () => ({
+  get IS_IOS() {
+    return platform.ios;
+  },
+  get IS_ANDROID() {
+    return platform.android;
+  },
   onCompactLandscapeChange: vi.fn(),
   isCompactLandscape: vi.fn(() => false),
 }));
@@ -453,6 +460,11 @@ describe('first setup paint with a deferred native View Transition', () => {
     expect(type('')).toBe(true);
     pasteCode('123456');
     expect(document.activeElement).not.toBe(input);
+    // Going back and joining again empties the field without an input event.
+    input.value = '';
+    input.focus();
+    pasteCode('123456');
+    expect(document.activeElement).not.toBe(input);
   });
 
   it('puts the cursor in the code field on a computer only', async () => {
@@ -475,6 +487,19 @@ describe('first setup paint with a deferred native View Transition', () => {
 
     document.documentElement.toggleAttribute('data-hover-pointer', true);
     onTestFinished(() => document.documentElement.removeAttribute('data-hover-pointer'));
+    // A pen or a mouse on a phone or tablet hovers too, and the keyboard on
+    // its screen would still open.
+    onTestFinished(() => void Object.assign(platform, { ios: false, android: false }));
+    for (const device of ['ios', 'android'] as const) {
+      Object.assign(platform, { ios: false, android: false, [device]: true });
+      shared.setupShowJoinArea(false);
+      startGuestFlow();
+      await settle();
+      expect(document.getElementById('setup-join-area')?.style.display).toBe('flex');
+      expect(focus, device).not.toHaveBeenCalled();
+    }
+    platform.android = false;
+
     focus.mockImplementation(() => {
       // The browser ignores a focus on a step that is still hidden.
       expect(document.getElementById('setup-join-area')?.style.display).toBe('flex');

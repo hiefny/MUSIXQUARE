@@ -471,7 +471,10 @@ function createSubTrackItem(
   title: string,
   isActiveSub: boolean,
 ): HTMLLIElement {
-  const subItem = document.createElement('li');
+  // The row is a button inside the list item: as the item itself it would take
+  // the video out of the list for a screen reader.
+  const entry = document.createElement('li');
+  const subItem = document.createElement('div');
   subItem.className = 'sub-track-item';
   subItem.dataset.queueItemId = item.queueItemId;
   subItem.dataset.subIndex = String(subIndex);
@@ -493,7 +496,8 @@ function createSubTrackItem(
   applyUserTextFontFallback(subName, title);
   subItem.replaceChildren(subIdx, subName);
   setSubTrackActive(subItem, isActiveSub);
-  return subItem;
+  entry.appendChild(subItem);
+  return entry;
 }
 
 function setSubTrackActive(subItem: HTMLElement, isActiveSub: boolean): void {
@@ -526,7 +530,9 @@ function syncSubPlaylistTabStop(subUl: HTMLElement): void {
 
 function subTrackForKey(subItem: HTMLElement, key: string): HTMLElement | null {
   const rows = Array.from(
-    subItem.parentElement?.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]') ?? [],
+    subItem
+      .closest('.sub-playlist')
+      ?.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]') ?? [],
   );
   if (key === 'Home') return rows[0] ?? null;
   if (key === 'End') return rows[rows.length - 1] ?? null;
@@ -646,7 +652,9 @@ function continueSubPlaylist(
     const isActiveSub = isCurrent && subIndex === currentYouTubeSubIndex;
     if (row.classList.contains('active') === isActiveSub) return;
     const title = subData.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
-    row.replaceWith(createSubTrackItem(item, ids[subIndex] || '', subIndex, title, isActiveSub));
+    row.parentElement?.replaceWith(
+      createSubTrackItem(item, ids[subIndex] || '', subIndex, title, isActiveSub),
+    );
   });
   syncSubPlaylistTabStop(previous);
   syncSubTrackTitles(previous, subData);
@@ -680,6 +688,8 @@ function appendSubPlaylist(
 
   const subUl = document.createElement('ul');
   subUl.className = 'sub-playlist';
+  // Safari drops the list role of a list without markers.
+  subUl.setAttribute('role', 'list');
   subUl.dataset.playlistId = playlistId;
   subUl.dataset.queueItemId = item.queueItemId;
   const subData = getPlaylistSubItems(item);
@@ -1698,6 +1708,9 @@ function syncPlaylistSwitchButton(): void {
     ':scope > .tab-title[data-i18n="nav.playlist"]',
   );
   if (plainTitle) plainTitle.hidden = !!slots;
+  // A button is not a heading, so a screen-reader one takes the title's place.
+  const heading = document.getElementById('playlist-switch-heading');
+  if (heading) heading.hidden = !slots;
   if (slots) renderPlaylistSlotName(label, slots.activeSlot);
 }
 

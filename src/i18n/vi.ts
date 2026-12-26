@@ -117,6 +117,7 @@ const vi: Record<I18nKey, string> = {
   'nav.settings': 'Cài đặt',
   'nav.help': 'Trợ giúp',
   'nav.connect': 'Kết nối',
+  'nav.main_menu': 'Menu chính',
   'nav.playlist_compact': 'Danh sách',
   'nav.connect_compact': 'Kết nối',
   'nav.settings_compact': 'Cài đặt',
@@ -181,8 +182,8 @@ const vi: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Tỷ lệ âm vang',
   'settings.reverb_decay': 'Độ tắt dần của âm vang',
   'settings.reverb_predelay': 'Độ trễ trước của âm vang',
-  'settings.reverb_lowcut': 'Cắt tần thấp của âm vang',
-  'settings.reverb_highcut': 'Cắt tần cao của âm vang',
+  'settings.reverb_lowcut': 'Lọc thông cao của âm vang',
+  'settings.reverb_highcut': 'Lọc thông thấp của âm vang',
   'settings.decay_time': 'Thời gian tắt dần',
   'settings.predelay': 'Độ trễ trước',
   'settings.eq_title': 'Bộ cân bằng',
@@ -240,6 +241,7 @@ const vi: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Đang kiểm tra quyền quản trị',
   'player.shuffle_mode': 'Phát ngẫu nhiên',
   'player.sync_compact': 'Đồng bộ',
+  'player.sync_aria': 'Đồng bộ',
   'player.syncing_compact': 'Đ.bộ…',
   'player.play_media': 'Phát nội dung',
   'player.play_media_compact': 'Nội dung',
@@ -300,6 +302,7 @@ const vi: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} quản trị viên',
   'connect.room_owner_role': 'Chủ phòng',
   'connect.administrator_role': 'Quản trị viên',
+  'connect.administrator_offline': 'Ngoại tuyến',
   'connect.administrator_settings_aria': 'Chỉnh quyền quản trị của {{name}}',
   'connect.administrator_revoke_aria': 'Thu hồi quyền quản trị của {{name}}',
   'connect.administrator_grant_aria': 'Cấp quyền quản trị cho {{name}}',
@@ -545,6 +548,7 @@ const vi: Record<I18nKey, string> = {
     'Đang chia sẻ âm thanh hệ thống\nHiệu ứng âm thanh chỉ áp dụng cho thiết bị của người tham gia',
   'system_audio.desktop_only':
     'Chỉ dùng được trên máy tính với trình duyệt dựa trên Chromium (Chrome, Edge, v.v.)',
+  'system_audio.desktop_only_tip': 'Chỉ dùng được trên máy tính với trình duyệt dựa trên Chromium',
   'system_audio.receive_failed':
     'Không nhận được âm thanh hệ thống\nHãy nhờ chủ phòng bắt đầu chia sẻ lại',
   'system_audio.remote_receive_limit':
@@ -851,6 +855,7 @@ const vi: Record<I18nKey, string> = {
   // Chat
   'chat.title': 'Trò chuyện',
   'chat.open': 'Mở trò chuyện',
+  'chat.open_unread': 'Mở trò chuyện, {{count}} tin nhắn chưa đọc',
   'chat.placeholder': 'Tin nhắn hoặc / để xem lệnh...',
   'chat.input_label': 'Tin nhắn trò chuyện',
   'chat.send': 'Gửi tin nhắn',
@@ -939,6 +944,7 @@ const vi: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [người tham gia]',
   'chat.cmd_u_unmute': '/unmute [người tham gia]',
   'chat.cmd_d_help': 'Danh sách lệnh',
+  'chat.cmd_list_aria': 'Danh sách lệnh',
   'chat.cmd_d_users': 'Xem người tham gia đang kết nối',
   'chat.cmd_d_bot': 'Yêu cầu AI quản lý danh sách phát',
   'chat.cmd_d_clear': 'Xóa lịch sử trò chuyện của mọi người',
@@ -974,7 +980,7 @@ const vi: Record<I18nKey, string> = {
     'Kết nối của {{name}} không ổn định. Đang thử khôi phục.',
   'chat.empty_html': 'Chưa có tin nhắn.<br>Hãy gửi tin nhắn đầu tiên!',
   'chat.msg_truncated': 'Tin nhắn đã bị cắt còn {{max}} ký tự',
-  'chat.limit_remaining': 'Còn lại {{count}}',
+  'chat.limit_remaining': 'Còn lại {{count}} ký tự',
   'chat.limit_reached': 'Tin nhắn đã đạt độ dài tối đa',
   'chat.scroll_to_bottom': 'Cuộn xuống cuối',
   'help.install_app_html':

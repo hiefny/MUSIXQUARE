@@ -258,8 +258,8 @@ const SELECTION_GROUPS: readonly SelectionGroup[] = [
         `<li class="playlist-entry is-playlist">
           <div class="track-item"></div>
           <ul class="sub-playlist" data-render-state="items">
-            <li class="sub-track-item active" data-sub-index="0" role="button" aria-current="true"><span class="sub-idx playlist-current-leading"><span class="sub-idx-number">1</span></span><span class="sub-name" dir="auto"><span class="playlist-title-marquee-content">Current video</span></span></li>
-            <li class="sub-track-item" data-sub-index="1" role="button"><span class="sub-idx"><span class="sub-idx-number">2</span></span><span class="sub-name" dir="auto"><span class="playlist-title-marquee-content">Other video</span></span></li>
+            <li><div class="sub-track-item active" data-sub-index="0" role="button" aria-current="true"><span class="sub-idx playlist-current-leading"><span class="sub-idx-number">1</span></span><span class="sub-name" dir="auto"><span class="playlist-title-marquee-content">Current video</span></span></div></li>
+            <li><div class="sub-track-item" data-sub-index="1" role="button"><span class="sub-idx"><span class="sub-idx-number">2</span></span><span class="sub-name" dir="auto"><span class="playlist-title-marquee-content">Other video</span></span></div></li>
             <li class="sub-track-item loading"><span class="sub-name">Play to load the full track list</span></li>
           </ul>
         </li>`,

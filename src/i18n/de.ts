@@ -119,6 +119,7 @@ const de: Record<I18nKey, string> = {
   'nav.settings': 'Optionen',
   'nav.help': 'Hilfe',
   'nav.connect': 'Verbinden',
+  'nav.main_menu': 'Hauptmenü',
   'nav.playlist_compact': 'Playlist',
   'nav.connect_compact': 'Verbinden',
   'nav.settings_compact': 'Optionen',
@@ -185,8 +186,8 @@ const de: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Hall-Mix',
   'settings.reverb_decay': 'Hall-Abklingzeit',
   'settings.reverb_predelay': 'Hall-Pre-Delay',
-  'settings.reverb_lowcut': 'Hall-Low-Cut',
-  'settings.reverb_highcut': 'Hall-High-Cut',
+  'settings.reverb_lowcut': 'Hall-Hochpass',
+  'settings.reverb_highcut': 'Hall-Tiefpass',
   'settings.decay_time': 'Abklingzeit',
   'settings.predelay': 'Pre-Delay',
   'settings.eq_title': 'Equalizer',
@@ -246,6 +247,7 @@ const de: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Administratorrechte werden geprüft',
   'player.shuffle_mode': 'Zufallswiedergabe',
   'player.sync_compact': 'Sync',
+  'player.sync_aria': 'Sync',
   'player.syncing_compact': 'Sync…',
   'player.play_media': 'Medien abspielen',
   'player.play_media_compact': 'Medien',
@@ -309,6 +311,7 @@ const de: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} Administratoren',
   'connect.room_owner_role': 'Raumbesitzer',
   'connect.administrator_role': 'Administrator',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Administratorrechte für {{name}} bearbeiten',
   'connect.administrator_revoke_aria': '{{name}} Administratorrechte entziehen',
   'connect.administrator_grant_aria': '{{name}} Administratorrechte erteilen',
@@ -569,6 +572,7 @@ const de: Record<I18nKey, string> = {
     'Systemaudio wird geteilt\nEffekte werden nur auf den Geräten der Teilnehmer angewendet',
   'system_audio.desktop_only':
     'Nur auf Computern mit Chromium-basiertem Browser verfügbar (Chrome, Edge usw.)',
+  'system_audio.desktop_only_tip': 'Nur auf Computern mit Chromium-basiertem Browser verfügbar',
   'system_audio.receive_failed':
     'Systemaudio konnte nicht empfangen werden\nBitte den Host, die Freigabe neu zu starten',
   'system_audio.remote_receive_limit':
@@ -898,6 +902,7 @@ const de: Record<I18nKey, string> = {
   // Chat
   'chat.title': 'Chat',
   'chat.open': 'Chat öffnen',
+  'chat.open_unread': 'Chat öffnen, ungelesene Nachrichten: {{count}}',
   'chat.placeholder': 'Nachricht oder / für Befehle...',
   'chat.input_label': 'Chatnachricht',
   'chat.send': 'Nachricht senden',
@@ -989,6 +994,7 @@ const de: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [Teilnehmer]',
   'chat.cmd_u_unmute': '/unmute [Teilnehmer]',
   'chat.cmd_d_help': 'Befehlsliste',
+  'chat.cmd_list_aria': 'Befehlsliste',
   'chat.cmd_d_users': 'Verbundene Teilnehmer anzeigen',
   'chat.cmd_d_bot': 'KI um Playlist-Verwaltung bitten',
   'chat.cmd_d_clear': 'Chatverlauf für alle löschen',
@@ -1024,7 +1030,7 @@ const de: Record<I18nKey, string> = {
     'Die Verbindung von {{name}} ist instabil. Die Wiederherstellung läuft.',
   'chat.empty_html': 'Noch keine Nachrichten.<br>Sende die erste Nachricht!',
   'chat.msg_truncated': 'Nachricht auf {{max}} Zeichen gekürzt',
-  'chat.limit_remaining': 'Noch {{count}} übrig',
+  'chat.limit_remaining': 'Verbleibende Zeichen: {{count}}',
   'chat.limit_reached': 'Maximale Nachrichtenlänge erreicht',
   'chat.scroll_to_bottom': 'Nach unten scrollen',
   'help.install_app_html':

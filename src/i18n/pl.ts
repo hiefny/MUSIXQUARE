@@ -115,6 +115,7 @@ const pl: Record<I18nKey, string> = {
   'nav.settings': 'Ustawienia',
   'nav.help': 'Pomoc',
   'nav.connect': 'Połączenie',
+  'nav.main_menu': 'Menu główne',
   'nav.playlist_compact': 'Playlista',
   'nav.connect_compact': 'Połączenie',
   'nav.settings_compact': 'Ustawienia',
@@ -147,6 +148,7 @@ const pl: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Sprawdzanie uprawnień administratora',
   'player.shuffle_mode': 'Odtwarzanie losowe',
   'player.sync_compact': 'Sync',
+  'player.sync_aria': 'Synchronizuj',
   'player.syncing_compact': 'Sync…',
   'player.play_media': 'Odtwórz materiał',
   'player.play_media_compact': 'Media',
@@ -305,6 +307,7 @@ const pl: Record<I18nKey, string> = {
   'connect.administrator_list': 'Administratorzy: {{count}}',
   'connect.room_owner_role': 'Właściciel pokoju',
   'connect.administrator_role': 'Administrator',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Edytuj uprawnienia administratora {{name}}',
   'connect.administrator_revoke_aria': 'Odbierz uprawnienia administratora {{name}}',
   'connect.administrator_grant_aria': 'Nadaj uprawnienia administratora użytkownikowi {{name}}',
@@ -450,6 +453,7 @@ const pl: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Czat',
   'chat.open': 'Otwórz czat',
+  'chat.open_unread': 'Otwórz czat, nieprzeczytane wiadomości: {{count}}',
   'chat.placeholder': 'Wiadomość lub /, aby wyświetlić polecenia…',
   'chat.input_label': 'Wiadomość na czacie',
   'chat.send': 'Wyślij',
@@ -546,6 +550,7 @@ const pl: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [uczestnik]',
   'chat.cmd_u_unmute': '/unmute [uczestnik]',
   'chat.cmd_d_help': 'Wyświetl listę dostępnych poleceń',
+  'chat.cmd_list_aria': 'Lista poleceń',
   'chat.cmd_d_users': 'Wyświetl połączonych uczestników',
   'chat.cmd_d_bot': 'Poproś sztuczną inteligencję o zarządzanie playlistą',
   'chat.cmd_d_clear': 'Wyczyść historię czatu u wszystkich',
@@ -992,7 +997,7 @@ const pl: Record<I18nKey, string> = {
     'Połączenie użytkownika {{name}} jest niestabilne. Trwa próba przywrócenia.',
   'chat.empty_html': 'Brak wiadomości.<br>Napisz pierwszą wiadomość!',
   'chat.msg_truncated': 'Wiadomość została skrócona do {{max}} znaków',
-  'chat.limit_remaining': 'Pozostało: {{count}}',
+  'chat.limit_remaining': 'Pozostałe znaki: {{count}}',
   'chat.limit_reached': 'Osiągnięto maksymalną długość wiadomości',
   'chat.scroll_to_bottom': 'Przewiń na dół',
   'setup.invite_share_desc_html':
@@ -1032,6 +1037,8 @@ const pl: Record<I18nKey, string> = {
     'Dźwięk systemowy aktywny\nEfekty działają tylko na urządzeniach uczestników',
   'system_audio.desktop_only':
     'Dostępne tylko na komputerze w przeglądarce opartej na Chromium (Chrome, Edge itp.)',
+  'system_audio.desktop_only_tip':
+    'Dostępne tylko na komputerze w przeglądarce opartej na Chromium',
   'system_audio.receive_failed':
     'Nie udało się odebrać dźwięku systemowego\nPoproś hosta o ponowne uruchomienie udostępniania',
   'system_audio.remote_receive_limit':

@@ -117,6 +117,7 @@ const hu: Record<I18nKey, string> = {
   'nav.settings': 'Opciók',
   'nav.help': 'Súgó',
   'nav.connect': 'Kapcsolat',
+  'nav.main_menu': 'Főmenü',
   'nav.playlist_compact': 'Lista',
   'nav.connect_compact': 'Kapcsolat',
   'nav.settings_compact': 'Opciók',
@@ -150,6 +151,7 @@ const hu: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Adminisztrátori jogosultság ellenőrzése folyamatban',
   'player.shuffle_mode': 'Véletlenszerű lejátszás',
   'player.sync_compact': 'Szinkron',
+  'player.sync_aria': 'Szinkronizálás',
   'player.syncing_compact': 'Szink…',
   'player.play_media': 'Média lejátszása',
   'player.play_media_compact': 'Média',
@@ -265,8 +267,8 @@ const hu: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Zengetés keverése',
   'settings.reverb_decay': 'Zengetés lecsengése',
   'settings.reverb_predelay': 'Zengetés előkésleltetése',
-  'settings.reverb_lowcut': 'Zengetés mélyvágása',
-  'settings.reverb_highcut': 'Zengetés magasvágása',
+  'settings.reverb_lowcut': 'Zengetés felüláteresztő szűrője',
+  'settings.reverb_highcut': 'Zengetés aluláteresztő szűrője',
   'settings.decay_time': 'Lecsengési idő',
   'settings.predelay': 'Előkésleltetés',
 
@@ -306,6 +308,7 @@ const hu: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} adminisztrátor',
   'connect.room_owner_role': 'Szobatulajdonos',
   'connect.administrator_role': 'Adminisztrátor',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': '{{name}} adminisztrátori jogainak szerkesztése',
   'connect.administrator_revoke_aria': '{{name}} adminisztrátori jogainak visszavonása',
   'connect.administrator_grant_aria': 'Adminisztrátori jogok megadása {{name}} számára',
@@ -448,6 +451,7 @@ const hu: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Csevegés',
   'chat.open': 'Csevegés megnyitása',
+  'chat.open_unread': 'Csevegés megnyitása, olvasatlan üzenetek: {{count}}',
   'chat.placeholder': "Üzenet vagy '/' a parancsokhoz...",
   'chat.input_label': 'Csevegőüzenet',
   'chat.send': 'Üzenet küldése',
@@ -544,6 +548,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [résztvevő]',
   'chat.cmd_u_unmute': '/unmute [résztvevő]',
   'chat.cmd_d_help': 'Parancslista',
+  'chat.cmd_list_aria': 'Parancslista',
   'chat.cmd_d_users': 'Csatlakozott résztvevők megtekintése',
   'chat.cmd_d_bot': 'A lejátszási lista kezelése AI segítségével',
   'chat.cmd_d_clear': 'Csevegési előzmények törlése mindenkinél',
@@ -991,7 +996,7 @@ const hu: Record<I18nKey, string> = {
     '{{name}} kapcsolata instabil. Helyreállítás folyamatban.',
   'chat.empty_html': 'Még nincs üzenet.<br>Küldd el az elsőt!',
   'chat.msg_truncated': 'Az üzenet {{max}} karakterre lett rövidítve',
-  'chat.limit_remaining': 'Hátralévő: {{count}}',
+  'chat.limit_remaining': 'Hátralévő karakterek: {{count}}',
   'chat.limit_reached': 'Az üzenet elérte a maximális hosszt',
   'chat.scroll_to_bottom': 'Görgetés alulra',
   'setup.invite_share_desc_html':
@@ -1030,6 +1035,7 @@ const hu: Record<I18nKey, string> = {
     'A rendszerhang aktív\nA hangeffektusok csak a résztvevők eszközeire érvényesek',
   'system_audio.desktop_only':
     'Csak Chromium-alapú böngészőt (Chrome, Edge stb.) futtató számítógépeken érhető el',
+  'system_audio.desktop_only_tip': 'Csak Chromium-alapú böngészőt futtató számítógépeken érhető el',
   'system_audio.receive_failed':
     'Nem sikerült fogadni a rendszerhangot\nKérd meg a házigazdát, hogy indítsa újra a megosztást',
   'system_audio.remote_receive_limit':

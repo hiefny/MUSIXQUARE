@@ -118,6 +118,7 @@ const ja: Record<I18nKey, string> = {
   'nav.settings': '設定',
   'nav.help': 'ヘルプ',
   'nav.connect': '接続',
+  'nav.main_menu': 'メインメニュー',
   'nav.playlist_compact': '再生リスト',
   'nav.connect_compact': '接続',
   'nav.settings_compact': '設定',
@@ -184,8 +185,8 @@ const ja: Record<I18nKey, string> = {
   'settings.reverb_mix': 'リバーブミックス',
   'settings.reverb_decay': 'リバーブ減衰',
   'settings.reverb_predelay': 'リバーブプリディレイ',
-  'settings.reverb_lowcut': 'リバーブ低域カット',
-  'settings.reverb_highcut': 'リバーブ高域カット',
+  'settings.reverb_lowcut': 'リバーブハイパス',
+  'settings.reverb_highcut': 'リバーブローパス',
   'settings.decay_time': '減衰時間',
   'settings.predelay': 'プリディレイ',
   'settings.eq_title': 'イコライザー',
@@ -243,6 +244,7 @@ const ja: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': '管理者権限を確認中',
   'player.shuffle_mode': 'シャッフル',
   'player.sync_compact': '同期',
+  'player.sync_aria': '同期',
   'player.syncing_compact': '同期中…',
   'player.play_media': 'メディア再生',
   'player.play_media_compact': 'メディア',
@@ -305,6 +307,7 @@ const ja: Record<I18nKey, string> = {
   'connect.administrator_list': '管理者：{{count}}人',
   'connect.room_owner_role': 'ルームオーナー',
   'connect.administrator_role': '管理者',
+  'connect.administrator_offline': 'オフライン',
   'connect.administrator_settings_aria': '{{name}}の管理者権限を設定',
   'connect.administrator_revoke_aria': '{{name}}の管理者権限を解除',
   'connect.administrator_grant_aria': '{{name}}に管理者権限を付与',
@@ -551,6 +554,7 @@ const ja: Record<I18nKey, string> = {
     'システムオーディオ共有中です\nオーディオ効果は参加者側にのみ適用されます',
   'system_audio.desktop_only':
     'パソコン上のChromium系ブラウザ（Chrome、Edgeなど）でのみ利用できます',
+  'system_audio.desktop_only_tip': 'パソコン上のChromium系ブラウザ専用',
   'system_audio.receive_failed':
     'システムオーディオを受信できませんでした\nホストに共有の再開を依頼してください',
   'system_audio.remote_receive_limit':
@@ -868,6 +872,7 @@ const ja: Record<I18nKey, string> = {
   // Chat
   'chat.title': 'チャット',
   'chat.open': 'チャットを開く',
+  'chat.open_unread': 'チャットを開く、未読メッセージ{{count}}件',
   'chat.placeholder': 'メッセージ、または「/」でコマンドを入力...',
   'chat.input_label': 'チャットメッセージ',
   'chat.send': 'メッセージを送信',
@@ -958,6 +963,7 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [参加者]',
   'chat.cmd_u_unmute': '/unmute [参加者]',
   'chat.cmd_d_help': 'コマンド一覧',
+  'chat.cmd_list_aria': 'コマンド一覧',
   'chat.cmd_d_users': '接続中の参加者を表示',
   'chat.cmd_d_bot': 'AIに再生リスト操作を依頼',
   'chat.cmd_d_clear': '全員のチャット履歴を消去',
@@ -992,7 +998,7 @@ const ja: Record<I18nKey, string> = {
     '{{name}}の接続が不安定です。復旧を試みています。',
   'chat.empty_html': 'まだメッセージはありません。<br>最初のメッセージを送ってみましょう！',
   'chat.msg_truncated': 'メッセージは{{max}}文字に切り詰められました',
-  'chat.limit_remaining': '残り{{count}}',
+  'chat.limit_remaining': '残り{{count}}文字',
   'chat.limit_reached': 'メッセージの長さの上限に達しました',
   'chat.scroll_to_bottom': '一番下へスクロール',
 

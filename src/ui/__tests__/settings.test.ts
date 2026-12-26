@@ -997,6 +997,8 @@ describe('initSettings playback mode guards', () => {
       document.querySelector<HTMLElement>(selector)?.click();
 
       expect(setChannel).toHaveBeenCalledWith(mode);
+      // The live role description beside the control reads the same sentence.
+      expect(vi.mocked(showToast).mock.lastCall?.[1]).toEqual({ silent: true });
       expect(showToast).not.toHaveBeenCalledWith('Cannot change roles during system audio sharing');
     } finally {
       restoreProbe();

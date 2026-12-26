@@ -117,6 +117,7 @@ const ur: Record<I18nKey, string> = {
   'nav.settings': 'ترتیبات',
   'nav.help': 'مدد',
   'nav.connect': 'کنیکٹ',
+  'nav.main_menu': 'مرکزی مینو',
   'nav.playlist_compact': 'پلے لسٹ',
   'nav.connect_compact': 'کنیکٹ',
   'nav.settings_compact': 'ترتیبات',
@@ -148,6 +149,7 @@ const ur: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'منتظم کی اجازت کی جانچ ہو رہی ہے',
   'player.shuffle_mode': 'شفل',
   'player.sync_compact': 'سنک',
+  'player.sync_aria': 'سنک',
   'player.syncing_compact': 'سنک…',
   'player.play_media': 'میڈیا چلائیں',
   'player.play_media_compact': 'میڈیا',
@@ -260,8 +262,8 @@ const ur: Record<I18nKey, string> = {
   'settings.reverb_mix': 'ریورب مکس',
   'settings.reverb_decay': 'ریورب ڈیکے',
   'settings.reverb_predelay': 'ریورب پری ڈیلے',
-  'settings.reverb_lowcut': 'ریورب لو کٹ',
-  'settings.reverb_highcut': 'ریورب ہائی کٹ',
+  'settings.reverb_lowcut': 'ریورب ہائی پاس',
+  'settings.reverb_highcut': 'ریورب لو پاس',
   'settings.decay_time': 'ڈیکے ٹائم',
   'settings.predelay': 'پری ڈیلے',
   'settings.eq_title': 'ایکولائزر',
@@ -300,6 +302,7 @@ const ur: Record<I18nKey, string> = {
   'connect.administrator_list': 'منتظمین: {{count}}',
   'connect.room_owner_role': 'کمرے کا مالک',
   'connect.administrator_role': 'منتظم',
+  'connect.administrator_offline': 'آف لائن',
   'connect.administrator_settings_aria': '{{name}} کی منتظم اجازتیں تبدیل کریں',
   'connect.administrator_revoke_aria': '{{name}} سے منتظم اجازتیں واپس لیں',
   'connect.administrator_grant_aria': '{{name}} کو منتظم اجازتیں دیں',
@@ -436,6 +439,7 @@ const ur: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'چیٹ',
   'chat.open': 'چیٹ کھولیں',
+  'chat.open_unread': 'چیٹ کھولیں، نہ پڑھے گئے پیغامات: {{count}}',
   'chat.placeholder': 'پیغام یا کمانڈ کے لیے "/"...',
   'chat.input_label': 'چیٹ پیغام',
   'chat.send': 'پیغام بھیجیں',
@@ -530,6 +534,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [participant]',
   'chat.cmd_u_unmute': '/unmute [participant]',
   'chat.cmd_d_help': 'کمانڈز کی فہرست',
+  'chat.cmd_list_aria': 'کمانڈز کی فہرست',
   'chat.cmd_d_users': 'منسلک شرکا دیکھیں',
   'chat.cmd_d_bot': 'مصنوعی ذہانت سے پلے لسٹ کا انتظام کروائیں',
   'chat.cmd_d_clear': 'سب کے لیے چیٹ کے پیغامات صاف کریں',
@@ -967,7 +972,7 @@ const ur: Record<I18nKey, string> = {
     '{{name}} کا کنکشن غیر مستحکم ہے۔ بحال کرنے کی کوشش ہو رہی ہے۔',
   'chat.empty_html': 'ابھی کوئی پیغام نہیں۔<br>پہلا پیغام بھیجیں!',
   'chat.msg_truncated': 'پیغام {{max}} حروف تک مختصر کر دیا گیا',
-  'chat.limit_remaining': 'باقی: {{count}}',
+  'chat.limit_remaining': 'باقی حروف: {{count}}',
   'chat.limit_reached': 'پیغام کی لمبائی کی حد پوری ہو گئی',
   'chat.scroll_to_bottom': 'نیچے جائیں',
   'setup.invite_share_desc_html':
@@ -1005,6 +1010,8 @@ const ur: Record<I18nKey, string> = {
     'سسٹم آڈیو فعال ہے\nآڈیو ایفیکٹس صرف شرکا کے آلات پر لاگو ہوتے ہیں',
   'system_audio.desktop_only':
     'صرف Chromium پر مبنی براؤزر (Chrome، Edge وغیرہ) استعمال کرنے والے کمپیوٹرز پر دستیاب ہے',
+  'system_audio.desktop_only_tip':
+    'صرف Chromium پر مبنی براؤزر استعمال کرنے والے کمپیوٹرز پر دستیاب ہے',
   'system_audio.receive_failed':
     'سسٹم آڈیو موصول نہیں ہو سکی\nمیزبان سے دوبارہ شیئرنگ شروع کرنے کو کہیں',
   'system_audio.remote_receive_limit':

@@ -115,6 +115,7 @@ const ar: Record<I18nKey, string> = {
   'nav.settings': 'الإعدادات',
   'nav.help': 'المساعدة',
   'nav.connect': 'الاتصال',
+  'nav.main_menu': 'القائمة الرئيسية',
   'nav.playlist_compact': 'القائمة',
   'nav.connect_compact': 'اتصال',
   'nav.settings_compact': 'إعدادات',
@@ -146,6 +147,7 @@ const ar: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'جارٍ التحقق من صلاحية المسؤول',
   'player.shuffle_mode': 'التشغيل العشوائي',
   'player.sync_compact': 'مزامنة',
+  'player.sync_aria': 'مزامنة',
   'player.syncing_compact': 'مزامنة…',
   'player.play_media': 'تشغيل الوسائط',
   'player.play_media_compact': 'وسائط',
@@ -254,8 +256,8 @@ const ar: Record<I18nKey, string> = {
   'settings.reverb_mix': 'مزيج الصدى',
   'settings.reverb_decay': 'تلاشي الصدى',
   'settings.reverb_predelay': 'التأخير المسبق للصدى',
-  'settings.reverb_lowcut': 'مرشح قطع الترددات المنخفضة للصدى',
-  'settings.reverb_highcut': 'مرشح قطع الترددات العالية للصدى',
+  'settings.reverb_lowcut': 'مرشح تمرير الترددات العالية للصدى',
+  'settings.reverb_highcut': 'مرشح تمرير الترددات المنخفضة للصدى',
   'settings.decay_time': 'مدة التلاشي',
   'settings.predelay': 'التأخير المسبق',
   'settings.eq_title': 'معادل الصوت',
@@ -294,6 +296,7 @@ const ar: Record<I18nKey, string> = {
   'connect.administrator_list': 'المسؤولون: {{count}}',
   'connect.room_owner_role': 'مالك الغرفة',
   'connect.administrator_role': 'مسؤول',
+  'connect.administrator_offline': 'غير متصل',
   'connect.administrator_settings_aria': 'تعديل أذونات المسؤول {{name}}',
   'connect.administrator_revoke_aria': 'سحب صلاحية المسؤول من {{name}}',
   'connect.administrator_grant_aria': 'منح صلاحية المسؤول إلى {{name}}',
@@ -427,6 +430,7 @@ const ar: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'الدردشة',
   'chat.open': 'فتح الدردشة',
+  'chat.open_unread': 'فتح الدردشة، الرسائل غير المقروءة: {{count}}',
   'chat.placeholder': 'رسالة أو «/» للأوامر...',
   'chat.input_label': 'رسالة الدردشة',
   'chat.send': 'إرسال الرسالة',
@@ -516,6 +520,7 @@ const ar: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [participant]',
   'chat.cmd_u_unmute': '/unmute [participant]',
   'chat.cmd_d_help': 'قائمة الأوامر',
+  'chat.cmd_list_aria': 'قائمة الأوامر',
   'chat.cmd_d_users': 'عرض المشاركين المتصلين',
   'chat.cmd_d_bot': 'اطلب من الذكاء الاصطناعي إدارة قائمة التشغيل',
   'chat.cmd_d_clear': 'مسح سجل الدردشة للجميع',
@@ -941,7 +946,7 @@ const ar: Record<I18nKey, string> = {
     'اتصال {{name}} غير مستقر. جارٍ محاولة استعادته.',
   'chat.empty_html': 'لا توجد رسائل بعد.<br>أرسل الرسالة الأولى!',
   'chat.msg_truncated': 'اختُصرت الرسالة (الحد الأقصى {{max}} حرف)',
-  'chat.limit_remaining': 'المتبقي: {{count}}',
+  'chat.limit_remaining': 'الأحرف المتبقية: {{count}}',
   'chat.limit_reached': 'بلغت الرسالة الحد الأقصى للطول',
   'chat.scroll_to_bottom': 'التمرير إلى الأسفل',
   'setup.invite_share_desc_html':
@@ -977,6 +982,8 @@ const ar: Record<I18nKey, string> = {
     'صوت النظام قيد التشغيل\nتُطبّق المؤثرات الصوتية على أجهزة المشاركين فقط',
   'system_audio.desktop_only':
     'متاحة فقط على أجهزة الكمبيوتر التي تستخدم متصفحًا مبنيًا على Chromium ‏(Chrome وEdge وغيرهما)',
+  'system_audio.desktop_only_tip':
+    'متاحة فقط على أجهزة الكمبيوتر التي تستخدم متصفحًا مبنيًا على Chromium',
   'system_audio.receive_failed': 'تعذّر استقبال صوت النظام\nاطلب من المضيف بدء المشاركة مجددًا',
   'system_audio.remote_receive_limit':
     'انتهى استقبال صوت النظام بعد ساعتين\nانضم إلى الغرفة مجددًا لمواصلة الاستماع',

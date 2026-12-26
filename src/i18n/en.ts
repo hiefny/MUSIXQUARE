@@ -118,6 +118,7 @@ const en: Record<I18nKey, string> = {
   'nav.settings': 'Settings',
   'nav.help': 'Help',
   'nav.connect': 'Connect',
+  'nav.main_menu': 'Main menu',
   'nav.playlist_compact': 'Playlist',
   'nav.connect_compact': 'Connect',
   'nav.settings_compact': 'Settings',
@@ -149,6 +150,7 @@ const en: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Checking administrator permissions',
   'player.shuffle_mode': 'Shuffle',
   'player.sync_compact': 'Sync',
+  'player.sync_aria': 'Sync',
   'player.syncing_compact': 'Syncing…',
   'player.play_media': 'Play media',
   'player.play_media_compact': 'Media',
@@ -262,8 +264,8 @@ const en: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Reverb mix',
   'settings.reverb_decay': 'Reverb decay',
   'settings.reverb_predelay': 'Reverb pre-delay',
-  'settings.reverb_lowcut': 'Reverb low-cut',
-  'settings.reverb_highcut': 'Reverb high-cut',
+  'settings.reverb_lowcut': 'Reverb high-pass',
+  'settings.reverb_highcut': 'Reverb low-pass',
   'settings.decay_time': 'Decay time',
   'settings.predelay': 'Pre-delay',
   'settings.eq_title': 'Equalizer',
@@ -302,6 +304,7 @@ const en: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} administrators',
   'connect.room_owner_role': 'Room owner',
   'connect.administrator_role': 'Administrator',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Edit administrator permissions for {{name}}',
   'connect.administrator_revoke_aria': 'Revoke administrator permissions from {{name}}',
   'connect.administrator_grant_aria': 'Grant administrator permissions to {{name}}',
@@ -439,6 +442,7 @@ const en: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
   'chat.open': 'Open chat',
+  'chat.open_unread': 'Open chat, unread messages: {{count}}',
   'chat.placeholder': "Message or '/' for commands...",
   'chat.input_label': 'Chat message',
   'chat.send': 'Send message',
@@ -529,6 +533,7 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [participant]',
   'chat.cmd_u_unmute': '/unmute [participant]',
   'chat.cmd_d_help': 'Command list',
+  'chat.cmd_list_aria': 'Command list',
   'chat.cmd_d_users': 'View connected participants',
   'chat.cmd_d_bot': 'Ask AI to manage the playlist',
   'chat.cmd_d_clear': 'Clear chat history for everyone',
@@ -957,7 +962,7 @@ const en: Record<I18nKey, string> = {
     "{{name}}'s connection is unstable. Trying to recover.",
   'chat.empty_html': 'No messages yet.<br>Send the first message!',
   'chat.msg_truncated': 'Message truncated to {{max}} characters',
-  'chat.limit_remaining': '{{count}} left',
+  'chat.limit_remaining': 'Characters left: {{count}}',
   'chat.limit_reached': 'Message length limit reached',
   'chat.scroll_to_bottom': 'Scroll to bottom',
   'setup.invite_share_desc_html':
@@ -995,6 +1000,7 @@ const en: Record<I18nKey, string> = {
     'System audio active\nAudio effects apply to participant devices only',
   'system_audio.desktop_only':
     'Only available on computers using a Chromium-based browser (Chrome, Edge, etc.)',
+  'system_audio.desktop_only_tip': 'Only available on computers using a Chromium-based browser',
   'system_audio.receive_failed':
     "Couldn't receive system audio\nAsk the host to start sharing again",
   'system_audio.remote_receive_limit':

@@ -602,6 +602,17 @@ describe('showToast', () => {
     expect(msg.innerText).toBe('Hello!');
   });
 
+  it('shows a silent toast without reading it aloud, and reads the next one', () => {
+    showToast('Read elsewhere', { silent: true });
+    const msg = document.getElementById('toast-msg')!;
+    expect(document.getElementById('toast')!.classList.contains('show')).toBe(true);
+    expect(msg.innerText).toBe('Read elsewhere');
+    expect(msg.getAttribute('aria-hidden')).toBe('true');
+
+    showToast('Hello!');
+    expect(msg.hasAttribute('aria-hidden')).toBe(false);
+  });
+
   it('auto-hides toast after 2000ms', () => {
     showToast('Temp');
     const toast = document.getElementById('toast')!;

@@ -119,6 +119,7 @@ const nb: Record<I18nKey, string> = {
   'nav.settings': 'Valg',
   'nav.help': 'Hjelp',
   'nav.connect': 'Koble til',
+  'nav.main_menu': 'Hovedmeny',
   'nav.playlist_compact': 'Spilleliste',
   'nav.connect_compact': 'Koble til',
   'nav.settings_compact': 'Valg',
@@ -151,6 +152,7 @@ const nb: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Sjekker administratorrettigheter',
   'player.shuffle_mode': 'Tilfeldig rekkefølge',
   'player.sync_compact': 'Synk',
+  'player.sync_aria': 'Synkroniser',
   'player.syncing_compact': 'Synk…',
   'player.play_media': 'Spill av medier',
   'player.play_media_compact': 'Medier',
@@ -267,8 +269,8 @@ const nb: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Romklangmiks',
   'settings.reverb_decay': 'Etterklangstid',
   'settings.reverb_predelay': 'Forforsinkelse for romklang',
-  'settings.reverb_lowcut': 'Lavfrekvenskutt for romklang',
-  'settings.reverb_highcut': 'Høyfrekvenskutt for romklang',
+  'settings.reverb_lowcut': 'Høypass for romklang',
+  'settings.reverb_highcut': 'Lavpass for romklang',
   'settings.decay_time': 'Etterklangstid',
   'settings.predelay': 'Forforsinkelse',
   'settings.eq_title': 'Equalizer',
@@ -307,6 +309,7 @@ const nb: Record<I18nKey, string> = {
   'connect.administrator_list': 'Administratorer: {{count}}',
   'connect.room_owner_role': 'Romeier',
   'connect.administrator_role': 'Administrator',
+  'connect.administrator_offline': 'Frakoblet',
   'connect.administrator_settings_aria': 'Rediger administratorrettighetene for {{name}}',
   'connect.administrator_revoke_aria': 'Trekk tilbake administratorrettighetene for {{name}}',
   'connect.administrator_grant_aria': 'Gi {{name}} administratorrettigheter',
@@ -447,6 +450,7 @@ const nb: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
   'chat.open': 'Åpne chatten',
+  'chat.open_unread': 'Åpne chatten, uleste meldinger: {{count}}',
   'chat.placeholder': 'Melding eller «/» for kommandoer…',
   'chat.input_label': 'Chatmelding',
   'chat.send': 'Send melding',
@@ -538,6 +542,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [deltaker]',
   'chat.cmd_u_unmute': '/unmute [deltaker]',
   'chat.cmd_d_help': 'Kommandoliste',
+  'chat.cmd_list_aria': 'Kommandoliste',
   'chat.cmd_d_users': 'Vis tilkoblede deltakere',
   'chat.cmd_d_bot': 'Be AI om å administrere spillelisten',
   'chat.cmd_d_clear': 'Tøm chatloggen for alle',
@@ -974,7 +979,7 @@ const nb: Record<I18nKey, string> = {
     'Tilkoblingen til {{name}} er ustabil. Prøver å gjenopprette den.',
   'chat.empty_html': 'Ingen meldinger ennå.<br>Send den første meldingen!',
   'chat.msg_truncated': 'Meldingen ble forkortet til {{max}} tegn',
-  'chat.limit_remaining': '{{count}} igjen',
+  'chat.limit_remaining': 'Tegn igjen: {{count}}',
   'chat.limit_reached': 'Meldingen har nådd maksimal lengde',
   'chat.scroll_to_bottom': 'Rull til bunnen',
   'setup.invite_share_desc_html':
@@ -1013,6 +1018,8 @@ const nb: Record<I18nKey, string> = {
     'Systemlyd er aktiv\nLydeffekter brukes bare på deltakernes enheter',
   'system_audio.desktop_only':
     'Bare tilgjengelig på datamaskiner med en Chromium-basert nettleser (Chrome, Edge osv.)',
+  'system_audio.desktop_only_tip':
+    'Bare tilgjengelig på datamaskiner med en Chromium-basert nettleser',
   'system_audio.receive_failed':
     'Kunne ikke motta systemlyd\nBe verten om å starte delingen på nytt',
   'system_audio.remote_receive_limit':

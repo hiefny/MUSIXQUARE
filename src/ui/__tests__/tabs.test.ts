@@ -327,4 +327,16 @@ describe('tabs the layout hides', () => {
     expect(guide.getAttribute('tabindex')).toBe('0');
     expect(document.querySelector('[data-tab="play"]')!.getAttribute('tabindex')).toBe('-1');
   });
+
+  it('says on the Help button of the icon row that Help is open', () => {
+    document.body.insertAdjacentHTML('beforeend', '<button id="btn-help-compact"></button>');
+    initTabs();
+    const help = document.getElementById('btn-help-compact')!;
+
+    help.click();
+    expect(help.getAttribute('aria-current')).toBe('true');
+
+    switchTab('play');
+    expect(help.hasAttribute('aria-current')).toBe(false);
+  });
 });

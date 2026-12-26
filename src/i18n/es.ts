@@ -119,6 +119,7 @@ const es: Record<I18nKey, string> = {
   'nav.settings': 'Ajustes',
   'nav.help': 'Ayuda',
   'nav.connect': 'Conectar',
+  'nav.main_menu': 'Menú principal',
   'nav.playlist_compact': 'Lista',
   'nav.connect_compact': 'Conectar',
   'nav.settings_compact': 'Ajustes',
@@ -186,8 +187,8 @@ const es: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Mezcla de reverberación',
   'settings.reverb_decay': 'Decaimiento de reverberación',
   'settings.reverb_predelay': 'Pre-retardo de reverberación',
-  'settings.reverb_lowcut': 'Corte de graves de reverberación',
-  'settings.reverb_highcut': 'Corte de agudos de reverberación',
+  'settings.reverb_lowcut': 'Paso alto de reverberación',
+  'settings.reverb_highcut': 'Paso bajo de reverberación',
   'settings.decay_time': 'Tiempo de decaimiento',
   'settings.predelay': 'Pre-retardo',
   'settings.eq_title': 'Ecualizador',
@@ -247,6 +248,7 @@ const es: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Comprobando el permiso de administrador',
   'player.shuffle_mode': 'Aleatorio',
   'player.sync_compact': 'Sinc.',
+  'player.sync_aria': 'Sincronizar',
   'player.syncing_compact': 'Sinc.…',
   'player.play_media': 'Reproducir contenido',
   'player.play_media_compact': 'Medios',
@@ -309,6 +311,7 @@ const es: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} administradores',
   'connect.room_owner_role': 'Propietario de la sala',
   'connect.administrator_role': 'Administrador',
+  'connect.administrator_offline': 'Sin conexión',
   'connect.administrator_settings_aria': 'Editar permisos de administrador de {{name}}',
   'connect.administrator_revoke_aria': 'Revocar permisos de administrador de {{name}}',
   'connect.administrator_grant_aria': 'Conceder permisos de administrador a {{name}}',
@@ -571,6 +574,8 @@ const es: Record<I18nKey, string> = {
     'Audio del sistema activo\nLos efectos solo se aplican a los dispositivos de los participantes',
   'system_audio.desktop_only':
     'Solo está disponible en computadoras con navegadores basados en Chromium (Chrome, Edge, etc.)',
+  'system_audio.desktop_only_tip':
+    'Solo disponible en computadoras con navegadores basados en Chromium',
   'system_audio.receive_failed':
     'No se pudo recibir el audio del sistema\nPide al anfitrión que vuelva a compartirlo',
   'system_audio.remote_receive_limit':
@@ -896,6 +901,7 @@ const es: Record<I18nKey, string> = {
   // Chat
   'chat.title': 'Chat',
   'chat.open': 'Abrir chat',
+  'chat.open_unread': 'Abrir chat, mensajes sin leer: {{count}}',
   'chat.placeholder': 'Mensaje o / para comandos...',
   'chat.input_label': 'Mensaje de chat',
   'chat.send': 'Enviar mensaje',
@@ -989,6 +995,7 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [participante]',
   'chat.cmd_u_unmute': '/unmute [participante]',
   'chat.cmd_d_help': 'Lista de comandos',
+  'chat.cmd_list_aria': 'Lista de comandos',
   'chat.cmd_d_users': 'Ver participantes conectados',
   'chat.cmd_d_bot': 'Pedir a la IA que gestione la lista de reproducción',
   'chat.cmd_d_clear': 'Borrar historial del chat para todos',
@@ -1024,7 +1031,7 @@ const es: Record<I18nKey, string> = {
     'La conexión de {{name}} es inestable. Intentando recuperarla.',
   'chat.empty_html': 'Aún no hay mensajes.<br>¡Envía el primero!',
   'chat.msg_truncated': 'Mensaje recortado a {{max}} caracteres',
-  'chat.limit_remaining': 'Restantes: {{count}}',
+  'chat.limit_remaining': 'Caracteres restantes: {{count}}',
   'chat.limit_reached': 'Se alcanzó la longitud máxima del mensaje',
   'chat.scroll_to_bottom': 'Desplazar al final',
 

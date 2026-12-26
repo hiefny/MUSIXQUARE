@@ -2115,6 +2115,13 @@ describe('playlist queue identity rendering and actions', () => {
       return event.defaultPrevented;
     };
     expect(stops()).toEqual(['1']);
+    // Each video is a button inside its own item of the list.
+    const list = document.querySelector('.sub-playlist')!;
+    expect(list.getAttribute('role')).toBe('list');
+    expect(rows().map((row) => row.getAttribute('role'))).toEqual(Array(3).fill('button'));
+    expect(
+      rows().every((row) => row.parentElement!.matches('.sub-playlist > li:not([role])')),
+    ).toBe(true);
 
     rows()[1]!.focus();
     expect(press('ArrowDown')).toBe(true);
@@ -3053,6 +3060,33 @@ describe('playlist queue identity rendering and actions', () => {
     clickSelect(FILE_A);
     document.querySelector<HTMLButtonElement>('.bottom-nav .nav-item')!.click();
     expect(selectionBarVisible()).toBe(false);
+  });
+
+  it('keeps one heading for the tab while the title is a playlist switch button', async () => {
+    const appDocument = new DOMParser().parseFromString(
+      await readFile('index.html', 'utf8'),
+      'text/html',
+    );
+    const header = document.querySelector('#tab-playlist > .tab-header')!;
+    header.replaceWith(
+      document.importNode(appDocument.querySelector('#tab-playlist > .tab-header')!, true),
+    );
+    const headings = () =>
+      Array.from(
+        document.querySelectorAll<HTMLElement>('#tab-playlist > .tab-header [role="heading"]'),
+      )
+        .filter((heading) => !heading.closest('[hidden], button'))
+        .map((heading) => [heading.getAttribute('aria-level'), heading.dataset.i18n]);
+    initPlaylistView();
+    expect(document.getElementById('btn-playlist-switch')!.hidden).toBe(true);
+    expect(headings()).toEqual([['2', 'nav.playlist']]);
+
+    setState('playlist.slots', { activeSlot: 0, slots: [{ count: 1, bytes: null }] });
+    expect(document.getElementById('btn-playlist-switch')!.hidden).toBe(false);
+    expect(headings()).toEqual([['2', 'nav.playlist']]);
+
+    setState('playlist.slots', null);
+    expect(headings()).toEqual([['2', 'nav.playlist']]);
   });
 
   it.each([false, true])('ends deletion mode on a tab change (desktop: %s)', async (desktop) => {

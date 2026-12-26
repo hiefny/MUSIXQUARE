@@ -80,6 +80,12 @@ export function switchTab(tabId: string): void {
         }
       }
 
+      // Help in the icon row is a plain button that shows only by its colour
+      // that its view is the one on screen.
+      const compactHelp = document.getElementById('btn-help-compact');
+      if (tabId === 'guide') compactHelp?.setAttribute('aria-current', 'true');
+      else compactHelp?.removeAttribute('aria-current');
+
       // Gesture-owning views use this generic lifecycle signal to cancel input
       // immediately when their mobile/tablet panel becomes inactive.
       bus.emit('ui:tab-changed', tabId);

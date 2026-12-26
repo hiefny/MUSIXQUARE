@@ -119,6 +119,7 @@ const fi: Record<I18nKey, string> = {
   'nav.settings': 'Asetukset',
   'nav.help': 'Ohje',
   'nav.connect': 'Yhteys',
+  'nav.main_menu': 'Päävalikko',
   'nav.playlist_compact': 'Soittolista',
   'nav.connect_compact': 'Yhteys',
   'nav.settings_compact': 'Asetukset',
@@ -152,6 +153,7 @@ const fi: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Tarkistetaan ylläpitäjäoikeuksia',
   'player.shuffle_mode': 'Satunnaistoisto',
   'player.sync_compact': 'Synkronoi',
+  'player.sync_aria': 'Synkronoi',
   'player.syncing_compact': 'Synk…',
   'player.play_media': 'Toista mediaa',
   'player.play_media_compact': 'Media',
@@ -267,8 +269,8 @@ const fi: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Kaiun määrä',
   'settings.reverb_decay': 'Kaiun vaimeneminen',
   'settings.reverb_predelay': 'Kaiun esiviive',
-  'settings.reverb_lowcut': 'Kaiun alaleikkaus',
-  'settings.reverb_highcut': 'Kaiun yläleikkaus',
+  'settings.reverb_lowcut': 'Kaiun ylipäästö',
+  'settings.reverb_highcut': 'Kaiun alipäästö',
   'settings.decay_time': 'Vaimenemisaika',
   'settings.predelay': 'Esiviive',
   'settings.eq_title': 'Taajuuskorjain',
@@ -307,6 +309,7 @@ const fi: Record<I18nKey, string> = {
   'connect.administrator_list': 'Ylläpitäjiä: {{count}}',
   'connect.room_owner_role': 'Huoneen omistaja',
   'connect.administrator_role': 'Ylläpitäjä',
+  'connect.administrator_offline': 'Offline-tilassa',
   'connect.administrator_settings_aria': 'Muokkaa käyttäjän {{name}} ylläpitäjäoikeuksia',
   'connect.administrator_revoke_aria': 'Peru käyttäjän {{name}} ylläpitäjäoikeudet',
   'connect.administrator_grant_aria': 'Myönnä ylläpitäjäoikeudet käyttäjälle {{name}}',
@@ -446,6 +449,7 @@ const fi: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
   'chat.open': 'Avaa chat',
+  'chat.open_unread': 'Avaa chat, lukemattomia viestejä: {{count}}',
   'chat.placeholder': 'Viesti tai ”/” komentoja varten…',
   'chat.input_label': 'Chat-viesti',
   'chat.send': 'Lähetä viesti',
@@ -537,6 +541,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [osallistuja]',
   'chat.cmd_u_unmute': '/unmute [osallistuja]',
   'chat.cmd_d_help': 'Komentoluettelo',
+  'chat.cmd_list_aria': 'Komentoluettelo',
   'chat.cmd_d_users': 'Näytä yhdistetyt osallistujat',
   'chat.cmd_d_bot': 'Pyydä tekoälyä hallitsemaan soittolistaa',
   'chat.cmd_d_clear': 'Tyhjennä chat-historia kaikilta',
@@ -977,7 +982,7 @@ const fi: Record<I18nKey, string> = {
     'Käyttäjän {{name}} yhteys on epävakaa. Yhteyttä yritetään palauttaa.',
   'chat.empty_html': 'Ei vielä viestejä.<br>Lähetä ensimmäinen viesti!',
   'chat.msg_truncated': 'Viesti lyhennettiin {{max}} merkkiin',
-  'chat.limit_remaining': 'Jäljellä {{count}}',
+  'chat.limit_remaining': 'Merkkejä jäljellä: {{count}}',
   'chat.limit_reached': 'Viestin enimmäispituus täyttyi',
   'chat.scroll_to_bottom': 'Vieritä alas',
   'setup.invite_share_desc_html':
@@ -1016,6 +1021,8 @@ const fi: Record<I18nKey, string> = {
     'Järjestelmän ääni on käytössä\nÄänitehosteet vaikuttavat vain osallistujien laitteisiin',
   'system_audio.desktop_only':
     'Käytettävissä vain tietokoneilla, joissa on Chromium-pohjainen selain (Chrome, Edge jne.)',
+  'system_audio.desktop_only_tip':
+    'Käytettävissä vain tietokoneilla, joissa on Chromium-pohjainen selain',
   'system_audio.receive_failed':
     'Järjestelmän ääntä ei voitu vastaanottaa\nPyydä isäntää aloittamaan jakaminen uudelleen',
   'system_audio.remote_receive_limit':

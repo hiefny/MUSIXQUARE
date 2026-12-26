@@ -49,9 +49,7 @@ describe('initial app-shell translation fallbacks', () => {
     expect(document.querySelector('.skip-link')?.getAttribute('data-i18n')).toBe(
       'common.skip_to_content',
     );
-    expect(document.querySelector('#seek-slider')?.getAttribute('aria-valuetext')).toBe(
-      en['player.no_media'],
-    );
+    expect(document.querySelector('#seek-slider')?.getAttribute('aria-valuetext')).toBe('0:00');
     const emptyDeviceList = en['connect.device_list'].replace('{{count}}', '0');
     expect(document.querySelector('#connect-device-title')?.textContent).toBe(emptyDeviceList);
     expect(document.querySelector('#desktop-device-title')?.textContent).toBe(emptyDeviceList);

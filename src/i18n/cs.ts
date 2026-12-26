@@ -117,6 +117,7 @@ const cs: Record<I18nKey, string> = {
   'nav.settings': 'Nastavení',
   'nav.help': 'Nápověda',
   'nav.connect': 'Připojení',
+  'nav.main_menu': 'Hlavní nabídka',
   'nav.playlist_compact': 'Skladby',
   'nav.connect_compact': 'Připojení',
   'nav.settings_compact': 'Nastavení',
@@ -139,7 +140,7 @@ const cs: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'Opakování vypnuto',
   'player.repeat_all_aria': 'Opakování všech skladeb',
   'player.repeat_one_aria': 'Opakování aktuální skladby',
-  'player.syncing_aria': 'Synchronizace',
+  'player.syncing_aria': 'Sladění',
   'player.playback_control_required_tip': 'Vyžadováno oprávnění k ovládání přehrávání',
   'player.media_management_required_tip': 'Vyžadováno oprávnění ke správě médií',
   'player.not_ready_tip': 'Ještě není připraveno',
@@ -149,6 +150,7 @@ const cs: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Ověřování oprávnění správce',
   'player.shuffle_mode': 'Náhodné přehrávání',
   'player.sync_compact': 'Sladit',
+  'player.sync_aria': 'Sladit',
   'player.syncing_compact': 'Sladění…',
   'player.play_media': 'Přehrát média',
   'player.play_media_compact': 'Média',
@@ -263,8 +265,8 @@ const cs: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Poměr dozvuku',
   'settings.reverb_decay': 'Doba dozvuku',
   'settings.reverb_predelay': 'Předzpoždění dozvuku',
-  'settings.reverb_lowcut': 'Ořez nízkých frekvencí dozvuku',
-  'settings.reverb_highcut': 'Ořez vysokých frekvencí dozvuku',
+  'settings.reverb_lowcut': 'Horní propust dozvuku',
+  'settings.reverb_highcut': 'Dolní propust dozvuku',
   'settings.decay_time': 'Doba dozvuku',
   'settings.predelay': 'Předzpoždění',
 
@@ -304,6 +306,7 @@ const cs: Record<I18nKey, string> = {
   'connect.administrator_list': 'Správci: {{count}}',
   'connect.room_owner_role': 'Vlastník místnosti',
   'connect.administrator_role': 'Správce',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Upravit oprávnění správce pro {{name}}',
   'connect.administrator_revoke_aria': 'Odebrat oprávnění správce pro {{name}}',
   'connect.administrator_grant_aria': 'Udělit oprávnění správce pro {{name}}',
@@ -444,6 +447,7 @@ const cs: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
   'chat.open': 'Otevřít chat',
+  'chat.open_unread': 'Otevřít chat, nepřečtené zprávy: {{count}}',
   'chat.placeholder': "Zpráva nebo '/' pro příkazy...",
   'chat.input_label': 'Zpráva do chatu',
   'chat.send': 'Odeslat zprávu',
@@ -538,6 +542,7 @@ const cs: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [účastník]',
   'chat.cmd_u_unmute': '/unmute [účastník]',
   'chat.cmd_d_help': 'Seznam příkazů',
+  'chat.cmd_list_aria': 'Seznam příkazů',
   'chat.cmd_d_users': 'Zobrazit připojené účastníky',
   'chat.cmd_d_bot': 'Požádat AI o správu seznamu skladeb',
   'chat.cmd_d_clear': 'Vymazat historii chatu všem',
@@ -976,7 +981,7 @@ const cs: Record<I18nKey, string> = {
     'Připojení účastníka {{name}} je nestabilní. Probíhá pokus o obnovení.',
   'chat.empty_html': 'Zatím tu nejsou žádné zprávy.<br>Pošlete první zprávu!',
   'chat.msg_truncated': 'Zpráva byla zkrácena na {{max}} znaků',
-  'chat.limit_remaining': 'Zbývá: {{count}}',
+  'chat.limit_remaining': 'Zbývající znaky: {{count}}',
   'chat.limit_reached': 'Zpráva dosáhla maximální délky',
   'chat.scroll_to_bottom': 'Posunout dolů',
   'setup.invite_share_desc_html':
@@ -1015,6 +1020,8 @@ const cs: Record<I18nKey, string> = {
     'Systémový zvuk je aktivní\nZvukové efekty se projeví pouze na zařízeních účastníků',
   'system_audio.desktop_only':
     'Dostupné pouze na počítačích s prohlížečem založeným na platformě Chromium (Chrome, Edge apod.)',
+  'system_audio.desktop_only_tip':
+    'Dostupné pouze na počítačích s prohlížečem založeným na platformě Chromium',
   'system_audio.receive_failed':
     'Systémový zvuk se nepodařilo přijmout\nPožádejte hostitele, aby sdílení spustil znovu',
   'system_audio.remote_receive_limit':

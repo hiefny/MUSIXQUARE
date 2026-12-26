@@ -72,6 +72,30 @@ function renderEditorValue(editor: HTMLElement, ms = getManualSyncOffsetMs()): v
   editor.setAttribute('aria-invalid', 'false');
 }
 
+const MANUAL_SYNC_STATUS_TIMER = 'manual-sync-status';
+// A new press restarts the wait, so quick presses are read as their last value.
+const MANUAL_SYNC_STATUS_DELAY_MS = 400;
+
+function clearOffsetStatus(): void {
+  clearManagedTimer(MANUAL_SYNC_STATUS_TIMER);
+  const status = document.getElementById('manual-sync-status');
+  if (status) status.textContent = '';
+}
+
+/** Reads out the value a step button left, which shows only in the field above. */
+function announceOffset(): void {
+  // Emptied first, so that the same value at the limit is read again.
+  clearOffsetStatus();
+  setManagedTimer(
+    MANUAL_SYNC_STATUS_TIMER,
+    () => {
+      const status = document.getElementById('manual-sync-status');
+      if (status) status.textContent = `${formatManualSyncOffsetMs(getManualSyncOffsetMs())} ms`;
+    },
+    MANUAL_SYNC_STATUS_DELAY_MS,
+  );
+}
+
 function sanitizeDraft(raw: string): string {
   let normalized = raw;
   try {
@@ -152,6 +176,7 @@ function close(cancelPending = true): void {
   if (!overlay) return;
   const wasShown = overlay.classList.contains('show');
   clearManagedTimer('manual-sync-focus');
+  clearOffsetStatus();
   overlay.classList.remove('show');
   if (wasShown) {
     finishOverlayClose?.();
@@ -291,6 +316,12 @@ function bindOverlay(): void {
   if (overlay && !boundOverlays.has(overlay)) {
     boundOverlays.add(overlay);
     overlay.addEventListener('keydown', handleOverlayKeydown);
+    overlay.addEventListener('click', (event) => {
+      if (!overlay.classList.contains('show')) return;
+      if (event.target instanceof Element && event.target.closest('.sync-nudge-btn')) {
+        announceOffset();
+      }
+    });
     onWindowBack(overlay, () => {
       if (!overlay.classList.contains('show')) return false;
       close();

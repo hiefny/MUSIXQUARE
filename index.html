@@ -1342,7 +1342,7 @@
       data-custom-scroll
     >
       <div class="tab-header play-header-desktop">
-        <span class="tab-title" data-i18n="nav.home">Home</span>
+        <span class="tab-title" role="heading" aria-level="2" data-i18n="nav.home">Home</span>
       </div>
       <div class="tab-body" data-custom-scroll>
         <div class="playback-stage">
@@ -1354,16 +1354,16 @@
               aria-labelledby="visualizer-accessible-label visualizer-current-mode"
               aria-describedby="visualizer-mode-hint"
             ></canvas>
-            <span id="visualizer-accessible-label" class="sr-only" data-i18n="player.visualizer"
+            <span id="visualizer-accessible-label" hidden data-i18n="player.visualizer"
               >Audio visualizer</span
             >
             <span
               id="visualizer-current-mode"
-              class="sr-only"
+              hidden
               data-i18n="player.visualizer_circular"
               >Circular</span
             >
-            <span id="visualizer-mode-hint" class="sr-only" data-i18n="player.visualizer_mode_hint"
+            <span id="visualizer-mode-hint" hidden data-i18n="player.visualizer_mode_hint"
               >Choose how sound is visualized.</span
             >
           </div>
@@ -1439,7 +1439,7 @@
               step="0.1"
               data-keyboard-step="5"
               aria-disabled="true"
-              aria-valuetext="No media playing"
+              aria-valuetext="0:00"
               aria-label="Playback position"
               data-i18n-aria-label="player.seek"
             />
@@ -1542,6 +1542,7 @@
             id="chat-preview-btn"
             aria-label="Open chat"
             data-i18n-aria-label="chat.open"
+            aria-describedby="chat-preview-text"
           >
             <div class="chat-preview-left">
               <div class="chat-icon-wrapper">
@@ -1566,7 +1567,7 @@
               class="file-select-btn file-select-btn-large flex-1"
               id="btn-sync"
               aria-label="Sync"
-              data-i18n-aria-label="common.sync"
+              data-i18n-aria-label="player.sync_aria"
             >
               <span class="play-action-sync-content" aria-hidden="true">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1610,7 +1611,17 @@
       data-custom-scroll
     >
       <div class="tab-header">
-        <span class="tab-title" data-i18n="nav.playlist">Playlist</span>
+        <span class="tab-title" role="heading" aria-level="2" data-i18n="nav.playlist">Playlist</span>
+        <!-- The tab's heading while the button below stands in for the title. -->
+        <span
+          class="sr-only"
+          id="playlist-switch-heading"
+          role="heading"
+          aria-level="2"
+          data-i18n="nav.playlist"
+          hidden
+          >Playlist</span
+        >
         <button
           type="button"
           class="playlist-switch-button"
@@ -1682,7 +1693,7 @@
       data-custom-scroll
     >
       <div class="tab-header tab-header-spread">
-        <span class="tab-title" data-i18n="nav.connect">Connect</span>
+        <span class="tab-title" role="heading" aria-level="2" data-i18n="nav.connect">Connect</span>
         <button
           type="button"
           class="settings-invite-wrapper invite-code-container invite-meta-cluster"
@@ -1694,7 +1705,7 @@
       <div class="tab-body" data-custom-scroll>
         <div class="section-group">
           <div class="section-header-row">
-            <span class="section-title" data-i18n="connect.qr_title">Invite via QR or link</span>
+            <span class="section-title" role="heading" aria-level="3" data-i18n="connect.qr_title">Invite via QR or link</span>
           </div>
           <div id="qr-container" class="qr-container">
             <p class="qr-placeholder" data-i18n="connect.no_session">Start a session first</p>
@@ -1705,6 +1716,8 @@
           <div class="section-header-row">
             <span
               class="section-title"
+              role="heading"
+              aria-level="3"
               id="room-password-title"
               data-i18n="connect.room_password_title"
               >Room password</span
@@ -1743,14 +1756,14 @@
 
         <div class="section-group administrator-section" id="connect-administrator-section" hidden>
           <div class="section-header-row">
-            <span class="section-title" id="connect-administrator-title"></span>
+            <span class="section-title" role="heading" aria-level="3" id="connect-administrator-title"></span>
           </div>
           <div id="connect-administrator-list" class="administrator-list"></div>
         </div>
 
         <div class="section-group">
           <div class="section-header-row">
-            <span class="section-title" id="connect-device-title">0 connected devices</span>
+            <span class="section-title" role="heading" aria-level="3" id="connect-device-title">0 connected devices</span>
           </div>
           <div id="connect-device-list" class="device-list"></div>
           <button class="accent-action-btn" id="btn-change-nickname">
@@ -1783,7 +1796,7 @@
     >
       <div class="tab-header tab-header-spread-pad">
         <div class="flex-row-gap-8">
-          <span class="tab-title" data-i18n="nav.help">Help</span>
+          <span class="tab-title" role="heading" aria-level="2" data-i18n="nav.help">Help</span>
         </div>
         <button
           type="button"
@@ -1796,8 +1809,8 @@
 
       <div class="tab-body" data-custom-scroll>
         <div class="help-block help-install-block">
-          <div class="help-title">
-            <svg viewBox="0 0 24 24">
+          <div class="help-title" role="heading" aria-level="3">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M17 1.01L7 1c-1.1 0-1.99.9-1.99 2L5 21c0 1.1.89 2 1.99 2H17c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14zm-1-6h-3V8h-2v5H8l4 4 4-4z"
               />
@@ -1808,8 +1821,8 @@
         </div>
 
         <div class="help-block">
-          <div class="help-title">
-            <svg viewBox="0 0 24 24">
+          <div class="help-title" role="heading" aria-level="3">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"
               />
@@ -1820,8 +1833,8 @@
         </div>
 
         <div class="help-block">
-          <div class="help-title">
-            <svg viewBox="0 0 24 24">
+          <div class="help-title" role="heading" aria-level="3">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"
               />
@@ -1832,8 +1845,8 @@
         </div>
 
         <div class="help-block">
-          <div class="help-title">
-            <svg viewBox="0 0 24 24">
+          <div class="help-title" role="heading" aria-level="3">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M17 2H7c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 2c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm0 16c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
               />
@@ -1844,8 +1857,8 @@
         </div>
 
         <div class="help-block">
-          <div class="help-title">
-            <svg viewBox="0 0 24 24">
+          <div class="help-title" role="heading" aria-level="3">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
             </svg>
             <span data-i18n="player.play_media_action">Play media</span>
@@ -1857,7 +1870,7 @@
         </div>
 
         <div class="help-block">
-          <div class="help-title">
+          <div class="help-title" role="heading" aria-level="3">
             <svg
               class="help-question-icon"
               viewBox="0 0 24 24"
@@ -1896,7 +1909,7 @@
         </div>
 
         <div class="help-block legal-block">
-          <div class="help-title">
+          <div class="help-title" role="heading" aria-level="3">
             <span data-i18n="legal.title">Service notes</span>
           </div>
           <div class="help-desc legal-desc" data-i18n-html="legal.content_html"><strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service's policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a></div>
@@ -1913,7 +1926,7 @@
       data-custom-scroll
     >
       <div class="tab-header tab-header-spread">
-        <span class="tab-title" data-i18n="nav.settings">Settings</span>
+        <span class="tab-title" role="heading" aria-level="2" data-i18n="nav.settings">Settings</span>
         <button
           type="button"
           class="settings-invite-wrapper invite-code-container invite-meta-cluster"
@@ -1978,7 +1991,7 @@
         >
           <div class="section-group" id="settings-language-section">
             <div class="section-header-row">
-              <span class="section-title" id="settings-language-title" data-i18n="settings.language"
+              <span class="section-title" role="heading" aria-level="3" id="settings-language-title" data-i18n="settings.language"
                 >Language settings</span
               >
             </div>
@@ -2059,7 +2072,7 @@
 
           <div class="section-group" id="theme-section">
             <div class="section-header-row">
-              <span class="section-title" id="settings-theme-title" data-i18n="settings.theme"
+              <span class="section-title" role="heading" aria-level="3" id="settings-theme-title" data-i18n="settings.theme"
                 >Theme</span
               >
             </div>
@@ -2100,6 +2113,8 @@
             <div class="section-header-row">
               <span
                 class="section-title"
+                role="heading"
+                aria-level="3"
                 id="settings-ui-sounds-title"
                 data-i18n="settings.ui_sounds"
                 >UI sounds</span
@@ -2154,6 +2169,8 @@
             <div class="section-header-row">
               <span
                 class="section-title"
+                role="heading"
+                aria-level="3"
                 id="settings-sync-title"
                 data-i18n="settings.sync_settings"
                 >Settings sync</span
@@ -2214,7 +2231,7 @@
           <div id="youtube-settings-disabled-wrap" class="youtube-settings-disabled-wrap">
             <div class="section-group">
               <div class="section-header-row">
-                <span class="section-title" id="settings-role-title" data-i18n="setup.set_role"
+                <span class="section-title" role="heading" aria-level="3" id="settings-role-title" data-i18n="setup.set_role"
                   >Set this device's role</span
                 >
               </div>
@@ -2364,6 +2381,8 @@
               <div class="section-header-row">
                 <span
                   class="section-title"
+                  role="heading"
+                  aria-level="3"
                   id="settings-reverb-title"
                   data-i18n="settings.reverb_title"
                   >Reverb</span
@@ -2536,7 +2555,7 @@
                       max="100"
                       step="1"
                       value="0"
-                      aria-label="Reverb low-cut"
+                      aria-label="Reverb high-pass"
                       data-i18n-aria-label="settings.reverb_lowcut"
                     />
                   </div>
@@ -2564,7 +2583,7 @@
                       max="100"
                       step="1"
                       value="0"
-                      aria-label="Reverb high-cut"
+                      aria-label="Reverb low-pass"
                       data-i18n-aria-label="settings.reverb_highcut"
                     />
                   </div>
@@ -2574,7 +2593,7 @@
 
             <div class="section-group">
               <div class="section-header-row">
-                <span class="section-title" id="settings-eq-title" data-i18n="settings.eq_title"
+                <span class="section-title" role="heading" aria-level="3" id="settings-eq-title" data-i18n="settings.eq_title"
                   >Equalizer</span
                 >
                 <span class="settings-sync-indicator-slot">
@@ -2719,6 +2738,8 @@
               <div class="section-header-row">
                 <span
                   class="section-title"
+                  role="heading"
+                  aria-level="3"
                   id="settings-virtual-effects-title"
                   data-i18n="settings.virtual_effects_title"
                   >Virtual effects</span
@@ -2817,7 +2838,7 @@
           <div id="desktop-connect-content">
             <div class="section-group">
               <div class="section-header-row">
-                <span class="section-title" data-i18n="connect.qr_title"
+                <span class="section-title" role="heading" aria-level="3" data-i18n="connect.qr_title"
                   >Invite via QR or link</span
                 >
               </div>
@@ -2830,6 +2851,8 @@
               <div class="section-header-row">
                 <span
                   class="section-title"
+                  role="heading"
+                  aria-level="3"
                   id="desktop-room-password-title"
                   data-i18n="connect.room_password_title"
                   >Room password</span
@@ -2875,14 +2898,14 @@
               hidden
             >
               <div class="section-header-row">
-                <span class="section-title" id="desktop-administrator-title"></span>
+                <span class="section-title" role="heading" aria-level="3" id="desktop-administrator-title"></span>
               </div>
               <div id="desktop-administrator-list" class="administrator-list"></div>
             </div>
 
             <div class="section-group">
               <div class="section-header-row">
-                <span class="section-title" id="desktop-device-title">0 connected devices</span>
+                <span class="section-title" role="heading" aria-level="3" id="desktop-device-title">0 connected devices</span>
               </div>
               <div id="desktop-device-list" class="device-list"></div>
               <button class="accent-action-btn" id="desktop-btn-change-nickname">
@@ -2908,8 +2931,8 @@
         <div class="settings-subtab-panel" id="settings-subtab-panel-help" data-panel="help">
           <div class="desktop-help-section">
             <div class="help-block help-install-block">
-              <div class="help-title">
-                <svg viewBox="0 0 24 24">
+              <div class="help-title" role="heading" aria-level="3">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path
                     d="M17 1.01L7 1c-1.1 0-1.99.9-1.99 2L5 21c0 1.1.89 2 1.99 2H17c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14zm-1-6h-3V8h-2v5H8l4 4 4-4z"
                   />
@@ -2920,8 +2943,8 @@
             </div>
 
             <div class="help-block">
-              <div class="help-title">
-                <svg viewBox="0 0 24 24">
+              <div class="help-title" role="heading" aria-level="3">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path
                     d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"
                   />
@@ -2932,8 +2955,8 @@
             </div>
 
             <div class="help-block">
-              <div class="help-title">
-                <svg viewBox="0 0 24 24">
+              <div class="help-title" role="heading" aria-level="3">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path
                     d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"
                   />
@@ -2944,8 +2967,8 @@
             </div>
 
             <div class="help-block">
-              <div class="help-title">
-                <svg viewBox="0 0 24 24">
+              <div class="help-title" role="heading" aria-level="3">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path
                     d="M17 2H7c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 2c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm0 16c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
                   />
@@ -2956,8 +2979,8 @@
             </div>
 
             <div class="help-block">
-              <div class="help-title">
-                <svg viewBox="0 0 24 24">
+              <div class="help-title" role="heading" aria-level="3">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
                 </svg>
                 <span data-i18n="player.play_media_action">Play media</span>
@@ -2969,7 +2992,7 @@
             </div>
 
             <div class="help-block">
-              <div class="help-title">
+              <div class="help-title" role="heading" aria-level="3">
                 <svg
                   class="help-question-icon"
                   viewBox="0 0 24 24"
@@ -3008,7 +3031,7 @@
             </div>
 
             <div class="help-block legal-block">
-              <div class="help-title">
+              <div class="help-title" role="heading" aria-level="3">
                 <span data-i18n="legal.title">Service notes</span>
               </div>
               <div class="help-desc legal-desc" data-i18n-html="legal.content_html"><strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service's policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a></div>
@@ -3024,6 +3047,16 @@
       <div class="chat-drawer-header">
         <span class="chat-drawer-title" data-i18n="chat.title">Chat</span>
       </div>
+      <!-- A new notice is spoken from here, its text only and once: the banner is a
+           button and shows again without news. Chat behind a closed phone sheet is
+           not heard, so #chat-notice-status-closed speaks then. src/ui/chat.ts. -->
+      <span
+        class="sr-only"
+        id="chat-notice-status"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      ></span>
       <div class="chat-pinned-notice" id="chat-pinned-notice" hidden>
         <button
           type="button"
@@ -3062,7 +3095,7 @@
         </button>
       </div>
       <div class="chat-scroll-wrapper">
-        <span id="chat-copy-hint" class="sr-only" data-i18n="chat.copy_hint"
+        <span id="chat-copy-hint" hidden data-i18n="chat.copy_hint"
           >Press Enter to copy this chat message</span
         >
         <div
@@ -3165,7 +3198,20 @@
       </div>
     </div>
 
-    <nav class="bottom-nav" role="tablist">
+    <span
+      class="sr-only"
+      id="chat-notice-status-closed"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    ></span>
+
+    <nav
+      class="bottom-nav"
+      role="tablist"
+      aria-label="Main menu"
+      data-i18n-aria-label="nav.main_menu"
+    >
       <button
         class="nav-item active"
         id="nav-play"
@@ -3173,6 +3219,8 @@
         role="tab"
         aria-selected="true"
         aria-controls="tab-play"
+        aria-label="Home"
+        data-i18n-aria-label="nav.home"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -3276,13 +3324,15 @@
                     <button
                       type="button"
                       class="setup-language-button"
+                      id="setup-language-button"
                       data-setup-language-trigger
                       aria-haspopup="dialog"
                       aria-controls="language-dialog-overlay"
                       data-i18n-aria-label="settings.language_select_aria"
                       aria-label="Open language list"
+                      aria-labelledby="setup-greeting-text setup-language-button"
                     >
-                      <span class="setup-greeting-text" data-i18n="setup.greeting">Hello!</span>
+                      <span class="setup-greeting-text" id="setup-greeting-text" data-i18n="setup.greeting">Hello!</span>
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <circle cx="12" cy="12" r="9"></circle>
                         <path
@@ -3304,7 +3354,7 @@
                   <!-- Slide 1: Invite -->
                   <div class="ob-slide active" aria-hidden="false">
                     <div class="ob-icon-circle">
-                      <svg viewBox="0 0 24 24">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path
                           d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"
                         />
@@ -3316,7 +3366,7 @@
                   <!-- Slide 2: Sync -->
                   <div class="ob-slide" aria-hidden="true" inert>
                     <div class="ob-icon-circle">
-                      <svg viewBox="0 0 24 24">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path
                           d="M12 3v9.28c-.47-.17-.97-.28-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.16-1.75 4.45-4H15V6h4V3h-7z"
                         />
@@ -3328,7 +3378,7 @@
                   <!-- Slide 3: Surround -->
                   <div class="ob-slide" aria-hidden="true" inert>
                     <div class="ob-icon-circle">
-                      <svg viewBox="0 0 24 24">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path
                           d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"
                         />
@@ -3341,7 +3391,7 @@
                   <!-- Slide 4: Advanced Audio -->
                   <div class="ob-slide" aria-hidden="true" inert>
                     <div class="ob-icon-circle">
-                      <svg viewBox="0 0 24 24">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M10 20h4V4h-4v16zm-6 0h4v-8H4v8zM16 9v11h4V9h-4z" />
                       </svg>
                     </div>
@@ -3615,7 +3665,7 @@
               <p data-i18n="setup.change_later">You can adjust this anytime in Settings.</p>
             </div>
 
-            <div class="setup-graphic-container wordmark-decor">
+            <div class="setup-graphic-container wordmark-decor" aria-hidden="true">
               <svg class="setup-graphic-svg svg-overflow-visible" viewBox="0 0 340 170">
                 <defs>
                   <linearGradient id="grad-tl" x1="1" y1="1" x2="0" y2="0">
@@ -4266,16 +4316,17 @@
                   autocapitalize="off"
                   spellcheck="false"
                 ></div>
-                <span id="manual-sync-range-hint" class="sr-only">-9999 … +9999 ms</span>
+                <span id="manual-sync-range-hint" hidden>-9999 … +9999 ms</span>
               </div>
               <p class="sync-direction-hint" id="manual-sync-direction-hint" data-i18n="player.manual_sync_hint">Press + if this device sounds late, or - if it sounds early</p>
             </div>
             <div class="sync-nudge-row">
-              <button class="sync-nudge-btn" id="btn-nudge-minus10" aria-describedby="manual-sync-direction-hint">-10</button>
-              <button class="sync-nudge-btn small" id="btn-nudge-minus1" aria-describedby="manual-sync-direction-hint">-1</button>
-              <button class="sync-nudge-btn small" id="btn-nudge-plus1" aria-describedby="manual-sync-direction-hint">+1</button>
-              <button class="sync-nudge-btn" id="btn-nudge-plus10" aria-describedby="manual-sync-direction-hint">+10</button>
+              <button class="sync-nudge-btn" id="btn-nudge-minus10" aria-label="-10 ms" aria-describedby="manual-sync-direction-hint">-10</button>
+              <button class="sync-nudge-btn small" id="btn-nudge-minus1" aria-label="-1 ms" aria-describedby="manual-sync-direction-hint">-1</button>
+              <button class="sync-nudge-btn small" id="btn-nudge-plus1" aria-label="+1 ms" aria-describedby="manual-sync-direction-hint">+1</button>
+              <button class="sync-nudge-btn" id="btn-nudge-plus10" aria-label="+10 ms" aria-describedby="manual-sync-direction-hint">+10</button>
             </div>
+            <span class="sr-only" id="manual-sync-status" role="status" aria-live="polite" aria-atomic="true"></span>
           </div>
         </div>
         <div class="sync-bottom-row adaptive-action-group">
@@ -4433,6 +4484,7 @@
           </div>
           <div
             class="demo-step-nav"
+            role="group"
             aria-label="Tour steps"
             data-i18n-aria-label="demo.step_nav_label"
           >
@@ -4657,22 +4709,23 @@
               <div class="demo-step-content demo-finish-content">
                 <div
                   class="demo-track-list"
+                  role="list"
                   aria-label="Demo track list"
                   data-i18n-aria-label="demo.track_list_label"
                 >
-                  <div class="demo-track-row" data-demo-track-index="0">
+                  <div class="demo-track-row" role="listitem" data-demo-track-index="0">
                     <span>#1</span>
                     <strong>Linelight OST - Adventure</strong>
                   </div>
-                  <div class="demo-track-row" data-demo-track-index="1">
+                  <div class="demo-track-row" role="listitem" data-demo-track-index="1">
                     <span>#2</span>
                     <strong>Linelight OST - Lockstep Lunge</strong>
                   </div>
-                  <div class="demo-track-row" data-demo-track-index="2">
+                  <div class="demo-track-row" role="listitem" data-demo-track-index="2">
                     <span>#3</span>
                     <strong>Linelight OST - Forgiveness Ballad</strong>
                   </div>
-                  <div class="demo-track-row" data-demo-track-index="3">
+                  <div class="demo-track-row" role="listitem" data-demo-track-index="3">
                     <span>#4</span>
                     <strong>Linelight OST - Spring</strong>
                   </div>

@@ -102,7 +102,7 @@ export function seekFromTimeLink(seconds: number, label: string): void {
 }
 
 /**
- * The bar's hint and its unavailable value text name the blocking state in one
+ * The bar's hint, which also describes it, names the blocking state in one
  * phrase; a denied drag keeps the toast's sentence above. Sharing reads the
  * same as on the sync and media buttons: the hint sits on the bar itself, so it
  * need not say what is blocked.
@@ -134,8 +134,11 @@ function renderUnavailableTimeline(
     setSeekSliderMax(slider, '0');
     // The control-hint helper owns availability; the seek gate's reason, when
     // there is one, names the blocking state more precisely than the timeline.
-    setControlUnavailable(slider, getSeekUnavailableTip(getSeekUnavailableReason() ?? reason));
-    slider.setAttribute('aria-valuetext', getSeekUnavailableTip(reason));
+    setControlUnavailable(slider, getSeekUnavailableTip(getSeekUnavailableReason() ?? reason), {
+      describe: true,
+    });
+    // The description says why. The same words as the value would be read twice.
+    slider.setAttribute('aria-valuetext', '0:00');
   }
   if (current) setTextInPlace(current, UNAVAILABLE_TIME_TEXT);
   if (total) setTextInPlace(total, UNAVAILABLE_TIME_TEXT);
@@ -265,7 +268,7 @@ function syncSeekAvailability(
 ): void {
   if (!slider) return;
   const reason = getSeekUnavailableReason();
-  setControlUnavailable(slider, reason ? getSeekUnavailableTip(reason) : null);
+  setControlUnavailable(slider, reason ? getSeekUnavailableTip(reason) : null, { describe: true });
 }
 
 function finishSeekDraft(slider?: HTMLInputElement): void {
@@ -815,6 +818,7 @@ function initSeekBarBusHandlers(): void {
     const tc = document.getElementById('time-curr');
     if (slider) {
       setSeekSliderValue(slider, '0');
+      slider.setAttribute('aria-valuetext', '0:00');
     }
     if (tc) setTextInPlace(tc, '0:00');
   });
@@ -986,13 +990,13 @@ function initSeekBarBusHandlers(): void {
       if (!projected) {
         const value = snapSeekValue(currentTime, duration);
         if (slider.value !== value) setSeekSliderValue(slider, value);
-        if (slider.getAttribute('aria-valuetext') !== currentFormatted) {
-          slider.setAttribute('aria-valuetext', currentFormatted);
-        }
       }
     }
     // Always update time text — even during duration=0 (new video loading),
     // so the user sees "0:03" ticking instead of a frozen display.
+    if (slider && !projected && slider.getAttribute('aria-valuetext') !== currentFormatted) {
+      slider.setAttribute('aria-valuetext', currentFormatted);
+    }
     if (tc && !projected) setTextInPlace(tc, currentFormatted);
     if (tt && duration > 0) setTextInPlace(tt, totalFormatted);
   });

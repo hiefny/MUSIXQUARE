@@ -732,13 +732,15 @@ describe('setup greeting reveal', () => {
     expect(header).toContain('<div class="setup-greeting-row is-visible">');
     expect(header).toContain('<h2 class="setup-greeting-heading">');
     expect(header).toContain(
-      '<span class="setup-greeting-text" data-i18n="setup.greeting">Hello!</span>',
+      '<span class="setup-greeting-text" id="setup-greeting-text" data-i18n="setup.greeting">Hello!</span>',
     );
     expect(header).toContain('data-i18n="setup.greeting"');
     expect(header).toContain('data-setup-language-trigger');
     expect(header).toContain('aria-haspopup="dialog"');
     expect(header).toContain('aria-controls="language-dialog-overlay"');
     expect(header).toContain('data-i18n-aria-label="settings.language_select_aria"');
+    // A screen reader reads the greeting, then what the button does.
+    expect(header).toContain('aria-labelledby="setup-greeting-text setup-language-button"');
     expect(header.indexOf('data-i18n="setup.greeting"')).toBeLessThan(
       header.indexOf('data-i18n="setup.hello_select_role"'),
     );

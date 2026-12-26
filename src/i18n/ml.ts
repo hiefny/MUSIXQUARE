@@ -118,6 +118,7 @@ const ml: Record<I18nKey, string> = {
   'nav.settings': 'സെറ്റിംഗ്',
   'nav.help': 'സഹായം',
   'nav.connect': 'കണക്റ്റ്',
+  'nav.main_menu': 'പ്രധാന മെനു',
   'nav.playlist_compact': 'പ്ലേലിസ്റ്റ്',
   'nav.connect_compact': 'കണക്റ്റ്',
   'nav.settings_compact': 'സെറ്റിംഗ്',
@@ -149,6 +150,7 @@ const ml: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'അഡ്മിൻ അനുമതി പരിശോധിക്കുന്നു',
   'player.shuffle_mode': 'ഷഫിൾ',
   'player.sync_compact': 'സിങ്ക്',
+  'player.sync_aria': 'സിങ്ക്',
   'player.syncing_compact': 'സിങ്ക്…',
   'player.play_media': 'മീഡിയ പ്ലേ ചെയ്യുക',
   'player.play_media_compact': 'ഉറവിടം',
@@ -258,8 +260,8 @@ const ml: Record<I18nKey, string> = {
   'settings.reverb_mix': 'റീവർബ് മിക്സ്',
   'settings.reverb_decay': 'റീവർബ് ഡികേ',
   'settings.reverb_predelay': 'റീവർബ് പ്രീ-ഡിലേ',
-  'settings.reverb_lowcut': 'റീവർബ് ലോ-കട്ട്',
-  'settings.reverb_highcut': 'റീവർബ് ഹൈ-കട്ട്',
+  'settings.reverb_lowcut': 'റീവർബ് ഹൈ-പാസ്',
+  'settings.reverb_highcut': 'റീവർബ് ലോ-പാസ്',
   'settings.decay_time': 'ഡികേ സമയം',
   'settings.predelay': 'പ്രീ-ഡിലേ',
   'settings.eq_title': 'ഇക്വലൈസർ',
@@ -298,6 +300,7 @@ const ml: Record<I18nKey, string> = {
   'connect.administrator_list': 'അഡ്മിനുകൾ: {{count}}',
   'connect.room_owner_role': 'റൂം ഉടമ',
   'connect.administrator_role': 'അഡ്മിൻ',
+  'connect.administrator_offline': 'ഓഫ്‌ലൈൻ',
   'connect.administrator_settings_aria': '{{name}}-ന്റെ അഡ്മിൻ അനുമതികൾ തിരുത്തുക',
   'connect.administrator_revoke_aria': '{{name}}-ന്റെ അഡ്മിൻ അനുമതികൾ പിൻവലിക്കുക',
   'connect.administrator_grant_aria': '{{name}}-ന് അഡ്മിൻ അനുമതികൾ നൽകുക',
@@ -434,6 +437,7 @@ const ml: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'ചാറ്റ്',
   'chat.open': 'ചാറ്റ് തുറക്കുക',
+  'chat.open_unread': 'ചാറ്റ് തുറക്കുക, വായിക്കാത്ത സന്ദേശങ്ങൾ: {{count}}',
   'chat.placeholder': "സന്ദേശം അല്ലെങ്കിൽ കമാൻഡുകൾക്ക് '/'...",
   'chat.input_label': 'ചാറ്റ് സന്ദേശം',
   'chat.send': 'സന്ദേശം അയയ്ക്കുക',
@@ -522,6 +526,7 @@ const ml: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [പങ്കാളി]',
   'chat.cmd_u_unmute': '/unmute [പങ്കാളി]',
   'chat.cmd_d_help': 'കമാൻഡ് ലിസ്റ്റ്',
+  'chat.cmd_list_aria': 'കമാൻഡ് ലിസ്റ്റ്',
   'chat.cmd_d_users': 'ബന്ധിപ്പിച്ച പങ്കാളികളെ കാണുക',
   'chat.cmd_d_bot': 'പ്ലേലിസ്റ്റ് നിയന്ത്രിക്കാൻ AI-യോട് ആവശ്യപ്പെടുക',
   'chat.cmd_d_clear': 'എല്ലാവരുടെയും ചാറ്റ് ചരിത്രം മായ്ക്കുക',
@@ -944,7 +949,7 @@ const ml: Record<I18nKey, string> = {
     '{{name}}-ന്റെ കണക്ഷൻ അസ്ഥിരമാണ്. വീണ്ടെടുക്കാൻ ശ്രമിക്കുന്നു.',
   'chat.empty_html': 'ഇതുവരെ സന്ദേശങ്ങളില്ല.<br>ആദ്യ സന്ദേശം അയയ്ക്കൂ!',
   'chat.msg_truncated': 'സന്ദേശം {{max}} അക്ഷരങ്ങളായി ചുരുക്കി',
-  'chat.limit_remaining': 'ശേഷിക്കുന്നത്: {{count}}',
+  'chat.limit_remaining': 'ശേഷിക്കുന്ന അക്ഷരങ്ങൾ: {{count}}',
   'chat.limit_reached': 'സന്ദേശത്തിന്റെ ദൈർഘ്യ പരിധിയിലെത്തി',
   'chat.scroll_to_bottom': 'താഴേക്ക് സ്ക്രോൾ ചെയ്യുക',
   'setup.invite_share_desc_html':
@@ -981,6 +986,8 @@ const ml: Record<I18nKey, string> = {
     'സിസ്റ്റം ഓഡിയോ സജീവമാണ്\nഓഡിയോ ഇഫക്റ്റുകൾ പങ്കാളികളുടെ ഡിവൈസുകളിൽ മാത്രം ബാധകമാണ്',
   'system_audio.desktop_only':
     'Chromium അടിസ്ഥാനമാക്കിയുള്ള ബ്രൗസർ (Chrome, Edge മുതലായവ) ഉപയോഗിക്കുന്ന കമ്പ്യൂട്ടറുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
+  'system_audio.desktop_only_tip':
+    'Chromium അടിസ്ഥാനമാക്കിയുള്ള ബ്രൗസർ ഉപയോഗിക്കുന്ന കമ്പ്യൂട്ടറുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
   'system_audio.receive_failed':
     'സിസ്റ്റം ഓഡിയോ സ്വീകരിക്കാനായില്ല\nപങ്കിടൽ വീണ്ടും ആരംഭിക്കാൻ ഹോസ്റ്റിനോട് ആവശ്യപ്പെടുക',
   'system_audio.remote_receive_limit':

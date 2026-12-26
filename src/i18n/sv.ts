@@ -119,6 +119,7 @@ const sv: Record<I18nKey, string> = {
   'nav.settings': 'Val',
   'nav.help': 'Hjälp',
   'nav.connect': 'Anslut',
+  'nav.main_menu': 'Huvudmeny',
   'nav.playlist_compact': 'Spellista',
   'nav.connect_compact': 'Anslut',
   'nav.settings_compact': 'Val',
@@ -151,6 +152,7 @@ const sv: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Kontrollerar administratörsbehörighet',
   'player.shuffle_mode': 'Slumpvis uppspelning',
   'player.sync_compact': 'Synka',
+  'player.sync_aria': 'Synka',
   'player.syncing_compact': 'Synkar…',
   'player.play_media': 'Spela upp media',
   'player.play_media_compact': 'Media',
@@ -268,8 +270,8 @@ const sv: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Efterklangsmix',
   'settings.reverb_decay': 'Efterklangstid',
   'settings.reverb_predelay': 'Förfördröjning för efterklang',
-  'settings.reverb_lowcut': 'Lågskärning för efterklang',
-  'settings.reverb_highcut': 'Högskärning för efterklang',
+  'settings.reverb_lowcut': 'Högpass för efterklang',
+  'settings.reverb_highcut': 'Lågpass för efterklang',
   'settings.decay_time': 'Avklingningstid',
   'settings.predelay': 'Förfördröjning',
   'settings.eq_title': 'Equalizer',
@@ -308,6 +310,7 @@ const sv: Record<I18nKey, string> = {
   'connect.administrator_list': 'Administratörer: {{count}}',
   'connect.room_owner_role': 'Rumsägare',
   'connect.administrator_role': 'Administratör',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Redigera administratörsbehörigheter för {{name}}',
   'connect.administrator_revoke_aria': 'Återkalla administratörsbehörigheter för {{name}}',
   'connect.administrator_grant_aria': 'Bevilja {{name}} administratörsbehörigheter',
@@ -448,6 +451,7 @@ const sv: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chatt',
   'chat.open': 'Öppna chatten',
+  'chat.open_unread': 'Öppna chatten, olästa meddelanden: {{count}}',
   'chat.placeholder': "Meddelande eller '/' för kommandon…",
   'chat.input_label': 'Chattmeddelande',
   'chat.send': 'Skicka meddelande',
@@ -540,6 +544,7 @@ const sv: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [deltagare]',
   'chat.cmd_u_unmute': '/unmute [deltagare]',
   'chat.cmd_d_help': 'Kommandolista',
+  'chat.cmd_list_aria': 'Kommandolista',
   'chat.cmd_d_users': 'Visa anslutna deltagare',
   'chat.cmd_d_bot': 'Be AI att hantera spellistan',
   'chat.cmd_d_clear': 'Rensa chatthistoriken för alla',
@@ -981,7 +986,7 @@ const sv: Record<I18nKey, string> = {
     'Anslutningen för {{name}} är instabil. Försöker återställa den.',
   'chat.empty_html': 'Inga meddelanden ännu.<br>Skicka det första meddelandet!',
   'chat.msg_truncated': 'Meddelandet kortades till {{max}} tecken',
-  'chat.limit_remaining': '{{count}} kvar',
+  'chat.limit_remaining': 'Tecken kvar: {{count}}',
   'chat.limit_reached': 'Meddelandet har nått maxlängden',
   'chat.scroll_to_bottom': 'Rulla längst ner',
   'setup.invite_share_desc_html':
@@ -1020,6 +1025,8 @@ const sv: Record<I18nKey, string> = {
     'Systemljud är aktivt\nLjudeffekter används bara på deltagarnas enheter',
   'system_audio.desktop_only':
     'Endast tillgängligt på datorer med en Chromium-baserad webbläsare (Chrome, Edge osv.)',
+  'system_audio.desktop_only_tip':
+    'Endast tillgängligt på datorer med en Chromium-baserad webbläsare',
   'system_audio.receive_failed':
     'Det gick inte att ta emot systemljud\nBe värden att börja dela igen',
   'system_audio.remote_receive_limit':

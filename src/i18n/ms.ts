@@ -120,6 +120,7 @@ const ms: Record<I18nKey, string> = {
   'nav.settings': 'Tetapan',
   'nav.help': 'Bantuan',
   'nav.connect': 'Sambung',
+  'nav.main_menu': 'Menu utama',
   'nav.playlist_compact': 'Senarai',
   'nav.connect_compact': 'Sambung',
   'nav.settings_compact': 'Tetapan',
@@ -142,7 +143,7 @@ const ms: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'Ulang dimatikan',
   'player.repeat_all_aria': 'Ulang semua trek',
   'player.repeat_one_aria': 'Ulang trek semasa',
-  'player.syncing_aria': 'Menyegerak',
+  'player.syncing_aria': 'Sedang disegerakkan',
   'player.playback_control_required_tip': 'Kebenaran mengawal main balik diperlukan',
   'player.media_management_required_tip': 'Kebenaran mengurus media diperlukan',
   'player.not_ready_tip': 'Belum sedia',
@@ -152,6 +153,7 @@ const ms: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Menyemak kebenaran pentadbir',
   'player.shuffle_mode': 'Rawak',
   'player.sync_compact': 'Segerak',
+  'player.sync_aria': 'Segerak',
   'player.syncing_compact': 'Segerak…',
   'player.play_media': 'Mainkan media',
   'player.play_media_compact': 'Media',
@@ -268,8 +270,8 @@ const ms: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Campuran gema',
   'settings.reverb_decay': 'Susutan gema',
   'settings.reverb_predelay': 'Pratunda gema',
-  'settings.reverb_lowcut': 'Potongan rendah gema',
-  'settings.reverb_highcut': 'Potongan tinggi gema',
+  'settings.reverb_lowcut': 'Laluan tinggi gema',
+  'settings.reverb_highcut': 'Laluan rendah gema',
   'settings.decay_time': 'Masa susutan',
   'settings.predelay': 'Pratunda',
 
@@ -309,6 +311,7 @@ const ms: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} Pentadbir',
   'connect.room_owner_role': 'Pemilik bilik',
   'connect.administrator_role': 'Pentadbir',
+  'connect.administrator_offline': 'Luar talian',
   'connect.administrator_settings_aria': 'Edit kebenaran pentadbir untuk {{name}}',
   'connect.administrator_revoke_aria': 'Tarik balik kebenaran pentadbir daripada {{name}}',
   'connect.administrator_grant_aria': 'Berikan kebenaran pentadbir kepada {{name}}',
@@ -451,6 +454,7 @@ const ms: Record<I18nKey, string> = {
   // ─── Sembang ─────────────────────────────────────────────────────
   'chat.title': 'Sembang',
   'chat.open': 'Buka sembang',
+  'chat.open_unread': 'Buka sembang, mesej belum dibaca: {{count}}',
   'chat.placeholder': "Mesej atau '/' untuk perintah...",
   'chat.input_label': 'Mesej sembang',
   'chat.send': 'Hantar mesej',
@@ -545,6 +549,7 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [peserta]',
   'chat.cmd_u_unmute': '/unmute [peserta]',
   'chat.cmd_d_help': 'Senarai perintah',
+  'chat.cmd_list_aria': 'Senarai perintah',
   'chat.cmd_d_users': 'Lihat peserta yang disambungkan',
   'chat.cmd_d_bot': 'Minta AI menguruskan senarai main',
   'chat.cmd_d_clear': 'Kosongkan sejarah sembang untuk semua orang',
@@ -992,7 +997,7 @@ const ms: Record<I18nKey, string> = {
     'Sambungan {{name}} tidak stabil. Sedang cuba memulihkannya.',
   'chat.empty_html': 'Belum ada mesej.<br>Hantar mesej pertama!',
   'chat.msg_truncated': 'Mesej dipendekkan kepada {{max}} aksara',
-  'chat.limit_remaining': 'Baki {{count}}',
+  'chat.limit_remaining': 'Baki aksara: {{count}}',
   'chat.limit_reached': 'Had panjang mesej dicapai',
   'chat.scroll_to_bottom': 'Tatal ke bawah',
   'setup.invite_share_desc_html':
@@ -1031,6 +1036,8 @@ const ms: Record<I18nKey, string> = {
     'Audio sistem aktif\nKesan audio hanya digunakan pada peranti peserta',
   'system_audio.desktop_only':
     'Hanya tersedia pada komputer yang menggunakan pelayar berasaskan Chromium (Chrome, Edge dan sebagainya)',
+  'system_audio.desktop_only_tip':
+    'Hanya tersedia pada komputer yang menggunakan pelayar berasaskan Chromium',
   'system_audio.receive_failed':
     'Tidak dapat menerima audio sistem\nMinta hos memulakan perkongsian semula',
   'system_audio.remote_receive_limit':

@@ -207,6 +207,9 @@ async function generateQR(containerId: string): Promise<void> {
     const svg = container.querySelector('svg');
     if (svg) {
       svg.classList.add('qr-svg');
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', t('connect.invite_qr_aria'));
+      svg.setAttribute('data-i18n-aria-label', 'connect.invite_qr_aria');
       svg.removeAttribute('width');
       svg.removeAttribute('height');
     }
@@ -1554,6 +1557,14 @@ function renderAdministratorLists(
       applyUserTextFontFallback(nameLabel, nameLabel.textContent);
       name.appendChild(nameLabel);
       row.appendChild(name);
+
+      // Seen, this state is only the name's color.
+      if (!administrator.onlineDeviceCount) {
+        const offline = document.createElement('span');
+        offline.className = 'sr-only';
+        offline.textContent = t('connect.administrator_offline');
+        row.appendChild(offline);
+      }
 
       if (canManage && !administrator.isOwner) {
         const actions = document.createElement('div');

@@ -372,7 +372,7 @@ describe('app UX markup contract', () => {
     expect(mainSync?.querySelector('.play-action-label')?.getAttribute('data-i18n')).toBe(
       'player.sync_compact',
     );
-    expect(mainSync?.getAttribute('data-i18n-aria-label')).toBe('common.sync');
+    expect(mainSync?.getAttribute('data-i18n-aria-label')).toBe('player.sync_aria');
     expect(
       mainMedia
         ?.querySelector('.play-action-media-content .play-action-label')
@@ -453,7 +453,8 @@ describe('app UX markup contract', () => {
     const steps = [...appDocument.querySelectorAll<HTMLElement>('[data-demo-step]')];
     const next = appDocument.querySelector('[data-demo-next]');
 
-    expect(navigation?.hasAttribute('role')).toBe(false);
+    // A label is read only with a role to carry it.
+    expect(navigation?.getAttribute('role')).toBe('group');
     expect(navigation?.contains(next)).toBe(true);
     expect(steps).toHaveLength(3);
     expect(steps.map((step) => step.getAttribute('aria-pressed'))).toEqual([
@@ -462,6 +463,58 @@ describe('app UX markup contract', () => {
       'false',
     ]);
     expect(steps.every((step) => !step.hasAttribute('aria-selected'))).toBe(true);
+  });
+
+  it('gives the demo track list its rows as list items', () => {
+    const list = appDocument.querySelector('.demo-track-list');
+    expect(list?.getAttribute('role')).toBe('list');
+    const rows = [...(list?.children ?? [])];
+    expect(rows).toHaveLength(4);
+    expect(rows.every((row) => row.getAttribute('role') === 'listitem')).toBe(true);
+  });
+
+  it('marks the tab, section and help titles as headings', () => {
+    const levels = (selector: string) =>
+      [...appDocument.querySelectorAll(selector)]
+        // The playlist's own name is the label of the button around it, and
+        // the header keeps a heading of its own beside that button.
+        .filter((title) => !title.closest('button'))
+        .map((title) => [title.getAttribute('role'), title.getAttribute('aria-level')].join(' '));
+    expect(levels('.tab-title')).toEqual(Array(5).fill('heading 2'));
+    for (const selector of ['.section-title', '.help-title']) {
+      expect(levels(selector).length).toBeGreaterThan(0);
+      expect(new Set(levels(selector)), selector).toEqual(new Set(['heading 3']));
+    }
+  });
+
+  it('names every tab, and the tab list, also where only the icons show', () => {
+    const list = appDocument.querySelector('[role="tablist"].bottom-nav');
+    expect(list?.getAttribute('data-i18n-aria-label')).toBe('nav.main_menu');
+    const names = [...(list?.querySelectorAll('[role="tab"]') ?? [])]
+      // Help leaves the icon row for the button beside the role badge.
+      .filter((tab) => tab.id !== 'nav-guide')
+      .map((tab) => tab.getAttribute('data-i18n-aria-label'));
+    expect(names).toEqual(['nav.home', 'nav.playlist', 'nav.connect', 'nav.settings']);
+  });
+
+  it('keeps decoration and descriptions out of a read-through', () => {
+    const pictures = [
+      ...appDocument.querySelectorAll('.help-title svg, .ob-icon-circle svg, .wordmark-decor svg'),
+    ];
+    expect(pictures.length).toBeGreaterThan(14);
+    expect(pictures.every((picture) => picture.closest('svg[aria-hidden], div[aria-hidden]'))).toBe(
+      true,
+    );
+    // Hidden, they are still read with the control that points at them.
+    for (const id of [
+      'visualizer-accessible-label',
+      'visualizer-current-mode',
+      'visualizer-mode-hint',
+      'chat-copy-hint',
+      'manual-sync-range-hint',
+    ]) {
+      expect(appDocument.getElementById(id)?.hidden, id).toBe(true);
+    }
   });
 
   it("folds the current demo step's hidden number so its label sits at the pill's centre", () => {
@@ -897,13 +950,12 @@ describe('app UX markup contract', () => {
     );
     for (const nudge of overlay?.querySelectorAll('.sync-nudge-btn') ?? []) {
       expect(nudge.getAttribute('aria-describedby')).toBe('manual-sync-direction-hint');
+      expect(nudge.getAttribute('aria-label')).toBe(`${nudge.textContent} ms`);
     }
     expect(appDocument.getElementById('manual-sync-range-hint')?.textContent).toContain(
       '-9999 … +9999 ms',
     );
-    expect(
-      appDocument.getElementById('manual-sync-range-hint')?.classList.contains('sr-only'),
-    ).toBe(true);
+    expect(appDocument.getElementById('manual-sync-range-hint')?.hidden).toBe(true);
     expect(editor?.classList.contains('chat-input')).toBe(true);
     expect(editor?.parentElement?.classList.contains('chat-input-wrapper')).toBe(true);
     expect(appStylesheet).toMatch(

@@ -34,6 +34,14 @@ function seekPointer(type: string, pointerId: number, clientX = 200): MouseEvent
   return event;
 }
 
+/** What a screen reader gets as the bar's description. */
+function describedBy(slider: HTMLInputElement): string {
+  return (slider.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent ?? '')
+    .join(' ');
+}
+
 const zeroStartFacade = vi.hoisted(() => ({ active: false, inFlight: false }));
 
 vi.mock('../../player/transport.ts', () => ({
@@ -347,8 +355,10 @@ describe('initSeekBar playback mode gates', () => {
     slider.dispatchEvent(new Event('change'));
     expect(slider.value).toBe('0');
     expect(slider.max).toBe('0');
-    // The unavailable value text is the bar's one-phrase state, not the toast.
-    expect(slider.getAttribute('aria-valuetext')).toBe(t('system_audio.sharing'));
+    // The description is the bar's one-phrase state, not the toast, and the
+    // value does not repeat it.
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:00');
+    expect(describedBy(slider)).toBe(t('system_audio.sharing'));
     expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
     expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
     expect(seekTo).not.toHaveBeenCalled();
@@ -1314,10 +1324,32 @@ describe('initSeekBar playback mode gates', () => {
 
     expect(slider.value).toBe('0');
     expect(slider.max).toBe('0');
-    expect(slider.getAttribute('aria-valuetext')).toBe(t('player.no_media'));
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:00');
+    expect(describedBy(slider)).toBe(t('player.no_media'));
     expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
     expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
     expect(seekTo).not.toHaveBeenCalled();
+  });
+
+  it('reads the time on screen while the next media still opens', () => {
+    initSeekBar();
+    const slider = document.getElementById('seek-slider') as HTMLInputElement;
+    expect(describedBy(slider)).toBe(t('player.no_media'));
+
+    setState('playback.mode', 'youtube');
+    setState('playback.activity', 'playing');
+    expect(describedBy(slider)).not.toContain(t('player.no_media'));
+    bus.emit('ui:time-update', '1:23', '4:56', 83, 296);
+    expect(slider.getAttribute('aria-valuetext')).toBe('1:23');
+
+    bus.emit('ui:seek-reset');
+    expect(document.getElementById('time-curr')?.textContent).toBe('0:00');
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:00');
+
+    // The clock already runs while the new video's length is unknown.
+    bus.emit('ui:time-update', '0:03', '0:00', 3, 0);
+    expect(document.getElementById('time-curr')?.textContent).toBe('0:03');
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:03');
   });
 
   it('atomically replaces a stale media timeline when system audio takes ownership', () => {
@@ -1334,8 +1366,8 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.value).toBe('0');
     expect(slider.max).toBe('0');
     expect(slider.getAttribute('aria-disabled')).toBe('true');
-    // The unavailable value text is the bar's one-phrase state, not the toast.
-    expect(slider.getAttribute('aria-valuetext')).toBe(t('system_audio.sharing'));
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:00');
+    expect(describedBy(slider)).toBe(t('system_audio.sharing'));
     expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
     expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
   });

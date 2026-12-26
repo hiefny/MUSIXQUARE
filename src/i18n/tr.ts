@@ -115,6 +115,7 @@ const tr: Record<I18nKey, string> = {
   'nav.settings': 'Ayarlar',
   'nav.help': 'Yardım',
   'nav.connect': 'Bağlan',
+  'nav.main_menu': 'Ana menü',
   'nav.playlist_compact': 'Liste',
   'nav.connect_compact': 'Bağlan',
   'nav.settings_compact': 'Ayarlar',
@@ -136,7 +137,7 @@ const tr: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'Tekrarlama kapalı',
   'player.repeat_all_aria': 'Tümü tekrarlanıyor',
   'player.repeat_one_aria': 'Mevcut medya tekrarlanıyor',
-  'player.syncing_aria': 'Senkronize ediliyor',
+  'player.syncing_aria': 'Eşitliyor',
   'player.playback_control_required_tip': 'Oynatma kontrolü izni gerekli',
   'player.media_management_required_tip': 'Medya yönetimi izni gerekli',
   'player.not_ready_tip': 'Henüz hazır değil',
@@ -146,6 +147,7 @@ const tr: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Yönetici yetkisi kontrol ediliyor',
   'player.shuffle_mode': 'Karışık çalma',
   'player.sync_compact': 'Eşitle',
+  'player.sync_aria': 'Eşitle',
   'player.syncing_compact': 'Eşitliyor…',
   'player.play_media': 'Medyayı oynat',
   'player.play_media_compact': 'Medya',
@@ -259,8 +261,8 @@ const tr: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Yankı karışımı',
   'settings.reverb_decay': 'Yankı sönüm süresi',
   'settings.reverb_predelay': 'Yankı ön gecikmesi',
-  'settings.reverb_lowcut': 'Yankı alt kesimi',
-  'settings.reverb_highcut': 'Yankı üst kesimi',
+  'settings.reverb_lowcut': 'Yankı yüksek geçiren filtresi',
+  'settings.reverb_highcut': 'Yankı alçak geçiren filtresi',
   'settings.decay_time': 'Sönüm süresi',
   'settings.predelay': 'Ön gecikme',
   'settings.eq_title': 'Ekolayzer',
@@ -299,6 +301,7 @@ const tr: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} yönetici',
   'connect.room_owner_role': 'Oda sahibi',
   'connect.administrator_role': 'Yönetici',
+  'connect.administrator_offline': 'Çevrimdışı',
   'connect.administrator_settings_aria': '{{name}} için yönetici izinlerini düzenle',
   'connect.administrator_revoke_aria': '{{name}} adlı katılımcının yöneticiliğini kaldır',
   'connect.administrator_grant_aria': '{{name}} adlı katılımcıya yönetici izinleri ver',
@@ -435,6 +438,7 @@ const tr: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Sohbet',
   'chat.open': 'Sohbeti aç',
+  'chat.open_unread': 'Sohbeti aç, okunmamış mesajlar: {{count}}',
   'chat.placeholder': 'Mesaj veya komutlar için /...',
   'chat.input_label': 'Sohbet mesajı',
   'chat.send': 'Gönder',
@@ -526,6 +530,7 @@ const tr: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [katılımcı]',
   'chat.cmd_u_unmute': '/unmute [katılımcı]',
   'chat.cmd_d_help': 'Komut listesini göster',
+  'chat.cmd_list_aria': 'Komut listesi',
   'chat.cmd_d_users': 'Bağlı katılımcıları göster',
   'chat.cmd_d_bot': 'Yapay zekâdan çalma listesini yönetmesini iste',
   'chat.cmd_d_clear': 'Sohbet geçmişini herkes için temizle',
@@ -954,7 +959,7 @@ const tr: Record<I18nKey, string> = {
     '{{name}} adlı katılımcının bağlantısı kararsız. Kurtarılmaya çalışılıyor.',
   'chat.empty_html': 'Henüz mesaj yok.<br>İlk mesajı gönder!',
   'chat.msg_truncated': 'Mesaj {{max}} karakter sınırı nedeniyle kısaltıldı',
-  'chat.limit_remaining': '{{count}} kaldı',
+  'chat.limit_remaining': 'Kalan karakter: {{count}}',
   'chat.limit_reached': 'Mesaj uzunluğu sınırına ulaşıldı',
   'chat.scroll_to_bottom': 'En alta git',
   'setup.invite_share_desc_html':
@@ -992,6 +997,8 @@ const tr: Record<I18nKey, string> = {
     'Sistem sesi paylaşımı aktif\nSes efektleri yalnızca katılımcı cihazlarına uygulanır',
   'system_audio.desktop_only':
     'Yalnızca Chromium tabanlı bir tarayıcı kullanan bilgisayarlarda kullanılabilir (Chrome, Edge vb.)',
+  'system_audio.desktop_only_tip':
+    'Yalnızca Chromium tabanlı bir tarayıcı kullanan bilgisayarlarda kullanılabilir',
   'system_audio.receive_failed':
     'Sistem sesi alınamadı\nOda sahibinden paylaşıma yeniden başlamasını iste',
   'system_audio.remote_receive_limit':

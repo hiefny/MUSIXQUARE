@@ -2664,7 +2664,7 @@ describe('system audio option while a share prepares', () => {
     expect(label.getAttribute('data-i18n')).toBe('system_audio.button');
     expect(label.textContent).toBe(t('system_audio.button'));
     expect(option.getAttribute('aria-busy')).toBe('false');
-    expect(option.hasAttribute('aria-disabled')).toBe(false);
+    expect(option.getAttribute('aria-disabled')).toBe('false');
     expect(option.disabled).toBe(false);
   }
 
@@ -2678,6 +2678,20 @@ describe('system audio option while a share prepares', () => {
     expect(elements.overlay.classList.contains('active')).toBe(true);
     expectPreparing(elements.option);
     expect(document.activeElement).toBe(elements.option);
+  });
+
+  it('says that the option cannot be used, and why, where nothing can be captured', () => {
+    platform.systemAudioCapture = false;
+    const elements = setup();
+    openPicker(elements);
+
+    expect(elements.option.getAttribute('aria-disabled')).toBe('true');
+    expect(elements.option.title).toBe(t('system_audio.desktop_only_tip'));
+    expect(elements.option.disabled).toBe(false);
+
+    pressOption(elements);
+    expect(elements.startSpy).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith(t('system_audio.desktop_only'));
   });
 
   it('ignores further presses while the share prepares', () => {
@@ -6074,7 +6088,7 @@ describe('initPlayerControls sync button', () => {
     expect(button.textContent).toBe('Sync');
     expect(button.querySelector('span')?.getAttribute('data-i18n')).toBe('player.sync_compact');
     expect(button.getAttribute('aria-label')).toBe('Sync');
-    expect(button.getAttribute('data-i18n-aria-label')).toBe('common.sync');
+    expect(button.getAttribute('data-i18n-aria-label')).toBe('player.sync_aria');
   });
 
   it('keeps the PRO nudge panel closed when server reconciliation cannot realign media', async () => {

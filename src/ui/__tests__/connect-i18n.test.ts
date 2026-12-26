@@ -1098,7 +1098,11 @@ describe('connect i18n refresh', () => {
     }
     bus.emit('ui:connect-tab-opened');
     await vi.dynamicImportSettled();
-    expect(document.querySelectorAll('.qr-svg')).toHaveLength(2);
+    const codes = [...document.querySelectorAll('.qr-svg')];
+    expect(codes.map((svg) => svg.getAttribute('role'))).toEqual(['img', 'img']);
+    expect(codes.map((svg) => svg.getAttribute('aria-label'))).toEqual(
+      Array(2).fill('Invite QR code'),
+    );
     expect(messages()).toEqual([]);
   });
 
@@ -1614,6 +1618,14 @@ describe('connect i18n refresh', () => {
         isAuthenticated: true,
       },
     ]);
+
+    // Only an administrator who is away has the state said beside the name.
+    const stateOf = (memberId: string) =>
+      document.querySelector(
+        `#connect-administrator-list [data-member-id="${memberId}"] > .sr-only`,
+      )?.textContent;
+    expect(stateOf('owner-member')).toBe(t('connect.administrator_offline'));
+    expect(stateOf('other-admin')).toBeUndefined();
 
     expect(
       document.querySelector(

@@ -1026,6 +1026,8 @@ function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
     newLoadEpoch();
     incrementLoadSessionId();
     cancelProRoomPlaylistFileResolution();
+    // A cancelled load hides its text only while it is still the newest one.
+    showLoader(false);
   }
 
   // Stop system audio if active (without recursive loop — cleanup only disconnects nodes)

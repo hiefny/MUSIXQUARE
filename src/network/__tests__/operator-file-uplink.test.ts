@@ -31,6 +31,14 @@ import {
   uploadStandardOperatorFiles,
 } from '../operator-file-uplink.ts';
 
+const hostStoppedAnswering = vi.hoisted(() => ({ value: false }));
+vi.mock('../host-presence.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../host-presence.ts')>();
+  const refuseHostCommand: typeof actual.refuseHostCommand = (...args) =>
+    hostStoppedAnswering.value || actual.refuseHostCommand(...args);
+  return { ...actual, refuseHostCommand };
+});
+
 const REQUEST_ID = '10000000-0000-4000-8000-000000000001';
 const SESSION_ID = '20000000-0000-4000-8000-000000000001';
 
@@ -1427,6 +1435,25 @@ describe('standard operator file uplink sender', () => {
     await Promise.all(inboundDeliveries);
     off();
     expect(cancelled).toBe(false);
+  });
+
+  it('takes a waiting file off the list when the host has stopped answering', async () => {
+    const { conn, inboundDeliveries } = makeAcknowledgingUploadHost('host-silent', () => {
+      hostStoppedAnswering.value = true;
+      return true;
+    });
+    enterOperatorGuest(conn);
+    const audio = (name: string) => new File([new Uint8Array([1])], name, { type: 'audio/mpeg' });
+    try {
+      const first = uploadStandardOperatorFiles([audio('one.mp3')]);
+      await uploadStandardOperatorFiles([audio('two.mp3')]);
+      expect(getProRoomUploadRows().map(({ name }) => name)).toEqual(['one.mp3', 'two.mp3']);
+      await first;
+      await Promise.all(inboundDeliveries);
+      expect(getProRoomUploadRows()).toEqual([]);
+    } finally {
+      hostStoppedAnswering.value = false;
+    }
   });
 
   it('leaves the notice why the last file failed on screen', async () => {

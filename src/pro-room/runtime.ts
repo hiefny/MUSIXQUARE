@@ -431,6 +431,8 @@ let presenceRecoveryAbort: AbortController | null = null;
  * room renewed the presence.
  */
 let heartbeatFailureStreak = 0;
+/** When the room last answered this presence. A locked phone stands still, so this grows old. */
+let presenceAnsweredAtMs = 0;
 /**
  * The control channel's recovery (RO-29): `recovering` holds the heartbeat
  * slot for its bounded attempts; `exhausted` has spent them, returned the
@@ -1603,7 +1605,7 @@ function createProRoomUploadOwner(
       }
       reportTransferProgress(loaderId, (context.current - 1) / context.total);
       let confirming = false;
-      await manager.addLocalFile(
+      const added = manager.addLocalFile(
         {
           queueItemId: id,
           file,
@@ -1634,6 +1636,21 @@ function createProRoomUploadOwner(
           refreshBeforeUpload: context.isRetry,
         },
       );
+      try {
+        await added;
+      } catch (error) {
+        // A phone that was locked hears here first, before any heartbeat, that
+        // its presence or its sign-in lapsed, or only that the transfer broke
+        // off. Ask the room once: when the presence is gone, the re-entry holds
+        // the files and goes on with them.
+        if (
+          !context.signal.aborted &&
+          Date.now() - presenceAnsweredAtMs > 2 * HEARTBEAT_INTERVAL_MS
+        ) {
+          await runHeartbeat(true);
+        }
+        throw error;
+      }
     },
     reportFailure(error) {
       log.warn('[PRO] Persistent local upload failed', error);
@@ -3692,7 +3709,9 @@ async function runHeartbeat(
             rebuildControlChannel: controlChannelRecoveryPhase !== 'exhausted',
             onAnswered: () => {
               answered = true;
-              if (isCurrent()) heartbeatFailureStreak = 0;
+              if (!isCurrent()) return;
+              heartbeatFailureStreak = 0;
+              presenceAnsweredAtMs = Date.now();
             },
           });
         } catch (error) {
@@ -4717,6 +4736,7 @@ function startLifecycle(controlChannel: OpenedRoomControlChannel = 'open'): void
   bindVisibilityRefresh();
   bindNetworkRefresh();
   heartbeatFailureStreak = 0;
+  presenceAnsweredAtMs = Date.now();
   controlChannelRecoveryPhase = 'idle';
   clearManagedTimer(INVALIDATION_HEARTBEAT_TIMER);
   clearManagedTimer(CONTROL_CHANNEL_REBUILD_TIMER);

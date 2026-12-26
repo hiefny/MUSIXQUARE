@@ -49,7 +49,7 @@ describe('BOT answers in the language of the device', () => {
     expect(localizeBotAnswer(botAnswer('play', 'playing_track_in_playlist', 34, 2))).toBe(
       'トラック34を再生します',
     );
-    expect(localizeBotAnswer('Repeat all tracks enabled. Shuffle disabled.')).toBe(
+    expect(localizeBotAnswer('Repeat all is on. Shuffle is off.')).toBe(
       '全トラックのリピートが有効です\nシャッフルは無効です',
     );
     for (const text of ['Playback paused. Anything else?', 'Jazz began in New Orleans.', '']) {

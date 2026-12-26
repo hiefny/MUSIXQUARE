@@ -7,6 +7,7 @@ import { bus } from '../../core/events.ts';
 import { log } from '../../core/log.ts';
 import * as audioContext from '../../audio/context.ts';
 import * as audioEngine from '../../audio/engine.ts';
+import { configureSystemAudioCaptureActivityProbe } from '../../audio/system-audio-policy.ts';
 import { MSG, PLAYBACK_STATE, REMOTE_SHARE_MAX_BYTES } from '../../core/constants.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { handleData } from '../../network/protocol.ts';
@@ -30,6 +31,7 @@ import {
   setPlaybackFilePaused,
   setPlaybackFilePlaying,
   setPlaybackIdle,
+  setPlaybackSystemAudioPlaying,
   setPlaybackTrackMeta,
   setPlaybackYouTubePaused,
   setPlaybackYouTubePlaying,
@@ -4406,6 +4408,109 @@ describe('immediate same-track replay stable identity (F-2404)', () => {
     expect(startSpy).toHaveBeenCalledOnce();
     expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: MSG.FILE_PREPARE }));
   });
+
+  it('ends a system audio share instead of replaying the file on this device only', async () => {
+    const file = new File(['audio'], 'shared-over.mp3', { type: 'audio/mpeg' });
+    const item = fileItem(file.name, file);
+    setState('playlist.items', [item]);
+    selectIndex(0);
+    setState('player.isFirstTrackLoad', false);
+    // The file stays resident while the share plays.
+    setState('files.current', residentFor(item, file));
+    setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
+    const startSpy = vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+    let sharing = true;
+    setPlaybackSystemAudioPlaying();
+    const restoreProbe = configureSystemAudioCaptureActivityProbe(() => sharing);
+    bus.on('system-audio:force-stop', () => {
+      sharing = false;
+      setPlaybackIdle();
+    });
+
+    try {
+      await playTrack(item.queueItemId);
+    } finally {
+      restoreProbe();
+    }
+
+    expect(sharing).toBe(false);
+    expect(startSpy).not.toHaveBeenCalled();
+    expect(decodeMocks.loadAndBroadcastFile).toHaveBeenCalledExactlyOnceWith(
+      file,
+      item.queueItemId,
+      expect.any(Number),
+      getCurrentLoadEpoch(),
+      expect.objectContaining({ type: MSG.FILE_PREPARE, queueItemId: item.queueItemId }),
+    );
+  });
+});
+
+describe('Next on the last track before every participant has it', () => {
+  it.each(['is still being prepared', 'is about to be sent', 'is being sent'] as const)(
+    'ends the playlist while the track %s',
+    async (stage) => {
+      vi.useFakeTimers();
+      const actualDecode = await vi.importActual<typeof import('../decode.ts')>('../decode.ts');
+      decodeMocks.loadAndBroadcastFile.mockImplementation(actualDecode.loadAndBroadcastFile);
+      vi.spyOn(audioEngine, 'initAudio').mockResolvedValue();
+      vi.spyOn(transport, 'startHostFileAndBroadcastPlay').mockResolvedValue(true);
+      let finishDecode!: (buffer: AudioBuffer) => void;
+      vi.spyOn(audioContext, 'getAudioContext').mockReturnValue({
+        state: 'running',
+        decodeAudioData: () =>
+          new Promise<AudioBuffer>((resolve) => {
+            finishDecode = resolve;
+          }),
+      } as unknown as AudioContext);
+      const send = vi.fn();
+      const conn = {
+        peer: 'guest-1',
+        open: true,
+        send,
+        peerConnection: { connectionState: 'connected' },
+        // A full channel keeps a started transfer waiting for its first chunk.
+        dataChannel: { readyState: 'open', bufferedAmount: Number.MAX_SAFE_INTEGER },
+      } as unknown as DataConnection;
+      setState('network.connectedPeers', [
+        { ...makeConnectedPeer('guest-1', false), conn, connectionType: 'local' },
+      ]);
+      const file = new File(['last'], 'last.mp3', { type: 'audio/mpeg' });
+      const last = fileItem(file.name, file);
+      setState('network.appRole', 'host');
+      setState('playlist.items', [fileItem('first.mp3'), last]);
+      selectIndex(0);
+      setState('player.isFirstTrackLoad', false);
+
+      const loading = playTrack(last.queueItemId);
+      await vi.advanceTimersByTimeAsync(0);
+      const decoded = { duration: 120 } as AudioBuffer;
+      if (stage !== 'is still being prepared') {
+        finishDecode(decoded);
+        await loading;
+        expect(getState('transfer.meta')?.queueItemId).toBe(last.queueItemId);
+      }
+      if (stage === 'is being sent') {
+        await vi.advanceTimersByTimeAsync(300);
+        expect(getState('transfer.activeBroadcastSession')).not.toBeNull();
+      }
+      const loadEpoch = getCurrentLoadEpoch();
+      send.mockClear();
+
+      playNextTrack();
+
+      expect(getCurrentLoadEpoch()).toBeGreaterThan(loadEpoch);
+      expect(getState('playlist.currentQueueItemId')).toBeNull();
+      expect(getState('transfer.meta')).toBeNull();
+      expect(getState('transfer.activeBroadcastSession')).toBeNull();
+      finishDecode(decoded);
+      await loading;
+      await vi.advanceTimersByTimeAsync(1_000);
+      // The end of the playlist is the last thing the participants hear. A
+      // later file message would put the track back on their screens.
+      expect(send.mock.calls.map(([message]) => message.type)).toEqual([MSG.PAUSE, MSG.PAUSE]);
+      expect(send.mock.lastCall?.[0]).toMatchObject({ endOfPlaylist: true, queueItemId: null });
+    },
+  );
 });
 
 describe('qid-stable removal and reorder regressions', () => {

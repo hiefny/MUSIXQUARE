@@ -701,7 +701,12 @@ describe('PRO queued media mutations across authority changes', () => {
 
   describe('uploads of a person who stays the same', () => {
     type UploadInput = Parameters<ProRoomMediaTransfer['upload']>[0];
-    let started: Array<{ name: string; signal: AbortSignal; finish: () => void }>;
+    let started: Array<{
+      name: string;
+      signal: AbortSignal;
+      finish: () => void;
+      fail: (error: unknown) => void;
+    }>;
     let toasts: string[];
 
     beforeEach(() => {
@@ -719,6 +724,7 @@ describe('PRO queued media mutations across authority changes', () => {
             started.push({
               name: input.file.name,
               signal: input.signal!,
+              fail: reject,
               finish: () =>
                 resolve({
                   asset: {
@@ -957,8 +963,10 @@ describe('PRO queued media mutations across authority changes', () => {
       });
     });
 
-    /** The presence lapsed: the next heartbeat re-enters as a new incarnation. */
+    /** The presence lapsed: every heartbeat says so until a new incarnation entered. */
     async function expirePresence() {
+      const heartbeat = vi.mocked(ProRoomApiClient.prototype.heartbeat);
+      const answer = heartbeat.getMockImplementation()!;
       const reentered = {
         ...canonical,
         revision: canonical.revision + 1,
@@ -967,6 +975,7 @@ describe('PRO queued media mutations across authority changes', () => {
       const enter = vi
         .spyOn(ProRoomApiClient.prototype, 'enterPresence')
         .mockImplementation(async () => {
+          heartbeat.mockImplementation(answer);
           canonical = { ...canonical, revision: reentered.revision, viewer: reentered.viewer };
           return canonical;
         });
@@ -979,9 +988,7 @@ describe('PRO queued media mutations across authority changes', () => {
         ticketSequence: 1,
         pendingPlaybackTransition: null,
       });
-      vi.mocked(ProRoomApiClient.prototype.heartbeat).mockRejectedValueOnce(
-        new ProRoomApiError('PRESENCE_EXPIRED', 409),
-      );
+      heartbeat.mockRejectedValue(new ProRoomApiError('PRESENCE_EXPIRED', 409));
       acceptProRoomRealtimeFrameForTests({
         type: 'pro-server-event',
         version: 1,
@@ -1010,6 +1017,51 @@ describe('PRO queued media mutations across authority changes', () => {
       expect(getProRoomUploadRows()).toHaveLength(0);
       // The selection goes on across the re-entry, so it is confirmed once and whole.
       expect(toasts).toEqual([t('toast.added_tracks', { count: 2 })]);
+    });
+
+    it.each([
+      ['its presence ended', new ProRoomApiError('PRESENCE_EXPIRED', 409)],
+      ['its sign-in lapsed', new ProRoomApiError('CAPABILITY_REQUIRED', 403)],
+      [
+        'the transfer broke off',
+        Object.assign(new Error('offline'), { code: 'PRO_ROOM_MEDIA_UPLOAD_NETWORK' }),
+      ],
+    ])(
+      'goes on with every file when the upload of a locked phone hears first that %s',
+      async (_heard, failure) => {
+        const show = vi.spyOn(dialog, 'showDialog');
+        addTwoFiles();
+        await vi.waitFor(() => expect(started).toHaveLength(1));
+        // The page stood still for longer than a presence lasts.
+        vi.setSystemTime(Date.now() + 50_000);
+        started[0]!.fail(failure);
+        await expirePresence();
+        await vi.waitFor(() => expect(started).toHaveLength(2));
+        expect(started[1]!.name).toBe('first.mp3');
+        started[1]!.finish();
+        await vi.waitFor(() => expect(started).toHaveLength(3));
+        started[2]!.finish();
+        await vi.waitFor(() => expect(names()).toContain('second.mp3'));
+        expect(names().slice(-2)).toEqual(['first.mp3', 'second.mp3']);
+        expect(show).not.toHaveBeenCalled();
+        expect(toasts).toEqual([t('toast.added_tracks', { count: 2 })]);
+      },
+    );
+
+    it('names a right that was taken away at once, without asking the room again', async () => {
+      const show = vi
+        .spyOn(dialog, 'showDialog')
+        .mockResolvedValue({ action: 'ok' } as Awaited<ReturnType<typeof dialog.showDialog>>);
+      handleProRoomFiles([new File(['1234'], 'first.mp3', { type: 'audio/mp3' })]);
+      await vi.waitFor(() => expect(started).toHaveLength(1));
+      const heartbeat = vi.mocked(ProRoomApiClient.prototype.heartbeat);
+      heartbeat.mockClear();
+      started[0]!.fail(new ProRoomApiError('CAPABILITY_REQUIRED', 403));
+      await vi.waitFor(() => expect(show).toHaveBeenCalledOnce());
+      expect((show.mock.calls[0]![0] as { message: string }).message).toContain(
+        t('pro.upload.permission_required'),
+      );
+      expect(heartbeat).not.toHaveBeenCalled();
     });
 
     it('retries from a failure dialog that was open while the presence re-entered', async () => {

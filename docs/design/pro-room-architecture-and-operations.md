@@ -794,7 +794,10 @@ leaving the room, a lost right and a successor account discard that
 continuation. Two moments only hold it: an account that is still being
 confirmed, and an expired presence that re-enters the room. The queue then
 goes on for the same member and participant in the same room, starting the
-interrupted file again, and an open failure dialog keeps its Retry. A changed
+interrupted file again, and an open failure dialog keeps its Retry. An upload
+that fails after the room has not answered for two heartbeat intervals asks it
+once before the failure counts, because on a phone that was locked the upload
+hears of the expired presence before the first heartbeat does. A changed
 nickname under the same App session does not close the authority at all, so
 running uploads, queued edits and YouTube lookups continue. Ambiguous
 completion or insertion never triggers immediate asset deletion; the existing

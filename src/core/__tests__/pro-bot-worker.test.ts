@@ -1045,7 +1045,7 @@ describe('PRO BOT Gemini plan and YouTube normalization', () => {
       [
         'turn off shuffle and repeat all songs',
         { intent: 'queue_mode', shuffleEnabled: false, repeatMode: 'all' },
-        'Repeat all tracks enabled. Shuffle disabled.',
+        'Repeat all is on. Shuffle is off.',
       ],
       [
         '가상 트레블 꺼줘',
@@ -2887,7 +2887,7 @@ describe('PRO BOT room playlist selection', () => {
     ).resolves.toEqual({
       intent: 'queue_mode',
       shuffleEnabled: true,
-      answer: 'Shuffle enabled.',
+      answer: 'Shuffle is on.',
     });
   });
 

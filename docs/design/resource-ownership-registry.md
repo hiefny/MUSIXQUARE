@@ -4579,6 +4579,10 @@ RO-59 accepted-exception
     channel rebuild after it fails, because the room renewed the presence. A terminal answer
     (`isTerminalSessionError`) keeps its handling (`recoverTerminalSession`) and arms no retry.
     Every heartbeat request carries its own `HEARTBEAT_REQUEST_TIMEOUT_MS` deadline.
+  - A failed upload: when the room has not answered for more than two intervals
+    (`presenceAnsweredAtMs`; a locked phone stood still), the upload asks for one forced
+    heartbeat before its failure counts. An expired presence then takes the existing re-entry,
+    which holds the queue and goes on with its files. No timer and no second recovery.
   - The network's return: after a failed presence request, a window `online` event
     (`bindNetworkRefresh`) or a channel that the exhausted phase's rebuild opened sends one
     heartbeat at once (`renewPresenceAfterNetworkReturn`, through the single flight, so it joins a
@@ -4984,13 +4988,16 @@ entry needs the owner's acceptance and is not implied by this registry.
   and download (`src/share/remote-share.ts`), the end of a guided demo track load
   (`src/demo/mode.ts`; the download itself shows in the tour, which hides the app header),
   YouTube playlist indexing (`src/youtube/iframe.ts`), and clears when a load is superseded or
-  ends: a YouTube takeover or stop (`iframe.ts`, `src/youtube/player.ts`), a stuck transfer reset
+  ends: a YouTube takeover or stop (`iframe.ts`, `src/youtube/player.ts`), a stop that cancels the
+  load (`src/player/transport.ts`, since App 9.0.884), a stuck transfer reset
   (`src/storage/storage.ts`, `src/storage/recovery.ts`) and a failed guest join
   (`src/ui/setup.ts`).
 - **Target single owner:** unchanged. The writers share the key on purpose and carry no token: a
   newer load or a mode switch must clear whatever the older load left on the header, and a
-  per-flow token would make every superseding path learn every other flow's token. No report of a
-  wrong or stuck header text exists.
+  per-flow token would make every superseding path learn every other flow's token. One stuck text
+  is known: a playlist switch, or the removal of the only track, while the host was still decoding
+  left "Preparing" on the header, because a cancelled load hides only while it is the newest one.
+  Since App 9.0.884 the stop that cancels the load clears it.
 - **Allowed requesters:** the files above, pinned per file by the resource-ownership guard (CHECK
   8). Anything that can overlap the foreground load shows its own named holder: PRO transfers
   and a PRO room entry's wait for the server (`src/pro-room/runtime.ts`, `src/player/transport.ts`;
@@ -5015,7 +5022,8 @@ entry needs the owner's acceptance and is not implied by this registry.
   - Supersession: `src/ui/__tests__/toast.test.ts` "lets a newer no-ID show take over the
     foreground load's text" and "keeps default progress behind an explicitly named foreground
     holder".
-  - User pause/stop: n/a; a stop ends the load, which hides through its own path.
+  - User pause/stop: `src/player/__tests__/transport-controls.test.ts` "clears the header text of
+    the load that a stop cancels".
   - Teardown: `toast.test.ts` "lets a no-ID hide end only the default holder, never a named one".
   - Visibility: n/a (the header progress snaps while the page is hidden).
 - **Status:** `owner-in-place`. Phase 2 named the owner and the writers instead of adding tokens.

@@ -863,7 +863,11 @@
     if (!intent || intent.pending || !nicknameDialog.open || intent.scope !== currentAccountScope)
       return;
     const isCurrent = () => nicknameIntent === intent && currentAccountScope === intent.scope;
-    const nickname = nicknameInput.value.normalize('NFC');
+    // A phone keyboard adds a space after a suggested word. Spaces around the
+    // name go; one inside it is refused (src/account/nickname.ts).
+    const nickname = nicknameInput.value
+      .normalize('NFC')
+      .replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
     const validationMessage = nicknameValidationMessage(nickname);
     if (validationMessage) {
       showNicknameError(validationMessage);

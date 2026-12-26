@@ -117,9 +117,12 @@ describe('how long a guest loads', () => {
     }
   });
 
-  /** A hold as long as this device needs, which is `loadMs` too short, and the start after it. */
-  function holdTooShort(player: YouTubePlayerInstance, loadMs: number): number {
-    const holdMs = getGuestMarginSec(player, 2, PLACE) * 1000;
+  /** A hold, as long as this device needs, which is `loadMs` too short, and the start after it. */
+  function holdTooShort(
+    player: YouTubePlayerInstance,
+    loadMs: number,
+    holdMs = getGuestMarginSec(player, 2, PLACE) * 1000,
+  ): number {
     noteGuestSeek(true);
     expect(askFor(player, holdMs)).toBe(false);
     noteGuestRelease();
@@ -138,6 +141,21 @@ describe('how long a guest loads', () => {
       RENDEZVOUS_MARGIN_SEC,
       RENDEZVOUS_MARGIN_SEC,
     ]);
+  });
+
+  it('goes on making long holds when two short ones were equally late', () => {
+    const state = { holds: null as number | null };
+    const player = makePlayer(state);
+    holdTooShort(player, 1_200);
+    // The next place is loaded already, so this hold tells nothing.
+    state.holds = PLACE + 20;
+    noteGuestSeek(true);
+    expect(askFor(player, 500)).toBe(true);
+    expect(getGuestMarginSec(player, 2, PLACE)).toBe(RENDEZVOUS_MARGIN_SEC);
+
+    state.holds = null;
+    holdTooShort(player, 1_000, 900);
+    expect(getGuestMarginSec(player, 2, PLACE)).toBeCloseTo(3.8, 1);
   });
 
   it('makes longer holds again once an iframe loads while it is held', () => {

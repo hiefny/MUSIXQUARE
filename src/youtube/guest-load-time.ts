@@ -22,8 +22,11 @@ let releasedAt: number | null = null;
 let missingMs = 0;
 /** How long the last place took to load. */
 let loadMs = 0;
-/** How long it took to start after the last hold that was too short, or 0. */
+/** The last hold that was too short, and how long the iframe took to start after it. */
+let lateHoldMs = 0;
 let lateMs = 0;
+/** Whether the iframe loads while it is held. One kind loads only once it plays. */
+let holdsHelp = true;
 /** Where the iframe began to play last. An ad stands still there. */
 let playedFrom = 0;
 
@@ -70,7 +73,10 @@ export function hasGuestLoaded(player: YouTubePlayerInstance, place: number): bo
     missingMs = waitedMs;
     return false;
   }
-  if (missingMs > YOUTUBE_SEEK_SETTLE_MS) lateMs = 0;
+  if (missingMs > YOUTUBE_SEEK_SETTLE_MS) {
+    lateMs = 0;
+    holdsHelp = true;
+  }
   // The page can have slept since it was last asked, so only that much is sure.
   noteLoaded(missingMs);
   return true;
@@ -91,12 +97,17 @@ export function noteGuestYouTubeState(player: YouTubePlayerInstance, state: numb
   if (state !== 1 || sentAt === null || releasedAt === null || !isStarting()) return;
   const now = performance.now();
   const startMs = now - releasedAt;
-  const wasHeld = releasedAt !== sentAt;
-  // One that starts soon after its release had the place by then. One that takes
-  // as long as after its last hold loads only once it plays: no hold helps it.
-  const needsHold = startMs > QUICK_LOAD_MS && !(wasHeld && startMs <= 1.5 * lateMs);
+  const holdMs = releasedAt - sentAt;
+  const isAsLate = holdMs > 0 && startMs <= 1.5 * lateMs;
+  // Only a clearly longer hold that changed nothing proves that none helps.
+  if (isAsLate && holdMs > lateHoldMs + QUICK_LOAD_MS) holdsHelp = false;
+  if (holdMs > 0) {
+    lateHoldMs = holdMs;
+    lateMs = startMs;
+  }
+  // One that starts soon after its release had the place by then.
+  const needsHold = startMs > QUICK_LOAD_MS && (holdsHelp || !isAsLate);
   noteLoaded(needsHold ? now - sentAt : 0);
-  if (wasHeld) lateMs = startMs;
 }
 
 /** Whether the iframe still loads the place it was last sent to. */
@@ -132,5 +143,6 @@ export function resetGuestLoadTime(): void {
   forgetGuestSeek();
   loadMs = 0;
   lateMs = 0;
+  holdsHelp = true;
   playedFrom = 0;
 }

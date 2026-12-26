@@ -35,8 +35,6 @@ const es: Record<I18nKey, string> = {
   'common.info': 'Información',
   'common.stay': 'Quedarse',
   'common.leave': 'Salir',
-  'common.granted': 'concedido',
-  'common.revoked': 'revocado',
   'common.stop': 'Detener',
   'common.pause': 'Pausar',
   'setup.carousel_pause': 'Pausar la rotación automática de diapositivas',
@@ -59,14 +57,19 @@ const es: Record<I18nKey, string> = {
   'account.login_title': 'Iniciar sesión',
   'account.login_cancelled': 'Se canceló el inicio de sesión',
   'account.login_failed': 'No se pudo iniciar sesión\nInténtalo de nuevo',
+  'account.login_popup_blocked':
+    'El navegador bloqueó la ventana de inicio de sesión\nPermite las ventanas emergentes e inténtalo de nuevo',
+  'account.session_ended': 'Tu sesión de cuenta ha terminado\nInicia sesión de nuevo',
   'account.welcome_back': 'Qué bueno verte de nuevo\n{{name}}',
   'account.login_message':
     'Inicia sesión con Google para conservar tu apodo entre salas. Puedes continuar sin iniciar sesión.',
+  'account.login_message_nickname': 'Inicia sesión con Google para cambiar tu apodo.',
   'account.google_continue': 'Continuar con Google',
   'account.terms': 'Términos',
   'account.privacy': 'Privacidad',
   'account.unavailable':
     'El inicio de sesión no está disponible temporalmente. Puedes continuar sin él.',
+  'account.still_unavailable': 'Todavía no se puede iniciar sesión\nInténtalo de nuevo más tarde',
   'account.account_title': 'Cuenta',
   'account.stats_sessions_label': 'Salas en las que participaste',
   'account.stats_listening_label': 'Tiempo de escucha',
@@ -120,6 +123,7 @@ const es: Record<I18nKey, string> = {
   'nav.settings': 'Ajustes',
   'nav.help': 'Ayuda',
   'nav.connect': 'Conectar',
+  'nav.main_menu': 'Menú principal',
   'nav.playlist_compact': 'Lista',
   'nav.connect_compact': 'Conectar',
   'nav.settings_compact': 'Ajustes',
@@ -187,8 +191,8 @@ const es: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Mezcla de reverberación',
   'settings.reverb_decay': 'Decaimiento de reverberación',
   'settings.reverb_predelay': 'Pre-retardo de reverberación',
-  'settings.reverb_lowcut': 'Corte de graves de reverberación',
-  'settings.reverb_highcut': 'Corte de agudos de reverberación',
+  'settings.reverb_lowcut': 'Paso alto de reverberación',
+  'settings.reverb_highcut': 'Paso bajo de reverberación',
   'settings.decay_time': 'Tiempo de decaimiento',
   'settings.predelay': 'Pre-retardo',
   'settings.eq_title': 'Ecualizador',
@@ -222,12 +226,14 @@ const es: Record<I18nKey, string> = {
 
   // Player
   'player.no_media': 'No hay contenido en reproducción',
-  'player.select_file_hint': 'Selecciona un archivo o revisa la lista de reproducción',
+  'player.select_file_hint': 'Selecciona un archivo o revisa la lista',
   'player.wait_for_media_hint': 'Lo que se reproduzca sonará sincronizado',
   'player.visualizer': 'Visualizador de audio',
   'player.seek': 'Posición de reproducción',
   'player.seek_unavailable_system_audio':
     'No puedes cambiar la posición mientras se comparte el audio del sistema',
+  'player.live': 'En vivo',
+  'player.go_live': 'Ir a la transmisión en vivo',
   'player.volume': 'Volumen',
   'player.toggle_mute': 'Silenciar',
   'player.fullscreen': 'Pantalla completa',
@@ -248,12 +254,13 @@ const es: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Comprobando el permiso de administrador',
   'player.shuffle_mode': 'Aleatorio',
   'player.sync_compact': 'Sinc.',
+  'player.sync_aria': 'Sincronizar',
   'player.syncing_compact': 'Sinc.…',
   'player.play_media': 'Reproducir contenido',
   'player.play_media_compact': 'Medios',
   'player.play_media_action': 'Reproducir contenido',
   'player.add_media': 'Añadir contenido',
-  'player.play_start': 'Añadir a la cola',
+  'player.play_start': 'Añadir a la lista',
   'player.select_media': 'Selecciona el contenido que quieres reproducir',
   'player.play_together': 'Sincronizar reproducción',
   'player.play_speakers': 'Usar como altavoz',
@@ -281,7 +288,8 @@ const es: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Aleatorio desactivado',
   'playlist.empty_hint': 'Aún no hay contenido',
   'playlist.loading_info': 'Cargando información de la pista...',
-  'playlist.sub_load_failed': 'No se pudo cargar la información del video',
+  'playlist.sub_load_failed':
+    'No se pudo cargar la información del video. Pulsa para intentarlo de nuevo',
   'playlist.select_track': 'Seleccionar {{title}}',
   'playlist.select_mode_hint': 'Seleccionar esta pista y entrar en el modo de selección',
   'playlist.deselect_all': 'Deseleccionar todo',
@@ -296,6 +304,7 @@ const es: Record<I18nKey, string> = {
   'playlist.move_action': 'Mover',
   'playlist.video_fallback': 'Cargando...',
   'playlist.track_fallback': 'Pista {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Reproduce para cargar la lista completa de pistas',
   'playlist.host_answer_pending':
     'Esperando respuesta del dispositivo del anfitrión\nTu solicitud puede aplicarse más tarde',
@@ -311,13 +320,14 @@ const es: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} administradores',
   'connect.room_owner_role': 'Propietario de la sala',
   'connect.administrator_role': 'Administrador',
+  'connect.administrator_offline': 'Sin conexión',
   'connect.administrator_settings_aria': 'Editar permisos de administrador de {{name}}',
   'connect.administrator_revoke_aria': 'Revocar permisos de administrador de {{name}}',
   'connect.administrator_grant_aria': 'Conceder permisos de administrador a {{name}}',
   'connect.kick_member_aria': 'Expulsar a {{name}}',
   'connect.kick_device_aria': 'Expulsar {{name}}',
-  'connect.administrator_revoke_title': '¿Revocar permisos de administrador?',
-  'connect.administrator_revoke_message': '¿Revocar los permisos de administrador de {{name}}?',
+  'connect.administrator_revoke_title': '¿Revocar los permisos de administrador de {{name}}?',
+  'connect.administrator_revoke_message': 'No se expulsará a esta persona de la sala.',
   'connect.permissions_title': 'Permisos de {{name}}',
   'connect.permission_media_add': 'Gestionar contenido',
   'connect.permission_playback_control': 'Controlar reproducción',
@@ -333,17 +343,20 @@ const es: Record<I18nKey, string> = {
   'connect.generating_qr': 'Generando código QR...',
   'connect.qr_load_failed': 'No se pudo cargar el código QR',
   'connect.kick_title': 'Expulsar dispositivo',
+  'connect.kick_member_title': 'Expulsar participante',
   'connect.kick_message': '¿Expulsar {{name}} de la sala?',
   'connect.kick_yes': 'Expulsar',
   'connect.kick_no': 'No',
   'connect.kicked_title': 'Te han expulsado',
-  'connect.kicked_message': 'El anfitrión te expulsó de la sala.',
+  'connect.kicked_message': 'El anfitrión o un administrador te expulsó de esta sala.',
   'connect.copy_invite_link': 'Copiar enlace',
   'connect.link_copied': 'Enlace de invitación copiado',
+  'connect.code_copied': 'Código de invitación copiado',
   'connect.room_password_title': 'Contraseña de la sala',
   'connect.room_password_on': 'Contraseña aplicada',
   'connect.room_password_show': 'Mostrar contraseña',
   'connect.room_password_hide': 'Ocultar contraseña',
+  'connect.room_password_copied': 'Contraseña de la sala copiada',
   'connect.room_password_invalid': 'Ingresa 8 dígitos',
   'connect.room_password_disabled': 'Los participantes ya no necesitan la contraseña de la sala',
   'connect.room_password_apply_pending':
@@ -365,8 +378,8 @@ const es: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Se restableció la conexión con el servidor de la sala.',
   'connect.signaling_exhausted':
     'El servidor de la sala no responde.\nNo se pueden conectar nuevos participantes.',
-  'connect.signaling_exhausted_pro':
-    'El servidor de la sala no responde. Las nuevas incorporaciones y las actualizaciones en tiempo real están limitadas.',
+  'connect.signaling_exhausted_device':
+    'Este dispositivo no puede acceder al servidor de la sala.\nRevisa tu conexión a internet.',
   'connect.signaling_retry': 'Reintentar',
   'connect.signaling_restart': 'Reiniciar la sala',
   'connect.signaling_new_room': 'Crear una sala nueva',
@@ -427,9 +440,10 @@ const es: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Ingresa el código de invitación',
   'setup.enter_host_code_alt': 'Escanea el código QR o ingresa el código.',
   'setup.scan_qr': 'Escanear código QR',
-  'setup.camera_permission_denied': 'Permiso de cámara denegado',
-  'setup.camera_not_found': 'No se encontró una cámara disponible',
-  'setup.camera_unavailable': 'No se pudo iniciar la cámara',
+  'setup.camera_permission_denied':
+    'Permiso de cámara denegado\nActívalo en los ajustes del navegador o ingresa el código',
+  'setup.camera_not_found': 'No se encontró una cámara disponible\nIngresa el código',
+  'setup.camera_unavailable': 'No se pudo iniciar la cámara\nIngresa el código',
   'setup.camera_stream_stalled':
     'La vista de la cámara no se inició\nAbre la app en el navegador o ingresa el código',
   'setup.connect_devices': 'Conecta tus otros dispositivos para comenzar.',
@@ -461,6 +475,10 @@ const es: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Miniatura de vista previa de YouTube',
   'youtube.load_fail': 'No se pudo cargar YouTube\nRevisa tu conexión a internet',
   'youtube.video_unavailable': 'Video no disponible, saltando a la siguiente pista',
+  'youtube.device_unavailable': 'Este dispositivo no puede reproducir este video',
+  'youtube.device_unavailable_next':
+    'Este dispositivo no puede reproducir este video\nPrueba con la siguiente pista',
+  'youtube.video_unplayable': 'Este video no se puede reproducir',
   'youtube.load_timeout': 'Se agotó el tiempo de carga de YouTube\nInténtalo de nuevo',
   'youtube.invalid_link': 'Enlace de YouTube no válido',
   'youtube.effects_disabled':
@@ -551,34 +569,41 @@ const es: Record<I18nKey, string> = {
   'system_audio.sharing': 'Compartiendo audio del sistema',
   'system_audio.receiving': 'Recibiendo audio del sistema',
   'system_audio.owner_active': '{{name}} está compartiendo el audio del sistema',
+  'system_audio.host_active': 'El anfitrión está compartiendo el audio del sistema',
   'system_audio.owner_preparing': '{{name}} se está preparando para compartir el audio del sistema',
   'system_audio.pro_preparing': 'Preparando el audio del sistema para compartir',
+  'system_audio.pro_releasing':
+    'Tu uso compartido anterior aún se está cerrando\nInténtalo de nuevo en un momento',
   'system_audio.pro_publish_failed': 'No se pudo empezar a compartir el audio del sistema',
-  'system_audio.coordinator_update_required':
-    'Actualiza el dispositivo que administra esta sala para compartir el audio del sistema',
   'system_audio.connection_unstable':
     'La conexión de audio del sistema de {{name}} es inestable\nIntentando restablecerla',
   'system_audio.capture_denied': 'Se canceló el uso compartido de audio',
   'system_audio.no_audio_track':
     'El audio no estaba activado en la ventana para compartir\nActívalo e inténtalo de nuevo',
+  'system_audio.no_audio_window':
+    'No se pudo obtener audio de esa ventana\nElige una pestaña del navegador o toda la pantalla',
   'system_audio.stop': 'Dejar de compartir',
   'system_audio.stop_compact': 'Detener',
   'system_audio.started':
-    'El audio del sistema puede tener algo de latencia\nBaja al mínimo el volumen de este dispositivo',
+    'El audio del sistema puede tener algo de latencia\nBaja al mínimo el volumen de esta computadora',
   'system_audio.stopped':
     'Se dejó de compartir el audio del sistema\nReanudando la lista de reproducción',
   'system_audio.host_channel_locked':
     'No se pueden cambiar roles mientras se comparte el audio del sistema',
   'system_audio.effects_guest_only':
     'Audio del sistema activo\nLos efectos solo se aplican a los dispositivos de los participantes',
+  'system_audio.volume_guest_only':
+    'Audio del sistema activo\nEl volumen de la app solo se aplica a los dispositivos de los participantes',
   'system_audio.desktop_only':
     'Solo está disponible en computadoras con navegadores basados en Chromium (Chrome, Edge, etc.)',
+  'system_audio.desktop_only_tip':
+    'Solo disponible en computadoras con navegadores basados en Chromium',
   'system_audio.receive_failed':
     'No se pudo recibir el audio del sistema\nPide al anfitrión que vuelva a compartirlo',
   'system_audio.remote_receive_limit':
     'La recepción del audio del sistema terminó después de 2 horas\nVuelve a entrar a la sala para seguir escuchando',
   'system_audio.device_limit':
-    'El audio del sistema admite hasta {{count}} dispositivos\nSe incluye el anfitrión',
+    'El audio del sistema admite hasta {{count}} dispositivos\nSe incluye este dispositivo',
   'system_audio.device_limit_stopped':
     'Se dejó de compartir el audio del sistema\nHay más de {{count}} dispositivos conectados',
   'system_audio.duration_limit_stopped':
@@ -591,9 +616,11 @@ const es: Record<I18nKey, string> = {
   'toast.devices_disconnected': 'Se desconectaron {{count}} dispositivos',
   'toast.device_conn_error': 'Error de conexión de {{name}}',
   'toast.device_kicked': 'Se expulsó a {{name}}',
+  'toast.physical_device_kicked': 'Se expulsó: {{name}}',
+  'toast.already_left_room': '{{name}} ya salió de la sala',
+  'toast.administrator_already_revoked': 'El permiso de administrador ya estaba revocado',
   'toast.remote_decode_device_wait':
     'Un dispositivo no pudo decodificar esta pista\nLa reproducción continúa para los demás',
-  'toast.invite_code_info': 'Dispositivos conectados: {{count}} | Código {{code}}',
   'toast.added_tracks': '{{count}} pistas añadidas',
   'toast.deleted_tracks': '{{count}} pistas eliminadas',
   'toast.copied_tracks': '{{count}} pistas copiadas',
@@ -601,7 +628,6 @@ const es: Record<I18nKey, string> = {
   'toast.preparing': 'Preparando: {{name}}',
   'toast.file_save_error': 'Error al guardar archivo: {{name}}',
   'toast.preparing_next': 'Preparando siguiente pista... ({{name}})',
-  'toast.op_status': 'Permiso de {{label}} {{status}}',
   'toast.file_read_error': 'Error al leer archivo: {{name}}',
   'toast.host_ended_connection': 'El anfitrión finalizó la conexión',
   'toast.host_background_blocked':
@@ -614,6 +640,8 @@ const es: Record<I18nKey, string> = {
     'No se pudo enviar la solicitud\nEl dispositivo del anfitrión no responde',
   'toast.host_audio_stopped':
     'El audio está detenido en el dispositivo del anfitrión\nSe reproducirá cuando el anfitrión active el audio',
+  'toast.offline_chat': 'No se pudo enviar el mensaje\nRevisa tu conexión a internet',
+  'toast.offline_blocked': 'No se pudo enviar la solicitud\nRevisa tu conexión a internet',
   'toast.announcement_available': 'Hay un nuevo aviso\nRevisa el chat',
   'toast.copy_failed': 'No se pudo copiar',
   'toast.email_copied': '¡Dirección de correo copiada!',
@@ -645,8 +673,9 @@ const es: Record<I18nKey, string> = {
     'Comprobando el permiso de administrador\nInténtalo de nuevo en un momento',
   'toast.room_owner_checking':
     'Comprobando el permiso del propietario de la sala\nInténtalo de nuevo en un momento',
+  'toast.host_checking': 'Comprobando el permiso del anfitrión\nInténtalo de nuevo en un momento',
   'toast.system_audio_owner_required':
-    'Solo puedes compartir audio desde la pestaña que abrió la sala',
+    'Solo el anfitrión puede compartir el audio del sistema\nUsa la pestaña que abrió la sala',
   'toast.host_setting_required': 'Solo el anfitrión puede cambiar este ajuste',
   'toast.no_tracks': 'No hay pistas para reproducir',
   'toast.add_media_to_play': 'Añade contenido para reproducir',
@@ -693,7 +722,8 @@ const es: Record<I18nKey, string> = {
   'error.network_generic': 'Ocurrió un error de red',
   'error.session_handshake_failed':
     'No se pudo completar la conexión a la sala. Recarga la página en ambos dispositivos e inténtalo de nuevo.',
-  'error.host_unreachable': 'Parece que el anfitrión salió de la sala',
+  'error.host_unreachable':
+    'No se pudo conectar con el dispositivo del anfitrión\nPrueba con otra red o pide al anfitrión que abra la app',
   'error.host_disconnected': 'Desconectado del anfitrión',
   'error.host_conn_error': 'Ocurrió un error al conectar con el anfitrión',
   'error.connect_failed': 'Conexión fallida',
@@ -701,10 +731,15 @@ const es: Record<I18nKey, string> = {
   'error.network_init_failed': 'Falló la inicialización de red',
   'error.no_host_id': 'No se encontró el ID del anfitrión',
   'error.peer_unavailable': 'No se encontró la sala\nRevisa el código de nuevo',
-  'error.host_left': 'Parece que el anfitrión salió de la sala',
+  'error.host_left':
+    'Parece que el anfitrión salió de la sala\nSi el anfitrión abre una sala nueva, únete con el código nuevo',
+  'error.host_away':
+    'El anfitrión no está conectado en este momento\nInténtalo de nuevo dentro de poco',
   'error.network_issue': 'Hay un problema de red\nRevisa tu conexión a internet',
   'error.signal_server_fail':
     'No se puede acceder al servidor de la sala\nInténtalo de nuevo dentro de poco',
+  'error.service_maintenance':
+    'El servicio está en mantenimiento\nInténtalo de nuevo dentro de poco',
   'error.server_disconnected': 'Desconectado del servidor',
   'error.session_id_unavailable': 'El ID de sala no está disponible\nInténtalo de nuevo',
   'error.webrtc_failed':
@@ -714,7 +749,6 @@ const es: Record<I18nKey, string> = {
   'error.ssl_required': 'Se requiere una conexión segura (HTTPS)',
   'error.room_password_required': 'Esta sala requiere contraseña.',
   'error.room_password_invalid': 'La contraseña de la sala no coincide.',
-  'error.room_password_auth_timeout': 'La red es inestable\nVuelve a ingresar la contraseña',
 
   // Dialog
   'dialog.large_room_file.title': 'Compartir archivos en una sala grande',
@@ -748,6 +782,8 @@ const es: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'El dispositivo del anfitrión no responde',
   'dialog.host_unresponsive_message':
     'Revisa que MUSIXQUARE esté abierto en el dispositivo del anfitrión.\nPuedes seguir esperando o salir de la sala.',
+  'dialog.offline_message':
+    'Revisa tu conexión a internet.\nPuedes seguir esperando o salir de la sala.',
   'dialog.keep_waiting': 'Seguir esperando',
   'dialog.keep_open_title': 'Mantén la app abierta',
   'dialog.keep_open_message':
@@ -767,6 +803,7 @@ const es: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE se actualizó.\nActualiza la página para seguir usándolo con normalidad.',
   'dialog.reconnect_ask': '¿Quieres reconectar?',
+  'dialog.host_lost_msg': 'El anfitrión salió de la sala o se perdió la conexión a internet.',
   'dialog.last_message_unconfirmed': 'Es posible que tu último mensaje no se haya entregado',
   'dialog.reconnect': 'Reconectar',
   'dialog.go_back': 'Volver',
@@ -902,6 +939,7 @@ const es: Record<I18nKey, string> = {
   // Chat
   'chat.title': 'Chat',
   'chat.open': 'Abrir chat',
+  'chat.open_unread': 'Abrir chat, mensajes sin leer: {{count}}',
   'chat.placeholder': 'Mensaje o / para comandos...',
   'chat.input_label': 'Mensaje de chat',
   'chat.send': 'Enviar mensaje',
@@ -920,6 +958,11 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Espera {{sec}} segundos antes de enviar',
   'chat.cmd_notice_prefix': 'Aviso',
   'chat.cmd_notice_off': 'El aviso se quitó para todos',
+  'chat.notice_close_title': 'Cerrar aviso',
+  'chat.notice_close_message':
+    'Si lo quitas para todos, el aviso también desaparecerá de las pantallas de los demás.',
+  'chat.notice_close_here': 'Solo en mi pantalla',
+  'chat.notice_close_everyone': 'Quitar para todos',
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'El BOT solo está disponible en salas PRO',
   'chat.bot_processing': 'El BOT está procesando la solicitud...',
@@ -954,9 +997,9 @@ const es: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Este dispositivo no puede reproducir la pista actual.',
   'chat.system_audio_started_system_message':
-    'Se empezó a compartir el audio del sistema. Es normal que haya una leve latencia entre el anfitrión y los participantes. Recomendamos bajar al mínimo el volumen del dispositivo del anfitrión para evitar ecos.',
+    'Se empezó a compartir el audio del sistema. Los demás dispositivos lo reproducen con una leve latencia. Para evitar ecos, baja al mínimo el volumen de la computadora que comparte.',
   'chat.system_audio_stopped_system_message':
-    'Se dejó de compartir el audio del sistema. Anfitrión, vuelve a subir el volumen para que tu dispositivo funcione de nuevo como altavoz.',
+    'Se dejó de compartir el audio del sistema. Vuelve a subir el volumen de la computadora que compartía para que funcione de nuevo como altavoz.',
   'chat.remote_upload_limited_system_message':
     'Se alcanzó el límite de subida de archivos\nLos participantes remotos deberían intentarlo más tarde',
   'chat.remote_storage_quota_system_message':
@@ -970,6 +1013,9 @@ const es: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'El dispositivo del anfitrión no responde. La sala puede estar inestable',
   'chat.host_back_system_message': 'El anfitrión volvió',
+  'chat.network_lost_system_message':
+    'Este dispositivo no tiene conexión. Revisa tu conexión a internet',
+  'chat.network_back_system_message': 'Se recuperó la conexión con el anfitrión',
   'chat.missed_while_disconnected':
     'No se pueden mostrar los mensajes enviados mientras no tenías conexión',
   'chat.pinned_close': 'Descartar aviso',
@@ -977,7 +1023,7 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Mensaje privado para {{name}}',
   'chat.preview_whisper_from': 'Privado de {{name}}',
   'chat.preview_whisper_to': 'Privado para {{name}}',
-  'chat.cmd_target_not_found': 'No se encontró el dispositivo: {{target}}',
+  'chat.cmd_target_not_found': 'No se encontró al participante: {{target}}',
   'chat.cmd_no_permission': 'No tienes permiso',
   'chat.cmd_self_refused': 'No puedes usar este comando contigo',
   'chat.cmd_kick_protected': 'No se puede expulsar al anfitrión ni a los administradores',
@@ -986,8 +1032,13 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_nick_changed': 'Apodo cambiado a {{name}}',
   'chat.cmd_already_op': '{{name}} ya es administrador',
   'chat.cmd_not_op': '{{name}} no es administrador',
+  'chat.cmd_op_granted': '{{name}} ahora es administrador',
+  'chat.cmd_op_revoked': '{{name}} ya no es administrador',
+  'chat.cmd_op_pro':
+    'En las salas PRO, el propietario elige a los administradores en la pestaña Conectar',
   'chat.cmd_help_title': 'Comandos disponibles',
-  'chat.cmd_help_target_hint': '* [dispositivo] es un número único (ej. #1)',
+  'chat.cmd_help_target_hint':
+    '* En [participante], escribe el número o el apodo que aparece en /users (ej. #1)',
   'chat.cmd_unknown': 'Comando desconocido: /{{cmd}}',
   'chat.cmd_usage': 'Uso: {{usage}}',
   'chat.cmd_users_title': 'Participantes conectados',
@@ -999,28 +1050,29 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [segundos]',
-  'chat.cmd_u_w': '/w [dispositivo] [mensaje]',
-  'chat.cmd_u_whisper': '/whisper [dispositivo] [mensaje]',
+  'chat.cmd_u_slowmode': '/slowmode [0-60 segundos]',
+  'chat.cmd_u_w': '/w [participante] [mensaje]',
+  'chat.cmd_u_whisper': '/whisper [participante] [mensaje]',
   'chat.cmd_u_notice': '/notice [mensaje | off]',
   'chat.cmd_u_nick': '/nick [nuevo nombre]',
-  'chat.cmd_u_kick': '/kick [dispositivo]',
-  'chat.cmd_u_op': '/op [dispositivo]',
-  'chat.cmd_u_deop': '/deop [dispositivo]',
-  'chat.cmd_u_mute': '/mute [dispositivo]',
-  'chat.cmd_u_unmute': '/unmute [dispositivo]',
+  'chat.cmd_u_kick': '/kick [participante]',
+  'chat.cmd_u_op': '/op [participante]',
+  'chat.cmd_u_deop': '/deop [participante]',
+  'chat.cmd_u_mute': '/mute [participante]',
+  'chat.cmd_u_unmute': '/unmute [participante]',
   'chat.cmd_d_help': 'Lista de comandos',
+  'chat.cmd_list_aria': 'Lista de comandos',
   'chat.cmd_d_users': 'Ver participantes conectados',
   'chat.cmd_d_bot': 'Pedir a la IA que gestione la lista de reproducción',
-  'chat.cmd_d_clear': 'Borrar historial del chat',
+  'chat.cmd_d_clear': 'Borrar historial del chat para todos',
   'chat.cmd_d_screensaver': 'Abrir salvapantallas',
   'chat.cmd_d_filter': 'Filtro de lenguaje ofensivo',
   'chat.cmd_d_freeze': 'Bloquear el chat',
-  'chat.cmd_d_slowmode': 'Modo lento',
+  'chat.cmd_d_slowmode': 'Modo lento (0\u00a0=\u00a0desactivado)',
   'chat.cmd_d_w': 'Mensaje privado',
   'chat.cmd_d_notice': 'Aviso',
-  'chat.cmd_d_nick': 'Cambiar apodo',
-  'chat.cmd_d_kick': 'Expulsar dispositivo',
+  'chat.cmd_d_nick': 'Cambiar apodo (requiere iniciar sesión)',
+  'chat.cmd_d_kick': 'Expulsar participante',
   'chat.cmd_d_op': 'Conceder permisos de administrador',
   'chat.cmd_d_deop': 'Revocar permisos de administrador',
   'chat.cmd_d_mute': 'Restringir el chat del dispositivo',
@@ -1039,12 +1091,13 @@ const es: Record<I18nKey, string> = {
   'chat.track_added_named': '{{name}} añadió 1 pista: {{title}}',
   'chat.tracks_added_named': '{{name}} añadió {{count}} pistas, incluida {{title}}',
   'chat.peer_disconnected': '{{name}} salió',
+  'chat.peer_renamed': '{{old}} cambió su apodo a {{name}}',
   'chat.peers_disconnected': 'Salieron {{count}} personas',
   'chat.participant_connection_unstable_recovering':
     'La conexión de {{name}} es inestable. Intentando recuperarla.',
   'chat.empty_html': 'Aún no hay mensajes.<br>¡Envía el primero!',
   'chat.msg_truncated': 'Mensaje recortado a {{max}} caracteres',
-  'chat.limit_remaining': 'Restantes: {{count}}',
+  'chat.limit_remaining': 'Caracteres restantes: {{count}}',
   'chat.limit_reached': 'Se alcanzó la longitud máxima del mensaje',
   'chat.scroll_to_bottom': 'Desplazar al final',
 

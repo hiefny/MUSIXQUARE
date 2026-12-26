@@ -33,11 +33,13 @@ import {
   handleAdminTranslationCommunityRequest,
 } from './translation-community.ts';
 import {
+  accountSignInProblemPage,
   cleanupDeletedAccountSessions,
   cleanupPendingAccountDeletions,
   cleanupExpiredAccountSessions,
   handleAccountAuthRequest,
   isAccountAuthConfigured,
+  isAccountSignInPagePath,
   recordAccountProRoomLink,
   retireAccountProRoomLinkForAccount,
   retireAccountProRoomLinkBatch,
@@ -134,6 +136,7 @@ import {
   PUBLIC_HAN_ORDER_SCRIPT_URL,
 } from '../src/i18n/public-font-urls.ts';
 import { BOOT_PREFLIGHT_SCRIPT_SHA256 } from '../src/core/boot-preflight.ts';
+import { decodeHtmlEntityText } from '../src/core/html-entity-text.ts';
 import {
   abortProRoomOwnershipTransferEntitlement,
   authorizeProGrantActivation,
@@ -350,6 +353,8 @@ const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_PLAYLIST_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS = 5_000;
 const YOUTUBE_PLAYLIST_MANIFEST_PAGE_SIZE = 50;
+// The longest title the room messages carry (src/network/protocol.ts).
+const YOUTUBE_PLAYLIST_TITLE_MAX_LENGTH = 200;
 const YOUTUBE_PLAYLIST_MANIFEST_TIMEOUT_MS = 45_000;
 const UPSTREAM_JSON_RESPONSE_MAX_BYTES = 2 * 1024 * 1024;
 const UPSTREAM_JSON_TIMEOUT_MS = 10_000;
@@ -434,7 +439,7 @@ const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
-const ADMIN_ASSET_VERSION = '9.0.884';
+const ADMIN_ASSET_VERSION = '9.0.885';
 const SORO_RSS_MAX_BYTES = 20 * 1024 * 1024;
 const SORO_RSS_FETCH_TIMEOUT_MS = 2500;
 const SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000;
@@ -1229,7 +1234,10 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
       if (isProRoomGeneration(recordedRoomGeneration)) {
         await repairUnforwardedAccountProRoomLink(env, roomCode, recordedRoomGeneration);
       }
-      if (accountRequired) {
+      // A lease renewal forwarded without its assertion reads as a sign-out in
+      // the room. A failed read is not one: say so, and the App keeps the rest
+      // of its lease and asks again.
+      if (accountRequired || upstreamPath === accountLeaseAssertionPath) {
         return json({ error: 'PRO_ROOM_ACCOUNT_ASSERTION_UNAVAILABLE' }, 503);
       }
       // PIN sessions keep optional account linking. An identity-store outage
@@ -5521,11 +5529,19 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
   if (!normalizedNickname || !nicknameKey) return null;
   const db = env.MUSIXQUARE_AUTH_DB;
   if (!db?.prepare) throw new Error('Account store unavailable');
+  // The exact stored name goes first: a key saved before the comparison left
+  // out selectors can still have its earlier form, and then the current key
+  // finds nobody or another account whose name only looks the same.
   const statement = db
     .prepare(
-      `SELECT account.account_id, account.nickname, account.nickname_key
+      `SELECT account.account_id, account.nickname
          FROM mxqr_accounts AS account
-        WHERE account.nickname_key = ?1
+        WHERE account.account_id = (
+            SELECT named.account_id FROM mxqr_accounts AS named
+             WHERE named.nickname = ?2 OR named.nickname_key = ?1
+             ORDER BY named.nickname = ?2 DESC
+             LIMIT 1
+          )
           AND account.status = 'active'
           AND account.profile_complete = 1
           AND account.nickname IS NOT NULL
@@ -5535,19 +5551,17 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
           )
         LIMIT 1`,
     )
-    .bind(nicknameKey);
+    .bind(nicknameKey, normalizedNickname);
   const row =
     typeof statement.first === 'function'
       ? await statement.first<{
           account_id: unknown;
           nickname: unknown;
-          nickname_key: unknown;
         }>()
       : (
           await statement.all<{
             account_id: unknown;
             nickname: unknown;
-            nickname_key: unknown;
           }>()
         ).results[0] || null;
   const storedNickname = normalizeAccountNickname(row?.nickname);
@@ -5555,7 +5569,6 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
     typeof row?.account_id !== 'string' ||
     !ACCOUNT_ID_RE.test(row.account_id) ||
     !storedNickname ||
-    row?.nickname_key !== nicknameKey ||
     accountNicknameKey(storedNickname) !== nicknameKey
   ) {
     return null;
@@ -13443,61 +13456,8 @@ function getBestThumbnail(thumbnails: unknown) {
   return '';
 }
 
-const HTML_ENTITY_RE = /&(?:#\d+|#x[\da-f]+|[a-z][\da-z]+);/i;
-const HTML_ENTITY_RE_G = /&(#\d+|#x[\da-f]+|[a-z][\da-z]+);/gi;
-const HTML_ENTITY_FALLBACKS: Readonly<Record<string, string>> = {
-  amp: '&',
-  apos: "'",
-  bull: '\u2022',
-  copy: '\u00a9',
-  divide: '\u00f7',
-  gt: '>',
-  hellip: '\u2026',
-  laquo: '\u00ab',
-  ldquo: '\u201c',
-  lsquo: '\u2018',
-  lt: '<',
-  mdash: '\u2014',
-  middot: '\u00b7',
-  nbsp: '\u00a0',
-  ndash: '\u2013',
-  plusmn: '\u00b1',
-  quot: '"',
-  raquo: '\u00bb',
-  rdquo: '\u201d',
-  reg: '\u00ae',
-  rsquo: '\u2019',
-  times: '\u00d7',
-  trade: '\u2122',
-};
-
-function decodeNumericEntity(entity: string) {
-  const isHex = entity.slice(0, 2).toLowerCase() === '#x';
-  const raw = isHex ? entity.slice(2) : entity.slice(1);
-  const codePoint = Number.parseInt(raw, isHex ? 16 : 10);
-  if (!Number.isFinite(codePoint) || codePoint <= 0 || codePoint > 0x10ffff) return null;
-  try {
-    return String.fromCodePoint(codePoint);
-  } catch {
-    return null;
-  }
-}
-
-function decodeHtmlEntities(value: string | null | undefined) {
-  if (value === null || value === undefined) return '';
-  const text = String(value);
-  if (!HTML_ENTITY_RE.test(text)) return text;
-  return text.replace(HTML_ENTITY_RE_G, (match, entity: string) => {
-    if (entity[0] === '#') return decodeNumericEntity(entity) || match;
-    const name = entity.toLowerCase();
-    return Object.hasOwn(HTML_ENTITY_FALLBACKS, name)
-      ? HTML_ENTITY_FALLBACKS[name] || match
-      : match;
-  });
-}
-
 function normalizeExternalText(value: unknown) {
-  return typeof value === 'string' ? decodeHtmlEntities(value).trim() : '';
+  return typeof value === 'string' ? decodeHtmlEntityText(value).trim() : '';
 }
 
 interface YouTubeSearchResult {
@@ -13542,7 +13502,7 @@ function normalizePlaylistManifestItem(item: unknown) {
   const privacyStatus = status?.privacyStatus;
   if (privacyStatus === 'private') return null;
 
-  const title = normalizeExternalText(snippet?.title).slice(0, 300);
+  const title = normalizeExternalText(snippet?.title).slice(0, YOUTUBE_PLAYLIST_TITLE_MAX_LENGTH);
   if (!title || title === 'Deleted video' || title === 'Private video') return null;
   return { videoId, title };
 }
@@ -13709,9 +13669,11 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
   const keys = [...url.searchParams.keys()];
   const playlistIds = url.searchParams.getAll('playlistId');
   const playlistIdCandidate = playlistIds[0];
+  // An app that was open before titles were sent refuses an answer with a
+  // field it does not know, so only an app that asks gets them.
+  const wantsTitles = url.searchParams.get('titles') === '1';
   if (
-    keys.length !== 1 ||
-    keys[0] !== 'playlistId' ||
+    keys.length !== (wantsTitles ? 2 : 1) ||
     playlistIds.length !== 1 ||
     typeof playlistIdCandidate !== 'string' ||
     !YOUTUBE_PLAYLIST_ID_RE.test(playlistIdCandidate)
@@ -13729,7 +13691,7 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
   const deadline = Date.now() + YOUTUBE_PLAYLIST_MANIFEST_TIMEOUT_MS;
   const seenPageTokens = new Set<string>();
   const videoIds: string[] = [];
-  let firstTitle = '';
+  const titles: string[] = [];
   let expectedTotal: number | null = null;
   let receivedItems = 0;
   let pageToken: string | null = null;
@@ -13777,8 +13739,8 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
       for (const item of page.items) {
         const playable = normalizePlaylistManifestItem(item);
         if (!playable) continue;
-        if (!firstTitle) firstTitle = playable.title;
         videoIds.push(playable.videoId);
+        titles.push(playable.title);
       }
 
       if (!page.nextPageToken) {
@@ -13798,14 +13760,22 @@ async function handleYoutubePlaylistManifest(request: Request, env: AppEnv) {
       pageToken = page.nextPageToken;
     }
 
-    if (videoIds.length === 0 || !firstTitle) {
-      return json({ error: 'YOUTUBE_PLAYLIST_HAS_NO_PLAYABLE_ENTRY' }, 404, headers);
-    }
     const firstVideoId = videoIds[0];
-    if (!firstVideoId) {
+    const firstTitle = titles[0];
+    if (!firstVideoId || !firstTitle) {
       return json({ error: 'YOUTUBE_PLAYLIST_HAS_NO_PLAYABLE_ENTRY' }, 404, headers);
     }
-    return json({ playlistId, videoId: firstVideoId, videoIds, title: firstTitle }, 200, headers);
+    return json(
+      {
+        playlistId,
+        videoId: firstVideoId,
+        videoIds,
+        title: firstTitle,
+        ...(wantsTitles ? { titles } : {}),
+      },
+      200,
+      headers,
+    );
   } catch {
     return json({ error: 'YOUTUBE_PLAYLIST_RESOLUTION_PROXY_FAILED' }, 502, headers);
   }
@@ -14699,10 +14669,7 @@ function numericReferenceText(match: string, code: string, radix: 10 | 16) {
 
 function decodeXmlText(value: string | undefined) {
   return stripCdata(value)
-    .replace(
-      /&(#\d+|#x[0-9a-f]+);/gi,
-      (match, entity: string) => decodeNumericEntity(entity) || match,
-    )
+    .replace(/&(?:#\d+|#x[0-9a-f]+);/gi, (reference) => decodeHtmlEntityText(reference))
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
     .replace(/&lt;/g, '<')
@@ -15273,7 +15240,7 @@ function soroArticleIsoDate(pubDate: unknown) {
 function soroArticleExcerpt(article: Pick<SoroArticle, 'description' | 'content'>) {
   return (
     article.description ||
-    decodeHtmlEntities(String(article.content || '').replace(/<[^>]*>/g, ' '))
+    decodeHtmlEntityText(String(article.content || '').replace(/<[^>]*>/g, ' '))
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 180)
@@ -17300,7 +17267,10 @@ export default {
       if (maintenance.state?.enabled) {
         return withSecurityHeaders(
           serviceMaintenanceResponse(request, maintenance.state, {
-            format: url.pathname.startsWith('/api/') ? 'json' : 'html',
+            format:
+              url.pathname.startsWith('/api/') && !isAccountSignInPagePath(url.pathname)
+                ? 'json'
+                : 'html',
           }),
         );
       }
@@ -17344,6 +17314,11 @@ export default {
         rateLimit = 600;
       }
       if (!(await checkRateLimit(request, rateKey, rateLimit, rateWindowSeconds))) {
+        if (isAccountSignInPagePath(url.pathname)) {
+          return withSecurityHeaders(
+            accountSignInProblemPage('error', 429, { 'Retry-After': String(rateWindowSeconds) }),
+          );
+        }
         return json({ error: 'AUTH_RATE_LIMITED' }, 429, {
           'Retry-After': String(rateWindowSeconds),
         });

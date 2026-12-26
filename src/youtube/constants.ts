@@ -95,6 +95,21 @@ export const SEEK_PLAY_GAP_MS = 150;
 /** Seek-ahead margin — target = hostPosNow + MARGIN for buffer headroom. */
 export const RENDEZVOUS_MARGIN_SEC = 1.5;
 
+/** The longest margin, for a guest whose iframe loads slowly (guest-load-time.ts).
+ *  A live has no more: its room plays YOUTUBE_LIVE_START_BEHIND_HEAD_SEC behind
+ *  the head. */
+export const SLOW_LOAD_MARGIN_MAX_SEC = 10;
+
+/** For this long after a seek, the iframe can still answer for the place before. */
+export const YOUTUBE_SEEK_SETTLE_MS = 300;
+
+/** For this long after a pause, the iframe can still report that it had just begun
+ *  to play: within 0.2 s on a computer, later on a slow phone. */
+export const YOUTUBE_PAUSE_REPORT_MS = 1_000;
+
+/** An iframe this close to where it was sent has landed there. */
+export const SEEK_LANDING_TOLERANCE_SEC = 0.05;
+
 /** Max age of a host snapshot (stale heartbeats are rejected as no-data). */
 export const RENDEZVOUS_SNAPSHOT_MAX_AGE_MS = 10_000;
 
@@ -276,10 +291,23 @@ export const YOUTUBE_FRESH_START_MAX_SEC = 0.12;
 export const YOUTUBE_LIVE_HEAD_TOLERANCE_SEC = 30;
 
 /**
- * A fresh start that has to seek to a live goes this far behind the head, so a
- * device whose own head is a few seconds earlier can reach it too.
+ * A live comes in parts of this length, and an iframe learns of a new one
+ * about this often. Two devices' heads can differ by it for a moment.
  */
-export const YOUTUBE_LIVE_START_BEHIND_HEAD_SEC = 5;
+export const YOUTUBE_LIVE_SEGMENT_SEC = 5;
+
+/**
+ * A room that goes to a live's present plays this far behind the head: two
+ * parts, so a device whose own head is one part earlier can still seek there.
+ */
+export const YOUTUBE_LIVE_START_BEHIND_HEAD_SEC = 2 * YOUTUBE_LIVE_SEGMENT_SEC;
+
+/**
+ * A room at most this far behind that place is at the present. It gets there up
+ * to two parts late: the iframe hears of a part up to one part late, and a seek
+ * near the head can land at the start of the part before.
+ */
+export const YOUTUBE_LIVE_PRESENT_TOLERANCE_SEC = 2 * YOUTUBE_LIVE_SEGMENT_SEC;
 
 // ─── Latency EMA Calibration ─────────────────────────────────────────
 // Self-calibration of the guest's playVideo → audible-start latency using
@@ -358,7 +386,7 @@ export const GUEST_ENDED_FALLBACK_MS = 5000;
 /** Hard cap on a YouTube playlist's sub-item (sub-video) count / index.
  *  Mirrors the YOUTUBE_PLAYLIST_INFO `ids` validator cap (protocol.ts) so a
  *  single YOUTUBE_SUB_TITLE_UPDATE can never pad the titles array past the
- *  real playlist size. Without it, subIdx=1e9 would grow the array to a
+ *  real playlist size. Without it, an index of 1e9 would grow the array to a
  *  billion empty slots and OOM-crash the tab. */
 export const MAX_PLAYLIST_SUB_ITEMS = 5000;
 
@@ -407,6 +435,9 @@ export const OEMBED_INITIAL_BATCH_SIZE = 10;
 
 /** Throttle between oEmbed calls during the low-priority background phase. */
 export const OEMBED_BACKGROUND_THROTTLE_MS = 800;
+
+/** Stop asking for titles after this many answers in a row said "too many requests". */
+export const OEMBED_MAX_RATE_REFUSALS = 3;
 
 /** Debounce before the URL-input oEmbed preview fires (user is still typing). */
 export const OEMBED_PREVIEW_DEBOUNCE_MS = 500;

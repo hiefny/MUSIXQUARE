@@ -151,7 +151,7 @@ describe('demo tour text across layouts', () => {
   // The spectrum stands in the middle of the stage, over the step buttons'
   // row: 18px above the stage's end in a low window, and up to 46px high.
   it('ends the spectrum above the step buttons in low windows', () => {
-    const spectrum = 'body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper';
+    const spectrum = 'body.mode-demo.viz-spectrum .demo-visualizer-slot .vinyl-wrapper';
     expect(declarations(app, '.demo-step-nav', TOUR_TWO_COLUMNS).bottom).toBe(
       'clamp(18px, 3vh, 32px)',
     );

@@ -158,7 +158,7 @@ describe('locale surface parity', () => {
       ) {
         throw new Error(`Account copy for ${propertyName(property)} must be an array literal`);
       }
-      expect(property.initializer.elements, propertyName(property)).toHaveLength(5);
+      expect(property.initializer.elements, propertyName(property)).toHaveLength(7);
       for (const entry of property.initializer.elements) {
         expect(
           ts.isStringLiteral(entry) && entry.text.trim().length > 0,

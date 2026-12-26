@@ -100,7 +100,9 @@ exceptions that read a claim's own query:
 
 The composite `isYouTubeZeroStartSyncOwned` and the runtime bridge's two recovery hooks are gone.
 Outside `zero-start.ts` only the run claim's registration in `player.ts` reads the run's
-ownership facades (`isYouTubeZeroStartInFlight`, `isYouTubeZeroStartProtocolActive`). `player.ts`
+ownership facades (`isYouTubeZeroStartInFlight`, `isYouTubeZeroStartProtocolActive`); `player.ts`
+also answers the bridge's hook with `isYouTubeZeroStartAwaitingCommit`, which owns nothing
+([The loading mark](#the-loading-mark-of-a-silent-start)). `player.ts`
 also reads the run's snapshot, eight reads: `getYouTubeZeroStartSnapshot()` for the run's
 hard-mute phase (its claim's third query), the 9.0.8 host speaker reference in
 `onPlaybackStarted` and its log line, the guest recovery's audible lead and run check (since 6D-1
@@ -193,7 +195,7 @@ start kind (`YouTubeAuthorityTimingMode`) is the shared PRO playback union by ty
 - **Readiness events stay at their sources.** `youtube:zero-start-readiness-changed` keeps its 17
   emitters and their instants: the run's phase change synchronously, the recovery's flag change one
   microtask later, and the iframe and retained-controller sources. `youtube:sync-loading` keeps its
-  emitters. The ledger adds no emitter and no listener, and coalesces nothing.
+  emitters (and since 2026-12-26 the recovery's flag change emits its mark in that microtask). The ledger adds no emitter and no listener, and coalesces nothing.
 - **A new start path adds a kind.** It needs the kind in `START_CLAIM_KINDS`, its claim type in
   `YouTubeStartClaims`, a decision (a read or `0`) in every derived query and a decision in
   `iframe.ts`'s state router (whether its owner consumes a state event, or `0`, at its place in
@@ -211,7 +213,7 @@ start kind (`YouTubeAuthorityTimingMode`) is the shared PRO playback union by ty
   `isGuestYouTubeTransitionPending`, which each ask `isYouTubeStartSyncOwned`.
 - **The run's facades and snapshot stay with their owners.** No module but `zero-start.ts` and
   the run claim's registration in `player.ts` reads the run's ownership facades, and no module but
-  `player.ts` reads the run's snapshot; CHECK 12 keeps both as exact per-file counts (2 and 8),
+  `player.ts` reads the run's snapshot; CHECK 12 keeps both as exact per-file counts (3 and 8),
   so a reader that rebuilt an ownership answer from the snapshot elsewhere fails it.
 - **The guard keeps the ledger pure.** CHECK 12 keeps the ledger free of runtime imports, timer
   and scheduling names, module-level state other than its claim kinds (a `const` list of string
@@ -225,6 +227,30 @@ start kind (`YouTubeAuthorityTimingMode`) is the shared PRO playback union by ty
 - **The wire does not change.** No frame, field, value, timing or validator changes
   (`src/network/protocol.ts`), so builds at or above the floor exchange the same frames at the same
   instants.
+
+## The loading mark of a silent start
+
+`youtube:sync-loading` carries one mark per owner, and the play button and the video's shield show
+one while any owner has it. Since the owner's decision of 2026-12-26 a Standard device keeps a mark
+for as long as its own start is still coming:
+
+- `zero-start` is the run's: while it is in flight and, on a guest whose prepare failed or whose
+  wait for the COMMIT ran out, until the room answers (`awaitsCommit`). The COMMIT hands the mark
+  to the recovery. An ABORT, a newer PREPARE, a lost host, this device's own pause and leaving
+  YouTube retire the run and its mark, and a PLAYING from an ordinary room command ends it too. A
+  host answers within its prepare budget (`STANDARD_ZERO_START_PREPARE_BUDGET_MS`), so the wait
+  ends there at the latest, on one of the run's own timers.
+- `start-recovery` is the recovery's, from `player.ts`'s claim flags: from the hand-over until the
+  release is acknowledged (guest) or handed to the legacy rendezvous (host). A recovery that gives
+  up ends it before its cleanup.
+
+Such a waiting run owns nothing: its phase stays `error`, the facades and every derived query answer
+as before, and ordinary synchronization goes on. Only `isYouTubeStartUnderWay`
+(`src/youtube/player-runtime-bridge.ts`) asks it, through the hook `player.ts` answers with
+`isYouTubeZeroStartAwaitingCommit`, so a press then means Pause, as while the run is in flight.
+
+No mark covers the 1.5 s in which a host waits for a replaced guest connection before its recovery
+starts (row H5), or a guest between the host's ABORT and its next command (row G9).
 
 ## Not covered yet
 
@@ -256,8 +282,10 @@ start kind (`YouTubeAuthorityTimingMode`) is the shared PRO playback union by ty
     the iframe paused, what follows the activity (the OS media controls among them) shows it
     playing, and no notice is shown (rows H4, H4a);
   - when a guest's next-track prepare fails over a playing track, the warm-up error pauses that
-    track at once and the projection stays paused, with no loading owner busy, until the new
-    track's release about 2.7 s later (rows G8pa, G8, G8p and G8a);
+    track at once and the projection stays paused until the new track's release about 2.7 s later
+    (rows G8pa, G8, G8p and G8a). Closed on the screen by the owner's decision of 2026-12-26: a
+    loading mark now covers that time ([The loading mark](#the-loading-mark-of-a-silent-start));
+    the projection itself is unchanged;
   - in a PRO room no public owner covers the direct COMMIT's 2 s local wait, and the Sync button
     and the manual-sync panel stay open while a track starts (rows P1 and P4);
   - a host pause broadcasts its formal PAUSED and then the iframe's own PAUSED, on the first pause
@@ -311,6 +339,20 @@ start kind (`YouTubeAuthorityTimingMode`) is the shared PRO playback union by ty
   window ([known-accepted #14](../known-accepted.md#14-standard-room-youtube-zero-start-sync-readiness-gap)).
 - **PRO start timing:** the ledger reads the PRO arm and never drives it; PREPARE, READY and
   COMMIT timing is unchanged. The state router asks the arm first, as the dispatch did.
+- **Running broadcasts:** a live has no length: `readYouTubeLength` in `live-start.ts` answers 0
+  for one, because the number the iframe gives stands still while the live plays past it, and
+  only an ENDED iframe ends it. The device that starts it takes a position ten seconds (two
+  parts of the stream) behind its newest part and the room follows that one position, as with
+  any video; a seek to the right end of the bar goes back to the same place. A guest that does
+  not hold the room's part yet, or a live that cannot be rewound, keeps its place instead of
+  seeking again with every heartbeat. An iframe that rests, or plays an old part from its buffer,
+  hears of no new part for a while, so the live's present moves on with the clock from the newest
+  part it named. A seek to a present it has not heard of lands early but makes it hear, so a fresh
+  start goes there too, never to 0:00, and stays unresolved until the iframe names that part. An
+  administrator's right end asks for more than the present their own iframe knows, and the host
+  limits it. In a PRO room, a start past everything broadcast so far moves to the live's present.
+  A PRO room stores a position, so the present chosen while it rests is as far behind at the next
+  PLAY as that rest lasted.
 - No audio, UI or wire change.
 
 ## Module reason

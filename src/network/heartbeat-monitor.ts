@@ -115,6 +115,7 @@ function syncHeartbeatMonitor(): void {
         bus.emit('network:peer-disconnected', departure.peer.id);
       }
       if (departures.length > 0) broadcastDeviceList();
+      for (const departure of departures) bus.emit('network:peer-heartbeat-lost', departure);
     },
     HEARTBEAT_CHECK_INTERVAL,
     { interval: true },

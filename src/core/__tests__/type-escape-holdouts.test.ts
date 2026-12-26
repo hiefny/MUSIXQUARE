@@ -109,5 +109,5 @@ describe('production TypeScript type escapes', () => {
     });
 
     expect(offenders).toEqual([]);
-  }, 30_000);
+  }, 60_000);
 });

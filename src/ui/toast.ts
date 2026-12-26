@@ -1,14 +1,17 @@
 /** Toast notifications and the shared header progress indicator. */
 
 import { fitToMessageLength } from '../chat/message-length.ts';
+import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { log } from '../core/log.ts';
 import { createBusScope } from '../core/events.ts';
+import { viewportLengthToBodyCssPixels } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
 import { isHostSilentFor } from '../network/host-presence.ts';
 import type { StandardOperatorFileUplinkProgress } from '../types/index.ts';
 import { isCenteredWindowOpen, isScreensaverOpen, onOverlayStackChange } from './dom.ts';
+import { prefersReducedMotion } from './scroll-motion.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 
 // Authored toast copy is shown in full: a long line wraps instead of being cut
@@ -39,8 +42,6 @@ const DEFAULT_LOADER_ID = '_default';
 const OPERATOR_UPLINK_LOADER_PREFIX = 'standard-operator-file-uplink:';
 const MAX_REMEMBERED_UPLINK_TERMINALS = 64;
 const OPERATOR_UPLINK_FILE_NAME_CHARS = 22;
-const HEADER_LOADING_INDICATOR_SELECTOR =
-  '#main-header .material-elastic-spinner, #main-header .header-loading-spinner';
 const HEADER_PROGRESS_TAU_MS = 160;
 const HEADER_PROGRESS_FRAME_MS = 1000 / 60;
 const HEADER_PROGRESS_EPSILON = 0.05;
@@ -73,12 +74,9 @@ interface LoaderHolder {
    */
   progressKnown: boolean;
   order: number;
-  /** A priority holder stays in front of every ordinary operation. */
-  priority: boolean;
 }
 
 interface LoaderOptions {
-  priority?: boolean;
   /** Publish a determinate file transfer and its visible value together. */
   transferPercent?: number;
 }
@@ -108,12 +106,7 @@ function clampProgress(percent: number): number {
 function readInitialProgress(progressBg: HTMLElement): number {
   const transformMatch = progressBg.style.transform.match(/^scaleX\(([^)]+)\)$/);
   const transformScale = transformMatch ? Number.parseFloat(transformMatch[1] ?? '') : Number.NaN;
-  if (Number.isFinite(transformScale)) return clampProgress(transformScale * 100);
-
-  // Preserve isolated embeds that still carry the old inline width until this
-  // module takes ownership of the compositor-backed surface.
-  const legacyWidth = Number.parseFloat(progressBg.style.width);
-  return Number.isFinite(legacyWidth) ? clampProgress(legacyWidth) : 0;
+  return Number.isFinite(transformScale) ? clampProgress(transformScale * 100) : 0;
 }
 
 function cancelHeaderProgressFrame(): void {
@@ -152,7 +145,6 @@ function attachHeaderProgress(progressBg: HTMLElement): void {
   _headerProgressDisplayed = readInitialProgress(progressBg);
   _headerProgressTarget = _headerProgressDisplayed;
   // CSS owns the full width; only transform changes from now on.
-  progressBg.style.width = '';
   paintHeaderProgress(progressBg, _headerProgressDisplayed);
 }
 
@@ -165,11 +157,7 @@ function shouldSnapHeaderProgress(): boolean {
     return true;
   }
   if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return true;
-  try {
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-  } catch {
-    return false;
-  }
+  return prefersReducedMotion();
 }
 
 function runHeaderProgressFrame(now: number): void {
@@ -255,25 +243,10 @@ function handleHeaderProgressVisibility(): void {
   paintHeaderProgress(_headerProgressElement, _headerProgressTarget);
 }
 
-function removeHeaderLoadingIndicators(): void {
-  // Header progress stays intentionally text + determinate background only.
-  // Remove stale or dynamically reintroduced spinners in addition to the CSS
-  // guard so they cannot keep animating while visually hidden.
-  document.querySelectorAll(HEADER_LOADING_INDICATOR_SELECTOR).forEach((indicator) => {
-    indicator.remove();
-  });
-}
-
 function foregroundLoader(): [string, LoaderHolder] | null {
   let foreground: [string, LoaderHolder] | null = null;
   for (const entry of _loaderHolders) {
-    if (
-      !foreground ||
-      (entry[1].priority && !foreground[1].priority) ||
-      (entry[1].priority === foreground[1].priority && entry[1].order > foreground[1].order)
-    ) {
-      foreground = entry;
-    }
+    if (!foreground || entry[1].order > foreground[1].order) foreground = entry;
   }
   return foreground;
 }
@@ -301,18 +274,7 @@ function observeHeaderActions(): void {
 }
 
 function getLoadingTextContent(loadingText: HTMLElement | null): HTMLElement | null {
-  if (!loadingText) return null;
-
-  const existing = loadingText.querySelector<HTMLElement>('.header-loading-text-content');
-  if (existing) return existing;
-
-  // Preserve compatibility with isolated embeds and tests that still provide
-  // the legacy container without the inner ellipsis element.
-  const content = document.createElement('span');
-  content.className = 'header-loading-text-content';
-  content.textContent = loadingText.textContent || '';
-  loadingText.replaceChildren(content);
-  return content;
+  return loadingText?.querySelector<HTMLElement>('.header-loading-text-content') ?? null;
 }
 
 // The header shows the status on up to two lines, vertically centred in its
@@ -414,11 +376,7 @@ function statusLineMotionAllowed(loadingText: HTMLElement, content: HTMLElement)
   if (loadingText.getAnimations?.().some((animation) => animation.playState === 'running')) {
     return false;
   }
-  try {
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true;
-  } catch {
-    return true;
-  }
+  return !prefersReducedMotion();
 }
 
 // A status that ends in a count, such as a PRO upload's "12/120", keeps the
@@ -854,7 +812,6 @@ export function showLoader(
   id?: string,
   options: LoaderOptions = {},
 ): void {
-  removeHeaderLoadingIndicators();
   const key = id ?? DEFAULT_LOADER_ID;
   const header = document.getElementById('main-header');
   const loadingText = document.getElementById('header-loading-text');
@@ -879,7 +836,6 @@ export function showLoader(
           progressKnown: false,
           showPercent: false,
           order: ++_loaderOrder,
-          priority: options.priority === true,
         };
     if (options.transferPercent !== undefined) {
       holder.percent = clampProgress(options.transferPercent);
@@ -1054,6 +1010,23 @@ interface ToastOptions {
    * window's own status.
    */
   clearOf?: HTMLElement | null;
+  /**
+   * What the message asks the person to use, on the page itself. Where the
+   * toast would lie over it, it stands above it instead.
+   */
+  above?: Pick<Element, 'getBoundingClientRect'> | null;
+  /**
+   * For the reason why something stopped or was passed over: the ordinary
+   * notices of what comes next (`givesWay`) are left out while it shows.
+   */
+  keepReadable?: boolean;
+  /** Leaves the toast out while one that has to stay readable is showing. */
+  givesWay?: boolean;
+  /**
+   * Shows the toast without having it read aloud: for a change that another
+   * live region on the page already reads out in the same words.
+   */
+  silent?: boolean;
 }
 
 interface ToastRequest {
@@ -1099,6 +1072,18 @@ function wouldCover(toast: HTMLElement, panel: HTMLElement): boolean {
   return toast.offsetTop < panel.offsetTop + panel.offsetHeight + TOAST_PANEL_GAP_PX;
 }
 
+/** A margin is in none of the toast's transitions, so it moves before it shows. */
+function placeToastAbove(toast: HTMLElement, target: ToastOptions['above']): void {
+  toast.style.marginBottom = '';
+  if (!target) return;
+  const { top, bottom } = target.getBoundingClientRect();
+  const targetTop = viewportLengthToBodyCssPixels(top);
+  const toastBottom = toast.offsetTop + toast.offsetHeight;
+  if (toastBottom <= targetTop || toast.offsetTop >= viewportLengthToBodyCssPixels(bottom)) return;
+  const lift = Math.min(toastBottom - targetTop + TOAST_PANEL_GAP_PX, toast.offsetTop);
+  toast.style.marginBottom = `${Math.ceil(lift)}px`;
+}
+
 /** `fullText` is the tooltip of a message shown shortened. */
 function writeToastText(msgEl: HTMLElement, displayText: string, fullText = ''): void {
   msgEl.innerText = displayText;
@@ -1130,6 +1115,7 @@ function hideToast(): void {
 export function showToast(msg: unknown, options: ToastOptions = {}): number {
   if (options.signal?.aborted) return 0;
   if (options.skipOverScreensaver && isScreensaverOpen()) return 0;
+  if (options.givesWay && _shownToast?.options.keepReadable) return 0;
   try {
     const t = document.getElementById('toast');
     const msgEl = document.getElementById('toast-msg');
@@ -1161,8 +1147,12 @@ export function showToast(msg: unknown, options: ToastOptions = {}): number {
       { once: true },
     );
 
+    // Before the text: a live region leaves out what is hidden from readers.
+    if (options.silent) msgEl.setAttribute('aria-hidden', 'true');
+    else msgEl.removeAttribute('aria-hidden');
     writeToastText(msgEl, displayText, displayText === text ? '' : text);
     applyUserTextFontFallback(msgEl, displayText);
+    placeToastAbove(t, options.above);
     // If `.show` is already on (back-to-back toasts), briefly remove it and
     // force a reflow so the entrance animation replays — otherwise the new
     // text swaps in mid-display without any visual cue.
@@ -1235,13 +1225,19 @@ function operatorUplinkLoaderText(progress: StandardOperatorFileUplinkProgress):
  */
 const HOST_SILENT_FAILURE_MS = 2_000;
 
+function hostSilentMessage(): string {
+  return t(
+    isBrowserReportedOffline() ? 'toast.offline_blocked' : 'toast.host_unresponsive_blocked',
+  );
+}
+
 function operatorUplinkErrorMessage(code: string | undefined): string {
   if (code === 'operator-revoked') return t('toast.media_management_required');
   if (code === 'file-too-large') return t('share.remote.too_large');
   if (code === 'invalid-file') return t('toast.no_supported_audio_files');
   if (code === 'host-busy') return t('transfer.host_busy');
   if (code === 'queue-full') return t('playlist.queue_full');
-  if (isHostSilentFor(HOST_SILENT_FAILURE_MS)) return t('toast.host_unresponsive_blocked');
+  if (isHostSilentFor(HOST_SILENT_FAILURE_MS)) return hostSilentMessage();
   return t('error.network_generic');
 }
 
@@ -1252,7 +1248,7 @@ function standardQueueMutationErrorMessage(reason: string, code: string | null):
     reason === 'accept-timeout' ||
     (reason === 'settle-timeout' && isHostSilentFor(HOST_SILENT_FAILURE_MS))
   ) {
-    return t('playlist.host_answer_pending');
+    return t(isBrowserReportedOffline() ? 'toast.offline_blocked' : 'playlist.host_answer_pending');
   }
   if (code === 'queue-full') return t('playlist.queue_full');
   if (code === 'invalid-source') return t('youtube.invalid_link');
@@ -1312,7 +1308,6 @@ function handleOperatorFileUplinkProgress(progress: StandardOperatorFileUplinkPr
 }
 
 export function initToast(): void {
-  removeHeaderLoadingIndicators();
   observeHeaderActions();
   if (!_headerProgressVisibilityBound) {
     document.addEventListener('visibilitychange', handleHeaderProgressVisibility);

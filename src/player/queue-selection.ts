@@ -17,15 +17,11 @@ function canSelect(queueItemId: QueueItemId): boolean {
 
 // Row clicks, browser commands and hardware Play share this request boundary.
 // An operator requests a change and waits for the host's authoritative selection.
-// Only a row click moves to the Play tab.
-export function playQueueItem(queueItemId: QueueItemId, navigateToPlay = false): boolean {
+export function playQueueItem(queueItemId: QueueItemId): boolean {
   if (!canSelect(queueItemId)) return false;
   const hostConn = getState('network.hostConn');
   if (!hostConn) {
-    bus.emit('playlist:play-track', queueItemId, undefined, {
-      explicitPlaybackIntent: true,
-      navigateToPlay,
-    });
+    bus.emit('playlist:play-track', queueItemId, undefined, { explicitPlaybackIntent: true });
     return true;
   }
   if (!safeSend(hostConn, { type: MSG.REQUEST_TRACK_CHANGE, queueItemId })) return false;
@@ -34,11 +30,7 @@ export function playQueueItem(queueItemId: QueueItemId, navigateToPlay = false):
   return true;
 }
 
-export function seekSubItem(
-  queueItemId: QueueItemId,
-  subIndex: number,
-  navigateToPlay = false,
-): boolean {
+export function seekSubItem(queueItemId: QueueItemId, subIndex: number): boolean {
   if (!Number.isSafeInteger(subIndex) || subIndex < 0 || !canSelect(queueItemId)) return false;
   const hostConn = getState('network.hostConn');
   if (hostConn) {
@@ -48,6 +40,6 @@ export function seekSubItem(
       subIdx: subIndex,
     });
   }
-  bus.emit('youtube:sub-seek', queueItemId, subIndex, navigateToPlay);
+  bus.emit('youtube:sub-seek', queueItemId, subIndex);
   return true;
 }

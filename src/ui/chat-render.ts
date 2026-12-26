@@ -15,7 +15,9 @@ import { PEER_NAME_PREFIX } from '../core/constants.ts';
 import { escapeHtml, escapeAttr } from './dom.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
+import { isolateBidi } from '../i18n/bidi.ts';
 import { t } from '../i18n/index.ts';
+import type { I18nKey } from '../i18n/ko.ts';
 import type {
   EventMap,
   PresenceNotice,
@@ -435,7 +437,8 @@ export function addChatMessage(
     // separate. Legacy callers retain their existing sender-label grouping.
     const groupingKey = senderKey?.trim() || sender;
 
-    // Check if we can append to the previous group (same member + same minute)
+    // Check if we can append to the previous group: the same member and minute,
+    // and the same name, so that a rename never puts words under the old one.
     const lastGroup = container.lastElementChild as HTMLElement | null;
     const lastSenderId = lastGroup?.dataset.senderId;
     const lastTimeStr = lastGroup?.dataset.timeStr;
@@ -443,6 +446,7 @@ export function addChatMessage(
       lastGroup &&
       !lastGroup.classList.contains('system') &&
       lastSenderId === groupingKey &&
+      lastGroup.dataset.senderName === sender &&
       lastTimeStr === timeStr &&
       ((isMine && lastGroup.classList.contains('mine')) ||
         (!isMine && lastGroup.classList.contains('others')));
@@ -461,6 +465,7 @@ export function addChatMessage(
       const group = document.createElement('div');
       group.className = `chat-group chat-enter ${isMine ? 'mine' : 'others'}`;
       group.dataset.senderId = groupingKey;
+      group.dataset.senderName = sender;
       group.dataset.timeStr = timeStr;
 
       const senderNode = document.createElement('div');
@@ -469,6 +474,11 @@ export function addChatMessage(
       if (badge) {
         const crown = document.createElement('span');
         crown.className = `chat-badge-${badge}`;
+        const roleKey: I18nKey =
+          badge === 'host' ? 'connect.room_owner_role' : 'connect.administrator_role';
+        crown.setAttribute('role', 'img');
+        crown.setAttribute('aria-label', t(roleKey));
+        crown.setAttribute('data-i18n-aria-label', roleKey);
         crown.innerHTML = CROWN_SVG;
         senderNode.appendChild(crown);
       }
@@ -563,7 +573,9 @@ function joinPresenceBurst(
 function rewriteSystemRow(group: HTMLElement, text: string, timeStr: string): void {
   const textNode = group.querySelector<HTMLElement>('.chat-text');
   if (textNode) {
-    textNode.textContent = text;
+    textNode.dir = document.documentElement.dir;
+    textNode.replaceChildren();
+    appendIsolatedText(textNode, text);
     applyUserTextFontFallback(textNode, text);
   }
   const timeNode = group.querySelector<HTMLElement>('.chat-time');
@@ -587,9 +599,34 @@ function joinTrackAddition(
   if (!last || !(group instanceof HTMLElement)) return false;
   if (last.notice.name !== notice.name || now - last.at > ADDITION_GAP_MS) return false;
   const total = { ...last.notice, count: last.notice.count + notice.count };
-  rewriteSystemRow(group, t('chat.tracks_added_named', { ...total }), timeStr);
+  const name = isolateBidi(total.name);
+  const title = isolateBidi(total.title);
+  rewriteSystemRow(
+    group,
+    t('chat.tracks_added_named', { name, title, count: total.count }),
+    timeStr,
+  );
   additionRows.set(group, { notice: total, at: now });
   return true;
+}
+
+/**
+ * Adds a notice's text. Each part that isolateBidi marked becomes an element
+ * that keeps its own direction, so copied text carries no invisible marks and
+ * a copied command still runs.
+ */
+function appendIsolatedText(target: HTMLElement, text: string): void {
+  text.split(/\u2068([^\u2068\u2069]*)\u2069/).forEach((part, index) => {
+    if (!part) return;
+    if (index % 2 === 0) {
+      target.append(part);
+      return;
+    }
+    const isolated = document.createElement('bdi');
+    isolated.dir = 'auto';
+    isolated.textContent = part;
+    target.append(isolated);
+  });
 }
 
 export function addSystemChatMessage(text: string, options: SystemChatMessageOptions = {}): void {
@@ -636,7 +673,9 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   bubble.className = 'chat-bubble others system';
   const chatTextDiv = document.createElement('div');
   chatTextDiv.className = 'chat-text';
-  chatTextDiv.dir = 'auto';
+  // The sentence reads in the app language's direction, also when it opens with
+  // a name or a word in another script.
+  chatTextDiv.dir = options.dir ?? document.documentElement.dir;
   // Command output (/help, /users, /debug) shows its first line as a heading.
   // Other notices are sentences, even when they span two lines.
   const msgLines = text.split('\n');
@@ -644,9 +683,9 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
     const strong = document.createElement('strong');
     strong.textContent = msgLines[0];
     chatTextDiv.appendChild(strong);
-    chatTextDiv.appendChild(document.createTextNode('\n' + msgLines.slice(1).join('\n')));
+    appendIsolatedText(chatTextDiv, '\n' + msgLines.slice(1).join('\n'));
   } else {
-    chatTextDiv.textContent = text;
+    appendIsolatedText(chatTextDiv, text);
   }
   applyUserTextFontFallback(chatTextDiv, text);
   bubble.appendChild(chatTextDiv);
@@ -992,6 +1031,40 @@ export function showPinnedNotice(): void {
     signal: controller.signal,
   })
     .catch((error) => log.warn('[Chat] Notice dialog failed:', error))
+    .finally(() => {
+      if (noticeDialogController === controller) noticeDialogController = null;
+    });
+}
+
+/**
+ * The X of the banner. It closes the notice on this device; whoever may post
+ * notices is asked first whether to take the room's notice down for everyone.
+ * A service notice is not the room's, so its X never asks. The question closes
+ * by itself when another notice takes the banner or this one is withdrawn, so
+ * an answer always means the notice it was asked about.
+ */
+export function dismissPinnedNotice(takeDown: (() => void) | null): void {
+  if (!takeDown || !topNotice || topNotice.serviceId !== undefined) {
+    clearPinnedNotice();
+    return;
+  }
+  if (noticeDialogController) return;
+  const controller = new AbortController();
+  noticeDialogController = controller;
+  showDialog({
+    title: () => t('chat.notice_close_title'),
+    message: () => t('chat.notice_close_message'),
+    secondaryText: () => t('chat.notice_close_here'),
+    buttonText: () => t('chat.notice_close_everyone'),
+    tone: 'danger',
+    defaultFocus: 'secondary',
+    signal: controller.signal,
+  })
+    .then(({ action }) => {
+      if (action === 'ok') takeDown();
+      else if (action === 'secondary') clearPinnedNotice();
+    })
+    .catch((error) => log.warn('[Chat] Notice question failed:', error))
     .finally(() => {
       if (noticeDialogController === controller) noticeDialogController = null;
     });

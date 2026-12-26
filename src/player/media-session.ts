@@ -30,6 +30,7 @@ import {
   isCoordinator,
   isStandardRoomMember,
 } from '../rooms/authority.ts';
+import { isReapplyingProPlaybackCheckpoint } from '../pro-room/playback-authority-hooks.ts';
 import { isLocalYouTubePaused } from '../youtube/_state.ts';
 import {
   isYouTubeAutoSyncPending,
@@ -327,8 +328,16 @@ export function initMediaSession(): void {
 
   registerMediaSessionAction('pause', () => {
     if (handleDemoMediaAction('pause')) return;
+    if (isPlaybackModeYouTube() && shouldIgnoreRecentNativeYouTubeMediaAction('pause')) return;
+    // This device is silent while it goes back to what its PRO room plays. The
+    // room can still be paused by whoever controls it; a listener pauses only here.
+    if (isReapplyingProPlaybackCheckpoint() && !isNonOperatorGuest()) {
+      pendingLocalPlayRecovery = null;
+      localPlayOwner = null;
+      togglePlay({ displayedPlaying: true, desiredPlaying: false });
+      return;
+    }
     if (isPlaybackModeYouTube()) {
-      if (shouldIgnoreRecentNativeYouTubeMediaAction('pause')) return;
       // PAUSE also cancels a PLAY still waiting on native output recovery,
       // even while the local pause flag has not yet been cleared by that PLAY.
       pendingLocalPlayRecovery = null;

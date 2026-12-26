@@ -1,7 +1,12 @@
 import { t } from '../i18n/index.ts';
 import type { QueueItemId } from '../types/index.ts';
 import { getEffectiveScrollViewport, visibleScrollBounds } from './scroll-viewport.ts';
-import { isInsideCollapsedReveal } from './reveal-panel.ts';
+import {
+  findPlaylistEntry,
+  findPlaylistRow,
+  normalizeSubIndex,
+  playlistEntryRow,
+} from './playlist-row.ts';
 
 /** The row counts as gone once more than this share of it is out of view. */
 const HIDDEN_SHARE_LIMIT = 0.5;
@@ -22,43 +27,8 @@ interface PlaylistCurrentJumpOptions {
 }
 
 export interface PlaylistCurrentJumpController {
-  afterRender: () => void;
   refresh: () => void;
   destroy: () => void;
-}
-
-function normalizeSubIndex(subIndex: number): number {
-  return Number.isSafeInteger(subIndex) && subIndex >= 0 ? subIndex : -1;
-}
-
-function entryForQueueItem(list: HTMLElement, queueItemId: QueueItemId): HTMLElement | null {
-  for (const child of list.children) {
-    if (child instanceof HTMLElement && child.dataset.queueItemId === queueItemId) return child;
-  }
-  return null;
-}
-
-function targetForSelection(
-  list: HTMLElement,
-  selection: Readonly<PlaylistCurrentSelection>,
-  allowParentFallback: boolean,
-): HTMLElement | null {
-  if (!selection.queueItemId) return null;
-  const entry = entryForQueueItem(list, selection.queueItemId);
-  if (!entry) return null;
-
-  const subIndex = normalizeSubIndex(selection.subIndex);
-  if (subIndex >= 0) {
-    for (const subItem of entry.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]')) {
-      // A row in a folding list counts as gone: the locator uses the parent.
-      if (Number(subItem.dataset.subIndex) === subIndex && !isInsideCollapsedReveal(subItem)) {
-        return subItem;
-      }
-    }
-    if (!allowParentFallback) return null;
-  }
-
-  return entry.querySelector<HTMLElement>('.track-item') ?? entry;
 }
 
 function createButton(panel: HTMLElement): HTMLButtonElement {
@@ -137,9 +107,10 @@ export function createPlaylistCurrentJumpController(
     // loading, use the parent only to decide whether a locator is useful; the
     // click still asks the follow controller for the exact sub-index and remains
     // pending until that row exists.
+    const entry = findPlaylistEntry(options.list, selection.queueItemId);
     const target =
-      targetForSelection(options.list, selection, false) ??
-      targetForSelection(options.list, selection, true);
+      entry &&
+      (findPlaylistRow(entry, normalizeSubIndex(selection.subIndex)) ?? playlistEntryRow(entry));
     if (!target) {
       hideButton();
       return;
@@ -213,7 +184,6 @@ export function createPlaylistCurrentJumpController(
   scheduleRefresh();
 
   return {
-    afterRender: scheduleRefresh,
     refresh: scheduleRefresh,
     destroy() {
       if (destroyed) return;

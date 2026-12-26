@@ -296,10 +296,10 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
           replaceIn(
             sources,
             'src/ui/player-controls.ts',
-            "  $on('btn-help', 'click', () => switchTab('guide'));",
-            "  $on('btn-help', 'click', () => switchTab('guide'));\n" +
-              '  const doc = document as FullscreenDocument;\n' +
-              '  void (doc.webkitExitFullscreen || doc.exitFullscreen);',
+            '  const syncFullscreenToggleAvailability = (): void => {',
+            '  const doc = document as FullscreenDocument;\n' +
+              '  void (doc.webkitExitFullscreen || doc.exitFullscreen);\n' +
+              '  const syncFullscreenToggleAvailability = (): void => {',
           );
         }),
       );
@@ -2224,10 +2224,13 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
         'add a derived query to the start ledger (src/youtube/start-ownership.ts) instead; ' +
         'outside it one statement asks at most one ledger query or claim query, beside other owners';
 
-      it("counts the run claim's registration as player.ts's two facade uses on the real tree", () => {
+      it("counts the bridge hook and the run claim's registration as player.ts's three facade uses on the real tree", () => {
         const report = analyzeResourceOwnership(realInput());
         expect(report.findings).toEqual([]);
         expect(report.startOwnerFacadeSites).toEqual([
+          expect.stringMatching(
+            /^start-owner facade use: src\/youtube\/player\.ts:\d+ isYouTubeZeroStartAwaitingCommit\(\) in isYouTubeStartAwaitingCommit$/u,
+          ),
           expect.stringMatching(
             /^start-owner facade use: src\/youtube\/player\.ts:\d+ isYouTubeZeroStartInFlight\(\) in <module>$/u,
           ),
@@ -2272,7 +2275,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
           ),
         );
         expect(added).toMatch(
-          /^RATCHET REGRESSION start-owner facade use \(RO-02\): src\/youtube\/player\.ts has 3, baseline 2 - /u,
+          /^RATCHET REGRESSION start-owner facade use \(RO-02\): src\/youtube\/player\.ts has 4, baseline 3 - /u,
         );
         const dropped = findingsOf(
           withSources((sources) =>
@@ -2280,7 +2283,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
           ),
         );
         expect(dropped).toMatch(
-          /^STALE BASELINE start-owner facade use \(RO-02\): src\/youtube\/player\.ts has 1, baseline 2 - lower the baseline to 1/u,
+          /^STALE BASELINE start-owner facade use \(RO-02\): src\/youtube\/player\.ts has 2, baseline 3 - lower the baseline to 2/u,
         );
       });
 
@@ -2959,7 +2962,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       it("lists the run claim's facade uses under --report", () => {
         const result = runGuard('--report');
         expect(result.status, result.stderr).toBe(0);
-        expect(result.stdout).toContain('start-owner facade uses 2');
+        expect(result.stdout).toContain('start-owner facade uses 3');
         expect(result.stdout).toMatch(
           /start-owner facade use: src\/youtube\/player\.ts:\d+ isYouTubeZeroStartInFlight\(\) in <module>\n/u,
         );

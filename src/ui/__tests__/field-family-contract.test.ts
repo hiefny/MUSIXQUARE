@@ -287,7 +287,11 @@ describe('one field family (owner decision 2026-11-03)', () => {
     expect(higher(specificity(LINE_CENTRED), specificity(LINE))).toBe(true);
     expect(theRule('.dialog-hint', BASE).declarations).toEqual({ 'min-height': '18px' });
     expect(rulesFor('.dialog-hint').map(describeRule)).toHaveLength(1);
-    expect(theRule('.setup-inline-error', BASE).declarations).toEqual({ width: '100%' });
+    // Its longer messages leave no single word on the last line.
+    expect(theRule('.setup-inline-error', BASE).declarations).toEqual({
+      width: '100%',
+      'text-wrap': 'pretty',
+    });
     expect(theRule('.setup-inline-error', BASE).index).toBeGreaterThan(shared.index);
   });
 
@@ -1083,6 +1087,7 @@ describe('the design-system page mirrors the field family', () => {
       '--chat-limit-warning',
       '--radius-pill',
       '--press-scale',
+      '--unavailable-opacity',
       '--button-label-size',
       '--button-label-line-height',
       '--button-label-letter-spacing',

@@ -243,14 +243,14 @@ describe('typing a redeem code', () => {
 });
 
 describe('the nickname dialog of the event page', () => {
-  async function saveNickname(answer: () => Answer) {
+  async function saveNickname(answer: () => Answer, typed = 'Listener') {
     let saved = false;
     const page = openEventPage((path) =>
       path.endsWith('/session') ? session(saved ? {} : noProfile) : answer(),
     );
     const dialog = page.el<HTMLDialogElement>('nickname-dialog');
     await vi.waitFor(() => expect(dialog.open).toBe(true));
-    page.el<HTMLInputElement>('nickname-input').value = 'Listener';
+    page.el<HTMLInputElement>('nickname-input').value = typed;
     page.el('nickname-submit').focus();
     page
       .el('nickname-form')
@@ -265,6 +265,22 @@ describe('the nickname dialog of the event page', () => {
     );
     expect(page.doc.activeElement).toBe(page.el('nickname-input'));
     expect(page.el<HTMLButtonElement>('nickname-submit').disabled).toBe(false);
+  });
+
+  it('saves the nickname without the spaces a keyboard left around it', async () => {
+    const { page } = await saveNickname(() => failure('NICKNAME_TAKEN', 409), ' Listener\u00a0');
+    await vi.waitFor(() =>
+      expect(page.text('nickname-message')).toBe('이미 사용 중인 닉네임이에요.'),
+    );
+    expect(page.fetchMock).toHaveBeenLastCalledWith(
+      '/api/auth/profile',
+      expect.objectContaining({ body: JSON.stringify({ nickname: 'Listener' }) }),
+    );
+  });
+
+  it('asks for a nickname when only spaces were typed', async () => {
+    const { page } = await saveNickname(() => failure('NICKNAME_INVALID', 400), '  ');
+    expect(page.text('nickname-message')).toBe('닉네임을 입력해 주세요.');
   });
 
   it('holds Escape while the nickname is being saved and then moves on', async () => {

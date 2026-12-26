@@ -2046,6 +2046,7 @@ describe('YouTubeZeroStartController', () => {
 
   it('does not leave an armed guest busy forever when COMMIT is missing', () => {
     const fallback = vi.fn();
+    const busy = vi.fn();
     let controller!: YouTubeZeroStartController;
     const player = makeFakeYtPlayer({ __autoPlayOnLoad: true });
     player.__onStateChange = ({ data }) => controller.handlePlayerStateChange(data);
@@ -2064,6 +2065,7 @@ describe('YouTubeZeroStartController', () => {
       sendToPeer: () => false,
       sendToHost: () => true,
       onFallbackRequired: fallback,
+      onBusyChange: busy,
     });
     const prepareAtHost = Date.now();
     expect(
@@ -2094,6 +2096,9 @@ describe('YouTubeZeroStartController', () => {
     });
     expect(player.getPlayerState()).toBe(2);
     expect(fallback).not.toHaveBeenCalled();
+    // The host may only be slow, so the loading mark stays until it answers.
+    expect(controller.isAwaitingCommit()).toBe(true);
+    expect(busy.mock.calls).toEqual([[true]]);
 
     // A delayed exact COMMIT remains authoritative and is the only event that
     // may release this failed run. Recovery recomputes the live canonical
@@ -2121,6 +2126,8 @@ describe('YouTubeZeroStartController', () => {
     );
     expect(controller.isInFlight()).toBe(false);
     expect(controller.isProtocolActive()).toBe(false);
+    expect(controller.isAwaitingCommit()).toBe(false);
+    expect(busy.mock.calls).toEqual([[true], [false]]);
   });
 
   it('commits at the three-second deadline without an unarmed guest', () => {

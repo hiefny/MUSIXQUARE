@@ -8,14 +8,14 @@
 import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
 import { bus } from '../core/events.ts';
-import { MSG } from '../core/constants.ts';
 import { clearManagedTimer } from '../core/timers.ts';
 import { safeSend } from '../network/peer.ts';
 import { verifyOperator } from '../network/protocol.ts';
 import { getYouTubePlayer, setLocalYouTubePaused, setYouTubeSubIndex } from './_state.ts';
 import { adoptResidentYouTubeOccurrence, loadYouTubeVideo } from './iframe.ts';
-import { isFreshYouTubeStart } from './live-start.ts';
+import { isFreshYouTubeStart, readYouTubeLength } from './live-start.ts';
 import { toCanonicalYouTubeTime } from './local-offset.ts';
+import { playlistInfoMessages } from './queue-manifest.ts';
 import { deferPastStandardHostManualOffset } from './standard-host-manual-offset-gate.ts';
 import { rejoinHostYouTube } from './sync.ts';
 import { cancelIncomingFileTransfer } from '../storage/transfer-receive.ts';
@@ -189,11 +189,9 @@ export function handleYouTubePlay(data: Record<string, unknown>, conn?: DataConn
     );
   }
 
-  // The host sends PLAYLIST_INFO before YOUTUBE_PLAY. A fresh iframe load
-  // tears down the prior mode and cancels that just-started title fetch, so
-  // restart population after the destructive boundary using the queue item's
-  // durable playlist identity (the physical command may have normalized it
-  // to null for single-video mode).
+  // Ask for the list if it is still unknown here, and put its missing titles
+  // first. The queue item has the durable playlist identity (the physical
+  // command may have normalized it to null for single-video mode).
   if (playlistItem.playlistId) {
     bus.emit('youtube:populate-sub-items', playlistItem.playlistId, queueItemId);
   }
@@ -270,7 +268,7 @@ export function handleRequestYouTubePlay(
   if (player?.getCurrentTime) {
     const currentTime = toCanonicalYouTubeTime(
       player.getCurrentTime() || 0,
-      player.getDuration?.() || 0,
+      readYouTubeLength(player),
     );
     const videoId = player.getVideoData?.()?.video_id || '';
     const freshStart = isFreshYouTubeStart(player, currentTime);
@@ -295,10 +293,7 @@ export function handleRequestYouTubePause(
 
   const player = getYouTubePlayer();
   if (player?.pauseVideo) {
-    const time = toCanonicalYouTubeTime(
-      player.getCurrentTime?.() || 0,
-      player.getDuration?.() || 0,
-    );
+    const time = toCanonicalYouTubeTime(player.getCurrentTime?.() || 0, readYouTubeLength(player));
     scheduleYtAutoSync(time, { state: 2 });
   }
 }
@@ -350,12 +345,10 @@ export function handleRequestYouTubePlaylistInfo(
 
   const subMap = getState('youtube.subItemsMap') || {};
   if (subMap[pid]) {
-    safeSend(conn, {
-      type: MSG.YOUTUBE_PLAYLIST_INFO,
-      playlistId: pid,
-      ids: subMap[pid].ids || [],
-      titles: subMap[pid].titles || [],
-    });
+    const { ids, titles } = subMap[pid];
+    for (const message of playlistInfoMessages(pid, ids || [], titles || [])) {
+      safeSend(conn, message);
+    }
   }
 }
 

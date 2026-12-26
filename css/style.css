@@ -15,6 +15,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :root {
     /* Press shares the hover color. Keep the same scale at every breakpoint. */
     --press-scale: 0.98;
+    /* How faint a control is that cannot be used now (owner decision
+       2026-12-26). One strength: a control inside a faded group does not
+       fade again. */
+    --unavailable-opacity: 0.38;
     /* Palette - Deep & Clean & Flat */
     --bg: #121212;
     --surface-1: #1a1a1a;
@@ -45,8 +49,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        darkens it and forced colors use ButtonText. */
     --danger-foreground: #ff3b30;
     --youtube-filled: #ff0033;
+    /* The label above a whisper: its bubble's purple (owner decision
+       2026-12-26). Light high contrast darkens it to over 7:1. */
+    --whisper-label: #9370db;
+    /* The keyboard ring of what lies on a video or the screensaver, which
+       are dark in every theme, and the line that sets it off from a bright
+       picture. Light high contrast makes the ring white, because its own
+       blue sinks there (owner decision 2026-12-26). */
+    --picture-ring: var(--primary);
+    --picture-ring-line: transparent;
     --accent: var(--primary);
-    --accent-rgb: var(--primary-rgb);
     --text-main: #eeeeee;
     --text-sub: #a1a1aa;
     --playlist-source-color: #fff;
@@ -212,7 +224,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     --glass-bg: var(--surface-1);
     --glass-border: transparent;
-    --glass-blur: 0px;
 
     /* Custom scrollbar thumb colors */
     --scrollbar-thumb: rgba(255, 255, 255, 0.2);
@@ -310,7 +321,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --primary: #3b82f6;
     --primary-rgb: 59, 130, 246;
     --accent: var(--primary);
-    --accent-rgb: var(--primary-rgb);
     --text-main: #303540;
     /* Contrast dark text */
     --text-sub: #585f66;
@@ -459,10 +469,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* Let UA widgets (incl. overlay scrollbars on mobile/PWA) adapt to the app theme.
        The *forced* scheme is controlled by html[data-theme]. */
     color-scheme: light dark;
-  }
-
-  html.standalone body {
-    overflow: hidden;
   }
 
   .skip-link {
@@ -1358,9 +1364,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* Native <button> reset for bare-SVG icon buttons. Strips the browser
        default background/border/padding/font so the button is visually
-       indistinguishable from the SVG it wraps. No :hover or :active rules
-       — clicking stays silent (tap-highlight-color: transparent is already
-       set globally), :focus-visible handles keyboard focus ring naturally. */
+       indistinguishable from the SVG it wraps. The logo has no :hover or
+       :active rule of its own; the speaker shrinks under a press (below).
+       Keyboard focus draws the app's ring. */
   .volume-icon-button,
   #app-logo {
     background: transparent;
@@ -1580,21 +1586,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     gap: 6px;
     color: var(--text-main);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity 0.48s ease-out,
-      visibility 0s linear 0.48s;
-  }
-
-  .setup-greeting-row.is-visible {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transition:
-      opacity 0.48s ease-out 0.36s,
-      visibility 0s linear 0.36s;
   }
 
   .setup-greeting-heading {
@@ -1651,6 +1642,35 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
+  /* An invite link's "Welcome" is longer than "Hello!" and takes a second line
+     in some languages. The press area then grows with the text by padding,
+     and one line keeps the 44px height above. */
+  .setup-greeting-heading.can-wrap {
+    height: auto;
+  }
+
+  .can-wrap > .setup-language-button {
+    display: inline-block;
+    min-height: 0;
+    padding-block: max(0px, (44px - 1.2em) / 2);
+    margin-block: min(0px, (1.2em - 44px) / 2);
+    text-align: start;
+    white-space: normal;
+  }
+
+  /* The globe follows the last word instead of standing at the far end of a
+     wrapped title. The text keeps its 8px gap and 20px free behind that word
+     and the globe reaches back into them, so it never takes a line alone. */
+  .can-wrap .setup-greeting-text {
+    padding-inline-end: 28px;
+  }
+
+  .can-wrap > .setup-language-button svg {
+    margin-block-start: calc((1.2em - 20px) / 2);
+    margin-inline-start: -20px;
+    vertical-align: top;
+  }
+
   .setup-language-button svg {
     width: 20px;
     height: 20px;
@@ -1662,15 +1682,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .setup-greeting-row,
     .setup-language-button {
       transition: none;
     }
-  }
-
-  /* Light Mode Logo Overrides */
-  [data-theme='light'] .app-logo {
-    color: #212529;
   }
 
   /* Loading Text (Hidden by default, moves up from below) */
@@ -1691,7 +1705,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        the logo beside the label-weight account pill. */
     font-weight: var(--font-weight-label);
     color: var(--text-main);
-    /* Two 18px lines fit the 60px header row and the compact sidebar's 54px
+    /* Two lines fit the 60px header row and the compact sidebar's 54px
        rail; the line motion in src/ui/toast.ts reads one line's height. */
     line-height: 18px;
     overflow-wrap: normal;
@@ -1713,11 +1727,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     pointer-events: none;
   }
 
-  /* Header progress is deliberately text + determinate background only. Keep
-     accidental or pre-JS spinner markup out of every responsive header. */
-  #main-header .material-elastic-spinner,
-  #main-header .header-loading-spinner {
-    display: none;
+  /* These scripts reach up to 3.5px below an 18px line, where the clamp cuts
+     them. Two of these lines still fit both places. */
+  html:lang(ar) .header-loading-text,
+  html:lang(fa) .header-loading-text,
+  html:lang(ur) .header-loading-text,
+  html:lang(kn) .header-loading-text,
+  html:lang(te) .header-loading-text {
+    --status-line-height: 25px;
+    line-height: var(--status-line-height);
   }
 
   /* Apply ellipsis to a real flex child. Direct text becomes an anonymous
@@ -1757,7 +1775,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      then, so a status that fits keeps its plain text and looks as before.
      The words show from data-words: as many as the two lines take, ending
      in the ellipsis src/ui/toast.ts writes there, as WebKit's clamp puts its
-     own under a right-to-left count. An empty float one 18px line tall
+     own under a right-to-left count. An empty float one line tall
      holds the first line clear, so the room for the count, which clears it,
      takes the end of the second line: the first line keeps its full width,
      and the words end before the room. A word that does not fit beside the
@@ -1766,7 +1784,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      line even when the words take one. */
   .header-loading-text-content[data-status-count] {
     position: relative;
-    min-height: 36px;
+    min-height: calc(2 * var(--status-line-height, 18px));
   }
 
   .header-loading-text-words {
@@ -1778,7 +1796,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     content: '';
     float: right;
     width: 0;
-    height: 18px;
+    height: var(--status-line-height, 18px);
   }
 
   .header-loading-text-words::after {
@@ -1829,9 +1847,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Header actions participate in the header's flex layout. */
   .header-right {
     position: relative;
-    top: auto;
-    right: auto;
-    transform: none;
     z-index: 5;
 
     display: flex;
@@ -1864,28 +1879,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
   }
 
-  /* PRO has no browser host/coordinator rank. Keep every endpoint equally blue. */
-  .role-badge.pro-equal {
-    background: var(--primary-filled);
-    color: white;
-  }
-
   .role-badge.account-authenticated {
     background: var(--primary-filled);
     color: white;
   }
 
-  /* The header badge hovers and presses on --surface-3 while it is grey
-     (signed out); blue, it keeps its fill. Either way a press shrinks it
-     like the other small pills. */
+  /* The header badge hovers and presses on its own fill's hover color, grey
+     (signed out) or blue. Either way a press shrinks it like the other small
+     pills. */
   :where(html[data-hover-pointer])
-    #role-badge:not(.account-authenticated):not(.pro-equal):not(:disabled):not(
+    #role-badge:not(.account-authenticated):not(:disabled):not(
       [aria-disabled='true']
     ):not([aria-busy='true']):hover {
     background: var(--surface-2-hover);
   }
 
-  #role-badge:not(.account-authenticated):not(.pro-equal):not(:disabled):not(
+  #role-badge:not(.account-authenticated):not(:disabled):not(
       [aria-disabled='true']
     ):not([aria-busy='true']):active {
     background: var(--surface-2-press);
@@ -1898,16 +1907,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html[data-hover-pointer])
     #role-badge.account-authenticated:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
-    ):hover,
-  :where(html[data-hover-pointer])
-    #role-badge.pro-equal:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    ):hover {
     background: var(--primary-filled-hover);
   }
 
   #role-badge.account-authenticated:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
-    ):active,
-  #role-badge.pro-equal:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    ):active {
     background: var(--primary-filled-press);
   }
 
@@ -1966,6 +1972,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     scroll-padding-bottom: calc(
       var(--nav-height) + var(--safe-bottom) + var(--safe-nav-bottom, 0px) + 24px
     );
+  }
+
+  /* The hidden status texts in here are placed absolutely. Without a box of
+     their own they counted as height of the pane, which could then stay
+     scrolled, its title and invite code out of sight, once a phone was turned
+     back from the compact layout. */
+  #tab-connect > .tab-body {
+    position: relative;
   }
 
   /* Keep the YouTube iframe mounted and hidden in place so playback survives
@@ -2063,6 +2077,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.18s ease;
   }
 
+  /* "再生リスト" and "Danh sách" are 2px and 4px wider than their room on a
+     360px phone. The chevron's own box still keeps it clear of the name. */
+  @media (max-width: 389px) {
+    .playlist-switch-button:lang(ja),
+    .playlist-switch-button:lang(vi) {
+      gap: 1px;
+    }
+  }
+
   .playlist-switch-button[hidden] {
     display: none;
   }
@@ -2103,6 +2126,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .playlist-slot-name-base {
     min-width: 0;
+    /* Room for marks above and tails below the line, taken back by the margin. */
+    padding-block: 0.25em;
+    margin-block: -0.25em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2192,8 +2218,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 0.6;
   }
 
+  /* The blurred settings already fade as one, so what settings sync locks in
+     them does not fade a second time. */
+  body.mode-youtube .youtube-settings-disabled-wrap .host-ctrl-locked:not(.collapsed) {
+    opacity: 1;
+  }
+
   #seek-slider[aria-disabled='true'] {
-    opacity: 0.38;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -2258,8 +2290,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: transparent;
   }
 
-  /* An off circle hovers and presses on --surface-3. An on circle keeps
-     its blue, and one a guest cannot use (aria-disabled) keeps its grey. */
+  /* An off circle hovers and presses on --surface-2-hover. An on circle
+     takes the blue's own hover color (the states layer), and one a guest
+     cannot use (aria-disabled) keeps its color. */
   :where(html[data-hover-pointer])
     .tab-action-btn:not(.active):not(.active-one):not([aria-disabled='true']):not(:disabled):not(
       [aria-busy='true']
@@ -2526,8 +2559,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .track-title-wrapper {
     position: relative;
     width: calc(100% + (var(--track-title-bleed) * 2));
-    height: 32px;
-    margin: 0 calc(var(--track-title-bleed) * -1);
+    /* A 32px row in every layout. The box clips, so 8px more below it keep
+       the whole 36px line of the wide layout and the tails of scripts that
+       reach deep under the baseline; the margin gives them back. */
+    height: 40px;
+    margin: 0 calc(var(--track-title-bleed) * -1) -8px;
     overflow: hidden;
     -webkit-mask-image: linear-gradient(
       to right,
@@ -2554,10 +2590,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
     width: auto;
     min-width: 100%;
-    text-align: start;
-    padding: 0;
-    padding-inline-start: var(--track-title-bleed);
-    padding-inline-end: 24px;
+    /* The page's reading side, whatever script the title is in: it starts in
+       line with the row under it. css/rtl.css has the other side. */
+    text-align: left;
+    padding: 0 24px 0 var(--track-title-bleed);
   }
 
   .track-title.marquee {
@@ -2597,7 +2633,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: none;
     width: 100%;
     min-width: 0;
-    margin-top: 8px;
+    /* A 20px row 8px under the title. The padding, which the margins give
+       back, keeps marks and tails taller than the row unclipped. */
+    padding-block: 0.25em;
+    margin-block: calc(8px - 0.25em) -0.25em;
     font-size: 15px;
     line-height: 20px;
     color: var(--text-sub);
@@ -2770,20 +2809,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       background-color 0.2s;
   }
 
-  input[type='range']:active::-webkit-slider-thumb,
-  input[type='range'].is-dragging::-webkit-slider-thumb {
-    transform: scale(1);
-    filter: none;
-    box-shadow: none;
-  }
-
-  input[type='range']:active::-moz-range-thumb,
-  input[type='range'].is-dragging::-moz-range-thumb {
-    transform: scale(1);
-    filter: none;
-    box-shadow: none;
-  }
-
   .time-info {
     display: flex;
     justify-content: space-between;
@@ -2843,9 +2868,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* A volume that settings sync locks looks as unavailable as the seek bar
-     without media (owner request 2026-12-08): its speaker and rail fade to
-     the same 0.38, here and in the demo pill, whose speaker would otherwise
-     take the pill's own 0.45. The group itself keeps full strength, so the
+     without media (owner request 2026-12-08): its speaker and rail fade, here
+     and in the demo pill. The group itself keeps full strength, so the
      ring of the keyboard focus it takes while locked does not fade, and it
      shows the cursor while a press on it explains the lock. */
   .vol-group-playback[aria-disabled='true'],
@@ -2855,7 +2879,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .vol-group-playback[aria-disabled='true'] > :disabled,
   .demo-inline-volume[aria-disabled='true'] > :disabled {
-    opacity: 0.38;
+    opacity: var(--unavailable-opacity);
   }
 
   #volume-slider {
@@ -2888,21 +2912,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     height: 6px;
   }
 
-  #volume-slider::-webkit-slider-thumb,
-  #demo-volume-slider::-webkit-slider-thumb {
-    height: 0;
-    width: 0;
-    border: none;
-    margin-top: 0;
-  }
-
-  #volume-slider::-moz-range-thumb,
-  #demo-volume-slider::-moz-range-thumb {
-    height: 0;
-    width: 0;
-    border: none;
-  }
-
   .ctrl-btn {
     background: transparent;
     border: none;
@@ -2919,7 +2928,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .ctrl-btn[aria-disabled='true'] {
-    opacity: 0.35;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -2973,7 +2982,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Play button loading spinner */
-  .play-fab.is-loading {
+  .play-fab.is-loading:not([data-takes-press]) {
     pointer-events: none;
   }
 
@@ -3367,6 +3376,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
     text-overflow: ellipsis;
     min-width: 0;
+    text-align: left;
+  }
+
+  /* A capital with two marks (Vietnamese Ấ, Ế, Ổ) rises above the line box,
+     where a clipping name lost its upper mark and read as another word. The
+     padding is room for it and the margin gives that room back, so no row
+     grows. Names that set their own margins or line height do the same at
+     their own rules. */
+  .track-name-text,
+  .sub-name,
+  .device-row .d-name-label,
+  .administrator-row .d-name,
+  #role-text,
+  .chat-pinned-notice-label {
+    padding-top: 0.2em;
+    margin-top: -0.2em;
   }
 
   .playlist-title-marquee-content {
@@ -3584,18 +3609,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: all 0.2s;
   }
 
-  /* The loading, hint and error rows play nothing, so only a video row answers
-     the pointer. A press paints the hover's fill for a finger too, as on a
-     track row. */
-  .sub-track-item:not([data-sub-index]) {
+  /* The loading and hint rows do nothing, so only a video row and the failure
+     row, which loads again, answer the pointer. A press paints the hover's fill
+     for a finger too, as on a track row. */
+  .sub-track-item:not([data-sub-index]):not([data-action]) {
     cursor: default;
   }
 
-  .sub-track-item[data-sub-index]:active {
+  .sub-track-item:is([data-sub-index], [data-action]):active {
     background: var(--surface-2);
   }
 
-  :where(html[data-hover-pointer]) .sub-track-item:where([data-sub-index]):hover {
+  :where(html[data-hover-pointer]) .sub-track-item:where([data-sub-index], [data-action]):hover {
     background: var(--surface-2);
     color: var(--text-main);
   }
@@ -3636,6 +3661,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
+    text-align: left;
   }
 
   /* Video rows only: the deferred load hint reuses .sub-name for a sentence. */
@@ -3645,6 +3671,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .sub-track-item.active .sub-name {
     font-weight: var(--font-weight-selected);
+  }
+
+  /* Two sentences on two lines of about the same length. */
+  .sub-track-item.error {
+    text-wrap: balance;
+  }
+
+  html:lang(ko) .sub-track-item.error {
+    word-break: keep-all;
   }
 
   .sub-track-item.loading {
@@ -3893,7 +3928,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .pro-upload-cancel:disabled {
     cursor: wait;
-    opacity: 0.32;
+    opacity: var(--unavailable-opacity);
     color: var(--text-muted);
   }
 
@@ -4406,7 +4441,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
-  /* The grey Cancel circle hovers and presses on --surface-3. */
+  /* The grey Cancel circle hovers and presses on --surface-2-hover. */
   :where(html[data-hover-pointer])
     .playlist-selection-cancel:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
@@ -4491,26 +4526,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       background 0.18s ease;
   }
 
-  .room-password-toggle.active {
-    background: var(--switch-on);
-  }
-
   html[dir='rtl'] .room-password-toggle {
     --room-password-knob-travel: -20px;
-  }
-
-  .room-password-toggle.active .room-password-toggle-knob {
-    background: var(--primary);
-    transform: translateX(var(--room-password-knob-travel));
   }
 
   /* No !important on the colors: an important declaration in this layer
      would outrank the unlayered forced-colors rules for the checked switch. */
   .room-password-toggle[aria-checked='true'] {
-    background: rgba(var(--primary-rgb), 0.18);
+    background: var(--switch-on);
   }
-
-  /* The checked state remains authoritative over the imperative toggle renderer until that renderer is removed; this is a state/inline ownership guard, not a radius or color override. */
 
   .room-password-toggle[aria-checked='true'] .room-password-toggle-knob {
     background: var(--primary);
@@ -4521,7 +4545,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .room-password-toggle[aria-disabled='true'],
   .room-password-refresh:disabled,
   .room-password-refresh[aria-disabled='true'] {
-    opacity: 0.45;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -4567,14 +4591,38 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .room-password-code {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: transparent;
     color: var(--text-main);
     font-size: 22px;
     font-weight: var(--font-weight-title);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.1em;
     line-height: 36px;
-    min-width: 136px;
+    /* The shown digits need 148px and the dots less, so the eye beside them
+       stays in place when it switches between the two. */
+    min-width: 150px;
     text-align: center;
+  }
+
+  /* A PRO room never shows the digits, so its pencil stands close to the dots. */
+  html[data-pro-room] .room-password-code {
+    min-width: 136px;
+  }
+
+  @media (max-width: 420px) {
+    html[data-pro-room] .room-password-code {
+      min-width: 132px;
+    }
+  }
+
+  /* Only the digits the eye shows can be copied. */
+  .room-password-code:not(:disabled) {
+    cursor: pointer;
   }
 
   .room-password-code.is-placeholder {
@@ -4629,13 +4677,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
   }
 
-  @media (max-width: 420px) {
-    .room-password-code {
-      min-width: 132px;
-    }
-  }
-
-  /* Target only the very first section (Language) directly inside .tab-body */
+  /* Only the first section of each settings tab and of the connect tab */
   #tab-settings>.tab-body>.section-group:first-of-type .section-header-row,
     #tab-settings .settings-subtab-panel>.section-group:first-of-type .section-header-row,
     #tab-connect>.tab-body>.section-group:first-of-type .section-header-row,
@@ -4740,7 +4782,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .host-ctrl-locked {
-    opacity: 0.4;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
     user-select: none;
   }
@@ -4777,7 +4819,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* A panel that settings sync locks is dimmed like the buttons above it. */
   .reveal-panel.host-ctrl-locked:not(.collapsed) {
-    opacity: 0.4;
+    opacity: var(--unavailable-opacity);
   }
 
   .reveal-panel > * {
@@ -4854,87 +4896,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* Track */
   input[type='range'].eq-slider::-webkit-slider-runnable-track {
-    width: 100%;
-    height: 6px;
-    background: linear-gradient(
-      to right,
-      var(--range-fill) 0%,
-      var(--range-fill) var(--range-progress),
-      var(--surface-2) var(--range-progress),
-      var(--surface-2) 100%
-    );
-    border-radius: 3px;
     cursor: pointer;
-    transition: height 0.16s ease;
   }
 
   input[type='range'].eq-slider::-moz-range-track {
-    width: 100%;
-    height: 6px;
-    background: linear-gradient(
-      to right,
-      var(--range-fill) 0%,
-      var(--range-fill) var(--range-progress),
-      var(--surface-2) var(--range-progress),
-      var(--surface-2) 100%
-    );
-    border-radius: 3px;
     cursor: pointer;
-    transition: height 0.16s ease;
-  }
-
-  input[type='range'].eq-slider:active::-webkit-slider-runnable-track,
-  input[type='range'].eq-slider.is-dragging::-webkit-slider-runnable-track {
-    height: 8px;
-  }
-
-  input[type='range'].eq-slider:active::-moz-range-track,
-  input[type='range'].eq-slider.is-dragging::-moz-range-track {
-    height: 8px;
-  }
-
-  input[type='range'].eq-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    height: 0;
-    width: 0;
-    border-radius: 50%;
-    background-color: transparent;
-    border: none;
-    margin-top: 0;
-    opacity: 0;
-    transform: scale(1);
-    filter: none;
-    transition:
-      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-      filter 0.2s,
-      background-color 0.2s;
-  }
-
-  input[type='range'].eq-slider::-moz-range-thumb {
-    height: 0;
-    width: 0;
-    border-radius: 50%;
-    background-color: transparent;
-    border: none;
-    opacity: 0;
-    transform: scale(1);
-    filter: none;
-    transition:
-      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-      filter 0.2s,
-      background-color 0.2s;
-  }
-
-  input[type='range'].eq-slider:active::-webkit-slider-thumb,
-  input[type='range'].eq-slider.is-dragging::-webkit-slider-thumb {
-    transform: scale(1);
-    filter: none;
-  }
-
-  input[type='range'].eq-slider:active::-moz-range-thumb,
-  input[type='range'].eq-slider.is-dragging::-moz-range-thumb {
-    transform: scale(1);
-    filter: none;
   }
 
   .eq-band {
@@ -5003,9 +4969,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     gap: 8px;
     transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
     border: 2px solid transparent;
-    /* Native-button resets — .ch-opt is <button> for Tab-focus a11y.
-           Keep browser default :focus-visible outline so keyboard users
-           get the OS-consistent focus ring. */
+    /* Native-button resets — .ch-opt is <button> for Tab-focus a11y. */
     appearance: none;
     -webkit-appearance: none;
   }
@@ -5091,9 +5055,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     #tab-settings
     .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
   :where(html[data-hover-pointer])
-    #tab-settings
-    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
-  :where(html[data-hover-pointer])
     #demo-overlay
     .ch-opt.demo-choice[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
@@ -5103,8 +5064,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   #tab-settings
     .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
-  #tab-settings
-    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
   #demo-overlay
     .ch-opt.demo-choice[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
@@ -5115,20 +5074,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html[data-hover-pointer])
     #tab-settings
     .host-ctrl-locked
-    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
-  :where(html[data-hover-pointer])
-    #tab-settings
-    .host-ctrl-locked
-    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
     background: var(--control-active);
   }
 
   #tab-settings
     .host-ctrl-locked
-    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
-  #tab-settings
-    .host-ctrl-locked
-    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--control-active);
   }
 
@@ -5140,6 +5092,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .slider-header {
     display: flex;
+    /* A name in a script with a taller line still shares its line with the
+       value. */
+    align-items: baseline;
     justify-content: space-between;
     gap: 8px;
     margin-bottom: 8px;
@@ -5236,16 +5191,54 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 14px;
     color: var(--text-muted);
     font-weight: var(--font-weight-unselected);
-    width: 24px;
+    width: var(--device-order-width, 24px);
     text-align: center;
     flex-shrink: 0;
   }
 
+  /* A list with a longer number gives every row one wider column, so the names
+     still start together, and the numbers end at the same gap before them. The
+     administrator list above takes the same column for its crowns. */
+  .administrator-list[data-order-digits='2'],
+  .device-list[data-order-digits='2'] {
+    --device-order-width: 28px;
+  }
+
+  .administrator-list[data-order-digits='3'],
+  .device-list[data-order-digits='3'] {
+    --device-order-width: 38px;
+  }
+
+  .device-list[data-order-digits] .d-order {
+    text-align: end;
+  }
+
   .d-actions {
+    --member-action-gap: 4px;
     display: flex;
-    gap: 4px;
+    gap: var(--member-action-gap);
     align-items: center;
     flex-shrink: 0;
+  }
+
+  /* The icons keep their size; what a finger can press is 44px high and
+     reaches halfway to the next button, so two targets never overlap.
+     Physical sides: the build lowers inline offsets to :is() rules, which
+     the oldest TV engines cannot parse. */
+  .d-actions > button,
+  .btn-kick-physical-device {
+    position: relative;
+  }
+
+  .d-actions > button::before,
+  .btn-kick-physical-device::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: calc(var(--member-action-gap, 8px) / -2);
+    left: calc(var(--member-action-gap, 8px) / -2);
+    height: 44px;
+    margin-top: -22px;
   }
 
   /* The device list opens and closes with the settings Advanced reveal
@@ -5257,7 +5250,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .device-sublist {
     list-style: none;
     padding: 0;
-    padding-inline-start: 56px;
+    /* In line with the names above: the row's edge, its number and its gap. */
+    padding-inline-start: calc(var(--device-order-width, 24px) + 32px);
     padding-inline-end: 16px;
     margin: 0;
     display: flex;
@@ -5295,9 +5289,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .device-sub-name {
     flex: 1;
     min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    /* The code at the end tells two devices apart, so a long name takes a
+       second line instead of losing it. */
+    line-height: 18px;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
     font-weight: var(--font-weight-unselected);
   }
@@ -5333,9 +5329,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .administrator-crown {
-    width: 24px;
+    width: var(--device-order-width, 24px);
     height: 24px;
-    flex: 0 0 24px;
+    flex-shrink: 0;
     display: grid;
     place-items: center;
     color: var(--text-muted);
@@ -5414,12 +5410,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .d-op-btn {
-    font-size: 11px;
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    border: 1px solid transparent;
-    background: var(--surface-2);
-    color: var(--text-muted);
     cursor: pointer;
     transition: all 0.15s;
   }
@@ -5449,7 +5439,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .administrator-state-button:disabled {
     cursor: wait;
-    opacity: 0.45;
+    opacity: var(--unavailable-opacity);
   }
 
   /* ── Kick Device Button (row X style) ─────────────────────────── */
@@ -5500,13 +5490,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* A removal waits for the room's answer. The icons dim by color, because
-     nothing sets an opacity on them, and the rows named here keep the red
-     hover color off a waiting icon. */
+     nothing sets an opacity on them, as far as --unavailable-opacity fades,
+     and the rows named here keep the red hover color off a waiting icon. */
   .administrator-action-button.revoke:disabled,
   .device-row .d-actions .btn-kick-device:disabled,
   .device-sublist .device-subrow .btn-kick-physical-device:disabled {
     cursor: wait;
-    color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+    color: color-mix(in srgb, var(--text-muted) 38%, transparent);
   }
 
   @media (max-width: 420px) {
@@ -5515,17 +5505,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-inline: 8px;
     }
 
+    /* The crown grants at one tap, so it stands clear of the X. */
     .d-actions {
-      gap: 2px;
-    }
-
-    .d-op-btn {
-      padding-inline: 8px;
+      --member-action-gap: 8px;
     }
 
     .device-sublist {
-      padding-inline-start: 40px;
+      padding-inline-start: calc(var(--device-order-width, 24px) + 16px);
       padding-inline-end: 8px;
+    }
+  }
+
+  /* On the narrowest phones the names need that width more: the buttons stand
+     a little closer, and a name may run up to the clear edge of the first. */
+  @media (max-width: 374px) {
+    .d-actions {
+      --member-action-gap: 6px;
+      margin-inline-start: -6px;
     }
   }
 
@@ -5536,10 +5532,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
     gap: 8px;
     width: 100%;
-    height: 56px;
     min-height: 56px;
     flex-shrink: 0;
-    padding: 0;
+    /* A long label wraps between the side paddings. */
+    padding: 10px 16px;
     margin-top: 24px;
     border: none;
     border-radius: var(--radius-pill);
@@ -5568,12 +5564,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .accent-action-btn svg {
     width: 20px;
     height: 20px;
+    flex: none;
     fill: #007aff;
   }
 
   /* Help tab actions: the tour button above the screensaver button, both in
-     the accent style. They size like the invite-link button so long labels
-     wrap. */
+     the accent style. */
   .help-actions {
     display: flex;
     flex-direction: column;
@@ -5581,10 +5577,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .help-actions .accent-action-btn {
-    height: auto;
-    min-height: 56px;
     margin-top: 0;
-    padding: 10px 16px;
   }
 
   .leave-session-btn {
@@ -5593,8 +5586,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
     gap: 8px;
     width: 100%;
-    height: 56px;
-    padding: 0;
+    min-height: 56px;
+    padding: 10px 16px;
     margin-top: 12px;
     border: none;
     border-radius: var(--radius-pill);
@@ -5625,7 +5618,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .leave-session-btn svg {
     width: 20px;
     height: 20px;
+    flex: none;
     fill: var(--danger-foreground);
+  }
+
+  /* A label that wraps fills the pill's width and leaves its icon at the far
+     end. Where these take two lines, the label is as wide as its longest word,
+     so the icon stays beside it. */
+  @media (max-width: 419px) {
+    #btn-leave-session > span:lang(ml) {
+      width: min-content;
+    }
+  }
+
+  @media (max-width: 379px) {
+    #btn-leave-session > span:lang(ta) {
+      width: min-content;
+    }
+  }
+
+  @media (max-width: 339px) {
+    #btn-change-nickname > span:is(:lang(ta), :lang(bg)) {
+      width: min-content;
+    }
   }
 
   /* =============================================
@@ -5643,13 +5658,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     min-height: 120px;
   }
 
-  .qr-container canvas,
-  .qr-container img {
-    max-width: 220px;
-    max-height: 220px;
-    border-radius: var(--radius-s);
-  }
-
   .qr-svg {
     width: 200px;
     height: 200px;
@@ -5661,6 +5669,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .qr-svg path {
     stroke: var(--text-main);
     fill: var(--text-main);
+  }
+
+  /* While the host's server link is down nobody new can join, so what invites
+     people fades wherever it shows. The button below the QR says why. */
+  .room-invites-paused .qr-container .qr-svg,
+  .room-invites-paused .demo-session-qr .qr-svg,
+  .room-invites-paused .invite-code-value {
+    opacity: var(--unavailable-opacity);
   }
 
   .qr-placeholder {
@@ -5728,11 +5744,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .btn-copy-invite-link:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--surface-2-press);
     transform: scale(var(--press-scale));
-  }
-
-  /* While the room reconnects (aria-disabled) the button keeps its size. */
-  .btn-copy-invite-link[aria-disabled='true']:active {
-    transform: none;
   }
 
   .btn-copy-invite-link[data-mode='recover'],
@@ -5888,12 +5899,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-bottom: 4px;
   }
 
-  .desktop-help-section {
-    display: none;
+  /* Korean words stay whole, as in the settings descriptions; a word longer
+     than the line still wraps. */
+  html:lang(ko) .help-desc {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 
-  /* The shared player header is used on every layout. */
-  .play-header-desktop {
+  .desktop-help-section {
     display: none;
   }
 
@@ -5933,20 +5946,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: none !important;
   }
 
-  /* Light Mode */
-  [data-theme='light'] .bottom-nav {
-    background: var(--surface-1);
-    box-shadow: none;
-    border: none;
-  }
-
-  /* Dark Mode */
-  [data-theme='dark'] .bottom-nav {
-    background: var(--surface-1);
-    box-shadow: none;
-    border: none;
-  }
-
   /* --- Navigation items --- */
   .nav-item {
     background: none;
@@ -5978,7 +5977,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .nav-item span {
     display: block;
-    max-width: 100%;
+    max-width: calc(100% + 0.2em);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -5986,6 +5985,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-unselected);
     text-align: center;
     line-height: 1.2;
+    /* The clip is for the width. Marks and letters below the line, which many
+       scripts have, stay whole in the padding; the margin gives it back, so
+       the tab keeps its height. */
+    padding-block: 0.3em;
+    margin-block: -0.3em;
+    /* The same at the sides, where a last letter may reach past its width (a
+       tenth of the size in Malayalam). More would hang out of the tab under
+       the longest names. */
+    padding-inline: 0.1em;
+    margin-inline: -0.1em;
     /* Inactive text: adaptive.grey600 */
     color: #6b7684;
   }
@@ -6368,6 +6377,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow-wrap: anywhere;
   }
 
+  .administrator-permissions-frame {
+    --language-list-fade-size: 28px;
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+  }
+
   .administrator-permissions-list {
     flex: 1 1 auto;
     min-height: 0;
@@ -6381,7 +6398,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-overflow-scrolling: touch;
   }
 
-  .administrator-permissions-dialog > .cscroll-track {
+  .administrator-permissions-frame > .cscroll-track {
     right: 24px;
     z-index: 2;
   }
@@ -6410,11 +6427,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
   }
 
-  :where(html[data-hover-pointer]) .administrator-permission-row:hover,
-  :where(html:not([data-keyboard-navigation='off'])) .administrator-permission-row:focus-visible {
-    background: transparent;
-  }
-
   :where(html:not([data-keyboard-navigation='off'])) .administrator-permission-row:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 5px;
@@ -6422,12 +6434,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .administrator-permission-row:disabled {
     cursor: not-allowed;
-  }
-
-  :where(html[data-hover-pointer]) .administrator-permission-row:disabled:hover,
-  :where(html:not([data-keyboard-navigation='off']))
-    .administrator-permission-row:disabled:focus-visible {
-    background: transparent;
   }
 
   .administrator-permission-label {
@@ -6472,7 +6478,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .administrator-permission-row[aria-checked='true'] .administrator-permission-toggle {
-    background: rgba(var(--primary-rgb), 0.18);
+    background: var(--switch-on);
   }
 
   .administrator-permission-row[aria-checked='true'] .administrator-permission-toggle-knob {
@@ -6549,13 +6555,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 24px 20px 0;
   }
 
-  .account-dialog-header .dialog-title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .account-dialog-static-title {
     padding: 6px 12px;
   }
@@ -6574,7 +6573,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     background: transparent;
     color: var(--text-sub);
     font: inherit;
@@ -6604,6 +6603,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .account-dialog-title-edit-label {
     min-width: 0;
+    /* As in .yt-preview-title: marks and tails of every script stay whole. */
+    padding-block: 0.3em 0.25em;
+    margin-block: -0.3em -0.25em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -6747,22 +6749,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: #e3e3e3;
   }
 
-  :where(html[data-hover-pointer])[data-theme='light']
-    .account-google-button:not(:disabled):not([aria-disabled='true']):not(
-      [aria-busy='true']
-    ):hover {
-    background: var(--google-button-hover);
-  }
-
   .account-google-button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(var(--press-scale));
-    background: var(--google-button-press);
-  }
-
-  html[data-theme='light']
-    .account-google-button:not(:disabled):not([aria-disabled='true']):not(
-      [aria-busy='true']
-    ):active {
     background: var(--google-button-press);
   }
 
@@ -6906,9 +6894,26 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --dialog-edge-gap: 12px;
     }
 
-    .dialog.account-dialog,
-    .dialog.administrator-permissions-dialog {
-      max-height: var(--dialog-available-height);
+    /* All four permissions show on a phone held sideways. The list keeps the
+       8px its focus outline needs at both ends. */
+    .dialog.administrator-permissions-dialog .administrator-permissions-header {
+      padding-block: 22px 8px;
+    }
+
+    .administrator-permissions-list {
+      padding-block: 8px;
+    }
+
+    .administrator-permission-row {
+      min-height: 44px;
+    }
+
+    .administrator-permissions-dialog .dialog-actions {
+      padding-block: 4px 22px;
+    }
+
+    .administrator-permissions-dialog .dialog-actions > button {
+      min-height: 48px;
     }
 
     /* The signed-in view gives up empty space so that all three statistics
@@ -6998,6 +7003,24 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     html:not(.keyboard-open) .account-dialog-actions .dialog-primary,
     html:not(.keyboard-open) .account-dialog-actions .dialog-secondary {
+      min-height: 44px;
+    }
+
+    /* The permissions window takes the same pills. */
+    .dialog.administrator-permissions-dialog .administrator-permissions-header {
+      padding-block: 12px 4px;
+    }
+
+    .administrator-permissions-list {
+      gap: 0;
+    }
+
+    .administrator-permissions-dialog .dialog-actions {
+      padding-block: 0 12px;
+      gap: 6px;
+    }
+
+    .administrator-permissions-dialog .dialog-actions > button {
       min-height: 44px;
     }
   }
@@ -7108,10 +7131,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Korean titles break between words, like the message below them. A title
      word longer than the line breaks rather than leave the dialog
      (owner decision 2026-10-29; the Tamil host-unresponsive title ran 2.4px
-     out at 320px). Japanese and Chinese keep their words whole below. */
+     out at 320px). Japanese and Chinese have their own rules below. A wrapped
+     title keeps the same line height in every script (the font's normal one
+     is about 2 for Arabic). */
   .dialog-title {
     font-size: 20px;
     font-weight: var(--font-weight-title);
+    line-height: 1.3;
     color: var(--text-main);
     min-width: 0;
     overflow-wrap: anywhere;
@@ -7177,7 +7203,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Japanese and Chinese have no spaces between words, so keep-all would hold
-     a whole clause on one line and push dialog copy past the dialog edge. */
+     a whole clause on one line and push the copy past its edge. */
   html:lang(ja) .dialog-message,
   html:lang(zh-Hans) .dialog-message,
   html:lang(zh-Hant) .dialog-message,
@@ -7191,8 +7217,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   html:lang(zh-Hans) #dialog-overlay.dialog-stepped .dialog-title,
   html:lang(zh-Hant) #dialog-overlay.dialog-stepped .dialog-title,
   html:lang(ja) .ob-slide .ob-desc,
+  html:lang(zh-Hans) .ob-slide .ob-desc,
+  html:lang(zh-Hant) .ob-slide .ob-desc,
   html:lang(ja) .ob-desc,
+  html:lang(zh-Hans) .ob-desc,
+  html:lang(zh-Hant) .ob-desc,
   html:lang(ja) .setup-header-text p,
+  html:lang(zh-Hans) .setup-header-text p,
+  html:lang(zh-Hant) .setup-header-text p,
   html:lang(ja) .setup-inline-error,
   html:lang(zh-Hans) .setup-inline-error,
   html:lang(zh-Hant) .setup-inline-error,
@@ -7203,7 +7235,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   html:lang(zh-Hans) .yt-preview-meta,
   html:lang(zh-Hant) .yt-preview-meta,
   html:lang(ja) .demo-step-copy p,
-  html:lang(ja) .demo-step-body {
+  html:lang(zh-Hans) .demo-step-copy p,
+  html:lang(zh-Hant) .demo-step-copy p,
+  html:lang(ja) .demo-step-body,
+  html:lang(zh-Hans) .demo-step-body,
+  html:lang(zh-Hant) .demo-step-body {
     word-break: normal;
     overflow-wrap: anywhere;
     line-break: strict;
@@ -7473,11 +7509,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The choice page asks its question in the title: keep Korean words whole
-     and avoid a one-word last line on narrow phones. A wrapped question gets
-     the row labels' line height in every script (the font's normal line
-     height is about 2 for Arabic). */
+     and avoid a one-word last line on narrow phones. */
   #dialog-overlay.dialog-stepped .dialog-title {
-    line-height: 1.3;
     word-break: keep-all;
     overflow-wrap: break-word;
     text-wrap: pretty;
@@ -7788,6 +7821,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .language-list.can-scroll-up ~ .language-list-edge-top,
   .language-list.can-scroll-down ~ .language-list-edge-bottom,
+  .administrator-permissions-list.can-scroll-up ~ .language-list-edge-top,
+  .administrator-permissions-list.can-scroll-down ~ .language-list-edge-bottom,
   .dialog-choice-list.can-scroll-up ~ .dialog-choice-edge-top,
   .dialog-choice-list.can-scroll-down ~ .dialog-choice-edge-bottom {
     opacity: 1;
@@ -8016,11 +8051,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
   }
 
-  /* A playlist a guest may not switch to, and Copy and Move until a playlist
-     is picked, look like the app's other controls that cannot be used yet. */
+  /* A playlist a guest may not switch to, Copy and Move until a playlist is
+     picked, the sign-in Retry while it reads, and a dialog's actions while its
+     value is saved, look like the app's other controls that cannot be used
+     yet. */
+  #dialog-overlay .dialog-actions button:disabled,
+  .account-dialog:not([aria-busy='true']) #btn-account-login-retry:disabled,
   .playlist-slot-option[aria-disabled='true'],
   .playlist-transfer-actions .dialog-primary:disabled {
-    opacity: 0.5;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -8284,11 +8323,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-color: transparent;
   }
 
-  /* Dark theme toast */
-  [data-theme='dark'] .toast > span {
-    color: var(--text-main);
-  }
-
   .onboarding-overlay {
     position: fixed;
     inset: 0;
@@ -8460,12 +8494,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     height: auto;
   }
 
-  .ob-slide .setup-header-text {
-    width: 100%;
-    text-align: center;
-    /* Center titles */
-  }
-
   .ob-slide .ob-title,
   .ob-slide .ob-desc,
   .ob-slide .ob-icon-circle {
@@ -8497,6 +8525,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     word-break: keep-all;
   }
 
+  /* No single word on a last line, for each of the lines the copy sets. Only
+     where auto-phrase is known (Chromium): Safari's `pretty` also splits a line
+     that fits, because the text is as wide as its longest line. */
+  @supports (word-break: auto-phrase) {
+    .demo-step-copy p,
+    .ob-slide .ob-desc {
+      text-wrap: pretty;
+    }
+  }
+
   .ob-slide .ob-icon-circle {
     margin: 0 auto 24.5px;
   }
@@ -8516,12 +8554,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     width: 38px;
     height: 38px;
     fill: currentColor;
-  }
-
-  .ob-title {
-    font-size: 20px;
-    font-weight: var(--font-weight-title);
-    color: var(--text-main);
   }
 
   .ob-desc {
@@ -8659,8 +8691,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  /* ob-actions handled in onboarding-card footer rule */
-
   .ob-actions.vertical {
     flex-direction: column;
     gap: 16px;
@@ -8676,6 +8706,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .btn-ob-secondary {
     flex: 1;
     height: 56px;
+    padding-inline: 10px;
     border-radius: var(--radius-pill);
     font-size: var(--button-label-size);
     font-weight: var(--font-weight-label);
@@ -8726,6 +8757,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* Slight visual centering tweak for back arrow */
   }
 
+  /* A setup button is disabled only while its own work runs, so it fades and
+     waits like the Media button. Its label says what it waits for. */
+  .btn-ob-primary:disabled,
+  .btn-ob-secondary:disabled,
+  .btn-ob-icon:disabled {
+    opacity: 0.72;
+    cursor: progress;
+  }
+
   .ob-actions.vertical .btn-ob-primary,
   .ob-actions.vertical .btn-ob-secondary {
     flex: none;
@@ -8767,10 +8807,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Korean breaks between any two syllables; keep a wrapping title's words
      whole, like the paragraph below it. Japanese and Chinese titles keep
      their words whole too (owner decision 2026-10-29): Japanese breaks
-     between phrases where the browser can (auto-phrase) and elsewhere keeps
-     its words whole like Korean; Chinese keeps its words whole and breaks at
-     its spaces. A word longer than the line still breaks (overflow-wrap
-     above), and the stepped dialog keeps its own rule
+     between phrases where the browser can (auto-phrase); Chinese keeps its
+     words whole and breaks at its spaces. A word longer than the line still
+     breaks (overflow-wrap above), and the stepped dialog keeps its own rule
      (title-tracking-contract.test.ts). */
   html:lang(ko) .setup-header-text h2 {
     word-break: keep-all;
@@ -8778,8 +8817,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   html:lang(ja) .setup-header-text h2,
   html:lang(ja) .dialog-title {
-    word-break: keep-all;
     word-break: auto-phrase;
+  }
+
+  /* Elsewhere (Safari) keep-all would leave a Japanese title only the
+     overflow-wrap breaks, which put a closing ！ or ？ alone on the next line.
+     The strict rules keep it beside its letter, and even lines take the break
+     away from the last word. */
+  @supports not (word-break: auto-phrase) {
+    html:lang(ja) .setup-header-text h2,
+    html:lang(ja) .dialog-title {
+      word-break: normal;
+      line-break: strict;
+      text-wrap: balance;
+    }
   }
 
   html:lang(zh-Hans) .setup-header-text h2,
@@ -8938,6 +8989,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       visibility 0s linear 0.48s;
   }
 
+  /* Takes the QR's place and none of its own, so nothing around it moves. */
+  .setup-host-qr-failure {
+    display: none;
+    grid-area: 1 / 1;
+    width: 0;
+    min-width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .setup-host-invite-stage.is-room-qr-failed > .setup-host-qr-failure {
+    display: block;
+  }
+
+  .setup-host-invite-stage.is-room-qr-failed > .setup-host-qr-placeholder,
   .setup-host-invite-stage.is-room-qr-visible > .setup-host-qr-placeholder {
     opacity: 0;
     visibility: hidden;
@@ -8992,7 +9058,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .setup-qr-scan-button:disabled {
-    opacity: 0.42;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
     transform: none;
   }
@@ -9080,6 +9146,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--primary);
   }
 
+  /* The camera is black until its first picture. In the camera's own white:
+     the text colour would be dark on it in the light theme. */
+  .setup-qr-camera-spinner {
+    --material-elastic-size: 42px;
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
+
+  .setup-qr-camera:not(.is-camera-starting) > .setup-qr-camera-spinner {
+    display: none;
+  }
+
+  @starting-style {
+    .setup-qr-camera.is-camera-starting > .setup-qr-camera-spinner {
+      opacity: 0;
+    }
+  }
+
   .setup-qr-close {
     position: absolute;
     inset: 0;
@@ -9089,7 +9174,28 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border: 0;
     border-radius: 0;
     background: transparent;
+    color: #fff;
     cursor: pointer;
+  }
+
+  /* The whole picture closes the camera; this only shows it. Sized with the
+     square, it stays outside the corner lines, and its dark backing keeps it
+     readable over a bright picture. */
+  .setup-qr-close svg {
+    position: absolute;
+    top: 1.5%;
+    right: 1.5%;
+    width: 10%;
+    fill: currentColor;
+  }
+
+  [dir='rtl'] .setup-qr-close svg {
+    right: auto;
+    left: 1.5%;
+  }
+
+  .setup-qr-close-backing {
+    fill: rgba(0, 0, 0, 0.6);
   }
 
   .setup-code-area-bottom {
@@ -9102,12 +9208,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: center;
     width: 100%;
     flex: none;
-  }
-
-  .setup-code-area-bottom .setup-code-label {
-    font-size: 13px;
-    margin-bottom: 8px;
-    color: var(--text-sub);
   }
 
   @media (max-width: 719.98px) and (orientation: portrait) {
@@ -9126,6 +9226,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The shared line rule (Line under a text field) styles this line. */
   .setup-inline-error {
     width: 100%;
+    text-wrap: pretty;
   }
 
   .setup-auto-join-area .setup-inline-error {
@@ -9451,6 +9552,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /* Korean words stay whole in messages, notices and the text being typed; a
+     longer word or link still breaks, also where `anywhere` is unknown. */
+  html:lang(ko) .chat-bubble,
+  html:lang(ko) .chat-input,
+  html:lang(ko) .chat-yt-title,
+  html:lang(ko) .chat-pinned-notice-text {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
+  }
+
   .chat-bubble.mine {
     background: var(--primary-filled);
     color: white;
@@ -9466,8 +9578,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* BOT replies keep one request-owned bubble mounted while its typing
      indicator becomes the final response. */
   .chat-bubble.bot {
-    /* Keep the BOT identity distinctly green while retaining AA contrast
-       for normal-size white response text. */
+    /* Keep the BOT identity distinctly green. White text on it is 3.2:1 in
+       the default themes, which keep the brand palette, and 6.6:1 in high
+       contrast. */
     background: var(--success-filled);
     color: #fff;
   }
@@ -9598,11 +9711,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
-  .whisper-label {
-    color: #9370db;
-  }
-
-  /* Notice bubble */
+  /* The name above a bubble */
   .chat-sender {
     font-size: 11px;
     font-weight: var(--font-weight-label);
@@ -9610,6 +9719,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-bottom: 4px;
     margin-inline-start: 2px;
     text-transform: none;
+  }
+
+  /* A whisper's label is a .chat-sender too, so this follows it. */
+  .whisper-label {
+    color: var(--whisper-label);
   }
 
   .chat-group.mine .chat-sender {
@@ -9660,7 +9774,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-group.system .chat-bubble {
     background: var(--surface-2);
     color: var(--text-sub);
-    font-size: 12px;
     text-align: start;
     width: 100%;
     border-radius: 0;
@@ -9828,10 +9941,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-cmd-suggest {
     /* 98px is the sheet's handle row (36px), the one-line composer (58px) and
        the gap above it (4px): on a short phone the list ends below the handle
-       and scrolls. */
-    --chat-cmd-room: calc(
-      var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) -
-        var(--safe-nav-bottom, 0px)
+       and scrolls. The second height is what the soft keyboard leaves above
+       the composer, which a phone held sideways runs out of first. */
+    --chat-cmd-room: min(
+      calc(
+        var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) -
+          var(--safe-nav-bottom, 0px)
+      ),
+      calc(
+        var(--app-height, 100dvh) - var(--keyboard-view-top, 0px) - var(--keyboard-overlap, 0px) -
+          62px - var(--safe-nav-bottom, 0px)
+      )
     );
     position: absolute;
     bottom: calc(100% + 4px);
@@ -9842,19 +9962,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* There the messages end at the list's top edge, and bits of their text
        would show beside its round corners: a rim in the sheet's colour covers
        them. */
-    --chat-cmd-rim: 0 0 0 clamp(0px, calc(240px - var(--chat-cmd-room)), 5px) var(--surface-1);
+    --chat-cmd-rim: 0 0 0 clamp(0px, calc(234px - var(--chat-cmd-room)), 5px) var(--surface-1);
     box-shadow: var(--chat-cmd-rim);
     overflow: hidden;
-    z-index: 10;
-    max-height: min(240px, var(--chat-cmd-room));
+    /* Over .chat-scroll-down-btn. The chat sheet keeps it below toasts and
+       dialogs. */
+    z-index: 21;
+    /* 234px ends in the middle of the seventh 36px row, so the list shows that
+       it goes on. fitSuggestHeight (src/ui/chat.ts) measures the rows and
+       takes the nearest such height below it. */
+    max-height: min(var(--chat-cmd-fit, 234px), var(--chat-cmd-room));
     overflow-y: auto;
+    /* The arrow keys keep half of the next row in view too. */
+    scroll-padding-bottom: 18px;
   }
 
   .chat-cmd-item {
     padding: 10px 14px;
     cursor: pointer;
     display: flex;
-    gap: 8px;
+    /* A description whose longest word does not fit beside the usage goes
+       below it. */
+    flex-wrap: wrap;
+    gap: 2px 8px;
     align-items: baseline;
     transition: background 0.1s;
   }
@@ -9879,6 +10009,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .chat-cmd-desc {
+    flex: 1 1 0;
+    overflow-wrap: break-word;
     color: var(--text-muted);
     font-size: 13px;
     font-weight: var(--font-weight-body);
@@ -9896,12 +10028,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* ── Command Ghost Text (inline arg hint) ── */
   .chat-cmd-ghost {
+    /* Lies on the text field's own cell of the composer grid, so the hint
+       follows the typed text and ends before the buttons in every direction. */
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 6px;
-    /* match wrapper's padding-bottom */
+    grid-area: 1 / 1 / 3 / 2;
+    inset: 0;
     display: flex;
     align-items: center;
     pointer-events: none;
@@ -9922,7 +10053,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .chat-cmd-ghost-hint {
+    min-width: 0;
+    overflow: hidden;
     color: var(--text-muted);
+    text-overflow: ellipsis;
     white-space: pre;
   }
 
@@ -9943,7 +10077,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     min-height: 1.2em;
     -webkit-user-select: text;
     user-select: text;
-    word-break: break-all;
+    /* As in the bubble: only a word longer than the line breaks inside. */
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   /* Typed text sits on a 20px line, as in the dialog and YouTube boxes. The
@@ -9978,7 +10114,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Disabled state (muted) */
   .chat-input[data-disabled='true'] {
     pointer-events: none;
-    opacity: 0.5;
+    opacity: var(--unavailable-opacity);
+  }
+
+  /* Its hint says why, so it fades from the text color like other words, not
+     from the pale grey of a hint. */
+  .chat-input:where([data-disabled='true']):empty::before {
+    color: var(--text-main);
   }
 
   .chat-send-btn {
@@ -10060,12 +10202,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     z-index: 1;
   }
 
-  /* Role badge inside chat preview — compact fit */
-  .chat-preview-btn .role-badge {
-    font-size: 11px;
-    padding: 4px 10px;
-  }
-
   :where(html[data-hover-pointer])
     .chat-preview-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
     background: var(--play-action-surface-hover);
@@ -10127,6 +10263,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: baseline;
   }
 
+  /* Each box clips for the width. The padding keeps marks above and tails
+     below the line whole, and the margin gives it back. */
+  .chat-preview-text,
+  .chat-preview-label,
+  .chat-preview-name,
+  .chat-preview-message {
+    padding-block: 0.2em;
+    margin-block: -0.2em;
+  }
+
   .chat-preview-label {
     grid-column: 1 / span 3;
     /* The space after the colon: the grid drops the one in the text. */
@@ -10185,10 +10331,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* Slide-up Chat Drawer */
   .chat-drawer {
-    --chat-snap-height: var(
-      --chat-drawer-default-snap-height,
-      calc(var(--app-height, 100dvh) * 0.5)
-    );
+    --chat-snap-height: calc(var(--app-height, 100dvh) * 0.5);
     --chat-offset-y: 0px;
     position: fixed;
     left: 0;
@@ -10445,7 +10588,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-pinned-notice-text {
     font-size: 13px;
     color: var(--text-main);
-    line-height: 1.4;
+    line-height: 1.5;
+    /* As in .yt-preview-title. */
+    padding-block: 0.2em 0.1em;
+    margin-block: -0.2em -0.1em;
+    overflow-wrap: anywhere;
     word-break: break-word;
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -10567,10 +10714,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .playlist-current-jump-btn.is-above.show {
     transform: translate(-50%, 0);
-  }
-
-  .playlist-current-jump-btn.is-above:active {
-    transform: translate(-50%, 0) scale(var(--press-scale));
   }
 
   @media (min-width: 720px) {
@@ -10749,9 +10892,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-yt-title {
     font-size: 13px;
     color: inherit;
-    line-height: 1.45;
+    line-height: 1.5;
+    /* As in .yt-preview-title. */
+    padding-block: 0.2em 0.1em;
+    margin-block: -0.2em -0.1em;
     text-align: start;
     overflow-wrap: anywhere;
+    word-break: break-word;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -11003,8 +11150,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: center;
   }
 
-  .sync-nudge-row[hidden] {
-    display: none;
+  html:lang(ko) .sync-direction-hint {
+    word-break: keep-all;
   }
 
   .sync-nudge-row {
@@ -11276,7 +11423,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
   }
 
-  body.demo-mobile .demo-visualizer-slot .vinyl-wrapper {
+  body.mode-demo .demo-visualizer-slot .vinyl-wrapper {
     width: 100%;
     height: 100%;
     flex: none;
@@ -11287,7 +11434,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: 8px;
   }
 
-  body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
+  body.mode-demo.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
     aspect-ratio: auto;
   }
 
@@ -11332,6 +11479,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* One row while a track loads too, so that the name above never moves. */
   .demo-track-artist > :not(.demo-track-percent) {
     min-width: 0;
+    /* Room for tails under the line, taken back by the margin. */
+    padding-bottom: 0.25em;
+    margin-bottom: -0.25em;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -11488,7 +11638,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      are aria-disabled instead of disabled. */
   .demo-inline-controls button:disabled,
   .demo-inline-controls button[aria-disabled='true'] {
-    opacity: 0.45;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -12033,6 +12183,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: block;
     min-width: 0;
     max-width: 0;
+    /* Room for marks above and below the line, taken back by the margin. */
+    padding-block: 0.2em;
+    margin-block: -0.2em;
     opacity: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -12118,10 +12271,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .demo-step-nav button.active span {
     max-width: 160px;
     opacity: 1;
-  }
-
-  .demo-step-nav button.is-collapsing {
-    border-radius: var(--radius-pill);
   }
 
   .demo-step-nav button.is-collapsing span {
@@ -12301,7 +12450,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     .demo-role-segmented {
       min-height: clamp(52px, 7.5vh, 66px);
-      border-radius: clamp(18px, 2.2vw, 24px);
     }
 
     .demo-role-segmented button {
@@ -12320,8 +12468,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     body.mode-demo .demo-finish-content .demo-large-actions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
       width: 100%;
       max-width: 100%;
       align-self: stretch;
@@ -12465,36 +12611,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  /* Media Source Button Enhancements */
-  #media-source-overlay .file-select-btn-large {
-    border-radius: var(--radius-pill);
-    background: var(--surface-2);
-    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  :where(html[data-hover-pointer])
-    #media-source-overlay
-    .file-select-btn-large:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
-      .unsupported
-    ):hover {
-    background: var(--surface-2-hover);
-  }
-
-  #media-source-overlay
-    .file-select-btn-large:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
-      .unsupported
-    ):active {
-    transform: scale(var(--press-scale));
-    background: var(--surface-2-press);
-  }
-
-  /* Large File Select Button */
-  .file-select-btn-large {
-    width: 100%;
-    height: 56px;
-    padding: 0 20px;
-  }
-
   /* Media source choices */
   .file-select-btn {
     display: flex;
@@ -12539,7 +12655,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .file-select-btn.unsupported {
-    opacity: 0.5;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -12577,8 +12693,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: nowrap;
-    gap: 16px;
+    /* Where the label does not fit beside the badge, the badge moves under the
+       words, so they break between words instead of after every few letters. */
+    flex-wrap: wrap;
+    gap: 4px 16px;
     flex: 1;
     min-width: 0;
     width: 100%;
@@ -12649,19 +12767,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .file-select-btn .media-source-beta-badge {
     height: var(--media-source-beta-height);
-    margin-inline-start: auto;
   }
 
   #btn-system-audio.unsupported .media-source-beta-badge {
     display: none;
   }
 
-  /* The preparing label is longer: where it does not fit beside the badge,
-     the badge moves under the words, so they break between words instead of
-     after every few letters. */
+  /* The preparing label is longer, so it also takes the room at the end. */
   #btn-system-audio[aria-busy='true'] .media-source-label-row {
-    flex-wrap: wrap;
-    row-gap: 4px;
     margin-inline-end: -10px;
     padding-block: 4px;
     padding-inline-end: 0;
@@ -12698,18 +12811,24 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     fill: currentColor;
   }
 
-  /* Sync/Media colors. Their labels take the CTA role from
-     .file-select-btn; the play-action component owns layout. */
+  /* On the smallest phones the icons give up the empty space around them, so
+     that no option breaks a word (line-ink.test.ts). */
+  @media (max-width: 359.98px) {
+    .btn-icon-bg {
+      width: 24px;
+      margin-inline-end: 8px;
+    }
+
+    .file-select-btn .media-source-label-row {
+      padding-inline-end: 0;
+    }
+  }
+
+  /* Sync and Media have no border. Their labels take the CTA role from
+     .file-select-btn; css/playback-actions.css owns their layout and colors. */
   #btn-sync,
   #btn-media-source {
     border: none;
-    /* currentColor keeps icon and label colors synchronized across themes. */
-    color: var(--text-sub);
-  }
-
-  [data-theme='light'] #btn-sync,
-  [data-theme='light'] #btn-media-source {
-    color: #444444;
   }
 
   /* Light Mode — hover/active for surface-2 buttons */
@@ -12745,14 +12864,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: none;
   }
 
-  #btn-sync svg,
-  #btn-media-source svg {
-    width: 20px;
-    height: 20px;
-    fill: currentColor;
-    margin: 0;
-  }
-
   #btn-sync span,
   #btn-media-source span {
     color: currentColor;
@@ -12769,7 +12880,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #btn-add-media[aria-disabled='true'],
   #btn-repeat[aria-disabled='true'],
   #btn-shuffle[aria-disabled='true'] {
-    opacity: 0.42;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -12791,21 +12902,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
   }
 
-  :where(html[data-hover-pointer]) #btn-sync[aria-disabled='true']:hover,
-  :where(html[data-hover-pointer]) #btn-media-source[aria-disabled='true']:hover {
-    background: var(--surface-2);
-  }
-
   :where(html[data-hover-pointer]) #btn-add-media[aria-disabled='true']:hover,
   :where(html[data-hover-pointer]) #btn-repeat[aria-disabled='true']:hover,
   :where(html[data-hover-pointer]) #btn-shuffle[aria-disabled='true']:hover {
     background: transparent;
-  }
-
-  #btn-sync[aria-disabled='true']:active,
-  #btn-media-source[aria-disabled='true']:active {
-    background: var(--surface-2);
-    transform: none;
   }
 
   #btn-add-media[aria-disabled='true']:active,
@@ -12813,19 +12913,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #btn-shuffle[aria-disabled='true']:active {
     background: transparent;
     transform: none;
-  }
-
-  :where(html[data-hover-pointer])
-    #btn-sync:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
-  :where(html[data-hover-pointer])
-    #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
-    background: var(--play-action-surface-hover);
-  }
-
-  #btn-sync:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
-  #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    background: var(--play-action-surface-press);
-    transform: scale(var(--press-scale));
   }
 
   /* Animation for one-time attention hints */
@@ -12896,8 +12983,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html:not([data-keyboard-navigation='off']))
     #youtube-ios-sync-overlay:focus-visible
     > .dialog-primary {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--picture-ring);
     outline-offset: 2px;
+  }
+
+  /* The full screen button's ring lies on the video itself, with no veil
+     under it, so a line around the ring keeps it off a bright picture. */
+  :where(html:not([data-keyboard-navigation='off'])) .fullscreen-btn:focus-visible {
+    outline-color: var(--picture-ring);
+    box-shadow: 0 0 0 5px var(--picture-ring-line);
+  }
+
+  /* The Back button that shows until the screensaver has loaded. */
+  :where(html:not([data-keyboard-navigation='off'])) #screensaver-overlay > button:focus-visible {
+    outline-color: var(--picture-ring);
   }
 
   /* ─── Accessibility: Reduced Motion ─────────────────────────── */
@@ -13212,8 +13311,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* ─── CSP-safe utility classes ─────────────────────────────────
-   Named classes keep static presentation out of style attributes so the
-   production CSP does not need `style-src 'unsafe-inline'`. */
+   Named classes keep static presentation out of style attributes. The
+   production CSP still allows inline styles: the boot splash is drawn by a
+   style block in index.html, and the Help and Terms text styles its links
+   with style attributes. */
 
   /* Stereo / top-of-tab "invite code mini display" cluster (#tab-play, etc) */
   .invite-meta-cluster {
@@ -13233,6 +13334,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
   }
 
+  :where(html:not([data-keyboard-navigation='off'])) .room-password-code:focus-visible,
   :where(html:not([data-keyboard-navigation='off'])) .invite-meta-cluster:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 3px;
@@ -13284,6 +13386,43 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html[data-hover-pointer]) .slider-default-btn:hover {
     color: var(--text-main);
+  }
+
+  /* A live has no total time. Its word stands there and goes to the present,
+     pressed like a slider's default. The times are 14px high in every
+     language, but the word's own face would make the row up to 11px higher. */
+  .time-live-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-main);
+    font-size: inherit;
+    font-weight: var(--font-weight-label);
+    line-height: 14px;
+    white-space: nowrap;
+  }
+
+  .time-live-btn[hidden] {
+    display: none;
+  }
+
+  /* Between the seek bar 8px above and the volume below. */
+  .time-live-btn::before {
+    inset: -8px -8px -14px;
+  }
+
+  .time-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    color: var(--danger-foreground);
+    background: currentColor;
+  }
+
+  /* Dimmed with the seek bar, whose right end it is. */
+  .time-live-btn[aria-disabled='true'] {
+    opacity: 0.38;
+    cursor: not-allowed;
   }
 
   /* SVG color utilities used by inline icons */
@@ -13404,21 +13543,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-top: 0;
   }
 
-  .setup-card-mt-8 {
-    margin-top: 8px;
-  }
-
   /* The YouTube link dialog's action row: .ob-actions owns its flex layout
      and the shared pill gap. Long labels break into two lines between the
-     side paddings; where even their longest words do not fit side by side,
-     each button takes a full row, as in the adaptive action groups. */
+     pills' side paddings; where even their longest words do not fit side by
+     side, each button takes a full row, as in the adaptive action groups. */
   .setup-card-mt-8-row {
     margin-top: 8px;
     flex-wrap: wrap;
   }
 
-  .setup-card-mt-8-row > :is(.btn-ob-primary, .btn-ob-secondary) {
-    padding-inline: 10px;
+  /* Without spaces a Japanese label would break inside its word. */
+  html:lang(ja) .setup-card-mt-8-row > button {
+    word-break: keep-all;
   }
 
   .setup-mt-0 {
@@ -13430,12 +13566,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* YouTube preview text rows */
+  /* A title and its channel keep the order of their own scripts, but both
+     stand on the side where the page starts (css/rtl.css), as in the list. */
+  :is(.yt-preview-title, .yt-preview-channel, .yt-search-title, .yt-search-channel) {
+    text-align: left;
+  }
+
   .yt-preview-title {
     font-size: 13px;
     font-weight: var(--font-weight-title);
     color: var(--text-main);
-    margin: 0;
-    line-height: 1.35;
+    line-height: 1.5;
+    /* The line height and the room above and below, which the margin takes
+       back, keep marks and tails whole in every script. More room below would
+       show the top of the line the clamp hides. */
+    padding-block: 0.2em 0.1em;
+    margin: -0.2em 0 -0.1em;
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -13640,7 +13786,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .yt-preview-card .setup-card-mt-8 {
     min-width: 0;
-    margin-top: 0;
   }
 
   /* On a low screen the full-width picture would push the title under the
@@ -13806,7 +13951,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .yt-search-meta {
     min-width: 0;
     /* Keep row geometry stable without separating a short title from its channel. */
-    min-height: calc(13px * 2.7 + 4px + 11px * 1.3);
+    min-height: calc(13px * 3 + 4px + 11px * 1.3);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -13817,7 +13962,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
     font-size: 13px;
     font-weight: var(--font-weight-unselected);
-    line-height: 1.35;
+    line-height: 1.5;
+    /* As in .yt-preview-title. */
+    padding-block: 0.2em 0.1em;
+    margin-block: -0.2em -0.1em;
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -13829,6 +13977,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-muted);
     font-size: 11px;
     line-height: 1.3;
+    /* Room for marks above and tails below the line, taken back by the margin. */
+    padding-block: 0.2em;
+    margin-block: -0.2em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -13843,12 +13994,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     animation: yt-search-skeleton-pulse 1.6s ease-in-out infinite;
   }
 
+  /* The bars fill their boxes and hold no text to keep unclipped. */
+  .yt-search-skeleton .yt-search-title,
+  .yt-search-skeleton .yt-search-channel {
+    padding-block: 0;
+    margin-block: 0;
+  }
+
   .yt-search-skeleton .yt-search-thumb {
     background: var(--surface-3);
   }
 
   .yt-search-skeleton .yt-search-title {
-    min-height: 2.7em;
+    min-height: 3em;
     background-image:
       linear-gradient(var(--surface-3), var(--surface-3)),
       linear-gradient(var(--surface-3), var(--surface-3));
@@ -13856,8 +14014,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       90% 0.75em,
       65% 0.75em;
     background-position:
-      left 0.3em,
-      left 1.65em;
+      left 0.375em,
+      left 1.875em;
     background-repeat: no-repeat;
   }
 
@@ -13869,8 +14027,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   [dir='rtl'] .yt-search-skeleton .yt-search-title {
     background-position:
-      right 0.3em,
-      right 1.65em;
+      right 0.375em,
+      right 1.875em;
   }
 
   [dir='rtl'] .yt-search-skeleton .yt-search-channel {
@@ -13898,7 +14056,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .yt-preview-channel {
     font-size: 11px;
     color: var(--text-muted);
-    margin: 4px 0 0 0;
+    /* Room for a capital's second mark (.track-name-text), 4px under the title. */
+    padding-top: 0.2em;
+    margin: calc(4px - 0.2em) 0 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -13910,7 +14070,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .yt-play-btn-flex2:disabled {
-    opacity: 0.5;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -13930,10 +14090,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        viewport rather than below a long, scrolling text snapshot. */
     display: flex;
     flex-direction: column;
-    /* Reserve room for the absolute-positioned bottom hint so the graphs
-       don't render under it. */
-    padding: max(env(safe-area-inset-top, 20px), 20px) 12px
-      calc(max(env(safe-area-inset-bottom, 20px), 20px) + 22px) 12px;
+    padding: max(env(safe-area-inset-top, 20px), 20px) max(env(safe-area-inset-right, 12px), 12px)
+      max(env(safe-area-inset-bottom, 16px), 16px) max(env(safe-area-inset-left, 12px), 12px);
     overflow: hidden;
     cursor: pointer;
     user-select: text;
@@ -13945,7 +14103,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-family: 'SF Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace;
     font-size: 11px;
     line-height: 1.45;
-    white-space: pre;
+    /* A phone shows about 50 characters across, and a report line has more. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     margin: 0 0 8px;
     padding: 14px 16px;
     max-width: 100%;
@@ -13955,20 +14115,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: auto;
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
-    pointer-events: none;
   }
 
   /* Hidden onboarding support surface. It reuses the debug overlay shell but is
  * intentionally static: diagnostics refresh only after an explicit tap. */
   .onboarding-diagnostics-overlay {
+    padding-bottom: calc(max(env(safe-area-inset-bottom, 20px), 20px) + 22px);
     cursor: default;
   }
 
   .onboarding-diagnostics-content {
     margin-bottom: 10px;
-    pointer-events: auto;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
     touch-action: pan-y;
   }
 
@@ -14024,7 +14181,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .onboarding-diagnostics-action:disabled {
-    opacity: 0.45;
+    opacity: var(--unavailable-opacity);
   }
 
   .debug-memory-graphs {
@@ -14032,6 +14189,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     flex-direction: column;
     gap: 6px;
+    margin-bottom: 8px;
     padding: 0 8px;
     /* Click-through so tap-to-close still works over the graph area. */
     pointer-events: none;
@@ -14066,11 +14224,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .debug-memory-hint {
-    position: absolute;
-    bottom: max(env(safe-area-inset-bottom, 16px), 16px);
-    left: 50%;
-    transform: translateX(-50%);
+    /* The last row of the column, so one line and two both keep clear of COPY. */
+    flex: 0 0 auto;
+    margin-top: 12px;
+    text-align: center;
+    text-wrap: balance;
     font-size: 11px;
+    line-height: 1.2;
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     pointer-events: none;
   }
@@ -14172,6 +14332,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --primary: #0047a8;
     --primary-rgb: 0, 71, 168;
     --danger-foreground: #a4001d;
+    --whisper-label: #5c2eb8;
+    --picture-ring: #ffffff;
+    --picture-ring-line: rgba(0, 0, 0, 0.6);
     /* Lighter than the dark high-contrast tints so #a4001d keeps 4.5:1 on
        them, at rest and on hover. */
     --control-danger: rgba(176, 0, 32, 0.16);
@@ -14376,6 +14539,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       --primary: #0047a8;
       --primary-rgb: 0, 71, 168;
       --danger-foreground: #a4001d;
+      --whisper-label: #5c2eb8;
+      --picture-ring: #ffffff;
+      --picture-ring-line: rgba(0, 0, 0, 0.6);
       --control-danger: rgba(176, 0, 32, 0.16);
       --control-danger-hover: rgba(176, 0, 32, 0.212);
       --text-main: #000000;
@@ -14615,6 +14781,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      code under it stays on the screen (380px is everything around the QR).
      Only a screen shorter than that still scrolls. */
   @media (max-width: 719.98px) and (orientation: portrait) {
+    #setup-auto-join-area > .setup-header-text,
     #setup-welcome-area > .setup-header-text,
     #setup-code-area > .setup-header-text,
     #setup-join-area > .setup-header-text {
@@ -14622,6 +14789,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-bottom: 24px;
     }
 
+    /* What went wrong stays under the header, above the slides' spacer. */
+    #setup-auto-join-area > .setup-inline-error {
+      order: -1;
+    }
+
+    #setup-auto-join-area::before,
+    #setup-auto-join-area::after,
     #setup-welcome-area::before,
     #setup-welcome-area::after,
     #setup-code-area::before,
@@ -14670,16 +14844,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     /* 56 + 5 + 4 - 8 - 16, less the 32px spacer */
+    #setup-auto-join-area > .ob-slider-block,
     #setup-welcome-area > .ob-slider-block {
       flex: none;
       margin-block: auto;
       padding-bottom: 9px;
     }
   }
-  /* A phone browser with its toolbars open, or a window that low: the slides'
-     text takes the whole width of the step, so long translations need fewer
-     lines. */
-  @media (max-width: 719.98px) and (max-height: 700px) {
+  /* On a phone the slides' text takes the whole width of the step, so the
+     three lines the copy sets wrap less. */
+  @media (max-width: 719.98px) {
+    #setup-auto-join-area .ob-slide .ob-desc,
     #setup-welcome-area .ob-slide .ob-desc {
       padding-inline: 0;
     }
@@ -14687,21 +14862,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Shorter phones and windows also draw the slides' picture smaller and
      closer, so the text and the dots stay above the actions. */
   @media (max-width: 719.98px) and (max-height: 660px) {
+    #setup-auto-join-area .ob-slide .ob-icon-circle,
     #setup-welcome-area .ob-slide .ob-icon-circle {
       width: 56px;
       height: 56px;
       margin-bottom: 14.5px;
     }
 
+    #setup-auto-join-area .ob-icon-circle svg,
     #setup-welcome-area .ob-icon-circle svg {
       width: 26px;
       height: 26px;
     }
 
+    #setup-auto-join-area .ob-slide .ob-title,
     #setup-welcome-area .ob-slide .ob-title {
       margin-bottom: 7.5px;
     }
 
+    #setup-auto-join-area .ob-nav-row,
     #setup-welcome-area .ob-nav-row {
       margin-top: 17.5px;
     }
@@ -14714,16 +14893,28 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      line more pushes no dots behind the actions. A window under 481px high has
      no room for the slides either way and keeps the 56px. */
   @media (max-width: 719.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait) {
+    #setup-auto-join-area > .setup-header-text,
     #setup-welcome-area > .setup-header-text {
       width: auto;
       margin-inline-end: -28px;
       margin-bottom: 0;
     }
 
+    /* An error line under the header keeps its distance. */
+    #setup-auto-join-area:has(> [role='alert']:not([hidden])) > .setup-header-text {
+      margin-bottom: 24px;
+    }
+
+    #setup-auto-join-area:has(> [role='alert']:not([hidden])) > .ob-slider-block {
+      padding-top: 8px;
+    }
+
+    #setup-auto-join-area::before,
     #setup-welcome-area::before {
       flex: 0 0.5714 56px;
     }
 
+    #setup-auto-join-area > .ob-slider-block,
     #setup-welcome-area > .ob-slider-block {
       width: auto;
       margin-inline: -28px;
@@ -14735,31 +14926,40 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      and everything closer. Where that is not enough it leaves the text out:
      the picture and the title stand alone, and a screen reader still reads
      it. */
+  #setup-auto-join-area > .setup-header-text,
+  #setup-auto-join-area > .ob-slider-block,
   #setup-welcome-area > .ob-slider-block,
+  #setup-auto-join-area .ob-nav-row,
   #setup-welcome-area .ob-nav-row {
     /* It measures right after each change, where the 0.01ms transition that
        reduced motion puts on everything would still give the size before. */
     transition-property: none;
   }
+  #setup-auto-join-area.is-wide > .ob-slider-block,
   #setup-welcome-area.is-wide > .ob-slider-block {
     width: auto;
     margin-inline: -28px;
   }
+  #setup-auto-join-area.is-tight .ob-slide .ob-icon-circle,
   #setup-welcome-area.is-tight .ob-slide .ob-icon-circle {
     width: 48px;
     height: 48px;
     margin-bottom: 12.5px;
   }
+  #setup-auto-join-area.is-tight .ob-icon-circle svg,
   #setup-welcome-area.is-tight .ob-icon-circle svg {
     width: 22px;
     height: 22px;
   }
+  #setup-auto-join-area.is-tight .ob-slide .ob-title,
   #setup-welcome-area.is-tight .ob-slide .ob-title {
     margin-bottom: 4.5px;
   }
+  #setup-auto-join-area.is-tight .ob-nav-row,
   #setup-welcome-area.is-tight .ob-nav-row {
     margin-top: 9.5px;
   }
+  #setup-auto-join-area.has-no-text-room .ob-desc,
   #setup-welcome-area.has-no-text-room .ob-desc {
     position: absolute;
     width: 1px;
@@ -14767,6 +14967,26 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  /* The narrowest phones leave a setup button 86px beside Back. A label that
+     needs more takes it from the sides of the actions, which stay centred and
+     never pass the step's own 56px sides; with a shorter one nothing moves. */
+  @media (max-width: 359.98px) {
+    #setup-overlay .setup-mobile-view > .ob-actions {
+      align-self: center;
+      width: auto;
+      min-width: calc(100% - 56px);
+      padding-inline: 56px;
+    }
+
+    #setup-actions > :is(.btn-ob-primary, .btn-ob-secondary) {
+      padding-inline: 10px;
+    }
+
+    /* One word, a letter too long for this width. */
+    html:lang(ta) .setup-greeting-heading.can-wrap {
+      font-size: 22px;
+    }
   }
   /* A small phone held sideways keeps the one-column screens but has no height
      to spare: they give their empty margins to what the person came for. */
@@ -14792,6 +15012,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      600px. */
   @media (max-width: 719.98px) and (max-height: 599.98px) and (orientation: landscape) {
     #setup-welcome-area > .ob-slider-block {
+      display: none;
+    }
+
+    #setup-auto-join-area > .ob-slider-block {
       display: none;
     }
   }
@@ -14970,7 +15194,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     /* The status takes the wordmark's 155 x 54px place; the rail holds two
-       18px lines (owner decision 2026-12-06). */
+       lines (owner decision 2026-12-06). */
     .header-loading-text {
       top: 10px;
       left: 29px;
@@ -15226,7 +15450,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     /* ── Chat drawer ── */
     .chat-drawer {
-      --chat-drawer-default-snap-height: var(--app-height, 100dvh);
       left: 0;
       /* The base rule also sets `right: 0`. With a width the box is
          over-constrained, and a right-to-left page then drops `left`: the
@@ -15667,7 +15890,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     /* Content padding inside right panel */
-    .setup-mobile-view > div:not(.ob-actions):not(.setup-header-pill):not(.cscroll-track) {
+    .setup-mobile-view > div:not(.ob-actions):not(.cscroll-track) {
       padding-inline-start: var(--setup-px);
       padding-inline-end: var(--setup-px);
     }
@@ -15780,7 +16003,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       width: 24px;
     }
 
-    body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
+    body.mode-demo.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
       height: clamp(170px, min(62%, 48vh), 440px);
       /* Centred, so both ends keep clear of the 46px step buttons 18px above
          the stage's end, which a low window would let the spectrum reach. */
@@ -15805,7 +16028,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The tour's two columns on a narrower phone held sideways: the spectrum
      stands in the stage between the track name and the step buttons. */
   @media (min-width: 640px) and (max-width: 719.98px) and (max-height: 480px) {
-    body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
+    body.mode-demo.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
       height: clamp(170px, min(62%, 48vh), 440px);
       max-height: calc(100% - 128px);
       margin: 0;
@@ -16020,10 +16243,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .app-entrance.app-entrance-up {
     transform: var(--app-entrance-up-transform, translateY(20px));
-  }
-
-  .app-entrance.app-entrance-right {
-    transform: translateX(-30px);
   }
 
   .app-entrance.app-entrance-left {
@@ -16653,6 +16872,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-color: GrayText;
     color: GrayText !important;
     opacity: 1 !important;
+  }
+
+  /* Only a system colour stays on a surface here. */
+  .time-live-dot {
+    background: ButtonText;
+  }
+
+  .time-live-btn[aria-disabled='true'] .time-live-dot {
+    background: GrayText;
   }
 
   /* Settings sync, YouTube and system audio lock a whole group or list, not

@@ -364,15 +364,14 @@ describe('the events page as the third pulse copy', () => {
     expect(events.view()).toBe('login');
   });
 
-  it('sends no pulse after its own nickname save, so app tabs keep the stale profile', async () => {
+  it('sends a pulse after its own nickname save, so app tabs read the new profile', async () => {
     harness.server.account = { nickname: '', profileComplete: false, statsScope: 'p'.repeat(43) };
     const b = await startedTab('app-b');
     const events = await harness.loadEventsDocument();
     const document = events.window.document;
     const dialog = document.getElementById('nickname-dialog') as HTMLDialogElement;
     await expect.poll(() => dialog.open).toBe(true);
-    const before = reads(['app-b']);
-    const logLength = harness.origin.log.length;
+    const before = reads(['app-b', 'events']);
 
     (document.getElementById('nickname-input') as HTMLInputElement).value = 'Minsu';
     (document.getElementById('nickname-form') as HTMLFormElement).requestSubmit();
@@ -384,14 +383,14 @@ describe('the events page as the third pulse copy', () => {
       method: 'PATCH',
       path: '/api/auth/profile',
     });
-    // Known gap (events page): the profile change produces no BroadcastChannel
-    // or storage pulse, so app tabs only see it on their own next session
-    // read (focus after the 30 s debounce, or a later pulse). No increment
-    // covers it.
-    expect(harness.origin.log.slice(logLength).filter((entry) => entry.op !== 'deliver')).toEqual(
-      [],
-    );
-    expect(reads(['app-b'], before)).toEqual({ 'app-b': 0 });
-    expect(b.state.getAccountSnapshot().account).toEqual({ nickname: '', profileComplete: false });
+    expect(postsFrom('events')).toEqual([expect.objectContaining({ to: ['app-b#1'] })]);
+    // One read in the app tab from the two copies. Neither returns to the page
+    // that sent it, which reads once itself after the save.
+    expect(harness.origin.deliveries({ to: 'events' })).toEqual([]);
+    expect(reads(['app-b', 'events'], before)).toEqual({ 'app-b': 1, events: 1 });
+    expect(b.state.getAccountSnapshot().account).toEqual({
+      nickname: 'Minsu',
+      profileComplete: true,
+    });
   });
 });

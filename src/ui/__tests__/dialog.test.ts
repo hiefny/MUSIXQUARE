@@ -446,6 +446,82 @@ describe('Dialog System', () => {
       await expect(promise).resolves.toEqual({ action: 'ok', inputValue: '87654321' });
     });
 
+    it('puts a pasted part of the PIN at the caret and ignores text without digits', async () => {
+      const { showDialog } = await import('../dialog.ts');
+      const promise = showDialog({
+        title: 'Room password',
+        inputField: { maxLength: 8, inputMode: 'numeric', splitEvery: 4 },
+      });
+      vi.advanceTimersByTime(10);
+      const [first, second] = document.querySelectorAll<HTMLInputElement>('.dialog-input-segment');
+      const values = () => [first!.value, second!.value];
+      const pasteInto = (input: HTMLInputElement, text: string, start: number, end = start) => {
+        input.focus();
+        input.setSelectionRange(start, end);
+        const paste = new Event('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(paste, 'clipboardData', { value: { getData: () => text } });
+        input.dispatchEvent(paste);
+        expect(paste.defaultPrevented).toBe(true);
+      };
+
+      first!.value = '1234';
+      pasteInto(second!, '5678', 0);
+      expect(values()).toEqual(['1234', '5678']);
+      pasteInto(second!, 'musixquare', 4);
+      expect(values()).toEqual(['1234', '5678']);
+      // Over selected digits it replaces them, and a full PIN fills both.
+      pasteInto(second!, '99', 0, 2);
+      expect(values()).toEqual(['1234', '9978']);
+      pasteInto(second!, '8765-4321', 4);
+      expect(values()).toEqual(['8765', '4321']);
+      // What one segment cannot hold runs on into the next.
+      first!.value = '12';
+      second!.value = '';
+      pasteInto(first!, '3456', 2);
+      expect(values()).toEqual(['1234', '56']);
+      expect(document.activeElement).toBe(second);
+
+      document.getElementById('btn-dialog-ok')?.click();
+      vi.advanceTimersByTime(10);
+      await expect(promise).resolves.toEqual({ action: 'ok', inputValue: '123456' });
+    });
+
+    it('takes the digits of any script into the split PIN', async () => {
+      const { showDialog } = await import('../dialog.ts');
+      const promise = showDialog({
+        title: 'Room password',
+        inputField: { maxLength: 8, inputMode: 'numeric', splitEvery: 4 },
+      });
+      vi.advanceTimersByTime(10);
+      const [first, second] = document.querySelectorAll<HTMLInputElement>('.dialog-input-segment');
+
+      const key = new InputEvent('beforeinput', { data: '\u0967', cancelable: true });
+      first!.dispatchEvent(key);
+      expect(key.defaultPrevented).toBe(false);
+      const letter = new InputEvent('beforeinput', { data: 'a', cancelable: true });
+      first!.dispatchEvent(letter);
+      expect(letter.defaultPrevented).toBe(true);
+      first!.value = '\u0967\u0968\u0969\u096a';
+      first!.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+      expect(first!.value).toBe('1234');
+
+      // Text an IME still composes stays as it is until the composition ends.
+      second!.value = '\uff15\uff16\uff17\uff18';
+      second!.dispatchEvent(new InputEvent('input', { isComposing: true, bubbles: true }));
+      expect(second!.value).toBe('\uff15\uff16\uff17\uff18');
+      second!.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+      expect(second!.value).toBe('5678');
+
+      const paste = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(paste, 'clipboardData', {
+        value: { getData: () => '\u06f8\u06f7\u06f6\u06f5-\u06f4\u06f3\u06f2\u06f1' },
+      });
+      first!.dispatchEvent(paste);
+      document.getElementById('btn-dialog-ok')?.click();
+      vi.advanceTimersByTime(10);
+      await expect(promise).resolves.toEqual({ action: 'ok', inputValue: '87654321' });
+    });
+
     it('preserves significant whitespace when an input policy asks for it', async () => {
       const { showDialog } = await import('../dialog.ts');
       const validator = vi.fn(() => null);
@@ -561,6 +637,98 @@ describe('Dialog System', () => {
       }
 
       await expect(promise).resolves.toEqual({ action: 'ok', inputValue: 'Studio3' });
+    });
+
+    it('stays open and locked while the value is saved, and keeps a refused value', async () => {
+      const { offerBackToTopWindow, __resetModalStackForTests } = await import('../dom.ts');
+      const { showDialog } = await import('../dialog.ts');
+      __resetModalStackForTests();
+      const answers: ((refusal: (() => string) | null) => void)[] = [];
+      const submit = vi.fn(
+        () => new Promise<(() => string) | null>((resolve) => answers.push(resolve)),
+      );
+      const promise = showDialog({
+        title: 'Nickname',
+        secondaryText: 'Cancel',
+        inputField: {
+          defaultValue: 'Studio3',
+          hint: 'Use up to 12 characters',
+          validator: () => null,
+          submit,
+        },
+      });
+      vi.advanceTimersByTime(10);
+      const overlay = document.getElementById('dialog-overlay')!;
+      const ok = document.getElementById('btn-dialog-ok') as HTMLButtonElement;
+      const cancel = document.getElementById('btn-dialog-secondary') as HTMLButtonElement;
+      const input = document.querySelector<HTMLElement>('.dialog-input')!;
+      const hint = document.getElementById('dialog-input-hint')!;
+      // jsdom does not focus an editable element by itself.
+      input.tabIndex = 0;
+      const type = () => {
+        const event = new InputEvent('beforeinput', { data: 'x', cancelable: true });
+        input.dispatchEvent(event);
+        return !event.defaultPrevented;
+      };
+
+      ok.focus();
+      ok.click();
+      expect(submit).toHaveBeenCalledExactlyOnceWith('Studio3');
+      expect(hint.textContent).toBe('common.wait');
+      expect([ok.disabled, cancel.disabled]).toEqual([true, true]);
+      expect(type()).toBe(false);
+      // Neither a second Enter, Cancel nor Back ends or repeats the save.
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      cancel.click();
+      expect(offerBackToTopWindow().handled).toBe(true);
+      expect(submit).toHaveBeenCalledOnce();
+      expect(overlay.classList.contains('show')).toBe(true);
+
+      answers[0]!(() => 'That nickname is already in use');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(overlay.classList.contains('show')).toBe(true);
+      expect(input.textContent).toBe('Studio3');
+      expect(hint.textContent).toBe('That nickname is already in use');
+      expect(hint.classList.contains('error')).toBe(true);
+      expect([ok.disabled, cancel.disabled]).toEqual([false, false]);
+      expect(document.activeElement).toBe(input);
+      expect(type()).toBe(true);
+
+      ok.click();
+      expect(hint.classList.contains('error')).toBe(false);
+      answers[1]!(null);
+      await expect(promise).resolves.toEqual({ action: 'ok', inputValue: 'Studio3' });
+      expect(overlay.classList.contains('show')).toBe(false);
+      expect([ok.disabled, cancel.disabled]).toEqual([false, false]);
+      vi.advanceTimersByTime(10);
+    });
+
+    it('closes a dialog that is saving when its signal aborts, and leaves the next one alone', async () => {
+      const { showDialog, closeDialog } = await import('../dialog.ts');
+      const controller = new AbortController();
+      let answer!: (refusal: string | null) => void;
+      const first = showDialog({
+        inputField: {
+          defaultValue: 'Studio3',
+          submit: () => new Promise<string | null>((resolve) => (answer = resolve)),
+        },
+        signal: controller.signal,
+      });
+      vi.advanceTimersByTime(10);
+      const ok = document.getElementById('btn-dialog-ok') as HTMLButtonElement;
+      ok.click();
+      controller.abort();
+      await expect(first).resolves.toEqual({ action: 'superseded', inputValue: 'Studio3' });
+
+      const next = showDialog({ message: 'Next' });
+      vi.advanceTimersByTime(10);
+      expect(ok.disabled).toBe(false);
+      answer(null);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(document.getElementById('dialog-overlay')!.classList.contains('show')).toBe(true);
+      closeDialog('close');
+      await expect(next).resolves.toEqual({ action: 'close' });
+      vi.advanceTimersByTime(10);
     });
 
     it('marks both PIN halves invalid under a refused PIN until a digit is typed', async () => {
@@ -1881,8 +2049,9 @@ describe('Dialog System', () => {
       expect(radio).not.toMatch(/display:\s*none|visibility:\s*hidden|pointer-events:\s*none/);
       expect(radio).toMatch(/top: 0;\s*left: 0;\s*width: 100%;\s*height: 100%;/);
       expect(radio).not.toMatch(/\b(?:inline|block)-size:\s*1px/);
-      // A wrapped step-2 question uses the row labels' line height.
-      expect(block('#dialog-overlay.dialog-stepped .dialog-title')).toContain('line-height: 1.3');
+      // A wrapped title, the step-2 question too, uses the row labels' line height.
+      expect(block('.dialog-title')).toContain('line-height: 1.3');
+      expect(block('#dialog-overlay.dialog-stepped .dialog-title')).not.toContain('line-height');
       // The panel keeps its top edge across page swaps through a relative offset.
       expect(block('#dialog-overlay.dialog-stepped .dialog')).toMatch(
         /position: relative;\s*top: var\(--dialog-step-offset, 0px\);/,

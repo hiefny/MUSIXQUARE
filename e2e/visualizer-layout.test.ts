@@ -238,7 +238,11 @@ async function readVariableGaps(page: Page): Promise<VariableGapGeometry> {
     const titleRect = title.getBoundingClientRect();
     const artistRect = artist.getBoundingClientRect();
     const artistVisible = getComputedStyle(artist).display !== 'none';
-    const metadataBottom = artistVisible ? artistRect.bottom : titleRect.bottom;
+    // The row's end: its box reaches further down, and its margin gives that back.
+    const metadata = artistVisible ? artist : title;
+    const metadataBottom =
+      (artistVisible ? artistRect : titleRect).bottom +
+      Number.parseFloat(getComputedStyle(metadata).marginBottom);
     const seekRect = seek.getBoundingClientRect();
     const transportRect = transport.getBoundingClientRect();
     const secondaryAreaRect = secondaryArea.getBoundingClientRect();

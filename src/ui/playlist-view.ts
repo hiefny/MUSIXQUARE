@@ -17,7 +17,13 @@ import { escapeHtml } from './dom.ts';
 import { t } from '../i18n/index.ts';
 import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
-import { getYouTubePlayer, setSubItemsLoadError } from '../youtube/_state.ts';
+import {
+  getYouTubePlayer,
+  hasServerAnsweredTitles,
+  isTitleRefused,
+  notePressedRow,
+  setSubItemsLoadError,
+} from '../youtube/_state.ts';
 import { getPlaylistSubItems, getPlaylistSubItemsKey } from '../youtube/queue-manifest.ts';
 import type { PlaylistReorderController, PlaylistReorderStep } from './playlist-reorder.ts';
 import type { PlaylistRemovalController } from './playlist-removal.ts';
@@ -30,6 +36,7 @@ import {
   type PlaylistCurrentJumpController,
   type PlaylistCurrentSelection,
 } from './playlist-current-jump.ts';
+import { findPlaylistEntry } from './playlist-row.ts';
 import { capturePlaylistScrollAnchor } from './playlist-scroll-anchor.ts';
 import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
@@ -267,11 +274,7 @@ function ensureFollowController(
 
 function renderedPlaylistEntry(queueItemId: QueueItemId): HTMLElement | null {
   const list = document.getElementById('playlist-ui');
-  if (!list) return null;
-  for (const child of list.children) {
-    if (child instanceof HTMLElement && child.dataset.queueItemId === queueItemId) return child;
-  }
-  return null;
+  return list && findPlaylistEntry(list, queueItemId);
 }
 
 /**
@@ -302,7 +305,7 @@ function showExpansionChange(queueItemId: QueueItemId, expanding: boolean): void
     const selection = currentFollowSelection();
     _followController?.updateSelection(selection.queueItemId, selection.subIndex);
     _followController?.afterRender();
-    _currentJumpController?.afterRender();
+    _currentJumpController?.refresh();
     return;
   }
   if (!expanding) {
@@ -330,32 +333,40 @@ function toggleExpansion(queueItemId: QueueItemId): void {
   const expanding = !isExpanded(item);
   _expansionOverrides.set(queueItemId, expanding);
   const playlistId = item.playlistId;
-  const key = playlistId ? getPlaylistSubItemsKey(item)! : null;
   // Ask for the tracks before the list opens: a cached list can arrive at
   // once, and the opening render then shows it.
-  if (expanding && playlistId && key) {
-    if (getPlaylistSubItems(item)?.loadError) setSubItemsLoadError(key, false);
-    bus.emit('youtube:populate-sub-items', playlistId, queueItemId);
-  }
+  if (expanding && playlistId) requestSubItems(item, playlistId);
   showExpansionChange(queueItemId, expanding);
+  if (!expanding && playlistId) clearManagedTimer(subItemsTimeoutKey(queueItemId));
+}
 
-  if (!playlistId || !key) return;
-  const timerKey = `sub-items-timeout-${queueItemId}`;
+function subItemsTimeoutKey(queueItemId: QueueItemId): string {
+  return `sub-items-timeout-${queueItemId}`;
+}
 
-  if (expanding) {
-    setManagedTimer(
-      timerKey,
-      () => {
-        const currentItem = getQueueItemById(queueItemId);
-        if (!currentItem) return;
-        const entry = getPlaylistSubItems(currentItem);
-        if (!entry?.ids?.length) setSubItemsLoadError(key, true);
-      },
-      SUB_ITEMS_LOAD_TIMEOUT_MS,
-    );
-  } else {
-    clearManagedTimer(timerKey);
-  }
+/** Asks for the tracks of a playlist whose list is open or about to open. */
+function requestSubItems(item: PlaylistItem, playlistId: string): void {
+  const { queueItemId } = item;
+  const key = getPlaylistSubItemsKey(item)!;
+  if (getPlaylistSubItems(item)?.loadError) setSubItemsLoadError(key, false);
+  setManagedTimer(
+    subItemsTimeoutKey(queueItemId),
+    () => {
+      const currentItem = getQueueItemById(queueItemId);
+      if (!currentItem) return;
+      const entry = getPlaylistSubItems(currentItem);
+      if (!entry?.ids?.length && !entry?.loadError) setSubItemsLoadError(key, true);
+    },
+    SUB_ITEMS_LOAD_TIMEOUT_MS,
+  );
+  bus.emit('youtube:populate-sub-items', playlistId, queueItemId, true);
+}
+
+/** The failure row of an open list was pressed. */
+function retrySubItems(row: HTMLElement): void {
+  const item = getQueueItemById(queueItemIdFromElement(row));
+  if (!item?.playlistId || !getPlaylistSubItems(item)?.loadError) return;
+  requestSubItems(item, item.playlistId);
 }
 
 type PlaylistPlaybackIndicatorState = 'loading' | 'playing' | 'paused' | null;
@@ -464,6 +475,21 @@ function cancelSubPlaylistProgressiveRenders(): void {
   _subPlaylistRenderFrames.clear();
 }
 
+/** A video that nobody can name is called by its place in the list. */
+function subTrackTitle(
+  playlistId: string,
+  subData: NonNullable<ReturnType<typeof getPlaylistSubItems>>,
+  subIndex: number,
+): string {
+  const title = subData.titles?.[subIndex];
+  if (title) return title;
+  const isNameless =
+    isTitleRefused(subData.ids[subIndex] ?? '') && hasServerAnsweredTitles(playlistId);
+  return isNameless
+    ? t('playlist.video_number', { idx: subIndex + 1 })
+    : t('playlist.video_fallback');
+}
+
 function createSubTrackItem(
   item: PlaylistItem,
   videoId: string,
@@ -471,7 +497,10 @@ function createSubTrackItem(
   title: string,
   isActiveSub: boolean,
 ): HTMLLIElement {
-  const subItem = document.createElement('li');
+  // The row is a button inside the list item: as the item itself it would take
+  // the video out of the list for a screen reader.
+  const entry = document.createElement('li');
+  const subItem = document.createElement('div');
   subItem.className = 'sub-track-item';
   subItem.dataset.queueItemId = item.queueItemId;
   subItem.dataset.subIndex = String(subIndex);
@@ -493,7 +522,8 @@ function createSubTrackItem(
   applyUserTextFontFallback(subName, title);
   subItem.replaceChildren(subIdx, subName);
   setSubTrackActive(subItem, isActiveSub);
-  return subItem;
+  entry.appendChild(subItem);
+  return entry;
 }
 
 function setSubTrackActive(subItem: HTMLElement, isActiveSub: boolean): void {
@@ -526,7 +556,9 @@ function syncSubPlaylistTabStop(subUl: HTMLElement): void {
 
 function subTrackForKey(subItem: HTMLElement, key: string): HTMLElement | null {
   const rows = Array.from(
-    subItem.parentElement?.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]') ?? [],
+    subItem
+      .closest('.sub-playlist')
+      ?.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]') ?? [],
   );
   if (key === 'Home') return rows[0] ?? null;
   if (key === 'End') return rows[rows.length - 1] ?? null;
@@ -556,8 +588,7 @@ function scheduleSubPlaylistBatch(
     const endIndex = Math.min(ids.length, startIndex + SUB_ITEMS_RENDER_BATCH_SIZE);
     const fragment = document.createDocumentFragment();
     for (let subIndex = startIndex; subIndex < endIndex; subIndex += 1) {
-      const title =
-        latest.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+      const title = subTrackTitle(playlistId, latest, subIndex);
       fragment.appendChild(
         createSubTrackItem(
           item,
@@ -630,6 +661,7 @@ function continueSubPlaylist(
   ) {
     return false;
   }
+  const { playlistId } = item;
   const { ids } = subData;
   const rows = previous.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]');
   if (
@@ -645,11 +677,13 @@ function continueSubPlaylist(
   rows.forEach((row, subIndex) => {
     const isActiveSub = isCurrent && subIndex === currentYouTubeSubIndex;
     if (row.classList.contains('active') === isActiveSub) return;
-    const title = subData.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
-    row.replaceWith(createSubTrackItem(item, ids[subIndex] || '', subIndex, title, isActiveSub));
+    const title = subTrackTitle(playlistId, subData, subIndex);
+    row.parentElement?.replaceWith(
+      createSubTrackItem(item, ids[subIndex] || '', subIndex, title, isActiveSub),
+    );
   });
   syncSubPlaylistTabStop(previous);
-  syncSubTrackTitles(previous, subData);
+  syncSubTrackTitles(previous, playlistId, subData);
   syncDeferredLoadHint(previous, ids.length === 1 && !subData.manifestComplete);
   previous.toggleAttribute('aria-busy', false);
   if (rows.length < ids.length) {
@@ -680,6 +714,8 @@ function appendSubPlaylist(
 
   const subUl = document.createElement('ul');
   subUl.className = 'sub-playlist';
+  // Safari drops the list role of a list without markers.
+  subUl.setAttribute('role', 'list');
   subUl.dataset.playlistId = playlistId;
   subUl.dataset.queueItemId = item.queueItemId;
   const subData = getPlaylistSubItems(item);
@@ -694,8 +730,7 @@ function appendSubPlaylist(
     const initialEnd = Math.min(ids.length, SUB_ITEMS_INITIAL_RENDER_COUNT);
     const fragment = document.createDocumentFragment();
     for (let subIndex = 0; subIndex < initialEnd; subIndex += 1) {
-      const title =
-        subData.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+      const title = subTrackTitle(playlistId, subData, subIndex);
       fragment.appendChild(
         createSubTrackItem(
           item,
@@ -725,8 +760,14 @@ function appendSubPlaylist(
   } else if (subData?.loadError) {
     subUl.dataset.renderState = 'error';
     const error = document.createElement('li');
-    error.className = 'sub-track-item error';
-    error.textContent = t('playlist.sub_load_failed');
+    const retry = document.createElement('div');
+    retry.className = 'sub-track-item error';
+    retry.dataset.action = 'retry-sub-items';
+    retry.dataset.queueItemId = item.queueItemId;
+    retry.setAttribute('role', 'button');
+    retry.tabIndex = 0;
+    retry.textContent = t('playlist.sub_load_failed');
+    error.appendChild(retry);
     subUl.appendChild(error);
   } else {
     subUl.dataset.renderState = 'loading';
@@ -745,6 +786,7 @@ function appendSubPlaylist(
 /** Writes the latest titles onto mounted rows; null when the rows are not these videos. */
 function syncSubTrackTitles(
   subUl: HTMLUListElement,
+  playlistId: string,
   latest: NonNullable<ReturnType<typeof getPlaylistSubItems>>,
 ): HTMLElement[] | null {
   const changedTitles: HTMLElement[] = [];
@@ -759,7 +801,7 @@ function syncSubTrackTitles(
     ) {
       return null;
     }
-    const title = latest.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+    const title = subTrackTitle(playlistId, latest, subIndex);
     const name = row.querySelector<HTMLElement>('.sub-name');
     if (name && name.textContent !== title) {
       name.dir = 'auto';
@@ -804,7 +846,7 @@ function patchRenderedSubPlaylistTitles(list: HTMLElement): boolean {
     // A single-video list can become complete without changing its ID or title.
     if (latest.ids.length === 1) syncDeferredLoadHint(subUl, !latest.manifestComplete);
 
-    const changed = syncSubTrackTitles(subUl, latest);
+    const changed = syncSubTrackTitles(subUl, playlistId, latest);
     if (!changed) return false;
     changedTitles.push(...changed);
   }
@@ -1210,7 +1252,7 @@ function syncRenderedPlaylist(): boolean {
   _reorderController?.afterRender();
   _removalController?.afterRender();
   _followController?.afterRender();
-  _currentJumpController?.afterRender();
+  _currentJumpController?.refresh();
   if (changedTitles.length) schedulePlaylistTitleMarqueeMeasure(list, changedTitles);
   return true;
 }
@@ -1264,7 +1306,7 @@ export function updatePlaylistUI(): void {
 
   if (playlist.length === 0 && uploads.length === 0) {
     followController.reset();
-    _currentJumpController?.afterRender();
+    _currentJumpController?.refresh();
     const key = 'playlist.empty_hint';
     const empty = document.createElement('li');
     empty.className = 'list-empty-state';
@@ -1374,7 +1416,7 @@ export function updatePlaylistUI(): void {
   _reorderController?.afterRender();
   _removalController?.afterRender();
   followController.afterRender();
-  _currentJumpController?.afterRender();
+  _currentJumpController?.refresh();
   schedulePlaylistTitleMarqueeMeasure(list);
 }
 
@@ -1446,6 +1488,14 @@ function installDomDelegation(list: HTMLElement): void {
         } else if (id) _pendingRemovalToggle = id;
         return;
       }
+      const retry = target.closest<HTMLElement>('[data-action="retry-sub-items"]');
+      if (retry) {
+        event.preventDefault();
+        event.stopPropagation();
+        playUiTouchSoundForPress(event);
+        retrySubItems(retry);
+        return;
+      }
       const subItem = target.closest<HTMLElement>('.sub-track-item[data-sub-index]');
       if (subItem) {
         event.preventDefault();
@@ -1453,12 +1503,12 @@ function installDomDelegation(list: HTMLElement): void {
         const id = queueItemIdFromElement(subItem);
         if (!id) return;
         playUiTouchSoundForPress(event);
-        seekSubItem(id, Number(subItem.dataset.subIndex), true);
+        if (seekSubItem(id, Number(subItem.dataset.subIndex))) notePressedRow(id);
         return;
       }
       const row = target.closest<HTMLElement>('.track-item[data-queue-item-id]');
       const id = queueItemIdFromElement(row);
-      if (row && id) playQueueItem(id, true);
+      if (row && id && playQueueItem(id)) notePressedRow(id);
     },
     { signal },
   );
@@ -1479,6 +1529,14 @@ function installDomDelegation(list: HTMLElement): void {
         }
       }
       if (event.key !== 'Enter' && event.key !== ' ') return;
+      const retry = target?.closest<HTMLElement>('[data-action="retry-sub-items"]');
+      if (retry) {
+        event.preventDefault();
+        if (event.repeat) return;
+        playUiTouchSoundForPress(event);
+        retrySubItems(retry);
+        return;
+      }
       if (!subItem) {
         // A button clicks again on every repeat of a held Enter, which would
         // start the track, or pick and unpick it, over and over.
@@ -1490,7 +1548,7 @@ function installDomDelegation(list: HTMLElement): void {
       const id = queueItemIdFromElement(subItem);
       if (!id) return;
       playUiTouchSoundForPress(event);
-      seekSubItem(id, Number(subItem.dataset.subIndex), true);
+      if (seekSubItem(id, Number(subItem.dataset.subIndex))) notePressedRow(id);
     },
     { signal },
   );
@@ -1698,9 +1756,12 @@ function syncPlaylistSwitchButton(): void {
   const slots = getState('playlist.slots');
   button.hidden = !slots;
   const plainTitle = button.parentElement?.querySelector<HTMLElement>(
-    ':scope > .tab-title[data-i18n="nav.playlist"]',
+    ':scope > .tab-title[data-i18n="nav.playlist_compact"]',
   );
   if (plainTitle) plainTitle.hidden = !!slots;
+  // A button is not a heading, so a screen-reader one takes the title's place.
+  const heading = document.getElementById('playlist-switch-heading');
+  if (heading) heading.hidden = !slots;
   if (slots) renderPlaylistSlotName(label, slots.activeSlot);
 }
 
@@ -1881,8 +1942,8 @@ export function initPlaylistView(): void {
         _removalController?.notifyPlaylistHidden(destination ?? null);
       } else {
         // The wide dashboard keeps the playlist on screen, but moving to
-        // another tab still ends deletion mode. Only a tap on a row switches
-        // tabs for a track start, so this follows a real navigation.
+        // another tab still ends deletion mode. A track that starts opens no
+        // tab, so this only follows a real navigation.
         _removalController?.cancel();
       }
     }

@@ -1,4 +1,5 @@
 import { bus, createBusScope } from '../core/events.ts';
+import { drawInviteQr } from '../core/invite-qr.ts';
 import { log } from '../core/log.ts';
 import { NOT_DESKTOP_LAYOUT_QUERY } from '../core/layout-breakpoints.ts';
 import { getState, setState } from '../core/state.ts';
@@ -47,7 +48,6 @@ import { setChannelMode } from '../audio/channel.ts';
 import { getSystemAudioReplacedPlayback } from '../audio/system-capture.ts';
 import { getHostNow, isClockCalibrated } from '../network/shared-clock.ts';
 import { broadcast, safeSend } from '../network/peer.ts';
-import { registerHandlers } from '../network/protocol.ts';
 import { hideSetupOverlay } from '../ui/setup-shared.ts';
 import { showDialog } from '../ui/dialog.ts';
 import { showLoader, showToast } from '../ui/toast.ts';
@@ -227,7 +227,6 @@ let _pendingDemoExitFinish: (() => void) | null = null;
 let _finishDemoBackSurface: (() => void) | null = null;
 let _demoEnterRevealRaf = 0;
 let _demoCurtainAnimation: Animation | null = null;
-let _lastDemoStateBroadcastKey = '';
 const _demoStepCollapseTimers = new WeakMap<HTMLElement, number>();
 const _demoBlobCache = new Map<string, Blob>();
 const _demoPreloadInFlight = new Map<string, Promise<Blob>>();
@@ -737,16 +736,6 @@ function createDemoEnterMessage(index = _demoTrackIndex) {
   } as const;
 }
 
-function getDemoStateBroadcastKey(index = _demoTrackIndex): string {
-  return [
-    index,
-    getState('demo.reverbOn') ? 1 : 0,
-    getState('demo.bassBoostOn') ? 1 : 0,
-    getState('demo.trebleBoostOn') ? 1 : 0,
-    getState('demo.surroundOn') ? 1 : 0,
-  ].join(':');
-}
-
 function createDemoPlayMessage(index = _demoTrackIndex, time = 0, hostStartAt = getHostNow()) {
   return {
     type: MSG.DEMO_PLAY,
@@ -758,16 +747,7 @@ function createDemoPlayMessage(index = _demoTrackIndex, time = 0, hostStartAt = 
 
 function broadcastDemoEnter(index = _demoTrackIndex): void {
   if (!isDemoHost()) return;
-  _lastDemoStateBroadcastKey = getDemoStateBroadcastKey(index);
   broadcast(createDemoEnterMessage(index));
-}
-
-function broadcastDemoStateIfChanged(): void {
-  if (!isDemoHost() || !getState('demo.active')) return;
-  const key = getDemoStateBroadcastKey();
-  if (_lastDemoStateBroadcastKey === key) return;
-  _lastDemoStateBroadcastKey = key;
-  broadcast(createDemoEnterMessage(_demoTrackIndex));
 }
 
 function broadcastDemoExit(): void {
@@ -920,11 +900,7 @@ async function fetchDemoBlobForLoad(track: DemoTrack, owner: DemoLoadOwner): Pro
   }
 }
 
-async function loadDemoTrack(
-  index: number,
-  options: { autoplay: boolean },
-  owner: DemoLoadOwner,
-): Promise<DemoAsyncResult> {
+async function loadDemoTrack(index: number, owner: DemoLoadOwner): Promise<DemoAsyncResult> {
   if (!isCurrentDemoLoadOwner(owner)) return getDemoLoadResult(owner, 'superseded');
   // Retire output before exposing the next demo identity. Otherwise a fast
   // guest can bootstrap from a PONG advertising the old source as the new row.
@@ -966,10 +942,6 @@ async function loadDemoTrack(
     if (!isCurrentDemoLoadOwner(owner)) return getDemoLoadResult(owner, 'superseded');
 
     preloadDemoTrack(getNextDemoTrackIndex(index));
-    if (options.autoplay) {
-      await play(0);
-      if (!isCurrentDemoLoadOwner(owner)) return getDemoLoadResult(owner, 'superseded');
-    }
     return getDemoLoadResult(owner, 'applied');
   } catch (error) {
     // Fetch/decode cannot always be cancelled by the browser. Once a newer
@@ -1090,9 +1062,9 @@ function transitionThroughDemoCurtain(onCovered: () => void, onRevealed?: () => 
 }
 
 function applyDemoDomActive(overlay: HTMLElement | null): void {
-  document.body.classList.add('mode-demo', 'demo-mobile');
+  document.body.classList.add('mode-demo');
   if (overlay) {
-    overlay.classList.remove('entering', 'exiting');
+    overlay.classList.remove('exiting');
     overlay.classList.add('active');
     overlay.setAttribute('aria-hidden', 'false');
   }
@@ -1105,8 +1077,8 @@ function applyDemoDomActive(overlay: HTMLElement | null): void {
 function applyDemoDomInactive(overlay: HTMLElement | null): void {
   const wasShown = !!overlay?.classList.contains('active');
   setDemoChromeHiding(false);
-  document.body.classList.remove('mode-demo', 'demo-mobile');
-  overlay?.classList.remove('active', 'entering', 'exiting');
+  document.body.classList.remove('mode-demo');
+  overlay?.classList.remove('active', 'exiting');
   restoreVisualizer();
   bus.emit('visualizer:refresh-presentation');
   updateOverlayOpenClass();
@@ -1144,7 +1116,6 @@ function setDemoDomActive(active: boolean, options: { afterCovered?: () => void 
   } else {
     const wasActive = !!overlay?.classList.contains('active');
     if (overlay) {
-      overlay.classList.remove('entering');
       overlay.classList.add('exiting');
       overlay.setAttribute('aria-hidden', 'true');
     }
@@ -1343,25 +1314,10 @@ async function renderDemoQRCode(code: string): Promise<void> {
   }
 
   try {
-    const { default: QRCode } = await import('qrcode');
-    const svgString = await QRCode.toString(`MUSIXQUARE.COM/${code}`, {
-      type: 'svg',
-      margin: 2,
-      errorCorrectionLevel: 'L',
-      color: {
-        dark: '#000000',
-        light: '#00000000',
-      },
-    });
+    const svg = await drawInviteQr(code);
     if (gen !== _demoQrGeneration) return;
-    container.innerHTML = svgString;
+    container.replaceChildren(svg);
     _lastQrRenderedCode = code;
-    const svg = container.querySelector('svg');
-    if (svg) {
-      svg.classList.add('qr-svg');
-      svg.removeAttribute('width');
-      svg.removeAttribute('height');
-    }
   } catch (error) {
     if (gen !== _demoQrGeneration) return;
     log.warn('[Demo] QR generation failed', error);
@@ -1532,7 +1488,6 @@ function syncDemoEffectStateFromAudio(): void {
   rememberDemoBaseEq();
   applyDemoEffectState(readDemoEffectStateFromAudio(!!getState('demo.trebleBoostOn')));
   syncEffectButtons();
-  broadcastDemoStateIfChanged();
 }
 
 function scheduleDemoEffectStateSync(): void {
@@ -1712,7 +1667,6 @@ function startDemoPlayback(time = 0): void {
 
 type EnterDemoOptions = {
   index?: number;
-  autoplay?: boolean;
   broadcastEntry?: boolean;
 };
 
@@ -1740,8 +1694,8 @@ function drainQueuedDemoEnter(): void {
   if (queued === null) return;
   if (!getState('demo.active') || getState('demo.loading')) return;
   if (queued !== _demoTrackIndex || !getCurrentAudioBuffer()) {
-    void enterDemoMode({ index: queued, autoplay: false, broadcastEntry: false }).catch(
-      (error: unknown) => log.warn('[Demo] Queued demo enter failed:', error),
+    void enterDemoMode({ index: queued, broadcastEntry: false }).catch((error: unknown) =>
+      log.warn('[Demo] Queued demo enter failed:', error),
     );
     return;
   }
@@ -1780,7 +1734,7 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
       setState('demo.loading', true);
       let result: DemoAsyncResult;
       try {
-        result = await loadDemoTrack(nextIndex, { autoplay: !!options.autoplay }, owner);
+        result = await loadDemoTrack(nextIndex, owner);
       } catch (error) {
         if (drainAfterFailedDemoLoad(owner)) return getDemoLoadResult(owner, 'superseded');
         if (isCurrentDemoLoadOwner(owner) && _reportedDemoLoadFailure !== nextIndex) {
@@ -1834,7 +1788,7 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
 
   let result: DemoAsyncResult;
   try {
-    result = await loadDemoTrack(_demoTrackIndex, { autoplay: !!options.autoplay }, owner);
+    result = await loadDemoTrack(_demoTrackIndex, owner);
     if (!isCurrentDemoResult(result)) return result;
     applyPendingDemoPlayback();
     // One toast shows at a time. The one that says what the tour stopped stays:
@@ -1882,7 +1836,6 @@ function exitDemoMode(options: ExitDemoOptions = {}): void {
   _appliedDemoPlaybackIntent = null;
   _hostDemoPlayOwner = null;
   _queuedDemoEnterIndex = null;
-  _lastDemoStateBroadcastKey = '';
   stopAllMedia({
     cancelInFlight: true,
   });
@@ -2092,7 +2045,7 @@ function toggleDemoPlay(): void {
   if (!getCurrentAudioBuffer()) {
     const owner = beginDemoLoad();
     setState('demo.loading', true);
-    void loadDemoTrack(_demoTrackIndex, { autoplay: false }, owner)
+    void loadDemoTrack(_demoTrackIndex, owner)
       .then((result) => {
         if (!isCurrentDemoResult(result)) return;
         startDemoPlayback(0);
@@ -2124,7 +2077,7 @@ function advanceDemoTrack(): void {
   const nextIndex = getNextDemoTrackIndex(_demoTrackIndex);
   const owner = beginDemoLoad();
   setState('demo.loading', true);
-  const loading = loadDemoTrack(nextIndex, { autoplay: false }, owner);
+  const loading = loadDemoTrack(nextIndex, owner);
   broadcastDemoEnter(nextIndex);
   void loading
     .then((result) => {
@@ -2151,7 +2104,7 @@ function getHostDemo(): HostDemo | null {
 }
 
 function enterHostDemo(index: number, source: string): void {
-  void enterDemoMode({ index, autoplay: false, broadcastEntry: false }).catch((error: unknown) =>
+  void enterDemoMode({ index, broadcastEntry: false }).catch((error: unknown) =>
     log.warn(`[Demo] ${source} failed:`, error),
   );
 }
@@ -2180,9 +2133,9 @@ function handleDemoEnterMessage(data: Record<string, unknown>, conn?: DataConnec
     syncEffectButtons();
   };
 
-  // Effect-toggle rebroadcasts (already active, same loaded track)
-  // must not re-run the full enterDemoMode DOM path — that fired ~5 synthetic
-  // resize storms per toggle on every guest. Flags-only apply.
+  // A repeated entry for the track this guest already has, such as the one a
+  // host sends after a reconnect, must not re-run the full enterDemoMode DOM
+  // path, which fires several synthetic resizes.
   if (
     getState('demo.active') &&
     !getState('demo.loading') &&
@@ -2193,7 +2146,7 @@ function handleDemoEnterMessage(data: Record<string, unknown>, conn?: DataConnec
     return;
   }
 
-  const entry = enterDemoMode({ index, autoplay: false, broadcastEntry: false });
+  const entry = enterDemoMode({ index, broadcastEntry: false });
   // Entry publishes demo.active synchronously before fetching media. Apply
   // applied effects at this message boundary, including while a track is
   // loading, so an older fetch completion cannot overwrite a newer update.
@@ -2220,6 +2173,12 @@ function handleDemoPlayMessage(data: Record<string, unknown>, conn?: DataConnect
     receivedAt: Date.now(),
   };
   _hostDemo = { index, room: _demoPlaybackIntent.room, playback: _demoPlaybackIntent };
+  bus.emit('sync:diagnostic-standard-command', {
+    trackKey: `demo:${index}`,
+    playing: true,
+    positionSeconds: _demoPlaybackIntent.time,
+    hostStartAtMs: _demoPlaybackIntent.hostStartAt,
+  });
 
   if (!getState('demo.active') || _demoTrackIndex !== index || !getCurrentAudioBuffer()) {
     enterHostDemo(index, 'Guest demo play-enter');
@@ -2245,6 +2204,11 @@ function handleDemoPauseMessage(data: Record<string, unknown>, conn?: DataConnec
   if (hostDemo) _hostDemo = { ...hostDemo, playback: intent };
   if (!active) return;
   _demoPlaybackIntent = intent;
+  bus.emit('sync:diagnostic-standard-command', {
+    trackKey: `demo:${intent.index}`,
+    playing: false,
+    positionSeconds: time,
+  });
   // Stop an already scheduled source immediately; decode completion reapplies
   // the same latest position after loadDemoFile's position reset.
   pause(time);
@@ -2395,21 +2359,9 @@ export function handleDemoProtocolMessage(
   }
 }
 
-export function initDemoMode(
-  options: { protocolHandlersRegistered?: boolean; suppressFirstRunPrompt?: boolean } = {},
-): void {
+export function initDemoMode(options: { suppressFirstRunPrompt?: boolean } = {}): void {
   _busScope.dispose();
   bindDemoDom();
-  if (!options.protocolHandlersRegistered) {
-    registerHandlers({
-      [MSG.DEMO_ENTER]: handleDemoEnterMessage,
-      [MSG.DEMO_PLAY]: handleDemoPlayMessage,
-      [MSG.DEMO_PAUSE]: handleDemoPauseMessage,
-      [MSG.DEMO_EXIT]: handleDemoExitMessage,
-      [MSG.REQUEST_DEMO_ENTER]: handleRequestDemoEnterMessage,
-      [MSG.REQUEST_DEMO_EXIT]: handleRequestDemoExitMessage,
-    });
-  }
   _suppressFirstRunPrompt = options.suppressFirstRunPrompt ?? hasAppUseRecord();
 
   _busScope.on('demo:enter', () => {
@@ -2431,7 +2383,7 @@ export function initDemoMode(
       return;
     }
     observeDemoOperation(
-      enterDemoMode({ index: 0, autoplay: false, broadcastEntry: true }).then((result) => {
+      enterDemoMode({ index: 0, broadcastEntry: true }).then((result) => {
         if (!isCurrentDemoResult(result)) return;
         startDemoPlayback(0);
       }),

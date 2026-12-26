@@ -34,6 +34,14 @@ function seekPointer(type: string, pointerId: number, clientX = 200): MouseEvent
   return event;
 }
 
+/** What a screen reader gets as the bar's description. */
+function describedBy(slider: HTMLInputElement): string {
+  return (slider.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent ?? '')
+    .join(' ');
+}
+
 const zeroStartFacade = vi.hoisted(() => ({ active: false, inFlight: false }));
 
 vi.mock('../../player/transport.ts', () => ({
@@ -359,8 +367,10 @@ describe('initSeekBar playback mode gates', () => {
     slider.dispatchEvent(new Event('change'));
     expect(slider.value).toBe('0');
     expect(slider.max).toBe('0');
-    // The unavailable value text is the bar's one-phrase state, not the toast.
-    expect(slider.getAttribute('aria-valuetext')).toBe(t('system_audio.sharing'));
+    // The description is the bar's one-phrase state, not the toast, and the
+    // value does not repeat it.
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:00');
+    expect(describedBy(slider)).toBe(t('system_audio.sharing'));
     expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
     expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
     expect(seekTo).not.toHaveBeenCalled();
@@ -1326,10 +1336,221 @@ describe('initSeekBar playback mode gates', () => {
 
     expect(slider.value).toBe('0');
     expect(slider.max).toBe('0');
-    expect(slider.getAttribute('aria-valuetext')).toBe(t('player.no_media'));
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:00');
+    expect(describedBy(slider)).toBe(t('player.no_media'));
     expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
     expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
     expect(seekTo).not.toHaveBeenCalled();
+  });
+
+  it('reads the time on screen while the next media still opens', () => {
+    initSeekBar();
+    const slider = document.getElementById('seek-slider') as HTMLInputElement;
+    expect(describedBy(slider)).toBe(t('player.no_media'));
+
+    setState('playback.mode', 'youtube');
+    setState('playback.activity', 'playing');
+    expect(describedBy(slider)).not.toContain(t('player.no_media'));
+    bus.emit('ui:time-update', '1:23', '4:56', 83, 296);
+    expect(slider.getAttribute('aria-valuetext')).toBe('1:23');
+
+    bus.emit('ui:seek-reset');
+    expect(document.getElementById('time-curr')?.textContent).toBe('0:00');
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:00');
+
+    // The clock already runs while the new video's length is unknown.
+    bus.emit('ui:time-update', '0:03', '0:00', 3, 0);
+    expect(document.getElementById('time-curr')?.textContent).toBe('0:03');
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:03');
+  });
+
+  describe('while a live plays', () => {
+    const START = 4_500_635;
+    const HEAD = 4_543_835;
+    const slider = () => document.getElementById('seek-slider') as HTMLInputElement;
+    const word = () => document.getElementById('time-live') as HTMLButtonElement;
+    const total = () => document.getElementById('time-dur')!;
+    const filled = () => slider().style.getPropertyValue('--range-progress');
+
+    /** One tick of the YouTube loop, as iframe.ts sends it for a live. */
+    function tick(position: number, start = START, head = HEAD): void {
+      bus.emit('ui:time-update', `fmt:${Math.floor(position)}`, 'fmt:0', position, 0, {
+        start,
+        head,
+      });
+    }
+
+    beforeEach(() => {
+      document.body.innerHTML = `
+        <input id="seek-slider" type="range" min="0" max="0" value="0" step="0.1"
+          data-keyboard-step="5" />
+        <span id="time-curr"></span><span id="time-dur">-:--</span>
+        <button id="time-live" hidden><span data-i18n="player.live">Live</span></button>`;
+      setState('playback.mode', 'youtube');
+      setState('playback.activity', 'playing');
+      setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+      initSeekBar();
+      installRangeDragGuard();
+    });
+
+    it('spans what the live can play, and is full at the present', () => {
+      tick(HEAD);
+      expect([slider().min, slider().max, slider().value]).toEqual([
+        String(START),
+        String(HEAD),
+        String(HEAD),
+      ]);
+      expect(filled()).toBe('100%');
+      expect(slider().getAttribute('aria-valuetext')).toBe(`fmt:${HEAD}`);
+
+      tick(START + (HEAD - START) / 4, START, HEAD);
+      expect(filled()).toBe('25%');
+      // A broadcast of 40 minutes, and the iframe's own fractions.
+      tick(2_400.37, 0, 2_400.37);
+      expect([slider().min, slider().max, filled()]).toEqual(['0', '2400.3', '100%']);
+      tick(4_543_835.96, 4_500_635.42, 4_543_835.96);
+      expect([slider().min, slider().value]).toEqual(['4500636', '4543835.9']);
+      expect(filled()).toBe('100%');
+      // Paused for longer than the live rewinds.
+      tick(START - 60);
+      expect(filled()).toBe('0%');
+    });
+
+    it('stays full for a live that does not rewind', () => {
+      for (const position of [HEAD + 0.72, HEAD + 1.04, HEAD + 2]) {
+        tick(position, position, position);
+        expect(filled()).toBe('100%');
+        expect(slider().value).toBe(slider().max);
+      }
+    });
+
+    it('shows its word in the place of the total time until something else plays', () => {
+      expect(word().hidden).toBe(true);
+      tick(HEAD);
+      expect([word().hidden, total().hidden]).toEqual([false, true]);
+      // A room command shows its position without a length, before the next tick.
+      bus.emit('ui:time-update', 'fmt:9', '0:00', HEAD - 9, 0);
+      expect([word().hidden, total().hidden, slider().min]).toEqual([false, true, String(START)]);
+
+      bus.emit('ui:time-update', '1:23', '4:56', 83, 296);
+      expect([word().hidden, total().hidden]).toEqual([true, false]);
+      expect([slider().min, slider().max, slider().value]).toEqual(['0', '296', '83']);
+      expect(total().textContent).toBe('4:56');
+    });
+
+    it.each([
+      [
+        'another track',
+        () =>
+          setState('playlist.currentQueueItemId', '20000000-0000-4000-8000-000000000002' as never),
+      ],
+      ['another video of a YouTube playlist', () => setState('youtube.currentSubIndex', 3)],
+      ['nothing', () => setState('playback.mode', null)],
+      ['a file', () => setState('playback.mode', 'file')],
+      ['system audio', () => setState('playback.mode', 'system-audio')],
+    ])('starts at 0 again, without a length, for %s', (_label, change) => {
+      tick(HEAD);
+      change();
+      expect([slider().min, slider().max, slider().value]).toEqual(['0', '0', '0']);
+      expect([word().hidden, total().hidden]).toEqual([true, false]);
+      expect(total().textContent).toBe('-:--');
+    });
+
+    it('goes to the present by its word, wherever the bar is', () => {
+      tick(START + 100);
+      expect(word().title).toBe(t('player.go_live'));
+      word().click();
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(HEAD);
+      expect(slider().value).toBe(String(HEAD));
+      expect(document.getElementById('time-curr')?.textContent).toBe(`fmt:${HEAD}`);
+      expect(getState('player.isSeeking')).toBe(false);
+    });
+
+    it('asks the host for more than the present that this device knows', () => {
+      // The host's iframe can know a later one, and it limits what is past its own.
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { open: true } as DataConnection);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['playback.control']);
+      setState('playback.activity', 'paused');
+      tick(START + 100);
+      word().click();
+      expect(seekTo).toHaveBeenCalledOnce();
+      expect(vi.mocked(seekTo).mock.lastCall![0]).toBeGreaterThan(HEAD + 20);
+      expect(slider().value).toBe(String(HEAD));
+    });
+
+    it('loads the present again by its word only while the live rests', () => {
+      tick(HEAD);
+      word().click();
+      expect(seekTo).not.toHaveBeenCalled();
+
+      setState('playback.activity', 'paused');
+      word().click();
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(HEAD);
+    });
+
+    it('explains the word as it explains the bar to somebody who may not move it', () => {
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { open: true } as DataConnection);
+      tick(HEAD - 3_000);
+      vi.mocked(getTrackPosition).mockReturnValue(HEAD - 3_000);
+      expect(word().getAttribute('aria-disabled')).toBe('true');
+      expect(word().title).toBe(slider().title);
+      expect(document.getElementById('time-live-reason')?.textContent).toBe(slider().title);
+
+      slider().value = String(START);
+      slider().dispatchEvent(new Event('change'));
+      const refusal = vi.mocked(showToast).mock.lastCall;
+      vi.mocked(showToast).mockClear();
+      word().click();
+      word().click();
+
+      expect(vi.mocked(showToast).mock.calls).toEqual([refusal, refusal]);
+      expect(seekTo).not.toHaveBeenCalled();
+      expect(slider().value).toBe(String(HEAD - 3_000));
+    });
+
+    it('leaves a drag alone while the live moves on, and its right end is now', () => {
+      tick(HEAD);
+      slider().dispatchEvent(seekPointer('pointerdown', 1));
+      slider().value = String(HEAD - 7_200);
+      slider().dispatchEvent(new Event('input'));
+      tick(HEAD + 20, START + 20, HEAD + 20);
+      expect([slider().min, slider().max]).toEqual([String(START), String(HEAD)]);
+      expect(slider().value).toBe(String(HEAD - 7_200));
+
+      slider().value = slider().max;
+      slider().dispatchEvent(new Event('input'));
+      slider().dispatchEvent(new Event('change'));
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(HEAD + 20);
+
+      tick(HEAD + 20, START + 20, HEAD + 20);
+      expect([slider().min, slider().max]).toEqual([String(START + 20), String(HEAD + 20)]);
+    });
+
+    it('steps by seconds with the keys, and not past its ends', () => {
+      setState('playback.activity', 'paused');
+      const press = (key: string) => {
+        slider().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        slider().dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+      };
+      tick(START + 12);
+      press('ArrowRight');
+      expect(seekTo).toHaveBeenLastCalledWith(START + 17);
+      for (let i = 0; i < 6; i++) press('ArrowLeft');
+      expect(seekTo).toHaveBeenLastCalledWith(START);
+    });
+
+    it('follows a time link only to a place the live can play', () => {
+      tick(HEAD);
+      seekFromTimeLink(225, '3:45');
+      expect(seekTo).toHaveBeenLastCalledWith(START);
+      seekFromTimeLink(HEAD - 60, 'time');
+      expect(seekTo).toHaveBeenLastCalledWith(HEAD - 60);
+      seekFromTimeLink(HEAD + 600, 'time');
+      expect(seekTo).toHaveBeenLastCalledWith(HEAD);
+    });
   });
 
   it('atomically replaces a stale media timeline when system audio takes ownership', () => {
@@ -1346,8 +1567,8 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.value).toBe('0');
     expect(slider.max).toBe('0');
     expect(slider.getAttribute('aria-disabled')).toBe('true');
-    // The unavailable value text is the bar's one-phrase state, not the toast.
-    expect(slider.getAttribute('aria-valuetext')).toBe(t('system_audio.sharing'));
+    expect(slider.getAttribute('aria-valuetext')).toBe('0:00');
+    expect(describedBy(slider)).toBe(t('system_audio.sharing'));
     expect(document.getElementById('time-curr')?.textContent).toBe('-:--');
     expect(document.getElementById('time-dur')?.textContent).toBe('-:--');
   });

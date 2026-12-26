@@ -47,6 +47,12 @@ export function parseMemberNumber(target: string): number | null {
   return /^#\d+$/.test(target) ? Number(target.slice(1)) : null;
 }
 
+/** Whether a chat command's target names this person. A phone's keyboard may type in full width. */
+export function isSameMemberName(label: string, target: string): boolean {
+  const key = (name: string): string => name.normalize('NFKC').toLowerCase();
+  return key(label) === key(target);
+}
+
 type MemberTargetDevice = Pick<
   DeviceInfo,
   'label' | 'status' | 'joinOrder' | 'memberDisplayNumber'
@@ -65,8 +71,7 @@ export function findRoomMemberDevice<T extends MemberTargetDevice>(
     candidates.find((device) => device.status === 'connected') ?? candidates[0] ?? null;
   const number = parseMemberNumber(target);
   if (number === null) {
-    const nickname = target.toLowerCase();
-    return devices.find((device) => device.label.toLowerCase() === nickname) ?? null;
+    return devices.find((device) => isSameMemberName(device.label, target)) ?? null;
   }
   return (
     firstConnected(devices.filter((device) => device.memberDisplayNumber === number)) ??

@@ -7,6 +7,7 @@ import { bus } from '../../core/events.ts';
 import { resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { handleData } from '../../network/protocol.ts';
+import { registerDemoProtocol } from './__helpers__/demo-protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import {
   isLocalFilePaused,
@@ -14,6 +15,7 @@ import {
   setCurrentAudioBuffer,
 } from '../../player/_state.ts';
 import type { DataConnection } from '../../types/index.ts';
+import { handleDemoProtocolMessage, initDemoMode } from '../mode.ts';
 
 const mocks = vi.hoisted(() => ({
   play: vi.fn(
@@ -104,8 +106,8 @@ describe('demo playback sync bootstrap', () => {
     mocks.isClockCalibrated.mockReturnValue(true);
     setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
 
-    const { initDemoMode } = await import('../mode.ts');
     initDemoMode();
+    registerDemoProtocol(handleDemoProtocolMessage);
   });
 
   afterEach(() => {
@@ -143,6 +145,33 @@ describe('demo playback sync bootstrap', () => {
       expect(container.firstElementChild?.getAttribute('data-i18n')).toBe('connect.no_session');
     } finally {
       encode.mockRestore();
+      container.remove();
+    }
+  });
+
+  it('draws the demo QR when only the first encoder load fails', async () => {
+    const container = document.createElement('div');
+    container.id = 'demo-session-qr';
+    document.body.append(container);
+    // Fresh modules: an earlier test may have loaded the encoder.
+    vi.resetModules();
+    let attempts = 0;
+    vi.doMock('qrcode', () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('chunk unavailable');
+      return { default: { toString: async () => '<svg><path d="M0 0h1v1z"/></svg>' } };
+    });
+    try {
+      const state = await import('../../core/state.ts');
+      (await import('../mode.ts')).initDemoMode();
+      state.setState('network.sessionCode', '123456');
+
+      await vi.waitFor(() => expect(container.childElementCount).toBe(1));
+      expect(container.querySelector('svg')).not.toBeNull();
+      expect(attempts).toBe(2);
+    } finally {
+      vi.doUnmock('qrcode');
+      vi.resetModules();
       container.remove();
     }
   });
@@ -351,6 +380,23 @@ describe('demo playback sync bootstrap', () => {
       expect(isLocalFilePaused()).toBe(false);
     },
   );
+
+  it('tells the sync recorder each demo PLAY and PAUSE from the host', async () => {
+    const hostConn = { open: true, peer: 'host-1' } as DataConnection;
+    setState('network.hostConn', hostConn);
+    setState('network.appRole', 'guest');
+    markQueueAuthorityReady(hostConn);
+    setState('demo.active', true);
+    const commands: unknown[] = [];
+    const off = bus.on('sync:diagnostic-standard-command', (command) => commands.push(command));
+    await handleData({ type: MSG.DEMO_PLAY, index: 0, time: 20, hostStartAt: 10_000 }, hostConn);
+    await handleData({ type: MSG.DEMO_PAUSE, time: 21 }, hostConn);
+    off();
+    expect(commands).toEqual([
+      { trackKey: 'demo:0', playing: true, positionSeconds: 20, hostStartAtMs: 10_000 },
+      { trackKey: 'demo:0', playing: false, positionSeconds: 21 },
+    ]);
+  });
 
   it.each(['pause', 'play', 'connection', 'buffer', 'exit', 'local-pause'] as const)(
     'retires a waiting demo play after a newer %s owner',

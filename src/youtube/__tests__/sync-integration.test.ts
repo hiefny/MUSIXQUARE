@@ -185,6 +185,7 @@ vi.mock('../iframe.ts', async (importOriginal) => ({
   loadYouTubeVideo: vi.fn(),
   prepareYouTubeZeroStartSelection: vi.fn(() => true),
   refreshYouTubeDisplay: vi.fn(),
+  endYouTubePlaybackRequest: vi.fn(),
   markYtStateBroadcast: vi.fn(),
   invalidateYtDurationCache: vi.fn(),
   hideYouTubeTapToPlayGate: vi.fn(),
@@ -2535,6 +2536,20 @@ describe('YouTube Sync — Regression Integration', () => {
       vi.advanceTimersByTime(2000);
 
       expect(broadcastMock).not.toHaveBeenCalled();
+    });
+
+    it('ends the request to play with a pause, so a later seek may buffer', async () => {
+      installPlayer({ __state: 1, __currentTime: 30, __duration: 120 });
+      const { initYouTube, scheduleYtAutoSync } = await importPlayer();
+      const ended = vi.mocked((await import('../iframe.ts')).endYouTubePlaybackRequest);
+      initYouTube();
+      setPlaybackYouTubePlaying();
+      ended.mockClear();
+      bus.emit('youtube:toggle-play');
+      expect(ended).toHaveBeenCalledOnce();
+
+      scheduleYtAutoSync(10, { state: 2 });
+      expect(ended).toHaveBeenCalledTimes(2);
     });
 
     it('preserves participant-local offset state when rejecting a stale PRO schedule', async () => {

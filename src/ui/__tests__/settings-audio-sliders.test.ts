@@ -191,6 +191,42 @@ it('writes each value the way its default is written', async () => {
   }
 });
 
+it('gives each slider the value written beside it as its spoken value', async () => {
+  const spoken = (id: string) => document.getElementById(id)!.getAttribute('aria-valuetext');
+  const slide = (id: string, value: number) => {
+    const slider = document.getElementById(id) as HTMLInputElement;
+    slider.value = String(value);
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  try {
+    expect(spoken('reverb-highcut-slider')).toBe('20.0kHz');
+    slide('reverb-highcut-slider', 100);
+    expect(spoken('reverb-highcut-slider')).toBe('1.0kHz');
+    slide('cutoff-slider', 90);
+    expect(spoken('cutoff-slider')).toBe('90Hz');
+    slide('eq-slider-1', 3);
+    expect(spoken('eq-slider-1')).toBe('+3');
+
+    // A preset, the room's values, a reset and the language move it as well.
+    document.querySelector<HTMLElement>('[data-eq-type="warm"]')!.click();
+    expect(spoken('eq-slider-1')).toBe('+3');
+    expect(spoken('eq-slider-4')).toBe('-3');
+    const effects = createDefaultRoomEffectsState();
+    const reverb = { ...effects.reverb, mixPercent: 28, decaySeconds: 7 };
+    acceptCanonicalRoomSettings({ ...effects, reverb, equalizer: { bandsDb: [0, 0, 4, 0, 0] } }, 1);
+    expect(spoken('reverb-slider')).toBe('28%');
+    expect(spoken('reverb-decay-slider')).toBe('7.0s');
+    expect(spoken('eq-slider-2')).toBe('+4');
+    expect(spoken('eq-slider-4')).toBe('0');
+    await switchLanguage('de');
+    expect(spoken('reverb-decay-slider')).toBe('7,0 s');
+    document.querySelector<HTMLElement>('[data-rvb-type="off"]')!.click();
+    expect(spoken('reverb-slider')).toBe('0%');
+  } finally {
+    await switchLanguage('en');
+  }
+});
+
 it('writes the cutoff the same way while dragging, after release and at its default', async () => {
   const cutoff = document.getElementById('cutoff-slider') as HTMLInputElement;
   const shown = document.getElementById('val-cutoff')!;
@@ -222,6 +258,8 @@ it('keeps a value whole at the edge while the name and its default wrap from one
     'white-space': 'nowrap',
   });
   expect(rules['.slider-header']).toHaveProperty('gap');
+  // A script with a taller line (Arabic) leaves the value 6px above its name otherwise.
+  expect(rules['.slider-header']).toHaveProperty('align-items', 'baseline');
   // A margin on the default itself would indent it when it wraps.
   expect(rules['.role-hint-label']).not.toHaveProperty('margin-inline-start');
   expect(rules['.slider-default-btn']).not.toHaveProperty('margin-inline-start');

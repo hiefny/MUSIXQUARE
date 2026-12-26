@@ -177,6 +177,17 @@ function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+/** Whether a refused open says that the service is stopped for maintenance. */
+async function isMaintenanceAnswer(response: Response, signal: AbortSignal): Promise<boolean> {
+  try {
+    const body = await readBoundedJsonResponse(response, CONTROL_RESPONSE_MAX_BYTES, signal);
+    return (body as { error?: unknown } | null)?.error === 'SERVICE_MAINTENANCE';
+  } catch {
+    // Any other 503 body: the caller reports the status.
+    return false;
+  }
+}
+
 /**
  * Standard-room-only HTTPS bridge implementing the WebSocket subset consumed
  * by CloudflareSignalingPeer.
@@ -312,6 +323,9 @@ export class StandardHttpSignalingSocket extends EventTarget {
           responseStatus = response.status;
           this.diagnostic = { phase: 'open', status: response.status };
           if (!response.ok) {
+            if (response.status === 503 && (await isMaintenanceAnswer(response, signal))) {
+              throw new Error('SERVICE_MAINTENANCE');
+            }
             await cancelResponseBody(response);
             throw new Error(`HTTP_SIGNALING_OPEN_${response.status}`);
           }

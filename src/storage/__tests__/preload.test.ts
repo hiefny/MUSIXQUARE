@@ -502,7 +502,7 @@ describe('preload MIME preservation', () => {
     initPreload();
     document.body.innerHTML = `
       <header id="main-header">
-        <span id="header-loading-text"></span>
+        <span id="header-loading-text"><span class="header-loading-text-content"></span></span>
         <span id="header-progress-bg"></span>
         <span id="header-progress"></span>
       </header>
@@ -562,7 +562,7 @@ describe('preload MIME preservation', () => {
     initPreload();
     document.body.innerHTML = `
       <header id="main-header">
-        <span id="header-loading-text"></span>
+        <span id="header-loading-text"><span class="header-loading-text-content"></span></span>
         <span id="header-progress-bg"></span>
         <span id="header-progress"></span>
       </header>
@@ -1665,7 +1665,7 @@ describe('PLAY_PRELOADED receiving progress', () => {
     initPreload();
     document.body.innerHTML = `
       <header id="main-header">
-        <span id="header-loading-text"></span>
+        <span id="header-loading-text"><span class="header-loading-text-content"></span></span>
         <span id="header-progress-bg"></span>
         <span id="header-progress"></span>
       </header>
@@ -1927,7 +1927,7 @@ describe('PLAY_PRELOADED exact track identity', () => {
     async (replacement) => {
       document.body.innerHTML = `
         <header id="main-header">
-          <span id="header-loading-text"></span>
+          <span id="header-loading-text"><span class="header-loading-text-content"></span></span>
           <span id="header-progress-bg"></span>
           <span id="header-progress"></span>
         </header>
@@ -2024,7 +2024,7 @@ describe('PLAY_PRELOADED exact track identity', () => {
     async (order) => {
       document.body.innerHTML = `
         <header id="main-header">
-          <span id="header-loading-text"></span>
+          <span id="header-loading-text"><span class="header-loading-text-content"></span></span>
           <span id="header-progress-bg"></span>
           <span id="header-progress"></span>
         </header>

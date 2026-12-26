@@ -134,10 +134,22 @@ describe('YouTube subItemsMap cache', () => {
     expect(getState('youtube.subItemsMap')['pid']?.titles).toEqual(['', 'Received B']);
   });
 
+  it('keeps the titles a shorter message says nothing about', () => {
+    setSubItemsData('pid', ['A', 'B', 'C'], ['Title A', 'Title B', 'Title C']);
+    setSubItemsData('pid', ['A', 'B', 'C'], ['New A']);
+    expect(getState('youtube.subItemsMap')['pid']?.titles).toEqual(['New A', 'Title B', 'Title C']);
+  });
+
+  it('takes the titles that come with a list and keeps the known ones for the rest', () => {
+    setSubItemsData('pid', ['A', 'B'], ['Old A', 'Old B']);
+    updateSubItemIds('pid', ['B', 'A', 'C'], { titles: ['', 'New A', 'New C'] });
+    expect(getState('youtube.subItemsMap')['pid']?.titles).toEqual(['Old B', 'New A', 'New C']);
+  });
+
   it('caps an out-of-range sub-item index so a hostile update cannot OOM-pad titles (F-2101)', () => {
     setSubItemsData('pid-0', ['v0'], ['Video 0']);
 
-    // A YOUTUBE_SUB_TITLE_UPDATE with subIdx=1e9 must be dropped, not padded
+    // a YOUTUBE_SUB_TITLE_UPDATE with index=1e9 must be dropped, not padded
     // into a billion-element titles array. (Validator also caps subIdx < 5000.)
     updateSubItemTitle('pid-0', 1_000_000_000, 'evil');
 

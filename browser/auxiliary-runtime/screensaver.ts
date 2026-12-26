@@ -98,457 +98,14 @@ function scratchCanvas(): ScratchCanvas {
 }
 
 const blurEngine = (() => {
-  const PAIRS = 32;
-  const MAX_SIGMA = 20;
-  const kernels = new Map<
-    string,
-    {
-      radius: number;
-      weights: Float32Array;
-      pairedWeights: Float32Array;
-      offsets: Float32Array;
-      count: number;
-    }
-  >();
-  const stats = {
-    calls: 0,
-    gpuCalls: 0,
-    cpuCalls: 0,
-    solidCalls: 0,
-    contextLosses: 0,
-    gpuFailures: 0,
-    lastGpuError: '',
-  };
-  let gpu: ReturnType<typeof initializeGpu> = null;
-  let attemptedGpu = false;
-  let gpuLost = false;
-  let backend = 'not initialized';
-  let cpu: {
-    input: HTMLCanvasElement;
-    output: HTMLCanvasElement;
-    inputCtx: CanvasContext;
-    outputCtx: CanvasContext;
-    a: Float32Array;
-    b: Float32Array;
-  } | null = null;
   let solidScratch: ScratchCanvas | null = null;
-
-  function kernel(sigma: number) {
-    const key = sigma.toFixed(6);
-    const cached = kernels.get(key);
-    if (cached) return cached;
-    const radius = Math.ceil(sigma * 3);
-    const weights = new Float32Array(radius + 1);
-    let sum = 0;
-    for (let i = 0; i <= radius; i++) {
-      weights[i] = Math.exp(-(i * i) / (2 * sigma * sigma));
-      sum += weights[i] * (i ? 2 : 1);
-    }
-    for (let i = 0; i <= radius; i++) weights[i] /= sum;
-    const pairedWeights = new Float32Array(PAIRS);
-    const offsets = new Float32Array(PAIRS);
-    let count = 0;
-    for (let i = 1; i <= radius; i += 2) {
-      const next = i + 1 <= radius ? weights[i + 1] : 0;
-      const pair = weights[i] + next;
-      if (!(pair > 0)) continue;
-      pairedWeights[count] = pair;
-      offsets[count] = i + next / pair;
-      count++;
-    }
-    const value = { radius, weights, pairedWeights, offsets, count };
-    const oldest = kernels.keys().next().value;
-    if (kernels.size >= 16 && oldest !== undefined) kernels.delete(oldest);
-    kernels.set(key, value);
-    return value;
-  }
-
-  function dimensions(source: HTMLCanvasElement, sigma: number) {
-    const divisor = Math.max(1, Math.ceil(sigma / MAX_SIGMA));
-    const width = source.width;
-    const height = source.height;
-    const workWidth = Math.max(1, Math.ceil(width / divisor));
-    const workHeight = Math.max(1, Math.ceil(height / divisor));
-    return {
-      width,
-      height,
-      workWidth,
-      workHeight,
-      sigmaX: (sigma * workWidth) / width,
-      sigmaY: (sigma * workHeight) / height,
-    };
-  }
-
-  function initializeGpu() {
-    attemptedGpu = true;
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      preserveDrawingBuffer: true,
-    });
-    if (!gl) return null;
-    canvas.addEventListener('webglcontextlost', (event) => {
-      event.preventDefault();
-      gpuLost = true;
-      stats.contextLosses++;
-      backend = 'CPU premultiplied Gaussian (WebGL context lost)';
-    });
-    const compile = (type: number, source: string) => {
-      const shader = gl.createShader(type);
-      if (!shader) throw new Error('Blur shader could not be created');
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        const message = gl.getShaderInfoLog(shader);
-        gl.deleteShader(shader);
-        throw new Error(message || 'Blur shader compilation failed');
-      }
-      return shader;
-    };
-    const vertex = compile(
-      gl.VERTEX_SHADER,
-      `
-      attribute vec2 aPosition;
-      varying vec2 vUv;
-      void main() {
-        vUv = aPosition * 0.5 + 0.5;
-        gl_Position = vec4(aPosition, 0.0, 1.0);
-      }
-    `,
-    );
-    const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision
-      ? 'highp'
-      : 'mediump';
-    const fragment = compile(
-      gl.FRAGMENT_SHADER,
-      `
-      precision ${precision} float;
-      uniform sampler2D uSource;
-      uniform vec2 uSize;
-      uniform vec2 uDirection;
-      uniform float uCenter;
-      uniform float uWeights[${PAIRS}];
-      uniform float uOffsets[${PAIRS}];
-      uniform int uCount;
-      varying vec2 vUv;
-      vec4 sampleTransparent(vec2 uv) {
-        vec2 pixel = uv * uSize - 0.5;
-        vec2 clampedPixel = clamp(pixel, vec2(0.0), uSize - 1.0);
-        vec2 coverage = clamp(min(pixel + 1.0, uSize - pixel), vec2(0.0), vec2(1.0));
-        return texture2D(uSource, (clampedPixel + 0.5) / uSize) * coverage.x * coverage.y;
-      }
-      void main() {
-        vec4 color = sampleTransparent(vUv) * uCenter;
-        for (int i = 0; i < ${PAIRS}; i++) {
-          if (i < uCount) {
-            vec2 offset = uDirection * uOffsets[i];
-            color += (sampleTransparent(vUv + offset) + sampleTransparent(vUv - offset)) * uWeights[i];
-          }
-        }
-        gl_FragColor = color;
-      }
-    `,
-    );
-    const program = gl.createProgram();
-    if (!program) throw new Error('Blur program could not be created');
-    gl.attachShader(program, vertex);
-    gl.attachShader(program, fragment);
-    gl.linkProgram(program);
-    gl.deleteShader(vertex);
-    gl.deleteShader(fragment);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const message = gl.getProgramInfoLog(program);
-      gl.deleteProgram(program);
-      throw new Error(message || 'Blur shader linking failed');
-    }
-    gl.useProgram(program);
-    gl.disable(gl.BLEND);
-    gl.disable(gl.DITHER);
-    gl.disable(gl.DEPTH_TEST);
-    const buffer = gl.createBuffer();
-    if (!buffer) throw new Error('Blur buffer could not be created');
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const position = gl.getAttribLocation(program, 'aPosition');
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    const uniforms: Record<string, WebGLUniformLocation | null> = {};
-    for (const name of [
-      'uSource',
-      'uSize',
-      'uDirection',
-      'uCenter',
-      'uWeights',
-      'uOffsets',
-      'uCount',
-    ]) {
-      uniforms[name] = gl.getUniformLocation(
-        program,
-        name === 'uWeights' || name === 'uOffsets' ? name + '[0]' : name,
-      );
-    }
-    gl.uniform1i(uniforms.uSource, 0);
-    const texture = () => {
-      const value = gl.createTexture();
-      if (!value) throw new Error('Blur texture could not be created');
-      gl.bindTexture(gl.TEXTURE_2D, value);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      return value;
-    };
-    return {
-      canvas,
-      gl,
-      program,
-      buffer,
-      uniforms,
-      source: texture(),
-      ping: [texture(), texture()],
-      framebuffers: [gl.createFramebuffer(), gl.createFramebuffer()],
-      workWidth: 0,
-      workHeight: 0,
-      sourceWidth: 0,
-      sourceHeight: 0,
-      maxTexture: Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)),
-      maxViewport: gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array,
-    };
-  }
-
-  function gpuBlur(source: HTMLCanvasElement, sigma: number) {
-    const state = gpu;
-    if (!state) return cpuBlur(source, sigma);
-    const { gl, canvas, uniforms } = state;
-    const size = dimensions(source, sigma);
-    const { width, height, workWidth, workHeight } = size;
-    if (
-      width > state.maxTexture ||
-      height > state.maxTexture ||
-      width > state.maxViewport[0] ||
-      height > state.maxViewport[1]
-    ) {
-      return cpuBlur(source, sigma, 'CPU premultiplied Gaussian (canvas exceeds GPU limits)');
-    }
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, state.source);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    if (state.sourceWidth !== width || state.sourceHeight !== height) {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-      state.sourceWidth = width;
-      state.sourceHeight = height;
-    } else {
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
-    }
-    if (state.workWidth !== workWidth || state.workHeight !== workHeight) {
-      for (let i = 0; i < 2; i++) {
-        gl.bindTexture(gl.TEXTURE_2D, state.ping[i]);
-        gl.texImage2D(
-          gl.TEXTURE_2D,
-          0,
-          gl.RGBA,
-          workWidth,
-          workHeight,
-          0,
-          gl.RGBA,
-          gl.UNSIGNED_BYTE,
-          null,
-        );
-        gl.bindFramebuffer(gl.FRAMEBUFFER, state.framebuffers[i]);
-        gl.framebufferTexture2D(
-          gl.FRAMEBUFFER,
-          gl.COLOR_ATTACHMENT0,
-          gl.TEXTURE_2D,
-          state.ping[i],
-          0,
-        );
-        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
-          throw new Error('Incomplete blur framebuffer');
-      }
-      state.workWidth = workWidth;
-      state.workHeight = workHeight;
-    }
-    const pass = (
-      input: WebGLTexture,
-      inputWidth: number,
-      inputHeight: number,
-      destination: WebGLFramebuffer | null,
-      outputWidth: number,
-      outputHeight: number,
-      radius: number,
-      horizontal: boolean,
-    ) => {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, destination);
-      gl.viewport(0, 0, outputWidth, outputHeight);
-      gl.bindTexture(gl.TEXTURE_2D, input);
-      gl.uniform2f(uniforms.uSize, inputWidth, inputHeight);
-      if (radius > 0.01) {
-        const weights = kernel(radius);
-        gl.uniform1f(uniforms.uCenter, weights.weights[0]);
-        gl.uniform1fv(uniforms.uWeights, weights.pairedWeights);
-        gl.uniform1fv(uniforms.uOffsets, weights.offsets);
-        gl.uniform1i(uniforms.uCount, weights.count);
-        gl.uniform2f(
-          uniforms.uDirection,
-          horizontal ? 1 / inputWidth : 0,
-          horizontal ? 0 : 1 / inputHeight,
-        );
-      } else {
-        gl.uniform1f(uniforms.uCenter, 1);
-        gl.uniform1i(uniforms.uCount, 0);
-        gl.uniform2f(uniforms.uDirection, 0, 0);
-      }
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    };
-    if (workWidth === width && workHeight === height) {
-      pass(state.source, width, height, state.framebuffers[0], workWidth, workHeight, sigma, true);
-      pass(state.ping[0], workWidth, workHeight, null, width, height, sigma, false);
-    } else {
-      pass(state.source, width, height, state.framebuffers[0], workWidth, workHeight, 0, true);
-      pass(
-        state.ping[0],
-        workWidth,
-        workHeight,
-        state.framebuffers[1],
-        workWidth,
-        workHeight,
-        size.sigmaX,
-        true,
-      );
-      pass(
-        state.ping[1],
-        workWidth,
-        workHeight,
-        state.framebuffers[0],
-        workWidth,
-        workHeight,
-        size.sigmaY,
-        false,
-      );
-      pass(state.ping[0], workWidth, workHeight, null, width, height, 0, true);
-    }
-    if (gl.isContextLost()) throw new Error('Blur WebGL context lost');
-    stats.gpuCalls++;
-    backend = 'WebGL premultiplied Gaussian';
-    return canvas;
-  }
-
-  function cpuBlur(
-    source: HTMLCanvasElement,
-    sigma: number,
-    description = 'CPU premultiplied Gaussian',
-  ) {
-    if (!cpu) {
-      const input = document.createElement('canvas');
-      const output = document.createElement('canvas');
-      cpu = {
-        input,
-        output,
-        inputCtx: context(input),
-        outputCtx: context(output),
-        a: new Float32Array(),
-        b: new Float32Array(),
-      };
-    }
-    const size = dimensions(source, sigma);
-    const { width, height, workWidth, workHeight } = size;
-    const length = workWidth * workHeight * 4;
-    if (cpu.input.width !== workWidth || cpu.input.height !== workHeight) {
-      cpu.input.width = workWidth;
-      cpu.input.height = workHeight;
-    }
-    if (!cpu.a || cpu.a.length !== length) {
-      cpu.a = new Float32Array(length);
-      cpu.b = new Float32Array(length);
-    }
-    const ctx = cpu.inputCtx;
-    ctx.clearRect(0, 0, workWidth, workHeight);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'low';
-    ctx.drawImage(source, 0, 0, workWidth, workHeight);
-    const pixels = ctx.getImageData(0, 0, workWidth, workHeight);
-    const data = pixels.data;
-    for (let i = 0; i < length; i += 4) {
-      const alpha = data[i + 3] / 255;
-      cpu.a[i] = data[i] * alpha;
-      cpu.a[i + 1] = data[i + 1] * alpha;
-      cpu.a[i + 2] = data[i + 2] * alpha;
-      cpu.a[i + 3] = data[i + 3];
-    }
-    const convolve = (
-      input: Float32Array,
-      output: Float32Array,
-      horizontal: boolean,
-      radius: number,
-    ) => {
-      const values = kernel(radius);
-      const stride = horizontal ? 4 : workWidth * 4;
-      const dimension = horizontal ? workWidth : workHeight;
-      for (let y = 0; y < workHeight; y++) {
-        for (let x = 0; x < workWidth; x++) {
-          const index = (y * workWidth + x) * 4;
-          const position = horizontal ? x : y;
-          const start = Math.max(-values.radius, -position);
-          const end = Math.min(values.radius, dimension - 1 - position);
-          let red = 0,
-            green = 0,
-            blue = 0,
-            alpha = 0;
-          for (let offset = start; offset <= end; offset++) {
-            const weight = values.weights[Math.abs(offset)];
-            const sample = index + offset * stride;
-            red += input[sample] * weight;
-            green += input[sample + 1] * weight;
-            blue += input[sample + 2] * weight;
-            alpha += input[sample + 3] * weight;
-          }
-          output[index] = red;
-          output[index + 1] = green;
-          output[index + 2] = blue;
-          output[index + 3] = alpha;
-        }
-      }
-    };
-    convolve(cpu.a, cpu.b, true, size.sigmaX);
-    convolve(cpu.b, cpu.a, false, size.sigmaY);
-    for (let i = 0; i < length; i += 4) {
-      const alpha = cpu.a[i + 3];
-      const inverse = alpha > 0.0001 ? 255 / alpha : 0;
-      data[i] = cpu.a[i] * inverse;
-      data[i + 1] = cpu.a[i + 1] * inverse;
-      data[i + 2] = cpu.a[i + 2] * inverse;
-      data[i + 3] = alpha;
-    }
-    ctx.putImageData(pixels, 0, 0);
-    if (cpu.output.width !== width || cpu.output.height !== height) {
-      cpu.output.width = width;
-      cpu.output.height = height;
-    }
-    cpu.outputCtx.clearRect(0, 0, width, height);
-    cpu.outputCtx.imageSmoothingEnabled = true;
-    cpu.outputCtx.imageSmoothingQuality = 'low';
-    cpu.outputCtx.drawImage(cpu.input, 0, 0, width, height);
-    stats.cpuCalls++;
-    backend = description;
-    return cpu.output;
-  }
 
   return {
     /** Blurs into `scratch` when given, otherwise into the engine's own shared canvas. */
     solid(
       source: HTMLCanvasElement,
       sigmaBackingPixels: number,
-      opaqueTint = '#ffffff',
+      opaqueTint: string,
       scratch: ScratchCanvas | null = null,
     ) {
       if (!source.width || !source.height) return source;
@@ -573,59 +130,12 @@ const blurEngine = (() => {
       ctx.shadowColor = 'rgba(0,0,0,0)';
       ctx.shadowBlur = 0;
       ctx.shadowOffsetX = 0;
-      stats.solidCalls++;
-      backend = 'Canvas shadow Gaussian';
       return canvas;
     },
-    blur(source: HTMLCanvasElement, sigmaBackingPixels: number) {
-      const sigma = Math.max(0, Number(sigmaBackingPixels) || 0);
-      if (!(sigma > 0.01) || !source.width || !source.height) return source;
-      stats.calls++;
-      if (!attemptedGpu) {
-        try {
-          gpu = initializeGpu();
-        } catch (error) {
-          stats.gpuFailures++;
-          stats.lastGpuError = String(error instanceof Error ? error.message : error);
-        }
-      }
-      if (gpu && !gpuLost) {
-        try {
-          return gpuBlur(source, sigma);
-        } catch (error) {
-          gpuLost = true;
-          stats.gpuFailures++;
-          stats.lastGpuError = String(error instanceof Error ? error.message : error);
-        }
-      }
-      return cpuBlur(source, sigma);
-    },
     dispose() {
-      if (gpu) {
-        const { gl } = gpu;
-        gl.deleteTexture(gpu.source);
-        gpu.ping.forEach((texture) => gl.deleteTexture(texture));
-        gpu.framebuffers.forEach((framebuffer) => gl.deleteFramebuffer(framebuffer));
-        gl.deleteBuffer(gpu.buffer);
-        gl.deleteProgram(gpu.program);
-        gpu.canvas.width = gpu.canvas.height = 0;
-      }
-      if (cpu) {
-        cpu.input.width = cpu.input.height = 0;
-        cpu.output.width = cpu.output.height = 0;
-      }
       if (solidScratch) solidScratch.canvas.width = solidScratch.canvas.height = 0;
-      gpu = null;
-      cpu = null;
       solidScratch = null;
-      attemptedGpu = false;
-      gpuLost = false;
-      kernels.clear();
     },
-    get backend() {
-      return backend;
-    },
-    stats,
   };
 })();
 
@@ -896,7 +406,7 @@ function paintCompatBlur(
   target: CanvasContext,
   sigma: number,
   paint: (target: CanvasContext) => void,
-  solidTint: string | null = null,
+  solidTint: string,
 ) {
   if (!(sigma > 0.01)) {
     paint(target);
@@ -932,9 +442,7 @@ function paintCompatBlur(
   temporary.shadowOffsetY = target.shadowOffsetY;
   paint(temporary);
   temporary.restore();
-  const blurred = solidTint
-    ? blurEngine.solid(compatPaintCanvas, sigma, solidTint, tileBlurScratch)
-    : blurEngine.blur(compatPaintCanvas, sigma);
+  const blurred = blurEngine.solid(compatPaintCanvas, sigma, solidTint, tileBlurScratch);
   target.save();
   target.resetTransform();
   target.drawImage(blurred, 0, 0);
@@ -948,7 +456,7 @@ function drawCompatImage(
   width: number,
   height: number,
   sigma = 0,
-  solidTint: string | null = null,
+  solidTint = '#ffffff',
   solidScratch: ScratchCanvas | null = null,
 ) {
   if (target === clockCtx) {
@@ -962,9 +470,7 @@ function drawCompatImage(
   const transform = target.getTransform();
   const physicalScale = (Math.hypot(transform.a, transform.b) * width) / source.width;
   const radius = sigma / Math.max(0.0001, physicalScale);
-  const blurred = solidTint
-    ? blurEngine.solid(source, radius, solidTint, solidScratch)
-    : blurEngine.blur(source, radius);
+  const blurred = blurEngine.solid(source, radius, solidTint, solidScratch);
   target.drawImage(blurred, x, y, width, height);
 }
 
@@ -1099,9 +605,9 @@ function initializeDisplayControls() {
       return;
     }
     if (event.key !== 'Tab' || window.parent === window) return;
-    const focusable = [
-      ...document.querySelectorAll<HTMLButtonElement | HTMLAnchorElement>('button,a[href]'),
-    ].filter((node) => !node.hidden && node.tabIndex >= 0 && node.getClientRects().length > 0);
+    const focusable = [...document.querySelectorAll('button')].filter(
+      (node) => !node.hidden && node.tabIndex >= 0 && node.getClientRects().length > 0,
+    );
     const first = focusable[0],
       last = focusable[focusable.length - 1];
     if (!first || !last) return;
@@ -3626,7 +3132,7 @@ const DOUBLE_TAP_SLOP_PX = 32;
 let lastTap: { time: number; x: number; y: number } | null = null;
 let lastDoubleActivation = -Infinity;
 function isControlTarget(target: EventTarget | null) {
-  return target instanceof Element && !!target.closest('button, a');
+  return target instanceof Element && !!target.closest('button');
 }
 /** Double-click or double-tap anywhere outside a control leaves the display. */
 function handleDoubleActivation(time: number) {
@@ -3704,13 +3210,7 @@ async function warmGoogleSansFonts() {
       return;
     }
     if (!document.fonts?.load) return;
-    const [faces] = await Promise.all([
-      document.fonts.load('700 100px "Google Sans"', '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
-      document.fonts.load(
-        '500 100px "Google Sans"',
-        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789°',
-      ),
-    ]);
+    const faces = await document.fonts.load('700 100px "Google Sans"', '0123456789');
     if (!faces.length)
       console.warn('Google Sans is unavailable; the clock will use a fallback font.');
     if (!disposed) refitClockFont();

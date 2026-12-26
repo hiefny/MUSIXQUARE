@@ -47,6 +47,22 @@ describe('account nickname validation', () => {
     expect(validateAccountNickname('\u0301\u0308')).not.toBeNull();
   });
 
+  it('drops the spaces a keyboard leaves around the name', () => {
+    for (const typed of ['Mina ', ' Mina', 'Mina\u00a0', '\u3000Mina  ']) {
+      expect(normalizeAccountNickname(typed), JSON.stringify(typed)).toBe('Mina');
+      expect(validateAccountNickname(typed), JSON.stringify(typed)).toBeNull();
+    }
+    expect(validateAccountNickname(' \u00a0')).toBe(t('account.nickname_required'));
+    expect(validateAccountNickname(' Mi na ')).toBe(t('account.nickname_whitespace'));
+    expect(validateAccountNickname(' HOST ')).toBe(t('connect.rename_reserved'));
+  });
+
+  it('accepts joined emoji and the Persian half space', () => {
+    expect(validateAccountNickname('\u{1F3F3}\uFE0F\u200D\u{1F308}')).toBeNull();
+    expect(validateAccountNickname('\u0639\u0644\u06CC\u200C\u0631\u0636\u0627')).toBeNull();
+    expect(validateAccountNickname('Min\u200Dsu')).toBe(t('account.nickname_whitespace'));
+  });
+
   it('rejects blank fillers and hidden format characters without breaking emoji selectors', () => {
     for (const filler of ['\u115f', '\u1160', '\u2800', '\u3164', '\uffa0']) {
       expect(validateAccountNickname(filler), JSON.stringify(filler)).toBe(

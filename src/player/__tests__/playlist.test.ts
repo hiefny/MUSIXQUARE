@@ -1116,6 +1116,21 @@ describe('playlist navigation context', () => {
     ]);
   });
 
+  it('stops and says so when nothing in a repeating queue plays', () => {
+    const first = youtubeItem('First video', 'FIRST_VIDEO_01');
+    setState('network.appRole', 'host');
+    setState('playlist.items', [first]);
+    setState('playlist.currentQueueItemId', first.queueItemId);
+    setPlaybackYouTubePlaying();
+    initPlaylist();
+    const toastMessage = mountToastMessage();
+
+    bus.emit('playlist:nothing-playable');
+
+    expect(getState('playlist.currentQueueItemId')).toBeNull();
+    expect(toastMessage.innerText).toBe(t('error.all_tracks_failed'));
+  });
+
   it('replays one natural next intent exactly once after the Standard-host edit settles', async () => {
     vi.useFakeTimers();
     const first = youtubeItem('First video', 'FIRST_VIDEO_01');
@@ -1182,45 +1197,40 @@ describe('playlist navigation context', () => {
   });
 
   it.each([
-    ['next track', 0, () => playNextTrack()],
-    ['previous track', 0, () => playPrevTrack()],
+    ['next track', () => playNextTrack()],
+    ['previous track', () => playPrevTrack()],
     [
       'deleted current track',
-      0,
       (current: QueueItemId) => bus.emit('playlist:remove-tracks', [current]),
     ],
     [
       "administrator's pick",
-      0,
       (_current: QueueItemId, other: QueueItemId, administrator: DataConnection) =>
         handleData({ type: MSG.REQUEST_TRACK_CHANGE, queueItemId: other }, administrator),
     ],
-    ['media key', 0, (_current: QueueItemId, other: QueueItemId) => playQueueItem(other)],
-    ['tap on a row', 1, (_current: QueueItemId, other: QueueItemId) => playQueueItem(other, true)],
-  ] as const)(
-    'moves the host to the Play tab only for its own tap: %s',
-    async (_by, times, act) => {
-      const [first, second, third] = ['a.mp3', 'b.mp3', 'c.mp3'].map((name) => fileItem(name));
-      const conn = { peer: 'operator-1', open: true, send: vi.fn() } as unknown as DataConnection;
-      setState('network.appRole', 'host');
-      setState('network.activeHostConnByPeerId', new Map([[conn.peer, conn]]));
-      setState('network.connectedPeers', [{ ...makeConnectedPeer(conn.peer, true), conn }]);
-      setState('playlist.items', [first!, second!, third!]);
-      setState('playlist.currentQueueItemId', second!.queueItemId);
-      initPlaylist();
-      const switchTab = vi.fn();
-      bus.on('ui:switch-tab', switchTab);
+    ['tap on a row', (_current: QueueItemId, other: QueueItemId) => playQueueItem(other)],
+  ] as const)('opens no other tab when a track starts: %s', async (_by, act) => {
+    const conn = { peer: 'operator-1', open: true, send: vi.fn() } as unknown as DataConnection;
+    setState('network.appRole', 'host');
+    setState('network.activeHostConnByPeerId', new Map([[conn.peer, conn]]));
+    setState('network.connectedPeers', [{ ...makeConnectedPeer(conn.peer, true), conn }]);
+    const [first, second] = [fileItem('a.mp3'), fileItem('b.mp3')];
+    const video = youtubeItem('Video', 'PRESSED_VID');
+    setState('playlist.items', [first, second, video]);
+    setState('playlist.currentQueueItemId', second.queueItemId);
+    initPlaylist();
+    const switchTab = vi.fn();
+    bus.on('ui:switch-tab', switchTab);
 
-      await act(second!.queueItemId, third!.queueItemId, conn);
+    await act(second.queueItemId, video.queueItemId, conn);
 
-      expect(getState('playlist.currentQueueItemId')).not.toBe(second!.queueItemId);
-      expect(switchTab).toHaveBeenCalledTimes(times);
-    },
-  );
+    expect(getState('playlist.currentQueueItemId')).not.toBe(second.queueItemId);
+    expect(switchTab).not.toHaveBeenCalled();
+  });
 
-  it.each([true, false])(
-    "follows the host's own first file and not an administrator's: %s",
-    async (own) => {
+  it.each(['host', 'administrator'])(
+    'opens no other tab for the first file of the %s',
+    async (by) => {
       const conn = { peer: 'operator-1', open: true, send: vi.fn() } as unknown as DataConnection;
       setState('network.appRole', 'host');
       setState('network.activeHostConnByPeerId', new Map([[conn.peer, conn]]));
@@ -1230,11 +1240,11 @@ describe('playlist navigation context', () => {
       bus.on('ui:switch-tab', switchTab);
       const file = new File(['audio'], 'first.mp3', { type: 'audio/mpeg' });
 
-      if (own) bus.emit('app:files-selected', [file]);
+      if (by === 'host') bus.emit('app:files-selected', [file]);
       else bus.emit('standard-room:operator-file-received', file, vi.fn(), conn);
 
       await vi.waitFor(() => expect(getState('playlist.currentQueueItemId')).not.toBeNull());
-      expect(switchTab).toHaveBeenCalledTimes(own ? 1 : 0);
+      expect(switchTab).not.toHaveBeenCalled();
     },
   );
 });
@@ -2409,7 +2419,7 @@ describe('shuffle inside a YouTube playlist', () => {
     setShuffle(true, false);
     playNextTrack();
     playNextTrack();
-    bus.emit('youtube:sub-seek', list.queueItemId, 4, true);
+    bus.emit('youtube:sub-seek', list.queueItemId, 4);
     expect(video()).toBe(4);
     const heard = walkList();
     expect(heard[0]).toBe(4);

@@ -11,21 +11,9 @@ import { getState, setState } from '../core/state.ts';
 import { MSG } from '../core/constants.ts';
 import { broadcast } from '../network/peer-state.ts';
 import { playAnnouncementSound } from '../audio/ui-sounds.ts';
+import { isolateBidi } from '../i18n/bidi.ts';
 import { t } from '../i18n/index.ts';
 import { rememberPinnedNotice } from './protocol.ts';
-
-const MAX_SLOWMODE_SECONDS = 60;
-
-/** `on` is true, `off` is false, anything else is a mistake (null). */
-export function parseOnOff(value: string | undefined): boolean | null {
-  const flag = value?.toLowerCase();
-  return flag === 'on' ? true : flag === 'off' ? false : null;
-}
-
-export function parseSlowmodeSeconds(value: string | undefined): number | null {
-  const seconds = parseInt(value || '0', 10);
-  return seconds >= 0 && seconds <= MAX_SLOWMODE_SECONDS ? seconds : null;
-}
 
 export function freezeRoomChat(on: boolean): void {
   setState('network.chatFrozen', on);
@@ -45,7 +33,7 @@ export function muteRoomPeer(target: { peerId: string; label: string }, on: bool
   });
   bus.emit(
     'chat:system-message',
-    t(on ? 'chat.cmd_muted' : 'chat.cmd_unmuted', { name: target.label }),
+    t(on ? 'chat.cmd_muted' : 'chat.cmd_unmuted', { name: isolateBidi(target.label) }),
   );
 }
 

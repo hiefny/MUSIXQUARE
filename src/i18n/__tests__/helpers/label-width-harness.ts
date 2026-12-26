@@ -21,7 +21,8 @@
  *   face's declared range, and, where the face has an opsz axis
  *   (font-optical-sizing: auto), opsz at the used size times the face's
  *   size-adjust, clamped to the axis, which is what Chromium feeds it.
- * - Advances scale by the face's size-adjust.
+ * - Advances scale by the face's size-adjust, as do the glyph boxes that say
+ *   how far a line's ink reaches (line-ink.test.ts).
  *
  * The chip copy study (2026-10-29) checked the Pretendard-era harness against
  * Chromium on all 42 locales: 14,112 widths at 10 to 14px and weights 500 and
@@ -77,6 +78,14 @@ export interface Measurement {
   readonly width: number;
   /** Grapheme clusters no web face covers. */
   readonly uncovered: readonly string[];
+  /** How far the drawn glyphs reach above and below the baseline, in px. */
+  readonly inkAbove: number;
+  readonly inkBelow: number;
+  /** The first face's ascent and descent, whole px as Chromium rounds them: a set line height centres them. */
+  readonly ascent: number;
+  readonly descent: number;
+  /** The tallest ascent of the faces used, the first included: the baseline of a `normal` line. */
+  readonly normalAscent: number;
 }
 
 export interface LabelWidthHarness {
@@ -367,7 +376,17 @@ export function createLabelWidthHarness({
       }
     });
 
+    const first = ordered.find((face) => inRanges(face.ranges, 0x20))!;
+    const firstEntry = await loadFace(first);
+    const firstExtents = fontAt(firstEntry, first, weight, fontSize).hExtents();
+    const firstScale = (fontSize * first.sizeAdjust) / firstEntry.upem;
+    const ascent = Math.round(firstExtents.ascender * firstScale);
+    const descent = Math.round(-firstExtents.descender * firstScale);
+
     let width = 0;
+    let inkAbove = 0;
+    let inkBelow = 0;
+    let normalAscent = ascent;
     for (const run of runs) {
       if (!run.face) continue;
       const entry = await loadFace(run.face);
@@ -380,14 +399,24 @@ export function createLabelWidthHarness({
       buffer.setScript(SCRIPT_TAGS[run.scriptKey] ?? 'Zyyy');
       buffer.setDirection(run.level % 2 ? hb.Direction.RTL : hb.Direction.LTR);
       buffer.setLanguage(htmlLang);
-      hb.shape(fontAt(entry, run.face, weight, fontSize), buffer);
-      const advance = buffer
-        .getGlyphPositions()
-        .reduce((sum, position) => sum + position.xAdvance, 0);
-      width += (advance * fontSize * run.face.sizeAdjust) / entry.upem;
+      const font = fontAt(entry, run.face, weight, fontSize);
+      hb.shape(font, buffer);
+      const scale = (fontSize * run.face.sizeAdjust) / entry.upem;
+      const positions = buffer.getGlyphPositions();
+      const advance = positions.reduce((sum, position) => sum + position.xAdvance, 0);
+      width += advance * scale;
+      normalAscent = Math.max(normalAscent, Math.round(font.hExtents().ascender * scale));
+      buffer.getGlyphInfos().forEach(({ codepoint }, index) => {
+        const extents = font.glyphExtents(codepoint);
+        if (!extents?.height) return;
+        // A glyph's height runs down from its top, so it is negative.
+        const top = extents.yBearing + positions[index]!.yOffset;
+        inkAbove = Math.max(inkAbove, top * scale);
+        inkBelow = Math.max(inkBelow, -(top + extents.height) * scale);
+      });
     }
     width += letterSpacing * clusters.length;
-    return { width, uncovered };
+    return { width, uncovered, inkAbove, inkBelow, ascent, descent, normalAscent };
   }
 
   return { measure };

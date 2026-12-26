@@ -4944,6 +4944,8 @@ export class MusixquareProRoom {
   // otherwise when a read that got no answer or was refused is due again.
   assetDurationReads: Map<string, { retryAtMs: number; attempts: number }>;
   naturalAdvanceRetry: { revision: number; updatedAtMs: number; retryAtMs: number } | null;
+  // The devices that said they cannot play the media of this committed revision.
+  unavailableReports: { revision: number; incarnations: Set<string> } | null;
   // Numbers of people who just left, the longest-held one first. Losing them
   // with the instance only means that the next person may get such a number.
   departedMemberNumbers: Map<number, { memberId: string; untilMs: number }>;
@@ -5001,6 +5003,9 @@ export class MusixquareProRoom {
     // Instance memory only: eviction costs at most one immediate retry, which
     // records a new backoff if the refusal persists.
     this.naturalAdvanceRetry = null;
+    // Also memory only: a device that still cannot play reports again on its
+    // next heartbeat retry.
+    this.unavailableReports = null;
     // Same for a metadata backoff that even a probe-only write could not store.
     this.playbackDurationRetry = null;
     const load = async () => {
@@ -6313,6 +6318,49 @@ export class MusixquareProRoom {
       : deadline;
   }
 
+  /**
+   * Count one skipped occurrence. True when the whole queue was passed over: a
+   * repeat-all queue of inaccessible media must not circulate forever. Count
+   * occurrences (including duplicate playlist video IDs), and stop after one
+   * uninterrupted pass without any playable media completion.
+   */
+  countUnavailableSkip() {
+    this.activeRoom.automaticUnavailableSkips += 1;
+    const occurrenceCount = this.activeRoom.playlist.reduce(
+      (total, item) =>
+        total +
+        (item.source.kind === 'youtube' && item.source.videoIds ? item.source.videoIds.length : 1),
+      0,
+    );
+    return this.activeRoom.automaticUnavailableSkips >= Math.max(1, occurrenceCount);
+  }
+
+  /**
+   * Note one device's report, and say whether the room goes on without the
+   * media. A video is passed over once every device that may control playback
+   * reported it, a file once every device in the room did. Until then the
+   * others keep playing it.
+   */
+  noteUnavailableReport(mediaKind: 'file' | 'youtube', incarnationId: string) {
+    const revision = this.activeRoom.playback.revision;
+    if (this.unavailableReports?.revision !== revision) {
+      this.unavailableReports = { revision, incarnations: new Set() };
+    }
+    const reported = this.unavailableReports.incarnations;
+    reported.add(incarnationId);
+    const participants = Object.values(this.activeRoom.presence.participants);
+    const controllers = participants.filter((participant) => {
+      const session = this.activeRoom.sessions[participant.sessionHash];
+      return session !== undefined && this.sessionHasPermission(session, 'playback.control');
+    });
+    return (
+      controllers.length > 0 &&
+      (mediaKind === 'file' ? participants : controllers).every((participant) =>
+        reported.has(participant.presenceIncarnationId),
+      )
+    );
+  }
+
   advanceCompletedPlayback(nowMs = Date.now()) {
     const deadline = this.naturalPlaybackEndAtMs(nowMs);
     if (deadline === null || deadline > nowMs) return null;
@@ -6322,19 +6370,7 @@ export class MusixquareProRoom {
     const evidence = this.activeRoom.playbackDurations[playbackDurationIdentityKey(identity)];
     if (!evidence) return null;
     if (evidence.durationSeconds === null) {
-      this.activeRoom.automaticUnavailableSkips += 1;
-      const occurrenceCount = this.activeRoom.playlist.reduce(
-        (total, item) =>
-          total +
-          (item.source.kind === 'youtube' && item.source.videoIds
-            ? item.source.videoIds.length
-            : 1),
-        0,
-      );
-      if (this.activeRoom.automaticUnavailableSkips >= Math.max(1, occurrenceCount)) {
-        // A repeat-all queue of inaccessible videos must not circulate forever.
-        // Count occurrences (including duplicate playlist video IDs), and stop
-        // after one uninterrupted pass without any playable media completion.
+      if (this.countUnavailableSkip()) {
         const idle = this.targetPlayback(null, 'idle', 0, nowMs);
         return idle ? this.directPlaybackCommit(idle, nowMs) : null;
       }
@@ -14416,7 +14452,17 @@ export class MusixquareProRoom {
       : startsRow
         ? (target.youtubeSubIndex ?? 0)
         : playlistVideoPassStart(this.activeRoom, passSource);
-    if (!automatic) this.activeRoom.automaticUnavailableSkips = 0;
+    if (!automatic) {
+      if (command.type !== 'unavailable') {
+        this.activeRoom.automaticUnavailableSkips = 0;
+      } else if (
+        !(prepared && playbackSemanticallyEqual(prepared, target)) &&
+        this.countUnavailableSkip()
+      ) {
+        const idle = this.targetPlayback(null, 'idle', 0, nowMs);
+        if (idle) return this.directPlaybackCommit(idle, nowMs);
+      }
+    }
     if (keepsPreparingCommand && preparingCommand?.status === 'pending') {
       this.completeDeveloperCommand(preparingCommand, 'applied', 'applied', nowMs);
     }
@@ -17251,8 +17297,13 @@ export class MusixquareProRoom {
     // can advance or skip the queue, requires explicit playback authority.
     // Revision/media/clock fences make an authorized observation idempotent;
     // they are not proof that an ordinary member is entitled to mutate the
-    // canonical timeline.
-    if (!this.sessionHasPermission(auth.session, 'playback.control')) {
+    // canonical timeline. A file that no device can open is the exception:
+    // each device says so for itself, and noteUnavailableReport() waits for all.
+    const participant = auth.participant;
+    if (
+      !this.sessionHasPermission(auth.session, 'playback.control') &&
+      !(command.type === 'unavailable' && command.mediaKind === 'file')
+    ) {
       return errorResponse('PERMISSION_REQUIRED', 403);
     }
     const scope = `participant:${auth.session.participantId}:playback-authority`;
@@ -17261,6 +17312,25 @@ export class MusixquareProRoom {
     if (replay) return replay;
 
     const nowMs = Date.now();
+    const current = this.activeRoom.playback;
+    if (
+      command.type === 'unavailable' &&
+      command.baseRevision === current.revision &&
+      command.queueItemId === current.queueItemId &&
+      (command.mediaKind === 'youtube') === (current.youtubeVideoId !== null) &&
+      !(
+        participant &&
+        this.noteUnavailableReport(command.mediaKind, participant.presenceIncarnationId)
+      )
+    ) {
+      return jsonResponse({
+        schemaVersion: proSessionSchema.playbackResult,
+        roomCode: this.activeRoom.roomCode,
+        status: 'unchanged',
+        playback: structuredClone(current),
+        serverTimeMs: nowMs,
+      });
+    }
     const result = this.applyPlaybackAuthorityCommand(command, nowMs);
     if (result.error) {
       const errorStatus = typeof result.status === 'number' ? result.status : 500;

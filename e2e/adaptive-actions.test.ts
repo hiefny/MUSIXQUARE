@@ -1643,7 +1643,7 @@ test.describe('content-based adaptive action groups', () => {
       await page.evaluate(
         ({ locales, markup, reference }) => {
           // As src/demo/mode.ts applies the demo, on its finish step.
-          document.body.classList.add('mode-demo', 'demo-mobile');
+          document.body.classList.add('mode-demo');
           const root = document.getElementById('demo-finish-probes')!;
           const authored = new DOMParser().parseFromString(markup, 'text/html');
           const overlay = authored.getElementById('demo-overlay')!;

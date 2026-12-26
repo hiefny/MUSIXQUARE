@@ -354,13 +354,30 @@ describe('coordinator-free PRO playback authority seam', () => {
           positionSeconds: 9.9,
           observedPositionSeconds: 9.9,
           durationSeconds: 10,
-          mediaKind: 'file',
+          mediaKind: 'youtube',
+          youtubeSubIndex: 0,
+          youtubeVideoId: 'dQw4w9WgXcQ',
         }),
       ).toBe(true);
 
       await Promise.resolve();
       expect(pending).not.toHaveBeenCalled();
       expect(handler).not.toHaveBeenCalled();
+
+      // A file is passed over once nobody can open it, so a member says so too.
+      expect(
+        routeProPlaybackCommand({
+          kind: 'unavailable',
+          queueItemId: Q1,
+          positionSeconds: 0,
+          observedPositionSeconds: 0,
+          durationSeconds: null,
+          mediaKind: 'file',
+        }),
+      ).toBe(true);
+      expect(handler).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ kind: 'unavailable', mediaKind: 'file' }),
+      );
     } finally {
       offPending();
     }

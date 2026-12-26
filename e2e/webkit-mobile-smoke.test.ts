@@ -223,7 +223,7 @@ test.describe('iPhone WebKit compatibility smoke', () => {
     await page.waitForLoadState('domcontentloaded');
     await waitForBootstrapReady(page);
 
-    const trigger = page.locator('[data-setup-language-trigger]');
+    const trigger = page.locator('[data-setup-language-trigger]:visible');
     await expect(trigger).toBeVisible();
     await trigger.click();
 

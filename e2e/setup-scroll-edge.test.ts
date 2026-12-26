@@ -12,7 +12,9 @@ import { injectPeerServer } from './helpers/peer-server.ts';
  * drawn at the right edge of .setup-mobile-view (src/ui/custom-scrollbar.ts),
  * so it sits at the screen edge, its bar 2px in, and a scroll that starts in
  * a side margin lands on the step area. No box inside the step areas or the
- * actions bar moves. From 720px the two-column panel keeps its own 28px.
+ * actions bar moves. Under 360px the actions bar may stay 28px clear of both
+ * screen edges and takes that room only for a label that needs it. From 720px
+ * the two-column panel keeps its own 28px.
  */
 
 type Step = 'welcome' | 'join' | 'host';
@@ -45,6 +47,8 @@ const PANEL_VIEWPORTS = [
 
 const AREA_INSET = 56;
 const ACTIONS_INSET = 84;
+/** What the actions bar leaves free at each side under 360px for short labels. */
+const actionsGap = (width: number): number => (width < 360 ? 28 : 0);
 const PANEL_INSET = 28;
 /** A contained track is 8px wide at right: 0; its bar sits inside a 2px border. */
 const TRACK_WIDTH = 8;
@@ -55,7 +59,8 @@ const MARGIN_PROBE = 20;
 /**
  * The phone insets before this change, put back for a moment to compare
  * every box: the card's and the view's 28px each, none on the step areas,
- * the actions bar's own 28px.
+ * the actions bar's own 28px. That bar always filled its view, as the shorter
+ * one under 360px must look to do.
  */
 const EARLIER_PHONE_INSETS = `
   #setup-overlay .setup-card.full-screen,
@@ -68,6 +73,7 @@ const EARLIER_PHONE_INSETS = `
     padding-right: 0 !important;
   }
   #setup-overlay .setup-mobile-view > .ob-actions {
+    min-width: 100% !important;
     padding-left: 28px !important;
     padding-right: 28px !important;
   }
@@ -332,10 +338,10 @@ test.describe('phone setup scroll area', () => {
           view: { left: 0, right: width, paddingLeft: 0, paddingRight: 0 },
           area: { left: 0, right: width, paddingLeft: AREA_INSET, paddingRight: AREA_INSET },
           actions: {
-            left: 0,
-            right: width,
-            paddingLeft: ACTIONS_INSET,
-            paddingRight: ACTIONS_INSET,
+            left: actionsGap(width),
+            right: width - actionsGap(width),
+            paddingLeft: ACTIONS_INSET - actionsGap(width),
+            paddingRight: ACTIONS_INSET - actionsGap(width),
           },
           buttons: { left: ACTIONS_INSET, right: width - ACTIONS_INSET },
           scrolls: { area: true, view: false },
@@ -381,6 +387,11 @@ test.describe('phone setup scroll area', () => {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
+    // The last digit closes a phone's keyboard; tapping the field opens it again.
+    if (browserName === 'webkit') {
+      await expect(input).not.toBeFocused();
+      await input.focus();
+    }
     await expect(input).toBeFocused();
     await expect(clear).toBeVisible();
     await expect(clear).toHaveCSS('width', '44px');

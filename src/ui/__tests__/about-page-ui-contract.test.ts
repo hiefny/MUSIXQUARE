@@ -21,6 +21,13 @@ beforeAll(() => {
 });
 
 describe('About page current UI contract', () => {
+  it('prints the numbers of the clock card at full strength while they fade', () => {
+    expect(aboutRuntime).toMatch(/\.style\.opacity = /);
+    expect(aboutStyles.slice(aboutStyles.indexOf('@media print'))).toMatch(
+      /\.lp-sync__timecode,\s*\.lp-sync__peer-tc\s*\{\s*opacity: 1 !important;/,
+    );
+  });
+
   it('sends light pictures in the size each screen shows', () => {
     const pictures = [...aboutDocument.querySelectorAll('img[src^="/landing/"]')];
     expect(pictures.map((picture) => picture.getAttribute('src'))).toEqual([
@@ -104,7 +111,7 @@ describe('About page current UI contract', () => {
     expect(aboutStyles).toMatch(
       /\.lp-copy-link\s*\{[^}]*min-width:\s*100%;[^}]*max-width:\s*calc\(100vw - 2 \* var\(--pad-x\)\);[^}]*padding:\s*8px 20px;/su,
     );
-    expect(aboutStyles).toMatch(/\.lp-copy-link svg\s*\{\s*flex:\s*0 0 auto;/su);
+    expect(aboutStyles).toMatch(/\.lp-copy-link svg\s*\{\s*display:\s*inline-block;/su);
     expect(ctaDivider?.matches('hr.lp-divider.lp-divider--full')).toBe(true);
     expect(aboutDocument.querySelectorAll('.lp-divider--full')).toHaveLength(1);
     expect(aboutStyles).toMatch(
@@ -152,10 +159,25 @@ describe('About page current UI contract', () => {
     );
   });
 
-  it('sizes the Tamil and Malayalam titles so their longest words fit at 320px', () => {
+  it('leaves joined scripts without letter spacing in the small labels too', () => {
+    const rule = /:is\(([^{]*?)\)\s*:is\(([^{]*\.lp-specs dt[^{]*)\{\s*letter-spacing:\s*0;/u.exec(
+      editorialBaseStyles.slice(editorialBaseStyles.indexOf('/* The small labels')),
+    );
+    for (const language of ['hi', 'mr', 'bn', 'pa', 'ar', 'fa', 'ur']) {
+      expect(rule?.[1]).toContain(`:lang(${language})`);
+    }
+    for (const label of ['.lp-sync__label', '.lp-chat-pin__label', '.lp-chat-sender']) {
+      expect(rule?.[2]).toContain(label);
+    }
+  });
+
+  it('sizes the Japanese, Tamil and Malayalam titles so their longest words fit at 320px', () => {
     // Width of the longest title word in font sizes, as Chromium draws it.
     const column = 320 - 2 * 24;
     for (const [selector, longestWord] of [
+      // Seven letters that keep-all holds together, each 0.94 wide (size-adjust).
+      [':lang(ja) .lp-h1', 6.58],
+      [':is(:lang(ta), :lang(ml)) .lp-h1', 6.71],
       [':lang(ta) .lp-h2', 11.88],
       [':lang(ml) .lp-h2', 11.02],
       [':lang(ta) .lp-cta .lp-h2', 8.42],
@@ -163,7 +185,8 @@ describe('About page current UI contract', () => {
     ] as const) {
       const start = editorialBaseStyles.indexOf(`\n${selector} {`);
       expect(start, selector).toBeGreaterThan(0);
-      const vw = /font-size:\s*min\(([\d.]+)vw,/u.exec(editorialBaseStyles.slice(start))![1];
+      const rule = editorialBaseStyles.slice(start, editorialBaseStyles.indexOf('}', start));
+      const vw = /font-size:\s*min\(([\d.]+)vw,/u.exec(rule)?.[1];
       expect((Number(vw) / 100) * 320 * longestWord, selector).toBeLessThanOrEqual(column);
     }
   });

@@ -48,7 +48,7 @@ await controls.audio.volume(35);
 await controls.getState();
 ```
 
-Browser results such as `accepted` acknowledge dispatch. Check the room, queue or playback snapshot to verify completion. A first file may remain `pending` until you press play. Use `controlReady` to determine whether the play control is available. Audio output can still require a gesture. A repeated play or pause that already matches the current state returns `unchanged`. Repeating `next` or `queue.add` is a new operation.
+Browser results such as `accepted` acknowledge dispatch. Check the room, queue or playback snapshot to verify completion. A first file may remain `pending` until you press play. Use `controlReady` to determine whether the play control is available. Audio output can still require a gesture. A repeated play or pause that already matches the current state returns `unchanged`. While the opposite request is still on its way, it is sent and returns `accepted`. A command that the app cannot pass on, for example while the Standard host does not respond or the playlist is full, returns `NOT_READY`. Repeating `next` or `queue.add` is a new operation.
 
 When comparing effect percentages, allow for floating-point rounding. For example, a 14% reverb mix can read back as `14.000000000000002`. A check such as `Math.abs(mixPercent - 14) < 1e-9` avoids sending a second write for the same setting.
 

@@ -135,7 +135,7 @@ import {
 } from './ui/dom.ts';
 import { initEmailCopyLinks } from './ui/copy-email.ts';
 import { initToast } from './ui/toast.ts';
-import { initDialog, showDialog } from './ui/dialog.ts';
+import { showDialog } from './ui/dialog.ts';
 import { confirmLeaveSession } from './ui/leave-session-confirmation.ts';
 import { createLongBackgroundWarning } from './ui/long-background-warning.ts';
 import { initTabs } from './ui/tabs.ts';
@@ -1051,7 +1051,7 @@ window.addEventListener('unhandledrejection', (e) => {
 function initBackButtonGuard(): void {
   const backHistory = createBackButtonHistory({
     navigateHome: () => navigateToAppHome(),
-    getCurrentUrl: () => currentRoomPageUrl(getRoomContext()),
+    getCurrentUrl: () => currentRoomPageUrl(getRoomContext(), getState('setup.sessionStarted')),
     onNavigationError: (error) => log.warn('[App] Back navigation failed:', error),
   });
   const controller = createBackButtonGuardController({
@@ -1185,7 +1185,8 @@ function recordCachedNavigationFallback(): void {
 }
 
 type LazyFeatureFailure = {
-  feature: 'announcement' | 'connect' | 'pro-room' | 'room-session' | 'visualizer-spectrum';
+  feature:
+    'announcement' | 'connect' | 'pro-room' | 'qr-scanner' | 'room-session' | 'visualizer-spectrum';
   error: unknown;
 };
 
@@ -1236,7 +1237,7 @@ const runLazyFeatureRecovery = createReloadRecoveryLatch<LazyFeatureFailure>({
 });
 
 function reportLazyFeatureLoadFailure(
-  feature: 'announcement' | 'connect' | 'pro-room' | 'room-session' | 'visualizer-spectrum',
+  feature: LazyFeatureFailure['feature'],
   error: unknown,
 ): void {
   log.error(`[App] ${feature} feature load failed; reload required:`, error);
@@ -1281,7 +1282,6 @@ async function bootstrap(): Promise<void> {
   safeInit('OverlayObservers', initOverlayObservers);
   safeInit('Toast', initToast);
   safeInit('EmailCopy', initEmailCopyLinks);
-  safeInit('Dialog', initDialog);
   safeInit('Tabs', initTabs);
   // A standalone PWA may relaunch at `/` with a durable PRO-room return.
   // Restore that room route before initializing its language and account state.

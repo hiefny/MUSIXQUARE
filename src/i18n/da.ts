@@ -34,8 +34,6 @@ const da: Record<I18nKey, string> = {
   'common.info': 'Info',
   'common.stay': 'Bliv',
   'common.leave': 'Forlad',
-  'common.granted': 'tildelt',
-  'common.revoked': 'tilbagekaldt',
   'common.stop': 'Stop',
   'common.pause': 'Pause',
   'setup.carousel_pause': 'Sæt det automatiske billedskift på pause',
@@ -60,13 +58,18 @@ const da: Record<I18nKey, string> = {
   'account.login_title': 'Log ind',
   'account.login_cancelled': 'Login blev annulleret',
   'account.login_failed': 'Kunne ikke logge ind\nPrøv igen',
+  'account.login_popup_blocked':
+    'Din browser blokerede loginvinduet\nTillad pop op-vinduer, og prøv igen',
+  'account.session_ended': 'Dit login er udløbet\nLog ind igen',
   'account.welcome_back': 'Velkommen tilbage\n{{name}}',
   'account.login_message':
     'Log ind med Google for at beholde dit kaldenavn på tværs af rum. Du kan fortsætte uden at logge ind.',
+  'account.login_message_nickname': 'Log ind med Google for at skifte dit kaldenavn.',
   'account.google_continue': 'Fortsæt med Google',
   'account.terms': 'Vilkår',
   'account.privacy': 'Privatlivspolitik',
   'account.unavailable': 'Login er midlertidigt utilgængeligt. Du kan fortsætte uden det.',
+  'account.still_unavailable': 'Login er stadig ikke tilgængeligt\nPrøv igen senere',
   'account.account_title': 'Konto',
   'account.stats_sessions_label': 'Sessioner, du har deltaget i',
   'account.stats_listening_label': 'Lyttetid',
@@ -120,6 +123,7 @@ const da: Record<I18nKey, string> = {
   'nav.settings': 'Valg',
   'nav.help': 'Hjælp',
   'nav.connect': 'Forbind',
+  'nav.main_menu': 'Hovedmenu',
   'nav.playlist_compact': 'Playliste',
   'nav.connect_compact': 'Forbind',
   'nav.settings_compact': 'Valg',
@@ -132,6 +136,8 @@ const da: Record<I18nKey, string> = {
   'player.visualizer': 'Lydvisualisering',
   'player.seek': 'Afspilningsposition',
   'player.seek_unavailable_system_audio': 'Du kan ikke spole, mens systemlyd bliver delt',
+  'player.live': 'Live',
+  'player.go_live': 'Gå til livestreamen',
   'player.volume': 'Lydstyrke',
   'player.toggle_mute': 'Slå lyd fra',
   'player.fullscreen': 'Fuld skærm',
@@ -152,6 +158,7 @@ const da: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Tjekker administratorrettigheder',
   'player.shuffle_mode': 'Tilfældig rækkefølge',
   'player.sync_compact': 'Synk',
+  'player.sync_aria': 'Synkroniser',
   'player.syncing_compact': 'Synk…',
   'player.play_media': 'Afspil medie',
   'player.play_media_compact': 'Medie',
@@ -186,7 +193,7 @@ const da: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Tilfældig rækkefølge er slået fra',
   'playlist.empty_hint': 'Der er endnu ingen medier',
   'playlist.loading_info': 'Indlæser oplysninger om nummeret…',
-  'playlist.sub_load_failed': 'Kunne ikke indlæse videooplysninger',
+  'playlist.sub_load_failed': 'Kunne ikke indlæse videooplysninger. Tryk for at prøve igen',
   'playlist.select_track': 'Markér {{title}}',
   'playlist.select_mode_hint': 'Markér dette nummer og gå i markeringstilstand',
   'playlist.deselect_all': 'Fjern alle markeringer',
@@ -201,6 +208,7 @@ const da: Record<I18nKey, string> = {
   'playlist.move_action': 'Flyt',
   'playlist.video_fallback': 'Indlæser…',
   'playlist.track_fallback': 'Nummer {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Afspil for at indlæse hele nummerlisten',
   'playlist.host_answer_pending':
     'Venter på svar fra værtens enhed\nDin anmodning kan træde i kraft senere',
@@ -268,8 +276,8 @@ const da: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Efterklangsmix',
   'settings.reverb_decay': 'Efterklangstid',
   'settings.reverb_predelay': 'Forforsinkelse for efterklang',
-  'settings.reverb_lowcut': 'Lavfrekvensafskæring for efterklang',
-  'settings.reverb_highcut': 'Højfrekvensafskæring for efterklang',
+  'settings.reverb_lowcut': 'Højpas for efterklang',
+  'settings.reverb_highcut': 'Lavpas for efterklang',
   'settings.decay_time': 'Udklingningstid',
   'settings.predelay': 'Forforsinkelse',
   'settings.eq_title': 'Equalizer',
@@ -308,14 +316,15 @@ const da: Record<I18nKey, string> = {
   'connect.administrator_list': 'Administratorer: {{count}}',
   'connect.room_owner_role': 'Rumejer',
   'connect.administrator_role': 'Administrator',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Rediger administratorrettigheder for {{name}}',
   'connect.administrator_revoke_aria': 'Tilbagekald administratorrettigheder for {{name}}',
   'connect.administrator_grant_aria': 'Tildel administratorrettigheder til {{name}}',
   'connect.kick_member_aria': 'Fjern {{name}}',
   'connect.kick_device_aria': 'Fjern {{name}}',
-  'connect.administrator_revoke_title': 'Tilbagekald administratorrettigheder?',
-  'connect.administrator_revoke_message':
+  'connect.administrator_revoke_title':
     'Vil du tilbagekalde administratorrettighederne for {{name}}?',
+  'connect.administrator_revoke_message': 'Personen bliver ikke fjernet fra rummet.',
   'connect.permissions_title': 'Tilladelser for {{name}}',
   'connect.permission_media_add': 'Administrer medier',
   'connect.permission_playback_control': 'Styr afspilningen',
@@ -331,17 +340,20 @@ const da: Record<I18nKey, string> = {
   'connect.generating_qr': 'Opretter QR-kode…',
   'connect.qr_load_failed': 'Kunne ikke indlæse QR-koden',
   'connect.kick_title': 'Fjern enhed',
+  'connect.kick_member_title': 'Fjern deltager',
   'connect.kick_message': 'Fjern {{name}} fra sessionen?',
   'connect.kick_yes': 'Fjern',
   'connect.kick_no': 'Nej',
   'connect.kicked_title': 'Fjernet',
-  'connect.kicked_message': 'Værten har fjernet dig fra sessionen.',
+  'connect.kicked_message': 'Værten eller en administrator har fjernet dig fra rummet.',
   'connect.copy_invite_link': 'Kopiér invitationslink',
   'connect.link_copied': 'Invitationslinket er kopieret',
+  'connect.code_copied': 'Invitationskoden er kopieret',
   'connect.room_password_title': 'Adgangskode til rummet',
   'connect.room_password_on': 'Adgangskoden er aktiveret',
   'connect.room_password_show': 'Vis adgangskode',
   'connect.room_password_hide': 'Skjul adgangskode',
+  'connect.room_password_copied': 'Adgangskoden til rummet er kopieret',
   'connect.room_password_invalid': 'Indtast 8 cifre',
   'connect.room_password_disabled': 'Deltagerne behøver ikke længere adgangskoden til rummet',
   'connect.room_password_apply_pending':
@@ -364,8 +376,8 @@ const da: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Forbindelsen til rummets server er genoprettet.',
   'connect.signaling_exhausted':
     'Rummets server svarer ikke.\nNye deltagere kan ikke oprette forbindelse.',
-  'connect.signaling_exhausted_pro':
-    'Rummets server svarer ikke. Nye deltagere og liveopdateringer er begrænsede.',
+  'connect.signaling_exhausted_device':
+    'Denne enhed kan ikke kontakte rummets server.\nKontrollér din internetforbindelse.',
   'connect.signaling_retry': 'Prøv igen',
   'connect.signaling_restart': 'Genstart sessionen',
   'connect.signaling_new_room': 'Start et nyt rum',
@@ -424,9 +436,10 @@ const da: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Indtast invitationskoden',
   'setup.enter_host_code_alt': 'Scan QR-koden, eller indtast koden.',
   'setup.scan_qr': 'Scan QR-kode',
-  'setup.camera_permission_denied': 'Adgang til kameraet blev afvist',
-  'setup.camera_not_found': 'Der blev ikke fundet et brugbart kamera',
-  'setup.camera_unavailable': 'Kunne ikke starte kameraet',
+  'setup.camera_permission_denied':
+    'Adgang til kameraet blev afvist\nTillad det i browserens indstillinger, eller indtast koden',
+  'setup.camera_not_found': 'Der blev ikke fundet et brugbart kamera\nIndtast koden',
+  'setup.camera_unavailable': 'Kunne ikke starte kameraet\nIndtast koden',
   'setup.camera_stream_stalled':
     'Forhåndsvisningen fra kameraet startede ikke\nÅbn siden i browseren, eller indtast koden',
   'setup.connect_devices': 'Forbind dine andre enheder for at begynde.',
@@ -451,10 +464,11 @@ const da: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
   'chat.open': 'Åbn chatten',
+  'chat.open_unread': 'Åbn chatten, ulæste beskeder: {{count}}',
   'chat.placeholder': "Besked eller '/' for kommandoer…",
   'chat.input_label': 'Chatbesked',
   'chat.send': 'Send besked',
-  'chat.start': 'Send en besked for at begynde!',
+  'chat.start': 'Send den første besked!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Din chat er begrænset',
@@ -471,6 +485,11 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Vent {{sec}} sekunder, før du sender',
   'chat.cmd_notice_prefix': 'Meddelelse',
   'chat.cmd_notice_off': 'Meddelelsen er fjernet for alle',
+  'chat.notice_close_title': 'Luk meddelelsen',
+  'chat.notice_close_message':
+    'Hvis du fjerner meddelelsen for alle, forsvinder den også fra de andres skærme.',
+  'chat.notice_close_here': 'Kun på min skærm',
+  'chat.notice_close_everyone': 'Fjern for alle',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er kun tilgængelig i PRO-rum',
   'chat.bot_processing': 'BOT arbejder på sagen…',
@@ -503,9 +522,9 @@ const da: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Denne enhed kan ikke afspille det aktuelle nummer.',
   'chat.system_audio_started_system_message':
-    'Deling af systemlyd er startet. En lille forsinkelse mellem værtens og deltagernes enheder er normal. Vi anbefaler at sænke værtens lydstyrke så meget som muligt for at undgå ekko.',
+    'Deling af systemlyd er startet. Andre enheder afspiller lyden med en lille forsinkelse. Sænk lydstyrken så meget som muligt på den computer, der deler, for at undgå ekko.',
   'chat.system_audio_stopped_system_message':
-    'Deling af systemlyd er afsluttet. Værten kan skrue op igen, så værtens enhed kan fungere som højttaler.',
+    'Deling af systemlyd er afsluttet. Skru op igen på den computer, der delte, så den kan fungere som højttaler.',
   'chat.remote_upload_limited_system_message':
     'Grænsen for filuploads er nået\nFjerndeltagere bør prøve igen senere',
   'chat.remote_storage_quota_system_message':
@@ -516,6 +535,8 @@ const da: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Værten er i baggrunden. Rummet kan være ustabilt',
   'chat.host_unresponsive_system_message': 'Værtens enhed svarer ikke. Rummet kan være ustabilt',
   'chat.host_back_system_message': 'Værten er tilbage',
+  'chat.network_lost_system_message': 'Denne enhed er offline. Kontrollér din internetforbindelse',
+  'chat.network_back_system_message': 'Forbindelsen til værten er genoprettet',
   'chat.missed_while_disconnected':
     'Beskeder, der blev sendt, mens forbindelsen var afbrudt, kan ikke vises',
   'chat.pinned_close': 'Luk meddelelsen',
@@ -523,7 +544,7 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Privat besked til {{name}}',
   'chat.preview_whisper_from': 'Privat fra {{name}}',
   'chat.preview_whisper_to': 'Privat til {{name}}',
-  'chat.cmd_target_not_found': 'Enheden blev ikke fundet: {{target}}',
+  'chat.cmd_target_not_found': 'Deltageren blev ikke fundet: {{target}}',
   'chat.cmd_no_permission': 'Du har ikke tilladelse',
   'chat.cmd_self_refused': 'Du kan ikke bruge denne kommando på dig selv',
   'chat.cmd_kick_protected': 'Værten og administratorer kan ikke fjernes',
@@ -531,8 +552,12 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_nick_changed': 'Kaldenavnet er ændret til {{name}}',
   'chat.cmd_already_op': '{{name}} er allerede administrator',
   'chat.cmd_not_op': '{{name}} er ikke administrator',
+  'chat.cmd_op_granted': '{{name}} er nu administrator',
+  'chat.cmd_op_revoked': '{{name}} er ikke længere administrator',
+  'chat.cmd_op_pro': 'I PRO-rum vælger rummets ejer administratorer på fanen Forbind',
   'chat.cmd_help_title': 'Tilgængelige kommandoer',
-  'chat.cmd_help_target_hint': '* [enhed] er et entydigt nummer (f.eks. #1)',
+  'chat.cmd_help_target_hint':
+    '* For [deltager] skal du angive nummeret eller kaldenavnet fra /users (f.eks. #1)',
   'chat.cmd_unknown': 'Ukendt kommando: /{{cmd}}',
   'chat.cmd_usage': 'Brug: {{usage}}',
   'chat.cmd_users_title': 'Forbundne deltagere',
@@ -546,28 +571,29 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [sekunder]',
-  'chat.cmd_u_w': '/w [enhed] [besked]',
-  'chat.cmd_u_whisper': '/whisper [enhed] [besked]',
+  'chat.cmd_u_slowmode': '/slowmode [0-60 sekunder]',
+  'chat.cmd_u_w': '/w [deltager] [besked]',
+  'chat.cmd_u_whisper': '/whisper [deltager] [besked]',
   'chat.cmd_u_notice': '/notice [besked | off]',
   'chat.cmd_u_nick': '/nick [nyt navn]',
-  'chat.cmd_u_kick': '/kick [enhed]',
-  'chat.cmd_u_op': '/op [enhed]',
-  'chat.cmd_u_deop': '/deop [enhed]',
-  'chat.cmd_u_mute': '/mute [enhed]',
-  'chat.cmd_u_unmute': '/unmute [enhed]',
+  'chat.cmd_u_kick': '/kick [deltager]',
+  'chat.cmd_u_op': '/op [deltager]',
+  'chat.cmd_u_deop': '/deop [deltager]',
+  'chat.cmd_u_mute': '/mute [deltager]',
+  'chat.cmd_u_unmute': '/unmute [deltager]',
   'chat.cmd_d_help': 'Kommandoliste',
+  'chat.cmd_list_aria': 'Kommandoliste',
   'chat.cmd_d_users': 'Vis forbundne deltagere',
   'chat.cmd_d_bot': 'Bed AI om at administrere afspilningslisten',
-  'chat.cmd_d_clear': 'Ryd chathistorikken',
+  'chat.cmd_d_clear': 'Ryd chathistorikken for alle',
   'chat.cmd_d_screensaver': 'Åbn pauseskærm',
   'chat.cmd_d_filter': 'Bandeordsfilter',
   'chat.cmd_d_freeze': 'Frys chatten',
-  'chat.cmd_d_slowmode': 'Langsom tilstand',
+  'chat.cmd_d_slowmode': 'Langsom tilstand (0\u00a0=\u00a0fra)',
   'chat.cmd_d_w': 'Privat besked',
   'chat.cmd_d_notice': 'Meddelelse',
-  'chat.cmd_d_nick': 'Skift kaldenavn',
-  'chat.cmd_d_kick': 'Fjern enhed',
+  'chat.cmd_d_nick': 'Skift kaldenavn (kræver login)',
+  'chat.cmd_d_kick': 'Fjern deltager',
   'chat.cmd_d_op': 'Tildel administratorrettigheder',
   'chat.cmd_d_deop': 'Tilbagekald administratorrettigheder',
   'chat.cmd_d_mute': 'Begræns chatten på enheden',
@@ -591,6 +617,10 @@ const da: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Forhåndsvisningsbillede fra YouTube',
   'youtube.load_fail': 'Kunne ikke indlæse YouTube\nKontrollér din internetforbindelse',
   'youtube.video_unavailable': 'Videoen er ikke tilgængelig, går videre til næste nummer',
+  'youtube.device_unavailable': 'Denne enhed kan ikke afspille denne video',
+  'youtube.device_unavailable_next':
+    'Denne enhed kan ikke afspille denne video\nPrøv det næste nummer',
+  'youtube.video_unplayable': 'Videoen kan ikke afspilles',
   'youtube.load_timeout': 'Tidsgrænsen for YouTube udløb\nPrøv igen',
   'youtube.invalid_link': 'Ugyldigt YouTube-link',
   'youtube.effects_disabled': 'Se YouTube sammen\nAvancerede lydeffekter er slået fra',
@@ -637,9 +667,11 @@ const da: Record<I18nKey, string> = {
   'toast.devices_disconnected': '{{count}} enheder blev afbrudt',
   'toast.device_conn_error': 'Forbindelsesfejl for {{name}}',
   'toast.device_kicked': '{{name}} er blevet fjernet',
+  'toast.physical_device_kicked': '{{name}} er blevet fjernet',
+  'toast.already_left_room': '{{name}} har allerede forladt rummet',
+  'toast.administrator_already_revoked': 'Administratorrettigheder er allerede tilbagekaldt',
   'toast.remote_decode_device_wait':
     'En enhed kunne ikke afkode dette nummer\nAfspilningen fortsætter for alle andre',
-  'toast.invite_code_info': '{{count}} forbundet | Kode {{code}}',
   'toast.added_tracks': '{{count}} numre blev tilføjet',
   'toast.deleted_tracks': '{{count}} numre blev slettet',
   'toast.copied_tracks': '{{count}} numre blev kopieret',
@@ -647,7 +679,6 @@ const da: Record<I18nKey, string> = {
   'toast.preparing': 'Forbereder: {{name}}',
   'toast.file_save_error': 'Kunne ikke gemme filen: {{name}}',
   'toast.preparing_next': 'Forbereder næste nummer… ({{name}})',
-  'toast.op_status': 'Tilladelse {{label}}: {{status}}',
   'toast.file_read_error': 'Kunne ikke læse filen: {{name}}',
   'toast.host_ended_connection': 'Værten har afsluttet forbindelsen',
   'toast.host_background_blocked':
@@ -657,6 +688,8 @@ const da: Record<I18nKey, string> = {
   'toast.host_unresponsive_blocked': 'Kunne ikke sende anmodningen\nVærtens enhed svarer ikke',
   'toast.host_audio_stopped':
     'Lyden er stoppet på værtens enhed\nAfspilningen starter, når værten gendanner lyden',
+  'toast.offline_chat': 'Kunne ikke sende beskeden\nKontrollér din internetforbindelse',
+  'toast.offline_blocked': 'Kunne ikke sende anmodningen\nKontrollér din internetforbindelse',
   'toast.announcement_available': 'Ny meddelelse\nSe chatpanelet',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -688,7 +721,9 @@ const da: Record<I18nKey, string> = {
     'Tjekker tilladelse til at slå chatmeddelelser op\nPrøv igen om et øjeblik',
   'toast.admin_permission_checking': 'Tjekker administratorrettigheder\nPrøv igen om et øjeblik',
   'toast.room_owner_checking': 'Tjekker rummets ejerrettigheder\nPrøv igen om et øjeblik',
-  'toast.system_audio_owner_required': 'Du kan kun dele lyd fra den fane, der åbnede rummet',
+  'toast.host_checking': 'Tjekker værtens rettigheder\nPrøv igen om et øjeblik',
+  'toast.system_audio_owner_required':
+    'Kun værten kan dele systemlyd\nBrug den fane, der åbnede rummet',
   'toast.host_setting_required': 'Kun værten kan ændre denne indstilling',
   'toast.no_tracks': 'Der er ingen numre at afspille',
   'toast.add_media_to_play': 'Tilføj et medie',
@@ -775,7 +810,8 @@ const da: Record<I18nKey, string> = {
   'error.network_generic': 'Der opstod en netværksfejl',
   'error.session_handshake_failed':
     'Kunne ikke fuldføre sessionsforbindelsen. Opdater appen på begge enheder, og prøv igen.',
-  'error.host_unreachable': 'Værten ser ud til at have forladt sessionen',
+  'error.host_unreachable':
+    'Kunne ikke oprette forbindelse til værtens enhed\nPrøv et andet netværk, eller bed værten om at åbne appen',
   'error.host_disconnected': 'Forbindelsen til værten blev afbrudt',
   'error.host_conn_error': 'Der opstod en fejl under forbindelsen til værten',
   'error.connect_failed': 'Forbindelsen mislykkedes',
@@ -783,9 +819,12 @@ const da: Record<I18nKey, string> = {
   'error.network_init_failed': 'Netværket kunne ikke initialiseres',
   'error.no_host_id': 'Der blev ikke fundet et værts-id',
   'error.peer_unavailable': 'Kunne ikke finde sessionen\nKontrollér koden igen',
-  'error.host_left': 'Værten ser ud til at have forladt sessionen',
+  'error.host_left':
+    'Værten ser ud til at have forladt sessionen\nHvis værten åbner et nyt rum, kan du deltage med den nye kode',
+  'error.host_away': 'Værten er ikke forbundet lige nu\nPrøv igen om et øjeblik',
   'error.network_issue': 'Der er et netværksproblem\nKontrollér din internetforbindelse',
   'error.signal_server_fail': 'Kan ikke kontakte rummets server\nPrøv igen om et øjeblik',
+  'error.service_maintenance': 'Tjenesten er under vedligeholdelse\nPrøv igen om et øjeblik',
   'error.server_disconnected': 'Forbindelsen til serveren blev afbrudt',
   'error.session_id_unavailable': 'Sessions-id’et er ikke tilgængeligt\nPrøv igen',
   'error.webrtc_failed':
@@ -795,7 +834,6 @@ const da: Record<I18nKey, string> = {
   'error.ssl_required': 'Der kræves en sikker forbindelse (HTTPS)',
   'error.room_password_required': 'Dette rum kræver en adgangskode.',
   'error.room_password_invalid': 'Adgangskoden til rummet stemmer ikke.',
-  'error.room_password_auth_timeout': 'Netværket er ustabilt\nPrøv at indtaste adgangskoden igen',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Tilføj lokale filer',
@@ -826,6 +864,8 @@ const da: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Intet svar fra værtens enhed',
   'dialog.host_unresponsive_message':
     'Kontrollér, at MUSIXQUARE er åbent på værtens enhed.\nDu kan vente videre eller forlade sessionen.',
+  'dialog.offline_message':
+    'Kontrollér din internetforbindelse.\nDu kan vente videre eller forlade sessionen.',
   'dialog.keep_waiting': 'Vent videre',
   'dialog.keep_open_title': 'Hold appen åben',
   'dialog.keep_open_message':
@@ -844,6 +884,7 @@ const da: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE er blevet opdateret.\nOpdater siden for at fortsætte med at bruge det som normalt.',
   'dialog.reconnect_ask': 'Vil du oprette forbindelse igen?',
+  'dialog.host_lost_msg': 'Værten har forladt rummet, eller internetforbindelsen blev afbrudt.',
   'dialog.last_message_unconfirmed': 'Din sidste besked blev måske ikke leveret',
   'dialog.reconnect': 'Forbind igen',
   'dialog.go_back': 'Gå tilbage',
@@ -992,12 +1033,13 @@ const da: Record<I18nKey, string> = {
   'chat.track_added_named': '{{name}} tilføjede 1 nummer: {{title}}',
   'chat.tracks_added_named': '{{name}} tilføjede {{count}} numre, herunder {{title}}',
   'chat.peer_disconnected': '{{name}} forlod rummet',
+  'chat.peer_renamed': '{{old}} har ændret sit kaldenavn til {{name}}',
   'chat.peers_disconnected': '{{count}} personer forlod rummet',
   'chat.participant_connection_unstable_recovering':
     'Forbindelsen for {{name}} er ustabil. Forsøger at genoprette den.',
   'chat.empty_html': 'Ingen beskeder endnu.<br>Send den første besked!',
   'chat.msg_truncated': 'Beskeden blev forkortet til {{max}} tegn',
-  'chat.limit_remaining': '{{count}} tilbage',
+  'chat.limit_remaining': 'Tegn tilbage: {{count}}',
   'chat.limit_reached': 'Beskeden har nået den maksimale længde',
   'chat.scroll_to_bottom': 'Rul til bunden',
   'setup.invite_share_desc_html':
@@ -1016,31 +1058,38 @@ const da: Record<I18nKey, string> = {
   'system_audio.sharing': 'Deler systemlyd',
   'system_audio.receiving': 'Modtager systemlyd',
   'system_audio.owner_active': '{{name}} deler systemlyd',
+  'system_audio.host_active': 'Værten deler systemlyd',
   'system_audio.owner_preparing': '{{name}} forbereder deling af systemlyd',
   'system_audio.pro_preparing': 'Forbereder deling af systemlyd',
+  'system_audio.pro_releasing':
+    'Din forrige deling er ved at blive afsluttet\nPrøv igen om et øjeblik',
   'system_audio.pro_publish_failed': 'Kunne ikke starte deling af systemlyd',
-  'system_audio.coordinator_update_required':
-    'Opdater den enhed, der administrerer rummet, for at dele systemlyd',
   'system_audio.connection_unstable':
     'Systemlydforbindelsen for {{name}} er ustabil\nForsøger at oprette forbindelse igen',
   'system_audio.capture_denied': 'Lyddelingen blev annulleret',
   'system_audio.no_audio_track':
     'Lyden var ikke slået til i delingsvinduet\nSlå den til, og prøv igen',
+  'system_audio.no_audio_window':
+    'Kunne ikke hente lyd fra det vindue\nVælg en browserfane eller hele skærmen',
   'system_audio.stop': 'Stop deling',
   'system_audio.stop_compact': 'Stop',
   'system_audio.started':
-    'Systemlyd kan have en lille forsinkelse\nSænk denne enheds lydstyrke så meget som muligt',
+    'Systemlyd kan have en lille forsinkelse\nSænk denne computers lydstyrke så meget som muligt',
   'system_audio.stopped': 'Delingen af systemlyd er afsluttet\nGenoptager afspilningslisten',
   'system_audio.host_channel_locked': 'Roller kan ikke ændres, mens systemlyd bliver delt',
   'system_audio.effects_guest_only':
     'Systemlyd er aktiv\nLydeffekter anvendes kun på deltagernes enheder',
+  'system_audio.volume_guest_only':
+    'Systemlyd er aktiv\nAppens lydstyrke gælder kun på deltagernes enheder',
   'system_audio.desktop_only':
     'Kun tilgængelig på computere med en Chromium-baseret browser (Chrome, Edge osv.)',
+  'system_audio.desktop_only_tip': 'Kun tilgængelig på computere med en Chromium-baseret browser',
   'system_audio.receive_failed':
     'Kunne ikke modtage systemlyd\nBed værten om at starte delingen igen',
   'system_audio.remote_receive_limit':
     'Modtagelsen af systemlyd sluttede efter 2 timer\nDeltag i rummet igen for at fortsætte med at lytte',
-  'system_audio.device_limit': 'Systemlyd understøtter op til {{count}} enheder\nVærten tæller med',
+  'system_audio.device_limit':
+    'Systemlyd understøtter op til {{count}} enheder\nDenne enhed tæller med',
   'system_audio.device_limit_stopped':
     'Delingen af systemlyd blev stoppet\nDer er forbundet flere end {{count}} enheder',
   'system_audio.duration_limit_stopped': 'Delingen af systemlyd sluttede automatisk\nefter 2 timer',

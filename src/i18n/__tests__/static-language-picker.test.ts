@@ -423,6 +423,29 @@ describe('static page language picker', () => {
     dom.window.close();
   });
 
+  it('opens as a sheet over a locked page on a phone held either way', async () => {
+    const css = await readFile('public/static-language.css', 'utf8');
+    const sheet = /@media ([^{]+?) \{\s*html\.static-lang-page-locked/u.exec(css)?.[1];
+    expect(sheet).toBe('(max-width: 640px), (max-height: 480px)');
+
+    const { dom } = await createPickerHarness(false);
+    try {
+      const queries: string[] = [];
+      Object.defineProperty(dom.window, 'matchMedia', {
+        value: (query: string) => {
+          queries.push(query);
+          return { matches: query === sheet };
+        },
+      });
+      const { document } = dom.window;
+      document.querySelector<HTMLButtonElement>('[data-static-lang-trigger]')!.click();
+      expect(queries).toEqual([sheet]);
+      expect(document.body.style.position).toBe('fixed');
+    } finally {
+      dom.window.close();
+    }
+  });
+
   it('ends under the fixed header in a low window', async () => {
     const css = await readFile('public/static-language.css', 'utf8');
 

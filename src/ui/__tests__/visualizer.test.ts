@@ -787,7 +787,7 @@ describe('Visualizer', () => {
         expect(localStorage.getItem('musixquare-viz-mode')).toBe(preference);
 
         // Runtime has exited, but the demo is still visible while its curtain closes.
-        document.body.classList.add('demo-mobile');
+        document.body.classList.add('mode-demo');
         setState('demo.active', false);
         bus.emit('state:demo.active', false, 'demo.active');
         restingCanvas.click();
@@ -795,7 +795,7 @@ describe('Visualizer', () => {
         expect(restingCanvas.getAttribute('role')).toBe('img');
         expect(localStorage.getItem('musixquare-viz-mode')).toBe(preference);
 
-        document.body.classList.remove('demo-mobile');
+        document.body.classList.remove('mode-demo');
         bus.emit('visualizer:refresh-presentation');
         expect(restingCanvas.dataset.visualizerMode).toBe(preference ?? 'circular');
         expect(restingCanvas.getAttribute('role')).toBe('button');

@@ -3,12 +3,13 @@
 import { isBrowserReportedOffline } from './browser-offline.ts';
 
 type LazyFeatureName =
-  'announcement' | 'connect' | 'pro-room' | 'room-session' | 'visualizer-spectrum';
+  'announcement' | 'connect' | 'pro-room' | 'qr-scanner' | 'room-session' | 'visualizer-spectrum';
 
 const FAILURE_MESSAGES: Readonly<Record<LazyFeatureName, string>> = {
   announcement: 'ANNOUNCEMENT_LOAD_FAILED_RELOAD_REQUIRED',
   connect: 'CONNECT_RUNTIME_LOAD_FAILED_RELOAD_REQUIRED',
   'pro-room': 'PRO_ROOM_RUNTIME_LOAD_FAILED_RELOAD_REQUIRED',
+  'qr-scanner': 'QR_SCANNER_LOAD_FAILED_RELOAD_REQUIRED',
   'room-session': 'ROOM_SESSION_FEATURE_LOAD_FAILED_RELOAD_REQUIRED',
   'visualizer-spectrum': 'VISUALIZER_SPECTRUM_LOAD_FAILED_RELOAD_REQUIRED',
 };

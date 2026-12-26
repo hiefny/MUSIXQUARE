@@ -861,6 +861,55 @@ afterEach(() => {
     }
   });
 
+  it('sees a look-alike of a nickname whose key was saved with its selector', async () => {
+    const db = new SqliteD1();
+    const tokens = ['n', 'o', 'p', 'q'].map((letter) => letter.repeat(43));
+    const accountIds = [ACCOUNT_ID, ...['E', 'F', 'G'].map((id) => `acct_${id.repeat(22)}`)];
+    try {
+      for (const [index, token] of tokens.entries()) {
+        await seedAccount(db, [token], {
+          accountId: accountIds[index]!,
+          subjectHash: ['S', 'W', 'X', 'Y'][index]!.repeat(43),
+        });
+      }
+      const env = authEnv(db);
+      const rename = async (index: number, nickname: string) =>
+        (
+          await handleAccountAuthRequest(
+            request('/api/auth/profile', {
+              method: 'PATCH',
+              token: tokens[index]!,
+              expectedScope: await statsScopeFor(db, tokens[index]!),
+              body: { nickname },
+            }),
+            env,
+          )
+        ).status;
+      const keyOf = (index: number) =>
+        db.database
+          .prepare('SELECT nickname_key FROM mxqr_accounts WHERE account_id = ?')
+          .get(accountIds[index]!)?.nickname_key;
+      const saveEarlierKey = db.database.prepare(
+        'UPDATE mxqr_accounts SET nickname = ?, nickname_key = ?, profile_complete = 1 WHERE account_id = ?',
+      );
+      saveEarlierKey.run('\u2615\uFE0F', '\u2615\uFE0F', accountIds[0]!);
+      // These two look the same already; neither loses its name.
+      saveEarlierKey.run('Mina', 'mina', accountIds[1]!);
+      saveEarlierKey.run('Mina\uFE0F', 'mina\uFE0F', accountIds[2]!);
+
+      expect(await rename(3, '\u2615')).toBe(409);
+      expect(await rename(3, '\u2615\uFE0F')).toBe(409);
+      expect(keyOf(0)).toBe('\u2615');
+      expect([keyOf(1), keyOf(2)]).toEqual(['mina', 'mina\uFE0F']);
+      expect(await rename(3, 'mina\uFE0E')).toBe(409);
+      expect(await rename(0, '\u2615\uFE0F')).toBe(200);
+      expect(await rename(3, 'Minsu')).toBe(200);
+      expect(await rename(2, 'minsu\uFE0F')).toBe(409);
+    } finally {
+      db.close();
+    }
+  });
+
   it('rejects whitespace at the HTTP boundary without mutating the stored nickname', async () => {
     const db = new SqliteD1();
     const token = 'k'.repeat(43);

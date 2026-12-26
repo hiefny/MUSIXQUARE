@@ -16,7 +16,6 @@ vi.mock('../../core/log.ts', () => ({
   log: { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 vi.mock('../player-controls.ts', () => ({
-  getRoleLabelByChannelMode: () => 'Left',
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
 }));

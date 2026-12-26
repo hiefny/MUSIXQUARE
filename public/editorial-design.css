@@ -1374,7 +1374,7 @@
 
 .design-range:disabled {
   cursor: default;
-  opacity: 0.42;
+  opacity: var(--unavailable-opacity);
 }
 
 .design-range::-webkit-slider-runnable-track {
@@ -1801,12 +1801,12 @@
 .chat-yt-title {
   color: inherit;
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .whisper-label {
-  color: #9370db;
+  color: var(--whisper-label);
 }
 
 .chat-text {
@@ -1891,7 +1891,7 @@
 .chat-pinned-notice-text {
   color: var(--text-main);
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -2477,7 +2477,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   color: var(--text-main);
   font-size: var(--fs-13);
   font-weight: var(--font-weight-unselected);
-  line-height: 1.35;
+  line-height: 1.5;
 }
 
 .yt-search-result.selected .yt-search-title {
@@ -2526,7 +2526,7 @@ html[data-contrast='more'] .chat-input-wrapper {
 }
 
 .btn-ob-primary:disabled {
-  opacity: 0.5;
+  opacity: var(--unavailable-opacity);
   cursor: default;
 }
 

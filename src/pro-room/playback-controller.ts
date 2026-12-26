@@ -28,6 +28,7 @@ import {
   PRO_ROOM_CLOCK_WAIT_MAX_MS,
   acquireProRoomServerClock,
   captureProRoomServerClockSnapshot,
+  getProRoomServerClockDiagnostics,
   getProRoomServerNow,
   isProRoomClockSnapshotCurrent,
   isProRoomServerClockCalibrated,
@@ -84,6 +85,8 @@ const LOCAL_YOUTUBE_REJOIN_MIN_RELEASE_MS = 400;
 // cannot prepare in time and joins at a later participant-local instant.
 const LATE_YOUTUBE_COMMIT_THRESHOLD_MS = 1_500;
 const LATE_YOUTUBE_COMMIT_LEAD_MS = 3_000;
+/** Names the waits in which only this device goes back to what the room plays. */
+const LOCAL_REALIGNMENT_UI_PREFIX = 'local_';
 const MEDIA_DURATION_REPORT_TIMEOUT_MS = 6_000;
 const MEDIA_DURATION_REPORT_RETRY_MS = 30_000;
 const MEDIA_DURATION_REPORT_CACHE_SIZE = 128;
@@ -338,6 +341,9 @@ function createImplementation(
   let controlChannelGeneration = 0;
   let controlChannelRecovering = false;
   let commandPlayback: { roomId: string; playback: ProRoomPlaybackCheckpoint } | null = null;
+  /** The media this device could not play, until the room moves on or plays it here. */
+  let unplayableMedia: Extract<ProPlaybackUserIntent, { kind: 'unavailable' | 'ended' }> | null =
+    null;
   let durationReportGeneration = 0;
   let durationReportSequence = 0;
   const durationReports = new Map<
@@ -356,6 +362,7 @@ function createImplementation(
   // planned rejoin lead; media timing itself is never learned from them.
   const localYouTubePreparationSamples: number[] = [];
   let localRejoinUiSequence = 0;
+  let publishedTransitionUi: 'idle' | 'shared' | 'realigning' = 'idle';
 
   function localYouTubeRejoinLeadMs(minimumMs = LOCAL_YOUTUBE_REJOIN_MIN_LEAD_MS): number {
     const observedMs =
@@ -460,7 +467,15 @@ function createImplementation(
       recordProStartObservation('playback-clock', {
         purpose: input.purpose,
         revision: input.revision,
-        outcome: valid ? 'selected' : linked.controller.signal.aborted ? 'aborted' : 'timeout',
+        outcome: valid
+          ? 'selected'
+          : linked.controller.signal.aborted
+            ? 'aborted'
+            : clock
+              ? 'stale'
+              : getProRoomServerClockDiagnostics().connected
+                ? 'timeout'
+                : 'disconnected',
         sampleId: clock?.sampleId ?? null,
         generation: clock?.generation ?? null,
         offsetMs: clock?.offsetMs ?? null,
@@ -733,6 +748,71 @@ function createImplementation(
     commandPlayback = { roomId, playback };
   }
 
+  /** Every device reports a file that it cannot open; the rest needs playback control. */
+  function mayReportOrControl(intent: Readonly<ProPlaybackUserIntent>): boolean {
+    return (
+      getState('room.context').capabilities.includes('playback.control') ||
+      (intent.kind === 'unavailable' && intent.mediaKind === 'file')
+    );
+  }
+
+  function isUnplayableMedia(playback: ProRoomPlaybackCheckpoint | null): boolean {
+    return (
+      unplayableMedia !== null &&
+      playback !== null &&
+      unplayableMedia.roomEpoch === playback.coordinatorEpoch &&
+      unplayableMedia.queueItemId === playback.queueItemId &&
+      (unplayableMedia.youtubeSubIndex ?? null) === playback.youtubeSubIndex &&
+      (unplayableMedia.youtubeVideoId ?? null) === playback.youtubeVideoId
+    );
+  }
+
+  /**
+   * Tell the room that the media it plays did not start here. A device usually
+   * finds out while the room still prepares that media, or while it is paused.
+   * So the report waits for the COMMIT that plays it and names that revision:
+   * a late one never passes over a newer track.
+   */
+  function reportUnplayableMedia(): Promise<void> {
+    const playback = getCommandPlayback();
+    const report = unplayableMedia;
+    if (!report || playback?.state !== 'playing' || !isUnplayableMedia(playback)) {
+      return Promise.resolve();
+    }
+    const commandGeneration = state.commandGeneration;
+    // The room may already be on its way to the next track.
+    const canSubmit = (): boolean =>
+      commandGeneration === state.commandGeneration && getPendingServerTransition() === null;
+    const submit = () => submitPlaybackIntent(report, playback.revision, canSubmit);
+    const operation = state.commandTail.then(submit, submit);
+    state.commandTail = operation.catch(() => undefined);
+    return operation;
+  }
+
+  /** The room plays media that did not start here. */
+  function reportUnappliedPlayback(
+    playback: ProRoomPlaybackCheckpoint,
+    reason: ProPlaybackCommitResult['reason'],
+  ): void {
+    const { roomId, epoch } = getState('room.context');
+    if (reason === 'device-unavailable' && roomId && playback.queueItemId) {
+      unplayableMedia = {
+        kind: 'unavailable',
+        roomId,
+        roomEpoch: epoch,
+        queueItemId: playback.queueItemId,
+        positionSeconds: 0,
+        observedPlaybackRevision: playback.revision,
+        observedPositionSeconds: 0,
+        durationSeconds: null,
+        mediaKind: 'file',
+      };
+    }
+    void reportUnplayableMedia().catch((error) => {
+      log.warn('[PRO Playback] Could not report unplayable media', error);
+    });
+  }
+
   function getCommandPlayback(): ProRoomPlaybackCheckpoint | null {
     const snapshot = ports.getCanonicalSnapshot();
     if (snapshot) rememberCommandPlayback(snapshot.roomCode, snapshot.playback);
@@ -794,28 +874,36 @@ function createImplementation(
     );
   }
 
+  /** Tell the screen only when what it has to show changes. */
+  function publishPlaybackTransitionUi(): void {
+    const ids = [...state.transitionUiIds];
+    const loading = ids.length > 0;
+    // Every other wait is for a start that the room itself is making.
+    const realigning = loading && ids.every((id) => id.startsWith(LOCAL_REALIGNMENT_UI_PREFIX));
+    const next = loading ? (realigning ? 'realigning' : 'shared') : 'idle';
+    if (next === publishedTransitionUi) return;
+    publishedTransitionUi = next;
+    bus.emit('pro-playback:transition-loading', loading, realigning);
+  }
+
   function beginPlaybackTransitionUi(transitionId: string): void {
-    const wasLoading = state.transitionUiIds.size > 0;
     state.transitionUiIds.add(transitionId);
-    if (!wasLoading) bus.emit('pro-playback:transition-loading', true);
+    publishPlaybackTransitionUi();
   }
 
   function replacePlaybackTransitionUi(previousTransitionId: string, transitionId: string): void {
-    const wasLoading = state.transitionUiIds.size > 0;
     state.transitionUiIds.delete(previousTransitionId);
     state.transitionUiIds.add(transitionId);
-    if (!wasLoading) bus.emit('pro-playback:transition-loading', true);
+    publishPlaybackTransitionUi();
   }
 
   function settlePlaybackTransitionUi(transitionId: string): void {
-    if (!state.transitionUiIds.delete(transitionId)) return;
-    if (state.transitionUiIds.size === 0) bus.emit('pro-playback:transition-loading', false);
+    if (state.transitionUiIds.delete(transitionId)) publishPlaybackTransitionUi();
   }
 
   function resetPlaybackTransitionUi(): void {
-    if (state.transitionUiIds.size === 0) return;
     state.transitionUiIds.clear();
-    bus.emit('pro-playback:transition-loading', false);
+    publishPlaybackTransitionUi();
   }
 
   function trackLocalPlaybackUiControl(
@@ -1419,6 +1507,7 @@ function createImplementation(
 
   function recordAppliedPlaybackCheckpoint(playback: ProRoomPlaybackCheckpoint): void {
     state.lastAppliedQueueItemId = playback.queueItemId;
+    if (playback.state === 'playing') unplayableMedia = null;
     bus.emit('sync:diagnostic-pro-checkpoint', {
       trackKey: playback.queueItemId,
       state: playback.state,
@@ -1443,12 +1532,17 @@ function createImplementation(
   ): void {
     if (
       canonicalCheckpointMatches(playback, roomCode, roomEpoch) &&
-      ports
-        .getCanonicalSnapshot()
-        ?.playlist.some((item) => item.queueItemId === stoppedQueueItemId) &&
-      getState('playlist.repeatMode') !== 1
+      ports.getCanonicalSnapshot()?.playlist.some((item) => item.queueItemId === stoppedQueueItemId)
     ) {
-      bus.emit('ui:show-toast', t('toast.playlist_ended'));
+      bus.emit(
+        'ui:show-toast',
+        t(
+          getState('playlist.repeatMode') === 1
+            ? 'error.all_tracks_failed'
+            : 'toast.playlist_ended',
+        ),
+        { givesWay: true },
+      );
     }
   }
 
@@ -1561,7 +1655,9 @@ function createImplementation(
           reportRecoveredDuration,
         );
       }
-      return null;
+      return prepared.reason === 'device-unavailable'
+        ? { status: 'failed' as const, authority, reason: prepared.reason }
+        : null;
     }
     // This is the final attempt: if preparation overran its planned instant,
     // keep the established immediate catch-up rather than waiting again.
@@ -1759,6 +1855,7 @@ function createImplementation(
         // again and the participant stays silent until the next heartbeat. File
         // failures keep their single download/decode attempt per request.
         if (playback.youtubeVideoId !== null) cancelProPlaybackPreparation(authority);
+        reportUnappliedPlayback(playback, prepared.reason);
         // After this device's own server PREPARE missed READY, its first load
         // of the occurrence may still be loading; the endpoint may keep it.
         const catchup =
@@ -1898,6 +1995,7 @@ function createImplementation(
         clock,
       );
       if (!playbackCommitStillCurrent(event, generation, isRequestCurrent)) return;
+      reportUnappliedPlayback(playback, result.reason);
       failLocalPlaybackUiControlsForRevision(context.roomId, context.epoch, playback.revision);
       return;
     }
@@ -2103,6 +2201,7 @@ function createImplementation(
     // Live COMMIT is authoritative before its follow-up heartbeat hydrates the
     // snapshot. Command identity must move with this checkpoint, not that GET.
     rememberCommandPlayback(context.roomId, event.playback);
+    if (!isUnplayableMedia(event.playback)) unplayableMedia = null;
     const existing = state.commitInFlight.get(event.playback.revision);
     if (existing) {
       if (existing.owner === isRequestCurrent || existing.owner === canonicalPlaybackCommitOwner) {
@@ -2293,7 +2392,7 @@ function createImplementation(
       !ports.isActive() ||
       !canSubmit() ||
       context.kind !== 'pro' ||
-      !context.capabilities.includes('playback.control') ||
+      !mayReportOrControl(intent) ||
       !context.roomId ||
       context.roomId !== intent.roomId ||
       context.epoch !== intent.roomEpoch ||
@@ -2319,7 +2418,12 @@ function createImplementation(
           ? // COMMIT application precedes the heartbeat that refreshes the
             // playlist snapshot. The local media revision is therefore the
             // exact fence for iframe observations during that short window.
-            state.lastAppliedRevision === exactBasePlaybackRevision
+            // Media that cannot play here is never applied: that report names
+            // the committed revision which failed to start (reportUnplayableMedia).
+            state.lastAppliedRevision === exactBasePlaybackRevision ||
+            (intent.kind === 'unavailable' &&
+              state.lastAppliedRevision < exactBasePlaybackRevision &&
+              getCommandPlayback()?.revision === exactBasePlaybackRevision)
           : // The snapshot can still be behind a COMMIT this device has seen.
             snapshot.playback.revision <= exactBasePlaybackRevision));
     if (!exactRevisionIsCurrent) {
@@ -2386,6 +2490,12 @@ function createImplementation(
           result.transition.transitionId,
         );
         acceptPlaybackPrepare(result.transition);
+        if (intent.kind === 'unavailable' && intent.mediaKind === 'youtube') {
+          bus.emit('ui:show-toast', t('youtube.video_unavailable'), { keepReadable: true });
+        }
+      } else if (intent.kind === 'unavailable' && result.status === 'unchanged') {
+        // Another device still plays it, so the room goes on. This device keeps
+        // the pace of the heartbeat: a restore here would try it again at once.
       } else if (result.status === 'committed') {
         bindAdmittedLocalPlaybackUiControl(localUiControl, result.playback.revision, null);
         acceptPlaybackCommit({
@@ -2430,6 +2540,16 @@ function createImplementation(
       }
     } catch (error) {
       if (!commandIsCurrent()) return;
+      if (
+        intent.kind === 'unavailable' &&
+        state.lastAppliedRevision < baseRevision &&
+        !isTerminalSessionError(error)
+      ) {
+        // A heartbeat now would start the same media here again and report it
+        // again at once. The ordinary one does both at its own pace.
+        log.debug('[PRO Playback] The room did not take the unplayable media report', error);
+        return;
+      }
       if (
         error instanceof ProRoomApiError &&
         (error.code === 'PLAYBACK_REVISION_CONFLICT' ||
@@ -2563,6 +2683,20 @@ function createImplementation(
   }
 
   function enqueuePlaybackIntent(intent: Readonly<ProPlaybackUserIntent>): Promise<void> {
+    if (intent.kind === 'unavailable') {
+      unplayableMedia = intent;
+      const playback = getCommandPlayback();
+      // The room does not play it yet, or its start under way here reports this
+      // itself once it has failed. A report or heartbeat now would only fail as
+      // stale, or load the same media again at once.
+      if (
+        !playback ||
+        !isUnplayableMedia(playback) ||
+        state.commitInFlight.has(playback.revision)
+      ) {
+        return Promise.resolve();
+      }
+    }
     const exactBaseRevision =
       intent.kind === 'ended' ||
       intent.kind === 'unavailable' ||
@@ -2588,10 +2722,7 @@ function createImplementation(
       isProPlaybackTrackSelectionPending();
     const startTransition = state.activeTransition;
     const canSubmit = (): boolean => {
-      if (
-        authorityGeneration !== commandAuthorityGeneration ||
-        !getState('room.context').capabilities.includes('playback.control')
-      )
+      if (authorityGeneration !== commandAuthorityGeneration || !mayReportOrControl(intent))
         return false;
       // The press was a step from the track just chosen. Without that track it
       // must not move the one that still plays.
@@ -2978,10 +3109,13 @@ function createImplementation(
       // keep the post-preparation projection; their scheduled start never seeks.
       const planYouTubeRelease =
         runningRendezvous && clock !== null && playback.youtubeVideoId !== null;
-      // The arm pauses this iframe while it prepares. Show the shared loading
-      // state meanwhile, so the transport is a spinner rather than a Play button
-      // over a silent endpoint (foreground recovery, Sync, a rejoining Play).
-      const rejoinUiId = planYouTubeRelease ? `local_rejoin_${++localRejoinUiSequence}` : null;
+      // This iframe or file is silent while it prepares. Show the shared loading
+      // state meanwhile, so the transport is a spinner that still takes Pause
+      // rather than a Play button over a silent endpoint (foreground recovery,
+      // Sync, a rejoining Play).
+      const rejoinUiId = runningRendezvous
+        ? `${LOCAL_REALIGNMENT_UI_PREFIX}rejoin_${++localRejoinUiSequence}`
+        : null;
       if (rejoinUiId) beginPlaybackTransitionUi(rejoinUiId);
       try {
         let attemptAuthority = authority;
@@ -3155,7 +3289,7 @@ function createImplementation(
     showLoading: boolean,
   ): Promise<boolean> {
     if (!showLoading) return promise;
-    const transitionUiId = `local_reconcile_${++state.reconciliationSequence}`;
+    const transitionUiId = `${LOCAL_REALIGNMENT_UI_PREFIX}reconcile_${++state.reconciliationSequence}`;
     beginPlaybackTransitionUi(transitionUiId);
     return promise.finally(() => settlePlaybackTransitionUi(transitionUiId));
   }
@@ -3366,6 +3500,7 @@ function createImplementation(
     controlChannelRecovering = false;
     invalidateSnapshotPlaybackOwner();
     commandPlayback = null;
+    unplayableMedia = null;
     commandMediaGeneration += 1;
     state.cancelledCheckpointRecovery = null;
     localSharePressRevision = null;
@@ -3400,6 +3535,7 @@ function createImplementation(
     snapshotPlaybackBlocked = false;
     invalidateSnapshotPlaybackOwner();
     commandPlayback = null;
+    unplayableMedia = null;
     commandMediaGeneration += 1;
     state.cancelledCheckpointRecovery = null;
     localSharePressRevision = null;

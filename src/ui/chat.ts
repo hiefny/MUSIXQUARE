@@ -18,7 +18,6 @@ import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { sendToHost } from '../network/peer.ts';
 import { refuseHostCommand } from '../network/host-presence.ts';
 import { t } from '../i18n/index.ts';
-import { getRoleLabelByChannelMode } from './player-controls.ts';
 import {
   parseCommand,
   executeCommand,
@@ -26,10 +25,12 @@ import {
   isWhisperCommand,
   getAvailableCommands,
   getCommandArgHint,
+  runNoticeOffCommand,
 } from '../chat/commands.ts';
+import { normalizeCommandHead } from '../chat/command-syntax.ts';
 import { createProRoomIdempotencyKey } from '../pro-room/idempotency.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
-import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../rooms/authority.ts';
+import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
 import { filterProfanity } from '../chat/profanity.ts';
 import {
   CHAT_LIMIT_FLASH_HOLD_MS,
@@ -50,6 +51,7 @@ import {
   addNoticeChatMessage,
   clearPinnedNotice,
   clearRoomPinnedNotice,
+  dismissPinnedNotice,
   showPinnedNotice,
   formatChatDisplayName,
   isContainerAtBottom,
@@ -59,16 +61,16 @@ import {
 } from './chat-render.ts';
 import { seekFromTimeLink } from './seekbar.ts';
 import { showToast } from './toast.ts';
-import { beginScreensaverEntry } from './screensaver-entry.ts';
+import { bindScreensaverOpener } from './screensaver-entry.ts';
 import {
   beginBackSurfaceTransition,
   cycleFocusWithin,
+  getFocusableWithin,
   getUiElement,
   normalizeEmptyContentEditable,
   onWindowBack,
   refuseTextFormatting,
 } from './dom.ts';
-import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setTextInPlace } from './text-in-place.ts';
 import {
@@ -122,17 +124,8 @@ function _getChatLabelBase(): string {
     return label || 'HOST';
   }
 
-  if (!label || label === 'HOST' || label === 'Guest' || label === t('common.guest'))
-    return PEER_NAME_PREFIX;
-
-  const role0 = getRoleLabelByChannelMode(0);
-  const roleL = getRoleLabelByChannelMode(-1);
-  const roleR = getRoleLabelByChannelMode(1);
-  const roleS = getRoleLabelByChannelMode(2);
-  if (label === role0 || label === roleL || label === roleR || label === roleS)
-    return PEER_NAME_PREFIX;
-
-  return label;
+  // Any other label is a nickname. 'HOST' is only what the page starts with.
+  return !label || label === 'HOST' ? PEER_NAME_PREFIX : label;
 }
 
 // ─── Chat Preview ────────────────────────────────────────────────
@@ -145,6 +138,11 @@ interface ChatPreview {
 
 /** The newest message, whisper or room notice; null shows the starter text. */
 let _messagePreview: ChatPreview | null = null;
+/** The newest join or leave, shown until a message replaces it. */
+let _presencePreview: {
+  i18nKey: EventMap['chat:presence-changed'][0];
+  name: string;
+} | null = null;
 /**
  * The room notice that can still be taken down: the preview it replaced, and
  * the counts it still takes part in.
@@ -180,10 +178,53 @@ function chatPreviewLabel({ sender, kind }: ChatPreview): [string, string] {
   return [sender ? `${prefix} · ` : prefix, ''];
 }
 
+/** The line as one text. The name and the message keep their own direction. */
+function chatPreviewLine(preview: ChatPreview): string {
+  const [before, after] = chatPreviewLabel(preview);
+  const name = preview.sender ? `\u2068${preview.sender}\u2069` : '';
+  return `${before}${name}${after}: \u2068${preview.text}\u2069`;
+}
+
+const NOTICE_STATUS_TIMER = 'chat-notice-status';
+// Long enough for a screen reader to take the text. It is gone after that, so
+// that it is not met again in the page and the same words can be read again.
+const NOTICE_STATUS_HOLD_MS = 5000;
+
+/**
+ * Notices are not rows of the message log, which screen readers follow, so a
+ * new one is spoken once from a hidden status. The one in the drawer is not
+ * heard while the phone sheet is closed; the one beside it is not while the
+ * sheet is open, which is modal.
+ */
+function announceNotice(preview: ChatPreview): void {
+  const inside = getUiElement('chat-notice-status');
+  const outside = getUiElement('chat-notice-status-closed');
+  const status = isChatDrawerOpen() || _isDesktop.matches ? inside : outside;
+  const clear = () => {
+    if (inside) inside.textContent = '';
+    if (outside) outside.textContent = '';
+  };
+  clear();
+  if (!status) return;
+  status.textContent = chatPreviewLine(preview);
+  setManagedTimer(NOTICE_STATUS_TIMER, clear, NOTICE_STATUS_HOLD_MS);
+}
+
 function renderChatPreview(): void {
   const previewText = getUiElement('chat-preview-btn')?.querySelector('.chat-preview-text');
   if (!(previewText instanceof HTMLElement)) return;
 
+  if (_presencePreview && !_serviceNotice?.preview) {
+    const { i18nKey, name } = _presencePreview;
+    previewText.removeAttribute('data-i18n');
+    // In a part of its own, like a message: the line ends a part in an ellipsis.
+    const line = document.createElement('span');
+    line.className = 'chat-preview-message';
+    line.textContent = t(i18nKey, { name: `\u2068${name}\u2069` });
+    previewText.replaceChildren(line);
+    applyUserTextFontFallback(previewText, name);
+    return;
+  }
   const preview = _serviceNotice?.preview ?? _messagePreview;
   if (!preview) {
     // Only the starter text follows the language through its translation key.
@@ -223,19 +264,29 @@ function renderUnread(): void {
     badge.textContent = _unreadCount > 9 ? '9+' : String(_unreadCount);
     badge.classList.toggle('show', _unreadCount > 0);
   }
+  renderChatButtonName();
 
   const tabButton = getUiElement('nav-play');
   if (!tabButton) return;
   const hasDot = _unreadOffMainTab > 0;
   if (tabButton.classList.contains('has-unread') === hasDot) return;
   tabButton.classList.toggle('has-unread', hasDot);
-  if (hasDot) {
-    tabButton.setAttribute('data-i18n-aria-label', 'nav.home_new_chat');
-    tabButton.setAttribute('aria-label', t('nav.home_new_chat'));
+  const nameKey = hasDot ? 'nav.home_new_chat' : 'nav.home';
+  tabButton.setAttribute('data-i18n-aria-label', nameKey);
+  tabButton.setAttribute('aria-label', t(nameKey));
+}
+
+/** The button's name replaces the badge inside it, so it carries the count. */
+function renderChatButtonName(): void {
+  const button = getUiElement('chat-preview-btn');
+  if (!button) return;
+  if (_unreadCount > 0) {
+    // The translation key would put back the name without the count.
+    button.removeAttribute('data-i18n-aria-label');
+    button.setAttribute('aria-label', t('chat.open_unread', { count: _unreadCount }));
   } else {
-    // The visible label names the tab again.
-    tabButton.removeAttribute('data-i18n-aria-label');
-    tabButton.removeAttribute('aria-label');
+    button.setAttribute('data-i18n-aria-label', 'chat.open');
+    button.setAttribute('aria-label', t('chat.open'));
   }
 }
 
@@ -572,16 +623,6 @@ function syncChatDrawerModalAccessibility(
   }
 }
 
-function getChatDrawerFocusableElements(drawer: HTMLElement): HTMLElement[] {
-  // The pinned notice stays in the sheet while hidden. Its buttons cannot take
-  // focus then, and keeping them in the cycle left Tab on the handle.
-  return Array.from(
-    drawer.querySelectorAll<HTMLElement>(
-      'button, input, textarea, select, a[href], [contenteditable="true"], [tabindex]',
-    ),
-  ).filter((element) => element.tabIndex >= 0 && isAvailableFocusTarget(element));
-}
-
 function handleChatDrawerKeyboard(event: KeyboardEvent): void {
   if (!isChatDrawerOpen() || !isMobileChatDrawer()) return;
   const drawer = getUiElement('chat-drawer');
@@ -627,7 +668,7 @@ function handleChatDrawerKeyboard(event: KeyboardEvent): void {
   }
 
   if (event.key !== 'Tab' || event.defaultPrevented) return;
-  cycleFocusWithin(event, getChatDrawerFocusableElements(drawer), drawer);
+  cycleFocusWithin(event, getFocusableWithin(drawer), drawer);
 }
 
 function clearChatDrawerLiveGeometry(drawer: HTMLElement): void {
@@ -1367,6 +1408,9 @@ let _chatSheetVisibility: ((visible: boolean) => void) | null = null;
  */
 let _clearComposerAsEdit: (input: HTMLElement) => boolean = () => false;
 
+/** Closes the command list until the next input; wired by initChat. */
+let _closeCommandList: () => void = () => undefined;
+
 /**
  * The composer's text as a send reads it. Dictation and writing extensions can
  * insert lines as elements without an event that could be stopped. A break
@@ -1434,9 +1478,13 @@ function resetChatEditable(input: HTMLDivElement, asEdit = true): void {
 export function sendChatMessage(): void {
   const input = getUiElement('chat-input') as HTMLDivElement | null;
   if (!input) return;
-  let text = readComposerText(input).trim();
+  // The plain slash goes out too: the server and every receiver look for it.
+  let text = normalizeCommandHead(readComposerText(input).trim());
   // Invisible characters alone would show everyone an empty bubble.
   if (!hasVisibleTextContent(text)) return;
+  // A command that does not run keeps the draft, and an open list would cover
+  // the answer in the chat.
+  _closeCommandList();
   const submissionText = text;
 
   // Dedup: block identical message within 500ms (guards against double-fire from
@@ -1461,25 +1509,18 @@ export function sendChatMessage(): void {
   if (initialCommand && !isVisibleBotCommand) {
     text = boundChatSubmission(text);
     const command = parseCommand(text) ?? initialCommand;
-    // Only the Standard host runs every command itself. Anyone else may ask the
-    // server or the host, and a whisper always leaves the device.
-    const needsTransportAdmission =
-      getRoomContext().kind === 'pro' || isStandardRoomMember() || isWhisperCommand(command);
     showNewestChatMessages();
-    if (needsTransportAdmission) {
-      input.focus();
-      if (executeCommand(command) === false) return;
-    }
-    // A known transport failure leaves the draft and retry stamp untouched.
-    // Local validation/help commands retain their existing consume behavior.
+    input.focus();
+    // A command that did not run (a wrong name, number or value, no permission,
+    // a failed send) leaves the draft and the retry stamp untouched.
+    if (executeCommand(command) === false) return;
     _lastSentText = submissionText;
     _lastSentTs = now;
-    const restoreInputFocus = !needsTransportAdmission || document.activeElement === input;
+    const restoreInputFocus = document.activeElement === input;
     resetChatEditable(input, restoreInputFocus);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     // Commands may open an account dialog; do not steal its newly moved focus.
     if (restoreInputFocus) input.focus();
-    if (!needsTransportAdmission) executeCommand(command);
     return;
   }
 
@@ -1939,6 +1980,13 @@ export function initChat(): void {
     suggest.id = 'chat-command-suggestions';
     suggest.className = 'chat-cmd-suggest';
     suggest.setAttribute('role', 'listbox');
+    // app.ts gives it its scroll bar with the other marked lists.
+    suggest.setAttribute('data-custom-scroll', '');
+    suggest.setAttribute('data-custom-scroll-contained', '');
+    // The bar stays between the list's 12px round corners.
+    suggest.setAttribute('data-custom-scroll-inset', '10');
+    suggest.setAttribute('aria-label', t('chat.cmd_list_aria'));
+    suggest.setAttribute('data-i18n-aria-label', 'chat.cmd_list_aria');
     suggest.hidden = true;
     if (wrapper) wrapper.appendChild(suggest);
 
@@ -2432,6 +2480,7 @@ export function initChat(): void {
         clearManagedTimer(CHAT_LIMIT_FLASH_TIMER);
         _takeUnspokenLimitCut = () => false;
         if (_clearComposerAsEdit === clearAsEdit) _clearComposerAsEdit = () => false;
+        if (_closeCommandList === hideSuggest) _closeCommandList = () => undefined;
         if (_chatSheetVisibility === onChatSheetVisibility) _chatSheetVisibility = null;
         _isLimitShaking = false;
         _limitEpisodeLength = -1;
@@ -2452,7 +2501,7 @@ export function initChat(): void {
     function updateGhost(): void {
       const val = getInputValue();
       // Match "/commandname " (with trailing space)
-      const match = val.match(/^\/(\w+)\s/);
+      const match = normalizeCommandHead(val).match(/^\/(\w+)\s/);
       if (match) {
         const hint = getCommandArgHint(match[1]);
         if (hint) {
@@ -2475,6 +2524,8 @@ export function initChat(): void {
     }
 
     let _suggestIdx = 0;
+    // Whether the arrows chose the row: only then does Enter take it.
+    let _suggestChosen = false;
     let _suggestItems: { name: string; usage: string; description: string }[] = [];
 
     function syncSuggestSelection(scroll = false): void {
@@ -2513,9 +2564,58 @@ export function initChat(): void {
       return item;
     }
 
+    /**
+     * Ends a list that goes on below in the middle of a line of text, so that
+     * it never looks complete. Rows differ in height between languages, and
+     * the room differs between screens, so both are measured; the stylesheet's
+     * own height is the upper limit.
+     */
+    function fitSuggestHeight(): void {
+      const { scrollTop } = suggest;
+      suggest.style.removeProperty('--chat-cmd-fit');
+      const limit = suggest.clientHeight;
+      if (suggest.scrollHeight <= limit) return;
+      let fit = 0;
+      const text = document.createRange();
+      for (const row of suggest.querySelectorAll<HTMLElement>('.chat-cmd-item:not([hidden])')) {
+        const usage = row.querySelector<HTMLElement>('.chat-cmd-usage')!;
+        const desc = row.querySelector<HTMLElement>('.chat-cmd-desc')!;
+        const line = usage.offsetHeight;
+        // Some scripts have much taller lines, so the lines are counted.
+        text.selectNodeContents(desc);
+        const lineTops = Array.from(text.getClientRects(), ({ top }) => Math.round(top));
+        const descLine = desc.offsetHeight / Math.max(1, new Set(lineTops).size);
+        // The middle of the row's first line and of its last one.
+        for (const middle of [
+          usage.offsetTop + line / 2,
+          desc.offsetTop + desc.offsetHeight - descLine / 2,
+        ]) {
+          if (middle - line / 4 <= limit) fit = Math.max(fit, Math.min(middle, limit));
+        }
+      }
+      if (fit > 0) suggest.style.setProperty('--chat-cmd-fit', `${fit}px`);
+      suggest.scrollTop = scrollTop;
+    }
+
+    const refitSuggest = (): void => {
+      if (suggest.hidden) return;
+      fitSuggestHeight();
+      syncSuggestSelection(_suggestChosen);
+    };
+    // The room above the composer changes with the chat sheet (a drag, a
+    // rotation, a window resize), and a font that arrives late changes the rows.
+    const suggestDrawer = suggest.closest('.chat-drawer');
+    if (suggestDrawer && typeof ResizeObserver === 'function') {
+      const drawerResize = new ResizeObserver(refitSuggest);
+      drawerResize.observe(suggestDrawer);
+      uiSignal.addEventListener('abort', () => drawerResize.disconnect(), { once: true });
+    }
+    document.fonts?.addEventListener?.('loadingdone', refitSuggest, { signal: uiSignal });
+
     function showSuggest(items: { name: string; usage: string; description: string }[]): void {
       _suggestItems = items;
       _suggestIdx = 0;
+      _suggestChosen = false;
       if (!items.length) {
         hideSuggest();
         return;
@@ -2529,8 +2629,12 @@ export function initChat(): void {
       });
       Array.from(suggest.children, (row, i) => row.toggleAttribute('hidden', i >= items.length));
       suggest.hidden = false;
+      fitSuggestHeight();
+      suggest.scrollTop = 0;
       chatInput!.setAttribute('aria-expanded', 'true');
       syncSuggestSelection();
+      // The bar says there is more below the last row.
+      bus.emit('ui:scrollbar-reveal', suggest);
     }
 
     function hideSuggest(): void {
@@ -2539,17 +2643,19 @@ export function initChat(): void {
       chatInput!.setAttribute('aria-expanded', 'false');
       chatInput!.removeAttribute('aria-activedescendant');
     }
+    _closeCommandList = hideSuggest;
 
     function syncComposerState(): void {
       const val = getInputValue();
       applyUserTextFontFallback(chatInput!, val);
       updateGhost();
       updateLimitGauge();
-      if (!val.startsWith('/') || val.includes(' ')) {
+      const command = normalizeCommandHead(val);
+      if (!command.startsWith('/') || /\s/.test(command)) {
         hideSuggest();
         return;
       }
-      const query = val.slice(1).toLowerCase();
+      const query = command.slice(1).toLowerCase();
       const matches = getAvailableCommands(query);
       showSuggest(matches);
     }
@@ -2736,30 +2842,39 @@ export function initChat(): void {
 
         // Autocomplete navigation
         if (_suggestItems.length && !suggest.hidden) {
-          if (e.key === 'Tab') {
+          // An input method uses these keys for its own list first.
+          const composing = e.isComposing || e.keyCode === 229;
+          if (e.key === 'Tab' && !composing) {
             e.preventDefault();
             applySuggest();
             return;
           }
-          if (e.key === 'ArrowDown') {
+          if (e.key === 'ArrowDown' && !composing) {
             e.preventDefault();
             _suggestIdx = (_suggestIdx + 1) % _suggestItems.length;
+            _suggestChosen = true;
             syncSuggestSelection(true);
             return;
           }
-          if (e.key === 'ArrowUp') {
+          if (e.key === 'ArrowUp' && !composing) {
             e.preventDefault();
             _suggestIdx = (_suggestIdx - 1 + _suggestItems.length) % _suggestItems.length;
+            _suggestChosen = true;
             syncSuggestSelection(true);
             return;
           }
           if (e.key === 'Escape') {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (composing) return;
             e.preventDefault();
             hideSuggest();
             return;
           }
           if (e.key === 'Enter') {
+            if (_suggestChosen && !e.shiftKey && !composing) {
+              e.preventDefault();
+              applySuggest();
+              return;
+            }
             hideSuggest();
             // Fall through to normal Enter send below
           }
@@ -2860,27 +2975,6 @@ export function initChat(): void {
       attributes: true,
       attributeFilter: ['lang'],
     });
-
-    // platform.ts manages keyboard-open through visualViewport detection before
-    // focus, preventing layout thrashing. Keep the delayed blur handler as
-    // safety-net cleanup in case the
-    // visualViewport.resize event doesn't fire (e.g. external keyboard).
-    chatInput.addEventListener(
-      'blur',
-      () => {
-        setManagedTimer(
-          'kb-blur-guard',
-          () => {
-            const active = document.activeElement;
-            if (!active?.matches('input, textarea, [contenteditable="true"]')) {
-              document.documentElement.classList.remove('keyboard-open');
-            }
-          },
-          400,
-        );
-      },
-      { signal: uiSignal },
-    );
   }
 
   // Render primitives emit this when a chat, whisper, or banner-only notice
@@ -2893,7 +2987,10 @@ export function initChat(): void {
     const isShown = !late || !_messagePreview || _messagePreview.kind === 'notice';
     if (serviceNoticeId === undefined) {
       const before = _messagePreview;
-      if (isShown) _messagePreview = preview;
+      if (isShown) {
+        _messagePreview = preview;
+        _presencePreview = null;
+      }
       if (_serviceNotice) _serviceNotice.preview = null;
       const unread = !isMine && !late && incrementUnread();
       if (kind === 'notice') {
@@ -2916,11 +3013,13 @@ export function initChat(): void {
       };
     }
     renderChatPreview();
+    if (kind === 'notice') announceNotice(preview);
     // A pinned notice shows above the list, so it is not missed below it.
     if (!isMine && kind !== 'notice' && !_chatFollowsNewest) setMissedBelow(_missedBelowCount + 1);
   });
   // The label of a whisper or notice follows the language.
   _busScope.on('i18n:changed', renderChatPreview);
+  _busScope.on('i18n:changed', renderChatButtonName);
 
   _busScope.on('ui:tab-changed', () => {
     if (isMainTabOpen()) markUnreadSeenOnMainTab();
@@ -2962,53 +3061,20 @@ export function initChat(): void {
     if (isChatDrawerOpen()) toggleChatDrawer();
   });
 
-  _busScope.on('ui:open-screensaver', async () => {
-    if (!getState('setup.sessionStarted') || uiSignal.aborted) return;
-    const youtubeSelected = (): boolean =>
-      getState('playback.mode') === 'youtube' ||
-      getState('player.currentTrackMeta')?.type === 'youtube';
-    if (youtubeSelected()) {
-      showToast(t('toast.screensaver_youtube'));
-      return;
-    }
-    const entry = beginScreensaverEntry();
-    if (!entry) return;
-    const pendingScope = createBusScope();
-    const cancel = (): void => entry.release();
-    const checkPendingState = (): void => {
-      if (entry.closed) return;
-      if (youtubeSelected()) {
-        cancel();
-        showToast(t('toast.screensaver_youtube'));
-      } else if (!getState('setup.sessionStarted')) cancel();
-    };
-    const cancelOnEscape = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !event.isComposing) cancel();
-    };
-    pendingScope.on('state:setup.sessionStarted', checkPendingState);
-    pendingScope.on('state:playback.mode', checkPendingState);
-    pendingScope.on('state:player.currentTrackMeta', checkPendingState);
-    uiSignal.addEventListener('abort', cancel, { once: true });
-    document.addEventListener('keydown', cancelOnEscape, true);
-    try {
-      const { openScreensaver } = await import('./screensaver.ts');
-      if (!entry.closed && !uiSignal.aborted && getState('setup.sessionStarted')) {
-        openScreensaver(entry);
-      } else entry.release();
-    } catch (error) {
-      entry.release();
-      log.error('[Chat] Failed to load screensaver', error);
-      if (!uiSignal.aborted) showToast(t('error.load_failed', { msg: t('screensaver.name') }));
-    } finally {
-      pendingScope.dispose();
-      uiSignal.removeEventListener('abort', cancel);
-      document.removeEventListener('keydown', cancelOnEscape, true);
-    }
-  });
+  bindScreensaverOpener(_busScope, uiSignal);
 
   // System messages from loader (avoids circular import with toast.ts)
   _busScope.on('chat:system-message', (text, options) => {
     addSystemChatMessage(text, options);
+  });
+
+  // A phone's main tab shows the chat only as this one line, so a join and a
+  // leave appear there. They count as nothing unread and never cover a message
+  // that is still unread. The own arrival is no news.
+  _busScope.on('chat:presence-changed', (i18nKey, name) => {
+    if (_unreadCount > 0 || name === getState('network.myDeviceLabel')) return;
+    _presencePreview = { i18nKey, name };
+    renderChatPreview();
   });
 
   // Notice messages (host-side for OP-initiated notices)
@@ -3070,6 +3136,7 @@ export function initChat(): void {
     resetUnread();
     // A service notice is not part of the room's chat and stays, as its banner does.
     _messagePreview = null;
+    _presencePreview = null;
     _roomNotice = null;
     renderChatPreview();
     withdrawLatestPinnedNotice();
@@ -3080,9 +3147,11 @@ export function initChat(): void {
   getUiElement('btn-chat-notice-open')?.addEventListener('click', showPinnedNotice, {
     signal: uiSignal,
   });
-  getUiElement('btn-chat-notice-close')?.addEventListener('click', () => clearPinnedNotice(), {
-    signal: uiSignal,
-  });
+  getUiElement('btn-chat-notice-close')?.addEventListener(
+    'click',
+    () => dismissPinnedNotice(hasRoomCapability('chat.notice') ? runNoticeOffCommand : null),
+    { signal: uiSignal },
+  );
 
   log.info('[Chat] Initialized');
 }

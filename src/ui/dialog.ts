@@ -14,6 +14,7 @@ import {
   bindPlainTextDrop,
   finishOverlayExit,
   holdKeyboardPlacement,
+  isInputOutsideComposition,
   normalizeEmptyContentEditable,
   refuseTextFormatting,
   onWindowBack,
@@ -22,7 +23,9 @@ import {
   syncScrollTabStop,
   toSingleLineText,
   trackOverlayExit,
+  wrapFocusWithin,
 } from './dom.ts';
+import { keepDigitsInField, toAsciiDigits } from './code-digits.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { isKeyboardNavigation } from './hover-pointer.ts';
 import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
@@ -38,7 +41,6 @@ interface DialogOptions {
   message?: DialogText;
   buttonText?: DialogText;
   secondaryText?: DialogText;
-  cancelText?: DialogText;
   /**
    * History Back and Escape close the dialog as `back`, a cancel, by
    * default. Set false for a dialog whose primary tap is required; Back and
@@ -102,6 +104,14 @@ interface DialogOptions {
      * change; the first keystroke brings the hint back.
      */
     initialError?: DialogText;
+    /**
+     * Saves the accepted value while the dialog stays open: its actions are
+     * locked and the line under the field asks to wait. It resolves with the
+     * reason the value was refused, which takes that line in red with the typed
+     * text kept, or with null to close the dialog as `ok`. Not for a dialog
+     * with `choiceStep`.
+     */
+    submit?: (value: string) => Promise<DialogText | null>;
     /** Keep significant whitespace for validators and the resolved value. */
     preserveWhitespace?: boolean;
   };
@@ -461,13 +471,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   const title = dialogText(o.title) || t('common.info');
   const message = dialogText(o.message);
   const buttonText = dialogText(o.buttonText) || t('common.ok');
-  const secondaryTextRaw =
-    o.secondaryText !== undefined && o.secondaryText !== null
-      ? o.secondaryText
-      : o.cancelText !== undefined && o.cancelText !== null
-        ? o.cancelText
-        : '';
-  const secondaryText = dialogText(secondaryTextRaw).trim();
+  const secondaryText = dialogText(o.secondaryText).trim();
   const hasSecondary = !!secondaryText;
   const defaultFocus = o.defaultFocus
     ? String(o.defaultFocus)
@@ -493,9 +497,12 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   // Input field support
   const inputCfg = typeof opts === 'object' && opts ? opts.inputField : undefined;
   const placeholder = dialogText(inputCfg?.placeholder);
-  // The opening refusal shows until the first keystroke or a validator error
-  // replaces it, across language changes.
-  let initialErrorShown = false;
+  // A refusal the caller gave, of the opening value or a submitted one. It shows
+  // until the first keystroke or a validator error replaces it, across
+  // language changes.
+  let shownRefusal: DialogText | null = null;
+  // The value is being saved (`inputField.submit`).
+  let submitting = false;
   if (inputCfg) {
     _dialogPreserveWhitespace = inputCfg.preserveWhitespace === true;
     const maxLen = inputCfg.maxLength || 0;
@@ -509,17 +516,17 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       const inputs: HTMLInputElement[] = [];
       const separator = inputCfg.separator ?? '-';
       const initialDigits = (inputCfg.defaultValue || '').replace(/\D+/g, '').slice(0, maxLen);
-      const distributeDigits = (digits: string) => {
+      const distributeDigits = (digits: string, from = 0) => {
         let offset = 0;
-        inputs.forEach((input) => {
+        inputs.slice(from).forEach((input) => {
           input.value = digits.slice(offset, offset + splitEvery);
           offset += splitEvery;
         });
       };
-      const focusByLength = (digits: string) => {
+      const focusByLength = (digits: string, from = 0) => {
         const index = Math.min(
           inputs.length - 1,
-          Math.floor(Math.max(0, digits.length - 1) / splitEvery),
+          from + Math.floor(Math.max(0, digits.length - 1) / splitEvery),
         );
         inputs[index]?.focus();
       };
@@ -542,13 +549,19 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
 
         input.addEventListener('beforeinput', (e) => {
           if (e.inputType === 'insertCompositionText') return;
-          if (inputCfg.inputMode === 'numeric' && e.data && /\D/.test(e.data)) e.preventDefault();
+          if (inputCfg.inputMode === 'numeric' && e.data && /\D/.test(toAsciiDigits(e.data))) {
+            e.preventDefault();
+          }
         });
-        input.addEventListener('input', () => {
-          const digits = input.value.replace(/\D+/g, '').slice(0, size);
-          if (input.value !== digits) input.value = digits;
+        const keepDigits = () => {
+          const digits = keepDigitsInField(input, size);
           if (digits.length >= size) inputs[index + 1]?.focus();
+        };
+        input.addEventListener('input', (e) => {
+          // Rewriting text an IME still composes breaks it off.
+          if (isInputOutsideComposition(e)) keepDigits();
         });
+        input.addEventListener('compositionend', keepDigits);
         input.addEventListener('keydown', (e) => {
           if (e.key === 'Backspace' && input.value.length === 0 && index > 0) {
             e.preventDefault();
@@ -557,11 +570,30 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
         });
         input.addEventListener('paste', (e) => {
           e.preventDefault();
-          const digits = (e.clipboardData?.getData('text/plain') || '')
+          const digits = toAsciiDigits(e.clipboardData?.getData('text/plain') || '')
             .replace(/\D+/g, '')
             .slice(0, maxLen);
-          distributeDigits(digits);
-          focusByLength(digits);
+          if (!digits) return;
+          if (digits.length === maxLen) {
+            distributeDigits(digits);
+            focusByLength(digits);
+          } else {
+            // A part goes in at the caret. What this segment cannot hold runs
+            // on into the next ones, and digits it does not replace stay.
+            const start = input.selectionStart ?? input.value.length;
+            const end = input.selectionEnd ?? start;
+            const before = input.value.slice(0, start);
+            if (input.value.length - (end - start) + digits.length <= size) {
+              input.setRangeText(digits, start, end, 'end');
+            } else {
+              const later = inputs.slice(index + 1).map((segment) => segment.value);
+              const after = input.value.slice(end) + later.join('');
+              const room = maxLen - index * splitEvery - before.length - after.length;
+              const head = before + digits.slice(0, room);
+              distributeDigits(head + after, index);
+              focusByLength(head, index);
+            }
+          }
           input.dispatchEvent(new Event('input', { bubbles: true }));
         });
 
@@ -648,7 +680,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       hint.classList.add('error');
       _dialogInput?.classList.add('invalid');
       setDialogInputInvalid(true);
-      initialErrorShown = true;
+      shownRefusal = inputCfg.initialError ?? null;
     }
     _dialogHint = hint;
     _dialogHintDefault = dialogText(inputCfg.hint);
@@ -830,7 +862,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   const pageSecondaryText = () =>
     (choicePageShown && stepCfg
       ? dialogText(stepCfg.backText)
-      : dialogText(secondaryTextRaw)
+      : dialogText(o.secondaryText)
     ).trim();
   const secondaryShown = () => !!secondaryBtn && !secondaryBtn.hidden;
   const applyPageCopy = () => {
@@ -867,10 +899,10 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
         const value = _dialogPreserveWhitespace ? rawValue : rawValue.trim();
         const shownError = !_dialogHint.classList.contains('error')
           ? null
-          : initialErrorShown
-            ? dialogText(inputCfg.initialError)
+          : shownRefusal
+            ? dialogText(shownRefusal)
             : _dialogValidator?.(value);
-        _dialogHint.textContent = shownError || _dialogHintDefault;
+        _dialogHint.textContent = submitting ? t('common.wait') : shownError || _dialogHintDefault;
         applyUserTextFontFallback(_dialogHint, _dialogHint.textContent);
       }
     }
@@ -888,6 +920,16 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     });
   }
 
+  const showInputError = (error: string) => {
+    if (_dialogHint) {
+      _dialogHint.textContent = error;
+      applyUserTextFontFallback(_dialogHint, error);
+      _dialogHint.classList.add('error');
+    }
+    _dialogInput?.classList.add('invalid');
+    setDialogInputInvalid(true);
+  };
+
   const validateInput = (): boolean => {
     if (!_dialogValidator || !_dialogInput) return true;
     const rawValue = _dialogInputValueGetter
@@ -896,15 +938,8 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     const val = _dialogPreserveWhitespace ? rawValue : rawValue.trim();
     const error = _dialogValidator(val);
     if (!error) return true;
-    initialErrorShown = false;
-    // Show inline error
-    if (_dialogHint) {
-      _dialogHint.textContent = error;
-      applyUserTextFontFallback(_dialogHint, error);
-      _dialogHint.classList.add('error');
-    }
-    _dialogInput.classList.add('invalid');
-    setDialogInputInvalid(true);
+    shownRefusal = null;
+    showInputError(error);
     _dialogInput.classList.remove('shake');
     // Force reflow to restart animation
     void _dialogInput.offsetWidth;
@@ -961,8 +996,63 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
     target.focus({ preventScroll: true });
   };
 
+  /** Focuses the field with its whole value selected. */
+  const focusInputField = () => {
+    const focusTarget = _dialogInputFocusTarget || _dialogInput;
+    if (!focusTarget || !_dialogInput) return;
+    focusTarget.focus({ preventScroll: false, focusVisible: false } as FocusOptions);
+    if (focusTarget instanceof HTMLInputElement) {
+      focusTarget.select();
+    } else {
+      // Select all text in contenteditable
+      const sel = window.getSelection();
+      if (sel && _dialogInput.textContent) {
+        const range = document.createRange();
+        range.selectNodeContents(_dialogInput);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    }
+  };
+
+  const setSubmitting = (value: boolean) => {
+    submitting = value;
+    okBtn.disabled = value;
+    if (secondaryBtn) secondaryBtn.disabled = value;
+    if (value) {
+      okBtn.setAttribute('aria-busy', 'true');
+      _dialogInput?.setAttribute('aria-readonly', 'true');
+    } else {
+      okBtn.removeAttribute('aria-busy');
+      _dialogInput?.removeAttribute('aria-readonly');
+    }
+  };
+
+  const submitInput = async (submit: (value: string) => Promise<DialogText | null>) => {
+    const rawValue = _dialogInputValueGetter?.() || '';
+    const typing = !!_dialogInput?.contains(document.activeElement);
+    clearInputError();
+    setSubmitting(true);
+    if (_dialogHint) {
+      _dialogHint.textContent = t('common.wait');
+      applyUserTextFontFallback(_dialogHint, _dialogHint.textContent);
+    }
+    const refusal = await submit(_dialogPreserveWhitespace ? rawValue : rawValue.trim());
+    // An abort can have closed this dialog, and another can be open by now.
+    if (_dialogActive?.resolve !== resolve) return;
+    if (refusal === null) {
+      closeDialog('ok');
+      return;
+    }
+    setSubmitting(false);
+    shownRefusal = refusal;
+    showInputError(dialogText(refusal));
+    // The locked button lost the focus. A field that still has it keeps its caret.
+    if (!typing) focusInputField();
+  };
+
   const activatePrimary = () => {
-    if (justSwappedPage()) return;
+    if (submitting || justSwappedPage()) return;
     if (!choicePageShown && !validateInput()) return;
     if (choice && !choicePageShown) {
       showChoicePage();
@@ -975,11 +1065,19 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       // failure must not trap the user in an otherwise valid dialog.
       log.debug('[Dialog] Primary activation hook failed:', error);
     }
+    if (inputCfg?.submit) {
+      submitInput(inputCfg.submit).catch((error) => {
+        // Never keep a person in a locked dialog.
+        log.warn('[Dialog] Saving the typed value failed:', error);
+        if (_dialogActive?.resolve === resolve) closeDialog('close');
+      });
+      return;
+    }
     closeDialog('ok');
   };
 
   const clearInputError = () => {
-    initialErrorShown = false;
+    shownRefusal = null;
     if (_dialogHint && _dialogHint.classList.contains('error')) {
       _dialogHint.textContent = _dialogHintDefault;
       applyUserTextFontFallback(_dialogHint, _dialogHintDefault);
@@ -991,7 +1089,18 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
 
   // Clear error on input change
   if (_dialogInput) {
-    on(_dialogInput, 'input', () => clearInputError());
+    on(_dialogInput, 'input', () => {
+      if (!submitting) clearInputError();
+    });
+    // The value on its way is the one that was accepted. The field keeps the
+    // focus, so the keyboard does not leave and return while it is saved.
+    on(_dialogInput, 'beforeinput', (e) => {
+      if (submitting) e.preventDefault();
+    });
+  }
+  if (inputCfg?.submit) {
+    // The closing panel keeps the locked look until its exit settles.
+    afterExit.push(() => setSubmitting(false));
   }
 
   const done = (action: string) => closeDialog(action);
@@ -1026,7 +1135,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   onWindowBack(
     overlay,
     () => {
-      if (o.closeOnBack === false) return true;
+      if (o.closeOnBack === false || submitting) return true;
       if (choicePageShown) showInputPage();
       else done('back');
       return true;
@@ -1118,25 +1227,10 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
               : null
             : ((_dialogInputFocusTarget || _dialogInput) as HTMLElement | null);
       const focusables = [pageTarget, ...actionButtons].filter(
-        (x): x is HTMLElement => x != null && x.offsetParent !== null,
+        (x): x is HTMLElement =>
+          x != null && x.offsetParent !== null && !(x instanceof HTMLButtonElement && x.disabled),
       );
-      if (focusables.length === 0) return;
-
-      const first = focusables[0]!;
-      const last = focusables[focusables.length - 1]!;
-      const activeEl = document.activeElement;
-
-      if (ke.shiftKey) {
-        if (activeEl === first || !overlay.contains(activeEl)) {
-          ke.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (activeEl === last || !overlay.contains(activeEl)) {
-          ke.preventDefault();
-          first.focus();
-        }
-      }
+      if (focusables.length > 0) wrapFocusWithin(ke, focusables, overlay);
     }
   });
 
@@ -1155,20 +1249,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       }
       try {
         if (_dialogInput) {
-          const focusTarget = _dialogInputFocusTarget || _dialogInput;
-          focusTarget.focus({ preventScroll: false, focusVisible: false } as FocusOptions);
-          if (focusTarget instanceof HTMLInputElement) {
-            focusTarget.select();
-          } else {
-            // Select all text in contenteditable
-            const sel = window.getSelection();
-            if (sel && _dialogInput.textContent) {
-              const range = document.createRange();
-              range.selectNodeContents(_dialogInput);
-              sel.removeAllRanges();
-              sel.addRange(range);
-            }
-          }
+          focusInputField();
         } else if (reading) {
           msgEl.focus({ preventScroll: true });
         } else {
@@ -1193,8 +1274,4 @@ export function showDialog(opts: DialogOptions | string = {}): Promise<DialogRes
     _dialogQueue.push({ opts, resolve });
     drainDialogQueue();
   });
-}
-
-export function initDialog(): void {
-  log.info('[Dialog] Initialized');
 }

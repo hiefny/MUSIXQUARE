@@ -1659,8 +1659,11 @@ test.describe('the setup screen', () => {
     await expect(joining).toHaveClass(/\bbtn-ob-primary\b/u);
     await expectStill(page, joining, 'Joining...');
     const guestBack = page.locator('#btn-setup-back');
-    await expect(guestBack).toBeDisabled();
-    await expectStill(page, guestBack, 'Go back circle while joining');
+    await expect(guestBack).toBeEnabled();
+    await expectStep(page, guestBack, 'Go back circle while joining', {
+      hover: 'var(--surface-2-hover)',
+      shrink: PRESS_SCALE,
+    });
   });
 });
 
@@ -1937,10 +1940,10 @@ test.describe('the media picker on a device that cannot share system audio', () 
 
     const option = page.locator('#btn-system-audio');
     await expect(option).toHaveClass(/\bunsupported\b/u);
-    // Dimmed, but neither disabled nor aria-disabled: its click explains.
-    await expect(option).toBeEnabled();
-    await expect(option).not.toHaveAttribute('aria-disabled');
-    await expect(option).toHaveCSS('opacity', '0.5');
+    // Dimmed and marked unavailable, but never natively disabled: its click explains.
+    await expect(option).toHaveAttribute('aria-disabled', 'true');
+    await expect(option).toHaveJSProperty('disabled', false);
+    await expect(option).toHaveCSS('opacity', '0.38');
 
     const youtube = page.locator('#btn-youtube-source');
     for (const theme of ['dark', 'light'] as const) {
@@ -1976,7 +1979,10 @@ test.describe('the media picker on a device that cannot share system audio', () 
     // A tap still says why, and the picker stays open.
     const toast = page.locator('#toast');
     await expect(toast).not.toHaveClass(/\bshow\b/u);
-    await option.click();
+    // Playwright waits for an aria-disabled button to enable before a locator
+    // click; a person's tap does not, so tap its real coordinates.
+    const box = (await option.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(toast).toHaveClass(/\bshow\b/u);
     await expect(picker).toHaveClass(/\bactive\b/u);
   });

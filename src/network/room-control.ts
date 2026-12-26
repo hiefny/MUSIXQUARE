@@ -12,14 +12,14 @@ import { getState } from '../core/state.ts';
 import { MSG, MAX_MSG_LENGTH, MAX_SENDER_LABEL_LENGTH } from '../core/constants.ts';
 import type { DataConnection } from '../types/index.ts';
 import { registerHandlers } from './protocol.ts';
+import { safeSend } from './peer-state.ts';
 import { isNoticeOff, sendSystemMessage } from '../chat/protocol.ts';
+import { parseOnOff, parseSlowmodeSeconds } from '../chat/command-syntax.ts';
 import {
   clearRoomChat,
   filterRoomChat,
   freezeRoomChat,
   muteRoomPeer,
-  parseOnOff,
-  parseSlowmodeSeconds,
   publishRoomNotice,
   slowRoomChat,
   takeRoomNoticeDown,
@@ -214,12 +214,27 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
   }
 }
 
+/** Tell the administrator who asked that the removal happened, as the host's own press does. */
+function confirmKick(
+  conn: DataConnection,
+  i18nKey: 'toast.device_kicked' | 'toast.physical_device_kicked',
+  i18nParams: Record<string, string>,
+): void {
+  safeSend(conn, { type: MSG.OPERATOR_TOAST, i18nKey, i18nParams });
+}
+
+function findKickTarget(targetPeerId: string) {
+  return getState('network.connectedPeers').find((peer) => peer.id === targetPeerId);
+}
+
 export function initRoomControl(resolveKickTarget: KickTargetResolver): void {
   function handleRequestKickDevice(data: Record<string, unknown>, conn: DataConnection): void {
     const targetPeerId = resolveKickTarget(data, conn, 'member');
     if (!targetPeerId) return;
 
+    const name = findKickTarget(targetPeerId)?.label || targetPeerId;
     bus.emit('network:kick-device', targetPeerId);
+    confirmKick(conn, 'toast.device_kicked', { name });
   }
 
   function handleRequestKickPhysicalDevice(
@@ -232,7 +247,10 @@ export function initRoomControl(resolveKickTarget: KickTargetResolver): void {
     const targetPeerId = resolveKickTarget(data, conn, 'physical');
     if (!targetPeerId) return;
 
+    const devicePlatform = findKickTarget(targetPeerId)?.devicePlatform ?? 'other';
     bus.emit('network:kick-physical-device', targetPeerId);
+    // The administrator's App writes the device's name in its own language.
+    confirmKick(conn, 'toast.physical_device_kicked', { deviceId: targetPeerId, devicePlatform });
   }
 
   registerHandlers({

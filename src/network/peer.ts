@@ -76,7 +76,12 @@ import {
 } from './peer-state.ts';
 
 import { handleHostIncomingConnection } from './host.ts';
-import { setInitNetwork, initGuestProtocolHandlers, invalidateGuestJoinAttempt } from './guest.ts';
+import {
+  endFailedGuestJoin,
+  setInitNetwork,
+  initGuestProtocolHandlers,
+  invalidateGuestJoinAttempt,
+} from './guest.ts';
 import { keepLinkCloseForNextPage } from './last-link-close.ts';
 
 // ─── Re-exports (preserves external import surface) ─────────────────
@@ -1032,6 +1037,7 @@ function setupPeerEvents(peer: PeerInstance): void {
     } else if (appRole === 'guest') {
       // Surface peer-level errors for guests too (e.g. network-offline, server-error)
       log.warn('[Transport] Guest peer error surfaced:', err);
+      endFailedGuestJoin();
       bus.emit('network:error', err);
     }
   });

@@ -264,7 +264,7 @@ test.describe('boot splash', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openApp(page);
     const greeting = page.locator('#setup-welcome-header .setup-greeting-row');
-    await expect(greeting).toHaveClass(/\bis-visible\b/u);
+    await expect(greeting).toBeVisible();
     await expect(greeting).toHaveCSS('opacity', '1');
     await expect(greeting).not.toHaveAttribute('aria-hidden', /.*/u);
     // The wordmark drew on the splash; the start screen has none.

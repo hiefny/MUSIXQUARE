@@ -33,8 +33,6 @@ const bg: Record<I18nKey, string> = {
   'common.info': 'Информация',
   'common.stay': 'Оставане',
   'common.leave': 'Напускане',
-  'common.granted': 'предоставено',
-  'common.revoked': 'отнето',
   'common.stop': 'Спиране',
   'common.pause': 'Пауза',
   'setup.carousel_pause': 'Пауза на автоматичната смяна на слайдовете',
@@ -59,13 +57,18 @@ const bg: Record<I18nKey, string> = {
   'account.login_title': 'Вход',
   'account.login_cancelled': 'Входът бе отменен',
   'account.login_failed': 'Входът не бе успешен\nОпитай отново',
+  'account.login_popup_blocked':
+    'Браузърът блокира прозореца за вход\nРазреши изскачащите прозорци и опитай отново',
+  'account.session_ended': 'Входът ти изтече\nВлез отново',
   'account.welcome_back': 'Радваме се да те видим отново\n{{name}}',
   'account.login_message':
     'Влез с Google, за да използваш един и същ псевдоним във всички стаи. Можеш да продължиш и без вход.',
+  'account.login_message_nickname': 'Влез с Google, за да промениш псевдонима си.',
   'account.google_continue': 'Продължаване с Google',
   'account.terms': 'Условия',
   'account.privacy': 'Поверителност',
   'account.unavailable': 'Входът временно не е достъпен. Можеш да продължиш без него.',
+  'account.still_unavailable': 'Входът все още не е достъпен\nОпитай отново по-късно',
   'account.account_title': 'Профил',
   'account.stats_sessions_label': 'Посетени стаи',
   'account.stats_listening_label': 'Време на слушане',
@@ -119,6 +122,7 @@ const bg: Record<I18nKey, string> = {
   'nav.settings': 'Настройки',
   'nav.help': 'Помощ',
   'nav.connect': 'Свързване',
+  'nav.main_menu': 'Основно меню',
   'nav.playlist_compact': 'Плейлист',
   'nav.connect_compact': 'Свързване',
   'nav.settings_compact': 'Настройки',
@@ -131,6 +135,8 @@ const bg: Record<I18nKey, string> = {
   'player.visualizer': 'Визуализация на звука',
   'player.seek': 'Позиция на възпроизвеждане',
   'player.seek_unavailable_system_audio': 'Не можеш да превърташ, докато се споделя системен звук',
+  'player.live': 'На живо',
+  'player.go_live': 'Към предаването на живо',
   'player.volume': 'Сила на звука',
   'player.toggle_mute': 'Без звук',
   'player.fullscreen': 'Цял екран',
@@ -153,12 +159,13 @@ const bg: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Проверка на администраторските права',
   'player.shuffle_mode': 'Разбъркване',
   'player.sync_compact': 'Синхрон.',
+  'player.sync_aria': 'Синхронизиране',
   'player.syncing_compact': 'Синхр…',
   'player.play_media': 'Пускане на медия',
   'player.play_media_compact': 'Медия',
   'player.play_media_action': 'Пускане на медия',
   'player.add_media': 'Добавяне на медия',
-  'player.play_start': 'Добавяне към опашката',
+  'player.play_start': 'Добавяне към плейлиста',
   'player.select_media': 'Избери медия за възпроизвеждане',
   'player.play_together': 'Синхронно възпроизвеждане',
   'player.play_speakers': 'Използване като тонколона',
@@ -187,7 +194,8 @@ const bg: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Разбъркването е изключено',
   'playlist.empty_hint': 'Все още няма медия',
   'playlist.loading_info': 'Зареждане на информацията за песента...',
-  'playlist.sub_load_failed': 'Информацията за видеоклипа не бе заредена',
+  'playlist.sub_load_failed':
+    'Информацията за видеоклипа не бе заредена. Натисни, за да опиташ отново',
   'playlist.select_track': 'Избиране на {{title}}',
   'playlist.select_mode_hint': 'Избиране на тази песен и влизане в режим на избор',
   'playlist.deselect_all': 'Отмяна на целия избор',
@@ -202,6 +210,7 @@ const bg: Record<I18nKey, string> = {
   'playlist.move_action': 'Преместване',
   'playlist.video_fallback': 'Зареждане...',
   'playlist.track_fallback': 'Песен {{idx}}',
+  'playlist.video_number': 'Видеоклип {{idx}}',
   'playlist.deferred_load_hint': 'Пусни, за да заредиш целия списък с песни',
   'playlist.host_answer_pending':
     'Изчаква се отговор от устройството на хоста\nЗаявката ти може да се изпълни по-късно',
@@ -268,9 +277,9 @@ const bg: Record<I18nKey, string> = {
   'settings.rvb_off': 'Изкл.',
   'settings.reverb_mix': 'Смесване на реверберацията',
   'settings.reverb_decay': 'Затихване на реверберацията',
-  'settings.reverb_predelay': 'Предварително закъснение',
-  'settings.reverb_lowcut': 'Нискочестотно отрязване',
-  'settings.reverb_highcut': 'Високочестотно отрязване',
+  'settings.reverb_predelay': 'Предварително закъснение на реверберацията',
+  'settings.reverb_lowcut': 'Високочестотен филтър на реверберацията',
+  'settings.reverb_highcut': 'Нискочестотен филтър на реверберацията',
   'settings.decay_time': 'Време на затихване',
   'settings.predelay': 'Предварително закъснение',
   'settings.eq_title': 'Еквалайзер',
@@ -309,14 +318,14 @@ const bg: Record<I18nKey, string> = {
   'connect.administrator_list': 'Администратори: {{count}}',
   'connect.room_owner_role': 'Собственик на стаята',
   'connect.administrator_role': 'Администратор',
+  'connect.administrator_offline': 'Офлайн',
   'connect.administrator_settings_aria': 'Редактиране на администраторските права на {{name}}',
   'connect.administrator_revoke_aria': 'Отнемане на администраторските права на {{name}}',
   'connect.administrator_grant_aria': 'Предоставяне на администраторски права на {{name}}',
   'connect.kick_member_aria': 'Премахване на {{name}}',
   'connect.kick_device_aria': 'Премахване на {{name}}',
-  'connect.administrator_revoke_title': 'Отнемане на администраторските права?',
-  'connect.administrator_revoke_message':
-    'Да бъдат ли отнети администраторските права на {{name}}?',
+  'connect.administrator_revoke_title': 'Да бъдат ли отнети администраторските права на {{name}}?',
+  'connect.administrator_revoke_message': 'Това няма да го премахне от стаята.',
   'connect.permissions_title': 'Разрешения на {{name}}',
   'connect.permission_media_add': 'Управление на медията',
   'connect.permission_playback_control': 'Управление на възпроизвеждането',
@@ -332,17 +341,20 @@ const bg: Record<I18nKey, string> = {
   'connect.generating_qr': 'Генериране на QR код...',
   'connect.qr_load_failed': 'QR кодът не можа да се зареди',
   'connect.kick_title': 'Премахване на устройство',
+  'connect.kick_member_title': 'Премахване на участник',
   'connect.kick_message': 'Да премахнем ли {{name}} от стаята?',
   'connect.kick_yes': 'Премахване',
   'connect.kick_no': 'Не',
   'connect.kicked_title': 'Премахване от стаята',
-  'connect.kicked_message': 'Хостът те премахна от стаята.',
+  'connect.kicked_message': 'Хостът или администратор те премахна от тази стая.',
   'connect.copy_invite_link': 'Копирай поканата',
   'connect.link_copied': 'Връзката за покана е копирана',
+  'connect.code_copied': 'Кодът за покана е копиран',
   'connect.room_password_title': 'Парола за стаята',
   'connect.room_password_on': 'Паролата е приложена',
   'connect.room_password_show': 'Показване на паролата',
   'connect.room_password_hide': 'Скриване на паролата',
+  'connect.room_password_copied': 'Паролата за стаята е копирана',
   'connect.room_password_invalid': 'Въведи 8 цифри',
   'connect.room_password_disabled': 'Участниците вече не се нуждаят от паролата за стаята',
   'connect.room_password_apply_pending': 'Новата парола ще се приложи, щом връзката се възстанови',
@@ -364,8 +376,8 @@ const bg: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Връзката със сървъра на стаята е възстановена.',
   'connect.signaling_exhausted':
     'Сървърът на стаята не отговаря.\nНови участници не могат да се свържат.',
-  'connect.signaling_exhausted_pro':
-    'Сървърът на стаята не отговаря. Новите присъединявания и актуализациите на живо са ограничени.',
+  'connect.signaling_exhausted_device':
+    'Това устройство няма връзка със сървъра на стаята.\nПровери интернет връзката си.',
   'connect.signaling_retry': 'Нов опит',
   'connect.signaling_restart': 'Рестартиране на стаята',
   'connect.signaling_new_room': 'Създаване на нова стая',
@@ -425,9 +437,10 @@ const bg: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Въведи кода за покана',
   'setup.enter_host_code_alt': 'Сканирай QR кода или въведи кода.',
   'setup.scan_qr': 'Сканиране на QR код',
-  'setup.camera_permission_denied': 'Достъпът до камерата е отказан',
-  'setup.camera_not_found': 'Не е открита подходяща камера',
-  'setup.camera_unavailable': 'Камерата не може да се стартира',
+  'setup.camera_permission_denied':
+    'Достъпът до камерата е отказан\nРазреши го в настройките на браузъра или въведи кода',
+  'setup.camera_not_found': 'Не е открита подходяща камера\nВъведи кода',
+  'setup.camera_unavailable': 'Камерата не може да се стартира\nВъведи кода',
   'setup.camera_stream_stalled':
     'Визуализацията от камерата не се стартира\nОтвори в браузър или въведи кода',
   'setup.connect_devices': 'Свържи останалите си устройства, за да започнеш.',
@@ -453,10 +466,11 @@ const bg: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Чат',
   'chat.open': 'Отваряне на чата',
+  'chat.open_unread': 'Отваряне на чата, непрочетени съобщения: {{count}}',
   'chat.placeholder': 'Съобщение или „/“ за команди...',
   'chat.input_label': 'Съобщение в чата',
   'chat.send': 'Изпращане на съобщение',
-  'chat.start': 'Изпрати първото съобщение!',
+  'chat.start': 'Изпрати съобщение!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Достъпът ти до чата е ограничен',
@@ -473,6 +487,11 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Изчакай {{sec}} сек преди изпращане',
   'chat.cmd_notice_prefix': 'Известие',
   'chat.cmd_notice_off': 'Известието е премахнато за всички',
+  'chat.notice_close_title': 'Скриване на известието',
+  'chat.notice_close_message':
+    'Ако го премахнеш за всички, известието ще изчезне и от екраните на другите.',
+  'chat.notice_close_here': 'Само на моя екран',
+  'chat.notice_close_everyone': 'Премахване за всички',
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT е достъпен само в PRO стаи',
   'chat.bot_processing': 'BOT обработва заявката...',
@@ -506,9 +525,9 @@ const bg: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Това устройство не може да възпроизведе текущата песен.',
   'chat.system_audio_started_system_message':
-    'Споделянето на системен звук започна. Леко закъснение между устройствата на хоста и участниците е нормално. Препоръчваме да намалиш максимално звука на устройството на хоста, за да избегнеш ехо.',
+    'Споделянето на системен звук започна. Другите устройства го възпроизвеждат с леко закъснение. За да избегнеш ехо, намали максимално звука на компютъра, който споделя.',
   'chat.system_audio_stopped_system_message':
-    'Споделянето на системен звук приключи. Хостът може отново да увеличи звука, за да използва своето устройство като тонколона.',
+    'Споделянето на системен звук приключи. Увеличи отново звука на компютъра, който споделяше, за да работи пак като тонколона.',
   'chat.remote_upload_limited_system_message':
     'Лимитът за качване на файлове е достигнат\nОтдалечените участници трябва да опитат по-късно',
   'chat.remote_storage_quota_system_message':
@@ -520,6 +539,9 @@ const bg: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Устройството на хоста не отговаря. Стаята може да е нестабилна',
   'chat.host_back_system_message': 'Хостът се върна',
+  'chat.network_lost_system_message':
+    'Това устройство е без интернет. Провери интернет връзката си',
+  'chat.network_back_system_message': 'Връзката с хоста е възстановена',
   'chat.missed_while_disconnected':
     'Съобщенията, изпратени докато връзката ти беше прекъсната, не могат да се покажат',
   'chat.pinned_close': 'Скриване на известието',
@@ -527,7 +549,7 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Лично съобщение до {{name}}',
   'chat.preview_whisper_from': 'Лично от {{name}}',
   'chat.preview_whisper_to': 'Лично до {{name}}',
-  'chat.cmd_target_not_found': 'Устройството не е намерено: {{target}}',
+  'chat.cmd_target_not_found': 'Участникът не е намерен: {{target}}',
   'chat.cmd_no_permission': 'Нямаш необходимото разрешение',
   'chat.cmd_self_refused': 'Не можеш да използваш тази команда върху себе си',
   'chat.cmd_kick_protected': 'Хостът и администраторите не могат да бъдат премахнати',
@@ -536,8 +558,13 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_nick_changed': 'Псевдонимът е променен на {{name}}',
   'chat.cmd_already_op': '{{name}} вече е администратор',
   'chat.cmd_not_op': '{{name}} не е администратор',
+  'chat.cmd_op_granted': '{{name}} стана администратор',
+  'chat.cmd_op_revoked': '{{name}} вече не е администратор',
+  'chat.cmd_op_pro':
+    'В PRO стаите собственикът на стаята определя администраторите от раздела „Свързване“',
   'chat.cmd_help_title': 'Налични команди',
-  'chat.cmd_help_target_hint': '* [устройство] е уникален номер (например #1)',
+  'chat.cmd_help_target_hint':
+    '* За [участник] въведи номера или псевдонима от /users (например #1)',
   'chat.cmd_unknown': 'Неизвестна команда: /{{cmd}}',
   'chat.cmd_usage': 'Употреба: {{usage}}',
   'chat.cmd_users_title': 'Свързани участници',
@@ -551,28 +578,29 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [секунди]',
-  'chat.cmd_u_w': '/w [устройство] [съобщение]',
-  'chat.cmd_u_whisper': '/whisper [устройство] [съобщение]',
+  'chat.cmd_u_slowmode': '/slowmode [0-60 секунди]',
+  'chat.cmd_u_w': '/w [участник] [съобщение]',
+  'chat.cmd_u_whisper': '/whisper [участник] [съобщение]',
   'chat.cmd_u_notice': '/notice [съобщение | off]',
   'chat.cmd_u_nick': '/nick [ново име]',
-  'chat.cmd_u_kick': '/kick [устройство]',
-  'chat.cmd_u_op': '/op [устройство]',
-  'chat.cmd_u_deop': '/deop [устройство]',
-  'chat.cmd_u_mute': '/mute [устройство]',
-  'chat.cmd_u_unmute': '/unmute [устройство]',
+  'chat.cmd_u_kick': '/kick [участник]',
+  'chat.cmd_u_op': '/op [участник]',
+  'chat.cmd_u_deop': '/deop [участник]',
+  'chat.cmd_u_mute': '/mute [участник]',
+  'chat.cmd_u_unmute': '/unmute [участник]',
   'chat.cmd_d_help': 'Списък с команди',
+  'chat.cmd_list_aria': 'Списък с команди',
   'chat.cmd_d_users': 'Преглед на свързаните участници',
   'chat.cmd_d_bot': 'Заявка към AI за управление на плейлиста',
-  'chat.cmd_d_clear': 'Изчистване на историята на чата',
+  'chat.cmd_d_clear': 'Изчистване на историята на чата за всички',
   'chat.cmd_d_screensaver': 'Отваряне на скрийнсейвъра',
   'chat.cmd_d_filter': 'Филтър за нецензурни думи',
   'chat.cmd_d_freeze': 'Замразяване на чата',
-  'chat.cmd_d_slowmode': 'Бавен режим',
+  'chat.cmd_d_slowmode': 'Бавен режим (0\u00a0=\u00a0изкл.)',
   'chat.cmd_d_w': 'Лично съобщение',
   'chat.cmd_d_notice': 'Известие',
-  'chat.cmd_d_nick': 'Промяна на псевдонима',
-  'chat.cmd_d_kick': 'Премахване на устройство',
+  'chat.cmd_d_nick': 'Промяна на псевдонима (изисква вход)',
+  'chat.cmd_d_kick': 'Премахване на участник',
   'chat.cmd_d_op': 'Предоставяне на администраторски права',
   'chat.cmd_d_deop': 'Отнемане на администраторски права',
   'chat.cmd_d_mute': 'Ограничаване на чата за устройство',
@@ -596,6 +624,10 @@ const bg: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Миниатюра за преглед в YouTube',
   'youtube.load_fail': 'YouTube не бе зареден\nПровери интернет връзката си',
   'youtube.video_unavailable': 'Видеоклипът не е достъпен; преминава се към следващата песен',
+  'youtube.device_unavailable': 'Това устройство не може да възпроизведе това видео',
+  'youtube.device_unavailable_next':
+    'Това устройство не може да възпроизведе това видео\nОпитай със следващата песен',
+  'youtube.video_unplayable': 'Това видео не може да се възпроизведе',
   'youtube.load_timeout': 'Времето за зареждане от YouTube изтече\nОпитай отново',
   'youtube.invalid_link': 'Невалидна връзка към YouTube',
   'youtube.effects_disabled':
@@ -642,9 +674,11 @@ const bg: Record<I18nKey, string> = {
   'toast.devices_disconnected': 'Устройства с прекъсната връзка: {{count}}',
   'toast.device_conn_error': 'Грешка във връзката с {{name}}',
   'toast.device_kicked': '{{name}} е премахнат',
+  'toast.physical_device_kicked': '{{name}} е премахнато',
+  'toast.already_left_room': '{{name}} вече не е в стаята',
+  'toast.administrator_already_revoked': 'Администраторските права вече са отнети',
   'toast.remote_decode_device_wait':
     'Едно устройство не успя да декодира песента\nВъзпроизвеждането продължава за останалите',
-  'toast.invite_code_info': 'Свързани: {{count}} | Код {{code}}',
   'toast.added_tracks': 'Добавени песни: {{count}}',
   'toast.deleted_tracks': 'Изтрити песни: {{count}}',
   'toast.copied_tracks': 'Копирани песни: {{count}}',
@@ -652,7 +686,6 @@ const bg: Record<I18nKey, string> = {
   'toast.preparing': 'Подготовка: {{name}}',
   'toast.file_save_error': 'Грешка при записването на файла: {{name}}',
   'toast.preparing_next': 'Подготовка на следващата песен... ({{name}})',
-  'toast.op_status': 'Разрешението „{{label}}“ е {{status}}',
   'toast.file_read_error': 'Грешка при четенето на файла: {{name}}',
   'toast.host_ended_connection': 'Хостът прекрати връзката',
   'toast.host_background_blocked':
@@ -662,6 +695,8 @@ const bg: Record<I18nKey, string> = {
   'toast.host_unresponsive_blocked': 'Заявката не бе изпратена\nУстройството на хоста не отговаря',
   'toast.host_audio_stopped':
     'Звукът на устройството на хоста е спрян\nВъзпроизвеждането ще започне, щом хостът включи звука',
+  'toast.offline_chat': 'Съобщението не бе изпратено\nПровери интернет връзката си',
+  'toast.offline_blocked': 'Заявката не бе изпратена\nПровери интернет връзката си',
   'toast.announcement_available': 'Ново известие\nПровери панела за чат',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -695,8 +730,9 @@ const bg: Record<I18nKey, string> = {
     'Проверяваме администраторските права\nОпитай отново след малко',
   'toast.room_owner_checking':
     'Проверяваме правата на собственика на стаята\nОпитай отново след малко',
+  'toast.host_checking': 'Проверяваме правата на хоста\nОпитай отново след малко',
   'toast.system_audio_owner_required':
-    'Можеш да споделяш звук само от раздела, в който е отворена стаята',
+    'Само хостът може да споделя системен звук\nИзползвай раздела, в който е отворена стаята',
   'toast.host_setting_required': 'Само хостът може да промени тази настройка',
   'toast.no_tracks': 'Няма песни за възпроизвеждане',
   'toast.add_media_to_play': 'Добави медия',
@@ -784,7 +820,8 @@ const bg: Record<I18nKey, string> = {
   'error.network_generic': 'Възникна мрежова грешка',
   'error.session_handshake_failed':
     'Свързването към стаята не бе завършено. Опресни и двете устройства и опитай отново.',
-  'error.host_unreachable': 'Изглежда, че хостът е напуснал стаята',
+  'error.host_unreachable':
+    'Няма връзка с устройството на хоста\nОпитай с друга мрежа или помоли хоста да отвори приложението',
   'error.host_disconnected': 'Връзката с хоста е прекъсната',
   'error.host_conn_error': 'Възникна грешка при свързването с хоста',
   'error.connect_failed': 'Свързването е неуспешно',
@@ -792,9 +829,13 @@ const bg: Record<I18nKey, string> = {
   'error.network_init_failed': 'Инициализирането на мрежата е неуспешно',
   'error.no_host_id': 'Не е намерен идентификатор на хоста',
   'error.peer_unavailable': 'Стаята не бе намерена\nПровери кода отново',
-  'error.host_left': 'Изглежда, че хостът е напуснал стаята',
+  'error.host_left':
+    'Изглежда, че хостът е напуснал стаята\nАко хостът отвори нова стая, влез с новия ѝ код',
+  'error.host_away': 'Хостът не е свързан в момента\nОпитай отново след малко',
   'error.network_issue': 'Има проблем с мрежата\nПровери интернет връзката си',
   'error.signal_server_fail': 'Сървърът на стаята е недостъпен\nОпитай отново след малко',
+  'error.service_maintenance':
+    'В момента се извършва поддръжка на услугата\nОпитай отново след малко',
   'error.server_disconnected': 'Връзката със сървъра е прекъсната',
   'error.session_id_unavailable': 'Идентификаторът на стаята не е достъпен\nОпитай отново',
   'error.webrtc_failed': 'Устройствата не можаха да се свържат\nОпитай с друга мрежа или браузър',
@@ -803,7 +844,6 @@ const bg: Record<I18nKey, string> = {
   'error.ssl_required': 'Необходима е защитена връзка (HTTPS)',
   'error.room_password_required': 'Тази стая изисква парола.',
   'error.room_password_invalid': 'Паролата за стаята не съвпада.',
-  'error.room_password_auth_timeout': 'Мрежата е нестабилна\nВъведи паролата отново',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Добавяне на локални файлове',
@@ -835,6 +875,8 @@ const bg: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Няма отговор от устройството на хоста',
   'dialog.host_unresponsive_message':
     'Провери дали приложението MUSIXQUARE е отворено на устройството на хоста.\nМожеш да продължиш да чакаш или да напуснеш стаята.',
+  'dialog.offline_message':
+    'Провери интернет връзката си.\nМожеш да продължиш да чакаш или да напуснеш стаята.',
   'dialog.keep_waiting': 'Изчакване',
   'dialog.keep_open_title': 'Дръж приложението отворено',
   'dialog.keep_open_message':
@@ -853,6 +895,7 @@ const bg: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE се обнови.\nОпресни страницата, за да продължиш да го използваш нормално.',
   'dialog.reconnect_ask': 'Искаш ли да се свържеш отново?',
+  'dialog.host_lost_msg': 'Хостът е напуснал стаята или интернет връзката е прекъснала.',
   'dialog.last_message_unconfirmed': 'Последното ти съобщение може да не е доставено',
   'dialog.reconnect': 'Свържи отново',
   'dialog.go_back': 'Назад',
@@ -1002,12 +1045,13 @@ const bg: Record<I18nKey, string> = {
   'chat.track_added_named': '{{name}} добави 1 песен: {{title}}',
   'chat.tracks_added_named': '{{name}} добави {{title}} и други песни. Общо: {{count}}',
   'chat.peer_disconnected': '{{name}} напусна',
+  'chat.peer_renamed': '{{old}} смени псевдонима си на {{name}}',
   'chat.peers_disconnected': 'Напуснали участници: {{count}}',
   'chat.participant_connection_unstable_recovering':
     'Връзката на {{name}} е нестабилна. Извършва се възстановяване.',
   'chat.empty_html': 'Все още няма съобщения.<br>Изпрати първото!',
   'chat.msg_truncated': 'Съобщението е съкратено до {{max}} знака',
-  'chat.limit_remaining': 'Оставащи: {{count}}',
+  'chat.limit_remaining': 'Оставащи знаци: {{count}}',
   'chat.limit_reached': 'Съобщението достигна максималната дължина',
   'chat.scroll_to_bottom': 'Превъртане до края',
   'setup.invite_share_desc_html':
@@ -1027,33 +1071,38 @@ const bg: Record<I18nKey, string> = {
   'system_audio.sharing': 'Споделяне на системен звук',
   'system_audio.receiving': 'Получаване на системен звук',
   'system_audio.owner_active': '{{name}} споделя системен звук',
+  'system_audio.host_active': 'Хостът споделя системен звук',
   'system_audio.owner_preparing': '{{name}} подготвя споделянето на системен звук',
   'system_audio.pro_preparing': 'Подготовка за споделяне на системен звук',
+  'system_audio.pro_releasing': 'Предишното ти споделяне още приключва\nОпитай отново след малко',
   'system_audio.pro_publish_failed': 'Споделянето на системен звук не може да се стартира',
-  'system_audio.coordinator_update_required':
-    'Актуализирай устройството, което управлява тази стая, за да споделиш системен звук',
   'system_audio.connection_unstable':
     'Връзката за системен звук на {{name}} е нестабилна\nИзвършва се повторно свързване',
   'system_audio.capture_denied': 'Споделянето на звук бе отменено',
   'system_audio.no_audio_track':
     'Звукът не беше включен в прозореца за споделяне\nВключи го и опитай отново',
+  'system_audio.no_audio_window':
+    'От този прозорец не може да се вземе звук\nИзбери раздел на браузъра или целия екран',
   'system_audio.stop': 'Спиране на споделянето',
   'system_audio.stop_compact': 'Спиране',
   'system_audio.started':
-    'Системният звук може да има леко закъснение\nНамали максимално звука на това устройство',
+    'Системният звук може да има леко закъснение\nНамали максимално звука на този компютър',
   'system_audio.stopped': 'Споделянето на системен звук приключи\nПлейлистът продължава',
   'system_audio.host_channel_locked':
     'Ролите не могат да се променят при споделяне на системен звук',
   'system_audio.effects_guest_only':
     'Системният звук е активен\nЗвуковите ефекти се прилагат само към устройствата на участниците',
+  'system_audio.volume_guest_only':
+    'Системният звук е активен\nСилата на звука в приложението важи само за устройствата на участниците',
   'system_audio.desktop_only':
     'Достъпно е само на компютри с браузър, базиран на Chromium (Chrome, Edge и др.)',
+  'system_audio.desktop_only_tip': 'Достъпно само на компютри с браузър, базиран на Chromium',
   'system_audio.receive_failed':
     'Системният звук не може да бъде получен\nПомоли хоста да стартира споделянето отново',
   'system_audio.remote_receive_limit':
     'Получаването на системен звук приключи след 2 часа\nПрисъедини се отново към стаята, за да продължиш да слушаш',
   'system_audio.device_limit':
-    'Максимален брой устройства за системен звук: {{count}}\nХостът е включен в този брой',
+    'Максимален брой устройства за системен звук: {{count}}\nТова устройство е включено в този брой',
   'system_audio.device_limit_stopped':
     'Споделянето на системен звук спря\nБроят на свързаните устройства надвишава {{count}}',
   'system_audio.duration_limit_stopped':

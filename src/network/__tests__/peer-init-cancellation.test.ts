@@ -1211,6 +1211,28 @@ describe('network initialization ownership', () => {
     expect(pendingPeer.destroy).toHaveBeenCalledOnce();
   });
 
+  it('tells one reason when the signaling server knows no such room', async () => {
+    vi.useFakeTimers();
+    const peer = makePeer('GUEST-A', true);
+    const conn = { open: false, on: vi.fn(), off: vi.fn(), close: vi.fn() };
+    peer.connect = vi.fn(() => conn) as unknown as FiringPeer['connect'];
+    mocks.createTransportPeer.mockResolvedValueOnce(peer);
+    const errors = vi.fn();
+    bus.on('network:error', errors);
+    setState('network.appRole', 'guest');
+
+    joinSession('HOST01');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(peer.connect).toHaveBeenCalledOnce();
+    // PeerJS reports it on the peer, not on the connection that waits.
+    const unknownRoom = Object.assign(new Error('no peer'), { type: 'peer-unavailable' });
+    peer.fire('error', unknownRoom);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(errors).toHaveBeenCalledExactlyOnceWith(unknownRoom);
+    expect(conn.close).toHaveBeenCalledExactlyOnceWith('transport-error');
+  });
+
   it('settles peer-open immediately when setup cancellation clears its timeout', async () => {
     const pendingPeer = makePeer('HOST-A', false);
     mocks.createTransportPeer.mockResolvedValueOnce(pendingPeer);

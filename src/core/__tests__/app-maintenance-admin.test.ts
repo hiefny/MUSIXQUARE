@@ -441,6 +441,31 @@ describe('app maintenance administration', () => {
     expect(assetFetch).toHaveBeenCalledOnce();
   });
 
+  it.each(['start', 'callback?state=synthetic'])(
+    'shows the maintenance page to a person whose sign-in opens google/%s',
+    async (step) => {
+      const control = createServiceControl(true);
+      const env = {
+        ASSETS: { fetch: vi.fn(async () => new Response('clearable runtime')) },
+        MUSIXQUARE_SERVICE_CONTROL: control.binding,
+      };
+      const read = () =>
+        appWorker.fetch(
+          new Request(`https://musixquare.com/api/auth/google/${step}`, {
+            headers: { Accept: 'text/html' },
+          }),
+          env,
+        );
+      // The first request only starts the maintenance read.
+      await vi.waitFor(async () => {
+        const response = await read();
+        expect(response.status).toBe(503);
+        expect(response.headers.get('Content-Type')).toContain('text/html');
+        expect(await response.text()).toContain('<span class="headline"');
+      });
+    },
+  );
+
   it('keeps admin control available while pausing public documents and APIs', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-08-02T12:00:00.000Z'));

@@ -35,8 +35,6 @@ const ja: Record<I18nKey, string> = {
   'common.info': 'お知らせ',
   'common.stay': 'このまま残る',
   'common.leave': '退出',
-  'common.granted': '付与済み',
-  'common.revoked': '解除済み',
   'common.stop': '停止',
   'common.pause': '一時停止',
   'setup.carousel_pause': 'スライドの自動切り替えを一時停止',
@@ -59,13 +57,18 @@ const ja: Record<I18nKey, string> = {
   'account.login_title': 'ログイン',
   'account.login_cancelled': 'ログインがキャンセルされました',
   'account.login_failed': 'ログインできませんでした\nもう一度お試しください',
+  'account.login_popup_blocked':
+    'ブラウザがログイン画面をブロックしました\nポップアップを許可してもう一度お試しください',
+  'account.session_ended': 'ログインの有効期限が切れました\nもう一度ログインしてください',
   'account.welcome_back': 'おかえりなさい\n{{name}}さん',
   'account.login_message':
     'Googleでログインすると、ルームが変わってもニックネームを引き継げます。ログインしなくても引き続き利用できます。',
+  'account.login_message_nickname': 'ニックネームを変更するには、Googleでログインしてください。',
   'account.google_continue': 'Googleで続ける',
   'account.terms': '利用規約',
   'account.privacy': 'プライバシー',
   'account.unavailable': '現在ログインを利用できません。ログインせずに続けられます。',
+  'account.still_unavailable': 'まだログインできません\nしばらくしてからもう一度お試しください',
   'account.account_title': 'アカウント',
   'account.stats_sessions_label': '参加したセッション',
   'account.stats_listening_label': '再生時間',
@@ -119,6 +122,7 @@ const ja: Record<I18nKey, string> = {
   'nav.settings': '設定',
   'nav.help': 'ヘルプ',
   'nav.connect': '接続',
+  'nav.main_menu': 'メインメニュー',
   'nav.playlist_compact': '再生リスト',
   'nav.connect_compact': '接続',
   'nav.settings_compact': '設定',
@@ -185,8 +189,8 @@ const ja: Record<I18nKey, string> = {
   'settings.reverb_mix': 'リバーブミックス',
   'settings.reverb_decay': 'リバーブ減衰',
   'settings.reverb_predelay': 'リバーブプリディレイ',
-  'settings.reverb_lowcut': 'リバーブ低域カット',
-  'settings.reverb_highcut': 'リバーブ高域カット',
+  'settings.reverb_lowcut': 'リバーブハイパス',
+  'settings.reverb_highcut': 'リバーブローパス',
   'settings.decay_time': '減衰時間',
   'settings.predelay': 'プリディレイ',
   'settings.eq_title': 'イコライザー',
@@ -220,11 +224,13 @@ const ja: Record<I18nKey, string> = {
 
   // Player
   'player.no_media': '再生中のメディアはありません',
-  'player.select_file_hint': 'ファイルを選択するか再生リストを確認してください',
+  'player.select_file_hint': 'ファイルを選ぶか再生リストを確認してください',
   'player.wait_for_media_hint': '再生が始まると、ここでも一緒に再生されます',
   'player.visualizer': 'オーディオビジュアライザー',
   'player.seek': '再生位置',
   'player.seek_unavailable_system_audio': 'システムオーディオの共有中は再生位置を移動できません',
+  'player.live': 'ライブ',
+  'player.go_live': '現在のライブ配信へ移動',
   'player.volume': '音量',
   'player.toggle_mute': 'ミュート',
   'player.fullscreen': '全画面表示',
@@ -244,12 +250,13 @@ const ja: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': '管理者権限を確認中',
   'player.shuffle_mode': 'シャッフル',
   'player.sync_compact': '同期',
+  'player.sync_aria': '同期',
   'player.syncing_compact': '同期中…',
   'player.play_media': 'メディア再生',
   'player.play_media_compact': 'メディア',
   'player.play_media_action': 'メディア再生',
   'player.add_media': 'メディアを追加',
-  'player.play_start': 'キューに追加',
+  'player.play_start': '再生リストに追加',
   'player.select_media': '再生するメディアを選択',
   'player.play_together': '同期再生',
   'player.play_speakers': 'スピーカーとして使う',
@@ -277,7 +284,7 @@ const ja: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'シャッフルは無効です',
   'playlist.empty_hint': 'まだメディアがありません',
   'playlist.loading_info': 'トラック情報を読み込み中...',
-  'playlist.sub_load_failed': '動画情報を読み込めませんでした',
+  'playlist.sub_load_failed': '動画情報を読み込めませんでした。押してもう一度お試しください',
   'playlist.select_track': '{{title}}を選択',
   'playlist.select_mode_hint': 'このトラックを選択して選択モードを開始',
   'playlist.deselect_all': 'すべて選択解除',
@@ -292,6 +299,7 @@ const ja: Record<I18nKey, string> = {
   'playlist.move_action': '移動',
   'playlist.video_fallback': '読み込み中...',
   'playlist.track_fallback': 'トラック{{idx}}',
+  'playlist.video_number': '動画{{idx}}',
   'playlist.deferred_load_hint': '再生すると全トラック情報を読み込みます',
   'playlist.host_answer_pending':
     'ホストデバイスの応答を待っています\nリクエストは遅れて反映されることがあります',
@@ -307,13 +315,14 @@ const ja: Record<I18nKey, string> = {
   'connect.administrator_list': '管理者：{{count}}人',
   'connect.room_owner_role': 'ルームオーナー',
   'connect.administrator_role': '管理者',
+  'connect.administrator_offline': 'オフライン',
   'connect.administrator_settings_aria': '{{name}}の管理者権限を設定',
   'connect.administrator_revoke_aria': '{{name}}の管理者権限を解除',
   'connect.administrator_grant_aria': '{{name}}に管理者権限を付与',
   'connect.kick_member_aria': '{{name}}を退出させる',
   'connect.kick_device_aria': '{{name}}を退出させる',
-  'connect.administrator_revoke_title': '管理者権限を解除しますか？',
-  'connect.administrator_revoke_message': '{{name}}の管理者権限を解除しますか？',
+  'connect.administrator_revoke_title': '{{name}}の管理者権限を解除しますか？',
+  'connect.administrator_revoke_message': 'ルームから退出させることはありません。',
   'connect.permissions_title': '{{name}}の権限',
   'connect.permission_media_add': 'メディアを管理',
   'connect.permission_playback_control': '再生を操作',
@@ -329,17 +338,20 @@ const ja: Record<I18nKey, string> = {
   'connect.generating_qr': 'QRコードを生成中...',
   'connect.qr_load_failed': 'QRコードを読み込めませんでした',
   'connect.kick_title': 'デバイスを退出させる',
+  'connect.kick_member_title': '参加者を退出させる',
   'connect.kick_message': '{{name}}をルームから退出させますか？',
   'connect.kick_yes': '退出させる',
   'connect.kick_no': 'いいえ',
   'connect.kicked_title': '強制退出',
-  'connect.kicked_message': 'ホストによりルームから退出させられました。',
+  'connect.kicked_message': 'ホストまたは管理者が、このルームからあなたを退出させました。',
   'connect.copy_invite_link': '招待リンクをコピー',
   'connect.link_copied': '招待リンクをコピーしました',
+  'connect.code_copied': '招待コードをコピーしました',
   'connect.room_password_title': 'ルームパスワード',
   'connect.room_password_on': 'パスワードを適用しました',
   'connect.room_password_show': 'パスワードを表示',
   'connect.room_password_hide': 'パスワードを非表示',
+  'connect.room_password_copied': 'ルームパスワードをコピーしました',
   'connect.room_password_invalid': '8桁の数字を入力してください',
   'connect.room_password_disabled': '参加者はルームパスワードなしで参加できます',
   'connect.room_password_apply_pending': '接続が回復すると、新しいパスワードが適用されます',
@@ -360,8 +372,8 @@ const ja: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'ルームサーバーへの接続が復旧しました。',
   'connect.signaling_exhausted':
     'ルームサーバーが応答していないため、\n新しい参加者は接続できません。',
-  'connect.signaling_exhausted_pro':
-    'ルームサーバーが応答していないため、新規参加とリアルタイム更新が制限されています。',
+  'connect.signaling_exhausted_device':
+    'このデバイスはルームサーバーに接続できません。\nインターネット接続を確認してください。',
   'connect.signaling_retry': '再試行',
   'connect.signaling_restart': 'セッションを再起動',
   'connect.signaling_new_room': '新しいルームを開始',
@@ -420,9 +432,10 @@ const ja: Record<I18nKey, string> = {
   'setup.enter_host_code': '招待コードを入力',
   'setup.enter_host_code_alt': 'QRコードをスキャンするか、コードを入力してください。',
   'setup.scan_qr': 'QRコードをスキャン',
-  'setup.camera_permission_denied': 'カメラの使用が許可されていません',
-  'setup.camera_not_found': '使用できるカメラが見つかりません',
-  'setup.camera_unavailable': 'カメラを起動できません',
+  'setup.camera_permission_denied':
+    'カメラの使用が許可されていません\nブラウザの設定で許可するか、コードを入力してください',
+  'setup.camera_not_found': '使用できるカメラが見つかりません\nコードを入力してください',
+  'setup.camera_unavailable': 'カメラを起動できません\nコードを入力してください',
   'setup.camera_stream_stalled':
     'カメラ映像を開始できませんでした\nブラウザで開くか、コードを入力してください',
   'setup.connect_devices': '他のデバイスを接続しましょう。',
@@ -453,6 +466,10 @@ const ja: Record<I18nKey, string> = {
   'youtube.thumbnail': 'YouTubeプレビューサムネイル',
   'youtube.load_fail': 'YouTubeを読み込めませんでした\nインターネット接続を確認してください',
   'youtube.video_unavailable': '再生できない動画のため、次のトラックへ進みます',
+  'youtube.device_unavailable': 'このデバイスではこの動画を再生できません',
+  'youtube.device_unavailable_next':
+    'このデバイスではこの動画を再生できません\n次のトラックを再生してみてください',
+  'youtube.video_unplayable': 'この動画は再生できません',
   'youtube.load_timeout': 'YouTubeの読み込みがタイムアウトしました\nもう一度お試しください',
   'youtube.invalid_link': '無効なYouTubeリンクです',
   'youtube.effects_disabled': 'YouTubeを一緒に視聴します\n高度なオーディオ効果は無効です',
@@ -533,31 +550,38 @@ const ja: Record<I18nKey, string> = {
   'system_audio.sharing': 'システムオーディオ共有中',
   'system_audio.receiving': 'システムオーディオ受信中',
   'system_audio.owner_active': '{{name}}がシステムオーディオを共有しています',
+  'system_audio.host_active': 'ホストがシステムオーディオを共有しています',
   'system_audio.owner_preparing': '{{name}}がシステムオーディオ共有の準備をしています',
   'system_audio.pro_preparing': 'システムオーディオ共有の準備をしています',
+  'system_audio.pro_releasing':
+    '前回の共有を終了しています\nしばらくしてからもう一度お試しください',
   'system_audio.pro_publish_failed': 'システムオーディオ共有を開始できませんでした',
-  'system_audio.coordinator_update_required':
-    'システムオーディオを共有するには、このルームを管理しているデバイスを更新してください',
   'system_audio.connection_unstable':
     '{{name}}のシステムオーディオ接続が不安定です\n復旧を試みています',
   'system_audio.capture_denied': 'オーディオ共有がキャンセルされました',
   'system_audio.no_audio_track':
     '共有画面で音声がオンになっていませんでした\nオンにしてもう一度お試しください',
+  'system_audio.no_audio_window':
+    '選択したウィンドウの音声を取得できません\nブラウザのタブか画面全体を選択してください',
   'system_audio.stop': '共有を停止',
   'system_audio.stop_compact': '停止',
   'system_audio.started':
-    'システムオーディオには少し遅延が出る場合があります\n共有元の音量をできるだけ下げてください',
+    'システムオーディオには少し遅延が出る場合があります\nこのパソコンの音量をできるだけ下げてください',
   'system_audio.stopped': 'システムオーディオ共有を終了しました\n再生リストを再開します',
   'system_audio.host_channel_locked': 'システムオーディオ共有中は役割を変更できません',
   'system_audio.effects_guest_only':
     'システムオーディオ共有中です\nオーディオ効果は参加者側にのみ適用されます',
+  'system_audio.volume_guest_only':
+    'システムオーディオ共有中です\nアプリの音量は参加者側にのみ適用されます',
   'system_audio.desktop_only':
     'パソコン上のChromium系ブラウザ（Chrome、Edgeなど）でのみ利用できます',
+  'system_audio.desktop_only_tip': 'パソコン上のChromium系ブラウザ専用',
   'system_audio.receive_failed':
     'システムオーディオを受信できませんでした\nホストに共有の再開を依頼してください',
   'system_audio.remote_receive_limit':
     'システムオーディオ受信は2時間で停止しました\n引き続き聴くにはルームに再参加してください',
-  'system_audio.device_limit': 'システムオーディオはホストを含む最大{{count}}台で\n共有できます',
+  'system_audio.device_limit':
+    'システムオーディオはこのデバイスを含む最大{{count}}台で\n共有できます',
   'system_audio.device_limit_stopped':
     '接続デバイスが{{count}}台を超えたため、\nシステムオーディオ共有を終了しました',
   'system_audio.duration_limit_stopped': 'システムオーディオ共有は2時間後に\n自動終了しました',
@@ -568,9 +592,11 @@ const ja: Record<I18nKey, string> = {
   'toast.devices_disconnected': '{{count}}台のデバイスが切断されました',
   'toast.device_conn_error': '{{name}}の接続エラー',
   'toast.device_kicked': '{{name}}を退出させました',
+  'toast.physical_device_kicked': '{{name}}を退出させました',
+  'toast.already_left_room': '{{name}}はすでにルームから退出しています',
+  'toast.administrator_already_revoked': '管理者権限はすでに解除されています',
   'toast.remote_decode_device_wait':
     'このトラックをデコードできないデバイスがあります\n他のデバイスでは再生を続けます',
-  'toast.invite_code_info': '{{count}}台接続中 | コード {{code}}',
   'toast.added_tracks': 'トラックを{{count}}件追加しました',
   'toast.deleted_tracks': 'トラックを{{count}}件削除しました',
   'toast.copied_tracks': 'トラックを{{count}}件コピーしました',
@@ -578,7 +604,6 @@ const ja: Record<I18nKey, string> = {
   'toast.preparing': '準備中: {{name}}',
   'toast.file_save_error': 'ファイル保存エラー: {{name}}',
   'toast.preparing_next': '次のトラックを準備中... ({{name}})',
-  'toast.op_status': '{{label}}の管理者権限：{{status}}',
   'toast.file_read_error': 'ファイル読み込みエラー: {{name}}',
   'toast.host_ended_connection': 'ホストが接続を終了しました',
   'toast.host_background_blocked':
@@ -590,6 +615,8 @@ const ja: Record<I18nKey, string> = {
     'リクエストを送信できませんでした\nホストデバイスが応答していません',
   'toast.host_audio_stopped':
     'ホストデバイスのオーディオが止まっています\nホストがオーディオを復旧すると再生されます',
+  'toast.offline_chat': 'メッセージを送信できませんでした\nインターネット接続を確認してください',
+  'toast.offline_blocked': 'リクエストを送信できませんでした\nインターネット接続を確認してください',
   'toast.announcement_available': '新しいお知らせがあります\nチャット欄を確認してください',
   'toast.copy_failed': 'コピーできませんでした',
   'toast.email_copied': 'メールアドレスをコピーしました！',
@@ -621,7 +648,9 @@ const ja: Record<I18nKey, string> = {
     '管理者権限を確認しています\nしばらくしてからもう一度お試しください',
   'toast.room_owner_checking':
     'ルームのオーナー権限を確認しています\nしばらくしてからもう一度お試しください',
-  'toast.system_audio_owner_required': 'ルームを直接開いたタブからのみ共有できます',
+  'toast.host_checking': 'ホスト権限を確認しています\nしばらくしてからもう一度お試しください',
+  'toast.system_audio_owner_required':
+    'システムオーディオを共有できるのはホストだけです\nルームを開いたタブでお試しください',
   'toast.host_setting_required': 'この設定を変更できるのはホストだけです',
   'toast.no_tracks': '再生するトラックがありません',
   'toast.add_media_to_play': 'メディアを追加してください',
@@ -665,7 +694,8 @@ const ja: Record<I18nKey, string> = {
   'error.network_generic': 'ネットワークエラーが発生しました',
   'error.session_handshake_failed':
     'セッションへの接続を完了できませんでした。両方のデバイスでページを再読み込みして、もう一度お試しください。',
-  'error.host_unreachable': 'ホストがルームを退出したようです',
+  'error.host_unreachable':
+    'ホストデバイスに接続できませんでした\n別のネットワークを試すか、ホストにアプリを開いてもらってください',
   'error.host_disconnected': 'ホストとの接続が切れました',
   'error.host_conn_error': 'ホストへの接続中にエラーが発生しました',
   'error.connect_failed': '接続に失敗しました',
@@ -673,10 +703,14 @@ const ja: Record<I18nKey, string> = {
   'error.network_init_failed': 'ネットワークの初期化に失敗しました',
   'error.no_host_id': 'ホストIDが見つかりません',
   'error.peer_unavailable': 'ルームが見つかりませんでした\nコードをもう一度確認してください',
-  'error.host_left': 'ホストがルームを退出したようです',
+  'error.host_left':
+    'ホストがルームを退出したようです\nホストが新しいルームを開いたら、新しいコードで参加してください',
+  'error.host_away': 'ホストは現在接続されていません\nしばらくしてからもう一度お試しください',
   'error.network_issue': 'ネットワークに問題があります\nインターネット接続を確認してください',
   'error.signal_server_fail':
     'ルームサーバーに接続できません\nしばらくしてからもう一度お試しください',
+  'error.service_maintenance':
+    'サービスは現在メンテナンス中です\nしばらくしてからもう一度お試しください',
   'error.server_disconnected': 'サーバーとの接続が切れました',
   'error.session_id_unavailable': 'ルームIDを利用できません\nもう一度お試しください',
   'error.webrtc_failed':
@@ -686,7 +720,6 @@ const ja: Record<I18nKey, string> = {
   'error.ssl_required': '安全な接続（HTTPS）が必要です',
   'error.room_password_required': 'このルームにはパスワードが必要です。',
   'error.room_password_invalid': 'ルームパスワードが一致しません。',
-  'error.room_password_auth_timeout': 'ネットワークが不安定です\nパスワードを再入力してください',
 
   // Dialog
   'dialog.large_room_file.title': '大人数ルームでのファイル共有',
@@ -720,6 +753,8 @@ const ja: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'ホストデバイスから応答がありません',
   'dialog.host_unresponsive_message':
     'ホストデバイスでMUSIXQUAREが開いているか確認してください。\n待ち続けるか、ルームを退出できます。',
+  'dialog.offline_message':
+    'インターネット接続を確認してください。\n待ち続けるか、ルームを退出できます。',
   'dialog.keep_waiting': '待ち続ける',
   'dialog.keep_open_title': 'アプリを開いたままお使いください',
   'dialog.keep_open_message':
@@ -740,6 +775,7 @@ const ja: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUAREがアップデートされました。\n引き続き正常に利用するには、ページを再読み込みしてください。',
   'dialog.reconnect_ask': '再接続しますか？',
+  'dialog.host_lost_msg': 'ホストがルームを退出したか、インターネット接続が切れました。',
   'dialog.last_message_unconfirmed': '最後に送ったメッセージは届いていない可能性があります',
   'dialog.reconnect': '再接続',
   'dialog.go_back': '戻る',
@@ -756,9 +792,9 @@ const ja: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'パスワードを何度も間違えました\nしばらくしてからもう一度お試しください',
   'dialog.session_lost_msg':
-    'アプリがスリープしたか接続を失ったため、他のデバイスはすでに切断されています。ページを再読み込みして新しいルームを始めてください。',
+    'アプリがスリープしたか接続を失ったため、このデバイスは他のデバイスとの接続が切れました。ページを再読み込みして新しいルームを始めてください。',
   'dialog.session_lost_guest_msg':
-    'アプリがスリープしたか接続を失ったため、他のデバイスはすでに切断されています。ページを再読み込みして、このルームにもう一度参加してください。',
+    'アプリがスリープしたか接続を失ったため、このデバイスは他のデバイスとの接続が切れました。ページを再読み込みして、このルームにもう一度参加してください。',
   'dialog.session_lost_btn': '再読み込み',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -875,10 +911,11 @@ const ja: Record<I18nKey, string> = {
   // Chat
   'chat.title': 'チャット',
   'chat.open': 'チャットを開く',
-  'chat.placeholder': 'メッセージ、または「/」でコマンドを入力...',
+  'chat.open_unread': 'チャットを開く、未読メッセージ{{count}}件',
+  'chat.placeholder': 'メッセージ、または「/」でコマンド...',
   'chat.input_label': 'チャットメッセージ',
   'chat.send': 'メッセージを送信',
-  'chat.start': 'メッセージを送ってみましょう！',
+  'chat.start': 'メッセージを送りましょう！',
   'chat.muted_placeholder': 'チャットが制限されています',
   'chat.cmd_frozen': 'チャットをロックしました',
   'chat.cmd_unfrozen': 'チャットのロックを解除しました',
@@ -893,6 +930,11 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': '送信する前に{{sec}}秒お待ちください',
   'chat.cmd_notice_prefix': 'お知らせ',
   'chat.cmd_notice_off': '全員の画面からお知らせを取り下げました',
+  'chat.notice_close_title': 'お知らせを閉じる',
+  'chat.notice_close_message':
+    '全員の画面から取り下げると、ほかの人の画面からもお知らせが消えます。',
+  'chat.notice_close_here': '自分の画面だけ',
+  'chat.notice_close_everyone': '全員の画面から取り下げる',
   'chat.system_sender': 'システム',
   'chat.bot_unavailable': 'BOTはPROルームでのみ利用できます',
   'chat.bot_processing': 'BOTがリクエストを処理しています…',
@@ -927,9 +969,9 @@ const ja: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'このデバイスでは現在のトラックを再生できません。',
   'chat.system_audio_started_system_message':
-    'システムオーディオの共有を開始しました。ホストと参加者のデバイス間に少し遅延があるのは正常です。音が二重に聞こえるのを防ぐため、ホストデバイスの音量をできるだけ下げることをおすすめします。',
+    'システムオーディオの共有を開始しました。ほかのデバイスでは音が少し遅れて聞こえます。音が二重に聞こえるのを防ぐため、共有しているパソコンの音量をできるだけ下げてください。',
   'chat.system_audio_stopped_system_message':
-    'システムオーディオの共有を終了しました。ホストデバイスの音量を戻して、スピーカーとして再生してください。',
+    'システムオーディオの共有を終了しました。共有していたパソコンの音量を戻して、スピーカーとして再生してください。',
   'chat.remote_upload_limited_system_message':
     'ファイルアップロード制限に達しました\nリモート参加者は後でもう一度お試しください',
   'chat.remote_storage_quota_system_message':
@@ -942,13 +984,16 @@ const ja: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'ホストデバイスが応答していません。ルームが不安定になることがあります',
   'chat.host_back_system_message': 'ホストが戻ってきました',
+  'chat.network_lost_system_message':
+    'このデバイスはオフラインです。インターネット接続を確認してください',
+  'chat.network_back_system_message': 'ホストに再接続しました',
   'chat.missed_while_disconnected': '接続が切れている間に届いたメッセージは表示できません',
   'chat.pinned_close': 'お知らせを閉じる',
   'chat.cmd_whisper_from': '{{name}}からの個別メッセージ',
   'chat.cmd_whisper_to': '{{name}}への個別メッセージ',
   'chat.preview_whisper_from': '個別 · {{name}}',
   'chat.preview_whisper_to': '個別 · {{name}}へ',
-  'chat.cmd_target_not_found': '対象が見つかりません: {{target}}',
+  'chat.cmd_target_not_found': '参加者が見つかりません: {{target}}',
   'chat.cmd_no_permission': 'このコマンドを実行する権限がありません',
   'chat.cmd_self_refused': 'このコマンドは自分自身には使えません',
   'chat.cmd_kick_protected': 'ホストと管理者は退出させられません',
@@ -956,8 +1001,12 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_nick_changed': 'ニックネームを{{name}}に変更しました',
   'chat.cmd_already_op': '{{name}}はすでに管理者です',
   'chat.cmd_not_op': '{{name}}は管理者ではありません',
+  'chat.cmd_op_granted': '{{name}}を管理者にしました',
+  'chat.cmd_op_revoked': '{{name}}の管理者権限を解除しました',
+  'chat.cmd_op_pro': 'PROルームでは、ルームのオーナーが「接続」タブで管理者を指定します',
   'chat.cmd_help_title': '利用可能なコマンド',
-  'chat.cmd_help_target_hint': '* [デバイス] は固有番号です（例: #1）',
+  'chat.cmd_help_target_hint':
+    '* [参加者] には /users に表示される番号かニックネームを入力します（例: #1）',
   'chat.cmd_unknown': '不明なコマンド: /{{cmd}}',
   'chat.cmd_usage': '使い方: {{usage}}',
   'chat.cmd_users_title': '接続中の参加者',
@@ -969,28 +1018,29 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [秒]',
-  'chat.cmd_u_w': '/w [デバイス] [メッセージ]',
-  'chat.cmd_u_whisper': '/whisper [デバイス] [メッセージ]',
+  'chat.cmd_u_slowmode': '/slowmode [0~60秒]',
+  'chat.cmd_u_w': '/w [参加者] [メッセージ]',
+  'chat.cmd_u_whisper': '/whisper [参加者] [メッセージ]',
   'chat.cmd_u_notice': '/notice [メッセージ | off]',
   'chat.cmd_u_nick': '/nick [新しい名前]',
-  'chat.cmd_u_kick': '/kick [デバイス]',
-  'chat.cmd_u_op': '/op [デバイス]',
-  'chat.cmd_u_deop': '/deop [デバイス]',
-  'chat.cmd_u_mute': '/mute [デバイス]',
-  'chat.cmd_u_unmute': '/unmute [デバイス]',
+  'chat.cmd_u_kick': '/kick [参加者]',
+  'chat.cmd_u_op': '/op [参加者]',
+  'chat.cmd_u_deop': '/deop [参加者]',
+  'chat.cmd_u_mute': '/mute [参加者]',
+  'chat.cmd_u_unmute': '/unmute [参加者]',
   'chat.cmd_d_help': 'コマンド一覧',
+  'chat.cmd_list_aria': 'コマンド一覧',
   'chat.cmd_d_users': '接続中の参加者を表示',
   'chat.cmd_d_bot': 'AIに再生リスト操作を依頼',
-  'chat.cmd_d_clear': 'チャット履歴を消去',
+  'chat.cmd_d_clear': '全員のチャット履歴を消去',
   'chat.cmd_d_screensaver': 'スクリーンセーバーを開く',
   'chat.cmd_d_filter': '不適切表現フィルター',
   'chat.cmd_d_freeze': 'チャットをロック',
-  'chat.cmd_d_slowmode': 'スローモード',
+  'chat.cmd_d_slowmode': 'スローモード（0でオフ）',
   'chat.cmd_d_w': '個別メッセージ',
   'chat.cmd_d_notice': 'お知らせ',
-  'chat.cmd_d_nick': 'ニックネームを変更',
-  'chat.cmd_d_kick': 'デバイスを退出させる',
+  'chat.cmd_d_nick': 'ニックネームを変更（ログインが必要）',
+  'chat.cmd_d_kick': '参加者を退出させる',
   'chat.cmd_d_op': '管理者権限を付与',
   'chat.cmd_d_deop': '管理者権限を解除',
   'chat.cmd_d_mute': 'デバイスのチャットを制限',
@@ -1008,12 +1058,13 @@ const ja: Record<I18nKey, string> = {
   'chat.track_added_named': '{{name}}がトラックを1件追加しました：{{title}}',
   'chat.tracks_added_named': '{{name}}がトラックを{{count}}件追加しました（{{title}}ほか）',
   'chat.peer_disconnected': '{{name}}が退出しました',
+  'chat.peer_renamed': '{{old}}がニックネームを{{name}}に変更しました',
   'chat.peers_disconnected': '{{count}}人が退出しました',
   'chat.participant_connection_unstable_recovering':
     '{{name}}の接続が不安定です。復旧を試みています。',
   'chat.empty_html': 'まだメッセージはありません。<br>最初のメッセージを送ってみましょう！',
   'chat.msg_truncated': 'メッセージは{{max}}文字に切り詰められました',
-  'chat.limit_remaining': '残り{{count}}',
+  'chat.limit_remaining': '残り{{count}}文字',
   'chat.limit_reached': 'メッセージの長さの上限に達しました',
   'chat.scroll_to_bottom': '一番下へスクロール',
 

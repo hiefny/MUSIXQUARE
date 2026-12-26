@@ -11,7 +11,13 @@ import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import { SW_CONTROLLER_CONFIRMED_KEY, SW_UPDATE_KEY } from '../core/navigation-contract.ts';
-import { copyTextToClipboard, onWindowBack, syncOverlayState } from './dom.ts';
+import {
+  copyTextToClipboard,
+  getFocusableWithin,
+  onWindowBack,
+  syncOverlayState,
+  wrapFocusWithin,
+} from './dom.ts';
 
 const OVERLAY_ID = 'onboarding-diagnostics-overlay';
 const TIMELINE_STORAGE_KEY = 'mxqr:diagnostics:lifecycle-v1';
@@ -235,7 +241,7 @@ function capturedSupportLogs(): string {
 
   const entryStart = /^\d{2}:\d{2}:\d{2}\.\d{3}\s+[A-Z]+\s+/u;
   const relevantTag =
-    /\[(?:App|SW|Network|Transport|Setup|Join|Peer|Guest|Account|Diagnostics|Global)\]/u;
+    /\[(?:App|SW|Network|Transport|Setup|Setup QR|YouTube Prime|Join|Peer|Guest|Account|Diagnostics|Global)\]/u;
   const result: string[] = [];
   let includeEntry = false;
   for (const line of captured.split('\n')) {
@@ -647,24 +653,7 @@ export function openOnboardingDiagnostics(): void {
       cleanup();
       return;
     }
-    if (event.key !== 'Tab') return;
-    const focusable = Array.from(
-      overlay.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
-    );
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (!first || !last) {
-      event.preventDefault();
-      return;
-    }
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || !overlay.contains(active))) {
-      event.preventDefault();
-      last.focus({ preventScroll: true });
-    } else if (!event.shiftKey && (active === last || !overlay.contains(active))) {
-      event.preventDefault();
-      first.focus({ preventScroll: true });
-    }
+    wrapFocusWithin(event, getFocusableWithin(overlay), overlay);
   };
 
   copyButton.addEventListener('click', () => {

@@ -513,6 +513,14 @@ export function isExternalOwner(): boolean {
   return mode === 'youtube' || mode === 'system-audio';
 }
 
+/** The selected track is on YouTube, also before the playback mode catches up with it. */
+export function isYouTubeSelected(): boolean {
+  return (
+    getState('playback.mode') === 'youtube' ||
+    getState('player.currentTrackMeta')?.type === 'youtube'
+  );
+}
+
 // Write: track metadata
 
 export function getPlaybackSelectionTrackMeta(trackMeta: TrackMeta): TrackMeta {

@@ -1,7 +1,7 @@
 import type { QueueItemId } from '../types/index.ts';
 import { getEffectiveScrollViewport } from './scroll-viewport.ts';
 import { cancelNativeSmoothScroll, scrollToWithPreferredMotion } from './scroll-motion.ts';
-import { isInsideCollapsedReveal } from './reveal-panel.ts';
+import { findPlaylistEntry, findPlaylistRow, normalizeSubIndex } from './playlist-row.ts';
 
 const FOLLOW_TOLERANCE_PX = 2;
 const FOLLOW_SCROLL_IDLE_MS = 160;
@@ -46,35 +46,13 @@ export interface PlaylistFollowController {
   destroy: () => void;
 }
 
-function normalizeSubIndex(subIndex: number): number {
-  return Number.isSafeInteger(subIndex) && subIndex >= 0 ? subIndex : -1;
-}
-
-function entryForQueueItem(list: HTMLElement, queueItemId: QueueItemId): HTMLElement | null {
-  for (const child of list.children) {
-    if (child instanceof HTMLElement && child.dataset.queueItemId === queueItemId) return child;
-  }
-  return null;
-}
-
+/**
+ * A sub-track without a row yet is no target: the request stays pending across
+ * that DOM replacement instead of treating the parent row as a successful follow.
+ */
 function targetForRequest(list: HTMLElement, request: FollowRequest): HTMLElement | null {
-  const entry = entryForQueueItem(list, request.queueItemId);
-  if (!entry) return null;
-
-  if (request.subIndex >= 0) {
-    for (const subItem of entry.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]')) {
-      if (Number(subItem.dataset.subIndex) !== request.subIndex) continue;
-      // A folding list stays in the page until the next render. Its rows are
-      // no target, as when the list was gone: the request stays pending.
-      return isInsideCollapsedReveal(subItem) ? null : subItem;
-    }
-    // An expanded YouTube playlist can render its loading row before the
-    // requested sub-track arrives. Keep the request pending across that DOM
-    // replacement instead of treating the parent row as a successful follow.
-    return null;
-  }
-
-  return entry.querySelector<HTMLElement>('.track-item') ?? entry;
+  const entry = findPlaylistEntry(list, request.queueItemId);
+  return entry && findPlaylistRow(entry, request.subIndex);
 }
 
 function desiredScrollTop(scrollContainer: HTMLElement, target: HTMLElement): number | null {

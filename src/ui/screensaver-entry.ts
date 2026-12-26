@@ -1,4 +1,10 @@
+import { createBusScope, type BusScope } from '../core/events.ts';
+import { log } from '../core/log.ts';
+import { getState } from '../core/state.ts';
+import { t } from '../i18n/index.ts';
+import { isYouTubeSelected } from '../player/ownership.ts';
 import { beginBackSurfaceTransition } from './dom.ts';
+import { showToast } from './toast.ts';
 import {
   FULLSCREEN_CHANGE_EVENTS,
   FULLSCREEN_ERROR_EVENTS,
@@ -157,4 +163,50 @@ export function beginScreensaverEntry(): ScreensaverEntry | null {
   };
   if (!previousFullscreen) requestAt(0);
   return entry;
+}
+
+/** Opens the screen saver for the button and the chat command until `signal` aborts. */
+export function bindScreensaverOpener(scope: BusScope, signal: AbortSignal): void {
+  scope.on('ui:open-screensaver', async () => {
+    if (!getState('setup.sessionStarted') || signal.aborted) return;
+    // It would cover the video, so it stays closed and says why.
+    if (isYouTubeSelected()) {
+      showToast(t('toast.screensaver_youtube'));
+      return;
+    }
+    // Fullscreen is granted only inside the press, before the lazy import.
+    const entry = beginScreensaverEntry();
+    if (!entry) return;
+    const pendingScope = createBusScope();
+    const cancel = (): void => entry.release();
+    const checkPendingState = (): void => {
+      if (entry.closed) return;
+      if (isYouTubeSelected()) {
+        cancel();
+        showToast(t('toast.screensaver_youtube'));
+      } else if (!getState('setup.sessionStarted')) cancel();
+    };
+    const cancelOnEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !event.isComposing) cancel();
+    };
+    pendingScope.on('state:setup.sessionStarted', checkPendingState);
+    pendingScope.on('state:playback.mode', checkPendingState);
+    pendingScope.on('state:player.currentTrackMeta', checkPendingState);
+    signal.addEventListener('abort', cancel, { once: true });
+    document.addEventListener('keydown', cancelOnEscape, true);
+    try {
+      const { openScreensaver } = await import('./screensaver.ts');
+      if (!entry.closed && !signal.aborted && getState('setup.sessionStarted')) {
+        openScreensaver(entry);
+      } else entry.release();
+    } catch (error) {
+      entry.release();
+      log.error('[Screensaver] Failed to load', error);
+      if (!signal.aborted) showToast(t('error.load_failed', { msg: t('screensaver.name') }));
+    } finally {
+      pendingScope.dispose();
+      signal.removeEventListener('abort', cancel);
+      document.removeEventListener('keydown', cancelOnEscape, true);
+    }
+  });
 }

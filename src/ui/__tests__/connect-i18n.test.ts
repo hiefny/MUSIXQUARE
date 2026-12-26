@@ -185,7 +185,7 @@ beforeEach(() => {
       <button type="button" class="room-password-toggle" id="room-password-toggle">
         <span class="room-password-toggle-knob"></span>
       </button>
-      <span id="room-password-code"></span>
+      <button type="button" id="room-password-code" aria-hidden="true" disabled></button>
       <span class="sr-only" id="room-password-status"></span>
       <button type="button" class="room-password-refresh" id="room-password-refresh">
         <svg><path d="refresh"></path></svg>
@@ -253,7 +253,7 @@ async function startHostSessionWithQR(): Promise<HTMLButtonElement> {
   setState('network.sessionCode', '123456');
   setState('setup.sessionStarted', true);
   await vi.waitFor(() => {
-    expect(document.querySelectorAll('.btn-copy-invite-link')).toHaveLength(2);
+    expect(document.querySelectorAll('.qr-svg + .btn-copy-invite-link')).toHaveLength(2);
   });
   return document.querySelector<HTMLButtonElement>('.btn-copy-invite-link')!;
 }
@@ -811,7 +811,7 @@ describe('connect signaling health status', () => {
     expect(getState('network.sessionCode')).toBe('123456');
   });
 
-  it('restores focus when QR refresh replaces an in-flight recovery trigger', async () => {
+  it('keeps a focused in-flight recovery trigger while its QR is drawn again', async () => {
     const originalButton = await startHostSessionWithQR();
     setState('network.signalingHealth', {
       status: 'exhausted',
@@ -831,13 +831,32 @@ describe('connect signaling health status', () => {
     originalButton.click();
     await vi.waitFor(() => expect(mockedRetryPeerSignalingConnection).toHaveBeenCalledOnce());
 
+    const area = originalButton.parentElement!;
+    area.querySelector('.qr-svg')!.remove();
     bus.emit('ui:connect-tab-opened');
-    await vi.waitFor(() => {
-      const replacement = document.querySelector<HTMLButtonElement>('.btn-copy-invite-link');
-      expect(replacement).not.toBe(originalButton);
-      expect(document.activeElement).toBe(replacement);
-      expect(replacement?.getAttribute('aria-disabled')).toBe('true');
-    });
+    expect(document.activeElement).toBe(originalButton);
+    await vi.waitFor(() => expect(area.querySelector('.qr-svg')).not.toBeNull());
+    expect(area.querySelectorAll('.btn-copy-invite-link')).toHaveLength(1);
+    expect(document.activeElement).toBe(originalButton);
+    expect(originalButton.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('fades the QR and code only on the host whose room nobody new can join', async () => {
+    await startHostSessionWithQR();
+    const paused = () => document.documentElement.classList.contains('room-invites-paused');
+    expect(paused()).toBe(false);
+
+    setState('network.signalingHealth', { status: 'exhausted', attempt: 0, maxAttempts: 5 });
+    expect(paused()).toBe(true);
+
+    // A guest's own lost link says nothing about the room.
+    setState('network.appRole', 'guest');
+    expect(paused()).toBe(false);
+
+    setState('network.appRole', 'host');
+    expect(paused()).toBe(true);
+    setState('network.signalingHealth', { status: 'recovered', attempt: 0, maxAttempts: 5 });
+    expect(paused()).toBe(false);
   });
 
   it('keeps the same recovery action available to a PRO room member', async () => {
@@ -892,6 +911,10 @@ describe('connect signaling health status', () => {
     });
     expect(document.getElementById('signaling-recovery-overlay')?.classList.contains('show')).toBe(
       true,
+    );
+    // Not the host's words: this member's own device lost its way.
+    expect(document.getElementById('signaling-recovery-message')?.textContent).toBe(
+      '이 기기가 연결 서버에 연결되지 않아요.\n인터넷 연결을 확인해 주세요.',
     );
   });
 
@@ -1091,6 +1114,11 @@ describe('connect i18n refresh', () => {
       expect(messages()).toEqual(Array(2).fill('QR 코드 생성 중...'));
       await vi.dynamicImportSettled();
       expect(messages()).toEqual(Array(2).fill('QR 코드를 불러올 수 없어요'));
+      // The link needs no QR.
+      const copy = document.querySelectorAll<HTMLButtonElement>('.btn-copy-invite-link');
+      expect(copy).toHaveLength(2);
+      copy[0]!.click();
+      expect(mockedCopyTextToClipboard).toHaveBeenCalledWith(`${location.origin}/123456`);
       setLanguageMode('en');
       expect(messages()).toEqual(Array(2).fill("Couldn't load the QR code"));
     } finally {
@@ -1098,8 +1126,50 @@ describe('connect i18n refresh', () => {
     }
     bus.emit('ui:connect-tab-opened');
     await vi.dynamicImportSettled();
-    expect(document.querySelectorAll('.qr-svg')).toHaveLength(2);
+    const codes = [...document.querySelectorAll('.qr-svg')];
+    expect(codes.map((svg) => svg.getAttribute('role'))).toEqual(['img', 'img']);
+    expect(codes.map((svg) => svg.getAttribute('aria-label'))).toEqual(
+      Array(2).fill('Invite QR code'),
+    );
     expect(messages()).toEqual([]);
+
+    // A drawn QR stays when its tab opens again, and gives way to a new code.
+    const drawn = document.querySelector('.qr-svg');
+    bus.emit('ui:connect-tab-opened');
+    expect(document.querySelector('.qr-svg')).toBe(drawn);
+    setState('network.sessionCode', '654321');
+    await vi.dynamicImportSettled();
+    expect(document.querySelectorAll('.qr-svg')).toHaveLength(2);
+    expect(document.querySelector('.qr-svg')).not.toBe(drawn);
+  });
+
+  it('draws both invite QRs when only the first encoder load fails', async () => {
+    // Fresh modules: an earlier test may have loaded the encoder.
+    vi.resetModules();
+    let attempts = 0;
+    vi.doMock('qrcode', () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('chunk unavailable');
+      return { default: { toString: async () => '<svg><path d="M0 0h1v1z"/></svg>' } };
+    });
+    try {
+      const state = await import('../../core/state.ts');
+      const connect = await import('../connect.ts');
+      state.setState('network.appRole', 'host');
+      state.setState('network.sessionCode', '123456');
+      state.setState('setup.sessionStarted', true);
+      connect.initConnect();
+
+      await vi.waitFor(() =>
+        expect(document.querySelector('#desktop-qr-container .qr-svg')).not.toBeNull(),
+      );
+      expect(document.querySelector('#qr-container .qr-svg')).not.toBeNull();
+      expect(document.querySelectorAll('.qr-placeholder')).toHaveLength(0);
+      expect(attempts).toBe(2);
+    } finally {
+      vi.doUnmock('qrcode');
+      vi.resetModules();
+    }
   });
 
   it('keeps generated QR placeholders translatable', () => {
@@ -1569,8 +1639,8 @@ describe('connect i18n refresh', () => {
 
     expect(kickButtons[0]?.getAttribute('aria-label')).toBe('Friend 님 내보내기');
     expect(mockedShowDialog).toHaveBeenCalledWith({
-      title: '기기 내보내기',
-      message: 'Friend 님과 연결된 모든 기기를 내보낼까요?',
+      title: '참여자 내보내기',
+      message: 'Friend 님의 기기를 모두 내보낼까요?',
       buttonText: '내보내기',
       secondaryText: '취소',
     });
@@ -1786,6 +1856,14 @@ describe('connect i18n refresh', () => {
         isAuthenticated: true,
       },
     ]);
+
+    // Only an administrator who is away has the state said beside the name.
+    const stateOf = (memberId: string) =>
+      document.querySelector(
+        `#connect-administrator-list [data-member-id="${memberId}"] > .sr-only`,
+      )?.textContent;
+    expect(stateOf('owner-member')).toBe(t('connect.administrator_offline'));
+    expect(stateOf('other-admin')).toBeUndefined();
 
     expect(
       document.querySelector(
@@ -2053,6 +2131,199 @@ describe('keyboard place in the member lists', () => {
   });
 });
 
+describe('a member change confirmed after its reason is gone', () => {
+  const row = (id: string, joinOrder: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    label: joinOrder === 0 ? 'Host' : `Peer ${joinOrder}`,
+    joinOrder,
+    status: 'connected',
+    isHost: joinOrder === 0,
+    isOp: joinOrder === 0,
+    ...extra,
+  });
+  const show = (...rows: ReturnType<typeof row>[]) =>
+    bus.emit('network:device-list-update', [row('host-device', 0), ...rows]);
+  const press = (selector: string) => {
+    let confirm!: () => void;
+    mockedShowDialog.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          confirm = () => resolve({ action: 'ok' });
+        }),
+    );
+    document.querySelector<HTMLButtonElement>(selector)!.click();
+    return confirm;
+  };
+  const expectToast = (text: string) =>
+    vi.waitFor(() => expect(vi.mocked(showToast)).toHaveBeenCalledExactlyOnceWith(text));
+  const KICK = '#connect-device-list .btn-kick-device';
+  const REVOKE = '#connect-administrator-list .administrator-action-button.revoke';
+
+  function enterProRoom(): void {
+    setState('network.appRole', 'guest');
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['members.manage', 'room.configure'],
+    });
+  }
+
+  beforeEach(() => {
+    setState('network.appRole', 'host');
+    setState('network.myId', 'host-device');
+    initConnect();
+  });
+
+  it('says that the person left, and leaves whoever has the same number now alone', async () => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    show(row('first-visit', 1));
+    const confirm = press(KICK);
+    show(row('second-visit', 1));
+    confirm();
+
+    await expectToast(t('toast.already_left_room', { name: 'Peer 1' }));
+    expect(requestKick).not.toHaveBeenCalled();
+  });
+
+  it('still removes a person who signed in on the same connection meanwhile', async () => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    show(row('one-visit', 1));
+    const confirm = press(KICK);
+    show(row('one-visit', 1, { memberId: 'signed-in-member', isAuthenticated: true }));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(requestKick).toHaveBeenCalledExactlyOnceWith({ memberId: 'signed-in-member' }),
+    );
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['one device', ['one-visit'], []],
+    ['another device gone', ['one-visit', 'two-visit'], ['two-visit']],
+  ])('still removes a person who signed out meanwhile with %s', async (_name, before, gone) => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    const signedIn = { memberId: 'signed-in-member', isAuthenticated: true };
+    show(...before.map((id, index) => row(id, index + 1, signedIn)));
+    const confirm = press(KICK);
+    show(row('one-visit', 1), ...gone.map((id) => row(id, 2, { status: 'disconnected' })));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(requestKick).toHaveBeenCalledExactlyOnceWith({ memberId: 'peer:one-visit' }),
+    );
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+  });
+
+  it('still removes a PRO-room person who signed out on the same connection meanwhile', async () => {
+    enterProRoom();
+    show(row('one-visit', 1, { memberId: 'signed-in-member', isAuthenticated: true }));
+    const confirm = press(KICK);
+    show(row('one-visit', 1, { memberId: 'anonymous-member', isAuthenticated: false }));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(mockedKickActiveProRoomMember).toHaveBeenCalledExactlyOnceWith('anonymous-member'),
+    );
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+  });
+
+  it('removes the signed-in person, not a device that signed out meanwhile', async () => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    const signedIn = { memberId: 'signed-in-member', isAuthenticated: true };
+    show(row('one-visit', 1, signedIn), row('two-visit', 2, signedIn));
+    const confirm = press(KICK);
+    show(row('one-visit', 1), row('two-visit', 2, signedIn));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(requestKick).toHaveBeenCalledExactlyOnceWith({ memberId: 'signed-in-member' }),
+    );
+  });
+
+  it('says that the right to remove people is gone', async () => {
+    enterProRoom();
+    show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));
+    const confirm = press(KICK);
+    setState('room.context', { ...getState('room.context'), capabilities: [] });
+    confirm();
+
+    await expectToast(t('toast.member_management_required'));
+    expect(mockedKickActiveProRoomMember).not.toHaveBeenCalled();
+  });
+
+  it('says that a Standard-room administrator was revoked already', async () => {
+    const requestRevoke = vi.fn();
+    bus.on('network:revoke-standard-room-administrator', requestRevoke);
+    show(row('admin-device', 1, { isOp: true }));
+    const confirm = press(REVOKE);
+    confirm();
+
+    await expectToast(t('toast.administrator_already_revoked'));
+    expect(requestRevoke).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['PARTICIPANT_NOT_FOUND', 404, 'toast.already_left_room'],
+    ['PERSISTENCE_UNAVAILABLE', 503, 'error.network_generic'],
+  ] as const)('explains the refused removal %s', async (code, status, key) => {
+    enterProRoom();
+    mockedKickActiveProRoomMember.mockRejectedValueOnce(new ProRoomApiError(code, status));
+    show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));
+    press(KICK)();
+
+    await expectToast(t(key, { name: 'Peer 1' }));
+  });
+
+  it('explains a PRO grant for a person who just left and a revoke that was already done', async () => {
+    enterProRoom();
+    const permissions = {
+      'media.add': true,
+      'playback.control': true,
+      'members.kick': true,
+      'chat.notice': true,
+    };
+    // The room's directory is read again when the room context changes.
+    await vi.waitFor(() => expect(mockedGetActiveProRoomAdministrators).toHaveBeenCalled());
+    bus.emit('pro-room:administrators-updated', [
+      {
+        memberId: 'admin-member',
+        memberDisplayNumber: 2,
+        isAuthenticated: true,
+        displayName: 'Admin',
+        role: 'administrator',
+        permissions,
+        inheritedPermissions: [],
+        onlineDeviceCount: 1,
+      } as unknown as ProRoomAdministrator,
+    ]);
+    show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));
+
+    mockedUpdateActiveProRoomAdministrator.mockRejectedValueOnce(
+      new ProRoomApiError('MEMBER_NOT_FOUND', 404),
+    );
+    document
+      .querySelector<HTMLButtonElement>('#connect-device-list .administrator-state-button.grant')!
+      .click();
+    await expectToast(t('toast.already_left_room', { name: 'Peer 1' }));
+
+    vi.mocked(showToast).mockClear();
+    mockedRevokeActiveProRoomAdministrator.mockRejectedValueOnce(
+      new ProRoomApiError('ADMINISTRATOR_NOT_FOUND', 404),
+    );
+    press(REVOKE)();
+    await expectToast(t('toast.administrator_already_revoked'));
+  });
+});
+
 describe('member-level connection and administrator UI', () => {
   it('gives mobile and desktop member/admin names their Han order', () => {
     setState('network.appRole', 'host');
@@ -2160,6 +2431,73 @@ describe('member-level connection and administrator UI', () => {
       'iOS-enhet (0002)',
       'Annan enhet (0003)',
     ]);
+  });
+
+  it.each([
+    [9, undefined],
+    [12, '2'],
+    [100, '3'],
+  ])('sizes every number of the list for the longest one, #%i', (longest, digits) => {
+    initConnect();
+    const show = (memberDisplayNumber: number) =>
+      bus.emit(
+        'network:device-list-update',
+        [3, memberDisplayNumber].map((number, index) => ({
+          id: `device-${number}`,
+          label: `Friend ${number}`,
+          joinOrder: index + 1,
+          status: 'connected',
+          isHost: false,
+          isOp: false,
+          memberId: `member-${number}`,
+          memberDisplayNumber: number,
+          isAuthenticated: true,
+        })),
+      );
+    show(longest);
+    const list = document.getElementById('connect-device-list')!;
+    const administrators = document.getElementById('connect-administrator-list')!;
+    expect(list.dataset.orderDigits).toBe(digits);
+    expect(administrators.dataset.orderDigits).toBe(digits);
+    expect(list.querySelectorAll('.d-order')).toHaveLength(2);
+
+    show(4);
+    expect(list.dataset.orderDigits).toBeUndefined();
+    expect(administrators.dataset.orderDigits).toBeUndefined();
+  });
+
+  it('asks once, with the name, before it revokes an administrator', async () => {
+    setState('network.appRole', 'host');
+    initConnect();
+    bus.emit(
+      'network:device-list-update',
+      ['Host', 'Admin'].map((label, joinOrder) => ({
+        id: `device-${joinOrder}`,
+        label,
+        joinOrder,
+        status: 'connected',
+        isHost: joinOrder === 0,
+        isOp: true,
+      })),
+    );
+    mockedShowDialog.mockClear();
+    mockedShowDialog.mockResolvedValueOnce({ action: 'cancel' } as DialogResult);
+
+    document
+      .querySelector<HTMLButtonElement>(
+        '#connect-administrator-list .administrator-action-button.revoke',
+      )!
+      .click();
+
+    await vi.waitFor(() => expect(mockedShowDialog).toHaveBeenCalledOnce());
+    const { title, message } = mockedShowDialog.mock.calls[0]![0] as {
+      title: string;
+      message: string;
+    };
+    expect(title).toBe(t('connect.administrator_revoke_title', { name: 'Admin' }));
+    expect(title).toContain('Admin');
+    expect(message).toBe(t('connect.administrator_revoke_message'));
+    expect(message).not.toContain('Admin');
   });
 
   it('keeps the current member blue without a display-row background', async () => {
@@ -2762,6 +3100,9 @@ describe('member-level connection and administrator UI', () => {
         resolveOfflineDialog = resolve;
       }),
     );
+    const siblingName = siblingKick
+      ?.closest('.device-subrow')
+      ?.querySelector('.device-sub-name')?.textContent;
     siblingKick?.click();
     bus.emit(
       'network:device-list-update',
@@ -2770,7 +3111,12 @@ describe('member-level connection and administrator UI', () => {
       ),
     );
     resolveOfflineDialog({ action: 'ok' });
-    await Promise.resolve();
+    await vi.waitFor(() =>
+      // One device is gone, and its person may still be in the room.
+      expect(vi.mocked(showToast)).toHaveBeenCalledExactlyOnceWith(
+        t('toast.device_disconnected', { name: siblingName! }),
+      ),
+    );
     expect(requestExactKick).toHaveBeenCalledTimes(1);
 
     bus.emit('network:device-list-update', devices);
@@ -3492,10 +3838,9 @@ describe('member-level connection and administrator UI', () => {
     expect(desktopStylesheet).toMatch(
       /#desktop-connect-content \.qr-container,\s*#desktop-connect-content \.administrator-list,\s*#desktop-connect-content \.device-list,/,
     );
-    // Keyboard focus sits behind the keyboard gate (src/ui/hover-pointer.ts).
-    expect(stylesheet).toMatch(
-      /:where\(html\[data-hover-pointer\]\) \.administrator-permission-row:hover,\s*:where\(html:not\(\[data-keyboard-navigation='off'\]\)\) \.administrator-permission-row:focus-visible\s*{\s*background:\s*transparent;/,
-    );
+    // The row itself paints nothing in any state: only its switch answers.
+    expect(permissionRowRules).toContain('background: transparent');
+    expect(stylesheet).not.toMatch(/\.administrator-permission-row:hover\s*[,{]/);
     expect(stylesheet).not.toContain('.d-device-count');
     expect(deviceSubrowRules).toContain('font-size: 13px');
     expect(deviceSubrowRules).toContain('color: var(--text-sub)');
@@ -3586,7 +3931,8 @@ describe('member-level connection and administrator UI', () => {
 
   it('shares crown colors with chat and distinguishes online from offline administrators', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
-    const grantActionRules = stylesheet.match(/\.d-op-btn\s*\{([^}]*)\}/)?.[1] ?? '';
+    const grantActionRules =
+      stylesheet.match(/\.d-op-btn\.administrator-state-button\s*\{([^}]*)\}/)?.[1] ?? '';
     const administratorActionRules =
       stylesheet.match(/\.administrator-action-button\s*\{([^}]*)\}/)?.[1] ?? '';
     const administratorActionHoverRules =
@@ -4743,8 +5089,9 @@ describe('Standard-room owner PIN controls', () => {
     );
     await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith(t('pro.pin_enabled')));
 
-    const code = () => document.getElementById('room-password-code')!;
+    const code = () => document.getElementById('room-password-code') as HTMLButtonElement;
     expect(code().textContent).toBe('••••-••••');
+    expect(code().disabled).toBe(true);
     expect(pencil().hidden).toBe(false);
     expect(pencil().getAttribute('aria-label')).toBe(t('connect.room_password_show'));
     expect(pencil().hasAttribute('aria-pressed')).toBe(false);
@@ -4753,6 +5100,11 @@ describe('Standard-room owner PIN controls', () => {
     pencil().click();
     expect(code().textContent).toBe('5566-7788');
     expect(code().getAttribute('aria-hidden')).toBe('false');
+    code().click();
+    expect(mockedCopyTextToClipboard).toHaveBeenCalledExactlyOnceWith('55667788');
+    await vi.waitFor(() =>
+      expect(showToast).toHaveBeenLastCalledWith(t('connect.room_password_copied')),
+    );
     expect(pencil().getAttribute('aria-label')).toBe(t('connect.room_password_hide'));
     expect(pencil().hasAttribute('aria-pressed')).toBe(false);
     expect(mockedShowDialog).toHaveBeenCalledOnce();
@@ -4760,6 +5112,7 @@ describe('Standard-room owner PIN controls', () => {
     pencil().click();
     expect(code().textContent).toBe('••••-••••');
     expect(code().getAttribute('aria-hidden')).toBe('true');
+    expect(code().disabled).toBe(true);
 
     // Another room never shows this PIN.
     setState('network.sessionCode', '654321');
@@ -5011,6 +5364,30 @@ describe('administrator permission operation ownership', () => {
     open();
     return { context, administrators, open };
   }
+
+  it('marks a permission list that continues below, and starts it at the top', () => {
+    const dialog = document.getElementById('administrator-permissions-dialog')!;
+    const list = document.createElement('div');
+    list.className = 'administrator-permissions-list';
+    dialog.append(list);
+    let visible = 120;
+    Object.defineProperty(list, 'scrollHeight', { get: () => 200 });
+    Object.defineProperty(list, 'clientHeight', { get: () => visible });
+    list.scrollTop = 80;
+
+    startPermissionDraft();
+    expect(list.scrollTop).toBe(0);
+    expect([...list.classList]).toContain('can-scroll-down');
+
+    list.scrollTop = 80;
+    list.dispatchEvent(new Event('scroll'));
+    expect([...list.classList]).toContain('can-scroll-up');
+    expect([...list.classList]).not.toContain('can-scroll-down');
+
+    visible = 200;
+    window.dispatchEvent(new Event('resize'));
+    expect([...list.classList]).toEqual(['administrator-permissions-list']);
+  });
 
   it('waits for the permissions fade and cancels a superseded close on reopen', async () => {
     const { open } = startPermissionDraft();

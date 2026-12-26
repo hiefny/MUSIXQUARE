@@ -33,16 +33,23 @@ describe('the address the Back guard carries', () => {
 
   it('names an open PRO room again after Back left its address', () => {
     window.history.replaceState(null, '', '/');
-    expect(currentRoomPageUrl({ kind: 'pro', roomId: '000001' })).toBe('/000001');
+    expect(currentRoomPageUrl({ kind: 'pro', roomId: '000001' }, true)).toBe('/000001');
+  });
+
+  it('drops the invite code again after Back left a Standard room its address', () => {
+    window.history.replaceState(null, '', `/${ROOM_CODE}#queue`);
+    expect(currentRoomPageUrl({ kind: 'standard', roomId: ROOM_CODE }, true)).toBe('/#queue');
   });
 
   it.each([
-    ['/000001?panel=connect#queue', { kind: 'pro', roomId: '000001' }],
-    ['/', { kind: 'pro', roomId: null }],
-    ['/', { kind: 'standard', roomId: '123456' }],
-  ])('keeps the current address %s for %o', (path, room) => {
+    ['/000001?panel=connect#queue', { kind: 'pro', roomId: '000001' }, true],
+    ['/', { kind: 'pro', roomId: null }, true],
+    ['/', { kind: 'standard', roomId: '123456' }, true],
+    // The invite screen itself: a reload has to open the same invite.
+    ['/123456', { kind: 'standard', roomId: null }, false],
+  ])('keeps the current address %s for %o', (path, room, sessionStarted) => {
     window.history.replaceState(null, '', path);
-    expect(currentRoomPageUrl(room)).toBe(window.location.href);
+    expect(currentRoomPageUrl(room, sessionStarted)).toBe(window.location.href);
   });
 });
 

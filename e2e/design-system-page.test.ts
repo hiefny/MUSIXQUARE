@@ -941,9 +941,9 @@ test('keeps the Design System rail and examples coherent at every layout size', 
     // while it cannot act.
     expect(inputFields.magnifiers).toEqual([SURFACE_3, PRIMARY, SURFACE_3, PRIMARY, PRIMARY]);
     expect(inputFields.primary).toEqual([
-      { label: 'Add to playlist', opacity: '0.5' },
+      { label: 'Add to playlist', opacity: '0.38' },
       { label: 'Search', opacity: '1' },
-      { label: 'Please wait...', opacity: '0.5' },
+      { label: 'Please wait...', opacity: '0.38' },
       { label: 'Add to playlist', opacity: '1' },
       { label: 'Search', opacity: '1' },
     ]);

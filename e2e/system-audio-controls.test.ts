@@ -790,7 +790,7 @@ test('keeps the media picker open with the preparing label while the share windo
   // The picker closed when the capture held live audio, a moment before a
   // standard share is on, so the page under it is no longer inert and its own
   // toast is the one status that gives screen readers the advice.
-  const advice = 'Lower the source volume as much as possible';
+  const advice = "Lower this computer's volume as much as possible";
   await expect(page.locator('#toast')).toContainText(advice);
   await expect(page.getByRole('status').filter({ hasText: advice })).toHaveCount(1);
   // The title reads the share over its profile label, and the row under the
@@ -826,7 +826,7 @@ test('a cancelled share dialog keeps the picker open and the option ready again'
   await expect(overlay).toHaveClass(/\bactive\b/);
   await expect(label).toHaveAttribute('data-i18n', 'system_audio.button');
   await expect(label).toHaveText('System audio');
-  await expect(option).not.toHaveAttribute('aria-disabled');
+  await expect(option).toHaveAttribute('aria-disabled', 'false');
   await expect(option).toBeFocused();
   await expect(page.locator('#toast')).toContainText('Audio sharing was cancelled');
   // The picker stays on top, so the page under it, the toast included, is
@@ -1440,7 +1440,7 @@ test.describe('the play tab while a captured share gets ready', () => {
     await expect(option).toHaveAttribute('aria-busy', 'false');
     await expect(overlay).not.toHaveClass(/\bactive\b/);
     await expect(page.locator('#toast')).toContainText(
-      'Lower the source volume as much as possible',
+      "Lower this computer's volume as much as possible",
     );
     const shared = await readPlayTabLayout(page);
     await testInfo.attach('play-tab-layout', {

@@ -32,6 +32,77 @@ describe('connected-device list layout', () => {
     }
   });
 
+  it('gives the small row buttons a finger-sized target that stops before the next one', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const target =
+      stylesheet.match(
+        /\.d-actions > button::before,\s*\.btn-kick-physical-device::before\s*\{([^}]*)\}/,
+      )?.[1] ?? '';
+    expect(target).toContain('height: 44px');
+    // Half the gap on each side: neighbours meet and never overlap.
+    expect(target).toContain('left: calc(var(--member-action-gap, 8px) / -2)');
+    expect(target).toContain('right: calc(var(--member-action-gap, 8px) / -2)');
+    expect(stylesheet).toMatch(/\.d-actions\s*\{[^}]*gap: var\(--member-action-gap\)/);
+    // On a phone the crown, which grants at one tap, stands 8px from the X.
+    expect(stylesheet).toMatch(
+      /@media \(max-width: 420px\) \{\s*\.device-row\s*\{[^}]*\}[\s\S]{0,120}?\.d-actions\s*\{\s*--member-action-gap: 8px;/,
+    );
+    // On the narrowest ones the names need the width more. This rule comes
+    // after the one above, or it would not apply.
+    const narrowest = stylesheet.search(
+      /@media \(max-width: 374px\) \{\s*\.d-actions\s*\{\s*--member-action-gap: 6px;/,
+    );
+    expect(narrowest).toBeGreaterThan(stylesheet.indexOf('--member-action-gap: 8px;'));
+  });
+
+  it('gives the numbers and the administrators above them one column', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    for (const [digits, width] of [
+      ['2', '28px'],
+      ['3', '38px'],
+    ]) {
+      expect(stylesheet).toMatch(
+        new RegExp(
+          `\\.administrator-list\\[data-order-digits='${digits}'\\],\\s*\\.device-list\\[data-order-digits='${digits}'\\]\\s*\\{\\s*--device-order-width: ${width};`,
+        ),
+      );
+    }
+    for (const selector of ['\\.d-order', '\\.administrator-crown']) {
+      expect(stylesheet).toMatch(
+        new RegExp(`\\n  ${selector}\\s*\\{[^}]*width: var\\(--device-order-width, 24px\\)`),
+      );
+    }
+  });
+
+  it('keeps the wide PIN field to the rooms that can show the digits', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    expect(stylesheet).toMatch(/\n {2}\.room-password-code\s*\{[^}]*min-width: 150px/);
+    expect(stylesheet).toMatch(
+      /html\[data-pro-room\] \.room-password-code\s*\{\s*min-width: 136px;/,
+    );
+  });
+
+  it('never cuts off the code that tells two devices of one person apart', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const nameRules = stylesheet.match(/\.device-sub-name\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(nameRules).toContain('overflow-wrap: anywhere');
+    expect(nameRules).not.toMatch(/nowrap|ellipsis|overflow: hidden/);
+  });
+
+  it('ends longer numbers on the side of the name in both reading directions', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    const rtl = await readFile('css/rtl.css', 'utf8');
+    expect(stylesheet).toMatch(
+      /\.device-list\[data-order-digits\] \.d-order\s*\{\s*text-align: end;\s*\}/,
+    );
+    // The number itself always reads left to right, so in a right-to-left row,
+    // where the name is on its left, the same side is its start.
+    expect(rtl).toMatch(/\.d-order,[^{}]*\)\s*\{\s*direction: ltr;/);
+    expect(rtl).toMatch(
+      /html\[dir='rtl'\] \.device-list\[data-order-digits\] \.d-order\s*\{\s*text-align: start;\s*\}/,
+    );
+  });
+
   it('keeps authorized physical-device removal visible before hover', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const kickButtonRules =

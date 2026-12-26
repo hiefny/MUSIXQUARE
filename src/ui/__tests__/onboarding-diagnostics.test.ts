@@ -311,6 +311,23 @@ describe('onboarding diagnostics snapshot', () => {
 });
 
 describe('onboarding diagnostics lifecycle', () => {
+  it('shows the camera and YouTube lines that setup writes', async () => {
+    mocks.getCapturedLogs.mockReturnValue(
+      [
+        '11:22:33.000 WARN [Setup QR] Camera did not open {"reason":"permission-denied","error":"NotAllowedError"}',
+        '11:22:34.000 WARN [YouTube Prime] API load failed; tap-to-play fallback remains available',
+        '11:22:35.000 DEBUG [YouTube] Loading video private-video',
+      ].join('\n'),
+    );
+    initOnboardingDiagnostics();
+
+    const snapshot = await collectOnboardingDiagnosticSnapshot();
+
+    expect(snapshot).toContain('[Setup QR] Camera did not open {"reason":"permission-denied"');
+    expect(snapshot).toContain('[YouTube Prime] API load failed');
+    expect(snapshot).not.toContain('private-video');
+  });
+
   it('binds once, observes each worker/registration once, and fully resets singleton listeners', async () => {
     vi.useFakeTimers();
 

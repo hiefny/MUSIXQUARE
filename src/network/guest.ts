@@ -17,7 +17,7 @@ import { MSG } from '../core/constants.ts';
 import { isCapabilityChallengeCancelled } from '../core/capability.ts';
 import { isLazyFeatureLoadError } from '../core/lazy-feature-failure.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
-import { getDevicePlatform } from '../core/platform.ts';
+import { getDevicePlatform, normalizeDevicePlatform } from '../core/platform.ts';
 import { isStandardRoomPinKickReason, registerHandlers } from './protocol.ts';
 import type { DataConnection, DeviceInfo, RoomCapability } from '../types/index.ts';
 
@@ -39,6 +39,7 @@ import {
   acceptStandardRoomHostIdentityProjection,
   resetStandardRoomAccountAuthorityCheck,
 } from '../rooms/authority.ts';
+import { deviceDisplayName } from '../rooms/device-name.ts';
 import {
   markProRoomTransportRecovered,
   requestProRoomTransportRecovery,
@@ -48,6 +49,10 @@ import {
 
 let _initNetwork: ((requestedId: string | null) => Promise<string>) | null = null;
 let _guestJoinEpoch = 0;
+/** The join attempt that already is the automatic second try, if any. */
+let _secondTryEpoch: number | null = null;
+/** The host's PIN change is normally stored well within this wait. */
+const PIN_CHANGE_RETRY_DELAY_MS = 1_000;
 type ConnectionType = 'local' | 'remote' | 'unknown';
 let _hostReportedConnectionType: ConnectionType | null = null;
 const _handledConnectionErrors = new WeakSet<DataConnection>();
@@ -259,6 +264,21 @@ function terminateGuestJoin(epoch: number): boolean {
   return true;
 }
 
+/**
+ * End a join whose data channel is not open yet, once the failure of its
+ * transport was told to the person: its own timeout would replace that reason.
+ */
+export function endFailedGuestJoin(): void {
+  if (getState('network.hostConn')) return;
+  const conn = _pendingGuestInbound?.conn;
+  terminateGuestJoin(_guestJoinEpoch);
+  try {
+    conn?.close('transport-error');
+  } catch {
+    /* noop */
+  }
+}
+
 // ─── Guest: Join Session ────────────────────────────────────────────
 
 /**
@@ -311,8 +331,8 @@ export function joinSession(
   // Set connecting state on initial call (callers must NOT pre-set this)
   if (retryAttempt === 0) {
     setState('network.isConnecting', true);
-    // Clear stale flag from previous cancelled join (startGuestFlow sets true
-    // on back-button cancel, but if old conn never opened, close handler
+    // Clear stale flag from previous cancelled join (cancelPendingSessionSetup
+    // sets true on Back, but if old conn never opened, close handler
     // never fires to reset it — leaving the flag stuck on true).
     setState('network.isIntentionalDisconnect', false);
   }
@@ -478,6 +498,24 @@ export function joinSession(
       conn.close('transport-error');
     } catch {
       /* noop */
+    }
+    // The Worker refuses a join while it stores the host's PIN change, which
+    // takes a moment: try once more before telling the person.
+    if (
+      (err as { type?: unknown } | null)?.type === 'service-unavailable' &&
+      joinEpoch !== _secondTryEpoch
+    ) {
+      const retryEpoch = _guestJoinEpoch;
+      _secondTryEpoch = retryEpoch;
+      setManagedTimer(
+        'join-retry',
+        () => {
+          if (!isCurrentGuestJoin(retryEpoch)) return;
+          joinSession(hostId, roomPassword, 1, retryEpoch);
+        },
+        PIN_CHANGE_RETRY_DELAY_MS,
+      );
+      return;
     }
     setState('network.isConnecting', false);
     reportGuestConnectionFailure(err);
@@ -1004,7 +1042,18 @@ function handleOperatorToast(data: Record<string, unknown>, conn?: DataConnectio
   // miss, and such a notice shows nothing rather than that key. The host's
   // own-language `text`, sent up to 9.0.21, is not read.
   const key = data.i18nKey as I18nKey;
-  const translated = t(key, params);
+  // The host sends what a device's name is made of, not the name in the host's language.
+  const translated = t(
+    key,
+    typeof params?.deviceId === 'string'
+      ? {
+          name: deviceDisplayName({
+            id: params.deviceId,
+            devicePlatform: normalizeDevicePlatform(params.devicePlatform),
+          }),
+        }
+      : params,
+  );
   if (translated !== key) showToast(translated);
 }
 

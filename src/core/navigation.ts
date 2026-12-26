@@ -70,11 +70,20 @@ export function navigateHome(message: string, options: { history: 'replace' | 'p
 /**
  * The address the Back guard's entries carry. A PRO room keeps its own address
  * while it is open, but Back can land on the entry from before that address was
- * written (a PIN dialog arms the guard first): staying names the room again.
+ * written (a PIN dialog arms the guard first): staying names the room again. A
+ * Standard room has no address of its own. Back can land on the entry of its
+ * invite (a window opened there armed the guard), and staying takes the code
+ * away again: a reload would otherwise ask to join a room that may have ended.
  */
-export function currentRoomPageUrl(room: { kind: string; roomId: string | null }): string {
-  const { pathname, href } = window.location;
-  return room.kind === 'pro' && isRoomStartCode(room.roomId) && pathname.slice(1, 7) !== room.roomId
+export function currentRoomPageUrl(
+  room: { kind: string; roomId: string | null },
+  sessionStarted: boolean,
+): string {
+  const { pathname, hash, href } = window.location;
+  if (room.kind !== 'pro') {
+    return sessionStarted && /^\/\d{6}\/?$/.test(pathname) ? `/${hash}` : href;
+  }
+  return isRoomStartCode(room.roomId) && pathname.slice(1, 7) !== room.roomId
     ? `/${room.roomId}`
     : href;
 }

@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cycleFocusWithin } from '../dom.ts';
+import { cycleFocusWithin, getFocusableWithin, wrapFocusWithin } from '../dom.ts';
 
 const ROW_HEIGHT = 74;
 const LIST_HEIGHT = 300;
@@ -85,6 +85,35 @@ describe('Tab inside a window', () => {
     expect(list.scrollTop).toBe(8 * ROW_HEIGHT - LIST_HEIGHT);
     for (let index = 0; index < 3; index++) pressTab(dialog, true);
     expect(list.scrollTop).toBe(3 * ROW_HEIGHT - 34);
+  });
+
+  it('reaches every kind of control and wraps only at the ends', () => {
+    document.body.innerHTML = `
+      <div id="window" tabindex="-1">
+        <input id="first">
+        <button hidden>Hidden</button>
+        <button disabled>Disabled</button>
+        <div aria-hidden="true"><button>Covered</button></div>
+        <a id="link" href="/help">Help</a>
+        <button id="last" aria-disabled="true">Says why it is off</button>
+      </div>`;
+    const container = document.getElementById('window')!;
+    const press = (from: HTMLElement, shiftKey = false): string | null => {
+      from.focus();
+      const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, cancelable: true });
+      wrapFocusWithin(event, getFocusableWithin(container), container);
+      return event.defaultPrevented ? document.activeElement!.id : null;
+    };
+    const [first, link, last] = getFocusableWithin(container);
+    expect([first?.id, link?.id, last?.id]).toEqual(['first', 'link', 'last']);
+
+    expect(press(last!)).toBe('first');
+    expect(press(first!, true)).toBe('last');
+    // From the window itself the browser would step out of it backwards.
+    expect(press(container, true)).toBe('last');
+    // The browser moves between the ends.
+    expect(press(first!)).toBeNull();
+    expect(press(link!, true)).toBeNull();
   });
 
   it('leaves the page and a pinned button bar where they are', () => {

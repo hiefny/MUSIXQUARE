@@ -65,7 +65,7 @@ describe('phone portrait setup centering', () => {
     // it: the actions' 16px top padding, the nav row's 8px margin, and ~17.5px
     // under the 32px code digits. Change them together.
     const css = await readFile('css/style.css', 'utf8');
-    const invite = await readFile('src/ui/setup-host-invite.ts', 'utf8');
+    const invite = await readFile('src/core/invite-qr.ts', 'utf8');
 
     expect(css).toMatch(/\.setup-header-text \{\s*width: 100%;\s*margin-bottom: 56px;/);
     expect(css).toMatch(/\.setup-header-text p \{\s*font-size: 16px;[^}]*line-height: 1\.5;/);
@@ -86,7 +86,7 @@ describe('phone portrait setup centering', () => {
       /\.setup-qr-camera > video \{\s*position: absolute;\s*top: -1px;\s*left: -1px;\s*width: calc\(100% \+ 2px\);\s*height: calc\(100% \+ 2px\);/,
     );
     expect(css).toMatch(/\.setup-join-input \{[^}]*padding: 8px 0;\s*font-size: 32px;/);
-    expect(invite).toContain("const HOST_INVITE_ROOT = 'MUSIXQUARE.COM';");
+    expect(invite).toContain('`MUSIXQUARE.COM/${code}`');
     expect(invite).toMatch(/type: 'svg',\s*margin: 2,\s*errorCorrectionLevel: 'L'/);
   });
 });
@@ -130,9 +130,40 @@ describe('short phone held upright', () => {
     expect(css).not.toMatch(/\.ob-desc:(?:is\(\s*)?:?lang\(/);
   });
 
+  it('measures the slides at their final place under a new error line, with reduced motion too', async () => {
+    // The line gives the header its margin back at the moment of measuring.
+    const css = await readFile('css/style.css', 'utf8');
+    const still = css.match(
+      /\n {2}((?:#setup-[^{},]+,\n {2})+#setup-[^{},]+) \{\s*(?:\/\*[^*]*\*\/\s*)?transition-property: none;/,
+    )?.[1];
+    expect(still?.split(/,\s*/)).toEqual(
+      expect.arrayContaining([
+        '#setup-auto-join-area > .setup-header-text',
+        '#setup-auto-join-area > .ob-slider-block',
+        '#setup-auto-join-area .ob-nav-row',
+      ]),
+    );
+  });
+
   it('draws the smaller picture from 660px down, below the 664px of a larger phone', async () => {
     const css = await block('(max-width: 719.98px) and (max-height: 660px)');
     expect(css).toMatch(/#setup-welcome-area \.ob-slide \.ob-icon-circle \{\s*width: 56px;/);
+  });
+});
+
+describe('narrowest phones', () => {
+  it('gives a long button label the sides of the actions and leaves a short one in place', async () => {
+    const css = (await stylesheetLayer('responsive'))
+      .split('@media (max-width: 359.98px) {\n')[1]
+      ?.split('\n  }\n')[0];
+    // The 28px that both sides give up are what the bar may be narrower by, so
+    // its smallest content is as wide as before.
+    expect(css).toMatch(
+      /\.setup-mobile-view > \.ob-actions \{\s*align-self: center;\s*width: auto;\s*min-width: calc\(100% - 56px\);\s*padding-inline: 56px;\s*\}/,
+    );
+    expect(css).toMatch(
+      /#setup-actions\s*> :is\(\.btn-ob-primary, \.btn-ob-secondary\) \{\s*padding-inline: 10px;/,
+    );
   });
 });
 

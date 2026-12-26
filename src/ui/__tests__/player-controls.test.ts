@@ -55,7 +55,6 @@ import { createSharingActionMotion } from '../sharing-action-motion.ts';
 import { registerSharingActionMotion } from '../sharing-action-motion-port.ts';
 import {
   commitControlVolume,
-  getRoleLabelByChannelMode,
   getStandardRolePreset,
   getInviteCode,
   initPlayerControls,
@@ -132,6 +131,7 @@ vi.mock('../../core/platform.ts', async (importOriginal) => ({
 
 vi.mock('../../youtube/zero-start.ts', () => ({
   isYouTubeZeroStartProtocolActive: vi.fn(() => zeroStartFacade.active),
+  isYouTubeZeroStartAwaitingCommit: () => false,
   isYouTubeZeroStartInFlight: vi.fn(() => zeroStartFacade.inFlight),
 }));
 
@@ -1187,28 +1187,6 @@ describe('initPlayerControls empty-play media guidance', () => {
       if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
       else Reflect.deleteProperty(window, 'matchMedia');
     }
-  });
-});
-
-describe('getRoleLabelByChannelMode', () => {
-  it('returns Original for mode 0', () => {
-    expect(getRoleLabelByChannelMode(0)).toBe('Original');
-  });
-
-  it('returns Left for mode -1', () => {
-    expect(getRoleLabelByChannelMode(-1)).toBe('Left');
-  });
-
-  it('returns Right for mode 1', () => {
-    expect(getRoleLabelByChannelMode(1)).toBe('Right');
-  });
-
-  it('returns Woofer for mode 2', () => {
-    expect(getRoleLabelByChannelMode(2)).toBe('Woofer');
-  });
-
-  it('falls back to Original for unknown mode', () => {
-    expect(getRoleLabelByChannelMode(99)).toBe('Original');
   });
 });
 
@@ -2535,7 +2513,7 @@ describe('PRO room media-source capabilities', () => {
     document.getElementById('btn-system-audio')?.click();
 
     expect(startSpy).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(t('system_audio.coordinator_update_required'));
+    expect(showToast).toHaveBeenCalledWith(t('system_audio.pro_publish_failed'));
   });
 
   it('keeps standard-room live capture coordinator-only', () => {
@@ -2687,7 +2665,7 @@ describe('system audio option while a share prepares', () => {
     expect(label.getAttribute('data-i18n')).toBe('system_audio.button');
     expect(label.textContent).toBe(t('system_audio.button'));
     expect(option.getAttribute('aria-busy')).toBe('false');
-    expect(option.hasAttribute('aria-disabled')).toBe(false);
+    expect(option.getAttribute('aria-disabled')).toBe('false');
     expect(option.disabled).toBe(false);
   }
 
@@ -2701,6 +2679,20 @@ describe('system audio option while a share prepares', () => {
     expect(elements.overlay.classList.contains('active')).toBe(true);
     expectPreparing(elements.option);
     expect(document.activeElement).toBe(elements.option);
+  });
+
+  it('says that the option cannot be used, and why, where nothing can be captured', () => {
+    platform.systemAudioCapture = false;
+    const elements = setup();
+    openPicker(elements);
+
+    expect(elements.option.getAttribute('aria-disabled')).toBe('true');
+    expect(elements.option.title).toBe(t('system_audio.desktop_only_tip'));
+    expect(elements.option.disabled).toBe(false);
+
+    pressOption(elements);
+    expect(elements.startSpy).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith(t('system_audio.desktop_only'));
   });
 
   it('ignores further presses while the share prepares', () => {
@@ -2938,16 +2930,59 @@ describe('system audio option while a share prepares', () => {
     expect(forceStopSpy).not.toHaveBeenCalled();
   });
 
-  it('closes the picker without restarting when this device already shares', () => {
-    disposeActivityProbe = configureSystemAudioCaptureActivityProbe(() => true);
-    const elements = setup();
-    openPicker(elements, elements.addMedia);
+  it.each(['standard', 'pro'] as const)(
+    'closes the picker without restarting when this device already shares (%s)',
+    (room) => {
+      disposeActivityProbe = configureSystemAudioCaptureActivityProbe(() => true);
+      const elements = setup(room);
+      if (room === 'pro') {
+        Object.assign(proSystemAudio.view, { phase: 'live', isLocalOwner: true, canStart: false });
+        proSystemAudio.ownerName = 'Peer 1';
+      }
+      openPicker(elements, elements.addMedia);
+
+      pressOption(elements);
+
+      expect(elements.startSpy).not.toHaveBeenCalled();
+      expect(showToast).not.toHaveBeenCalled();
+      expect(elements.overlay.classList.contains('active')).toBe(false);
+      expectReady(elements.option);
+    },
+  );
+
+  it.each(['preparing', 'live'] as const)(
+    "asks to wait while the room still holds this device's own ended %s share",
+    (phase) => {
+      const elements = setup('pro');
+      Object.assign(proSystemAudio.view, { phase, isLocalOwner: true, canStart: false });
+      proSystemAudio.ownerName = 'Peer 1';
+      openPicker(elements);
+
+      pressOption(elements);
+
+      expect(elements.startSpy).not.toHaveBeenCalled();
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(t('system_audio.pro_releasing'));
+    },
+  );
+
+  it('names the device limit before the share window opens in a PRO room too', () => {
+    const elements = setup('pro');
+    setState(
+      'network.lastKnownDeviceList',
+      Array.from({ length: 5 }, (_, index) => ({
+        id: `participant-${index + 1}`,
+        label: `Peer ${index + 1}`,
+        status: 'connected',
+        isHost: false,
+        isOp: false,
+      })),
+    );
+    openPicker(elements);
 
     pressOption(elements);
 
     expect(elements.startSpy).not.toHaveBeenCalled();
-    expect(elements.overlay.classList.contains('active')).toBe(false);
-    expectReady(elements.option);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('system_audio.device_limit', { count: 4 }));
   });
 });
 
@@ -3025,7 +3060,6 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(mediaLabel?.getAttribute('data-i18n')).toBe('player.play_media_compact');
     expect(mediaBtn?.getAttribute('data-i18n-aria-label')).toBe('player.play_media');
     expect(mediaBtn?.getAttribute('aria-label')).toBe(t('player.play_media'));
-    expect(mediaBtn?.classList.contains('sys-audio-guest')).toBe(false);
   });
 
   it('loads the YouTube track again when a guest without media presses Sync', () => {
@@ -3082,7 +3116,6 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(mediaLabel?.getAttribute('data-i18n')).toBe('player.play_media_compact');
     expect(mediaBtn?.getAttribute('data-i18n-aria-label')).toBe('player.play_media');
     expect(mediaBtn?.getAttribute('aria-label')).toBe(t('player.play_media'));
-    expect(mediaBtn?.classList.contains('sys-audio-guest')).toBe(true);
   });
 
   it('merges only for the Standard sender, keeps the existing stop action, and restores on room exit', () => {
@@ -3140,6 +3173,48 @@ describe('initPlayerControls playback mode rendering', () => {
       media.click();
     }
     expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('tells a guest what blocks each media button while the host shares', () => {
+    renderPlaybackControls();
+    document.body.insertAdjacentHTML('beforeend', '<button id="btn-add-media"></button>');
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host-1'));
+    setPlaybackSystemAudioPlaying();
+    initPlayerControls();
+
+    // The share blocks Media for everybody; Add media waits for a permission.
+    expect(document.getElementById('btn-media-source')!.title).toBe(t('system_audio.sharing'));
+    expect(document.getElementById('btn-add-media')!.title).toBe(
+      roomCapabilityFeedbackTip('media.add'),
+    );
+
+    document.getElementById('btn-media-source')!.click();
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('system_audio.host_active'));
+  });
+
+  it('names the side of the share this device is on in the playlist note', () => {
+    document.body.innerHTML = `
+      <div id="system-audio-playlist-note"><span data-i18n="system_audio.sharing"></span></div>`;
+    const label = document.querySelector('#system-audio-playlist-note span')!;
+    const meta = (name: string): TrackMeta => ({
+      type: 'file',
+      name,
+      title: name,
+      videoId: null,
+      playlistId: null,
+    });
+    initPlayerControls();
+
+    for (const [name, key] of [
+      ['system-audio-receiving', 'system_audio.receiving'],
+      ['system-audio', 'system_audio.sharing'],
+      ['system-audio-receiving', 'system_audio.receiving'],
+    ] as const) {
+      setState('player.currentTrackMeta', meta(name));
+      expect(label.textContent).toBe(t(key));
+      expect(label.getAttribute('data-i18n')).toBe(key);
+    }
   });
 
   function setSharingSender(roomKind: 'standard' | 'pro'): void {
@@ -3254,7 +3329,6 @@ describe('initPlayerControls playback mode rendering', () => {
       }
 
       expectSharingActionState(false);
-      expect(media.classList.contains('sys-audio-guest')).toBe(true);
       expect(media.getAttribute('aria-disabled')).toBe('true');
       expect(sync.getAttribute('aria-disabled')).toBe('true');
       sync.click();
@@ -3313,7 +3387,7 @@ describe('initPlayerControls playback mode rendering', () => {
     initPlayerControls();
 
     expectYouTubeSyncOverlay(false);
-    bus.emit('youtube:sync-loading', true);
+    bus.emit('youtube:sync-loading', true, 'rendezvous');
     expectYouTubeSyncOverlay(true);
 
     bus.emit('youtube:sync-loading', false);
@@ -3345,7 +3419,7 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(document.getElementById('play-btn')?.classList).toContain('is-loading');
     expectYouTubeSyncOverlay(false);
 
-    bus.emit('youtube:sync-loading', true);
+    bus.emit('youtube:sync-loading', true, 'rendezvous');
     expectYouTubeSyncOverlay(false);
   });
 
@@ -3366,7 +3440,7 @@ describe('initPlayerControls playback mode rendering', () => {
     renderPlaybackControls();
     setState('playback.mode', 'youtube');
     initPlayerControls();
-    bus.emit('youtube:sync-loading', true);
+    bus.emit('youtube:sync-loading', true, 'rendezvous');
     expectYouTubeSyncOverlay(true);
 
     initPlayerControls();
@@ -3488,6 +3562,98 @@ describe('initPlayerControls playback mode rendering', () => {
     bus.emit('pro-playback:transition-loading', false);
     bus.emit('player:toggle-play');
     expect(toggle).toHaveBeenCalledTimes(1);
+
+    // This device's own Play brings it back to a room that already plays.
+    toggle.mockClear();
+    bus.emit('pro-playback:ui-control-pending', {
+      token: 1,
+      kind: 'play',
+      queueItemId: null,
+      targetSeconds: 0,
+      wasPlaying: false,
+    });
+    bus.emit('pro-playback:transition-loading', true, true);
+    expect(document.getElementById('play-btn')?.hasAttribute('data-takes-press')).toBe(false);
+    bus.emit('player:toggle-play');
+    expect(toggle).not.toHaveBeenCalled();
+  });
+
+  it('keeps Pause while this device goes back to what its PRO room plays', async () => {
+    renderPlaybackControls();
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['playback.control'],
+    });
+    setState('playlist.items', [LISTED_TRACK]);
+    setState('playlist.currentQueueItemId', PLAY_QUEUE_ITEM_ID);
+    setState('playback.mode', 'file');
+    setState('playback.activity', 'playing');
+    initPlayerControls();
+    const toggle = vi.spyOn(fileTransport, 'togglePlay').mockImplementation(() => undefined);
+    const button = document.getElementById('play-btn')!;
+    const showsPause = () => button.getAttribute('data-i18n-aria-label') === 'common.pause';
+
+    bus.emit('pro-playback:transition-loading', true, true);
+    // The file stops here while the room plays on.
+    setState('playback.activity', 'pending');
+    expect(button.classList).toContain('is-loading');
+    expect(button.hasAttribute('data-takes-press')).toBe(true);
+    expect(showsPause()).toBe(true);
+    button.click();
+    expect(toggle).toHaveBeenLastCalledWith({ displayedPlaying: true });
+    bus.emit('pro-playback:transition-loading', false, false);
+    expect(button.hasAttribute('data-takes-press')).toBe(false);
+
+    // It could not go back: the button says that this device is silent.
+    setState('playback.activity', 'playing');
+    bus.emit('pro-playback:transition-loading', true, true);
+    setState('playback.activity', 'paused');
+    expect(showsPause()).toBe(true);
+    bus.emit('pro-playback:transition-loading', false, false);
+    expect(showsPause()).toBe(false);
+
+    // A start that the whole room waits for takes over.
+    toggle.mockClear();
+    bus.emit('pro-playback:transition-loading', true, true);
+    bus.emit('pro-playback:transition-loading', true, false);
+    expect(button.hasAttribute('data-takes-press')).toBe(false);
+    button.click();
+    expect(toggle).not.toHaveBeenCalled();
+  });
+
+  it('keeps taking presses until a realigned PRO file reaches its scheduled start', () => {
+    const pending = vi.spyOn(fileTransport, 'isLocalFileStartPending').mockReturnValue(false);
+    renderPlaybackControls();
+    setState('playback.mode', 'file');
+    setState('playback.activity', 'playing');
+    initPlayerControls();
+    const button = document.getElementById('play-btn')!;
+    const refreshStart = (value: boolean) => {
+      pending.mockReturnValue(value);
+      bus.emit('player:output-preparing');
+    };
+
+    bus.emit('pro-playback:transition-loading', true, true);
+    refreshStart(true);
+    bus.emit('pro-playback:transition-loading', false, false);
+    expect(button.classList).toContain('is-loading');
+    expect(button.hasAttribute('data-takes-press')).toBe(true);
+    refreshStart(false);
+    expect(button.classList).not.toContain('is-loading');
+    expect(button.hasAttribute('data-takes-press')).toBe(false);
+
+    // A start that the whole room made keeps its own spinner closed.
+    bus.emit('pro-playback:transition-loading', true, false);
+    refreshStart(true);
+    bus.emit('pro-playback:transition-loading', false, false);
+    expect(button.classList).toContain('is-loading');
+    expect(button.hasAttribute('data-takes-press')).toBe(false);
+    pending.mockRestore();
   });
 
   it.each([false, true])(
@@ -4846,6 +5012,41 @@ describe('initPlayerControls volume icon', () => {
     },
   );
 
+  it.each([
+    { sync: true, sharing: true, notice: true },
+    { sync: false, sharing: true, notice: false },
+    { sync: true, sharing: false, notice: false },
+  ])(
+    'tells the sharing host who hears the volume (settings sync $sync, sharing $sharing)',
+    ({ sync, sharing, notice }) => {
+      const button = renderVolumeControls() as HTMLButtonElement;
+      setActiveStandardHost();
+      setState('audio.settingsSyncEnabled', sync);
+      setState('playback.mode', 'system-audio');
+      setState('playback.activity', 'playing');
+      const restoreProbe = configureSystemAudioCaptureActivityProbe(() => sharing);
+      bus.on('audio:set-volume', (volume) => setState('audio.masterVolume', volume));
+      try {
+        initPlayerControls();
+        const guestOnly = t('system_audio.volume_guest_only');
+
+        commitControlVolume(30);
+        expect(showToast).toHaveBeenLastCalledWith(
+          notice ? guestOnly : t('common.volume_percent', { val: 30 }),
+        );
+        button.click();
+        expect(showToast).toHaveBeenLastCalledWith(notice ? guestOnly : t('common.muted'));
+        button.click();
+        expect(showToast).toHaveBeenLastCalledWith(
+          notice ? guestOnly : t('common.volume_percent', { val: 30 }),
+        );
+        expect(showToast).toHaveBeenCalledTimes(3);
+      } finally {
+        restoreProbe();
+      }
+    },
+  );
+
   it.each(['standard host', 'standard admin', 'pro controller'] as const)(
     'keeps synchronized volume available for a %s',
     (role) => {
@@ -6057,6 +6258,43 @@ describe('initPlayerControls sync button', () => {
     expect(guestRendezvousSync).not.toHaveBeenCalled();
   });
 
+  it('lets a Pause replace a running PRO synchronization without a word about it', async () => {
+    renderSyncControls();
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['playback.control'],
+    });
+    setState('playback.mode', 'youtube');
+    setState('playback.activity', 'playing');
+    let resolveReconciliation!: (value: boolean) => void;
+    proPlaybackRuntime.reconcile.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        resolveReconciliation = resolve;
+      }),
+    );
+    initPlayerControls();
+    const toggle = vi.spyOn(fileTransport, 'togglePlay').mockImplementation(() => undefined);
+    bus.emit('ui:update-play-state', true);
+    const button = document.getElementById('btn-sync')!;
+    button.click();
+    await vi.waitFor(() => expect(proPlaybackRuntime.reconcile).toHaveBeenCalledOnce());
+    bus.emit('pro-playback:transition-loading', true, true);
+    bus.emit('ui:update-play-state', false);
+
+    bus.emit('player:toggle-play');
+    expect(toggle).toHaveBeenCalledExactlyOnceWith({ displayedPlaying: true });
+    bus.emit('pro-playback:transition-loading', false, false);
+    resolveReconciliation(false);
+    await vi.waitFor(() => expect(button.getAttribute('aria-busy')).toBe('false'));
+    expect(showToast).not.toHaveBeenCalled();
+    expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(false);
+  });
+
   it('shows one PRO synchronization request as pending until reconciliation settles', async () => {
     renderSyncControls();
     setState('room.context', {
@@ -6097,7 +6335,7 @@ describe('initPlayerControls sync button', () => {
     expect(button.textContent).toBe('Sync');
     expect(button.querySelector('span')?.getAttribute('data-i18n')).toBe('player.sync_compact');
     expect(button.getAttribute('aria-label')).toBe('Sync');
-    expect(button.getAttribute('data-i18n-aria-label')).toBe('common.sync');
+    expect(button.getAttribute('data-i18n-aria-label')).toBe('player.sync_aria');
   });
 
   it('keeps the PRO nudge panel closed when server reconciliation cannot realign media', async () => {

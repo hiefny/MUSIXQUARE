@@ -249,7 +249,7 @@ describe('Translation key integrity', () => {
 
   it('keeps compact player actions paired with full accessible labels', () => {
     const compactActionPairs = [
-      ['player.sync_compact', 'common.sync'],
+      ['player.sync_compact', 'player.sync_aria'],
       // The full name drops the visible label's ellipsis; the overlay status
       // keeps toast.yt_sync_start.
       ['player.syncing_compact', 'player.syncing_aria'],
@@ -271,9 +271,9 @@ describe('Translation key integrity', () => {
     }
   });
 
-  // The denied-seek toast names what is blocked. The bar's hover hint and
-  // unavailable value text use the short state system_audio.sharing instead,
-  // like the sync and media buttons: the hint sits on the bar itself.
+  // The denied-seek toast names what is blocked. The bar's hover hint and its
+  // description use the short state system_audio.sharing instead, like the sync
+  // and media buttons: the hint sits on the bar itself.
   it('keeps system-audio seek feedback explicit and distinct from sync feedback', () => {
     const expected: Record<keyof typeof locales, string> = {
       ko: '시스템 오디오 공유 중에는 재생 위치를 이동할 수 없어요',
@@ -604,8 +604,8 @@ describe('Translation key integrity', () => {
   });
 
   it('uses one consistent Korean honorific form for presence messages', () => {
-    expect(ko['chat.peer_connected']).toBe('{{name}}님이 입장했어요');
-    expect(ko['chat.peer_disconnected']).toBe('{{name}}님이 퇴장했어요');
+    expect(ko['chat.peer_connected']).toBe('{{name}} 님이 입장했어요');
+    expect(ko['chat.peer_disconnected']).toBe('{{name}} 님이 퇴장했어요');
   });
 
   it('{{param}} placeholders match between ko and every locale', () => {
@@ -939,12 +939,16 @@ describe('Translation key integrity', () => {
       'account.login_title',
       'account.login_cancelled',
       'account.login_failed',
+      'account.login_popup_blocked',
+      'account.session_ended',
       'account.welcome_back',
       'account.login_message',
+      'account.login_message_nickname',
       'account.google_continue',
       'account.terms',
       'account.privacy',
       'account.unavailable',
+      'account.still_unavailable',
       'account.account_title',
       'account.stats_sessions_label',
       'account.stats_listening_label',

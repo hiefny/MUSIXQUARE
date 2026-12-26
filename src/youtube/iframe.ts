@@ -12,8 +12,10 @@ import { t } from '../i18n/index.ts';
 import { getState, setState } from '../core/state.ts';
 import { MSG } from '../core/constants.ts';
 import { clearManagedTimer, delay, setManagedTimer, getManagedTimer } from '../core/timers.ts';
+import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { broadcast } from '../network/peer.ts';
 import { broadcastSystemMessage } from '../chat/protocol.ts';
+import { isDesktopLayout } from '../core/layout-breakpoints.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { fmtTime } from '../player/transport.ts';
 import { setEngineMode, setYouTubeWrapperParked } from '../player/video.ts';
@@ -72,7 +74,9 @@ import {
   isYtPrimeBouncePending,
   setYtPrimeBouncePending,
   getYtAutoplayIntent,
+  getYtPlayRequest,
   setYtAutoplayIntent,
+  takePressedRow,
   getCachedYtDuration,
   setCachedYtDuration,
   getCachedYtPlaylistIdx,
@@ -83,7 +87,9 @@ import {
 import { showToast, showLoader } from '../ui/toast.ts';
 import { fetchPlaylistSubTitles } from './search.ts';
 import { getPlaylistSubItems } from './queue-manifest.ts';
+import { forgetRefusedVideos, isEveryTrackRefused, noteRefusedVideo } from './refused-videos.ts';
 import { configureYouTubeIframeRuntimeHooks } from './iframe-runtime-bridge.ts';
+import { noteGuestYouTubeState } from './guest-load-time.ts';
 import {
   guestRendezvousSync,
   isGuestYouTubeTransitionPending,
@@ -118,7 +124,9 @@ import {
 import {
   consumePendingAutoSyncOnReadyFromIframe,
   isYouTubeAutoSyncPending,
+  isYouTubeLoadPaused,
   isYouTubePlaybackIntendedFromIframe,
+  isYouTubeStartUnderWay,
   joinLateNamedYouTubeLive,
 } from './player-runtime-bridge.ts';
 import { isYouTubePauseGateHeld, readYouTubeAppAudio } from './iframe-audio.ts';
@@ -129,7 +137,12 @@ import {
 } from './native-control-authority.ts';
 import { consumeYouTubeStartOwnedState } from './native-control-origin.ts';
 import { applyYouTubeCaptionPolicy } from './caption-policy.ts';
-import { isUnresolvedFreshYouTubeStart, isYouTubeLive } from './live-start.ts';
+import {
+  isUnresolvedFreshYouTubeStart,
+  isYouTubeLive,
+  readYouTubeLength,
+  readYouTubeLiveTimeline,
+} from './live-start.ts';
 import {
   RetainedYouTubePlayerController,
   type RetainedPlayerHandoffRequest,
@@ -548,6 +561,15 @@ export function forgetRetainedYouTubePlayer(player: YouTubePlayerInstance): void
   retainedPlayerController.forget(player);
 }
 
+/**
+ * The length of the loaded video, or 0 while it has none. A broadcast that
+ * ended may no longer be named a live, but its last length is no end either.
+ */
+function readLoadedVideoLength(player: Parameters<typeof readYouTubeLength>[0]): number {
+  const videoId = player.getVideoData?.()?.video_id;
+  return videoId && videoId === _ifr.liveVideoId ? 0 : readYouTubeLength(player);
+}
+
 function routeCurrentProYouTubeObservation(kind: 'ended' | 'unavailable'): boolean {
   const queueItemId = getCurrentQueueItemId();
   if (!queueItemId) return false;
@@ -558,17 +580,8 @@ function routeCurrentProYouTubeObservation(kind: 'ended' | 'unavailable'): boole
   let youtubeVideoId: string | null = null;
   try {
     positionSeconds = Math.max(0, player?.getCurrentTime?.() || 0);
-    const observedDuration = player?.getDuration?.();
-    // A live's length is only how long it has run, and its room follows a few
-    // seconds behind it: the server judges its end without one.
-    durationSeconds =
-      typeof observedDuration === 'number' &&
-      Number.isFinite(observedDuration) &&
-      observedDuration > 0 &&
-      !_ifr.liveStreamToastShown &&
-      !(player && isYouTubeLive(player))
-        ? observedDuration
-        : null;
+    // The server judges the end of a live without a length.
+    durationSeconds = (player && readLoadedVideoLength(player)) || null;
     youtubeVideoId = player?.getVideoData?.()?.video_id || null;
   } catch {
     /* fall through to the canonical queue occurrence identity below */
@@ -818,6 +831,12 @@ const persistedResolvedTitleByQueueItem = new Map<
   }
 >();
 const PERSISTED_TITLE_ATTEMPT_MAX_ITEMS = 256;
+
+/** A save handed to the room tells nothing of its failure. Tries that ran out
+ *  while the connection was down count again once it is back. */
+export function resetPersistedTitleAttempts(): void {
+  persistedResolvedTitleByQueueItem.clear();
+}
 
 function rememberPersistedTitleAttempt(
   queueItemId: QueueItemId,
@@ -1240,12 +1259,6 @@ function healYouTubeHostHeartbeat(): void {
   log.warn('[YouTube] Host heartbeat was missing; restarted from the UI runtime');
 }
 
-const LIVE_DURATION_GROWTH_MIN_SEC = 0.2;
-const LIVE_DURATION_GROWTH_FRAMES = 3;
-// How long the live stream warning is left to be read before another notice of
-// the same video may take its place.
-const LIVE_SYNC_WARNING_READ_MS = 3000;
-
 // ─── Iframe Runtime State ─────────────────────────────────────────
 // All mutable iframe-layer module state in one place. Previously scattered
 // as individual `let` bindings; grouping them exposes the full set of
@@ -1289,17 +1302,17 @@ interface IframeRuntime {
    *  stall guards applies (iOS gate, tab hidden, scraping). See the
    *  unavailable-video heuristic in updateYouTubeUI. */
   unavailableStuckSince: number | null;
-  /** Playback has been asked for since this load. False only for a video that
-   *  was put back paused and that nobody has started. */
+  /** Playback has been asked for since this load and since the last pause.
+   *  False only for a paused video that nobody has started again. */
   playbackWanted: boolean;
-  /** Last duration sample used for live-stream detection. */
-  liveDurationSample: number;
-  /** Consecutive frames whose duration kept increasing while playing. */
-  liveDurationGrowthFrames: number;
-  /** Toast guard so each loaded video warns only once. */
-  liveStreamToastShown: boolean;
-  /** When the live stream warning last showed, on the performance clock. */
-  liveStreamToastAt: number;
+  /** The request to play that the last pause ended, or -1 for none. */
+  pausedPlayRequest: number;
+  /** The last request to play from before this load. */
+  playRequestBeforeLoad: number;
+  /** This load has reached PLAYING. */
+  hasPlayed: boolean;
+  /** The video of this load that the iframe named a live, once its notice was shown. */
+  liveVideoId: string;
 }
 
 const _ifr: IframeRuntime = {
@@ -1315,52 +1328,11 @@ const _ifr: IframeRuntime = {
   scrapeSession: 0,
   unavailableStuckSince: null,
   playbackWanted: false,
-  liveDurationSample: 0,
-  liveDurationGrowthFrames: 0,
-  liveStreamToastShown: false,
-  liveStreamToastAt: -Infinity,
+  pausedPlayRequest: -1,
+  playRequestBeforeLoad: 0,
+  hasPlayed: false,
+  liveVideoId: '',
 };
-
-function resetLiveStreamDetection(): void {
-  _ifr.liveDurationSample = 0;
-  _ifr.liveDurationGrowthFrames = 0;
-  _ifr.liveStreamToastShown = false;
-}
-
-function updateLiveStreamDetection(rawDuration: number, state: number): void {
-  if (_ifr.liveStreamToastShown) return;
-  if (state !== 1 || rawDuration <= 0) {
-    _ifr.liveDurationSample = rawDuration > 0 ? rawDuration : 0;
-    _ifr.liveDurationGrowthFrames = 0;
-    return;
-  }
-
-  const previous = _ifr.liveDurationSample;
-  _ifr.liveDurationSample = rawDuration;
-
-  if (previous <= 0) {
-    _ifr.liveDurationGrowthFrames = 0;
-    return;
-  }
-
-  if (rawDuration - previous >= LIVE_DURATION_GROWTH_MIN_SEC) {
-    _ifr.liveDurationGrowthFrames++;
-  } else {
-    _ifr.liveDurationGrowthFrames = 0;
-  }
-
-  if (_ifr.liveDurationGrowthFrames >= LIVE_DURATION_GROWTH_FRAMES) {
-    showLiveStreamSyncWarning();
-  }
-}
-
-export function showLiveStreamSyncWarning(): void {
-  if (_ifr.liveStreamToastShown) return;
-  _ifr.liveStreamToastShown = true;
-  _ifr.liveStreamToastAt = performance.now();
-  // The first YouTube track also opens the keep-open window.
-  showToast(t('youtube.live_sync_warning'), { afterWindow: () => true });
-}
 
 export function markYtStateBroadcast(): void {
   _ifr.lastStateBroadcast = Date.now();
@@ -1375,7 +1347,6 @@ function invalidateYtDurationCache(): void {
   setCachedYtDuration(0);
   _ifr.lastDurationVideoId = '';
   _ifr.videoDataPollCount = VIDEO_DATA_POLL_EVERY_NTH_TICK - 1;
-  resetLiveStreamDetection();
 }
 
 function expectYouTubeMetadataVideoId(videoId: string | null): void {
@@ -1457,6 +1428,9 @@ function isVideoDataForCurrentSelection(
 
 // ─── Load YouTube Video ────────────────────────────────────────────
 
+/** The last eager pre-create ended without a player to wait for. */
+let primePreparationFailed = false;
+
 /**
  * Phase 1 — eager pre-create (async, NOT gesture-bound).
  *
@@ -1475,6 +1449,7 @@ export function precreateYouTubePlayer(): void {
   // so there is nothing worth pre-creating for it.
   if (YOUTUBE_PRIME_MODE !== 'B' || !YOUTUBE_PRIME_VIDEO_ID) return;
   if (isYtPrimed() || isYtPriming() || isYtPrimeReady()) return;
+  primePreparationFailed = false;
 
   const residentPlayer = getYouTubePlayer();
   if (residentPlayer) {
@@ -1516,6 +1491,7 @@ export function precreateYouTubePlayer(): void {
     },
     () => {
       setYtPriming(false);
+      primePreparationFailed = true;
       log.warn('[YouTube Prime] API load failed; tap-to-play fallback remains available');
     },
   );
@@ -1535,9 +1511,10 @@ export function isYouTubePrimeReadyForGesture(): boolean {
 
 /**
  * Observe eager preparation before offering the final setup gesture. This wait
- * never starts playback or creates a player. Timeout resolves without claiming
- * readiness so failed API loads retain the ordinary tap-to-play fallback; an
- * aborted setup rejects and promptly releases its timer and abort listener.
+ * never starts playback or creates a player. A failed preparation ends it at
+ * once and one without an answer at the timeout, both without claiming
+ * readiness, so the ordinary tap-to-play fallback stays; an aborted setup
+ * rejects and promptly releases its timer and abort listener.
  */
 export function waitForYouTubePrimeReady(signal?: AbortSignal, timeoutMs = 5000): Promise<void> {
   const abortReason = (): unknown => signal?.reason ?? new DOMException('Aborted', 'AbortError');
@@ -1557,7 +1534,8 @@ export function waitForYouTubePrimeReady(signal?: AbortSignal, timeoutMs = 5000)
     const poll = (): void => {
       if (signal?.aborted) return finish(true);
       const remaining = deadline - performance.now();
-      if (isYouTubePrimeReadyForGesture() || remaining <= 0) return finish();
+      const failed = primePreparationFailed && !isYtPriming();
+      if (isYouTubePrimeReadyForGesture() || failed || remaining <= 0) return finish();
       timer = window.setTimeout(poll, Math.min(25, remaining));
     };
     signal?.addEventListener('abort', onAbort, { once: true });
@@ -1873,6 +1851,9 @@ export function loadYouTubeVideo(
   setYtIOSWatchdog(null);
   _ifr.unavailableStuckSince = null;
   _ifr.playbackWanted = false;
+  _ifr.pausedPlayRequest = -1;
+  _ifr.playRequestBeforeLoad = getYtPlayRequest();
+  _ifr.hasPlayed = false;
 
   // Reset pre-empt guard on every new load. The guard compares against
   // the iframe's current playlistIdx; if the value is stale from a prior
@@ -1993,9 +1974,7 @@ export function loadYouTubeVideo(
   setCachedYtDuration(0); // Reset duration cache for new video
   _ifr.lastDurationVideoId = ''; // Force duration re-read on next updateYouTubeUI tick
   _ifr.videoDataPollCount = VIDEO_DATA_POLL_EVERY_NTH_TICK - 1;
-  const liveStreamJustTold = performance.now() - _ifr.liveStreamToastAt < LIVE_SYNC_WARNING_READ_MS;
-  resetLiveStreamDetection();
-  _ifr.liveStreamToastShown = liveStreamJustTold;
+  _ifr.liveVideoId = '';
   _ifr.lastStateBroadcast = 0; // Allow immediate first broadcast for new session
   _ifr.lastBroadcastState = -1; // Reset so first state is never treated as duplicate
   if (isSameVideoReuse && videoId) {
@@ -2038,16 +2017,17 @@ export function loadYouTubeVideo(
   // From one YouTube video to the next the effects are already off. The first
   // YouTube track also opens the keep-open window (src/ui/keep-open-notice.ts),
   // so this waits for it, unless YouTube has ended by then. When the app puts
-  // YouTube back by itself, the toast that says why stays; so does the live
-  // stream warning of the video that starts here. A PRO room's automatic retry
-  // of a track that already failed here is quiet.
+  // YouTube back by itself, the toast that says why stays. A PRO room's
+  // automatic retry of a track that already failed here is quiet.
   if (
     !isYouTubeToYouTube &&
     !opts.restored &&
-    !liveStreamJustTold &&
     !isTrackLoadFailureNoticed(getCurrentQueueItemId())
   ) {
-    showToast(t('youtube.effects_disabled'), { afterWindow: isPlaybackModeYouTube });
+    showToast(t('youtube.effects_disabled'), {
+      afterWindow: isPlaybackModeYouTube,
+      givesWay: true,
+    });
   }
 
   const container = ensureYouTubePlayerContainer();
@@ -2309,7 +2289,7 @@ export async function prepareYouTubeAuthorityOccurrence(
             return { ready: false, reason: 'audio-locked' };
           }
 
-          const duration = player.getDuration?.() || 0;
+          const duration = readYouTubeLength(player);
           const canonicalPosition = Number.isFinite(request.positionSeconds)
             ? Math.max(
                 0,
@@ -2415,10 +2395,84 @@ type CreateYouTubePlayerOptions = {
 };
 
 /** Say once per track that it could not be loaded, however often a PRO room retries it. */
-function showTrackLoadFailure(
-  message: 'youtube.load_timeout' | 'youtube.load_fail' | 'youtube.video_unavailable',
-): void {
+function showTrackLoadFailure(message: 'youtube.load_timeout' | 'youtube.load_fail'): void {
   if (claimTrackLoadFailureNotice(getCurrentQueueItemId())) showToast(t(message));
+}
+
+/** The same for a player that loaded but refuses this video. */
+function showVideoRefusal(
+  message:
+    'youtube.device_unavailable' | 'youtube.device_unavailable_next' | 'youtube.video_unplayable',
+): void {
+  if (claimTrackLoadFailureNotice(getCurrentQueueItemId())) {
+    showToast(t(message), { keepReadable: true });
+  }
+}
+
+/** The request to play that no pause has answered since. */
+function isYouTubePlayRequested(): boolean {
+  return getYtAutoplayIntent() && getYtPlayRequest() !== _ifr.pausedPlayRequest;
+}
+
+/**
+ * The room was paused. What the video buffers from here on is a seek while
+ * paused, not a start that fails, until somebody asks for playback again.
+ */
+export function endYouTubePlaybackRequest(): void {
+  _ifr.playbackWanted = false;
+  _ifr.pausedPlayRequest = getYtPlayRequest();
+}
+
+/**
+ * Whether the room plays this video or asked it to, also when that start
+ * failed. A Pause ends the wish, also one made while the video loads.
+ */
+function isYouTubePlaybackWanted(): boolean {
+  if (isYouTubeLoadPaused()) return false;
+  const askedSinceLoad = getYtPlayRequest() !== _ifr.playRequestBeforeLoad;
+  return (
+    (_ifr.playbackWanted && askedSinceLoad) ||
+    isYouTubePlayRequested() ||
+    isYouTubeStartUnderWay() ||
+    isYouTubePlaybackIntendedFromIframe()
+  );
+}
+
+/** The video plays, so its load is healthy and no pause is left to respect. */
+function noteYouTubePlaying(): void {
+  _ifr.pausedPlayRequest = -1;
+  _ifr.hasPlayed = true;
+  forgetRefusedVideos();
+}
+
+/**
+ * Standard host: the room cannot play this video, so it goes on. Whether a
+ * track follows decides what is said, so the step comes before the words.
+ */
+function passOverUnavailableVideo(startPaused = false): void {
+  const queueItemId = getCurrentQueueItemId();
+  if (queueItemId) noteRefusedVideo(queueItemId, getState('youtube.currentSubIndex') ?? 0);
+  // Repeating one track goes around as well: shuffle gives a lone track again.
+  if (getState('playlist.repeatMode') !== 0 && isEveryTrackRefused()) {
+    forgetRefusedVideos();
+    broadcastSystemMessage('youtube.video_unplayable');
+    bus.emit('playlist:nothing-playable');
+    return;
+  }
+  let advanced = false;
+  bus.emit(
+    'youtube:try-next-internal',
+    (ok: boolean) => {
+      advanced = ok;
+    },
+    { startPaused },
+  );
+  if (!advanced) bus.emit('playlist:next-track', { startPaused });
+  const ended = queueItemId !== null && getCurrentQueueItemId() === null;
+  if (ended) forgetRefusedVideos();
+  const message = ended ? 'youtube.video_unplayable' : 'youtube.video_unavailable';
+  showToast(t(message), { keepReadable: true });
+  broadcastSystemMessage(message);
 }
 
 function abandonUnreadyYouTubeLoad(message: 'youtube.load_timeout' | 'youtube.load_fail'): void {
@@ -2748,6 +2802,7 @@ function createYouTubePlayer(
     log.warn('[YouTube] Player construction failed:', error);
     if (prime) {
       setYtPriming(false);
+      primePreparationFailed = true;
       setYtLoadInProgress(false);
     } else {
       abandonUnreadyYouTubeLoad('youtube.load_fail');
@@ -3066,6 +3121,7 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
       // hard-mute/PRIME boundary before readiness is published again.
       recoverPrimeBounceForRetry(primePlayer);
     } else {
+      primePreparationFailed = true;
       setYtPrimeBouncePending(false);
       setYtPrimeReady(false);
       bus.emit('youtube:zero-start-readiness-changed');
@@ -3159,36 +3215,32 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
     // belongs to the ADD attempt, not the room's current track — feedback
     // only, never advance the playing queue.
     if (wasIndexing) {
-      showToast(t('youtube.video_unavailable'));
+      showToast(t('youtube.video_unplayable'));
       return;
     }
-    showTrackLoadFailure('youtube.video_unavailable');
-    if (routeCurrentProYouTubeObservation('unavailable')) return;
-    const hostConn = getState('network.hostConn');
-    if (!hostConn) {
-      // An unavailable video is no Play command: in a paused room the video or
-      // track after it waits at its start as well.
-      const startPaused = !isYouTubePlaybackIntendedFromIframe();
-      broadcastSystemMessage('youtube.video_unavailable');
-      let advanced = false;
-      bus.emit(
-        'youtube:try-next-internal',
-        (ok: boolean) => {
-          advanced = ok;
-        },
-        { startPaused },
-      );
-      if (!advanced) bus.emit('playlist:next-track', { startPaused });
+    // A guest and a PRO device speak for themselves only: the room may well go
+    // on playing it. A PRO room that moves on says so when it does.
+    if (getState('room.context').kind === 'pro' || getState('network.hostConn')) {
+      showVideoRefusal('youtube.device_unavailable');
+      routeCurrentProYouTubeObservation('unavailable');
+      return;
     }
+    // An unavailable video is no Play command: in a paused room the video or
+    // track after it waits at its start as well.
+    passOverUnavailableVideo(!isYouTubePlaybackWanted());
     return;
   }
 
   // Generic API/engine failures describe this iframe, not room-wide content
   // availability. A PRO controller's local failure must not skip a track that
   // other participants can still play; only the content-error branch above
-  // can submit an unavailable observation.
-  if (wasIndexing) showToast(t('youtube.load_fail'));
-  else showTrackLoadFailure('youtube.load_fail');
+  // can submit an unavailable observation. The player itself did load, so the
+  // words must not send anybody to their network; only the Standard host, who
+  // has the room's next track to choose, is told to go on.
+  if (wasIndexing) showToast(t('youtube.device_unavailable'));
+  else if (getState('room.context').kind === 'pro' || getState('network.hostConn')) {
+    showVideoRefusal('youtube.device_unavailable');
+  } else showVideoRefusal('youtube.device_unavailable_next');
 }
 
 /**
@@ -3366,6 +3418,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
   if (staleReusedFeedback) return;
 
   observeYouTubeNativeControlState(player, state);
+  noteGuestYouTubeState(player, state);
 
   if (state !== YT.PlayerState.ENDED) {
     cancelGuestEndedFallback();
@@ -3396,6 +3449,8 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
       setYtPrimed(true);
       bus.emit('youtube:zero-start-readiness-changed');
     }
+    // The pressed row plays, so a later prompt does not belong to that press.
+    takePressedRow(getCurrentQueueItemId());
 
     // Host: If playlist sub-item data is still missing, attempt immediate snapshot.
     // This allows immediate Next/Prev navigation and highlights as soon as playback starts.
@@ -3451,11 +3506,15 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
       });
     }
 
+    noteYouTubePlaying();
     showYouTubeSyncOverlay(false);
     showLoader(false);
     setPlaybackYouTubePlaying();
     bus.emit('ui:update-play-state', true);
   } else if (state === YT.PlayerState.PAUSED) {
+    // A video that never played rests like this after its start failed, too.
+    // During the alignment wait the report belongs to a press before that Play.
+    if (_ifr.hasPlayed && !isYouTubeAutoSyncPending()) endYouTubePlaybackRequest();
     showYouTubeSyncOverlay(false);
     showLoader(false);
     setPlaybackYouTubePaused();
@@ -3510,7 +3569,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     if (expectedVideoId && stateVideoId && stateVideoId !== expectedVideoId) return;
     if (routeCurrentProYouTubeObservation('ended')) return;
     if (isStandardHostYouTubeManualOffsetEndpoint()) {
-      const duration = player.getDuration?.() || 0;
+      const duration = readLoadedVideoLength(player);
       const localTime = player.getCurrentTime?.() || 0;
       const canonicalTime = toCanonicalYouTubeTime(localTime, duration);
       const appliedOffset = getState('sync.youtubeCoordinatorAppliedOffset') || 0;
@@ -3633,7 +3692,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
         type: MSG.YOUTUBE_STATE,
         queueItemId,
         state,
-        time: toCanonicalYouTubeTime(player.getCurrentTime(), player.getDuration?.() || 0),
+        time: toCanonicalYouTubeTime(player.getCurrentTime(), readLoadedVideoLength(player)),
         subIndex: getState('youtube.currentSubIndex') ?? -1,
         videoId: player.getVideoData?.()?.video_id || '',
         title: player.getVideoData?.()?.title || '',
@@ -3693,8 +3752,14 @@ function updateYouTubeUI(): void {
 
     observeYouTubeNativeControlPosition(player, false, { getVideoData: readVideoData });
 
+    // What the bar shows is `rawDuration`; what bounds a position is this.
+    const length = readLoadedVideoLength({
+      getVideoData: readVideoData,
+      getDuration: () => rawDuration,
+    });
+
     if (state === YT.PlayerState.ENDED) {
-      retryProEndedAtCanonicalBoundary(player, currentTime, rawDuration);
+      retryProEndedAtCanonicalBoundary(player, currentTime, length);
       if (
         isStandardHostYouTubeManualOffsetEndpoint() &&
         (standardHostAutomaticEnd || getStandardHostYouTubeAutomaticOffset() > 0)
@@ -3714,13 +3779,13 @@ function updateYouTubeUI(): void {
       }
     }
 
-    const canonicalTime = toCanonicalYouTubeTime(currentTime, rawDuration);
+    const canonicalTime = toCanonicalYouTubeTime(currentTime, length);
     const appliedHostOffset = getState('sync.youtubeCoordinatorAppliedOffset') || 0;
     if (
       shouldNeutralizeStandardHostYouTubeOffsetAtEnd(
         currentTime,
         canonicalTime,
-        rawDuration,
+        length,
         appliedHostOffset,
       )
     ) {
@@ -3749,8 +3814,18 @@ function updateYouTubeUI(): void {
       setYtIOSWatchdog(null);
     }
 
-    if (!_ifr.isScrapingPlaylist) {
-      updateLiveStreamDetection(rawDuration, state);
+    const liveVideoId = isYouTubeLive({ getVideoData: readVideoData })
+      ? readVideoData()?.video_id
+      : '';
+    if (
+      state === 1 &&
+      liveVideoId &&
+      liveVideoId !== _ifr.liveVideoId &&
+      !_ifr.isScrapingPlaylist
+    ) {
+      _ifr.liveVideoId = liveVideoId;
+      // The first YouTube track also opens the keep-open window.
+      showToast(t('youtube.live_sync_warning'), { afterWindow: () => true });
     }
 
     // A start from the top asks once whether the video is a live; a slow iframe
@@ -3805,17 +3880,31 @@ function updateYouTubeUI(): void {
     //   - document.hidden — browser may throttle the iframe
     //   - isScrapingPlaylist — CUED is intentional while indexing IDs
     //   - PLAYING/PAUSED — video is fine (ads live here too)
+    //   - no network on this device — no video can load, so none is to blame
     const isHost = !getState('network.hostConn');
+    // A start released by the zero-start protocol reports no PLAYING of its own.
+    if (state === 1 && isPlaybackPlayingYouTube()) noteYouTubePlaying();
     // CUED is only a failure candidate after an actual play intent. A track
     // deliberately prepared for manual start may remain CUED indefinitely and
     // must never auto-skip merely because the listener has not pressed Play.
-    // Nor may BUFFERING of a video put back paused: its seek can buffer for as
-    // long as the network needs. A press on Play stays recorded for the load,
-    // because a start that fails clears the intent and leaves the room paused.
-    if (getYtAutoplayIntent() || isPlaybackPlayingYouTube()) _ifr.playbackWanted = true;
+    // Nor may BUFFERING of a paused video: its seek can buffer for as long as
+    // the network needs. A press on Play stays recorded until a pause or the
+    // next load, because a start that fails clears the intent and leaves the
+    // video UNSTARTED. An iPhone may only be waiting for a tap there. The load
+    // alone already reads as playing, so UNSTARTED also needs a start that was
+    // asked for since: a first video rests there until Play is pressed.
+    if (
+      getYtPlayRequest() !== _ifr.pausedPlayRequest &&
+      (getYtAutoplayIntent() || isPlaybackPlayingYouTube())
+    ) {
+      _ifr.playbackWanted = true;
+    }
+    const startAskedSinceLoad =
+      getYtPlayRequest() !== _ifr.playRequestBeforeLoad || isYouTubeStartUnderWay();
     const stuckStateEligible =
       (state === 3 && _ifr.playbackWanted) ||
-      ((state === -1 || state === 5) && getYtAutoplayIntent());
+      (state === -1 && _ifr.playbackWanted && startAskedSinceLoad && (!IS_IOS || isYtPrimed())) ||
+      ((state === -1 || state === 5) && isYouTubePlayRequested());
     const iosOverlayVisible =
       document.getElementById('youtube-ios-sync-overlay')?.style.display === 'flex';
     const stuckEligible =
@@ -3824,22 +3913,17 @@ function updateYouTubeUI(): void {
       // the room's content is unavailable, even when it has playback control.
       getState('room.context').kind !== 'pro' &&
       stuckStateEligible &&
+      !isYouTubeLoadPaused() &&
       !iosOverlayVisible &&
       !document.hidden &&
+      !isBrowserReportedOffline() &&
       !_ifr.isScrapingPlaylist;
     if (stuckEligible) {
       if (!_ifr.unavailableStuckSince) _ifr.unavailableStuckSince = Date.now();
       if (Date.now() - _ifr.unavailableStuckSince > UNAVAILABLE_STUCK_THRESHOLD_MS) {
         log.error(`[YouTube] Player stuck in state ${state}. Treating as unavailable, skipping`);
         _ifr.unavailableStuckSince = null;
-        showToast(t('youtube.video_unavailable'));
-        if (routeCurrentProYouTubeObservation('unavailable')) return;
-        broadcastSystemMessage('youtube.video_unavailable');
-        let advanced = false;
-        bus.emit('youtube:try-next-internal', (ok: boolean) => {
-          advanced = ok;
-        });
-        if (!advanced) bus.emit('playlist:next-track');
+        passOverUnavailableVideo();
         return;
       }
     } else {
@@ -3853,8 +3937,8 @@ function updateYouTubeUI(): void {
     // single-video mode ourselves and keep guests in sync.
     const hostConn = getState('network.hostConn');
     if (!hostConn && playlistIdx !== -1 && state === 1 && _ifr.lastPreemptIdx !== playlistIdx) {
-      const timeRemaining = rawDuration - canonicalTime;
-      if (rawDuration > 0 && timeRemaining <= 0.8 && timeRemaining > 0) {
+      const timeRemaining = length - canonicalTime;
+      if (length > 0 && timeRemaining <= 0.8 && timeRemaining > 0) {
         log.debug(
           `[YouTube] Pre-empting native auto-advance (remaining: ${timeRemaining.toFixed(2)}s)`,
         );
@@ -3877,7 +3961,6 @@ function updateYouTubeUI(): void {
       const prevIdx = getCachedYtPlaylistIdx();
       setCachedYtPlaylistIdx(playlistIdx);
       setCachedYtDuration(0);
-      resetLiveStreamDetection();
       _ifr.lastVideoTitle = '';
       _ifr.lastDurationVideoId = ''; // Force videoId re-read on next getVideoData poll
 
@@ -3994,7 +4077,6 @@ function updateYouTubeUI(): void {
       if (currentVideoId && currentVideoId !== _ifr.lastDurationVideoId) {
         if (_ifr.lastDurationVideoId !== '') {
           setCachedYtDuration(0);
-          resetLiveStreamDetection();
         }
         _ifr.lastDurationVideoId = currentVideoId;
       }
@@ -4006,7 +4088,15 @@ function updateYouTubeUI(): void {
     // (stale videoId, stale rawDuration) and permanently pin the cache to
     // the previous video's duration. Re-reading every poll is cheap, and
     // a small threshold keeps the emit quiet when rawDuration is stable.
-    if (rawDuration > 0 && Math.abs(rawDuration - getCachedYtDuration()) > DURATION_CACHE_EPSILON) {
+    // A live has no length, and the number the iframe gives for one is wrong.
+    const videoData = readVideoData();
+    const isLive = videoData?.isLive === true;
+    const videoLength = isLive ? 0 : rawDuration;
+    if (isLive) setCachedYtDuration(0);
+    else if (
+      rawDuration > 0 &&
+      Math.abs(rawDuration - getCachedYtDuration()) > DURATION_CACHE_EPSILON
+    ) {
       setCachedYtDuration(rawDuration);
     }
 
@@ -4018,14 +4108,26 @@ function updateYouTubeUI(): void {
     // slider.max, so a 0 duration just means the thumb won't move but
     // the current time text still updates.
     {
-      const displayDuration = cachedDuration > 0 ? cachedDuration : rawDuration;
-      const displayTime = toCanonicalYouTubeTime(currentTime, displayDuration);
+      const displayDuration = cachedDuration > 0 ? cachedDuration : videoLength;
+      // A broadcast that ended shows its last length, which is still no bound.
+      const isUnbounded = rawDuration > 0 && length === 0;
+      const displayTime = toCanonicalYouTubeTime(currentTime, isUnbounded ? 0 : displayDuration);
       bus.emit(
         'ui:time-update',
         fmtTime(displayTime),
         fmtTime(displayDuration),
         displayTime,
         displayDuration,
+        // The outgoing live can still answer while the next video loads.
+        isLive && isVideoDataForCurrentSelection(videoData.video_id, playlistIdx)
+          ? (readYouTubeLiveTimeline({
+              getVideoData: () => videoData,
+              getPlayerState: () => state,
+              getCurrentTime: () => currentTime,
+              getDuration: () => rawDuration,
+              playerInfo: player.playerInfo,
+            }) ?? undefined)
+          : undefined,
       );
     }
   } catch {
@@ -4166,6 +4268,15 @@ function showYouTubeSyncOverlay(show: boolean): void {
       if (wrapper) wrapper.appendChild(overlay);
     }
     overlay.style.display = 'flex';
+    // The prompt lies over the video. Whoever pressed a row stays in the
+    // playlist, where nothing says that the video waits for one more tap.
+    if (
+      takePressedRow(getCurrentQueueItemId()) &&
+      !isDesktopLayout() &&
+      document.getElementById('tab-playlist')?.classList.contains('active')
+    ) {
+      bus.emit('ui:switch-tab', 'play');
+    }
   } else if (overlay) {
     overlay.remove();
     setYtIOSWatchdog(null);

@@ -53,8 +53,12 @@ no room code, media identity, title, event timestamp, or per-play history.
 Google email, OAuth tokens, and raw browser session tokens are not stored.
 
 New nickname writes accept at most 12 Unicode code points and reject every
-Unicode whitespace character. A separate `nickname_key` is derived with NFKC,
-fixed-locale lowercase, and NFC normalization. Its partial unique index is the
+Unicode whitespace character; the app and the event page drop spaces around the
+name before they send it. A separate `nickname_key` is derived with NFKC,
+fixed-locale lowercase, and NFC normalization, without variation selectors, emoji
+tags, and joiners, so names that look the same share one key. Keys saved before
+that rule are brought to it at the next nickname write; two accounts that already
+look the same both keep their names. Its partial unique index is the
 race-safe source of truth for global nickname ownership; the display nickname
 keeps the user's submitted casing. Nicknames are display identities only and
 must never replace `accountId` or a room member pseudonym as an authorization

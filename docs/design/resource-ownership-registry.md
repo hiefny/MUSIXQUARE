@@ -808,7 +808,12 @@ RO-59 accepted-exception
   keeps no answer, subscribes to nothing and emits nothing, so it is not a second machine on this
   resource; the PRO arm's `onPhaseChange` stays unwired in `iframe.ts`. Since Phase 6 6B-2 (C2-7)
   every start-ownership reader asks the ledger, and the composite `isYouTubeZeroStartSyncOwned`
-  and the runtime bridge's two recovery hooks are gone. The PRO direct commit
+  and the runtime bridge's two recovery hooks are gone. A guest whose prepare failed shows the
+  loading mark until the room's COMMIT, an ABORT or the end of the prepare budget: the run keeps
+  that wait (`awaitsCommit`, on its own timers), and `player.ts` answers the bridge's hook for it
+  with a third facade, `isYouTubeZeroStartAwaitingCommit` (CHECK 12 counts 3 facade uses). It holds
+  no iframe, so it is no claim and no second machine ([design](youtube-start-ownership.md#the-loading-mark-of-a-silent-start)).
+  The PRO direct commit
   (`applyProPlaybackYouTubeCommit`) and the replacement fallback also start this player; PRO arming
   is RO-03.
 - **Target single owner:** one start ledger over the zero-start owner
@@ -855,9 +860,9 @@ RO-59 accepted-exception
   that was not playing, ask the same for the next row, paused at its start; none of them commands
   the player itself.
   - **The ledger, the run's facades and the run's snapshot** (CHECK 12 since 6B-2): outside
-    `zero-start.ts` only the run claim's registration in `player.ts` references the run's
-    ownership facades (`isYouTubeZeroStartInFlight` and `isYouTubeZeroStartProtocolActive`: 2, an
-    exact per-file count), and only `player.ts` reads the run's snapshot
+    `zero-start.ts` only `player.ts` references the run's facades (its claim's registration
+    `isYouTubeZeroStartInFlight` and `isYouTubeZeroStartProtocolActive`, and the bridge's hook
+    `isYouTubeZeroStartAwaitingCommit`: 3, an exact per-file count), and only `player.ts` reads the run's snapshot
     (`getYouTubeZeroStartSnapshot` and `getYouTubeZeroStartPendingCanonicalPosition`: 8, an exact
     per-file count: the run's hard-mute phase for its claim, the 9.0.8 host speaker reference in
     `onPlaybackStarted` and its log line, the guest recovery's audible lead and run check (since
@@ -1055,7 +1060,7 @@ RO-59 accepted-exception
   audio restore and the release (only zero-start unmutes at the release). The settle's policy:
   zero-start re-resolves its target for every seek and poll, reads the position before the
   video (its prepare-timeout reports the last poll's state, position and target), seeks again
-  one pause-seek gap after the pause behind its fence (a throw there leaves the timer), polls on
+  one pause-seek gap after the pause behind its fence (a seek that throws there is dropped), polls on
   when a seek throws, fails before each seek and poll on another iframe (`player-replaced`, and
   `player-unavailable` for none before a poll) and gives up on the first poll more than 10 s
   after its PREPARE; the PRO arm keeps one target, reads the position only for a paused or
@@ -1917,7 +1922,11 @@ RO-59 accepted-exception
   room and makes the next PAUSE the participant's own. A Standard host's iframe is the room's
   timeline, so its unowned PAUSE stays a room pause, and so does every other unowned PAUSE.
   Single-shot callers: `src/youtube/iframe.ts`, `src/ui/manual-sync-overlay-runtime.ts` and the
-  host- or user-commanded attempts inside `youtube/sync.ts`.
+  host- or user-commanded attempts inside `youtube/sync.ts`. Since 9.0.885 a heartbeat that finds
+  a guest over the coarse threshold behind also asks for one there (`realign: 'catch-up'`) when
+  that guest's iframe loads slowly, instead of the plain seek that would only start the loading
+  over. How far ahead of the room any attempt sends the iframe follows how long it took to load,
+  which `src/youtube/guest-load-time.ts` measures; it sets no timer and starts nothing by itself.
 - **Target single owner:** `local-output-rejoin.ts` as the re-align owner for participant-local
   automatic and OS-triggered attempts; `youtube/sync.ts` keeps the rendezvous primitive and
   host- or user-commanded attempts.
@@ -1925,13 +1934,14 @@ RO-59 accepted-exception
   (`app.ts` through `runBackgroundReturnSync`), a Standard guest's browser stop (iPhone and iPad,
   and an operator on Android) in a return the guard did not recover (the native-control route
   through `runBackgroundStopSync`), a PRO controller's browser stop after the return,
-  the Sync button.
+  the Sync button, the heartbeat of a Standard guest that loads slowly.
 - **Lifecycle operations:** start a chain, retry on `busy`, wait for a host snapshot, retire on a
   new return (or a bounce's browser stop), a local pause or an identity change.
 - **Deadline owner:** each chain's retry timer; the rendezvous cooldown in `youtube/sync.ts`.
 - **Timing-constant home:** `LOCAL_OUTPUT_REALIGN_RETRY_MS` in `src/youtube/constants.ts`, which
   both chains import (Phase 4 4A, C3-I1); the rendezvous busy retry `MANUAL_RENDEZVOUS_RETRY_MS`
-  and cooldown `RENDEZVOUS_COOLDOWN_MS` live beside it. The schedule sits in that startup leaf
+  and cooldown `RENDEZVOUS_COOLDOWN_MS` live beside it, as do the margin `RENDEZVOUS_MARGIN_SEC`
+  and its limit for a slow guest, `SLOW_LOAD_MARGIN_MAX_SEC`. The schedule sits in that startup leaf
   rather than in either lazy chain module: a lazy leaf of its own became an extra chunk whose
   preload entries grew the eager graph. The browser-stop grace `BACKGROUND_STOP_RETURN_GRACE_MS`
   (1 s, since 2026-11-03) lives beside it and only the native-control route reads it. The 1 s is an
@@ -1976,6 +1986,8 @@ RO-59 accepted-exception
     computer and on an iPhone). `e2e/youtube-background-stop-return.test.ts` runs the stop rows and
     the two trips in Chromium with an iPhone user agent, and two tap rows with a desktop guest. The
     two unit suites above still mock it.
+  - Slow guest: `src/youtube/__tests__/guest-slow-network.test.ts`, on a scripted iframe that has to
+    load every place it does not hold, as the real player does on a network of 400 kbit/s.
 - **Status:** `duplicated`. One schedule since Phase 4 4A (C3-I1); both chains already end on the
   same local pause (G2). Owner decision P4-D7 B (2026-10-25, train 4B): a PRO listener's visible
   iframe PAUSE also ends the router's retries; browser stops while hidden still do not. Owner
@@ -4509,16 +4521,21 @@ RO-59 accepted-exception
   documents carry their own copies, pinned by the contract tests (owner decision O6): the producer
   in `browser/classic-runtime/account-complete.ts` and the third receiver in
   `browser/classic-runtime/events/event.ts`, which reads its campaign session once per pulse copy
-  (no nonce dedupe; a known gap the tests pin). A shared promise per login nonce and a generation
+  (no nonce dedupe; a known gap the tests pin) and sends the mutation pulse after its own nickname
+  save. A shared promise per login nonce and a generation
   fence make the reads converge. Every pulse has carried an id since 8.3.30, so since the
   old-version removal train (survey OV-B08) all three receivers ignore a message without an id of
   8 to 160 characters, including the opaque token and the key removal of older tabs.
 - **Target single owner:** reached in Phase 2: `src/account/session.ts` is the single pulse
   receiver (C8-I10) with the wire-contract module `src/account/account-sync-protocol.ts` (C8-I1)
   pinned against the classic runtimes by a contract test.
-- **Allowed requesters:** the account UI (login-result subscription, popup attempt) and the popup
-  monitor; focus, visibility and online triggers inside the owner.
-- **Lifecycle operations:** read, refresh, reconcile a login, sign out, delete.
+- **Allowed requesters:** the account UI (login-result subscription, popup attempt, opening the
+  account window) and the popup monitor; focus, visibility and online triggers inside the owner. A
+  request of this tab that the server answers as signed out (a room assertion, a PRO lease renewal,
+  an account call) reports it through `noteAccountSessionRefused()`, and a room that names this
+  member differently asks `recheckAccountSession()`; neither changes the snapshot itself. The
+  owner's next read decides, and it alone emits `account:session-ended`.
+- **Lifecycle operations:** read, refresh, recheck, reconcile a login, sign out, delete.
 - **Deadline owner:** the session owner's recovery tail; the popup monitors.
 - **Timing-constant home:** the wire contract `src/account/account-sync-protocol.ts`
   (`accountSync.channel`, `accountSync.storageKey`, the 8 to 160 character pulse token bounds and
@@ -6232,8 +6249,9 @@ get a record only if a change adds a second machine:
   whose seek permission is revoked mid-drag, then accepts a fresh accessibility seek" shows no
   seek, one denial and the authoritative position after every move, so the fix-lane candidate is
   closed.
-- Guest join attempt (`src/network/guest.ts`): an old inline cancel in `src/ui/setup-guest.ts`
-  skips `invalidateGuestJoinAttempt`; a fix-lane candidate only with a failing test.
+- Guest join attempt (`src/network/guest.ts`): one owner. Back on the setup screens cancels it
+  through `cancelPendingSessionSetup` (`src/network/peer.ts`), which calls
+  `invalidateGuestJoinAttempt`; a PRO entry ends with the page navigation its Back makes.
 - PRO Durable Object alarm (`scheduleAlarm`) and the signaling Durable Object alarms: single owners
   with side hints.
 - Page view transitions (`animateTransition()` in `src/ui/dom.ts`, checked 2026-11-28 for PR #650):

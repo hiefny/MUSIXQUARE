@@ -626,9 +626,9 @@ describe('shared loader (material elastic spinner)', () => {
         copies.push([`${file} ${loader.getAttribute('class')}`, loader]);
       }
     }
-    // The splash, seven app loaders, two on the design-system page (large + boot splash demo),
+    // The splash, eight app loaders, two on the design-system page (large + boot splash demo),
     // and one on the standalone full-screen loading preview.
-    expect(copies).toHaveLength(11);
+    expect(copies).toHaveLength(12);
     for (const [label, loader] of copies) {
       expect(parts(loader), label).toEqual(expected);
       expect(loader.getAttribute('aria-hidden'), label).toBe('true');

@@ -146,7 +146,6 @@ function loadRuntime(reconcileStartedSession: boolean): Promise<DemoRuntime> {
   runtimeLoad ??= Promise.all([import('./mode.ts'), prepareSyncFlightRecorder()])
     .then(([loaded]) => {
       loaded.initDemoMode({
-        protocolHandlersRegistered: true,
         suppressFirstRunPrompt: suppressFirstRunPromptOnRuntimeInit,
       });
       runtime = loaded;

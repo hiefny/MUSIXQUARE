@@ -184,7 +184,7 @@ export function acceptYouTubeWarmPlaying(
  *   state; false: only for a PAUSED or CUED iframe of the machine's video.
  * @param reseekAfterGap true: a re-seek follows its pause after
  *   YOUTUBE_ARM_PAUSE_SEEK_GAP_MS on `schedule`, behind `fence(true)`, where a
- *   throw leaves the timer; false: at once, inside the poll.
+ *   seek that throws leaves the polls going; false: at once, inside the poll.
  * @param seekFailed The machine's failure when the first seek throws; null:
  *   the polls go on.
  * @param settled The machine's next step once the iframe is settled.
@@ -230,7 +230,16 @@ export function settleYouTubeAtTarget<Player extends YouTubeArmPlayer>(
         if (attempts % YOUTUBE_ARM_SETTLE_RESEEK_EVERY === 0) {
           player.pauseVideo();
           if (reseekAfterGap) {
-            schedule(() => fence(true)?.seekTo(target(true), true), YOUTUBE_ARM_PAUSE_SEEK_GAP_MS);
+            // This poll's catch is gone when the gap ends, so the late seek has its own.
+            schedule(() => {
+              const latePlayer = fence(true);
+              if (!latePlayer) return;
+              try {
+                latePlayer.seekTo(target(true), true);
+              } catch {
+                // The polls go on, and the next re-seek tries again.
+              }
+            }, YOUTUBE_ARM_PAUSE_SEEK_GAP_MS);
           } else {
             player.seekTo(target(true), true);
           }

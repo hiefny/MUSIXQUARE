@@ -13,8 +13,18 @@ let captureStartProbe = idleCaptureStartProbe;
 const uncapturedStartProbe: SystemAudioCapturedStartProbe = () => null;
 let capturedStartProbe = uncapturedStartProbe;
 
-/** The coordinator is device one; only fully connected, unique guests count. */
+/**
+ * The coordinator is device one; only fully connected, unique guests count. A
+ * PRO room has no peers of its own: its device list projects the server's
+ * presence, this device included. That list can trail the server, whose lease
+ * keeps the final say.
+ */
 function getConnectedSystemAudioDeviceCount(): number {
+  if (getState('room.context').kind === 'pro') {
+    return (getState('network.lastKnownDeviceList') ?? []).filter(
+      (device) => device.status === 'connected',
+    ).length;
+  }
   const connectedGuestIds = new Set(
     getState('network.connectedPeers')
       .filter((peer) => peer.status === 'connected')

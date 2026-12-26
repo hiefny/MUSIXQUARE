@@ -236,6 +236,7 @@ export function describeProRoomJoinFailure(error: unknown): string {
         ? t('pro.join_rate_limited', { count: Math.ceil(seconds / 60) })
         : t('pro.join_rate_limited_later');
     }
+    if (error.code === 'SERVICE_MAINTENANCE') return t('error.service_maintenance');
   }
   return t('pro.connect_failed');
 }

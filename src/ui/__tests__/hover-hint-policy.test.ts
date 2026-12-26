@@ -29,6 +29,11 @@ const CONTENT_TITLES: ReadonlyArray<{ file: string; count: number; reason: strin
     reason: 'the full metadata line under the track title, which can be cut',
   },
   {
+    file: 'src/ui/dom.ts',
+    count: 2,
+    reason: 'the full track title where reduced motion holds it still and cut',
+  },
+  {
     file: 'src/youtube/iframe.ts',
     count: 2,
     reason: 'the YouTube frame’s name and its key for language changes',

@@ -63,12 +63,11 @@ function normalizeAccountNicknameWithLimit(
   ) {
     return null;
   }
-  const policyKey = displayNameSecuritySkeleton(comparisonKey);
   if (
-    RESERVED_NICKNAMES.has(policyKey) ||
-    GENERATED_PEER_NAME_RE.test(policyKey) ||
-    NUMBER_BADGE_NAME_RE.test(policyKey) ||
-    containsEnglishNicknameProfanity(policyKey)
+    RESERVED_NICKNAMES.has(comparisonKey) ||
+    GENERATED_PEER_NAME_RE.test(comparisonKey) ||
+    NUMBER_BADGE_NAME_RE.test(comparisonKey) ||
+    containsEnglishNicknameProfanity(comparisonKey)
   ) {
     return null;
   }
@@ -78,14 +77,17 @@ function normalizeAccountNicknameWithLimit(
 /**
  * Canonical global-uniqueness key. The display spelling remains NFC, while
  * compatibility forms and casing (for example full-width MUSIXQUARE) share a
- * single database claim. Authorization must continue to use account/member
+ * single database claim, and so do spellings that differ only in selectors,
+ * tags, or joiners, which can look exactly the same. Authorization must continue to use account/member
  * IDs; this key is only a product-level name reservation.
  */
 export function accountNicknameKey(value: unknown): string | null {
   if (typeof value !== 'string' || !value) return null;
-  const key = value.normalize('NFKC').toLocaleLowerCase('en-US').normalize('NFC');
-  return key && sanitizeDisplayNameForValidation(key) === key && hasVisibleDisplayNameContent(key)
-    ? key
+  const folded = value.normalize('NFKC').toLocaleLowerCase('en-US').normalize('NFC');
+  return folded &&
+    sanitizeDisplayNameForValidation(folded) === folded &&
+    hasVisibleDisplayNameContent(folded)
+    ? displayNameSecuritySkeleton(folded).normalize('NFC')
     : null;
 }
 

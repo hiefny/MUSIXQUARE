@@ -133,6 +133,13 @@ describe('control names and states in the app markup (hint and name copy rule)',
 });
 
 describe('app UX markup contract', () => {
+  it('keeps the hidden status texts of Connect inside the body that scrolls them', () => {
+    // Placed against the pane, they gave it a height of its own, and it stayed
+    // scrolled after a phone was turned back from the compact layout.
+    expect(appSource).toMatch(/<span class="sr-only" id="room-password-status"><\/span>/u);
+    expect(appStylesheet).toMatch(/#tab-connect > \.tab-body \{\s*position: relative;\s*\}/u);
+  });
+
   it('keeps the identity chip and primary actions free of decorative glow artifacts', () => {
     expect(appDocument.querySelector('#role-badge .role-dot')).toBeNull();
     expect(appDocument.querySelector('.nav-blur-halo')).toBeNull();
@@ -193,6 +200,50 @@ describe('app UX markup contract', () => {
     );
   });
 
+  it('keeps the phone and desktop copies of the connect panel and Help the same', () => {
+    // index.html writes both twice; a part added to one copy belongs in the other.
+    const contentOf = (selector: string): string => {
+      const copy = appDocument.querySelector(selector)!.cloneNode(true) as Element;
+      for (const element of copy.querySelectorAll('*')) {
+        for (const name of ['id', 'aria-labelledby', 'aria-describedby', 'aria-controls']) {
+          const value = element.getAttribute(name);
+          if (value !== null) {
+            element.setAttribute(
+              name,
+              value.replace(/^(?:desktop|connect)-/u, '').replace(/-mobile$/u, ''),
+            );
+          }
+        }
+        // The copies' only different look: how the divider under Help is inset.
+        element.classList.replace('divider-narrower', 'divider-narrow');
+      }
+      return copy.innerHTML
+        .replace(/\s+/gu, ' ')
+        .replace(/ ?([<>]) ?/gu, '$1')
+        .trim();
+    };
+    const connect = contentOf('#tab-connect > .tab-body');
+    expect(connect).toContain('room-password-toggle');
+    expect(contentOf('#desktop-connect-content')).toBe(connect);
+    const help = contentOf('#tab-guide > .tab-body');
+    expect(help).toContain('data-i18n-html="legal.content_html"');
+    expect(contentOf('#settings-subtab-panel-help > .desktop-help-section')).toBe(help);
+  });
+
+  it('draws the EQ bars with the shared slider track, so their ends are round too', () => {
+    for (const engine of ['-webkit-slider-runnable-track', '-moz-range-track']) {
+      expect(declarationsForSelector(`input[type='range']::${engine}`)[0]).toContain(
+        'border-radius: 100px;',
+      );
+      const own = declarationsForSelector(`input[type='range'].eq-slider::${engine}`).join('');
+      expect(own, engine).not.toMatch(/border-radius|height|background|transition/u);
+    }
+    // The bars are turned a quarter, so right-to-left keeps their fill direction.
+    expect(readFileSync(resolve('css/rtl.css'), 'utf8')).toContain(
+      "input[type='range']:not(.eq-slider)",
+    );
+  });
+
   it('uses stable cutout question icons on help titles without changing navigation icons', () => {
     const icons = [...appDocument.querySelectorAll<SVGElement>('.help-question-icon')];
     const compactNavPath = appDocument.querySelector('#btn-help-compact path')?.getAttribute('d');
@@ -228,10 +279,14 @@ describe('app UX markup contract', () => {
     expect(appStylesheet).not.toContain('.help-question-icon-mark');
   });
 
-  it('puts the Beta badge under the preparing label where both do not fit on one line', () => {
-    expect(appStylesheet).toMatch(
-      /#btn-system-audio\[aria-busy='true'\] \.media-source-label-row\s*\{[^}]*flex-wrap:\s*wrap;/u,
-    );
+  it('puts the Beta badge under the System audio label where both do not fit on one line', () => {
+    const row = declarationsForSelector('.file-select-btn .media-source-label-row').join('\n');
+    expect(row).toContain('flex-wrap: wrap;');
+    expect(row).toContain('gap: 4px 16px;');
+    // Under the words the badge starts where they do.
+    expect(
+      declarationsForSelector('.file-select-btn .media-source-beta-badge').join('\n'),
+    ).not.toContain('margin-inline-start: auto');
     expect(appStylesheet).not.toMatch(
       /\[aria-busy='true'\] \.media-source-beta-badge\s*\{[^}]*display:\s*none/u,
     );
@@ -372,7 +427,7 @@ describe('app UX markup contract', () => {
     expect(mainSync?.querySelector('.play-action-label')?.getAttribute('data-i18n')).toBe(
       'player.sync_compact',
     );
-    expect(mainSync?.getAttribute('data-i18n-aria-label')).toBe('common.sync');
+    expect(mainSync?.getAttribute('data-i18n-aria-label')).toBe('player.sync_aria');
     expect(
       mainMedia
         ?.querySelector('.play-action-media-content .play-action-label')
@@ -453,7 +508,8 @@ describe('app UX markup contract', () => {
     const steps = [...appDocument.querySelectorAll<HTMLElement>('[data-demo-step]')];
     const next = appDocument.querySelector('[data-demo-next]');
 
-    expect(navigation?.hasAttribute('role')).toBe(false);
+    // A label is read only with a role to carry it.
+    expect(navigation?.getAttribute('role')).toBe('group');
     expect(navigation?.contains(next)).toBe(true);
     expect(steps).toHaveLength(3);
     expect(steps.map((step) => step.getAttribute('aria-pressed'))).toEqual([
@@ -462,6 +518,58 @@ describe('app UX markup contract', () => {
       'false',
     ]);
     expect(steps.every((step) => !step.hasAttribute('aria-selected'))).toBe(true);
+  });
+
+  it('gives the demo track list its rows as list items', () => {
+    const list = appDocument.querySelector('.demo-track-list');
+    expect(list?.getAttribute('role')).toBe('list');
+    const rows = [...(list?.children ?? [])];
+    expect(rows).toHaveLength(4);
+    expect(rows.every((row) => row.getAttribute('role') === 'listitem')).toBe(true);
+  });
+
+  it('marks the tab, section and help titles as headings', () => {
+    const levels = (selector: string) =>
+      [...appDocument.querySelectorAll(selector)]
+        // The playlist's own name is the label of the button around it, and
+        // the header keeps a heading of its own beside that button.
+        .filter((title) => !title.closest('button'))
+        .map((title) => [title.getAttribute('role'), title.getAttribute('aria-level')].join(' '));
+    expect(levels('.tab-title')).toEqual(Array(4).fill('heading 2'));
+    for (const selector of ['.section-title', '.help-title']) {
+      expect(levels(selector).length).toBeGreaterThan(0);
+      expect(new Set(levels(selector)), selector).toEqual(new Set(['heading 3']));
+    }
+  });
+
+  it('names every tab, and the tab list, also where only the icons show', () => {
+    const list = appDocument.querySelector('[role="tablist"].bottom-nav');
+    expect(list?.getAttribute('data-i18n-aria-label')).toBe('nav.main_menu');
+    const names = [...(list?.querySelectorAll('[role="tab"]') ?? [])]
+      // Help leaves the icon row for the button beside the role badge.
+      .filter((tab) => tab.id !== 'nav-guide')
+      .map((tab) => tab.getAttribute('data-i18n-aria-label'));
+    expect(names).toEqual(['nav.home', 'nav.playlist', 'nav.connect', 'nav.settings']);
+  });
+
+  it('keeps decoration and descriptions out of a read-through', () => {
+    const pictures = [
+      ...appDocument.querySelectorAll('.help-title svg, .ob-icon-circle svg, .wordmark-decor svg'),
+    ];
+    expect(pictures.length).toBeGreaterThan(14);
+    expect(pictures.every((picture) => picture.closest('svg[aria-hidden], div[aria-hidden]'))).toBe(
+      true,
+    );
+    // Hidden, they are still read with the control that points at them.
+    for (const id of [
+      'visualizer-accessible-label',
+      'visualizer-current-mode',
+      'visualizer-mode-hint',
+      'chat-copy-hint',
+      'manual-sync-range-hint',
+    ]) {
+      expect(appDocument.getElementById(id)?.hidden, id).toBe(true);
+    }
   });
 
   it("folds the current demo step's hidden number so its label sits at the pill's centre", () => {
@@ -646,7 +754,7 @@ describe('app UX markup contract', () => {
 
       const disabledRule = declarationsForSelector(`${selector}[aria-disabled='true']`);
       expect(disabledRule, `${selector} disabled style`).toHaveLength(1);
-      expect(disabledRule[0]).toMatch(/opacity:\s*0\.42\s*;/u);
+      expect(disabledRule[0]).toMatch(/opacity:\s*var\(--unavailable-opacity\)\s*;/u);
 
       // Keyboard focus sits behind the keyboard gate (src/ui/hover-pointer.ts).
       const focusRule = declarationsForSelector(
@@ -661,14 +769,18 @@ describe('app UX markup contract', () => {
       state === 'hover'
         ? `:where(html[data-hover-pointer]) ${selector}[aria-disabled='true']:hover`
         : `${selector}[aria-disabled='true']:${state}`;
+    // Sync and Media take their states from css/playback-actions.css alone.
     for (const selector of largeActions) {
       for (const state of ['hover', 'active']) {
-        const rules = declarationsForSelector(gated(selector, state));
-        expect(rules, `${selector} ${state} style`).toHaveLength(1);
-        expect(rules[0]).toMatch(/background:\s*var\(--surface-2\)\s*;/u);
-        if (state === 'active') expect(rules[0]).toMatch(/transform:\s*none\s*;/u);
+        expect(declarationsForSelector(gated(selector, state)), selector).toEqual([]);
       }
     }
+    expect(playbackActionsStylesheet).toMatch(
+      /:is\(#btn-sync, #btn-media-source\)\[aria-disabled='true'\]:hover \{\s*background: var\(--play-action-surface\);\s*\}/u,
+    );
+    expect(playbackActionsStylesheet).toMatch(
+      /:is\(#btn-sync, #btn-media-source\)\[aria-disabled='true'\]:active \{\s*background: var\(--play-action-surface\);\s*transform: none;\s*\}/u,
+    );
 
     for (const selector of compactActions) {
       for (const state of ['hover', 'active']) {
@@ -706,10 +818,39 @@ describe('app UX markup contract', () => {
     );
   });
 
-  it('breaks a YouTube card title inside a word only when the word is longer than the line', () => {
-    const title = declarationsForSelector('.chat-yt-title').join('\n');
-    expect(title).toContain('overflow-wrap: anywhere');
-    expect(title).not.toContain('break-all');
+  it('breaks chat text inside a word only when the word is longer than the line', () => {
+    for (const selector of [
+      '.chat-yt-title',
+      '.chat-input',
+      '.chat-bubble',
+      '.chat-pinned-notice-text',
+    ]) {
+      const text = declarationsForSelector(selector).join('\n');
+      expect(text, selector).toContain('overflow-wrap: anywhere');
+      expect(text, selector).not.toContain('break-all');
+      // Safari before 15.4 and Chromium 79 do not know `anywhere`.
+      expect(text, selector).toContain('word-break: break-word');
+    }
+    // The Korean rule takes word-break for itself, so its fallback is here.
+    expect(declarationsForSelector('html:lang(ko) .chat-bubble').join('\n')).toMatch(
+      /overflow-wrap: break-word;\s*overflow-wrap: anywhere;/u,
+    );
+  });
+
+  it('keeps Korean words whole in Help, the chat, a full notice and the sync hint', () => {
+    for (const selector of [
+      '.help-desc',
+      '.chat-bubble',
+      '.chat-input',
+      '.chat-yt-title',
+      '.chat-pinned-notice-text',
+      '#dialog-overlay.dialog-reading .dialog-message',
+      '.sync-direction-hint',
+    ]) {
+      expect(declarationsForSelector(`html:lang(ko) ${selector}`).join('\n'), selector).toContain(
+        'word-break: keep-all;',
+      );
+    }
   });
 
   it('draws the edge of the open chat sheet over its messages in contrast themes', () => {
@@ -723,11 +864,13 @@ describe('app UX markup contract', () => {
     // Handle row 36px (16px above and below its 4px bar), composer 58px
     // (10px, a 40px line, 6px and the 2px underline), 4px between them.
     expect(list.replace(/\s+/gu, ' ')).toContain(
-      '--chat-cmd-room: calc( var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) - var(--safe-nav-bottom, 0px) );',
+      '--chat-cmd-room: min( calc( var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) - var(--safe-nav-bottom, 0px) ), calc( var(--app-height, 100dvh) - var(--keyboard-view-top, 0px) - var(--keyboard-overlap, 0px) - 62px - var(--safe-nav-bottom, 0px) ) );',
     );
-    expect(list).toMatch(/max-height:\s*min\(240px, var\(--chat-cmd-room\)\);/u);
+    expect(list).toMatch(
+      /max-height:\s*min\(var\(--chat-cmd-fit, 234px\), var\(--chat-cmd-room\)\);/u,
+    );
     // A list that fills the sheet hides the message text beside its corners.
-    expect(list).toContain('clamp(0px, calc(240px - var(--chat-cmd-room)), 5px)');
+    expect(list).toContain('clamp(0px, calc(234px - var(--chat-cmd-room)), 5px)');
     for (const [, shadow = ''] of appStylesheet.matchAll(
       /\.chat-cmd-suggest[^{}]*\{[^}]*?box-shadow:([^;]*);/gu,
     )) {
@@ -735,6 +878,25 @@ describe('app UX markup contract', () => {
     }
     expect(list).toMatch(/bottom:\s*calc\(100% \+ 4px\);/u);
     expect(list).toMatch(/overflow-y:\s*auto;/u);
+  });
+
+  it('puts a command description below its usage when its longest word does not fit beside it', () => {
+    const row = declarationsForSelector('.chat-cmd-item').join('\n');
+    const description = declarationsForSelector('.chat-cmd-desc').join('\n');
+    expect(row).toContain('flex-wrap: wrap');
+    expect(declarationsForSelector('.chat-cmd-usage').join('\n')).toContain('white-space: nowrap');
+    // The zero basis leaves the longest word as the width that decides.
+    expect(description).toContain('flex: 1 1 0');
+    expect(description).toContain('overflow-wrap: break-word');
+    expect(description).not.toContain('min-width');
+  });
+
+  it('paints the command list over the round button that goes to the newest message', () => {
+    const layer = (name: string) => {
+      const rule = appStylesheet.match(new RegExp(`\\n  \\.${name}\\s*\\{([^}]*)\\}`, 'u'))?.[1];
+      return Number(rule?.match(/z-index:\s*(\d+);/u)?.[1]);
+    };
+    expect(layer('chat-cmd-suggest')).toBeGreaterThan(layer('chat-scroll-down-btn'));
   });
 
   it('uses content-sized wrappers for every collapsible audio control panel', () => {
@@ -800,8 +962,12 @@ describe('app UX markup contract', () => {
       { 'min-height': '0', 'min-width': '0', overflow: 'visible' },
     ]);
     // A locked Advanced panel dims like its buttons and still folds away.
-    expect(rules('.reveal-panel.host-ctrl-locked:not(.collapsed)')).toEqual([{ opacity: '0.4' }]);
-    expect(rules('.host-ctrl-locked')[0]).toMatchObject({ opacity: '0.4' });
+    expect(rules('.reveal-panel.host-ctrl-locked:not(.collapsed)')).toEqual([
+      { opacity: 'var(--unavailable-opacity)' },
+    ]);
+    expect(rules('.host-ctrl-locked')[0]).toMatchObject({
+      opacity: 'var(--unavailable-opacity)',
+    });
     // Under reduced motion every reveal and the device chevron change at once.
     expect(reducedOpen).toEqual({ transition: 'none !important' });
     expect(reducedClosed).toEqual({ transition: 'none !important' });
@@ -889,13 +1055,12 @@ describe('app UX markup contract', () => {
     );
     for (const nudge of overlay?.querySelectorAll('.sync-nudge-btn') ?? []) {
       expect(nudge.getAttribute('aria-describedby')).toBe('manual-sync-direction-hint');
+      expect(nudge.getAttribute('aria-label')).toBe(`${nudge.textContent} ms`);
     }
     expect(appDocument.getElementById('manual-sync-range-hint')?.textContent).toContain(
       '-9999 … +9999 ms',
     );
-    expect(
-      appDocument.getElementById('manual-sync-range-hint')?.classList.contains('sr-only'),
-    ).toBe(true);
+    expect(appDocument.getElementById('manual-sync-range-hint')?.hidden).toBe(true);
     expect(editor?.classList.contains('chat-input')).toBe(true);
     expect(editor?.parentElement?.classList.contains('chat-input-wrapper')).toBe(true);
     expect(appStylesheet).toMatch(
@@ -1065,7 +1230,6 @@ describe('app UX markup contract', () => {
     // on the left of Refresh. Closing declines like Back, so only that feature
     // stays unopened and the room stays as it is.
     expect(recoverySource).toContain("secondaryText: t('common.close')");
-    expect(recoverySource).not.toContain('cancelText');
     expect(recoverySource).toContain("return result.action === 'ok' ? 'accept' : 'decline';");
     // No abort signal or room check that would hide or retract it in a room
     // the way the waiting-worker update dialog was before 2026-10-17.
@@ -1353,6 +1517,21 @@ describe('app UX markup contract', () => {
         expect(rules, `${lang} ${line}`).toMatch(/word-break:\s*normal\s*;/);
         expect(rules, `${lang} ${line}`).toMatch(/overflow-wrap:\s*anywhere\s*;/);
         expect(rules, `${lang} ${line}`).toMatch(/line-break:\s*strict\s*;/);
+      }
+    }
+  });
+
+  it('lets Japanese and Chinese setup, slide and tour copy wrap inside unbroken runs', () => {
+    for (const lang of ['ja', 'zh-Hans', 'zh-Hant']) {
+      for (const copy of [
+        '.setup-header-text p',
+        '.ob-slide .ob-desc',
+        '.demo-step-copy p',
+        '.demo-step-body',
+      ]) {
+        const rules = declarationsForSelector(`html:lang(${lang}) ${copy}`).join('\n');
+        expect(rules, `${lang} ${copy}`).toMatch(/word-break:\s*normal\s*;/);
+        expect(rules, `${lang} ${copy}`).toMatch(/line-break:\s*strict\s*;/);
       }
     }
   });

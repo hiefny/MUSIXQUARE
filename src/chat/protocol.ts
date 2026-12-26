@@ -21,6 +21,7 @@ import { broadcast, safeSend } from '../network/peer-state.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import type { ProRealtimeRelayEnvelope } from '../pro-room/network-bridge.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
+import { isolateBidi } from '../i18n/bidi.ts';
 import { getDisplayedLanguage, t } from '../i18n/index.ts';
 import type { I18nKey } from '../i18n/index.ts';
 import { filterProfanity } from './profanity.ts';
@@ -54,7 +55,7 @@ let _latestPinnedNotice: PinnedNoticePayload | null | undefined;
 
 /** `/notice off` takes the notice down instead of posting the word. */
 export function isNoticeOff(text: string): boolean {
-  return text.trim().toLowerCase() === 'off';
+  return text.normalize('NFKC').trim().toLowerCase() === 'off';
 }
 
 function isNoticeParams(value: unknown): value is Record<string, string | number> {
@@ -405,12 +406,13 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
     const i18nKey = typeof payload.i18nKey === 'string' ? payload.i18nKey : '';
     const i18nParams = isNoticeParams(payload.i18nParams) ? payload.i18nParams : undefined;
     if (i18nKey) {
-      const localized = t(i18nKey as I18nKey, i18nParams);
+      const localized = localizeSystemNotice(i18nKey as I18nKey, i18nParams);
       if (localized !== i18nKey) text = localized;
     }
     if (text) {
       addSystemChatMessage(text, systemNoticeOptions(i18nKey, i18nParams));
       playChatSystemEventSound(i18nKey || undefined, i18nParams);
+      reportPresenceChange(i18nKey, i18nParams);
     }
     return;
   }
@@ -457,8 +459,8 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
     if (targetId === myId) setState('network.chatMuted', payload.on);
     addSystemChatMessage(
       payload.on
-        ? t('chat.cmd_muted', { name: targetLabel })
-        : t('chat.cmd_unmuted', { name: targetLabel }),
+        ? t('chat.cmd_muted', { name: isolateBidi(targetLabel) })
+        : t('chat.cmd_unmuted', { name: isolateBidi(targetLabel) }),
     );
   } else if (kind === 'freeze' && typeof payload.on === 'boolean') {
     setState('network.chatFrozen', payload.on);
@@ -828,7 +830,7 @@ function handleChatMute(data: Record<string, unknown>, conn?: DataConnection): v
   if (targetId === myId) {
     setState('network.chatMuted', true);
   }
-  addSystemChatMessage(t('chat.cmd_muted', { name: targetLabel }));
+  addSystemChatMessage(t('chat.cmd_muted', { name: isolateBidi(targetLabel) }));
 }
 
 function handleChatUnmute(data: Record<string, unknown>, conn?: DataConnection): void {
@@ -842,7 +844,7 @@ function handleChatUnmute(data: Record<string, unknown>, conn?: DataConnection):
   if (targetId === myId) {
     setState('network.chatMuted', false);
   }
-  addSystemChatMessage(t('chat.cmd_unmuted', { name: targetLabel }));
+  addSystemChatMessage(t('chat.cmd_unmuted', { name: isolateBidi(targetLabel) }));
 }
 
 function handleChatFreeze(_data: Record<string, unknown>, conn?: DataConnection): void {
@@ -1021,6 +1023,23 @@ function handleChatFilter(data: Record<string, unknown>, conn?: DataConnection):
   addSystemChatMessage(on ? t('chat.cmd_filter_on') : t('chat.cmd_filter_off'));
 }
 
+/** The notice in this device's language. Names and titles keep their own direction in it. */
+function localizeSystemNotice(
+  i18nKey: I18nKey,
+  params: Record<string, string | number> | undefined,
+): string {
+  return t(
+    i18nKey,
+    params &&
+      Object.fromEntries(
+        Object.entries(params).map(([name, value]) => [
+          name,
+          typeof value === 'string' ? isolateBidi(value) : value,
+        ]),
+      ),
+  );
+}
+
 function systemNoticeOptions(
   i18nKey: string | undefined,
   params: Record<string, string | number> | undefined,
@@ -1046,13 +1065,14 @@ function handleChatSystem(data: Record<string, unknown>, conn?: DataConnection):
   const i18nKey = data.i18nKey as string | undefined;
   const i18nParams = isNoticeParams(data.i18nParams) ? data.i18nParams : undefined;
   if (i18nKey) {
-    const localized = t(i18nKey as I18nKey, i18nParams);
+    const localized = localizeSystemNotice(i18nKey as I18nKey, i18nParams);
     if (localized !== i18nKey) text = localized;
   }
 
   if (text) {
     addSystemChatMessage(text, systemNoticeOptions(i18nKey, i18nParams));
     playChatSystemEventSound(i18nKey, i18nParams);
+    reportPresenceChange(i18nKey, i18nParams);
   }
 }
 
@@ -1094,9 +1114,18 @@ export function announceSystemMessageLocally(
   params?: Record<string, string | number>,
   options = systemNoticeOptions(i18nKey, params),
 ): void {
-  const fallbackText = t(i18nKey, params);
-  bus.emit('chat:system-message', fallbackText, options);
+  bus.emit('chat:system-message', localizeSystemNotice(i18nKey, params), options);
   playChatSystemEventSound(i18nKey, params);
+  reportPresenceChange(i18nKey, params);
+}
+
+/** Joins and leaves also show outside the chat; every other system row stays in it. */
+function reportPresenceChange(
+  i18nKey: string | undefined,
+  params?: Record<string, string | number>,
+): void {
+  if (i18nKey !== 'chat.peer_connected' && i18nKey !== 'chat.peer_disconnected') return;
+  if (typeof params?.name === 'string') bus.emit('chat:presence-changed', i18nKey, params.name);
 }
 
 /**

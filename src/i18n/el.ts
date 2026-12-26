@@ -33,8 +33,6 @@ const el: Record<I18nKey, string> = {
   'common.info': 'Πληροφορίες',
   'common.stay': 'Παραμονή',
   'common.leave': 'Αποχώρηση',
-  'common.granted': 'δόθηκε',
-  'common.revoked': 'ανακλήθηκε',
   'common.stop': 'Διακοπή',
   'common.pause': 'Παύση',
   'setup.carousel_pause': 'Παύση αυτόματης εναλλαγής διαφανειών',
@@ -59,14 +57,19 @@ const el: Record<I18nKey, string> = {
   'account.login_title': 'Σύνδεση',
   'account.login_cancelled': 'Η σύνδεση ακυρώθηκε',
   'account.login_failed': 'Η σύνδεση απέτυχε\nΔοκιμάστε ξανά',
+  'account.login_popup_blocked':
+    'Ο φυλλομετρητής απέκλεισε το παράθυρο σύνδεσης\nΕπιτρέψτε τα αναδυόμενα παράθυρα και δοκιμάστε ξανά',
+  'account.session_ended': 'Η σύνδεσή σας έληξε\nΣυνδεθείτε ξανά',
   'account.welcome_back': 'Καλώς ήρθατε ξανά,\n{{name}}',
   'account.login_message':
     'Συνδεθείτε με Google για να διατηρείτε το ψευδώνυμό σας σε όλα τα δωμάτια. Μπορείτε να συνεχίσετε και χωρίς σύνδεση.',
+  'account.login_message_nickname': 'Συνδεθείτε με Google για να αλλάξετε το ψευδώνυμό σας.',
   'account.google_continue': 'Συνέχεια με Google',
   'account.terms': 'Όροι',
   'account.privacy': 'Απόρρητο',
   'account.unavailable':
     'Η σύνδεση είναι προσωρινά μη διαθέσιμη. Μπορείτε να συνεχίσετε χωρίς αυτήν.',
+  'account.still_unavailable': 'Η σύνδεση δεν είναι ακόμη διαθέσιμη\nΔοκιμάστε ξανά αργότερα',
   'account.account_title': 'Λογαριασμός',
   'account.stats_sessions_label': 'Δωμάτια που επισκεφθήκατε',
   'account.stats_listening_label': 'Χρόνος ακρόασης',
@@ -120,6 +123,7 @@ const el: Record<I18nKey, string> = {
   'nav.settings': 'Ρυθμίσεις',
   'nav.help': 'Βοήθεια',
   'nav.connect': 'Σύνδεση',
+  'nav.main_menu': 'Κύριο μενού',
   'nav.playlist_compact': 'Λίστα',
   'nav.connect_compact': 'Σύνδεση',
   'nav.settings_compact': 'Ρυθμίσεις',
@@ -127,12 +131,14 @@ const el: Record<I18nKey, string> = {
 
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Δεν αναπαράγονται πολυμέσα',
-  'player.select_file_hint': 'Επιλέξτε αρχείο ή ελέγξτε τη λίστα αναπαραγωγής',
+  'player.select_file_hint': 'Επιλέξτε αρχείο ή ελέγξτε τη λίστα',
   'player.wait_for_media_hint': 'Ό,τι ξεκινήσει θα παίζει συγχρονισμένα',
   'player.visualizer': 'Απεικόνιση ήχου',
   'player.seek': 'Θέση αναπαραγωγής',
   'player.seek_unavailable_system_audio':
     'Δεν μπορείτε να αλλάξετε θέση όσο κοινοποιείται ο ήχος συστήματος',
+  'player.live': 'Ζωντανά',
+  'player.go_live': 'Μετάβαση στη ζωντανή μετάδοση',
   'player.volume': 'Ένταση',
   'player.toggle_mute': 'Σίγαση',
   'player.fullscreen': 'Πλήρης οθόνη',
@@ -153,12 +159,13 @@ const el: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Ελέγχονται τα δικαιώματα διαχειριστή',
   'player.shuffle_mode': 'Τυχαία αναπαραγωγή',
   'player.sync_compact': 'Συγχρ.',
+  'player.sync_aria': 'Συγχρονισμός',
   'player.syncing_compact': 'Συγχρ…',
   'player.play_media': 'Αναπαραγωγή πολυμέσων',
   'player.play_media_compact': 'Μέσα',
   'player.play_media_action': 'Αναπαραγωγή πολυμέσων',
   'player.add_media': 'Προσθήκη πολυμέσων',
-  'player.play_start': 'Προσθήκη στην ουρά',
+  'player.play_start': 'Προσθήκη στη λίστα',
   'player.select_media': 'Επιλέξτε πολυμέσα για αναπαραγωγή',
   'player.play_together': 'Συγχρονισμένη αναπαραγωγή',
   'player.play_speakers': 'Χρήση ως ηχείο',
@@ -186,7 +193,8 @@ const el: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Η τυχαία αναπαραγωγή είναι ανενεργή',
   'playlist.empty_hint': 'Δεν υπάρχουν ακόμα πολυμέσα',
   'playlist.loading_info': 'Φόρτωση πληροφοριών κομματιού...',
-  'playlist.sub_load_failed': 'Δεν ήταν δυνατή η φόρτωση των πληροφοριών βίντεο',
+  'playlist.sub_load_failed':
+    'Δεν ήταν δυνατή η φόρτωση των πληροφοριών βίντεο. Πατήστε για να δοκιμάσετε ξανά',
   'playlist.select_track': 'Επιλογή του {{title}}',
   'playlist.select_mode_hint': 'Επιλογή αυτού του κομματιού και μετάβαση σε λειτουργία επιλογής',
   'playlist.deselect_all': 'Κατάργηση όλων των επιλογών',
@@ -201,6 +209,7 @@ const el: Record<I18nKey, string> = {
   'playlist.move_action': 'Μετακίνηση',
   'playlist.video_fallback': 'Φόρτωση...',
   'playlist.track_fallback': 'Κομμάτι {{idx}}',
+  'playlist.video_number': 'Βίντεο {{idx}}',
   'playlist.deferred_load_hint': 'Ξεκινήστε την αναπαραγωγή για να φορτωθεί ολόκληρη η λίστα',
   'playlist.host_answer_pending':
     'Αναμονή για απόκριση από τη συσκευή του οικοδεσπότη\nΤο αίτημά σας μπορεί να εφαρμοστεί αργότερα',
@@ -270,8 +279,8 @@ const el: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Μίξη αντήχησης',
   'settings.reverb_decay': 'Χρόνος εξασθένησης αντήχησης',
   'settings.reverb_predelay': 'Προκαθυστέρηση αντήχησης',
-  'settings.reverb_lowcut': 'Αποκοπή χαμηλών αντήχησης',
-  'settings.reverb_highcut': 'Αποκοπή υψηλών αντήχησης',
+  'settings.reverb_lowcut': 'Υψιπερατό φίλτρο αντήχησης',
+  'settings.reverb_highcut': 'Χαμηλοπερατό φίλτρο αντήχησης',
   'settings.decay_time': 'Χρόνος εξασθένησης',
   'settings.predelay': 'Προκαθυστέρηση',
 
@@ -311,13 +320,14 @@ const el: Record<I18nKey, string> = {
   'connect.administrator_list': 'Διαχειριστές: {{count}}',
   'connect.room_owner_role': 'Κάτοχος δωματίου',
   'connect.administrator_role': 'Διαχειριστής',
+  'connect.administrator_offline': 'Εκτός σύνδεσης',
   'connect.administrator_settings_aria': 'Επεξεργασία δικαιωμάτων διαχειριστή για {{name}}',
   'connect.administrator_revoke_aria': 'Ανάκληση δικαιωμάτων διαχειριστή για {{name}}',
   'connect.administrator_grant_aria': 'Παραχώρηση δικαιωμάτων διαχειριστή σε {{name}}',
   'connect.kick_member_aria': 'Αφαίρεση {{name}}',
   'connect.kick_device_aria': 'Αφαίρεση {{name}}',
-  'connect.administrator_revoke_title': 'Ανάκληση δικαιωμάτων διαχειριστή;',
-  'connect.administrator_revoke_message': 'Να ανακληθούν τα δικαιώματα διαχειριστή για {{name}};',
+  'connect.administrator_revoke_title': 'Να ανακληθούν τα δικαιώματα διαχειριστή για {{name}};',
+  'connect.administrator_revoke_message': 'Δεν θα αφαιρεθεί από το δωμάτιο.',
   'connect.permissions_title': 'Δικαιώματα για {{name}}',
   'connect.permission_media_add': 'Διαχείριση πολυμέσων',
   'connect.permission_playback_control': 'Έλεγχος αναπαραγωγής',
@@ -333,17 +343,20 @@ const el: Record<I18nKey, string> = {
   'connect.generating_qr': 'Δημιουργία κωδικού QR...',
   'connect.qr_load_failed': 'Δεν ήταν δυνατή η φόρτωση του κωδικού QR',
   'connect.kick_title': 'Αφαίρεση συσκευής',
+  'connect.kick_member_title': 'Αφαίρεση μέλους',
   'connect.kick_message': 'Να αφαιρεθεί από το δωμάτιο: {{name}};',
   'connect.kick_yes': 'Αφαίρεση',
   'connect.kick_no': 'Όχι',
   'connect.kicked_title': 'Η συσκευή αφαιρέθηκε',
-  'connect.kicked_message': 'Ο οικοδεσπότης σάς αφαίρεσε από το δωμάτιο.',
+  'connect.kicked_message': 'Ο οικοδεσπότης ή ένας διαχειριστής σάς αφαίρεσε από αυτό το δωμάτιο.',
   'connect.copy_invite_link': 'Αντιγραφή πρόσκλησης',
   'connect.link_copied': 'Ο σύνδεσμος πρόσκλησης αντιγράφηκε',
+  'connect.code_copied': 'Ο κωδικός πρόσκλησης αντιγράφηκε',
   'connect.room_password_title': 'Κωδικός πρόσβασης δωματίου',
   'connect.room_password_on': 'Ο κωδικός εφαρμόστηκε',
   'connect.room_password_show': 'Εμφάνιση κωδικού πρόσβασης',
   'connect.room_password_hide': 'Απόκρυψη κωδικού πρόσβασης',
+  'connect.room_password_copied': 'Ο κωδικός πρόσβασης δωματίου αντιγράφηκε',
   'connect.room_password_invalid': 'Εισαγάγετε 8 ψηφία',
   'connect.room_password_disabled': 'Τα μέλη δεν χρειάζονται πλέον τον κωδικό πρόσβασης δωματίου',
   'connect.room_password_apply_pending':
@@ -365,8 +378,8 @@ const el: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Η σύνδεση με τον διακομιστή δωματίου αποκαταστάθηκε.',
   'connect.signaling_exhausted':
     'Ο διακομιστής δωματίου δεν αποκρίνεται.\nΔεν είναι δυνατή η σύνδεση νέων μελών.',
-  'connect.signaling_exhausted_pro':
-    'Ο διακομιστής δωματίου δεν αποκρίνεται. Οι νέες συνδέσεις και οι ζωντανές ενημερώσεις είναι περιορισμένες.',
+  'connect.signaling_exhausted_device':
+    'Αυτή η συσκευή δεν μπορεί να συνδεθεί με τον διακομιστή δωματίου.\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο.',
   'connect.signaling_retry': 'Επανάληψη',
   'connect.signaling_restart': 'Επανεκκίνηση δωματίου',
   'connect.signaling_new_room': 'Έναρξη νέου δωματίου',
@@ -426,9 +439,10 @@ const el: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Εισαγάγετε τον κωδικό πρόσκλησης',
   'setup.enter_host_code_alt': 'Σαρώστε τον κωδικό QR ή εισαγάγετε τον κωδικό.',
   'setup.scan_qr': 'Σάρωση κωδικού QR',
-  'setup.camera_permission_denied': 'Η άδεια κάμερας απορρίφθηκε',
-  'setup.camera_not_found': 'Δεν βρέθηκε διαθέσιμη κάμερα',
-  'setup.camera_unavailable': 'Δεν ήταν δυνατή η εκκίνηση της κάμερας',
+  'setup.camera_permission_denied':
+    'Η άδεια κάμερας απορρίφθηκε\nΕπιτρέψτε την στις ρυθμίσεις του φυλλομετρητή ή εισαγάγετε τον κωδικό',
+  'setup.camera_not_found': 'Δεν βρέθηκε διαθέσιμη κάμερα\nΕισαγάγετε τον κωδικό',
+  'setup.camera_unavailable': 'Δεν ήταν δυνατή η εκκίνηση της κάμερας\nΕισαγάγετε τον κωδικό',
   'setup.camera_stream_stalled':
     'Η προεπισκόπηση κάμερας δεν ξεκίνησε\nΑνοίξτε στον φυλλομετρητή ή εισαγάγετε τον κωδικό',
   'setup.connect_devices': 'Συνδέστε τις άλλες συσκευές σας για να ξεκινήσετε.',
@@ -454,10 +468,11 @@ const el: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Συνομιλία',
   'chat.open': 'Άνοιγμα συνομιλίας',
+  'chat.open_unread': 'Άνοιγμα συνομιλίας, μη αναγνωσμένα μηνύματα: {{count}}',
   'chat.placeholder': "Μήνυμα ή '/' για εντολές...",
   'chat.input_label': 'Μήνυμα συνομιλίας',
   'chat.send': 'Αποστολή μηνύματος',
-  'chat.start': 'Στείλτε ένα μήνυμα για να ξεκινήσετε!',
+  'chat.start': 'Στείλτε το πρώτο μήνυμα!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Η πρόσβασή σας στη συνομιλία είναι περιορισμένη',
@@ -474,6 +489,11 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Περιμένετε {{sec}} δευτ. πριν από την αποστολή',
   'chat.cmd_notice_prefix': 'Ανακοίνωση',
   'chat.cmd_notice_off': 'Η ανακοίνωση αφαιρέθηκε για όλους',
+  'chat.notice_close_title': 'Κλείσιμο ανακοίνωσης',
+  'chat.notice_close_message':
+    'Αν την αφαιρέσετε για όλους, η ανακοίνωση θα εξαφανιστεί και από τις οθόνες των άλλων.',
+  'chat.notice_close_here': 'Μόνο στην οθόνη μου',
+  'chat.notice_close_everyone': 'Αφαίρεση για όλους',
   'chat.system_sender': 'ΣΥΣΤΗΜΑ',
   'chat.bot_unavailable': 'Το BOT είναι διαθέσιμο μόνο σε δωμάτια PRO',
   'chat.bot_processing': 'Το BOT επεξεργάζεται το αίτημα...',
@@ -509,9 +529,9 @@ const el: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Αυτή η συσκευή δεν μπορεί να αναπαραγάγει το τρέχον κομμάτι.',
   'chat.system_audio_started_system_message':
-    'Η κοινοποίηση ήχου συστήματος ξεκίνησε. Μια μικρή καθυστέρηση μεταξύ της συσκευής του οικοδεσπότη και των συσκευών των μελών είναι φυσιολογική. Συνιστάται να μειώσετε όσο γίνεται περισσότερο την ένταση της συσκευής του οικοδεσπότη για να αποφύγετε την ηχώ.',
+    'Η κοινοποίηση ήχου συστήματος ξεκίνησε. Οι άλλες συσκευές τον αναπαράγουν με μικρή καθυστέρηση. Για να αποφύγετε την ηχώ, χαμηλώστε όσο γίνεται τον ήχο του υπολογιστή που κάνει την κοινοποίηση.',
   'chat.system_audio_stopped_system_message':
-    'Η κοινοποίηση ήχου συστήματος ολοκληρώθηκε. Ο οικοδεσπότης μπορεί να αυξήσει ξανά την ένταση της συσκευής ώστε να λειτουργεί πάλι ως ηχείο.',
+    'Η κοινοποίηση ήχου συστήματος ολοκληρώθηκε. Δυναμώστε ξανά τον ήχο του υπολογιστή που έκανε την κοινοποίηση, ώστε να λειτουργεί πάλι ως ηχείο.',
   'chat.remote_upload_limited_system_message':
     'Συμπληρώθηκε το όριο αποστολής αρχείων\nΤα απομακρυσμένα μέλη πρέπει να δοκιμάσουν ξανά αργότερα',
   'chat.remote_storage_quota_system_message':
@@ -525,6 +545,9 @@ const el: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Η συσκευή του οικοδεσπότη δεν αποκρίνεται. Το δωμάτιο μπορεί να είναι ασταθές',
   'chat.host_back_system_message': 'Ο οικοδεσπότης επέστρεψε',
+  'chat.network_lost_system_message':
+    'Αυτή η συσκευή είναι εκτός σύνδεσης. Ελέγξτε τη σύνδεσή σας στο διαδίκτυο',
+  'chat.network_back_system_message': 'Η σύνδεση με τον οικοδεσπότη αποκαταστάθηκε',
   'chat.missed_while_disconnected':
     'Τα μηνύματα που στάλθηκαν όσο ήσασταν εκτός σύνδεσης δεν μπορούν να εμφανιστούν',
   'chat.pinned_close': 'Κλείσιμο ανακοίνωσης',
@@ -532,7 +555,7 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Ιδιωτικό μήνυμα προς {{name}}',
   'chat.preview_whisper_from': 'Ιδιωτικό · {{name}}',
   'chat.preview_whisper_to': 'Ιδιωτικό σε {{name}}',
-  'chat.cmd_target_not_found': 'Δεν βρέθηκε η συσκευή: {{target}}',
+  'chat.cmd_target_not_found': 'Δεν βρέθηκε το μέλος: {{target}}',
   'chat.cmd_no_permission': 'Δεν διαθέτετε το απαιτούμενο δικαίωμα',
   'chat.cmd_self_refused': 'Δεν μπορείτε να χρησιμοποιήσετε αυτή την εντολή στον εαυτό σας',
   'chat.cmd_kick_protected': 'Δεν είναι δυνατή η αφαίρεση του οικοδεσπότη και των διαχειριστών',
@@ -541,8 +564,13 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_nick_changed': 'Το ψευδώνυμο άλλαξε σε {{name}}',
   'chat.cmd_already_op': 'Υπάρχουν ήδη δικαιώματα διαχειριστή για {{name}}',
   'chat.cmd_not_op': 'Δεν υπάρχουν δικαιώματα διαχειριστή για {{name}}',
+  'chat.cmd_op_granted': 'Δόθηκαν δικαιώματα διαχειριστή για {{name}}',
+  'chat.cmd_op_revoked': 'Αφαιρέθηκαν τα δικαιώματα διαχειριστή για {{name}}',
+  'chat.cmd_op_pro':
+    'Στα δωμάτια PRO, ο κάτοχος του δωματίου ορίζει τους διαχειριστές από την καρτέλα Σύνδεση',
   'chat.cmd_help_title': 'Διαθέσιμες εντολές',
-  'chat.cmd_help_target_hint': '* Ως [συσκευή] εισαγάγετε τον μοναδικό αριθμό της (π.χ. #1)',
+  'chat.cmd_help_target_hint':
+    '* Ως [μέλος] εισαγάγετε τον αριθμό ή το ψευδώνυμο από το /users (π.χ. #1)',
   'chat.cmd_unknown': 'Άγνωστη εντολή: /{{cmd}}',
   'chat.cmd_usage': 'Χρήση: {{usage}}',
   'chat.cmd_users_title': 'Συνδεδεμένα μέλη',
@@ -557,28 +585,29 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [δευτερόλεπτα]',
-  'chat.cmd_u_w': '/w [συσκευή] [μήνυμα]',
-  'chat.cmd_u_whisper': '/whisper [συσκευή] [μήνυμα]',
+  'chat.cmd_u_slowmode': '/slowmode [0-60 δευτερόλεπτα]',
+  'chat.cmd_u_w': '/w [μέλος] [μήνυμα]',
+  'chat.cmd_u_whisper': '/whisper [μέλος] [μήνυμα]',
   'chat.cmd_u_notice': '/notice [μήνυμα | off]',
   'chat.cmd_u_nick': '/nick [νέο όνομα]',
-  'chat.cmd_u_kick': '/kick [συσκευή]',
-  'chat.cmd_u_op': '/op [συσκευή]',
-  'chat.cmd_u_deop': '/deop [συσκευή]',
-  'chat.cmd_u_mute': '/mute [συσκευή]',
-  'chat.cmd_u_unmute': '/unmute [συσκευή]',
+  'chat.cmd_u_kick': '/kick [μέλος]',
+  'chat.cmd_u_op': '/op [μέλος]',
+  'chat.cmd_u_deop': '/deop [μέλος]',
+  'chat.cmd_u_mute': '/mute [μέλος]',
+  'chat.cmd_u_unmute': '/unmute [μέλος]',
   'chat.cmd_d_help': 'Λίστα εντολών',
+  'chat.cmd_list_aria': 'Λίστα εντολών',
   'chat.cmd_d_users': 'Προβολή συνδεδεμένων μελών',
   'chat.cmd_d_bot': 'Αίτημα στην AI για διαχείριση της λίστας αναπαραγωγής',
-  'chat.cmd_d_clear': 'Εκκαθάριση ιστορικού συνομιλίας',
+  'chat.cmd_d_clear': 'Εκκαθάριση ιστορικού συνομιλίας για όλους',
   'chat.cmd_d_screensaver': 'Άνοιγμα προφύλαξης οθόνης',
   'chat.cmd_d_filter': 'Φίλτρο ακατάλληλων λέξεων',
   'chat.cmd_d_freeze': 'Κλείδωμα συνομιλίας',
-  'chat.cmd_d_slowmode': 'Αργή λειτουργία',
+  'chat.cmd_d_slowmode': 'Αργή λειτουργία (0\u00a0=\u00a0ανενεργή)',
   'chat.cmd_d_w': 'Ιδιωτικό μήνυμα',
   'chat.cmd_d_notice': 'Ανακοίνωση',
-  'chat.cmd_d_nick': 'Αλλαγή ψευδωνύμου',
-  'chat.cmd_d_kick': 'Αφαίρεση συσκευής',
+  'chat.cmd_d_nick': 'Αλλαγή ψευδωνύμου (απαιτείται σύνδεση)',
+  'chat.cmd_d_kick': 'Αφαίρεση μέλους',
   'chat.cmd_d_op': 'Παραχώρηση δικαιωμάτων διαχειριστή',
   'chat.cmd_d_deop': 'Ανάκληση δικαιωμάτων διαχειριστή',
   'chat.cmd_d_mute': 'Περιορισμός συνομιλίας συσκευής',
@@ -603,6 +632,10 @@ const el: Record<I18nKey, string> = {
   'youtube.load_fail':
     'Δεν ήταν δυνατή η φόρτωση του YouTube\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
   'youtube.video_unavailable': 'Το βίντεο δεν είναι διαθέσιμο, μετάβαση στο επόμενο κομμάτι',
+  'youtube.device_unavailable': 'Αυτή η συσκευή δεν μπορεί να αναπαραγάγει αυτό το βίντεο',
+  'youtube.device_unavailable_next':
+    'Αυτή η συσκευή δεν μπορεί να αναπαραγάγει αυτό το βίντεο\nΔοκιμάστε το επόμενο κομμάτι',
+  'youtube.video_unplayable': 'Δεν είναι δυνατή η αναπαραγωγή αυτού του βίντεο',
   'youtube.load_timeout': 'Λήξη χρονικού ορίου φόρτωσης του YouTube\nΔοκιμάστε ξανά',
   'youtube.invalid_link': 'Μη έγκυρος σύνδεσμος YouTube',
   'youtube.effects_disabled':
@@ -653,9 +686,11 @@ const el: Record<I18nKey, string> = {
   'toast.devices_disconnected': 'Συσκευές που αποσυνδέθηκαν: {{count}}',
   'toast.device_conn_error': 'Σφάλμα σύνδεσης για {{name}}',
   'toast.device_kicked': 'Αφαιρέθηκε: {{name}}',
+  'toast.physical_device_kicked': 'Αφαιρέθηκε: {{name}}',
+  'toast.already_left_room': 'Έχει ήδη αποχωρήσει από το δωμάτιο: {{name}}',
+  'toast.administrator_already_revoked': 'Τα δικαιώματα διαχειριστή έχουν ήδη ανακληθεί',
   'toast.remote_decode_device_wait':
     'Μια συσκευή δεν μπόρεσε να αποκωδικοποιήσει αυτό το κομμάτι\nΗ αναπαραγωγή συνεχίζεται στις υπόλοιπες',
-  'toast.invite_code_info': 'Συνδεδεμένες συσκευές: {{count}} | Κωδικός {{code}}',
   'toast.added_tracks': 'Κομμάτια που προστέθηκαν: {{count}}',
   'toast.deleted_tracks': 'Κομμάτια που διαγράφηκαν: {{count}}',
   'toast.copied_tracks': 'Κομμάτια που αντιγράφηκαν: {{count}}',
@@ -663,7 +698,6 @@ const el: Record<I18nKey, string> = {
   'toast.preparing': 'Προετοιμασία: {{name}}',
   'toast.file_save_error': 'Σφάλμα αποθήκευσης αρχείου: {{name}}',
   'toast.preparing_next': 'Προετοιμασία επόμενου κομματιού... ({{name}})',
-  'toast.op_status': 'Δικαίωμα {{label}}: {{status}}',
   'toast.file_read_error': 'Σφάλμα ανάγνωσης αρχείου: {{name}}',
   'toast.host_ended_connection': 'Ο οικοδεσπότης τερμάτισε τη σύνδεση',
   'toast.host_background_blocked':
@@ -675,6 +709,10 @@ const el: Record<I18nKey, string> = {
     'Δεν ήταν δυνατή η αποστολή του αιτήματος\nΗ συσκευή του οικοδεσπότη δεν αποκρίνεται',
   'toast.host_audio_stopped':
     'Ο ήχος έχει σταματήσει στη συσκευή του οικοδεσπότη\nΗ αναπαραγωγή θα ξεκινήσει μόλις ο οικοδεσπότης επαναφέρει τον ήχο',
+  'toast.offline_chat':
+    'Δεν ήταν δυνατή η αποστολή του μηνύματος\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
+  'toast.offline_blocked':
+    'Δεν ήταν δυνατή η αποστολή του αιτήματος\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
   'toast.announcement_available': 'Νέα ανακοίνωση\nΕλέγξτε το πλαίσιο συνομιλίας',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -708,8 +746,9 @@ const el: Record<I18nKey, string> = {
   'toast.admin_permission_checking': 'Ελέγχονται τα δικαιώματα διαχειριστή\nΔοκιμάστε ξανά σε λίγο',
   'toast.room_owner_checking':
     'Ελέγχονται τα δικαιώματα του κατόχου του δωματίου\nΔοκιμάστε ξανά σε λίγο',
+  'toast.host_checking': 'Ελέγχονται τα δικαιώματα του οικοδεσπότη\nΔοκιμάστε ξανά σε λίγο',
   'toast.system_audio_owner_required':
-    'Μπορείτε να κοινοποιήσετε ήχο μόνο από την καρτέλα που άνοιξε το δωμάτιο',
+    'Μόνο ο οικοδεσπότης μπορεί να κοινοποιήσει ήχο συστήματος\nΧρησιμοποιήστε την καρτέλα που άνοιξε το δωμάτιο',
   'toast.host_setting_required': 'Μόνο ο οικοδεσπότης μπορεί να αλλάξει αυτή τη ρύθμιση',
   'toast.no_tracks': 'Δεν υπάρχουν κομμάτια για αναπαραγωγή',
   'toast.add_media_to_play': 'Προσθέστε πολυμέσα',
@@ -802,7 +841,8 @@ const el: Record<I18nKey, string> = {
 
   'error.session_handshake_failed':
     'Δεν ήταν δυνατή η ολοκλήρωση της σύνδεσης στο δωμάτιο. Ανανεώστε και τις δύο συσκευές και δοκιμάστε ξανά.',
-  'error.host_unreachable': 'Ο οικοδεσπότης φαίνεται να αποχώρησε από το δωμάτιο',
+  'error.host_unreachable':
+    'Δεν ήταν δυνατή η σύνδεση με τη συσκευή του οικοδεσπότη\nΔοκιμάστε άλλο δίκτυο ή ζητήστε από τον οικοδεσπότη να ανοίξει την εφαρμογή',
   'error.host_disconnected': 'Η σύνδεση με τον οικοδεσπότη διακόπηκε',
   'error.host_conn_error': 'Παρουσιάστηκε σφάλμα κατά τη σύνδεση με τον οικοδεσπότη',
   'error.connect_failed': 'Η σύνδεση απέτυχε',
@@ -810,10 +850,13 @@ const el: Record<I18nKey, string> = {
   'error.network_init_failed': 'Η αρχικοποίηση δικτύου απέτυχε',
   'error.no_host_id': 'Δεν βρέθηκε ID οικοδεσπότη',
   'error.peer_unavailable': 'Δεν βρέθηκε το δωμάτιο\nΕλέγξτε ξανά τον κωδικό',
-  'error.host_left': 'Ο οικοδεσπότης φαίνεται να αποχώρησε από το δωμάτιο',
+  'error.host_left':
+    'Ο οικοδεσπότης φαίνεται να αποχώρησε από το δωμάτιο\nΑν ο οικοδεσπότης ανοίξει νέο δωμάτιο, συμμετάσχετε με τον νέο κωδικό',
+  'error.host_away': 'Ο οικοδεσπότης δεν είναι συνδεδεμένος αυτή τη στιγμή\nΔοκιμάστε ξανά σε λίγο',
   'error.network_issue': 'Υπάρχει πρόβλημα δικτύου\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
   'error.signal_server_fail':
     'Δεν υπάρχει σύνδεση με τον διακομιστή δωματίου\nΔοκιμάστε ξανά σε λίγο',
+  'error.service_maintenance': 'Η υπηρεσία βρίσκεται σε συντήρηση\nΔοκιμάστε ξανά σε λίγο',
   'error.server_disconnected': 'Η σύνδεση με τον διακομιστή διακόπηκε',
   'error.session_id_unavailable': 'Το ID δωματίου δεν είναι διαθέσιμο\nΔοκιμάστε ξανά',
   'error.webrtc_failed':
@@ -823,8 +866,6 @@ const el: Record<I18nKey, string> = {
   'error.ssl_required': 'Απαιτείται ασφαλής σύνδεση (HTTPS)',
   'error.room_password_required': 'Αυτό το δωμάτιο απαιτεί κωδικό πρόσβασης.',
   'error.room_password_invalid': 'Ο κωδικός πρόσβασης δωματίου δεν ταιριάζει.',
-  'error.room_password_auth_timeout':
-    'Το δίκτυο είναι ασταθές\nΔοκιμάστε να εισαγάγετε ξανά τον κωδικό πρόσβασης',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Προσθήκη τοπικών αρχείων',
@@ -856,6 +897,8 @@ const el: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Καμία απόκριση από τη συσκευή του οικοδεσπότη',
   'dialog.host_unresponsive_message':
     'Ελέγξτε αν το MUSIXQUARE είναι ανοιχτό στη συσκευή του οικοδεσπότη.\nΜπορείτε να συνεχίσετε να περιμένετε ή να αποχωρήσετε από το δωμάτιο.',
+  'dialog.offline_message':
+    'Ελέγξτε τη σύνδεσή σας στο διαδίκτυο.\nΜπορείτε να συνεχίσετε να περιμένετε ή να αποχωρήσετε από το δωμάτιο.',
   'dialog.keep_waiting': 'Συνέχιση αναμονής',
   'dialog.keep_open_title': 'Κρατήστε την εφαρμογή ανοιχτή',
   'dialog.keep_open_message':
@@ -874,6 +917,8 @@ const el: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'Το MUSIXQUARE ενημερώθηκε.\nΑνανεώστε τη σελίδα για να συνεχίσετε να το χρησιμοποιείτε κανονικά.',
   'dialog.reconnect_ask': 'Θέλετε να συνδεθείτε ξανά;',
+  'dialog.host_lost_msg':
+    'Ο οικοδεσπότης αποχώρησε από το δωμάτιο ή διακόπηκε η σύνδεση στο διαδίκτυο.',
   'dialog.last_message_unconfirmed': 'Το τελευταίο σας μήνυμα ίσως δεν παραδόθηκε',
   'dialog.reconnect': 'Επανασύνδεση',
   'dialog.go_back': 'Επιστροφή',
@@ -1028,12 +1073,13 @@ const el: Record<I18nKey, string> = {
   'chat.tracks_added_named':
     'Κομμάτια που προστέθηκαν από {{name}}: {{count}}, μεταξύ των οποίων το {{title}}',
   'chat.peer_disconnected': 'Αποσυνδέθηκε: {{name}}',
+  'chat.peer_renamed': 'Το ψευδώνυμο {{old}} άλλαξε σε {{name}}',
   'chat.peers_disconnected': 'Άτομα που αποσυνδέθηκαν: {{count}}',
   'chat.participant_connection_unstable_recovering':
     'Η σύνδεση για {{name}} είναι ασταθής. Γίνεται προσπάθεια αποκατάστασης.',
   'chat.empty_html': 'Δεν υπάρχουν ακόμα μηνύματα.<br>Στείλτε το πρώτο μήνυμα!',
   'chat.msg_truncated': 'Το μήνυμα περιορίστηκε σε {{max}} χαρακτήρες',
-  'chat.limit_remaining': 'Υπόλοιπο: {{count}}',
+  'chat.limit_remaining': 'Χαρακτήρες που απομένουν: {{count}}',
   'chat.limit_reached': 'Το μήνυμα έφτασε το μέγιστο μήκος',
   'chat.scroll_to_bottom': 'Κύλιση στο τέλος',
   'setup.invite_share_desc_html':
@@ -1053,34 +1099,41 @@ const el: Record<I18nKey, string> = {
   'system_audio.sharing': 'Κοινοποίηση ήχου συστήματος',
   'system_audio.receiving': 'Λήψη ήχου συστήματος',
   'system_audio.owner_active': 'Κοινοποίηση ήχου συστήματος από {{name}}',
+  'system_audio.host_active': 'Ο οικοδεσπότης κοινοποιεί ήχο συστήματος',
   'system_audio.owner_preparing': 'Προετοιμασία κοινοποίησης ήχου συστήματος από {{name}}',
   'system_audio.pro_preparing': 'Προετοιμασία κοινοποίησης ήχου συστήματος',
+  'system_audio.pro_releasing':
+    'Η προηγούμενη κοινοποίησή σας ολοκληρώνεται ακόμη\nΔοκιμάστε ξανά σε λίγο',
   'system_audio.pro_publish_failed': 'Δεν ήταν δυνατή η έναρξη κοινοποίησης ήχου συστήματος',
-  'system_audio.coordinator_update_required':
-    'Ενημερώστε τη συσκευή που διαχειρίζεται το δωμάτιο για κοινοποίηση ήχου συστήματος',
   'system_audio.connection_unstable':
     'Η σύνδεση ήχου συστήματος για {{name}} είναι ασταθής\nΓίνεται επανασύνδεση',
   'system_audio.capture_denied': 'Η κοινοποίηση ήχου ακυρώθηκε',
   'system_audio.no_audio_track':
     'Ο ήχος δεν ήταν ενεργός στο παράθυρο κοινοποίησης\nΕνεργοποιήστε τον και δοκιμάστε ξανά',
+  'system_audio.no_audio_window':
+    'Δεν ήταν δυνατή η λήψη ήχου από αυτό το παράθυρο\nΕπιλέξτε καρτέλα του φυλλομετρητή ή ολόκληρη την οθόνη',
   'system_audio.stop': 'Διακοπή κοινοποίησης',
   'system_audio.stop_compact': 'Διακοπή',
   'system_audio.started':
-    'Ο ήχος συστήματος ενδέχεται να έχει μικρή καθυστέρηση\nΧαμηλώστε τον ήχο αυτής της συσκευής όσο γίνεται',
+    'Ο ήχος συστήματος ενδέχεται να έχει μικρή καθυστέρηση\nΧαμηλώστε τον ήχο αυτού του υπολογιστή όσο γίνεται',
   'system_audio.stopped':
     'Η κοινοποίηση ήχου συστήματος ολοκληρώθηκε\nΗ αναπαραγωγή της λίστας συνεχίζεται',
   'system_audio.host_channel_locked':
     'Δεν είναι δυνατή η αλλαγή ρόλων κατά την κοινοποίηση ήχου συστήματος',
   'system_audio.effects_guest_only':
     'Ο ήχος συστήματος είναι ενεργός\nΤα ηχητικά εφέ εφαρμόζονται μόνο στις συσκευές των μελών',
+  'system_audio.volume_guest_only':
+    'Ο ήχος συστήματος είναι ενεργός\nΗ ένταση της εφαρμογής ισχύει μόνο στις συσκευές των μελών',
   'system_audio.desktop_only':
     'Διατίθεται μόνο σε υπολογιστές με φυλλομετρητή βασισμένο στο Chromium (Chrome, Edge κ.λπ.)',
+  'system_audio.desktop_only_tip':
+    'Διατίθεται μόνο σε υπολογιστές με φυλλομετρητή βασισμένο στο Chromium',
   'system_audio.receive_failed':
     'Δεν ήταν δυνατή η λήψη ήχου συστήματος\nΖητήστε από τον οικοδεσπότη να ξεκινήσει ξανά την κοινοποίηση',
   'system_audio.remote_receive_limit':
     'Η λήψη ήχου συστήματος ολοκληρώθηκε μετά από 2 ώρες\nΣυνδεθείτε ξανά στο δωμάτιο για να συνεχίσετε την ακρόαση',
   'system_audio.device_limit':
-    'Μέγιστος αριθμός συσκευών για ήχο συστήματος: {{count}}\nΠεριλαμβάνεται ο οικοδεσπότης',
+    'Μέγιστος αριθμός συσκευών για ήχο συστήματος: {{count}}\nΠεριλαμβάνεται αυτή η συσκευή',
   'system_audio.device_limit_stopped':
     'Η κοινοποίηση ήχου συστήματος διακόπηκε\nΈχουν συνδεθεί περισσότερες από {{count}} συσκευές',
   'system_audio.duration_limit_stopped':

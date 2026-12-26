@@ -121,6 +121,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 bus.on('ui:show-toast', (message) => toasts.push(message));
@@ -156,6 +157,18 @@ describe('guest view of a Standard host', () => {
       t('toast.host_unresponsive_chat'),
       t('toast.host_unresponsive_blocked'),
     ]);
+  });
+
+  it('blames this device for a held command while the browser reports it offline', () => {
+    const host = connection('host');
+    joinAsGuest(host);
+    vi.advanceTimersByTime(silenceMs);
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+
+    // Still held: an offline report changes only the words.
+    expect(refuseHostCommand(host, { type: MSG.CHAT })).toBe(true);
+    expect(refuseHostCommand(host, { type: MSG.REQUEST_PAUSE })).toBe(true);
+    expect(toasts).toEqual([t('toast.offline_chat'), t('toast.offline_blocked')]);
   });
 
   it('keeps chat unconfirmed until a ping reply that must have followed it', () => {

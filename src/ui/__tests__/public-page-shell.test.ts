@@ -12,6 +12,45 @@ const read = (file: string): string => readFileSync(resolve(file), 'utf8');
 const plainScript = (source: string): string =>
   ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
 
+/** The value a rule of one media block gives, as the browser would read it. */
+function valueIn(file: string, params: string, selector: string, prop: string): string | null {
+  let found: string | null = null;
+  parseCss(read(file)).walkAtRules('media', (media) => {
+    if (media.params !== params) return;
+    media.walkRules((rule) => {
+      if (!rule.selectors.includes(selector)) return;
+      rule.walkDecls(prop, (declaration) => {
+        found = declaration.value;
+      });
+    });
+  });
+  return found;
+}
+
+describe('the narrowest and the lowest screens', () => {
+  it('leave the header button the width of one line', () => {
+    expect(valueIn('public/editorial-base.css', '(max-width: 359.98px)', '.lp-header', 'gap')).toBe(
+      '6px',
+    );
+  });
+
+  it('keep the first button above the floating menu', () => {
+    for (const [params, space] of [
+      ['(max-height: 480px)', '16px'],
+      ['(max-height: 379px)', '12px'],
+    ] as const) {
+      expect(
+        valueIn('public/editorial-base.css', params, '.editorial-page .lp-btn-row', 'margin-top'),
+        params,
+      ).toBe(space);
+      expect(
+        valueIn('public/editorial-about.css', params, '.lp-hero .lp-lead', 'margin-bottom'),
+        params,
+      ).toBe(space);
+    }
+  });
+});
+
 describe('the page tabs', () => {
   it('keep their width when the address carries a language', () => {
     const widths: Rule[] = [];
@@ -36,6 +75,34 @@ describe('the page tabs', () => {
     ] as const) {
       expect(widthOf(plain), plain).toHaveLength(1);
       expect(widthOf(translated), translated).toEqual(widthOf(plain));
+    }
+  });
+});
+
+describe('the text beside a camera cutout', () => {
+  it('starts inside the safe area on every page', () => {
+    // The document pages leave the cutout's side to the browser.
+    for (const page of [
+      'developers',
+      'faq',
+      'privacy',
+      'sitemap',
+      'status',
+      'terms',
+      'translate',
+    ]) {
+      const html = read(`.workshop/${page}/${page}.html`);
+      expect(html, page).toContain('/legal-pages.css');
+      expect(html, page).toMatch(/<meta name="viewport"/u);
+      expect(html, page).not.toContain('viewport-fit');
+    }
+    // The editorial pages draw under it, so their text keeps the inset itself.
+    for (const file of ['public/editorial-base.css', 'public/editorial-about.css']) {
+      parseCss(read(file)).walkDecls(/^padding/u, (declaration) => {
+        expect(declaration.value, `${file}: ${String(declaration.parent)}`).not.toContain(
+          'var(--pad-x)',
+        );
+      });
     }
   });
 });

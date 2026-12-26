@@ -9,14 +9,15 @@
   /* Disable prev/next/play buttons + seekbar */
   body.mode-system-audio #btn-prev,
   body.mode-system-audio #btn-next,
-  body.mode-system-audio #play-btn,
   body.mode-system-audio #seek-slider {
-    opacity: 0.3;
+    opacity: var(--unavailable-opacity);
     pointer-events: none;
   }
 
-  body.mode-system-audio #play-btn.is-loading {
-    opacity: 1;
+  /* The play button keeps the pale circle of its unavailable state
+     (css/style.css), which would fade twice under an opacity. */
+  body.mode-system-audio #play-btn {
+    pointer-events: none;
   }
 
   /* While a share gets ready, in both room kinds. The option stays focusable

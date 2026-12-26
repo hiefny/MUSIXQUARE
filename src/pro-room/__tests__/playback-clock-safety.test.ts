@@ -14,7 +14,11 @@ import {
   PRO_ROOM_QUOTA_BYTES,
   type ProRoomSnapshot,
 } from '../../pro-room/contracts.ts';
-import { ServerProRoomNetworkBridge, proRoomServerBridge } from '../../pro-room/network-bridge.ts';
+import {
+  PRO_ROOM_CLOCK_WAIT_MAX_MS,
+  ServerProRoomNetworkBridge,
+  proRoomServerBridge,
+} from '../../pro-room/network-bridge.ts';
 import { ProRoomPlaybackController } from '../../pro-room/playback-controller.ts';
 import {
   registerProPlaybackMediaEndpoint,
@@ -662,6 +666,49 @@ describe('READY clock opened with the PREPARE (9.0.851)', () => {
   function clockRows(purpose: 'prepare' | 'commit' | 'reconcile') {
     return rows('playback-clock').filter((detail) => detail.purpose === purpose);
   }
+
+  it('names why a playback clock was not used: no connection, a newer clock, or a wait that ran out', async () => {
+    const socket = await openBridge(proRoomServerBridge);
+    const fixture = createSnapshotPlaybackController();
+    const commit = (transition: number) =>
+      fixture.controller.acceptCommit({
+        type: 'pro-playback-commit',
+        transitionId: null,
+        serverTimeMs: Date.now(),
+        executeAtMs: Date.now() + COMMIT_LEAD_MS,
+        playback: { ...fixture.current.playback, revision: transition, positionSeconds: 12 },
+      });
+    try {
+      // No reply comes within the wait.
+      commit(2);
+      await vi.advanceTimersByTimeAsync(PRO_ROOM_CLOCK_WAIT_MAX_MS);
+      expect(clockRows('commit')).toMatchObject([{ outcome: 'timeout', sampleId: null }]);
+
+      // The clock that answered is replaced before this device reads it.
+      const acquire = vi.spyOn(proRoomServerBridge, 'acquireClock').mockResolvedValueOnce({
+        sampleId: 9,
+        generation: 1,
+        offsetMs: 0,
+        rttMs: 20,
+        sampledAtMs: Date.now(),
+        roundId: null,
+        source: 'connection',
+      });
+      commit(3);
+      await vi.advanceTimersByTimeAsync(0);
+      acquire.mockRestore();
+      expect(clockRows('commit')[1]).toMatchObject({ outcome: 'stale', sampleId: 9 });
+
+      // Nobody can be asked, so nothing waits.
+      socket.readyState = FakeWebSocket.CLOSED;
+      commit(4);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(clockRows('commit')[2]).toMatchObject({ outcome: 'disconnected', sampleId: null });
+    } finally {
+      fixture.controller.resetPlaylistRuntime();
+      fixture.unregister();
+    }
+  });
 
   function requestFor(socket: FakeWebSocket, requestId: unknown): Record<string, unknown> {
     const request = clockRequests(socket).find(

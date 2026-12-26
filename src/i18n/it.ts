@@ -33,8 +33,6 @@ const it: Record<I18nKey, string> = {
   'common.info': 'Info',
   'common.stay': 'Rimani',
   'common.leave': 'Esci',
-  'common.granted': 'concessi',
-  'common.revoked': 'revocati',
   'common.stop': 'Interrompi',
   'common.pause': 'Pausa',
   'setup.carousel_pause': 'Metti in pausa la rotazione automatica delle slide',
@@ -57,14 +55,19 @@ const it: Record<I18nKey, string> = {
   'account.login_title': 'Accedi',
   'account.login_cancelled': 'Accesso annullato',
   'account.login_failed': 'Accesso non riuscito\nRiprova',
+  'account.login_popup_blocked':
+    'Il browser ha bloccato la finestra di accesso\nConsenti i popup e riprova',
+  'account.session_ended': 'Il tuo accesso è scaduto\nAccedi di nuovo',
   'account.welcome_back': 'Che bello rivederti\n{{name}}',
   'account.login_message':
     'Accedi con Google per mantenere il tuo nickname in tutte le stanze. Puoi continuare a usare MUSIXQUARE senza accedere.',
+  'account.login_message_nickname': 'Accedi con Google per cambiare il tuo nickname.',
   'account.google_continue': 'Continua con Google',
   'account.terms': 'Termini',
   'account.privacy': 'Privacy',
   'account.unavailable':
     'L’accesso è temporaneamente non disponibile. Puoi continuare senza accedere.',
+  'account.still_unavailable': 'L’accesso non è ancora disponibile\nRiprova più tardi',
   'account.account_title': 'Account',
   'account.stats_sessions_label': 'Stanze a cui hai partecipato',
   'account.stats_listening_label': 'Tempo di ascolto',
@@ -118,6 +121,7 @@ const it: Record<I18nKey, string> = {
   'nav.settings': 'Opzioni',
   'nav.help': 'Aiuto',
   'nav.connect': 'Connetti',
+  'nav.main_menu': 'Menu principale',
   'nav.playlist_compact': 'Playlist',
   'nav.connect_compact': 'Connetti',
   'nav.settings_compact': 'Opzioni',
@@ -131,6 +135,8 @@ const it: Record<I18nKey, string> = {
   'player.seek': 'Posizione di riproduzione',
   'player.seek_unavailable_system_audio':
     'Non puoi cambiare posizione durante la condivisione dell’audio di sistema',
+  'player.live': 'In diretta',
+  'player.go_live': 'Vai alla diretta',
   'player.volume': 'Volume',
   'player.toggle_mute': 'Disattiva audio',
   'player.fullscreen': 'Schermo intero',
@@ -140,7 +146,7 @@ const it: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'Ripetizione disattivata',
   'player.repeat_all_aria': 'Ripetizione di tutte le tracce',
   'player.repeat_one_aria': 'Ripetizione della traccia corrente',
-  'player.syncing_aria': 'Sincronizzazione',
+  'player.syncing_aria': 'Sync in corso',
   'player.playback_control_required_tip': 'Permesso richiesto per controllare la riproduzione',
   'player.media_management_required_tip': 'Permesso richiesto per gestire i contenuti',
   'player.not_ready_tip': 'Non ancora pronto',
@@ -151,6 +157,7 @@ const it: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Verifica dei permessi di amministratore',
   'player.shuffle_mode': 'Riproduzione casuale',
   'player.sync_compact': 'Sync',
+  'player.sync_aria': 'Sync',
   'player.syncing_compact': 'Sync…',
   'player.play_media': 'Riproduci contenuto',
   'player.play_media_compact': 'Media',
@@ -185,7 +192,8 @@ const it: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Riproduzione casuale disattivata',
   'playlist.empty_hint': 'Non ci sono ancora contenuti',
   'playlist.loading_info': 'Caricamento delle informazioni sulla traccia...',
-  'playlist.sub_load_failed': 'Impossibile recuperare le informazioni del video',
+  'playlist.sub_load_failed':
+    'Impossibile recuperare le informazioni del video. Premi per riprovare',
   'playlist.select_track': 'Seleziona {{title}}',
   'playlist.select_mode_hint': 'Seleziona questa traccia e attiva la modalità di selezione',
   'playlist.deselect_all': 'Deseleziona tutto',
@@ -200,6 +208,7 @@ const it: Record<I18nKey, string> = {
   'playlist.move_action': 'Sposta',
   'playlist.video_fallback': 'Caricamento...',
   'playlist.track_fallback': 'Traccia {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint':
     'Avvia la riproduzione per caricare le informazioni di tutte le tracce',
   'playlist.host_answer_pending':
@@ -270,8 +279,8 @@ const it: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Mix riverbero',
   'settings.reverb_decay': 'Tempo di riverbero',
   'settings.reverb_predelay': 'Pre-delay riverbero',
-  'settings.reverb_lowcut': 'Low cut riverbero',
-  'settings.reverb_highcut': 'High cut riverbero',
+  'settings.reverb_lowcut': 'Filtro passa-alto riverbero',
+  'settings.reverb_highcut': 'Filtro passa-basso riverbero',
   'settings.decay_time': 'Tempo di decadimento',
   'settings.predelay': 'Pre-delay',
   'settings.eq_title': 'Equalizzatore',
@@ -310,13 +319,14 @@ const it: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} amministratori',
   'connect.room_owner_role': 'Proprietario della stanza',
   'connect.administrator_role': 'Amministratore',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Modifica i permessi di amministratore di {{name}}',
   'connect.administrator_revoke_aria': 'Revoca a {{name}} i permessi di amministratore',
   'connect.administrator_grant_aria': 'Concedi a {{name}} i permessi di amministratore',
   'connect.kick_member_aria': 'Rimuovi {{name}}',
   'connect.kick_device_aria': 'Rimuovi {{name}}',
-  'connect.administrator_revoke_title': 'Vuoi revocare i permessi di amministratore?',
-  'connect.administrator_revoke_message': 'Vuoi revocare a {{name}} i permessi di amministratore?',
+  'connect.administrator_revoke_title': 'Vuoi revocare a {{name}} i permessi di amministratore?',
+  'connect.administrator_revoke_message': 'Questa persona non verrà rimossa dalla stanza.',
   'connect.permissions_title': 'Permessi di {{name}}',
   'connect.permission_media_add': 'Gestione contenuti',
   'connect.permission_playback_control': 'Controllo riproduzione',
@@ -332,17 +342,20 @@ const it: Record<I18nKey, string> = {
   'connect.generating_qr': 'Generazione codice QR...',
   'connect.qr_load_failed': 'Impossibile caricare il codice QR',
   'connect.kick_title': 'Rimuovi dispositivo',
+  'connect.kick_member_title': 'Rimuovi partecipante',
   'connect.kick_message': 'Vuoi rimuovere {{name}} dalla stanza?',
   'connect.kick_yes': 'Rimuovi',
   'connect.kick_no': 'No',
   'connect.kicked_title': 'Rimosso',
-  'connect.kicked_message': 'L’host ti ha rimosso dalla stanza.',
+  'connect.kicked_message': 'L’host o un amministratore ti ha rimosso da questa stanza.',
   'connect.copy_invite_link': 'Copia il link d’invito',
   'connect.link_copied': 'Link d’invito copiato',
+  'connect.code_copied': 'Codice d’invito copiato',
   'connect.room_password_title': 'Password della stanza',
   'connect.room_password_on': 'Password attiva',
   'connect.room_password_show': 'Mostra password',
   'connect.room_password_hide': 'Nascondi password',
+  'connect.room_password_copied': 'Password della stanza copiata',
   'connect.room_password_invalid': 'Inserisci una password di 8 cifre',
   'connect.room_password_disabled':
     'Ora non è più richiesta la password per accedere a questa stanza',
@@ -365,8 +378,8 @@ const it: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Connessione al server della stanza ripristinata.',
   'connect.signaling_exhausted':
     'Il server della stanza non risponde.\nI nuovi partecipanti non possono connettersi.',
-  'connect.signaling_exhausted_pro':
-    'Il server della stanza non risponde. I nuovi accessi e gli aggiornamenti in tempo reale sono limitati.',
+  'connect.signaling_exhausted_device':
+    'Questo dispositivo non riesce a raggiungere il server della stanza.\nVerifica la connessione internet.',
   'connect.signaling_retry': 'Riprova',
   'connect.signaling_restart': 'Riavvia la stanza',
   'connect.signaling_new_room': 'Avvia una nuova stanza',
@@ -426,9 +439,10 @@ const it: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Inserisci il codice d’invito',
   'setup.enter_host_code_alt': 'Scansiona il codice QR o inserisci il codice.',
   'setup.scan_qr': 'Scansiona il codice QR',
-  'setup.camera_permission_denied': 'L’accesso alla fotocamera non è consentito',
-  'setup.camera_not_found': 'Non è stata trovata una fotocamera utilizzabile',
-  'setup.camera_unavailable': 'Impossibile avviare la fotocamera',
+  'setup.camera_permission_denied':
+    'L’accesso alla fotocamera non è consentito\nConsentilo nelle impostazioni del browser o inserisci il codice',
+  'setup.camera_not_found': 'Non è stata trovata una fotocamera utilizzabile\nInserisci il codice',
+  'setup.camera_unavailable': 'Impossibile avviare la fotocamera\nInserisci il codice',
   'setup.camera_stream_stalled':
     'La fotocamera non si è avviata\nApri nel browser o inserisci il codice',
   'setup.connect_devices': 'Ora connetti altri dispositivi.',
@@ -456,6 +470,7 @@ const it: Record<I18nKey, string> = {
   // ─── Chat ────────────────────────────────────────────────────────
   'chat.title': 'Chat',
   'chat.open': 'Apri la chat',
+  'chat.open_unread': 'Apri la chat, messaggi non letti: {{count}}',
   'chat.placeholder': 'Messaggio o / per comandi...',
   'chat.input_label': 'Messaggio di chat',
   'chat.send': 'Invia',
@@ -476,6 +491,11 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Attendi {{sec}} secondi prima di inviare un nuovo messaggio',
   'chat.cmd_notice_prefix': 'Avviso',
   'chat.cmd_notice_off': 'L’avviso è stato rimosso per tutti',
+  'chat.notice_close_title': 'Chiudi avviso',
+  'chat.notice_close_message':
+    'Se lo rimuovi per tutti, l’avviso scompare anche dagli schermi degli altri.',
+  'chat.notice_close_here': 'Solo sul mio schermo',
+  'chat.notice_close_everyone': 'Rimuovi per tutti',
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'Il BOT è disponibile solo nelle stanze PRO',
   'chat.bot_processing': 'Il BOT sta elaborando la richiesta...',
@@ -508,9 +528,9 @@ const it: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Questo dispositivo non riesce a riprodurre la traccia corrente.',
   'chat.system_audio_started_system_message':
-    'La condivisione dell’audio di sistema è iniziata. Un leggero ritardo tra il dispositivo dell’host e quelli dei partecipanti è normale. Per evitare l’eco, consigliamo all’host di abbassare il più possibile il volume del proprio dispositivo.',
+    'La condivisione dell’audio di sistema è iniziata. Gli altri dispositivi lo riproducono con un leggero ritardo. Per evitare l’eco, abbassa il più possibile il volume del computer che condivide.',
   'chat.system_audio_stopped_system_message':
-    'La condivisione dell’audio di sistema è terminata. Host, rialza il volume affinché il tuo dispositivo torni a funzionare come altoparlante.',
+    'La condivisione dell’audio di sistema è terminata. Rialza il volume del computer che condivideva, così torna a funzionare come altoparlante.',
   'chat.remote_upload_limited_system_message':
     'Limite di caricamento raggiunto\nI partecipanti remoti possono riprovare più tardi',
   'chat.remote_storage_quota_system_message':
@@ -524,6 +544,9 @@ const it: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Il dispositivo dell’host non risponde. La stanza potrebbe essere instabile',
   'chat.host_back_system_message': 'L’host è tornato',
+  'chat.network_lost_system_message':
+    'Questo dispositivo è offline. Verifica la connessione internet',
+  'chat.network_back_system_message': 'Connessione con l’host ripristinata',
   'chat.missed_while_disconnected':
     'I messaggi inviati mentre eri disconnesso non possono essere mostrati',
   'chat.pinned_close': 'Chiudi avviso',
@@ -531,7 +554,7 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Messaggio privato per {{name}}',
   'chat.preview_whisper_from': 'Privato da {{name}}',
   'chat.preview_whisper_to': 'Privato per {{name}}',
-  'chat.cmd_target_not_found': 'Dispositivo non trovato: {{target}}',
+  'chat.cmd_target_not_found': 'Partecipante non trovato: {{target}}',
   'chat.cmd_no_permission': 'Non hai i permessi necessari per usare questo comando',
   'chat.cmd_self_refused': 'Non puoi usare questo comando su di te',
   'chat.cmd_kick_protected': 'L’host e gli amministratori non possono essere rimossi',
@@ -540,8 +563,13 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_nick_changed': 'Nickname cambiato in {{name}}',
   'chat.cmd_already_op': '{{name}} è già un amministratore',
   'chat.cmd_not_op': '{{name}} non è un amministratore',
+  'chat.cmd_op_granted': '{{name}} ora è un amministratore',
+  'chat.cmd_op_revoked': '{{name}} non è più un amministratore',
+  'chat.cmd_op_pro':
+    'Nelle stanze PRO, il proprietario della stanza sceglie gli amministratori dalla scheda Connetti',
   'chat.cmd_help_title': 'Comandi disponibili',
-  'chat.cmd_help_target_hint': '* [dispositivo] è un numero univoco (es. #1)',
+  'chat.cmd_help_target_hint':
+    '* Per [partecipante], inserisci il numero o il nickname mostrato da /users (es. #1)',
   'chat.cmd_unknown': 'Comando sconosciuto: /{{cmd}}',
   'chat.cmd_usage': 'Uso: {{usage}}',
   'chat.cmd_users_title': 'Partecipanti connessi',
@@ -555,28 +583,29 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [secondi]',
-  'chat.cmd_u_w': '/w [dispositivo] [messaggio]',
-  'chat.cmd_u_whisper': '/whisper [dispositivo] [messaggio]',
+  'chat.cmd_u_slowmode': '/slowmode [0-60 secondi]',
+  'chat.cmd_u_w': '/w [partecipante] [messaggio]',
+  'chat.cmd_u_whisper': '/whisper [partecipante] [messaggio]',
   'chat.cmd_u_notice': '/notice [messaggio | off]',
   'chat.cmd_u_nick': '/nick [nuovo nickname]',
-  'chat.cmd_u_kick': '/kick [dispositivo]',
-  'chat.cmd_u_op': '/op [dispositivo]',
-  'chat.cmd_u_deop': '/deop [dispositivo]',
-  'chat.cmd_u_mute': '/mute [dispositivo]',
-  'chat.cmd_u_unmute': '/unmute [dispositivo]',
+  'chat.cmd_u_kick': '/kick [partecipante]',
+  'chat.cmd_u_op': '/op [partecipante]',
+  'chat.cmd_u_deop': '/deop [partecipante]',
+  'chat.cmd_u_mute': '/mute [partecipante]',
+  'chat.cmd_u_unmute': '/unmute [partecipante]',
   'chat.cmd_d_help': 'Elenco dei comandi',
+  'chat.cmd_list_aria': 'Elenco dei comandi',
   'chat.cmd_d_users': 'Visualizza i partecipanti connessi',
   'chat.cmd_d_bot': 'Chiedi all’IA di gestire la playlist',
-  'chat.cmd_d_clear': 'Svuota la cronologia della chat',
+  'chat.cmd_d_clear': 'Svuota la cronologia della chat per tutti',
   'chat.cmd_d_screensaver': 'Apri salvaschermo',
   'chat.cmd_d_filter': 'Filtra parole inappropriate',
   'chat.cmd_d_freeze': 'Blocca la chat',
-  'chat.cmd_d_slowmode': 'Modalità lenta',
+  'chat.cmd_d_slowmode': 'Modalità lenta (0\u00a0=\u00a0disattivata)',
   'chat.cmd_d_w': 'Invia messaggio privato',
   'chat.cmd_d_notice': 'Invia un avviso',
-  'chat.cmd_d_nick': 'Cambia nickname',
-  'chat.cmd_d_kick': 'Rimuovi dispositivo',
+  'chat.cmd_d_nick': 'Cambia nickname (accesso richiesto)',
+  'chat.cmd_d_kick': 'Rimuovi partecipante',
   'chat.cmd_d_op': 'Nomina amministratore',
   'chat.cmd_d_deop': 'Revoca i permessi di amministratore',
   'chat.cmd_d_mute': 'Silenzia il dispositivo in chat',
@@ -600,6 +629,10 @@ const it: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Anteprima del video di YouTube',
   'youtube.load_fail': 'Impossibile caricare YouTube\nVerifica la connessione internet',
   'youtube.video_unavailable': 'Video non disponibile, passaggio alla traccia successiva...',
+  'youtube.device_unavailable': 'Questo dispositivo non riesce a riprodurre questo video',
+  'youtube.device_unavailable_next':
+    'Questo dispositivo non riesce a riprodurre questo video\nProva con la traccia successiva',
+  'youtube.video_unplayable': 'Impossibile riprodurre questo video',
   'youtube.load_timeout': 'Il caricamento di YouTube ha impiegato troppo tempo\nRiprova',
   'youtube.invalid_link': 'Link di YouTube non valido',
   'youtube.effects_disabled':
@@ -648,9 +681,11 @@ const it: Record<I18nKey, string> = {
   'toast.devices_disconnected': '{{count}} dispositivi si sono disconnessi',
   'toast.device_conn_error': 'Errore di connessione con {{name}}',
   'toast.device_kicked': '{{name}} è stato rimosso',
+  'toast.physical_device_kicked': '{{name}} è stato rimosso',
+  'toast.already_left_room': '{{name}} ha già lasciato la stanza',
+  'toast.administrator_already_revoked': 'I permessi di amministratore erano già stati revocati',
   'toast.remote_decode_device_wait':
     'Un dispositivo non è riuscito a decodificare questa traccia\nLa riproduzione continua sugli altri',
-  'toast.invite_code_info': 'Dispositivi connessi: {{count}} | Codice {{code}}',
   'toast.added_tracks': '{{count}} tracce aggiunte',
   'toast.deleted_tracks': '{{count}} tracce eliminate',
   'toast.copied_tracks': '{{count}} tracce copiate',
@@ -658,7 +693,6 @@ const it: Record<I18nKey, string> = {
   'toast.preparing': 'Preparazione: {{name}}',
   'toast.file_save_error': 'Errore di salvataggio del file: {{name}}',
   'toast.preparing_next': 'Preparazione traccia successiva... ({{name}})',
-  'toast.op_status': 'Permessi di {{label}} {{status}}',
   'toast.file_read_error': 'Errore di lettura del file: {{name}}',
   'toast.host_ended_connection': 'L’host ha chiuso la connessione',
   'toast.host_background_blocked':
@@ -670,6 +704,8 @@ const it: Record<I18nKey, string> = {
     'Impossibile inviare la richiesta\nIl dispositivo dell’host non risponde',
   'toast.host_audio_stopped':
     'L’audio è fermo sul dispositivo dell’host\nLa riproduzione partirà quando l’host riattiverà l’audio',
+  'toast.offline_chat': 'Impossibile inviare il messaggio\nVerifica la connessione internet',
+  'toast.offline_blocked': 'Impossibile inviare la richiesta\nVerifica la connessione internet',
   'toast.announcement_available': 'Nuovo avviso\nControlla la chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -703,8 +739,9 @@ const it: Record<I18nKey, string> = {
     'Stiamo verificando i permessi di amministratore\nRiprova tra qualche istante',
   'toast.room_owner_checking':
     'Stiamo verificando i permessi del proprietario della stanza\nRiprova tra qualche istante',
+  'toast.host_checking': 'Stiamo verificando i permessi dell’host\nRiprova tra qualche istante',
   'toast.system_audio_owner_required':
-    'Puoi condividere l’audio solo dalla scheda che ha aperto la stanza',
+    'Solo l’host può condividere l’audio di sistema\nUsa la scheda che ha aperto la stanza',
   'toast.host_setting_required': 'Solo l’host può modificare questa impostazione',
   'toast.no_tracks': 'Nessuna traccia da riprodurre',
   'toast.add_media_to_play': 'Aggiungi contenuti da riprodurre',
@@ -793,7 +830,8 @@ const it: Record<I18nKey, string> = {
   'error.network_generic': 'Errore di rete rilevato',
   'error.session_handshake_failed':
     'Impossibile completare la connessione alla stanza. Ricarica la pagina su entrambi i dispositivi e riprova.',
-  'error.host_unreachable': 'L’host sembra aver lasciato la stanza',
+  'error.host_unreachable':
+    'Impossibile connettersi al dispositivo dell’host\nProva un’altra rete o chiedi all’host di aprire l’app',
   'error.host_disconnected': 'Connessione con l’host interrotta',
   'error.host_conn_error': 'Errore di connessione con l’host',
   'error.connect_failed': 'Connessione non riuscita',
@@ -801,10 +839,13 @@ const it: Record<I18nKey, string> = {
   'error.network_init_failed': 'Inizializzazione della rete non riuscita',
   'error.no_host_id': 'Identificativo dell’host non trovato',
   'error.peer_unavailable': 'Stanza non trovata\nVerifica il codice inserito',
-  'error.host_left': 'L’host sembra aver lasciato la stanza',
+  'error.host_left':
+    'L’host sembra aver lasciato la stanza\nSe l’host apre una nuova stanza, entra con il nuovo codice',
+  'error.host_away': 'L’host non è connesso in questo momento\nRiprova tra qualche istante',
   'error.network_issue': 'Problema di rete rilevato\nVerifica la connessione internet',
   'error.signal_server_fail':
     'Impossibile raggiungere il server della stanza\nRiprova tra qualche istante',
+  'error.service_maintenance': 'Il servizio è in manutenzione\nRiprova tra qualche istante',
   'error.server_disconnected': 'Connessione al server interrotta',
   'error.session_id_unavailable': 'Identificativo della stanza non disponibile\nRiprova',
   'error.webrtc_failed':
@@ -814,7 +855,6 @@ const it: Record<I18nKey, string> = {
   'error.ssl_required': 'È richiesta una connessione sicura (HTTPS)',
   'error.room_password_required': 'Questa stanza richiede una password per accedere.',
   'error.room_password_invalid': 'Password errata.',
-  'error.room_password_auth_timeout': 'Rete instabile\nRiprova a inserire la password',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Aggiungi file locali',
@@ -844,6 +884,8 @@ const it: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Nessuna risposta dal dispositivo dell’host',
   'dialog.host_unresponsive_message':
     'Verifica che MUSIXQUARE sia aperto sul dispositivo dell’host.\nPuoi continuare ad aspettare o uscire dalla stanza.',
+  'dialog.offline_message':
+    'Verifica la connessione internet.\nPuoi continuare ad aspettare o uscire dalla stanza.',
   'dialog.keep_waiting': 'Continua ad aspettare',
   'dialog.keep_open_title': 'Tieni l’app aperta',
   'dialog.keep_open_message':
@@ -863,6 +905,7 @@ const it: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE è stato aggiornato.\nAggiorna la pagina per continuare a usarlo normalmente.',
   'dialog.reconnect_ask': 'Vuoi provare a riconnetterti?',
+  'dialog.host_lost_msg': 'L’host ha lasciato la stanza o la connessione internet si è interrotta.',
   'dialog.last_message_unconfirmed': 'Il tuo ultimo messaggio potrebbe non essere stato recapitato',
   'dialog.reconnect': 'Riconnetti',
   'dialog.go_back': 'Indietro',
@@ -1016,12 +1059,13 @@ const it: Record<I18nKey, string> = {
   'chat.track_added_named': '{{name}} ha aggiunto 1 traccia: {{title}}',
   'chat.tracks_added_named': '{{name}} ha aggiunto {{count}} tracce, tra cui {{title}}',
   'chat.peer_disconnected': '{{name}} è uscito dalla stanza',
+  'chat.peer_renamed': '{{old}} ha cambiato nickname in {{name}}',
   'chat.peers_disconnected': '{{count}} persone sono uscite dalla stanza',
   'chat.participant_connection_unstable_recovering':
     'La connessione di {{name}} è instabile. Tentativo di ripristino in corso.',
   'chat.empty_html': 'Nessun messaggio presente.<br>Scrivi il primo messaggio!',
   'chat.msg_truncated': 'Il messaggio è stato troncato a {{max}} caratteri',
-  'chat.limit_remaining': 'Rimanenti: {{count}}',
+  'chat.limit_remaining': 'Caratteri rimanenti: {{count}}',
   'chat.limit_reached': 'Lunghezza massima del messaggio raggiunta',
   'chat.scroll_to_bottom': 'Scorri in fondo',
   'setup.invite_share_desc_html':
@@ -1040,34 +1084,40 @@ const it: Record<I18nKey, string> = {
   'system_audio.sharing': 'Condivisione dell’audio di sistema',
   'system_audio.receiving': 'Ricezione dell’audio di sistema',
   'system_audio.owner_active': '{{name}} sta condividendo l’audio di sistema',
+  'system_audio.host_active': 'L’host sta condividendo l’audio di sistema',
   'system_audio.owner_preparing': '{{name}} si sta preparando a condividere l’audio di sistema',
   'system_audio.pro_preparing': 'Preparazione della condivisione dell’audio di sistema',
+  'system_audio.pro_releasing':
+    'La tua ultima condivisione è ancora in chiusura\nRiprova tra qualche istante',
   'system_audio.pro_publish_failed': 'Impossibile avviare la condivisione dell’audio di sistema',
-  'system_audio.coordinator_update_required':
-    'Aggiorna il dispositivo che gestisce questa stanza per condividere l’audio di sistema',
   'system_audio.connection_unstable':
     'La connessione all’audio di sistema di {{name}} è instabile\nTentativo di riconnessione',
   'system_audio.capture_denied': 'La condivisione dell’audio è stata annullata',
   'system_audio.no_audio_track':
     'L’audio non era attivo nella finestra di condivisione\nAttivalo e riprova',
+  'system_audio.no_audio_window':
+    'Impossibile acquisire l’audio da questa finestra\nScegli una scheda del browser o lo schermo intero',
   'system_audio.stop': 'Interrompi condivisione',
   'system_audio.stop_compact': 'Ferma',
   'system_audio.started':
-    'L’audio di sistema potrebbe presentare una leggera latenza\nRiduci al minimo il volume di questo dispositivo',
+    'L’audio di sistema potrebbe presentare una leggera latenza\nRiduci al minimo il volume di questo computer',
   'system_audio.stopped':
     'La condivisione dell’audio di sistema è terminata\nRipresa della playlist',
   'system_audio.host_channel_locked':
     'Ruoli bloccati durante la condivisione dell’audio di sistema',
   'system_audio.effects_guest_only':
     'Audio di sistema attivo\nGli effetti valgono solo per i partecipanti',
+  'system_audio.volume_guest_only':
+    'Audio di sistema attivo\nIl volume dell’app vale solo per i dispositivi dei partecipanti',
   'system_audio.desktop_only':
     'Disponibile solo su computer con browser basati su Chromium (Chrome, Edge, ecc.)',
+  'system_audio.desktop_only_tip': 'Disponibile solo su computer con browser basati su Chromium',
   'system_audio.receive_failed':
     'Impossibile ricevere l’audio di sistema\nChiedi all’host di riavviare la condivisione',
   'system_audio.remote_receive_limit':
     'La ricezione dell’audio di sistema si è interrotta dopo 2 ore\nRientra nella stanza per continuare l’ascolto',
   'system_audio.device_limit':
-    'L’audio di sistema supporta fino a {{count}} dispositivi\nL’host è incluso',
+    'L’audio di sistema supporta fino a {{count}} dispositivi\nQuesto dispositivo è incluso',
   'system_audio.device_limit_stopped':
     'Condivisione dell’audio di sistema interrotta\nSono connessi più di {{count}} dispositivi',
   'system_audio.duration_limit_stopped':

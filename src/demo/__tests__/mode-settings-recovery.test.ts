@@ -9,6 +9,7 @@ import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { syncRoomEffectsUI } from '../../audio/effects.ts';
 import { handleData } from '../../network/protocol.ts';
+import { registerDemoProtocol } from './__helpers__/demo-protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import { setCurrentAudioBuffer } from '../../player/_state.ts';
 
@@ -184,8 +185,9 @@ describe('demo failure preserves effects authority', () => {
       setPlaybackIdle();
     });
 
-    const { initDemoMode } = await import('../mode.ts');
+    const { handleDemoProtocolMessage, initDemoMode } = await import('../mode.ts');
     initDemoMode();
+    registerDemoProtocol(handleDemoProtocolMessage);
   });
 
   afterEach(() => {

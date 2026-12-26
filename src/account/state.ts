@@ -44,7 +44,9 @@ export function subscribeAccount(listener: AccountListener): () => void {
 }
 
 export function setAccountLoading(): void {
-  if (_snapshot.status === 'authenticated') return;
+  // A known answer stays on screen while it is checked again: hiding the
+  // sign-in button for that moment swallowed the tap of someone coming back.
+  if (_snapshot.status === 'authenticated' || _snapshot.status === 'anonymous') return;
   publish({ status: 'loading', configured: _snapshot.configured, account: null });
 }
 

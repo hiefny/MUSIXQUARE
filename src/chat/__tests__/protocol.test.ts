@@ -15,6 +15,7 @@ import { clearAllManagedTimers } from '../../core/timers.ts';
 import { t } from '../../i18n/index.ts';
 import { handleData } from '../../network/protocol.ts';
 import {
+  announceSystemMessageLocally,
   beginLocalBotChatRequest,
   broadcastSystemMessage,
   expireBotChatRequest,
@@ -626,6 +627,28 @@ describe('automatic system-message channel', () => {
     resetState();
     bus.clear();
     vi.clearAllMocks();
+  });
+
+  it('reports a join and a leave outside the chat, and no other system row', async () => {
+    const host = { peer: 'current-host', open: true } as DataConnection;
+    setState('network.hostConn', host);
+    const changes: unknown[][] = [];
+    bus.on('chat:presence-changed', (...change) => changes.push(change));
+    announceSystemMessageLocally('chat.peer_connected', { name: 'Peer 1' });
+    announceSystemMessageLocally('chat.decode_skip_system_message');
+    await handleData(
+      {
+        type: MSG.CHAT_SYSTEM,
+        text: 'Peer 1 left',
+        i18nKey: 'chat.peer_disconnected',
+        i18nParams: { name: 'Peer 1' },
+      },
+      host,
+    );
+    expect(changes).toEqual([
+      ['chat.peer_connected', 'Peer 1'],
+      ['chat.peer_disconnected', 'Peer 1'],
+    ]);
   });
 
   it('does not replace the latest human-authored pinned notice', () => {

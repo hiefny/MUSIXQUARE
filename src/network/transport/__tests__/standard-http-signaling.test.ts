@@ -391,6 +391,30 @@ describe('StandardHttpSignalingSocket', () => {
     expect(socket.diagnostic).toEqual({ phase: 'open', status: null });
   });
 
+  it.each([
+    [{ error: 'SERVICE_MAINTENANCE', maintenance: true }, 'SERVICE_MAINTENANCE'],
+    [{ error: 'SERVICE_MAINTENANCE_STATUS_UNAVAILABLE' }, 'HTTP_SIGNALING_OPEN_503'],
+    [{ error: 'TEST_BRIDGE_UNAVAILABLE' }, 'HTTP_SIGNALING_OPEN_503'],
+  ])('keeps why an open was refused with 503: %o', async (body, cause) => {
+    fetchWithCapabilityMock.mockResolvedValueOnce(
+      new Response(JSON.stringify(body), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>());
+    const socket = new StandardHttpSignalingSocket({
+      roomId: '482913',
+      role: 'guest',
+      peerId: 'guest-one',
+    });
+    const errors: Event[] = [];
+    socket.addEventListener('error', (event) => errors.push(event));
+
+    await vi.waitFor(() => expect(errors).toHaveLength(1));
+    expect(errors[0]).toMatchObject({ phase: 'open', status: 503, cause: { message: cause } });
+  });
+
   it('rejects non-canonical bridge responses', async () => {
     fetchWithCapabilityMock.mockResolvedValueOnce(
       jsonResponse({ sessionToken: SESSION_TOKEN, expiresAt: Date.now() + 60_000 }),

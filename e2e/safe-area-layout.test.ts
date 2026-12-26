@@ -302,12 +302,6 @@ async function showSetup(page: Page): Promise<void> {
     }
     document.getElementById('setup-actions')!.innerHTML =
       '<button class="btn-ob-secondary">Back</button><button class="btn-ob-primary">Continue</button>';
-    document.querySelectorAll('.setup-brand-greeting-stage').forEach((node) => {
-      node.classList.add('is-greeting-visible');
-    });
-    document.querySelectorAll('.setup-greeting-row').forEach((node) => {
-      node.classList.add('is-visible');
-    });
   });
 }
 

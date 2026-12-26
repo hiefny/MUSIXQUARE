@@ -18,6 +18,7 @@
  * and never sent to the room.
  */
 
+import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { forgetJoinedRoom } from '../core/navigation.ts';
@@ -96,11 +97,14 @@ function offerKeepOpenOnFirstYouTube(): void {
  * row posts once more, and answering again from the background adds nothing.
  */
 let awayNotice: Exclude<HostPresence, 'ok'> | null = null;
+/** The last away row blamed this device's network, so the return row matches. */
+let awayNoticeOffline = false;
 let leaveOffer: AbortController | null = null;
 
 function postHostBackground(): void {
   if (awayNotice !== null || getHostPresence() !== 'background') return;
   awayNotice = 'background';
+  awayNoticeOffline = false;
   announceSystemMessageLocally('chat.host_background_system_message');
 }
 
@@ -108,7 +112,13 @@ function postHostUnresponsive(): void {
   clearManagedTimer(BACKGROUND_NOTICE_TIMER);
   if (awayNotice === 'unresponsive') return;
   awayNotice = 'unresponsive';
-  announceSystemMessageLocally('chat.host_unresponsive_system_message');
+  // With no network here, the silence says nothing about the host.
+  awayNoticeOffline = isBrowserReportedOffline();
+  announceSystemMessageLocally(
+    awayNoticeOffline
+      ? 'chat.network_lost_system_message'
+      : 'chat.host_unresponsive_system_message',
+  );
 }
 
 /** Ends the away episode; a reset of the connection posts no return. */
@@ -116,7 +126,10 @@ function endHostAway(cause: 'host' | 'reset'): void {
   clearManagedTimer(BACKGROUND_NOTICE_TIMER);
   const posted = awayNotice !== null;
   awayNotice = null;
-  if (posted && cause === 'host') announceSystemMessageLocally('chat.host_back_system_message');
+  if (!posted || cause !== 'host') return;
+  announceSystemMessageLocally(
+    awayNoticeOffline ? 'chat.network_back_system_message' : 'chat.host_back_system_message',
+  );
 }
 
 function withdrawLeaveOffer(): void {
@@ -128,12 +141,13 @@ function offerToLeave(): void {
   if (leaveOffer || getHostPresence() !== 'unresponsive') return;
   const offer = new AbortController();
   leaveOffer = offer;
+  const offline = isBrowserReportedOffline();
   // Keep waiting is the exit, so it sits on the left and takes the initial
   // focus; Back keeps waiting too. Only the primary Leave session leaves, in
   // the danger tone of the leave confirmation (owner decision 2026-10-29).
   showDialog({
-    title: t('dialog.host_unresponsive_title'),
-    message: t('dialog.host_unresponsive_message'),
+    title: t(offline ? 'network.disconnected' : 'dialog.host_unresponsive_title'),
+    message: t(offline ? 'dialog.offline_message' : 'dialog.host_unresponsive_message'),
     buttonText: t('dialog.leave_session'),
     secondaryText: t('dialog.keep_waiting'),
     tone: 'danger',

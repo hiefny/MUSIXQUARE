@@ -266,23 +266,28 @@ html[dir='rtl'] .static-lang-option__native {
 }
 
 @media (max-width: 640px) {
+  .static-lang-picker {
+    width: 100%;
+  }
+
+  .static-lang-trigger {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* A sheet over the page on a phone, held either way: sideways hardly three
+   rows fit above the button. static-language.ts locks the page on the same
+   condition. */
+@media (max-width: 640px), (max-height: 480px) {
   html.static-lang-page-locked,
   body.static-lang-page-locked {
     overflow: hidden;
     overscroll-behavior: none;
   }
 
-  .static-lang-picker {
-    width: 100%;
-  }
-
   .static-lang-picker.is-open {
     z-index: 1000;
-  }
-
-  .static-lang-trigger {
-    width: 100%;
-    justify-content: center;
   }
 
   .static-lang-backdrop {
@@ -308,6 +313,8 @@ html[dir='rtl'] .static-lang-option__native {
     left: max(16px, env(safe-area-inset-left));
     z-index: 1001;
     width: auto;
+    max-width: 608px;
+    margin-inline: auto;
     max-height: calc(100vh - 32px);
     max-height: min(
       560px,

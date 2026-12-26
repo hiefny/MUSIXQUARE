@@ -10,9 +10,8 @@ import { APP_DICTIONARIES } from '../catalogs.ts';
 describe('copy that fits its slot', () => {
   it('reads 準備中... in the Japanese setup waiting pill', () => {
     // The pill beside Back on the setup screen (setup-host.ts, setup-guest.ts)
-    // is 86px wide at 320px and has no side padding. お待ちください...
-    // (111.64px) wrapped to two lines below 346px and touched the pill's
-    // edges. 準備中... ("preparing") is the app's own word for a state that
+    // leaves its label 106px at 360px, where お待ちください... (111.64px) would
+    // take two lines. 準備中... ("preparing") is the app's own word for a state that
     // is getting ready (player.not_ready_tip) and fits from 320px. The key
     // is also the account window's loading line and the YouTube search's busy
     // label, where it reads as well.

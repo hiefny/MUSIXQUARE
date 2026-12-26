@@ -36,8 +36,6 @@ const nl: Record<I18nKey, string> = {
   'common.info': 'Info',
   'common.stay': 'Blijven',
   'common.leave': 'Verlaten',
-  'common.granted': 'toegekend',
-  'common.revoked': 'ingetrokken',
   'common.stop': 'Stoppen',
   'common.pause': 'Pauzeren',
   'setup.carousel_pause': 'Automatische diawisseling pauzeren',
@@ -60,13 +58,18 @@ const nl: Record<I18nKey, string> = {
   'account.login_title': 'Inloggen',
   'account.login_cancelled': 'Het inloggen is geannuleerd',
   'account.login_failed': 'Inloggen mislukt\nProbeer het opnieuw',
+  'account.login_popup_blocked':
+    'Je browser heeft het inlogvenster geblokkeerd\nSta pop-ups toe en probeer het opnieuw',
+  'account.session_ended': 'Je bent niet meer ingelogd\nLog opnieuw in',
   'account.welcome_back': 'Welkom terug\n{{name}}',
   'account.login_message':
     'Log in met Google om je bijnaam in alle kamers te behouden. Je kunt MUSIXQUARE ook zonder inloggen blijven gebruiken.',
+  'account.login_message_nickname': 'Log in met Google om je bijnaam te wijzigen.',
   'account.google_continue': 'Doorgaan met Google',
   'account.terms': 'Voorwaarden',
   'account.privacy': 'Privacy',
   'account.unavailable': 'Inloggen is tijdelijk niet beschikbaar. Je kunt zonder account doorgaan.',
+  'account.still_unavailable': 'Inloggen is nog niet beschikbaar\nProbeer het later opnieuw',
   'account.account_title': 'Account',
   'account.stats_sessions_label': 'Bezochte kamers',
   'account.stats_listening_label': 'Luistertijd',
@@ -120,6 +123,7 @@ const nl: Record<I18nKey, string> = {
   'nav.settings': 'Opties',
   'nav.help': 'Help',
   'nav.connect': 'Verbinden',
+  'nav.main_menu': 'Hoofdmenu',
   'nav.playlist_compact': 'Lijst',
   'nav.connect_compact': 'Verbinden',
   'nav.settings_compact': 'Opties',
@@ -132,6 +136,8 @@ const nl: Record<I18nKey, string> = {
   'player.visualizer': 'Audiovisualisatie',
   'player.seek': 'Afspeelpositie',
   'player.seek_unavailable_system_audio': 'Je kunt niet spoelen terwijl systeemaudio wordt gedeeld',
+  'player.live': 'Live',
+  'player.go_live': 'Naar de livestream',
   'player.volume': 'Volume',
   'player.toggle_mute': 'Dempen',
   'player.fullscreen': 'Volledig scherm',
@@ -152,6 +158,7 @@ const nl: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Beheerdersrechten worden gecontroleerd',
   'player.shuffle_mode': 'Willekeurige volgorde',
   'player.sync_compact': 'Sync',
+  'player.sync_aria': 'Synchroniseren',
   'player.syncing_compact': 'Sync…',
   'player.play_media': 'Media afspelen',
   'player.play_media_compact': 'Media',
@@ -185,7 +192,7 @@ const nl: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Willekeurige volgorde uit',
   'playlist.empty_hint': 'Nog geen media',
   'playlist.loading_info': 'Trackinfo laden...',
-  'playlist.sub_load_failed': 'Video-info kon niet worden geladen',
+  'playlist.sub_load_failed': 'Video-info kon niet worden geladen. Druk om het opnieuw te proberen',
   'playlist.select_track': '{{title}} selecteren',
   'playlist.select_mode_hint': 'Deze track selecteren en de selectiemodus starten',
   'playlist.deselect_all': 'Alles deselecteren',
@@ -200,6 +207,7 @@ const nl: Record<I18nKey, string> = {
   'playlist.move_action': 'Verplaatsen',
   'playlist.video_fallback': 'Laden...',
   'playlist.track_fallback': 'Track {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Start het afspelen om de volledige tracklijst te laden',
   'playlist.host_answer_pending':
     'Wachten op antwoord van het hostapparaat\nJe verzoek wordt mogelijk later uitgevoerd',
@@ -270,8 +278,8 @@ const nl: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Galmmix',
   'settings.reverb_decay': 'Nagalmtijd',
   'settings.reverb_predelay': 'Voorvertraging van galm',
-  'settings.reverb_lowcut': 'Laagafsnijding van galm',
-  'settings.reverb_highcut': 'Hoogafsnijding van galm',
+  'settings.reverb_lowcut': 'Hoogdoorlaat van galm',
+  'settings.reverb_highcut': 'Laagdoorlaat van galm',
   'settings.decay_time': 'Nagalmtijd',
   'settings.predelay': 'Voorvertraging',
   'settings.eq_title': 'Equalizer',
@@ -286,7 +294,7 @@ const nl: Record<I18nKey, string> = {
   'settings.bass_title': 'Virtuele bas',
   'settings.exciter_title': 'Virtuele hoge tonen',
   'settings.subwoofer_adjust': 'Afsnijfrequentie van subwoofer',
-  'settings.subwoofer_cutoff': 'Afsnijfrequentie',
+  'settings.subwoofer_cutoff': 'Afsnijfrequentie van subwoofer',
   'settings.default_0pct': 'Standaard 0%',
   'settings.default_01s': 'Standaard 0,1 s',
   'settings.default_20khz': 'Standaard 20,0 kHz',
@@ -310,13 +318,14 @@ const nl: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} beheerders',
   'connect.room_owner_role': 'Kamereigenaar',
   'connect.administrator_role': 'Beheerder',
+  'connect.administrator_offline': 'Offline',
   'connect.administrator_settings_aria': 'Beheerdersrechten van {{name}} bewerken',
   'connect.administrator_revoke_aria': 'Beheerdersrechten van {{name}} intrekken',
   'connect.administrator_grant_aria': 'Beheerdersrechten toekennen aan {{name}}',
   'connect.kick_member_aria': '{{name}} verwijderen',
   'connect.kick_device_aria': '{{name}} verwijderen',
-  'connect.administrator_revoke_title': 'Beheerdersrechten intrekken?',
-  'connect.administrator_revoke_message': 'Beheerdersrechten van {{name}} intrekken?',
+  'connect.administrator_revoke_title': 'Beheerdersrechten van {{name}} intrekken?',
+  'connect.administrator_revoke_message': 'Deze persoon wordt niet uit de kamer verwijderd.',
   'connect.permissions_title': 'Rechten van {{name}}',
   'connect.permission_media_add': 'Media beheren',
   'connect.permission_playback_control': 'Afspelen bedienen',
@@ -332,17 +341,20 @@ const nl: Record<I18nKey, string> = {
   'connect.generating_qr': 'QR-code maken...',
   'connect.qr_load_failed': 'De QR-code kon niet worden geladen',
   'connect.kick_title': 'Apparaat verwijderen',
+  'connect.kick_member_title': 'Deelnemer verwijderen',
   'connect.kick_message': '{{name}} uit de kamer verwijderen?',
   'connect.kick_yes': 'Verwijderen',
   'connect.kick_no': 'Nee',
   'connect.kicked_title': 'Verwijderd',
-  'connect.kicked_message': 'De host heeft je uit de kamer verwijderd.',
+  'connect.kicked_message': 'De host of een beheerder heeft je uit deze kamer verwijderd.',
   'connect.copy_invite_link': 'Uitnodiging kopiëren',
   'connect.link_copied': 'Uitnodigingslink gekopieerd',
+  'connect.code_copied': 'Uitnodigingscode gekopieerd',
   'connect.room_password_title': 'Kamerwachtwoord',
   'connect.room_password_on': 'Wachtwoord toegepast',
   'connect.room_password_show': 'Wachtwoord tonen',
   'connect.room_password_hide': 'Wachtwoord verbergen',
+  'connect.room_password_copied': 'Kamerwachtwoord gekopieerd',
   'connect.room_password_invalid': 'Voer 8 cijfers in',
   'connect.room_password_disabled': 'Deelnemers hebben geen wachtwoord meer nodig',
   'connect.room_password_apply_pending':
@@ -364,8 +376,8 @@ const nl: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Verbinding met de kamerserver hersteld.',
   'connect.signaling_exhausted':
     'De kamerserver reageert niet.\nNieuwe deelnemers kunnen geen verbinding maken.',
-  'connect.signaling_exhausted_pro':
-    'De kamerserver reageert niet. Nieuwe deelnames en live-updates zijn beperkt.',
+  'connect.signaling_exhausted_device':
+    'Dit apparaat kan de kamerserver niet bereiken.\nControleer je internetverbinding.',
   'connect.signaling_retry': 'Opnieuw',
   'connect.signaling_restart': 'Kamer opnieuw starten',
   'connect.signaling_new_room': 'Nieuwe kamer starten',
@@ -425,9 +437,10 @@ const nl: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Voer de uitnodigingscode in',
   'setup.enter_host_code_alt': 'Scan de QR-code of voer de code in.',
   'setup.scan_qr': 'QR-code scannen',
-  'setup.camera_permission_denied': 'Geen toestemming voor de camera',
-  'setup.camera_not_found': 'Geen bruikbare camera gevonden',
-  'setup.camera_unavailable': 'Kan de camera niet starten',
+  'setup.camera_permission_denied':
+    'Geen toestemming voor de camera\nSta dit toe in de browserinstellingen of voer de code in',
+  'setup.camera_not_found': 'Geen bruikbare camera gevonden\nVoer de code in',
+  'setup.camera_unavailable': 'Kan de camera niet starten\nVoer de code in',
   'setup.camera_stream_stalled':
     'Het camerabeeld is niet gestart\nOpen de pagina in de browser of voer de code in',
   'setup.connect_devices': 'Verbind je andere apparaten om te beginnen.',
@@ -453,6 +466,7 @@ const nl: Record<I18nKey, string> = {
   // Chat
   'chat.title': 'Chat',
   'chat.open': 'Chat openen',
+  'chat.open_unread': 'Chat openen, ongelezen berichten: {{count}}',
   'chat.placeholder': "Bericht of '/' voor opdrachten...",
   'chat.input_label': 'Chatbericht',
   'chat.send': 'Bericht sturen',
@@ -471,6 +485,11 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Wacht {{sec}} seconden voordat je een bericht verstuurt',
   'chat.cmd_notice_prefix': 'Aankondiging',
   'chat.cmd_notice_off': 'De aankondiging is voor iedereen verwijderd',
+  'chat.notice_close_title': 'Aankondiging sluiten',
+  'chat.notice_close_message':
+    'Als je de aankondiging voor iedereen verwijdert, verdwijnt die ook van de schermen van anderen.',
+  'chat.notice_close_here': 'Alleen op mijn scherm',
+  'chat.notice_close_everyone': 'Voor iedereen verwijderen',
   'chat.system_sender': 'SYSTEEM',
   'chat.bot_unavailable': 'De BOT is alleen beschikbaar in PRO-kamers',
   'chat.bot_processing': 'BOT verwerkt het verzoek...',
@@ -503,9 +522,9 @@ const nl: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Dit apparaat kan de huidige track niet afspelen.',
   'chat.system_audio_started_system_message':
-    'Het delen van systeemaudio is gestart. Een kleine vertraging tussen de host en deelnemers is normaal. Zet het volume van het hostapparaat zo laag mogelijk om echo te voorkomen.',
+    'Het delen van systeemaudio is gestart. Andere apparaten spelen het met een kleine vertraging af. Zet het volume van de computer die deelt zo laag mogelijk om echo te voorkomen.',
   'chat.system_audio_stopped_system_message':
-    'Het delen van systeemaudio is gestopt. Host, zet het volume gerust weer hoger zodat je apparaat opnieuw als luidspreker kan dienen.',
+    'Het delen van systeemaudio is gestopt. Zet het volume van de computer die deelde weer hoger zodat die opnieuw als luidspreker kan dienen.',
   'chat.remote_upload_limited_system_message':
     'Uploadlimiet voor bestanden bereikt\nDeelnemers op afstand moeten het later opnieuw proberen',
   'chat.remote_storage_quota_system_message':
@@ -519,6 +538,8 @@ const nl: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Het hostapparaat reageert niet. De kamer kan instabiel zijn',
   'chat.host_back_system_message': 'De host is terug',
+  'chat.network_lost_system_message': 'Dit apparaat is offline. Controleer je internetverbinding',
+  'chat.network_back_system_message': 'Weer verbonden met de host',
   'chat.missed_while_disconnected':
     'Berichten die zijn verstuurd terwijl je verbinding was verbroken, kunnen niet worden getoond',
   'chat.pinned_close': 'Aankondiging sluiten',
@@ -534,8 +555,12 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_nick_changed': 'Bijnaam gewijzigd in {{name}}',
   'chat.cmd_already_op': '{{name}} is al beheerder',
   'chat.cmd_not_op': '{{name}} is geen beheerder',
+  'chat.cmd_op_granted': '{{name}} is nu beheerder',
+  'chat.cmd_op_revoked': '{{name}} is geen beheerder meer',
+  'chat.cmd_op_pro': 'In PRO-kamers kiest de kamereigenaar de beheerders op de tab Verbinden',
   'chat.cmd_help_title': 'Beschikbare opdrachten',
-  'chat.cmd_help_target_hint': '* [apparaat] is een uniek nummer (bijv. #1)',
+  'chat.cmd_help_target_hint':
+    '* Vul voor [deelnemer] het nummer of de bijnaam uit /users in (bijv. #1)',
   'chat.cmd_unknown': 'Onbekende opdracht: /{{cmd}}',
   'chat.cmd_usage': 'Gebruik: {{usage}}',
   'chat.cmd_users_title': 'Verbonden deelnemers',
@@ -547,28 +572,29 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [seconden]',
-  'chat.cmd_u_w': '/w [apparaat] [bericht]',
-  'chat.cmd_u_whisper': '/whisper [apparaat] [bericht]',
+  'chat.cmd_u_slowmode': '/slowmode [0-60 seconden]',
+  'chat.cmd_u_w': '/w [deelnemer] [bericht]',
+  'chat.cmd_u_whisper': '/whisper [deelnemer] [bericht]',
   'chat.cmd_u_notice': '/notice [bericht | off]',
   'chat.cmd_u_nick': '/nick [nieuwe naam]',
-  'chat.cmd_u_kick': '/kick [apparaat]',
-  'chat.cmd_u_op': '/op [apparaat]',
-  'chat.cmd_u_deop': '/deop [apparaat]',
-  'chat.cmd_u_mute': '/mute [apparaat]',
-  'chat.cmd_u_unmute': '/unmute [apparaat]',
+  'chat.cmd_u_kick': '/kick [deelnemer]',
+  'chat.cmd_u_op': '/op [deelnemer]',
+  'chat.cmd_u_deop': '/deop [deelnemer]',
+  'chat.cmd_u_mute': '/mute [deelnemer]',
+  'chat.cmd_u_unmute': '/unmute [deelnemer]',
   'chat.cmd_d_help': 'Opdrachtenlijst',
+  'chat.cmd_list_aria': 'Opdrachtenlijst',
   'chat.cmd_d_users': 'Verbonden deelnemers bekijken',
   'chat.cmd_d_bot': 'AI vragen de afspeellijst te beheren',
-  'chat.cmd_d_clear': 'Chatgeschiedenis wissen',
+  'chat.cmd_d_clear': 'Chatgeschiedenis voor iedereen wissen',
   'chat.cmd_d_screensaver': 'Schermbeveiliging openen',
   'chat.cmd_d_filter': 'Scheldwoordenfilter',
   'chat.cmd_d_freeze': 'Chat vergrendelen',
-  'chat.cmd_d_slowmode': 'Langzame modus',
+  'chat.cmd_d_slowmode': 'Langzame modus (0\u00a0=\u00a0uit)',
   'chat.cmd_d_w': 'Privébericht',
   'chat.cmd_d_notice': 'Aankondiging',
-  'chat.cmd_d_nick': 'Bijnaam wijzigen',
-  'chat.cmd_d_kick': 'Apparaat verwijderen',
+  'chat.cmd_d_nick': 'Bijnaam wijzigen (inloggen vereist)',
+  'chat.cmd_d_kick': 'Deelnemer verwijderen',
   'chat.cmd_d_op': 'Beheerder maken',
   'chat.cmd_d_deop': 'Beheerdersrechten intrekken',
   'chat.cmd_d_mute': 'Chat van apparaat beperken',
@@ -587,12 +613,13 @@ const nl: Record<I18nKey, string> = {
   'chat.track_added_named': '{{name}} heeft 1 track toegevoegd: {{title}}',
   'chat.tracks_added_named': '{{name}} heeft {{count}} tracks toegevoegd, waaronder {{title}}',
   'chat.peer_disconnected': '{{name}} is vertrokken',
+  'chat.peer_renamed': '{{old}} heeft de bijnaam gewijzigd in {{name}}',
   'chat.peers_disconnected': '{{count}} personen zijn vertrokken',
   'chat.participant_connection_unstable_recovering':
     'De verbinding van {{name}} is instabiel. We proberen deze te herstellen.',
   'chat.empty_html': 'Nog geen berichten.<br>Stuur het eerste bericht!',
   'chat.msg_truncated': 'Bericht ingekort tot {{max}} tekens',
-  'chat.limit_remaining': 'Nog {{count}} over',
+  'chat.limit_remaining': 'Resterende tekens: {{count}}',
   'chat.limit_reached': 'Maximale berichtlengte bereikt',
   'chat.scroll_to_bottom': 'Naar onderen scrollen',
 
@@ -606,6 +633,10 @@ const nl: Record<I18nKey, string> = {
   'youtube.thumbnail': 'YouTube-voorbeeldminiatuur',
   'youtube.load_fail': 'YouTube laden mislukt\nControleer je internetverbinding',
   'youtube.video_unavailable': 'Video niet beschikbaar, naar de volgende track',
+  'youtube.device_unavailable': 'Dit apparaat kan deze video niet afspelen',
+  'youtube.device_unavailable_next':
+    'Dit apparaat kan deze video niet afspelen\nProbeer de volgende track',
+  'youtube.video_unplayable': 'Deze video kan niet worden afgespeeld',
   'youtube.load_timeout': 'YouTube laden duurde te lang\nProbeer opnieuw',
   'youtube.invalid_link': 'Ongeldige YouTube-link',
   'youtube.effects_disabled': 'Samen YouTube kijken\nGeavanceerde audio-effecten zijn uit',
@@ -653,9 +684,11 @@ const nl: Record<I18nKey, string> = {
   'toast.devices_disconnected': 'Verbinding met {{count}} apparaten verbroken',
   'toast.device_conn_error': 'Verbindingsfout met {{name}}',
   'toast.device_kicked': '{{name}} is verwijderd',
+  'toast.physical_device_kicked': '{{name}} is verwijderd',
+  'toast.already_left_room': '{{name}} heeft de kamer al verlaten',
+  'toast.administrator_already_revoked': 'Beheerdersrechten zijn al ingetrokken',
   'toast.remote_decode_device_wait':
     'Een apparaat kon deze track niet decoderen\nAfspelen gaat door voor de anderen',
-  'toast.invite_code_info': '{{count}} verbonden | Code {{code}}',
   'toast.added_tracks': '{{count}} tracks toegevoegd',
   'toast.deleted_tracks': '{{count}} tracks verwijderd',
   'toast.copied_tracks': '{{count}} tracks gekopieerd',
@@ -663,7 +696,6 @@ const nl: Record<I18nKey, string> = {
   'toast.preparing': 'Voorbereiden: {{name}}',
   'toast.file_save_error': 'Bestand opslaan mislukt: {{name}}',
   'toast.preparing_next': 'Volgende track voorbereiden... ({{name}})',
-  'toast.op_status': 'Toestemming voor {{label}}: {{status}}',
   'toast.file_read_error': 'Bestand lezen mislukt: {{name}}',
   'toast.host_ended_connection': 'De host heeft de verbinding beëindigd',
   'toast.host_background_blocked':
@@ -676,6 +708,8 @@ const nl: Record<I18nKey, string> = {
     'Verzoek kon niet worden verzonden\nHet hostapparaat reageert niet',
   'toast.host_audio_stopped':
     'De audio op het hostapparaat is gestopt\nHet afspelen begint zodra de host de audio herstelt',
+  'toast.offline_chat': 'Bericht kon niet worden verzonden\nControleer je internetverbinding',
+  'toast.offline_blocked': 'Verzoek kon niet worden verzonden\nControleer je internetverbinding',
   'toast.announcement_available': 'Nieuwe aankondiging\nBekijk het chatvenster',
   'toast.copy_failed': 'Kopiëren mislukt',
   'toast.email_copied': 'E-mailadres gekopieerd!',
@@ -707,8 +741,9 @@ const nl: Record<I18nKey, string> = {
     'Beheerdersrechten worden gecontroleerd\nProbeer het zo opnieuw',
   'toast.room_owner_checking':
     'Rechten van de kamereigenaar worden gecontroleerd\nProbeer het zo opnieuw',
+  'toast.host_checking': 'Rechten van de host worden gecontroleerd\nProbeer het zo opnieuw',
   'toast.system_audio_owner_required':
-    'Je kunt alleen audio delen vanuit het tabblad dat de kamer heeft geopend',
+    'Alleen de host kan systeemaudio delen\nGebruik het tabblad dat de kamer heeft geopend',
   'toast.host_setting_required': 'Alleen de host kan deze instelling wijzigen',
   'toast.no_tracks': 'Geen tracks om af te spelen',
   'toast.add_media_to_play': 'Voeg media toe om af te spelen',
@@ -792,7 +827,8 @@ const nl: Record<I18nKey, string> = {
   'error.network_generic': 'Er is een netwerkfout opgetreden',
   'error.session_handshake_failed':
     'De verbinding met de kamer kon niet worden voltooid. Vernieuw de pagina op beide apparaten en probeer het opnieuw.',
-  'error.host_unreachable': 'De host lijkt de kamer te hebben verlaten',
+  'error.host_unreachable':
+    'Kan geen verbinding maken met het hostapparaat\nProbeer een ander netwerk of vraag de host de app te openen',
   'error.host_disconnected': 'Verbinding met de host verbroken',
   'error.host_conn_error': 'Er is een fout opgetreden bij verbinden met de host',
   'error.connect_failed': 'Verbinding mislukt',
@@ -800,9 +836,12 @@ const nl: Record<I18nKey, string> = {
   'error.network_init_failed': 'Netwerk initialiseren mislukt',
   'error.no_host_id': 'Geen host-ID gevonden',
   'error.peer_unavailable': 'Kamer niet gevonden\nControleer de code opnieuw',
-  'error.host_left': 'De host lijkt de kamer te hebben verlaten',
+  'error.host_left':
+    'De host lijkt de kamer te hebben verlaten\nAls de host een nieuwe kamer opent, doe dan mee met de nieuwe code',
+  'error.host_away': 'De host is nu niet verbonden\nProbeer het zo opnieuw',
   'error.network_issue': 'Er is een netwerkprobleem\nControleer je internetverbinding',
   'error.signal_server_fail': 'De kamerserver is niet bereikbaar\nProbeer het zo opnieuw',
+  'error.service_maintenance': 'De service is in onderhoud\nProbeer het zo opnieuw',
   'error.server_disconnected': 'Verbinding met server verbroken',
   'error.session_id_unavailable': 'Kamer-ID is niet beschikbaar\nProbeer het opnieuw',
   'error.webrtc_failed':
@@ -812,7 +851,6 @@ const nl: Record<I18nKey, string> = {
   'error.ssl_required': 'Een beveiligde verbinding (HTTPS) is vereist',
   'error.room_password_required': 'Deze kamer vereist een wachtwoord.',
   'error.room_password_invalid': 'Het kamerwachtwoord klopt niet.',
-  'error.room_password_auth_timeout': 'Netwerk is instabiel\nVoer het wachtwoord opnieuw in',
 
   // Dialog
   'dialog.large_room_file.title': 'Bestanden delen in een grote kamer',
@@ -848,6 +886,8 @@ const nl: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Geen reactie van het hostapparaat',
   'dialog.host_unresponsive_message':
     'Controleer of MUSIXQUARE op het hostapparaat geopend is.\nJe kunt blijven wachten of de kamer verlaten.',
+  'dialog.offline_message':
+    'Controleer je internetverbinding.\nJe kunt blijven wachten of de kamer verlaten.',
   'dialog.keep_waiting': 'Blijven wachten',
   'dialog.keep_open_title': 'Houd de app open',
   'dialog.keep_open_message':
@@ -867,6 +907,7 @@ const nl: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE is bijgewerkt.\nVernieuw de pagina om het normaal te blijven gebruiken.',
   'dialog.reconnect_ask': 'Opnieuw verbinden?',
+  'dialog.host_lost_msg': 'De host heeft de kamer verlaten of de internetverbinding is verbroken.',
   'dialog.last_message_unconfirmed': 'Je laatste bericht is mogelijk niet bezorgd',
   'dialog.reconnect': 'Herverbinden',
   'dialog.go_back': 'Terug',
@@ -1029,32 +1070,37 @@ const nl: Record<I18nKey, string> = {
   'system_audio.sharing': 'Systeemaudio wordt gedeeld',
   'system_audio.receiving': 'Systeemaudio wordt ontvangen',
   'system_audio.owner_active': '{{name}} deelt systeemaudio',
+  'system_audio.host_active': 'De host deelt systeemaudio',
   'system_audio.owner_preparing': '{{name}} bereidt het delen van systeemaudio voor',
   'system_audio.pro_preparing': 'Het delen van systeemaudio wordt voorbereid',
+  'system_audio.pro_releasing': 'Je vorige deelsessie wordt nog beëindigd\nProbeer het zo opnieuw',
   'system_audio.pro_publish_failed': 'Het delen van systeemaudio kon niet worden gestart',
-  'system_audio.coordinator_update_required':
-    'Werk het apparaat bij dat deze kamer beheert om systeemaudio te delen',
   'system_audio.connection_unstable':
     'De systeemaudioverbinding van {{name}} is instabiel\nWe proberen deze te herstellen',
   'system_audio.capture_denied': 'Het delen van systeemaudio is geannuleerd',
   'system_audio.no_audio_track':
     'Audio stond niet aan in het deelvenster\nZet het aan en probeer opnieuw',
+  'system_audio.no_audio_window':
+    'Er komt geen audio uit dat venster\nKies een browsertabblad of het hele scherm',
   'system_audio.stop': 'Delen stoppen',
   'system_audio.stop_compact': 'Stoppen',
   'system_audio.started':
-    'Systeemaudio kan een kleine vertraging hebben\nZet het volume van dit apparaat zo laag mogelijk',
+    'Systeemaudio kan een kleine vertraging hebben\nZet het volume van deze computer zo laag mogelijk',
   'system_audio.stopped': 'Het delen van systeemaudio is gestopt\nDe afspeellijst wordt hervat',
   'system_audio.host_channel_locked': 'Rollen wijzigen kan niet tijdens het delen van systeemaudio',
   'system_audio.effects_guest_only':
     'Systeemaudio is actief\nAudio-effecten gelden alleen voor deelnemersapparaten',
+  'system_audio.volume_guest_only':
+    'Systeemaudio is actief\nHet volume van de app geldt alleen voor deelnemersapparaten',
   'system_audio.desktop_only':
     'Alleen beschikbaar op computers met een Chromium-browser (Chrome, Edge enz.)',
+  'system_audio.desktop_only_tip': 'Alleen beschikbaar op computers met een Chromium-browser',
   'system_audio.receive_failed':
     'Systeemaudio kon niet worden ontvangen\nVraag de host om opnieuw te delen',
   'system_audio.remote_receive_limit':
     'De ontvangst van systeemaudio is na 2 uur beëindigd\nNeem opnieuw deel aan de kamer om verder te luisteren',
   'system_audio.device_limit':
-    'Systeemaudio ondersteunt maximaal {{count}} apparaten\nDe host telt mee',
+    'Systeemaudio ondersteunt maximaal {{count}} apparaten\nDit apparaat telt mee',
   'system_audio.device_limit_stopped':
     'Het delen van systeemaudio is gestopt\nEr zijn meer dan {{count}} apparaten verbonden',
   'system_audio.duration_limit_stopped':

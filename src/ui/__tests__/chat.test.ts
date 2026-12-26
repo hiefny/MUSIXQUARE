@@ -4,12 +4,13 @@
 import { describe, it, onTestFinished, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CHAT_LIMIT_FLASH_HOLD_MS as HOLD } from '../../chat/message-length.ts';
+import { MSG } from '../../core/constants.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { sendToHost } from '../../network/peer.ts';
-import type { DataConnection } from '../../types/index.ts';
+import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import { showToast } from '../toast.ts';
 import { t } from '../../i18n/index.ts';
 import type { ScreensaverEntry } from '../screensaver-entry.ts';
@@ -85,7 +86,6 @@ vi.mock('../toast.ts', () => ({
 }));
 
 vi.mock('../player-controls.ts', () => ({
-  getRoleLabelByChannelMode: vi.fn(() => 'Left'),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
 }));
@@ -174,11 +174,13 @@ describe('Chat Module', () => {
     }
   });
 
-  it.each(['no-session', 'youtube'] as const)(
+  it.each(['no-session', 'youtube', 'youtube-track'] as const)(
     'does not request fullscreen for %s',
     async (reason) => {
       setState('setup.sessionStarted', reason !== 'no-session');
       if (reason === 'youtube') setState('playback.mode', 'youtube');
+      if (reason === 'youtube-track')
+        setState('player.currentTrackMeta', { type: 'youtube', name: 'Video' });
       const request = vi.fn().mockResolvedValue(undefined);
       Object.defineProperty(document.documentElement, 'requestFullscreen', {
         configurable: true,
@@ -471,7 +473,9 @@ describe('Chat Module', () => {
         const reset = ['editable:false', 'clear', 'reflow', 'editable:true'];
         expect(order).toEqual(
           mode === 'local command'
-            ? ['truncate', ...reset, 'input', 'focus']
+            ? // The composer has the focus before the command runs; one that did
+              // not run keeps both its text and the focus.
+              ['truncate', 'focus', ...reset, 'input']
             : mode === 'ordinary fallback'
               ? ['truncate', ...reset, 'focus', 'input']
               : ['truncate', 'dummy-focus', 'clear', 'focus', 'input'],
@@ -750,7 +754,7 @@ describe('Chat Module', () => {
       // In the app the account dialog also makes the composer inert, which
       // blocks focus and the command there. jsdom has no inert, so this pins
       // the argument that keeps the selection out of the composer.
-      const { sendChatMessage, input } = await mountAppComposer('/nick Alice');
+      const { sendChatMessage, input } = await mountAppComposer('/screensaver');
       setState('room.context', {
         kind: 'pro',
         roomId: '000001',
@@ -762,7 +766,7 @@ describe('Chat Module', () => {
       });
       const dialogInput = document.createElement('input');
       document.body.appendChild(dialogInput);
-      const unsubscribe = bus.on('account:open', () => dialogInput.focus());
+      const unsubscribe = bus.on('ui:open-screensaver', () => dialogInput.focus());
       const { calls } = installEditingCommands();
       const clear = vi.spyOn(input, 'replaceChildren');
       try {
@@ -2395,7 +2399,7 @@ describe('Chat Module', () => {
         const { addChatMessage } = await import('../chat-render.ts');
 
         addChatMessage('Minsu', 'phone', false, undefined, 1, 'member-minsu');
-        addChatMessage('Minsu renamed', 'laptop', false, undefined, 1, 'member-minsu');
+        addChatMessage('Minsu', 'laptop', false, undefined, 1, 'member-minsu');
         addChatMessage('Minsu', 'different account', false, undefined, 2, 'member-other');
 
         const groups = document.querySelectorAll<HTMLElement>('.chat-group');
@@ -2404,6 +2408,29 @@ describe('Chat Module', () => {
         expect(groups[0].querySelectorAll('.chat-row')).toHaveLength(2);
         expect(groups[1].dataset.senderId).toBe('member-other');
         expect(groups[1].querySelectorAll('.chat-row')).toHaveLength(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('puts what a member writes after a rename under the new name', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 0, 1, 9, 5));
+
+      try {
+        renderMessageShell();
+        const { addChatMessage } = await import('../chat-render.ts');
+
+        addChatMessage('Minsu', 'before', false, undefined, 1, 'member-minsu');
+        addChatMessage('Jiwoo', 'after', false, undefined, 1, 'member-minsu');
+        addChatMessage('Jiwoo', 'again', false, undefined, 1, 'member-minsu');
+
+        const groups = [...document.querySelectorAll<HTMLElement>('.chat-group')];
+        expect(groups.map((group) => group.querySelector('.chat-sender')?.textContent)).toEqual([
+          'Minsu #1',
+          'Jiwoo #1',
+        ]);
+        expect(groups.map((group) => group.querySelectorAll('.chat-row').length)).toEqual([1, 2]);
       } finally {
         vi.useRealTimers();
       }
@@ -2423,6 +2450,12 @@ describe('Chat Module', () => {
       expect(document.querySelector('.chat-badge-op .chat-crown path')?.getAttribute('d')).toBe(
         expectedCrownPath,
       );
+      // Named like the crowns of that list, for a screen reader.
+      const named = [...document.querySelectorAll('.chat-sender [role="img"]')];
+      expect(named.map((crown) => crown.getAttribute('aria-label'))).toEqual([
+        t('connect.room_owner_role'),
+        t('connect.administrator_role'),
+      ]);
     });
 
     it('gives every standalone regular, system, and whisper group an entry motion hook', async () => {
@@ -2769,6 +2802,7 @@ describe('Chat Module', () => {
       expect(input.getAttribute('aria-controls')).toBe(list.id);
       expect(input.getAttribute('aria-expanded')).toBe('true');
       expect(list.getAttribute('role')).toBe('listbox');
+      expect(list.getAttribute('aria-label')).toBe(t('chat.cmd_list_aria'));
       expect(options.length).toBeGreaterThan(1);
       expect(options[0]?.getAttribute('aria-selected')).toBe('true');
       expect(input.getAttribute('aria-activedescendant')).toBe(options[0]?.id);
@@ -2781,6 +2815,141 @@ describe('Chat Module', () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }));
       expect(input.getAttribute('aria-expanded')).toBe('false');
       expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+    });
+
+    it('puts the row chosen with the arrows in the composer on Enter, and sends typed text as it is', async () => {
+      renderChatShell();
+      setState('network.appRole', 'host');
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      const input = document.getElementById('chat-input')!;
+      const press = (key: string, init: KeyboardEventInit = {}) =>
+        input.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+        );
+      const type = (value: string) => {
+        input.textContent = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+
+      type('/');
+      press('ArrowDown');
+      press('Enter');
+      expect(input.textContent).toBe('/users ');
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+      expect(document.querySelector('.chat-group.system')).toBeNull();
+      press('Enter');
+      expect(input.textContent).toBe('');
+      expect(document.querySelector('.chat-group.system')?.textContent).toContain(
+        'chat.cmd_users_title',
+      );
+
+      // Typing after the arrows starts over: nothing is chosen any more.
+      type('/');
+      press('ArrowDown');
+      type('/help');
+      press('Enter');
+      expect(input.textContent).toBe('');
+      expect(document.getElementById('chat-messages')?.textContent).toContain(
+        'chat.cmd_help_title',
+      );
+    });
+
+    it('opens the command list for a full-width slash and lists it from the top', async () => {
+      renderChatShell();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      const input = document.getElementById('chat-input')!;
+      const list = document.getElementById('chat-command-suggestions')!;
+      const reveal = vi.fn();
+      bus.on('ui:scrollbar-reveal', reveal);
+      list.scrollTop = 40;
+
+      input.textContent = '／';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(input.getAttribute('aria-expanded')).toBe('true');
+      expect(list.scrollTop).toBe(0);
+      // app.ts gives every marked scroller its bar, which shows on opening.
+      expect(list.matches('[data-custom-scroll][data-custom-scroll-contained]')).toBe(true);
+      expect(reveal).toHaveBeenCalledWith(list);
+
+      input.textContent = '/notice\u3000';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(input.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it.each(['/kick', '/'])(
+      'closes the command list when the send button leaves %s in the composer',
+      async (draft) => {
+        renderChatShell();
+        setState('network.appRole', 'host');
+        const { initChat, sendChatMessage } = await import('../chat.ts');
+        initChat();
+        const input = document.getElementById('chat-input')!;
+        const list = document.getElementById('chat-command-suggestions')!;
+        input.textContent = draft;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(list.hidden).toBe(false);
+
+        sendChatMessage();
+        expect(document.querySelector('.chat-group.system')).not.toBeNull();
+        expect(input.textContent).toBe(draft);
+        expect(list.hidden).toBe(true);
+        expect(input.getAttribute('aria-expanded')).toBe('false');
+
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(list.hidden).toBe(false);
+      },
+    );
+
+    it.each([
+      // Room for 234px: the stylesheet's own height cuts the seventh 36px row.
+      { name: '36px rows', limit: 234, twoLines: -1, fit: '234px' },
+      // 186px would end 6px into the sixth row, above its text.
+      { name: '36px rows on a short phone', limit: 186, twoLines: -1, fit: '162px' },
+      // The sixth row has two lines and would end with the list.
+      { name: 'a two-line row at the edge', limit: 234, twoLines: 5, fit: '214px' },
+      { name: 'no overflow', limit: 5000, twoLines: -1, fit: '' },
+    ])('ends the command list inside a line of text: $name', async ({ limit, twoLines, fit }) => {
+      renderChatShell();
+      setState('network.appRole', 'host');
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      const input = document.getElementById('chat-input')!;
+      const list = document.getElementById('chat-command-suggestions')!;
+      // Rows of 10px padding around 16px lines, one below the other.
+      const rowTop = (index: number) => index * 36 + (twoLines >= 0 && index > twoLines ? 16 : 0);
+      const indexOf = (element: Element) =>
+        Array.from(list.children).indexOf(element.closest('.chat-cmd-item')!);
+      const linesOf = (element: Element) =>
+        element.matches('.chat-cmd-desc') && indexOf(element) === twoLines ? 2 : 1;
+      vi.spyOn(list, 'clientHeight', 'get').mockReturnValue(limit);
+      vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(576);
+      vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return rowTop(indexOf(this)) + 10;
+      });
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return linesOf(this) * 16;
+      });
+      Object.defineProperty(Range.prototype, 'getClientRects', {
+        configurable: true,
+        value(this: Range) {
+          const lines = linesOf(this.startContainer as Element);
+          return Array.from({ length: lines }, (_, line) => ({ top: line * 16 }));
+        },
+      });
+      onTestFinished(() => {
+        vi.restoreAllMocks();
+        Reflect.deleteProperty(Range.prototype, 'getClientRects');
+      });
+
+      input.textContent = '/';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(list.style.getPropertyValue('--chat-cmd-fit')).toBe(fit);
     });
 
     it('removes no node while a command is typed, so Ctrl+Z takes back the whole text', async () => {
@@ -2877,6 +3046,69 @@ describe('Chat Module', () => {
           expect(preview().textContent).toBe('chat.cmd_notice_prefix · Minsu: break at nine');
         } finally {
           vi.mocked(t).mockImplementation(((key: string) => key) as typeof t);
+        }
+      });
+
+      it('says how many messages are unread in the name of the chat button', () => {
+        const button = document.getElementById('chat-preview-btn')!;
+        vi.mocked(t).mockImplementation(((key: string, params?: { count?: number }) =>
+          params?.count ? `${key}(${params.count})` : key) as typeof t);
+        try {
+          receive();
+          receive();
+          expect(button.getAttribute('aria-label')).toBe('chat.open_unread(2)');
+          // A language change rewrites every element that carries the key.
+          expect(button.hasAttribute('data-i18n-aria-label')).toBe(false);
+          button.setAttribute('aria-label', 'the old language');
+          bus.emit('i18n:changed', 'ko');
+          expect(button.getAttribute('aria-label')).toBe('chat.open_unread(2)');
+
+          bus.emit('chat:clear-all');
+          expect(button.getAttribute('aria-label')).toBe('chat.open');
+          expect(button.getAttribute('data-i18n-aria-label')).toBe('chat.open');
+        } finally {
+          vi.mocked(t).mockImplementation(((key: string) => key) as typeof t);
+        }
+      });
+
+      it('reads a new notice once, where the chat can be heard', async () => {
+        vi.useFakeTimers();
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          '<span id="chat-notice-status-closed"></span>',
+        );
+        document
+          .getElementById('chat-drawer')!
+          .insertAdjacentHTML('beforeend', '<span id="chat-notice-status"></span>');
+        const spoken = () =>
+          ['chat-notice-status-closed', 'chat-notice-status'].map(
+            (id) => document.getElementById(id)!.textContent,
+          );
+        const line = (text: string) =>
+          `chat.cmd_notice_prefix · \u2068HOST\u2069: \u2068${text}\u2069`;
+        const { toggleChatDrawer } = await import('../chat.ts');
+        const { restoreRoomNotice } = await import('../chat-render.ts');
+        try {
+          receive('an ordinary message');
+          expect(spoken()).toEqual(['', '']);
+
+          bus.emit('chat:notice-message', 'HOST', 'come to the stage', 123);
+          expect(spoken()).toEqual([line('come to the stage'), '']);
+          vi.advanceTimersByTime(5_000);
+          expect(spoken()).toEqual(['', '']);
+
+          // Back in the room, the notice this device has already is no news.
+          restoreRoomNotice('HOST', 'come to the stage', 123);
+          bus.emit('i18n:changed', 'ko');
+          expect(spoken()).toEqual(['', '']);
+
+          toggleChatDrawer();
+          bus.emit('chat:notice-message', 'HOST', 'break at nine', 124);
+          expect(spoken()).toEqual(['', line('break at nine')]);
+        } finally {
+          if (document.getElementById('chat-drawer')!.classList.contains('open'))
+            toggleChatDrawer();
+          vi.useRealTimers();
         }
       });
 
@@ -2999,8 +3231,8 @@ describe('Chat Module', () => {
         expect(navButton().classList).toContain('has-unread');
         openTab('play');
         expect(navButton().classList).not.toContain('has-unread');
-        expect(navButton().hasAttribute('aria-label')).toBe(false);
-        expect(navButton().hasAttribute('data-i18n-aria-label')).toBe(false);
+        expect(navButton().getAttribute('aria-label')).toBe('nav.home');
+        expect(navButton().getAttribute('data-i18n-aria-label')).toBe('nav.home');
         expect(badge().textContent).toBe('2');
 
         openTab('playlist');
@@ -4433,6 +4665,35 @@ describe('Chat Module', () => {
       expect(preview?.dataset.userTextFonts).toBeUndefined();
     });
 
+    it('shows a join and a leave in the preview line, without counting or covering unread', async () => {
+      renderChatShell();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      setState('network.myDeviceLabel', 'HOST');
+      const preview = document.querySelector<HTMLElement>('.chat-preview-text')!;
+      const badge = document.getElementById('chat-preview-badge')!;
+      preview.textContent = 'starter';
+      preview.setAttribute('data-i18n', 'chat.start');
+
+      bus.emit('chat:presence-changed', 'chat.peer_connected', 'HOST');
+      expect(preview.textContent).toBe('starter');
+
+      bus.emit('chat:presence-changed', 'chat.peer_connected', 'Peer 1');
+      expect(preview.textContent).toContain('chat.peer_connected');
+      expect(preview.hasAttribute('data-i18n')).toBe(false);
+      // The line lays its parts out in columns, and only a part has the ellipsis.
+      expect([...preview.childNodes]).toEqual([preview.querySelector('.chat-preview-message')]);
+      bus.emit('chat:presence-changed', 'chat.peer_disconnected', 'Peer 1');
+      expect(preview.textContent).toContain('chat.peer_disconnected');
+      expect(badge.classList.contains('show')).toBe(false);
+
+      // The next message takes the line, and stays while it is unread.
+      bus.emit('chat:message-rendered', 'Peer 2', 'hello', false);
+      bus.emit('chat:presence-changed', 'chat.peer_connected', 'Peer 3');
+      expect(preview.textContent).toBe('Peer 2: hello');
+      expect(badge.textContent).toBe('1');
+    });
+
     it('updates the Han order while composing in the chat input', async () => {
       renderChatShell();
       const input = document.getElementById('chat-input') as HTMLDivElement;
@@ -4841,6 +5102,77 @@ describe('Chat Module', () => {
       expect(show).not.toHaveBeenCalled();
     });
 
+    const listener = { open: true, peer: 'listener', send: vi.fn() } as unknown as DataConnection;
+    it.each([
+      [
+        'the host',
+        () => {
+          setState('network.appRole', 'host');
+          setState('network.connectedPeers', [
+            { id: listener.peer, conn: listener, status: 'connected' } as ConnectedPeer,
+          ]);
+        },
+        { type: MSG.CHAT_NOTICE_CLEAR },
+        true,
+      ],
+      [
+        'an administrator who may post notices',
+        () => {
+          setState('network.appRole', 'guest');
+          setState('network.isOperator', true);
+          setState('network.standardRoomCapabilities', ['chat.notice']);
+          setState('network.hostConn', { open: true, peer: 'host-notice' } as DataConnection);
+        },
+        { type: MSG.REQUEST_CHAT_COMMAND, command: 'notice', args: ['off'] },
+        // It waits for the host's withdrawal.
+        false,
+      ],
+      [
+        'a PRO room member who may post notices',
+        () =>
+          setState('room.context', {
+            ...getState('room.context'),
+            kind: 'pro',
+            roomId: '000001',
+            capabilities: ['chat.notice'],
+          }),
+        { kind: 'notice-clear' },
+        true,
+      ],
+    ])('takes the notice down for everyone when %s says so', async (_, become, frame, gone) => {
+      renderNoticeShell();
+      become();
+      const dialog = await import('../dialog.ts');
+      const show = vi.spyOn(dialog, 'showDialog').mockResolvedValue({ action: 'ok' });
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      bus.emit('chat:notice-message', 'HOST', 'We close at eleven', 123);
+      document.getElementById('btn-chat-notice-close')!.click();
+      expect(show).toHaveBeenCalledOnce();
+      await vi.waitFor(() =>
+        expect([
+          ...vi.mocked(listener.send).mock.calls.map(([sent]) => sent),
+          ...vi.mocked(sendToHost).mock.calls.map(([sent]) => sent),
+          ...proRealtimeMocks.send.mock.calls.map(([, sent]) => sent),
+        ]).toEqual([frame]),
+      );
+      expect(document.getElementById('chat-pinned-notice')?.hidden).toBe(gone);
+    });
+
+    it('closes the notice here at once for someone who may not post one', async () => {
+      renderNoticeShell();
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { open: true, peer: 'host-notice' } as DataConnection);
+      const dialog = await import('../dialog.ts');
+      const show = vi.spyOn(dialog, 'showDialog');
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      bus.emit('chat:notice-message', 'HOST', 'We close at eleven', 123);
+      document.getElementById('btn-chat-notice-close')!.click();
+      expect(document.getElementById('chat-pinned-notice')?.hidden).toBe(true);
+      expect(show).not.toHaveBeenCalled();
+    });
+
     it('clears room history while preserving the service notice and its reading dialog', async () => {
       renderNoticeShell();
       const dialog = await import('../dialog.ts');
@@ -5227,16 +5559,26 @@ describe('Chat Module', () => {
       );
     });
 
-    it('normalizes a guest role label in the actual host-bound payload', async () => {
-      renderSendShell('guest payload');
+    it.each([
+      ['a nickname that is also a speaker role', 'Left', 'Left'],
+      ['a nickname that is also the word for a guest', 'common.guest', 'common.guest'],
+      ['no name yet', ' ', 'Peer'],
+      ['the name a page starts with', 'HOST', 'Peer'],
+    ])('sends and shows a guest message under %s', async (_case, label, shown) => {
+      // A second send of the same text at once is dropped as a double press.
+      const text = `guest payload ${shown} ${label.trim()}`;
+      renderSendShell(text);
       setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
-      setState('network.myDeviceLabel', 'Left');
+      setState('network.myDeviceLabel', label);
 
       const { sendChatMessage } = await import('../chat.ts');
       sendChatMessage();
 
       expect(sendToHost).toHaveBeenCalledWith(
-        expect.objectContaining({ senderLabel: 'Peer', text: 'guest payload', isHost: false }),
+        expect.objectContaining({ senderLabel: shown, text: text.trim(), isHost: false }),
+      );
+      expect(document.querySelector('#chat-messages .chat-sender')?.textContent).toMatch(
+        new RegExp(`^${shown}(?: #|$)`),
       );
     });
 
@@ -5492,6 +5834,43 @@ describe('Chat Module', () => {
       `;
       return document.getElementById('chat-input') as HTMLDivElement;
     }
+
+    it.each([
+      ['host', '/notce Doors open at nine'],
+      ['host', '/w #7 A long private message'],
+      ['guest', '/w #7 A long private message'],
+      ['guest', '/kick #0'],
+    ] as const)('keeps a %s command that did not run in the composer: %s', async (role, text) => {
+      const input = renderSendShell(text);
+      setState('network.appRole', role);
+      if (role === 'guest') {
+        setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      }
+      const { sendChatMessage } = await import('../chat.ts');
+      sendChatMessage();
+      expect(input.textContent).toBe(text);
+      expect(document.querySelectorAll('.chat-group.system')).toHaveLength(1);
+      expect(document.querySelector('.chat-bubble.mine')).toBeNull();
+    });
+
+    it('whispers with the full-width characters of a Japanese keyboard, never to everyone', async () => {
+      const input = renderSendShell('／w　＃０　ひみつ　です');
+      setState('network.appRole', 'guest');
+      setState('network.myId', 'guest-1');
+      setState('network.myJoinOrder', 1);
+      setState('network.hostConn', { open: true, peer: 'host-1' } as DataConnection);
+      const { sendChatMessage } = await import('../chat.ts');
+      const { MSG } = await import('../../core/constants.ts');
+      sendChatMessage();
+      expect(sendToHost).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          type: MSG.CHAT_WHISPER,
+          targetId: 'host-1',
+          text: 'ひみつ　です',
+        }),
+      );
+      expect(input.textContent).toBe('');
+    });
 
     it('goes down to the answer to an own command or blocked message, not to room events', async () => {
       const input = renderSendShell('/help');
@@ -5823,7 +6202,8 @@ describe('Chat Module', () => {
         bus.on('account:open', () => dialogInput.focus());
         const { sendChatMessage } = await import('../chat.ts');
         sendChatMessage();
-        expect(input.textContent).toBe('');
+        // The name waits in the composer for after the sign-in.
+        expect(input.textContent).toBe('/nick Alice');
         expect(document.activeElement).toBe(dialogInput);
       });
 

@@ -20,6 +20,7 @@ const END_PAUSE_MS = 1000;
 
 let _track = '';
 let _playing = false;
+let _reducedMotion = false;
 let _cycleStartedAt = 0;
 let _lifecycleController: AbortController | null = null;
 let _readSnapshot: TabTitleSnapshotReader | null = null;
@@ -76,7 +77,7 @@ function getTabTitleMarqueeFrame(track: string, elapsedMs: number): string {
 }
 
 function render(now = Date.now()): void {
-  if (!_playing || !_track) {
+  if (!_playing || !_track || _reducedMotion) {
     document.title = staticTitle(_track);
     return;
   }
@@ -85,7 +86,7 @@ function render(now = Date.now()): void {
 }
 
 function ensureTimer(): void {
-  if (!_playing || !_track || getManagedTimer(TIMER_NAME)) return;
+  if (!_playing || !_track || _reducedMotion || getManagedTimer(TIMER_NAME)) return;
 
   setManagedTimer(TIMER_NAME, () => render(), FRAME_MS, { interval: true });
 }
@@ -137,6 +138,21 @@ export function initTabTitleMarquee(readSnapshot?: TabTitleSnapshotReader): () =
   _cycleStartedAt = Date.now();
   _roomCardTitle = /^\/\d{6}\/?$/.test(window.location.pathname) ? pageTitle() : '';
   document.title = defaultTabTitle();
+
+  const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  _reducedMotion = motion?.matches === true;
+  motion?.addEventListener?.(
+    'change',
+    () => {
+      _reducedMotion = motion.matches;
+      // Motion that comes back starts at the complete title.
+      _cycleStartedAt = Date.now();
+      clearManagedTimer(TIMER_NAME);
+      render();
+      ensureTimer();
+    },
+    { signal: controller.signal },
+  );
 
   // Hydrate from the central player state immediately when a reader is
   // available. This also covers UI initialization after remote state arrived.

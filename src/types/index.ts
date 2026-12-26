@@ -132,7 +132,8 @@ export interface RoomSettingsSyncState {
 }
 
 /** Independent producers that can keep YouTube synchronization UI busy. */
-export type YouTubeSyncLoadingOwner = 'rendezvous' | 'clock-action' | 'zero-start';
+export type YouTubeSyncLoadingOwner =
+  'rendezvous' | 'clock-action' | 'zero-start' | 'start-recovery';
 /** Guest-local correlation token for one concrete file request. */
 export type FileRequestId = number;
 export type PlaylistRevision = number;
@@ -352,6 +353,14 @@ export interface ConnectedPeer {
   standardRoomPermissions?: StandardRoomPermissionSet;
   /** Effective server/host-issued capabilities for this physical connection. */
   roomCapabilities?: RoomCapability[];
+}
+
+/** One host-side connection that has just left every connection-scoped store. */
+export interface HostPeerDeparture {
+  peer: ConnectedPeer;
+  remainingPeers: ConnectedPeer[];
+  connection: DataConnection | null;
+  label: string;
 }
 
 /**
@@ -772,7 +781,10 @@ export interface ProtocolMap {
     positionSec: number;
     playerState: number;
   };
-  'youtube-sub-title-update': { playlistId: string; subIdx: number; title: string };
+  'youtube-sub-title-update': {
+    playlistId: string;
+    updates: { index: number; title: string }[];
+  };
   'youtube-playlist-info': { playlistId: string; ids: string[]; titles: string[] };
 
   // ── Shared Clock ────────────────────────────────────────────────
@@ -1257,6 +1269,8 @@ export interface TrackAdditionNotice {
 export interface SystemChatMessageOptions {
   /** The first line heads command output (/help, /users, /debug). */
   heading?: boolean;
+  /** For text that is not translated. Other rows read in the app language's direction. */
+  dir?: 'ltr';
   /** A join or leave notice: a crowd shares one row, and the row cap removes it first. */
   presence?: PresenceNotice;
   /** Uploaded files that one person adds in a row share a row that counts them. */
@@ -1277,9 +1291,10 @@ export interface NextTrackOptions {
 }
 
 interface BaseEventMap {
-  'account:open': [];
+  'account:open': [reason?: 'nickname'];
   'account:deleted': [];
   'account:deletion-pending': [];
+  'account:session-ended': [];
   // ── Audio ─────────────────────────────────────────────────────────
   'audio:ready': [];
   'audio:activate': [];
@@ -1327,7 +1342,6 @@ interface BaseEventMap {
   'demo:open-info': [];
   'demo:toggle-play': [];
   'demo:next-track': [];
-  'demo:seek': [seconds: number];
   'demo:set-role': [mode: number];
   'demo:toggle-reverb': [];
   'demo:toggle-bass': [];
@@ -1369,12 +1383,17 @@ interface BaseEventMap {
   'pro-playback:ui-control-pending': [event: Readonly<ProPlaybackUiControlPendingEvent>];
   /** Exact terminal result for the matching local PRO UI control token. */
   'pro-playback:ui-control-settled': [event: Readonly<ProPlaybackUiControlSettledEvent>];
-  /** All-participant feedback while the PRO server rendezvous is preparing media. */
-  'pro-playback:transition-loading': [loading: boolean];
+  /**
+   * All-participant feedback while the PRO server rendezvous is preparing media.
+   * `realigning`: only this device goes back to what the room already plays, so
+   * Play and Pause keep their meaning.
+   */
+  'pro-playback:transition-loading': [loading: boolean, realigning?: boolean];
 
   // ── Playlist ──────────────────────────────────────────────────────
   'playlist:prev-track': [];
   'playlist:next-track': [options?: NextTrackOptions];
+  'playlist:nothing-playable': [];
   'playlist:toggle-repeat': [];
   'playlist:toggle-shuffle': [];
   'playlist:shuffle-order-changed': [];
@@ -1382,8 +1401,6 @@ interface BaseEventMap {
     queueItemId: QueueItemId,
     subIndex?: number,
     options?: NextTrackOptions & {
-      /** The host tapped the row: move to the Play tab. Any other start stays put. */
-      navigateToPlay?: boolean;
       explicitPlaybackIntent?: boolean;
       continuesVideoOrder?: boolean;
     },
@@ -1397,7 +1414,10 @@ interface BaseEventMap {
   'ui:sync-surround': [on: boolean];
   'ui:sync-vbass': [on: boolean];
   'ui:sync-exciter': [on: boolean];
-  'ui:show-toast': [message: string];
+  'ui:show-toast': [
+    message: string,
+    options?: Readonly<{ keepReadable?: boolean; givesWay?: boolean }>,
+  ];
   /**
    * Standard-room guest view of the host device: answering, hidden, or silent.
    * `reset` marks a new or closed host connection rather than a host change.
@@ -1415,7 +1435,8 @@ interface BaseEventMap {
   'ui:play-loading-state': [loading: boolean];
   'ui:update-play-state': [playing: boolean];
   'ui:duration-update': [duration: number];
-  'ui:seek-reset': [];
+  /** The position to show instead of the start while the same track is prepared again. */
+  'ui:seek-reset': [heldPositionSeconds?: number];
   'ui:loop-start': [];
   'ui:scrollbar-relayout': [];
   /**
@@ -1428,10 +1449,16 @@ interface BaseEventMap {
     totalFormatted: string,
     currentTime: number,
     duration: number,
+    /** What a running live can play now. It has no length, so `duration` is 0. */
+    live?: { readonly start: number; readonly head: number },
   ];
   'ui:switch-tab': [tabId: string];
   'ui:tab-changed': [tabId: string];
   'ui:settings-tab-opened': [];
+  /** A settings pill of the wide dashboard was pressed. */
+  'ui:settings-subtab-chosen': [subtab: string];
+  /** Open a settings subtab for the tab the narrow layout had open. */
+  'ui:show-settings-subtab': [subtab: string];
   'ui:playlist-tab-opened': [];
   'ui:player-panel-visible': [];
   'ui:visualizer-check': [];
@@ -1442,6 +1469,11 @@ interface BaseEventMap {
   'ui:ui-sounds-changed': [enabled: boolean];
   'i18n:changed': [lang: string];
   'chat:system-message': [text: string, options?: SystemChatMessageOptions];
+  /** Someone joined or left, for the chat line on the main tab. */
+  'chat:presence-changed': [
+    i18nKey: 'chat.peer_connected' | 'chat.peer_disconnected',
+    name: string,
+  ];
   'chat:notice-message': [
     sender: string,
     text: string,
@@ -1575,8 +1607,13 @@ interface BaseEventMap {
   'youtube:stop-mode': [opts?: { silent?: boolean }];
   'youtube:refresh-display': [];
   'youtube:set-volume': [volumePercent: number];
-  'youtube:sub-seek': [queueItemId: QueueItemId, subIdx: number, navigateToPlay: boolean];
-  'youtube:populate-sub-items': [playlistId: string | null, queueItemId: QueueItemId];
+  'youtube:sub-seek': [queueItemId: QueueItemId, subIdx: number];
+  /** `opened`: a person opened the list, so its titles are worth a server request. */
+  'youtube:populate-sub-items': [
+    playlistId: string | null,
+    queueItemId: QueueItemId,
+    opened?: boolean,
+  ];
 
   // ── Network ───────────────────────────────────────────────────────
   'network:peer-ready': [peerId: string];
@@ -1594,6 +1631,8 @@ interface BaseEventMap {
   ];
   'network:peer-connected': [conn: DataConnection];
   'network:peer-disconnected': [peerId: string];
+  /** Host: the heartbeat monitor removed this established guest, which stopped answering. */
+  'network:peer-heartbeat-lost': [departure: HostPeerDeparture];
   /** Same logical peerId, but a new exact authenticated DataConnection. */
   'network:peer-connection-replaced': [peerId: string];
   /** Host: the exact active guest connection recovered after an ICE interruption. */
@@ -1734,8 +1773,17 @@ interface BaseEventMap {
       playing: boolean;
       hostTimeMs: number;
       positionSeconds: number;
+      hostStartAtMs?: number;
       rttMs: number;
       offsetMs: number;
+    },
+  ];
+  'sync:diagnostic-standard-command': [
+    observation: {
+      trackKey: string | null;
+      playing: boolean;
+      positionSeconds: number;
+      hostStartAtMs?: number;
     },
   ];
   'sync:diagnostic-standard-decision': [
@@ -1777,7 +1825,13 @@ interface BaseEventMap {
   'app:file-picker': [phase: 'open' | 'close'];
   'app:files-selected': [files: FileList | readonly File[] | null];
   'app:lazy-feature-load-failed': [
-    feature: 'announcement' | 'connect' | 'pro-room' | 'room-session' | 'visualizer-spectrum',
+    feature:
+      | 'announcement'
+      | 'connect'
+      | 'pro-room'
+      | 'qr-scanner'
+      | 'room-session'
+      | 'visualizer-spectrum',
     error: unknown,
   ];
 

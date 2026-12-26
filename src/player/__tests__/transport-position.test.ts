@@ -6,6 +6,7 @@ import { bus } from '../../core/events.ts';
 import { MSG } from '../../core/constants.ts';
 import { IS_WINDOWS } from '../../core/platform.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
+import { registerDemoProtocol } from '../../demo/__tests__/__helpers__/demo-protocol.ts';
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import { processSyncPong, registerPing, resetClockState } from '../../network/shared-clock.ts';
@@ -151,8 +152,9 @@ describe('transport position', () => {
   );
 
   it('keeps a real DEMO_PLAY zero anchor without inventing a queue resident', async () => {
-    const { initDemoMode } = await import('../../demo/mode.ts');
+    const { handleDemoProtocolMessage, initDemoMode } = await import('../../demo/mode.ts');
     initDemoMode({ suppressFirstRunPrompt: true });
+    registerDemoProtocol(handleDemoProtocolMessage);
     const host = { open: true, peer: 'demo-host', send: vi.fn() } as unknown as DataConnection;
     setState('network.appRole', 'guest');
     setState('network.hostConn', host);

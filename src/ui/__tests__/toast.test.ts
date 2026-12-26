@@ -306,9 +306,6 @@ beforeEach(() => {
       <div id="header-progress"></div>
       <div class="header-safe-content">
         <span id="header-loading-text">
-          <span class="material-elastic-spinner header-loading-spinner" aria-hidden="true">
-            <span class="material-elastic-turn"></span>
-          </span>
           <span class="header-loading-text-content"></span>
         </span>
       </div>
@@ -602,6 +599,17 @@ describe('showToast', () => {
     expect(msg.innerText).toBe('Hello!');
   });
 
+  it('shows a silent toast without reading it aloud, and reads the next one', () => {
+    showToast('Read elsewhere', { silent: true });
+    const msg = document.getElementById('toast-msg')!;
+    expect(document.getElementById('toast')!.classList.contains('show')).toBe(true);
+    expect(msg.innerText).toBe('Read elsewhere');
+    expect(msg.getAttribute('aria-hidden')).toBe('true');
+
+    showToast('Hello!');
+    expect(msg.hasAttribute('aria-hidden')).toBe(false);
+  });
+
   it('keeps a notice on screen when a yielding one follows it', () => {
     const msg = document.getElementById('toast-msg')!;
     showToast('Deleted');
@@ -778,6 +786,38 @@ describe('showToast', () => {
     showToast('Second');
     vi.advanceTimersByTime(1000);
     expect(msgEl.innerText).toBe('Second');
+  });
+
+  it('stands above what its message asks for where it would lie over it', () => {
+    const toast = document.getElementById('toast')!;
+    const field = document.createElement('div');
+    document.body.append(field);
+    const place = (top: number, bottom: number): void => {
+      field.getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
+    };
+    Object.defineProperty(toast, 'offsetTop', { value: 380, configurable: true });
+    Object.defineProperty(toast, 'offsetHeight', { value: 78, configurable: true });
+
+    // Its usual place ends at 458px: 8px above a field at 360px is 106px up.
+    place(360, 430);
+    showToast('No camera permission', { above: field });
+    expect(toast.style.marginBottom).toBe('106px');
+    // The next toast is back at the usual place.
+    showToast('Copied');
+    expect(toast.style.marginBottom).toBe('');
+    // Nothing moves where the two do not meet.
+    for (const [top, bottom] of [
+      [280, 380],
+      [458, 530],
+    ] as const) {
+      place(top, bottom);
+      showToast('No camera permission', { above: field });
+      expect(toast.style.marginBottom).toBe('');
+    }
+    // It never leaves the screen.
+    place(20, 460);
+    showToast('No camera permission', { above: field });
+    expect(toast.style.marginBottom).toBe('380px');
   });
 
   it('falls back to console.info when DOM elements missing', () => {
@@ -1006,6 +1046,26 @@ describe('toast withdrawn by its signal', () => {
   });
 });
 
+describe('toast that says why a track was passed over', () => {
+  it('is not replaced by the notice of what comes next, only by other news', () => {
+    const message = () => document.getElementById('toast-msg')!.innerText;
+    showToast('Video unavailable', { keepReadable: true });
+    showToast('The playlist ended', { givesWay: true });
+    expect(message()).toBe('Video unavailable');
+    showToast('A device left');
+    expect(message()).toBe('A device left');
+    showToast('The playlist ended', { givesWay: true });
+    expect(message()).toBe('The playlist ended');
+  });
+
+  it('holds nothing back once it is gone', () => {
+    showToast('Video unavailable', { keepReadable: true });
+    vi.advanceTimersByTime(60_000);
+    showToast('The playlist ended', { givesWay: true });
+    expect(document.getElementById('toast-msg')!.innerText).toBe('The playlist ended');
+  });
+});
+
 describe('toast of normal work over the screensaver', () => {
   it('is left out, while a problem still shows', () => {
     const screensaver = document.createElement('div');
@@ -1085,17 +1145,6 @@ describe('toast stylesheet', () => {
 });
 
 describe('showLoader', () => {
-  it('keeps header progress text-only and removes reintroduced spinners', () => {
-    const spinner = document.createElement('span');
-    spinner.className = 'material-elastic-spinner header-loading-spinner';
-    document.getElementById('main-header')?.appendChild(spinner);
-
-    showLoader(true, 'Uploading 1/3');
-
-    expect(document.querySelector('#main-header .material-elastic-spinner')).toBeNull();
-    expect(headerLoaderText()).toBe('Uploading 1/3');
-  });
-
   it('rewrites a waiting status when the language changes', () => {
     let word = 'Downloading';
     showLoader(true, () => word);
@@ -1215,21 +1264,6 @@ describe('showLoader', () => {
     showLoader(false, undefined, 'loader-b');
     expect(headerLoaderText()).toBe('Upload A 50%');
     expectHeaderProgress(50);
-  });
-
-  it('keeps a priority holder in front of newer ordinary holders', () => {
-    showLoader(true, 'Upload A', 'loader-a');
-    showLoader(true, 'Waiting for the host...', 'loader-p', { priority: true });
-    updateLoader(100, 'loader-p');
-    showLoader(true, 'Download B', 'loader-b');
-    updateLoader(30, 'loader-b');
-
-    expect(headerLoaderText()).toBe('Waiting for the host...');
-    expectHeaderProgress(100);
-
-    showLoader(false, undefined, 'loader-p');
-    expect(headerLoaderText()).toBe('Download B');
-    expectHeaderProgress(30);
   });
 
   it('reserves the account pill width so long loader text ends before it', () => {
@@ -1448,13 +1482,13 @@ describe('header swap that turns back', () => {
 describe('header loader layout contract', () => {
   it('forbids loading spinners throughout the app header', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
-    const headerSpinnerRules =
-      stylesheet.match(
-        /#main-header \.material-elastic-spinner,\s*#main-header \.header-loading-spinner\s*\{([^}]*)\}/,
-      )?.[1] ?? '';
+    const markup = new DOMParser().parseFromString(
+      await readFile('index.html', 'utf8'),
+      'text/html',
+    );
 
-    expect(headerSpinnerRules).toMatch(/display:\s*none\s*;/);
-    expect(stylesheet).not.toMatch(/header\.loading \.header-loading-spinner/);
+    expect(markup.querySelector('#main-header [class*="spinner"]')).toBeNull();
+    expect(stylesheet).not.toContain('header-loading-spinner');
   });
 
   it('keeps the portrait loading text on the logo rail below the iOS safe area', async () => {
@@ -1892,10 +1926,12 @@ describe('header loader layout contract', () => {
     const lineHeight = statusRules(stylesheet, '.header-loading-text').find(
       ({ media }) => media.length === 0,
     )!.decls['line-height']!;
+    // Languages with a taller line set it here too (line-ink.test.ts).
+    const line = `var(--status-line-height, ${lineHeight})`;
     expect(rules(stylesheet, '.header-loading-text-content[data-status-count]')).toEqual([
       {
         media: [],
-        decls: { position: 'relative', 'min-height': `${2 * Number.parseFloat(lineHeight)}px` },
+        decls: { position: 'relative', 'min-height': `calc(2 * ${line})` },
       },
     ]);
     // The words show from data-words, cut with their own ellipsis where the
@@ -1908,7 +1944,7 @@ describe('header loader layout contract', () => {
       { media: [], decls: { display: 'block', 'overflow-wrap': 'break-word' } },
     ]);
     expect(rules(stylesheet, '.header-loading-text-words::before')).toEqual([
-      { media: [], decls: { content: "''", float: 'right', width: '0', height: lineHeight } },
+      { media: [], decls: { content: "''", float: 'right', width: '0', height: line } },
     ]);
     expect(rules(stylesheet, '.header-loading-text-words::after')).toEqual([
       { media: [], decls: { content: 'attr(data-words)' } },
@@ -3298,23 +3334,6 @@ describe('header progress bar', () => {
 
     expect(headerProgressBar()).toEqual(progressBarAt('30'));
     expect(headerLoaderText()).toBe('Uploading...');
-  });
-
-  it("keeps a priority holder's state in front of newer ordinary holders", () => {
-    showLoader(true, 'Upload A', 'loader-a');
-    updateLoader(25, 'loader-a');
-    expect(headerProgressBar()).toEqual(progressBarAt('25'));
-
-    showLoader(true, 'Waiting for the host...', 'loader-p', { priority: true });
-    showLoader(true, 'Download B', 'loader-b');
-    updateLoader(30, 'loader-b');
-    expect(headerProgressBar()).toEqual(progressBarAt(null));
-
-    showLoader(false, undefined, 'loader-p');
-    expect(headerProgressBar()).toEqual(progressBarAt('30'));
-
-    showLoader(false, undefined, 'loader-b');
-    expect(headerProgressBar()).toEqual(progressBarAt('25'));
   });
 
   it('clears the progress bar when the last holder ends, before the fill resets, and starts fresh on a reopen', () => {

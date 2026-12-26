@@ -56,7 +56,6 @@ vi.mock('../../ui/player-controls.ts', () => ({
   showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
-  getRoleLabelByChannelMode: vi.fn(),
 }));
 
 vi.mock('../search.ts', () => ({
@@ -65,7 +64,6 @@ vi.mock('../search.ts', () => ({
     return m ? m[1] : null;
   }),
   extractYouTubePlaylistId: vi.fn(() => null),
-  isYouTubeLiveUrl: vi.fn(() => false),
   getYouTubeInputIntent: vi.fn(() => ({ kind: 'invalid-url' })),
   getPrefetchedYouTubePlaylistManifest: vi.fn(() => null),
   resolveYouTubePlaylistManifest: vi.fn(),

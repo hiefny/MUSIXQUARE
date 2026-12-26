@@ -1,6 +1,5 @@
 export interface DemoTrack {
   id: string;
-  number: number;
   title: string;
   shortTitle: string;
   artist: string;
@@ -15,7 +14,6 @@ const LINELIGHT_INFO_URL = 'https://batzerk.bandcamp.com/album/linelight-ost';
 export const DEMO_TRACKS: DemoTrack[] = [
   {
     id: 'linelight-adventure',
-    number: 1,
     title: 'Linelight OST - Adventure',
     shortTitle: 'Adventure',
     artist: 'Brett Taylor',
@@ -26,7 +24,6 @@ export const DEMO_TRACKS: DemoTrack[] = [
   },
   {
     id: 'linelight-lockstep-lunge',
-    number: 2,
     title: 'Linelight OST - Lockstep Lunge',
     shortTitle: 'Lockstep Lunge',
     artist: 'Brett Taylor',
@@ -37,7 +34,6 @@ export const DEMO_TRACKS: DemoTrack[] = [
   },
   {
     id: 'linelight-forgiveness-ballad',
-    number: 3,
     title: 'Linelight OST - Forgiveness Ballad',
     shortTitle: 'Forgiveness Ballad',
     artist: 'Brett Taylor',
@@ -48,7 +44,6 @@ export const DEMO_TRACKS: DemoTrack[] = [
   },
   {
     id: 'linelight-spring',
-    number: 4,
     title: 'Linelight OST - Spring',
     shortTitle: 'Spring',
     artist: 'Brett Taylor',

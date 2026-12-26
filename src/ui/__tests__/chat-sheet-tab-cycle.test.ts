@@ -30,7 +30,6 @@ vi.mock('../../core/log.ts', () => ({
 }));
 vi.mock('../../network/peer.ts', () => ({ broadcast: vi.fn(), sendToHost: vi.fn() }));
 vi.mock('../player-controls.ts', () => ({
-  getRoleLabelByChannelMode: vi.fn(() => 'Left'),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
 }));

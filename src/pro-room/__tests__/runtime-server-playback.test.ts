@@ -2661,7 +2661,7 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
     expect(reportReady).not.toHaveBeenCalled();
   });
 
-  it('announces authoritative PRO joins and leaves once without treating rename as churn', async () => {
+  it('announces PRO joins, renames and leaves once each, and a rename as no join or leave', async () => {
     const heartbeat = vi.mocked(ProRoomApiClient.prototype.heartbeat);
     await vi.waitFor(() => expect(heartbeat).toHaveBeenCalled());
     heartbeat.mockClear();
@@ -2713,8 +2713,7 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
       await vi.waitFor(() => expect(messages).toHaveLength(1));
       expect(messages[0]).toContain('Peer 2');
 
-      // Replayed invalidations and a name change keep the same participant ID,
-      // so neither may create a second join/leave row.
+      // A replayed invalidation adds no row.
       acceptProRoomRealtimeFrameForTests(
         serverFrame({ type: 'pro-presence-snapshot', presenceRevision: 2 }),
       );
@@ -2745,7 +2744,9 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
       await vi.waitFor(() =>
         expect(getState('network.peerLabels').participant_00002).toBe('Listening room'),
       );
-      expect(messages).toHaveLength(1);
+      expect(messages.slice(1)).toEqual([
+        t('chat.peer_renamed', { old: 'Peer 2', name: 'Listening room' }),
+      ]);
 
       const departed: ProRoomSnapshot = {
         ...renamed,
@@ -2765,8 +2766,8 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
       acceptProRoomRealtimeFrameForTests(
         serverFrame({ type: 'pro-presence-snapshot', presenceRevision: 4 }),
       );
-      await vi.waitFor(() => expect(messages).toHaveLength(2));
-      expect(messages[1]).toContain('Listening room');
+      await vi.waitFor(() => expect(messages).toHaveLength(3));
+      expect(messages[2]).toContain('Listening room');
     } finally {
       off();
     }
@@ -3387,8 +3388,8 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
         revision: 2,
       }),
     );
-    const loading: boolean[] = [];
-    const off = bus.on('pro-playback:transition-loading', (value) => loading.push(value));
+    const loading: unknown[] = [];
+    const off = bus.on('pro-playback:transition-loading', (...value) => loading.push(value));
     try {
       await expect(requestActiveProRoomPlaybackReconciliation()).resolves.toBe(true);
     } finally {
@@ -3413,7 +3414,11 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
     expect(localCommit.scheduleDelayMs).toBeGreaterThanOrEqual(1_400);
     expect(localCommit.positionSeconds).toBeCloseTo(23 + localCommit.scheduleDelayMs / 1_000, 1);
     expect(localCommit.authority.transitionId).toMatch(/^local_sync_1_/);
-    expect(loading).toEqual([true, false]);
+    // Only this device realigned, so the transport keeps taking presses.
+    expect(loading).toEqual([
+      [true, true],
+      [false, false],
+    ]);
   });
 
   it('uses a freshly calibrated server clock instead of a skewed local wall clock', async () => {
@@ -3569,6 +3574,8 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
         }),
     );
 
+    const loading: unknown[] = [];
+    const off = bus.on('pro-playback:transition-loading', (...value) => loading.push(value));
     const syncing = requestActiveProRoomPlaybackReconciliation();
     await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
     const localAuthority = prepareMedia.mock.calls[0]?.[0].authority;
@@ -3576,6 +3583,12 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
     acceptProRoomRealtimeFrameForTests(
       serverFrame(prepareEvent(TRANSITION_READY, 1) as unknown as Record<string, unknown>),
     );
+    off();
+    // The whole room waits now, and not only this device.
+    expect(loading).toEqual([
+      [true, true],
+      [true, false],
+    ]);
     await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(cancelMedia).toHaveBeenCalledWith(localAuthority));
 
@@ -3592,6 +3605,43 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
     await expect(syncing).resolves.toBe(false);
     await vi.waitFor(() => expect(reportReady).toHaveBeenCalledOnce());
     expect(commitMedia).toHaveBeenCalledOnce();
+  });
+
+  it('pauses the room at once when a Pause arrives while this device realigns', async () => {
+    acceptProRoomRealtimeFrameForTests(
+      serverFrame(commitEvent(null, 1) as unknown as Record<string, unknown>),
+    );
+    await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+    vi.mocked(ProRoomApiClient.prototype.heartbeat).mockResolvedValueOnce(
+      proHeartbeat({
+        ...snapshot(playback(1, { positionSeconds: 23, updatedAtMs: Date.now() })),
+        revision: 2,
+      }),
+    );
+    prepareMedia.mockImplementationOnce(() => new Promise<ProPlaybackPrepareResult>(() => {}));
+    const paused = playback(2, { state: 'paused', positionSeconds: 24 });
+    executeCommand.mockResolvedValueOnce({
+      status: 'committed',
+      playback: paused,
+      serverTimeMs: Date.now(),
+    });
+
+    const syncing = requestActiveProRoomPlaybackReconciliation();
+    await vi.waitFor(() => expect(prepareMedia).toHaveBeenCalledOnce());
+    routeProPlaybackCommand(
+      { kind: 'pause', queueItemId: QUEUE_ITEM_ID, positionSeconds: 0 },
+      { wasPlaying: true },
+    );
+
+    await expect(syncing).resolves.toBe(false);
+    expect(executeCommand.mock.calls[0]?.[0].command).toEqual({ type: 'pause', baseRevision: 1 });
+    await vi.waitFor(() =>
+      expect(commitMedia.mock.calls.at(-1)?.[0]).toMatchObject({
+        committedPlaybackRevision: 2,
+        state: 'paused',
+        positionSeconds: 24,
+      }),
+    );
   });
 
   it('does not wait for clock calibration when reconciling an exact paused checkpoint', async () => {
@@ -3834,12 +3884,24 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
         // Local-file output waits for the app's AudioContext inspection.
         expect(commitMedia).not.toHaveBeenCalled();
 
+        const loading: unknown[] = [];
+        const off = bus.on('pro-playback:transition-loading', (...value) => loading.push(value));
         requestProRoomBackgroundReturnSync();
         await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
         expect(commitMedia.mock.calls[0]![0]).toEqual(
           expect.objectContaining({ queueItemId: QUEUE_ITEM_ID, state }),
         );
         await new Promise((resolve) => setTimeout(resolve, 20));
+        off();
+        // The file stops while it is prepared again, so the transport keeps taking presses.
+        expect(loading).toEqual(
+          state === 'playing'
+            ? [
+                [true, true],
+                [false, false],
+              ]
+            : [],
+        );
         expect(commitMedia).toHaveBeenCalledOnce();
         expect(getManagedTimer('pro-room-visibility-playback-recovery')).toBeNull();
       },

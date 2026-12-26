@@ -33,8 +33,6 @@ const ms: Record<I18nKey, string> = {
   'common.info': 'Maklumat',
   'common.stay': 'Kekal',
   'common.leave': 'Keluar',
-  'common.granted': 'diberikan',
-  'common.revoked': 'ditarik balik',
   'common.stop': 'Henti',
   'common.pause': 'Jeda',
   'setup.carousel_pause': 'Jeda pertukaran slaid automatik',
@@ -59,14 +57,19 @@ const ms: Record<I18nKey, string> = {
   'account.login_title': 'Log masuk',
   'account.login_cancelled': 'Log masuk dibatalkan',
   'account.login_failed': 'Tidak dapat log masuk\nSila cuba lagi',
+  'account.login_popup_blocked':
+    'Pelayar anda menyekat tetingkap log masuk\nBenarkan tetingkap timbul, kemudian cuba lagi',
+  'account.session_ended': 'Log masuk anda telah tamat\nSila log masuk semula',
   'account.welcome_back': 'Selamat kembali\n{{name}}',
   'account.login_message':
     'Log masuk dengan Google untuk mengekalkan nama panggilan anda di semua bilik. Anda boleh meneruskan tanpa log masuk.',
+  'account.login_message_nickname': 'Log masuk dengan Google untuk menukar nama panggilan anda.',
   'account.google_continue': 'Teruskan dengan Google',
   'account.terms': 'Terma',
   'account.privacy': 'Privasi',
   'account.unavailable':
     'Log masuk tidak tersedia buat sementara waktu. Anda boleh meneruskan tanpanya.',
+  'account.still_unavailable': 'Log masuk masih tidak tersedia\nSila cuba lagi nanti',
   'account.account_title': 'Akaun',
   'account.stats_sessions_label': 'Sesi disertai',
   'account.stats_listening_label': 'Masa mendengar',
@@ -121,6 +124,7 @@ const ms: Record<I18nKey, string> = {
   'nav.settings': 'Tetapan',
   'nav.help': 'Bantuan',
   'nav.connect': 'Sambung',
+  'nav.main_menu': 'Menu utama',
   'nav.playlist_compact': 'Senarai',
   'nav.connect_compact': 'Sambung',
   'nav.settings_compact': 'Tetapan',
@@ -134,6 +138,8 @@ const ms: Record<I18nKey, string> = {
   'player.seek': 'Kedudukan main balik',
   'player.seek_unavailable_system_audio':
     'Kedudukan main balik tidak boleh diubah semasa audio sistem dikongsi',
+  'player.live': 'Langsung',
+  'player.go_live': 'Pergi ke siaran langsung',
   'player.volume': 'Kelantangan',
   'player.toggle_mute': 'Bisukan',
   'player.fullscreen': 'Skrin penuh',
@@ -143,7 +149,7 @@ const ms: Record<I18nKey, string> = {
   'player.repeat_off_aria': 'Ulang dimatikan',
   'player.repeat_all_aria': 'Ulang semua trek',
   'player.repeat_one_aria': 'Ulang trek semasa',
-  'player.syncing_aria': 'Menyegerak',
+  'player.syncing_aria': 'Sedang disegerakkan',
   'player.playback_control_required_tip': 'Kebenaran mengawal main balik diperlukan',
   'player.media_management_required_tip': 'Kebenaran mengurus media diperlukan',
   'player.not_ready_tip': 'Belum sedia',
@@ -153,12 +159,13 @@ const ms: Record<I18nKey, string> = {
   'player.admin_permission_checking_tip': 'Menyemak kebenaran pentadbir',
   'player.shuffle_mode': 'Rawak',
   'player.sync_compact': 'Segerak',
+  'player.sync_aria': 'Segerak',
   'player.syncing_compact': 'Segerak…',
   'player.play_media': 'Mainkan media',
   'player.play_media_compact': 'Media',
   'player.play_media_action': 'Mainkan media',
   'player.add_media': 'Tambah media',
-  'player.play_start': 'Tambah ke Baris Gilir',
+  'player.play_start': 'Tambah ke senarai main',
   'player.select_media': 'Pilih media untuk dimainkan',
   'player.play_together': 'Main Secara Segerak',
   'player.play_speakers': 'Gunakan sebagai Pembesar Suara',
@@ -186,7 +193,7 @@ const ms: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Rawak dimatikan',
   'playlist.empty_hint': 'Belum ada media',
   'playlist.loading_info': 'Memuatkan maklumat trek...',
-  'playlist.sub_load_failed': 'Tidak dapat memuatkan maklumat video',
+  'playlist.sub_load_failed': 'Tidak dapat memuatkan maklumat video. Tekan untuk cuba lagi',
   'playlist.select_track': 'Pilih {{title}}',
   'playlist.select_mode_hint': 'Pilih trek ini dan masuk ke mod pemilihan',
   'playlist.deselect_all': 'Nyahpilih semua',
@@ -201,6 +208,7 @@ const ms: Record<I18nKey, string> = {
   'playlist.move_action': 'Alihkan',
   'playlist.video_fallback': 'Memuatkan...',
   'playlist.track_fallback': 'Trek {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Mainkan untuk memuatkan senarai penuh trek',
   'playlist.host_answer_pending':
     'Menunggu respons daripada peranti hos\nPermintaan anda mungkin dilaksanakan kemudian',
@@ -270,8 +278,8 @@ const ms: Record<I18nKey, string> = {
   'settings.reverb_mix': 'Campuran gema',
   'settings.reverb_decay': 'Susutan gema',
   'settings.reverb_predelay': 'Pratunda gema',
-  'settings.reverb_lowcut': 'Potongan rendah gema',
-  'settings.reverb_highcut': 'Potongan tinggi gema',
+  'settings.reverb_lowcut': 'Laluan tinggi gema',
+  'settings.reverb_highcut': 'Laluan rendah gema',
   'settings.decay_time': 'Masa susutan',
   'settings.predelay': 'Pratunda',
 
@@ -311,13 +319,14 @@ const ms: Record<I18nKey, string> = {
   'connect.administrator_list': '{{count}} Pentadbir',
   'connect.room_owner_role': 'Pemilik bilik',
   'connect.administrator_role': 'Pentadbir',
+  'connect.administrator_offline': 'Luar talian',
   'connect.administrator_settings_aria': 'Edit kebenaran pentadbir untuk {{name}}',
   'connect.administrator_revoke_aria': 'Tarik balik kebenaran pentadbir daripada {{name}}',
   'connect.administrator_grant_aria': 'Berikan kebenaran pentadbir kepada {{name}}',
   'connect.kick_member_aria': 'Keluarkan {{name}}',
   'connect.kick_device_aria': 'Keluarkan {{name}}',
-  'connect.administrator_revoke_title': 'Tarik balik status pentadbir?',
-  'connect.administrator_revoke_message': 'Tarik balik kebenaran pentadbir daripada {{name}}?',
+  'connect.administrator_revoke_title': 'Tarik balik kebenaran pentadbir daripada {{name}}?',
+  'connect.administrator_revoke_message': 'Tindakan ini tidak akan mengeluarkannya daripada bilik.',
   'connect.permissions_title': 'Kebenaran {{name}}',
   'connect.permission_media_add': 'Urus media',
   'connect.permission_playback_control': 'Kawalan main balik',
@@ -333,17 +342,20 @@ const ms: Record<I18nKey, string> = {
   'connect.generating_qr': 'Menjana kod QR...',
   'connect.qr_load_failed': 'Kod QR tidak dapat dimuatkan',
   'connect.kick_title': 'Keluarkan peranti',
+  'connect.kick_member_title': 'Keluarkan peserta',
   'connect.kick_message': 'Keluarkan {{name}} daripada sesi?',
   'connect.kick_yes': 'Keluarkan',
   'connect.kick_no': 'Tidak',
   'connect.kicked_title': 'Dikeluarkan',
-  'connect.kicked_message': 'Anda telah dikeluarkan daripada sesi oleh hos.',
+  'connect.kicked_message': 'Hos atau pentadbir telah mengeluarkan anda daripada bilik ini.',
   'connect.copy_invite_link': 'Salin pautan jemputan',
   'connect.link_copied': 'Pautan jemputan disalin',
+  'connect.code_copied': 'Kod jemputan disalin',
   'connect.room_password_title': 'Kata laluan bilik',
   'connect.room_password_on': 'Kata laluan digunakan',
   'connect.room_password_show': 'Tunjukkan kata laluan',
   'connect.room_password_hide': 'Sembunyikan kata laluan',
+  'connect.room_password_copied': 'Kata laluan bilik disalin',
   'connect.room_password_invalid': 'Masukkan 8 digit',
   'connect.room_password_disabled': 'Peserta tidak lagi memerlukan kata laluan bilik',
   'connect.room_password_apply_pending':
@@ -365,8 +377,8 @@ const ms: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Sambungan pelayan bilik dipulihkan.',
   'connect.signaling_exhausted':
     'Pelayan bilik tidak memberikan respons.\nPeserta baharu tidak dapat menyambung.',
-  'connect.signaling_exhausted_pro':
-    'Pelayan bilik tidak memberikan respons. Penyertaan baharu dan kemas kini langsung adalah terhad.',
+  'connect.signaling_exhausted_device':
+    'Peranti ini tidak dapat mencapai pelayan bilik.\nSila periksa sambungan internet anda.',
   'connect.signaling_retry': 'Cuba lagi',
   'connect.signaling_restart': 'Mulakan semula sesi',
   'connect.signaling_new_room': 'Mulakan bilik baharu',
@@ -426,9 +438,10 @@ const ms: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Masukkan kod jemputan',
   'setup.enter_host_code_alt': 'Imbas kod QR atau masukkan kod.',
   'setup.scan_qr': 'Imbas kod QR',
-  'setup.camera_permission_denied': 'Kebenaran kamera ditolak',
-  'setup.camera_not_found': 'Tiada kamera yang boleh digunakan ditemui',
-  'setup.camera_unavailable': 'Tidak dapat memulakan kamera',
+  'setup.camera_permission_denied':
+    'Kebenaran kamera ditolak\nBenarkan dalam tetapan pelayar atau masukkan kod',
+  'setup.camera_not_found': 'Tiada kamera yang boleh digunakan ditemui\nMasukkan kod',
+  'setup.camera_unavailable': 'Tidak dapat memulakan kamera\nMasukkan kod',
   'setup.camera_stream_stalled':
     'Pratonton kamera tidak bermula\nBuka dalam pelayar atau masukkan kod',
   'setup.connect_devices': 'Sambungkan peranti anda yang lain untuk bermula.',
@@ -453,10 +466,11 @@ const ms: Record<I18nKey, string> = {
   // ─── Sembang ─────────────────────────────────────────────────────
   'chat.title': 'Sembang',
   'chat.open': 'Buka sembang',
+  'chat.open_unread': 'Buka sembang, mesej belum dibaca: {{count}}',
   'chat.placeholder': "Mesej atau '/' untuk perintah...",
   'chat.input_label': 'Mesej sembang',
   'chat.send': 'Hantar mesej',
-  'chat.start': 'Hantar mesej untuk bermula!',
+  'chat.start': 'Hantar mesej pertama!',
 
   // ─── Perintah Sembang ────────────────────────────────────────────
   'chat.muted_placeholder': 'Sembang anda disekat',
@@ -473,6 +487,11 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Tunggu {{sec}} saat sebelum menghantar',
   'chat.cmd_notice_prefix': 'Notis',
   'chat.cmd_notice_off': 'Notis telah dialih keluar untuk semua orang',
+  'chat.notice_close_title': 'Tutup notis',
+  'chat.notice_close_message':
+    'Jika dialih keluar untuk semua orang, notis juga akan hilang daripada skrin orang lain.',
+  'chat.notice_close_here': 'Hanya pada skrin saya',
+  'chat.notice_close_everyone': 'Alih keluar untuk semua orang',
   'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT hanya tersedia dalam bilik PRO',
   'chat.bot_processing': 'BOT sedang memprosesnya...',
@@ -504,9 +523,9 @@ const ms: Record<I18nKey, string> = {
     'Saiz fail trek ini sangat besar dan mungkin tidak dapat dimainkan pada sesetengah peranti.',
   'chat.device_track_unavailable_system_message': 'Peranti ini tidak dapat memainkan trek semasa.',
   'chat.system_audio_started_system_message':
-    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan peserta adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos dikecilkan seboleh mungkin untuk mengelakkan gema.',
+    'Perkongsian audio sistem telah bermula. Peranti lain memainkannya dengan sedikit kependaman. Untuk mengelakkan gema, kecilkan kelantangan komputer yang berkongsi seboleh mungkin.',
   'chat.system_audio_stopped_system_message':
-    'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti hos berfungsi sebagai pembesar suara semula.',
+    'Perkongsian audio sistem telah tamat. Naikkan semula kelantangan komputer yang berkongsi tadi supaya berfungsi sebagai pembesar suara semula.',
   'chat.remote_upload_limited_system_message':
     'Had muat naik fail dicapai\nPeserta jarak jauh perlu cuba lagi kemudian',
   'chat.remote_storage_quota_system_message':
@@ -519,6 +538,9 @@ const ms: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Peranti hos tidak memberikan respons. Bilik mungkin tidak stabil',
   'chat.host_back_system_message': 'Hos telah kembali',
+  'chat.network_lost_system_message':
+    'Peranti ini di luar talian. Sila periksa sambungan internet anda',
+  'chat.network_back_system_message': 'Disambungkan semula ke hos',
   'chat.missed_while_disconnected':
     'Mesej yang dihantar semasa sambungan anda terputus tidak dapat ditunjukkan',
   'chat.pinned_close': 'Tutup notis',
@@ -526,7 +548,7 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_whisper_to': 'Bisikan kepada {{name}}',
   'chat.preview_whisper_from': 'Bisikan · {{name}}',
   'chat.preview_whisper_to': 'Bisikan kpd {{name}}',
-  'chat.cmd_target_not_found': 'Peranti tidak ditemui: {{target}}',
+  'chat.cmd_target_not_found': 'Peserta tidak ditemui: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak mempunyai kebenaran',
   'chat.cmd_self_refused': 'Anda tidak boleh menggunakan perintah ini pada diri sendiri',
   'chat.cmd_kick_protected': 'Hos dan pentadbir tidak boleh dikeluarkan',
@@ -534,8 +556,12 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_nick_changed': 'Nama panggilan ditukar kepada {{name}}',
   'chat.cmd_already_op': '{{name}} sudah menjadi pentadbir',
   'chat.cmd_not_op': '{{name}} bukan pentadbir',
+  'chat.cmd_op_granted': '{{name}} kini pentadbir',
+  'chat.cmd_op_revoked': '{{name}} bukan lagi pentadbir',
+  'chat.cmd_op_pro': 'Dalam bilik PRO, pemilik bilik menetapkan pentadbir melalui tab Sambung',
   'chat.cmd_help_title': 'Perintah yang Tersedia',
-  'chat.cmd_help_target_hint': '* [peranti] ialah nombor unik (cth. #1)',
+  'chat.cmd_help_target_hint':
+    '* Untuk [peserta], masukkan nombor atau nama panggilan daripada /users (cth. #1)',
   'chat.cmd_unknown': 'Perintah tidak diketahui: /{{cmd}}',
   'chat.cmd_usage': 'Cara guna: {{usage}}',
   'chat.cmd_users_title': 'Peserta Disambungkan',
@@ -550,28 +576,29 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [saat]',
-  'chat.cmd_u_w': '/w [peranti] [mesej]',
-  'chat.cmd_u_whisper': '/whisper [peranti] [mesej]',
+  'chat.cmd_u_slowmode': '/slowmode [0-60 saat]',
+  'chat.cmd_u_w': '/w [peserta] [mesej]',
+  'chat.cmd_u_whisper': '/whisper [peserta] [mesej]',
   'chat.cmd_u_notice': '/notice [mesej | off]',
   'chat.cmd_u_nick': '/nick [nama baharu]',
-  'chat.cmd_u_kick': '/kick [peranti]',
-  'chat.cmd_u_op': '/op [peranti]',
-  'chat.cmd_u_deop': '/deop [peranti]',
-  'chat.cmd_u_mute': '/mute [peranti]',
-  'chat.cmd_u_unmute': '/unmute [peranti]',
+  'chat.cmd_u_kick': '/kick [peserta]',
+  'chat.cmd_u_op': '/op [peserta]',
+  'chat.cmd_u_deop': '/deop [peserta]',
+  'chat.cmd_u_mute': '/mute [peserta]',
+  'chat.cmd_u_unmute': '/unmute [peserta]',
   'chat.cmd_d_help': 'Senarai perintah',
+  'chat.cmd_list_aria': 'Senarai perintah',
   'chat.cmd_d_users': 'Lihat peserta yang disambungkan',
   'chat.cmd_d_bot': 'Minta AI menguruskan senarai main',
-  'chat.cmd_d_clear': 'Kosongkan sejarah sembang',
+  'chat.cmd_d_clear': 'Kosongkan sejarah sembang untuk semua orang',
   'chat.cmd_d_screensaver': 'Buka penyelamat skrin',
   'chat.cmd_d_filter': 'Penapis kata kesat',
   'chat.cmd_d_freeze': 'Bekukan sembang',
-  'chat.cmd_d_slowmode': 'Mod perlahan',
+  'chat.cmd_d_slowmode': 'Mod perlahan (0\u00a0=\u00a0mati)',
   'chat.cmd_d_w': 'Bisikan',
   'chat.cmd_d_notice': 'Notis',
-  'chat.cmd_d_nick': 'Tukar nama panggilan',
-  'chat.cmd_d_kick': 'Keluarkan peranti',
+  'chat.cmd_d_nick': 'Tukar nama panggilan (perlu log masuk)',
+  'chat.cmd_d_kick': 'Keluarkan peserta',
   'chat.cmd_d_op': 'Berikan status pentadbir',
   'chat.cmd_d_deop': 'Tarik balik status pentadbir',
   'chat.cmd_d_mute': 'Sekat sembang peranti',
@@ -595,6 +622,10 @@ const ms: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Imej kecil pratonton YouTube',
   'youtube.load_fail': 'Gagal memuatkan YouTube\nSila periksa sambungan internet anda',
   'youtube.video_unavailable': 'Video tidak tersedia, melangkau ke trek seterusnya',
+  'youtube.device_unavailable': 'Peranti ini tidak dapat memainkan video ini',
+  'youtube.device_unavailable_next':
+    'Peranti ini tidak dapat memainkan video ini\nCuba trek seterusnya',
+  'youtube.video_unplayable': 'Video ini tidak dapat dimainkan',
   'youtube.load_timeout': 'Masa memuatkan YouTube tamat\nSila cuba lagi',
   'youtube.invalid_link': 'Pautan YouTube tidak sah',
   'youtube.effects_disabled': 'Tonton YouTube bersama\nKesan audio lanjutan dimatikan',
@@ -640,9 +671,11 @@ const ms: Record<I18nKey, string> = {
   'toast.devices_disconnected': '{{count}} peranti terputus',
   'toast.device_conn_error': 'Ralat sambungan {{name}}',
   'toast.device_kicked': '{{name}} telah dikeluarkan',
+  'toast.physical_device_kicked': '{{name}} telah dikeluarkan',
+  'toast.already_left_room': '{{name}} sudah keluar dari bilik',
+  'toast.administrator_already_revoked': 'Kebenaran pentadbir sudah ditarik balik',
   'toast.remote_decode_device_wait':
     'Sebuah peranti gagal menyahkod trek ini\nMain balik diteruskan untuk peranti lain',
-  'toast.invite_code_info': '{{count}} disambungkan | Kod {{code}}',
   'toast.added_tracks': '{{count}} trek ditambah',
   'toast.deleted_tracks': '{{count}} trek dipadam',
   'toast.copied_tracks': '{{count}} trek disalin',
@@ -650,7 +683,6 @@ const ms: Record<I18nKey, string> = {
   'toast.preparing': 'Menyediakan: {{name}}',
   'toast.file_save_error': 'Ralat menyimpan fail: {{name}}',
   'toast.preparing_next': 'Menyediakan trek seterusnya... ({{name}})',
-  'toast.op_status': 'Kebenaran {{label}} {{status}}',
   'toast.file_read_error': 'Ralat membaca fail: {{name}}',
   'toast.host_ended_connection': 'Hos telah menamatkan sambungan',
   'toast.host_background_blocked':
@@ -662,6 +694,9 @@ const ms: Record<I18nKey, string> = {
     'Tidak dapat menghantar permintaan\nPeranti hos tidak memberikan respons',
   'toast.host_audio_stopped':
     'Audio terhenti pada peranti hos\nMain balik bermula apabila hos memulihkan audio',
+  'toast.offline_chat': 'Tidak dapat menghantar mesej\nSila periksa sambungan internet anda',
+  'toast.offline_blocked':
+    'Tidak dapat menghantar permintaan\nSila periksa sambungan internet anda',
   'toast.announcement_available': 'Notis baharu\nSemak panel sembang',
 
   // ─── Pemberitahuan statik ────────────────────────────────────────
@@ -693,8 +728,9 @@ const ms: Record<I18nKey, string> = {
     'Menyemak kebenaran untuk menyiarkan notis sembang\nSila cuba lagi sebentar nanti',
   'toast.admin_permission_checking': 'Menyemak kebenaran pentadbir\nSila cuba lagi sebentar nanti',
   'toast.room_owner_checking': 'Menyemak kebenaran pemilik bilik\nSila cuba lagi sebentar nanti',
+  'toast.host_checking': 'Menyemak kebenaran hos\nSila cuba lagi sebentar nanti',
   'toast.system_audio_owner_required':
-    'Anda hanya boleh berkongsi audio daripada tab yang membuka bilik',
+    'Hanya hos boleh berkongsi audio sistem\nGunakan tab yang membuka bilik',
   'toast.host_setting_required': 'Hanya hos boleh mengubah tetapan ini',
   'toast.no_tracks': 'Tiada trek untuk dimainkan',
   'toast.add_media_to_play': 'Sila tambah media',
@@ -783,7 +819,8 @@ const ms: Record<I18nKey, string> = {
   'error.session_handshake_failed':
     'Tidak dapat melengkapkan sambungan sesi. Muat semula kedua-dua peranti dan cuba lagi.',
 
-  'error.host_unreachable': 'Hos nampaknya telah meninggalkan sesi',
+  'error.host_unreachable':
+    'Tidak dapat menyambung ke peranti hos\nCuba rangkaian lain atau minta hos membuka aplikasi',
   'error.host_disconnected': 'Terputus daripada hos',
   'error.host_conn_error': 'Ralat berlaku semasa menyambung kepada hos',
   'error.connect_failed': 'Sambungan gagal',
@@ -791,9 +828,12 @@ const ms: Record<I18nKey, string> = {
   'error.network_init_failed': 'Rangkaian gagal dimulakan',
   'error.no_host_id': 'ID hos tidak ditemui',
   'error.peer_unavailable': 'Tidak dapat menemui sesi\nSila semak kod sekali lagi',
-  'error.host_left': 'Hos nampaknya telah meninggalkan sesi',
+  'error.host_left':
+    'Hos nampaknya telah meninggalkan sesi\nJika hos membuka bilik baharu, sertai dengan kod baharu',
+  'error.host_away': 'Hos tidak bersambung sekarang\nSila cuba lagi sebentar nanti',
   'error.network_issue': 'Terdapat masalah rangkaian\nSila periksa sambungan internet anda',
   'error.signal_server_fail': 'Tidak dapat mencapai pelayan bilik\nSila cuba lagi sebentar nanti',
+  'error.service_maintenance': 'Perkhidmatan sedang diselenggara\nSila cuba lagi sebentar nanti',
   'error.server_disconnected': 'Terputus daripada pelayan',
   'error.session_id_unavailable': 'ID sesi tidak tersedia\nSila cuba lagi',
   'error.webrtc_failed': 'Peranti tidak dapat disambungkan\nCuba rangkaian atau pelayar lain',
@@ -802,8 +842,6 @@ const ms: Record<I18nKey, string> = {
   'error.ssl_required': 'Sambungan selamat (HTTPS) diperlukan',
   'error.room_password_required': 'Bilik ini memerlukan kata laluan.',
   'error.room_password_invalid': 'Kata laluan bilik tidak sepadan.',
-  'error.room_password_auth_timeout':
-    'Rangkaian tidak stabil\nCuba masukkan kata laluan sekali lagi',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Tambah fail setempat',
@@ -834,6 +872,8 @@ const ms: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Tiada respons daripada peranti hos',
   'dialog.host_unresponsive_message':
     'Pastikan MUSIXQUARE terbuka pada peranti hos.\nAnda boleh terus menunggu atau keluar daripada sesi.',
+  'dialog.offline_message':
+    'Sila periksa sambungan internet anda.\nAnda boleh terus menunggu atau keluar daripada sesi.',
   'dialog.keep_waiting': 'Terus menunggu',
   'dialog.keep_open_title': 'Biarkan aplikasi kekal terbuka',
   'dialog.keep_open_message':
@@ -853,6 +893,7 @@ const ms: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE telah dikemas kini.\nMuat semula untuk terus menggunakannya seperti biasa.',
   'dialog.reconnect_ask': 'Adakah anda mahu menyambung semula?',
+  'dialog.host_lost_msg': 'Hos telah meninggalkan bilik atau sambungan internet terputus.',
   'dialog.last_message_unconfirmed': 'Mesej terakhir anda mungkin tidak sampai',
   'dialog.reconnect': 'Sambung semula',
   'dialog.go_back': 'Kembali',
@@ -1007,12 +1048,13 @@ const ms: Record<I18nKey, string> = {
   'chat.track_added_named': '{{name}} menambah 1 trek: {{title}}',
   'chat.tracks_added_named': '{{name}} menambah {{count}} trek, termasuk {{title}}',
   'chat.peer_disconnected': '{{name}} telah keluar',
+  'chat.peer_renamed': '{{old}} menukar nama panggilan kepada {{name}}',
   'chat.peers_disconnected': '{{count}} orang telah keluar',
   'chat.participant_connection_unstable_recovering':
     'Sambungan {{name}} tidak stabil. Sedang cuba memulihkannya.',
   'chat.empty_html': 'Belum ada mesej.<br>Hantar mesej pertama!',
   'chat.msg_truncated': 'Mesej dipendekkan kepada {{max}} aksara',
-  'chat.limit_remaining': 'Baki {{count}}',
+  'chat.limit_remaining': 'Baki aksara: {{count}}',
   'chat.limit_reached': 'Had panjang mesej dicapai',
   'chat.scroll_to_bottom': 'Tatal ke bawah',
   'setup.invite_share_desc_html':
@@ -1031,32 +1073,39 @@ const ms: Record<I18nKey, string> = {
   'system_audio.sharing': 'Berkongsi Audio Sistem',
   'system_audio.receiving': 'Menerima Audio Sistem',
   'system_audio.owner_active': '{{name}} sedang berkongsi audio sistem',
+  'system_audio.host_active': 'Hos sedang berkongsi audio sistem',
   'system_audio.owner_preparing': '{{name}} sedang menyediakan perkongsian audio sistem',
   'system_audio.pro_preparing': 'Menyediakan perkongsian audio sistem',
+  'system_audio.pro_releasing':
+    'Perkongsian anda yang lalu masih ditamatkan\nSila cuba lagi sebentar nanti',
   'system_audio.pro_publish_failed': 'Tidak dapat memulakan perkongsian audio sistem',
-  'system_audio.coordinator_update_required':
-    'Kemas kini peranti yang menguruskan bilik ini untuk berkongsi audio sistem',
   'system_audio.connection_unstable':
     'Sambungan audio sistem {{name}} tidak stabil\nSedang cuba menyambung semula',
   'system_audio.capture_denied': 'Perkongsian audio dibatalkan',
   'system_audio.no_audio_track':
     'Audio tidak dihidupkan dalam tetingkap perkongsian\nHidupkannya dan cuba lagi',
+  'system_audio.no_audio_window':
+    'Audio tidak dapat diambil daripada tetingkap itu\nPilih tab pelayar atau seluruh skrin',
   'system_audio.stop': 'Hentikan Perkongsian',
   'system_audio.stop_compact': 'Henti',
   'system_audio.started':
-    'Audio sistem mungkin mengalami sedikit kependaman\nKecilkan kelantangan peranti ini seboleh mungkin',
+    'Audio sistem mungkin mengalami sedikit kependaman\nKecilkan kelantangan komputer ini seboleh mungkin',
   'system_audio.stopped': 'Perkongsian audio sistem telah tamat\nMenyambung semula senarai main',
   'system_audio.host_channel_locked': 'Peranan tidak boleh ditukar semasa audio sistem dikongsi',
   'system_audio.effects_guest_only':
     'Audio sistem aktif\nKesan audio hanya digunakan pada peranti peserta',
+  'system_audio.volume_guest_only':
+    'Audio sistem aktif\nKelantangan aplikasi hanya digunakan pada peranti peserta',
   'system_audio.desktop_only':
     'Hanya tersedia pada komputer yang menggunakan pelayar berasaskan Chromium (Chrome, Edge dan sebagainya)',
+  'system_audio.desktop_only_tip':
+    'Hanya tersedia pada komputer yang menggunakan pelayar berasaskan Chromium',
   'system_audio.receive_failed':
     'Tidak dapat menerima audio sistem\nMinta hos memulakan perkongsian semula',
   'system_audio.remote_receive_limit':
     'Penerimaan audio sistem tamat selepas 2 jam\nSertai semula bilik untuk terus mendengar',
   'system_audio.device_limit':
-    'Audio sistem menyokong sehingga {{count}} peranti\nIni termasuk hos',
+    'Audio sistem menyokong sehingga {{count}} peranti\nIni termasuk peranti ini',
   'system_audio.device_limit_stopped':
     'Perkongsian audio sistem dihentikan\nLebih daripada {{count}} peranti disambungkan',
   'system_audio.duration_limit_stopped':

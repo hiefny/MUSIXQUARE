@@ -108,7 +108,9 @@ test.describe('Critical browser release gate', () => {
         await body.click({ position: { x: direction === 'ltr' ? textBox.width - 1 : 1, y: 2 } });
         await expect(page.locator('#dialog-overlay')).toHaveClass(/show/);
         await expect(page.locator('#dialog-message')).toHaveText(message);
-        await page.locator('#btn-dialog-ok').click();
+        // Close with the key: this loop is faster than a person, and the app ignores
+        // a click that comes within 400 ms of the last one on a window's button.
+        await page.locator('#btn-dialog-ok').press('Enter');
         await expect(banner).toBeVisible();
         await dismiss.click();
         await expect(banner).toBeHidden();

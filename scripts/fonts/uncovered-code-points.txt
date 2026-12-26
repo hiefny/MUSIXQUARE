@@ -16,10 +16,12 @@
 # dingbat symbols outside Inter (its Google subsets and its symbol faces) and
 # the Noto CJK shards. U+2060 (word joiner) is invisible and left to the
 # device font on purpose: the generator removes it from the CJK families.
+# U+2068 and U+2069 (first strong isolate and its end, used in the Arabic,
+# Persian, Hebrew and Urdu catalogs) are invisible too, and no family has them.
 # U+21A9, U+21AA, U+23CF and U+2764 stay with the device font by owner
 # decision (2026-11-18), though the full Inter has them; Inter's spaces face
 # draws U+202F (narrow no-break space, used in the French catalog).
-# 1114 code points.
+# 1116 code points.
 
 # Latin extended-A (U+0100-017F): 1
 U+0149  # ŉ
@@ -223,7 +225,7 @@ U+1DFF  # ◌᷿
 # Latin extended additional (U+1E00-1EFF): 1
 U+1E9C  # ẜ
 
-# General punctuation: rare marks and the word joiner (U+2000-206F): 9
+# General punctuation: rare marks and invisible controls (U+2000-206F): 11
 U+2056  # ⁖
 U+2058  # ⁘
 U+2059  # ⁙
@@ -233,6 +235,8 @@ U+205C  # ⁜
 U+205D  # ⁝
 U+205E  # ⁞
 U+2060  # ⁠
+U+2068
+U+2069
 
 # Currency symbols (U+20A0-20CF): 4
 U+20B0  # ₰

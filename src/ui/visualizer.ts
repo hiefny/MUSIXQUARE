@@ -130,7 +130,7 @@ function setVisualizerMode(mode: VisualizerMode, persist: boolean): void {
 
 function isDemoVisualizerPresentation(): boolean {
   // The demo still owns the canvas while its exit curtain is covering it.
-  return getState('demo.active') || document.body.classList.contains('demo-mobile');
+  return getState('demo.active') || document.body.classList.contains('mode-demo');
 }
 
 function refreshVisualizerPresentation(): void {

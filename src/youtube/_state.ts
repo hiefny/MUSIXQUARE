@@ -11,6 +11,7 @@ import { getState, setState } from '../core/state.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
 import { MAX_PLAYLIST_SUB_ITEMS } from './constants.ts';
 import { getPlaylistSubItemsKey } from './queue-manifest.ts';
+import type { QueueItemId } from '../types/index.ts';
 
 // ─── Module State ──────────────────────────────────────────────────
 
@@ -40,13 +41,26 @@ export interface YouTubePlayerInstance {
   getPlaylistIndex(): number;
   /** `isLive` is not in YouTube's reference; the iframe reports it for a running broadcast. */
   getVideoData(): { video_id?: string; title?: string; author?: string; isLive?: boolean };
+  /** Not in YouTube's reference either: what a live can play now (youtube/live-start.ts). */
+  playerInfo?: {
+    progressState?: {
+      seekableStart?: number;
+      seekableEnd?: number;
+      duration?: number;
+      allowSeeking?: boolean;
+      /** What is loaded ends at `offset + loaded`. */
+      offset?: number;
+      loaded?: number;
+    };
+  };
   getPlaylist(): string[];
   setVolume(volume: number): void;
   mute?(): void;
   unMute?(): void;
   isMuted?(): boolean;
   getVolume?(): number;
-  getVideoLoadedFraction?(): number;
+  /** Null while it holds nothing at its place. */
+  getVideoLoadedFraction?(): number | null;
   getOptions?(module?: string): string[];
   getOption?(module: string, option: string): unknown;
   setOption?(module: string, option: string, value: unknown): void;
@@ -141,6 +155,10 @@ let _ytPrimeBouncePending = false;
  * Reset to true after the pause-back fires (so subsequent user plays work).
  */
 let _ytAutoplayIntent = true;
+/** Counts the requests to play, so that one made after a pause can be told from the paused one. */
+let _ytPlayRequest = 0;
+/** The playlist row last pressed on this device, until its video plays or asks for a tap. */
+let _pressedRowQueueItemId: QueueItemId | null = null;
 
 /**
  * Duration cache — locks after first valid read.
@@ -186,6 +204,17 @@ export function isLocalYouTubePaused(): boolean {
 
 export function getYtAutoplayIntent(): boolean {
   return _ytAutoplayIntent;
+}
+
+export function getYtPlayRequest(): number {
+  return _ytPlayRequest;
+}
+
+/** Forgets the pressed row once it is the current track, and says whether it was. */
+export function takePressedRow(currentQueueItemId: QueueItemId | null): boolean {
+  if (!_pressedRowQueueItemId || _pressedRowQueueItemId !== currentQueueItemId) return false;
+  _pressedRowQueueItemId = null;
+  return true;
 }
 
 export function getCachedYtDuration(): number {
@@ -271,9 +300,14 @@ export function setLocalYouTubePaused(paused: boolean): void {
 
 export function setYtAutoplayIntent(autoplay: boolean): void {
   _ytAutoplayIntent = autoplay;
+  if (autoplay) _ytPlayRequest += 1;
   // The iOS watchdog times one wanted start. A start that is no longer wanted
   // must not leave its elapsed time to the next one.
   if (!autoplay) _ytIOSWatchdog = null;
+}
+
+export function notePressedRow(queueItemId: QueueItemId): void {
+  _pressedRowQueueItemId = queueItemId;
 }
 
 export function setCachedYtDuration(duration: number): void {
@@ -340,6 +374,7 @@ export function resetYouTubeModuleState(): void {
   _ytScope = null;
   _ytLoadInProgress = false;
   _ytAutoplayIntent = true;
+  _pressedRowQueueItemId = null;
   _ytPrimed = false;
   _ytPriming = false;
   _ytPrimeReady = false;
@@ -347,6 +382,8 @@ export function resetYouTubeModuleState(): void {
   _cachedYtDuration = 0;
   _cachedYtPlaylistIdx = -1;
   _ytIndexingSession = null;
+  _refusedTitleVideoIds.clear();
+  _serverAnsweredPlaylistIds.clear();
 }
 
 // ─── SubItemsMap Centralized Updaters ─────────────────────────────
@@ -399,22 +436,80 @@ function _pruneSubMap(subMap: SubItemsMap): SubItemsMap {
   return pruned;
 }
 
+/** Whether one more list fits without evicting another list and its titles. */
+export function hasRoomForSubItems(): boolean {
+  return Object.keys(_getSubMap()).length < MAX_SUB_ITEMS_ENTRIES;
+}
+
+/** The titles already known for a list, by the video they name. */
+function _knownTitles(entry: SubItemsMap[string] | undefined): Map<string, string> {
+  const titlesById = new Map<string, string>();
+  entry?.ids.forEach((id, index) => {
+    const title = entry.titles[index];
+    if (title && !titlesById.has(id)) titlesById.set(id, title);
+  });
+  return titlesById;
+}
+
+/**
+ * The videos YouTube refused to name (deleted, private, not embeddable) and the
+ * lists whose titles the server was asked for, for the life of the page. Kept
+ * beside the map because its entries are written anew with each room snapshot.
+ */
+const _refusedTitleVideoIds = new Set<string>();
+const _serverAnsweredPlaylistIds = new Set<string>();
+
+/** Lets the rows of a list draw a missing title anew. */
+function _republishSubItems(key: string): void {
+  const subMap = _getSubMap();
+  const entry = subMap[key];
+  if (entry) setState('youtube.subItemsMap', _touchSubMapEntry(subMap, key, { ...entry }));
+}
+
+export function noteTitleRefused(key: string, videoId: string): void {
+  if (_refusedTitleVideoIds.has(videoId)) return;
+  _refusedTitleVideoIds.add(videoId);
+  _republishSubItems(key);
+}
+
+export function isTitleRefused(videoId: string): boolean {
+  return _refusedTitleVideoIds.has(videoId);
+}
+
+export function noteServerAnsweredTitles(key: string, playlistId: string): void {
+  if (_serverAnsweredPlaylistIds.has(playlistId)) return;
+  _serverAnsweredPlaylistIds.add(playlistId);
+  _republishSubItems(key);
+}
+
+/**
+ * Whether the server has already given the titles it has for a list. A complete
+ * list under the playlist's own ID came from it, and so did the list a host
+ * hands to its guests.
+ */
+export function hasServerAnsweredTitles(playlistId: string): boolean {
+  return (
+    _serverAnsweredPlaylistIds.has(playlistId) ||
+    _getSubMap()[playlistId]?.manifestComplete === true ||
+    getState('network.hostConn') !== null
+  );
+}
+
 /** Set playlist IDs for a YouTube playlist (preserves existing titles/manifest proof). */
 export function updateSubItemIds(
   playlistId: string,
   ids: string[],
-  options: { manifestComplete?: boolean; titleSourceKey?: string } = {},
+  options: {
+    manifestComplete?: boolean;
+    titleSourceKey?: string;
+    titles?: readonly string[];
+  } = {},
 ): void {
   const subMap = _getSubMap();
   const nextIds = [...ids];
   const existing = subMap[playlistId] ?? subMap[options.titleSourceKey ?? ''];
   const existingIds = existing?.ids || [];
-  const existingTitles = existing?.titles || [];
-  const titlesById = new Map<string, string>();
-  existingIds.forEach((id, index) => {
-    const title = existingTitles[index];
-    if (title && !titlesById.has(id)) titlesById.set(id, title);
-  });
+  const titlesById = _knownTitles(existing);
   const preservesExistingProof =
     subMap[playlistId]?.manifestComplete === true &&
     existingIds.length === nextIds.length &&
@@ -422,7 +517,7 @@ export function updateSubItemIds(
   const manifestComplete = options.manifestComplete === true || preservesExistingProof;
   const nextEntry: SubItemsMap[string] = {
     ids: nextIds,
-    titles: nextIds.map((id) => titlesById.get(id) || ''),
+    titles: nextIds.map((id, index) => options.titles?.[index] || titlesById.get(id) || ''),
     loadError: subMap[playlistId]?.loadError,
   };
   if (manifestComplete) nextEntry.manifestComplete = true;
@@ -449,11 +544,15 @@ export function updateSubItemTitle(playlistId: string, subIdx: number, title: st
   );
 }
 
-/** Set full sub-item data (IDs + titles) for a playlist. */
+/**
+ * Set full sub-item data (IDs + titles) for a playlist. A message can end before
+ * the last title, and this device then keeps the ones it has for the rest.
+ */
 export function setSubItemsData(playlistId: string, ids: string[], titles: string[]): void {
   const subMap = _getSubMap();
   const nextIds = ids || [];
   const existingIds = subMap[playlistId]?.ids || [];
+  const titlesById = _knownTitles(subMap[playlistId]);
   const preservesExistingProof =
     subMap[playlistId]?.manifestComplete === true &&
     existingIds.length === nextIds.length &&
@@ -463,7 +562,7 @@ export function setSubItemsData(playlistId: string, ids: string[], titles: strin
     _pruneSubMap(
       _touchSubMapEntry(subMap, playlistId, {
         ids: nextIds,
-        titles: (titles || []).slice(0, nextIds.length),
+        titles: nextIds.map((id, index) => titles?.[index] ?? titlesById.get(id) ?? ''),
         loadError: subMap[playlistId]?.loadError,
         ...(preservesExistingProof ? { manifestComplete: true } : {}),
       }),

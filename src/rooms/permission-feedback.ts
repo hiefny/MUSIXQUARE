@@ -1,7 +1,7 @@
 import { t, type I18nKey } from '../i18n/index.ts';
 import type { RoomCapability } from '../types/index.ts';
 import { showToast } from '../ui/toast.ts';
-import { roomCapabilityStatus } from './authority.ts';
+import { getRoomContext, roomCapabilityStatus } from './authority.ts';
 
 /**
  * Keep denial feedback aligned with the capability that actually gates the
@@ -37,6 +37,16 @@ const CAPABILITY_CHECKING_TOAST = {
   'system-audio.publish': 'toast.room_owner_checking',
   'coordinator.eligible': null,
 } as const satisfies Record<RoomCapability, I18nKey | null>;
+
+/** Only a PRO room has an owner. In a Standard room the same person is the host. */
+const STANDARD_ROOM_WORDING: Partial<Record<I18nKey, I18nKey>> = {
+  'toast.room_owner_required': 'toast.host_setting_required',
+  'toast.room_owner_checking': 'toast.host_checking',
+};
+
+function roomWording(key: I18nKey): string {
+  return t((getRoomContext().kind !== 'pro' && STANDARD_ROOM_WORDING[key]) || key);
+}
 
 /**
  * The reason a locked control shows as its hint, and as the description of a
@@ -93,7 +103,7 @@ type RoomCapabilityWithDescription = keyof typeof ROOM_CAPABILITY_DESCRIPTION_KE
  * toast's sentence.
  */
 function roomCapabilityRequiredMessage(capability: RoomCapability): string {
-  return t(CAPABILITY_REQUIRED_TOAST[capability]);
+  return roomWording(CAPABILITY_REQUIRED_TOAST[capability]);
 }
 
 /**
@@ -127,7 +137,8 @@ export function roomCapabilityFeedbackDescription(
  */
 export function roomCapabilityFeedbackMessage(capability: RoomCapability): string {
   const checkingKey = CAPABILITY_CHECKING_TOAST[capability];
-  if (checkingKey && roomCapabilityStatus(capability) === 'pending') return t(checkingKey);
+  if (checkingKey && roomCapabilityStatus(capability) === 'pending')
+    return roomWording(checkingKey);
   return roomCapabilityRequiredMessage(capability);
 }
 

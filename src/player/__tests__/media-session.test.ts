@@ -24,6 +24,12 @@ vi.mock('../transport.ts', () => ({
   pause: vi.fn(),
 }));
 
+const reapplying = vi.hoisted(() => ({ on: false }));
+vi.mock('../../pro-room/playback-authority-hooks.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../pro-room/playback-authority-hooks.ts')>()),
+  isReapplyingProPlaybackCheckpoint: () => reapplying.on,
+}));
+
 // Mock video.ts
 vi.mock('../video.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../video.ts')>();
@@ -497,7 +503,6 @@ describe('initMediaSession', () => {
     // A lock-screen or media-key start leaves the screen where it is.
     expect(fn).toHaveBeenCalledWith(CURRENT_QUEUE_ITEM_ID, undefined, {
       explicitPlaybackIntent: true,
-      navigateToPlay: false,
     });
   });
 
@@ -1149,6 +1154,49 @@ describe('initMediaSession', () => {
       vi.useRealTimers();
     }
   });
+
+  it('pause handler pauses a PRO room while this device goes back to what it plays', () => {
+    setPlaybackFilePaused();
+    reapplying.on = true;
+    try {
+      _handlers.pause!();
+    } finally {
+      reapplying.on = false;
+    }
+    expect(togglePlay).toHaveBeenCalledExactlyOnceWith({
+      displayedPlaying: true,
+      desiredPlaying: false,
+    });
+  });
+
+  it.each(['youtube', 'file'] as const)(
+    'pause handler silences only this device for a PRO listener who may not control the room (%s)',
+    (mode) => {
+      const localYouTube = vi.fn();
+      bus.on('youtube:set-local-paused', localYouTube);
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: null,
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: [],
+      });
+      setState('playback.mode', mode);
+      setState('playback.activity', 'paused');
+      reapplying.on = true;
+      try {
+        _handlers.pause!();
+      } finally {
+        reapplying.on = false;
+      }
+      expect(togglePlay).not.toHaveBeenCalled();
+      expect(localYouTube.mock.calls).toEqual(mode === 'youtube' ? [[true]] : []);
+      expect(isLocalFilePaused()).toBe(mode === 'file');
+      expect(pause).toHaveBeenCalledTimes(mode === 'file' ? 1 : 0);
+    },
+  );
 
   it('pause handler calls togglePlay when playing', () => {
     setPlaybackFilePlaying();

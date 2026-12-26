@@ -50,6 +50,7 @@ import {
   setCurrentObSlide,
   setupHighlightJoinRole,
   setupRenderActions,
+  setupSetAutoJoinCode,
   setupSetGuestJoinBusy,
   setupSetGuestJoinError,
   setupShowWelcome,
@@ -58,6 +59,8 @@ import {
 } from '../setup-shared.ts';
 import { t } from '../../i18n/index.ts';
 import { bus } from '../../core/events.ts';
+import { setState } from '../../core/state.ts';
+import type { ConnectedPeer } from '../../types/index.ts';
 
 const OB_CAROUSEL_AUTOPLAY_DELAY_MS = 6000;
 const OB_CAROUSEL_FIRST_DWELL_MS = 3000;
@@ -416,9 +419,6 @@ describe('onboarding carousel motion preference', () => {
     expect(mocks.setManagedTimer.mock.calls.at(-1)?.[2]).toBe(OB_CAROUSEL_FIRST_DWELL_MS);
     latestAutoplayCallback()();
     expect(document.getElementById('ob-slider-track')?.style.transform).toBe('translateX(-100%)');
-    expect(document.querySelector('.setup-greeting-row')?.classList.contains('is-visible')).toBe(
-      false,
-    );
     expect(mocks.setManagedTimer.mock.calls.at(-1)?.[2]).toBe(OB_CAROUSEL_AUTOPLAY_DELAY_MS);
     controller.abort();
   });
@@ -751,6 +751,41 @@ describe('onboarding carousel motion preference', () => {
     expect(frames.size).toBe(0);
   });
 
+  it('fits the slides on the screen of an invite link too, also below a message that joining failed', () => {
+    renderCarouselFixture();
+    const welcome = document.getElementById('setup-welcome-area')!;
+    const invite = document.createElement('div');
+    invite.id = 'setup-auto-join-area';
+    invite.innerHTML = '<p id="setup-auto-join-error" role="alert" hidden></p>';
+    welcome.after(invite);
+    invite.append(document.getElementById('ob-slider-area')!);
+    const error = document.getElementById('setup-auto-join-error')!;
+    // The message takes 60px of the 300px, a wider text gives back 20px and no
+    // text 100px. Then only the dots have no room, which the first screen allows.
+    const end = () =>
+      260 +
+      (error.hidden ? 0 : 60) -
+      (invite.classList.contains('is-wide') ? 20 : 0) -
+      (invite.classList.contains('has-no-text-room') ? 100 : 0);
+    Object.defineProperty(invite, 'clientHeight', { configurable: true, value: 300 });
+    invite.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    document.getElementById('ob-slider-viewport')!.getBoundingClientRect = () =>
+      ({ bottom: end() }) as DOMRect;
+    document.getElementById('ob-dots')!.getBoundingClientRect = () =>
+      ({ bottom: end() + 30 }) as DOMRect;
+    // Left from the first screen, which the slides came from.
+    welcome.classList.add('is-tight');
+
+    const controller = new AbortController();
+    onTestFinished(() => controller.abort());
+    initObCarousel(controller.signal);
+    setupSetGuestJoinError('Could not join', true);
+    expect([...invite.classList]).toEqual(['has-no-text-room']);
+    expect(welcome.classList).toHaveLength(0);
+    setupSetGuestJoinError(null, true);
+    expect(invite.classList).toHaveLength(0);
+  });
+
   it('moves the other way in a right-to-left document, follows a language change and mirrors the swipe', async () => {
     document.documentElement.setAttribute('dir', 'rtl');
     onTestFinished(() => document.documentElement.removeAttribute('dir'));
@@ -796,20 +831,39 @@ describe('setup greeting reveal', () => {
     const header = markup.slice(headerStart, headerEnd);
 
     // Authored greeting-first: the language button works from the first frame.
-    expect(header).toContain('class="setup-brand-greeting-stage is-greeting-visible"');
-    expect(header).toContain('<div class="setup-greeting-row is-visible">');
+    expect(header).toContain('<div class="setup-greeting-row">');
     expect(header).toContain('<h2 class="setup-greeting-heading">');
     expect(header).toContain(
-      '<span class="setup-greeting-text" data-i18n="setup.greeting">Hello!</span>',
+      '<span class="setup-greeting-text" id="setup-greeting-text" data-i18n="setup.greeting">Hello!</span>',
     );
     expect(header).toContain('data-i18n="setup.greeting"');
     expect(header).toContain('data-setup-language-trigger');
     expect(header).toContain('aria-haspopup="dialog"');
     expect(header).toContain('aria-controls="language-dialog-overlay"');
     expect(header).toContain('data-i18n-aria-label="settings.language_select_aria"');
+    // A screen reader reads the greeting, then what the button does.
+    expect(header).toContain('aria-labelledby="setup-greeting-text setup-language-button"');
     expect(header.indexOf('data-i18n="setup.greeting"')).toBeLessThan(
       header.indexOf('data-i18n="setup.hello_select_role"'),
     );
+  });
+
+  it('reads the visible greeting of every language button before what it does', async () => {
+    document.documentElement.innerHTML = await readFile('index.html', 'utf8');
+    const buttons = [...document.querySelectorAll('[data-setup-language-trigger]')];
+
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      const [greetingId, ownId, ...rest] = (button.getAttribute('aria-labelledby') ?? '').split(
+        ' ',
+      );
+      expect(document.getElementById(greetingId)).toBe(
+        button.querySelector('.setup-greeting-text'),
+      );
+      expect(document.getElementById(ownId)).toBe(button);
+      expect(button.getAttribute('aria-label')).toBe('Open language list');
+      expect(rest).toEqual([]);
+    }
   });
 
   it('greets from the first frame: the wordmark draws on the boot splash instead', async () => {
@@ -823,7 +877,7 @@ describe('setup greeting reveal', () => {
     // only change once the welcome wordmark had drawn). The markup is authored
     // greeting-first, so setup changes nothing about it.
     expect(source).not.toMatch(
-      /SETUP_GREETING_|SETUP_LOGO_DRAW_|armSetupGreeting|revealSetupGreeting|is-greeting-visible/u,
+      /SETUP_GREETING_|SETUP_LOGO_DRAW_|armSetupGreeting|revealSetupGreeting/u,
     );
     for (const file of [source, shared, runtime]) {
       expect(file).not.toMatch(
@@ -839,7 +893,9 @@ describe('setup greeting reveal', () => {
     );
     expect(header).not.toContain('logo-welcome');
     expect(stylesheet).not.toContain('.logo-welcome');
-    expect(stylesheet).toContain('.setup-greeting-row.is-visible');
+    const row = stylesheet.match(/\n {2}\.setup-greeting-row \{([^}]*)\}/u)?.[1];
+    expect(row).toContain('min-height: 24px;');
+    expect(row).not.toMatch(/opacity|visibility|pointer-events|transition/u);
   });
 
   it('crossfades the host placeholder QR into the invitation QR at 0.36s out and 0.48s in', async () => {
@@ -1093,6 +1149,108 @@ describe('setup recovery accessibility', () => {
     expect(inviteError?.hidden).toBe(false);
     expect(inviteError?.textContent).toBe('Could not reach the PRO room.');
     expect(inviteError?.getAttribute('role')).toBe('alert');
+  });
+
+  it('rewrites the invite line with its code when the language changes', () => {
+    document.body.innerHTML = '<p id="setup-auto-join-subtitle"></p>';
+    const controller = new AbortController();
+    onTestFinished(() => {
+      controller.abort();
+      vi.mocked(t).mockImplementation((key: string) => key);
+    });
+    let language = 'en';
+    vi.mocked(t).mockImplementation(
+      (key: string, params?: Record<string, unknown>) =>
+        `${language} ${key} ${String(params?.['code'] ?? '')}`,
+    );
+    initObCarousel(controller.signal);
+    setupSetAutoJoinCode('123456');
+    const line = document.getElementById('setup-auto-join-subtitle');
+    expect(line?.textContent).toBe('en setup.join_session_subtitle 123456');
+
+    language = 'ja';
+    bus.emit('i18n:changed', 'ja');
+
+    expect(line?.textContent).toBe('ja setup.join_session_subtitle 123456');
+  });
+
+  it('counts the devices that joined before Start and says each change once', () => {
+    document.body.innerHTML = `
+      <p id="setup-host-devices" data-i18n="setup.connect_devices"></p>
+      <p id="setup-host-code-status" role="status"></p>`;
+    const controller = new AbortController();
+    onTestFinished(() => {
+      controller.abort();
+      setState('network.connectedPeers', []);
+      vi.mocked(t).mockImplementation((key: string) => key);
+    });
+    vi.mocked(t).mockImplementation(
+      (key: string, params?: Record<string, unknown>) =>
+        `${key} ${String(params?.['count'] ?? '')}`,
+    );
+    const peer = (id: string, status: string) => ({ id, status }) as unknown as ConnectedPeer;
+    initObCarousel(controller.signal);
+    const line = document.getElementById('setup-host-devices')!;
+    const status = document.getElementById('setup-host-code-status')!;
+
+    // A device still on its way in is not in the room yet.
+    setState('network.connectedPeers', [peer('a', 'connecting')]);
+    expect(line.textContent).toBe('setup.connect_devices ');
+    expect(status.textContent).toBe('');
+
+    setState('network.connectedPeers', [peer('a', 'connected')]);
+    expect(line.textContent).toBe('connect.device_list 2');
+    expect(line.hasAttribute('data-i18n')).toBe(false);
+    expect(status.textContent).toBe('connect.device_list 2');
+
+    status.textContent = '';
+    setState('network.connectedPeers', [peer('a', 'connected')]);
+    expect(status.textContent).toBe('');
+
+    setState('network.connectedPeers', []);
+    expect(line.getAttribute('data-i18n')).toBe('setup.connect_devices');
+    expect(line.textContent).toBe('setup.connect_devices ');
+  });
+
+  it('keeps the height of the asking line, so the QR below stays when a device joins', () => {
+    document.body.innerHTML = `
+      <p id="setup-host-devices" data-i18n="setup.connect_devices"></p>
+      <p id="setup-host-code-status" role="status"></p>`;
+    const line = document.getElementById('setup-host-devices')!;
+    // The asking line wraps to two lines in English and to three in German.
+    let askingHeight = 48;
+    Object.defineProperty(line, 'offsetHeight', {
+      configurable: true,
+      get: () =>
+        Math.max(
+          parseFloat(line.style.minHeight) || 0,
+          line.textContent?.startsWith('setup.connect_devices') ? askingHeight : 24,
+        ),
+    });
+    const controller = new AbortController();
+    onTestFinished(() => {
+      controller.abort();
+      setState('network.connectedPeers', []);
+    });
+    const peer = (id: string) => ({ id, status: 'connected' }) as unknown as ConnectedPeer;
+    initObCarousel(controller.signal);
+    expect(line.style.minHeight).toBe('');
+
+    setState('network.connectedPeers', [peer('a')]);
+    expect(line.textContent).toBe('connect.device_list');
+    expect(line.offsetHeight).toBe(48);
+    setState('network.connectedPeers', [peer('a'), peer('b')]);
+    expect(line.offsetHeight).toBe(48);
+
+    askingHeight = 72;
+    bus.emit('i18n:changed', 'de');
+    expect(line.offsetHeight).toBe(72);
+    askingHeight = 24;
+    bus.emit('i18n:changed', 'ko');
+    expect(line.offsetHeight).toBe(24);
+
+    setState('network.connectedPeers', []);
+    expect(line.style.minHeight).toBe('');
   });
 
   it('centers the invite-link failure panel in the desktop setup layout', async () => {

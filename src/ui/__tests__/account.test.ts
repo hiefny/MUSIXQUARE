@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { log } from '../../core/log.ts';
+import { t } from '../../i18n/index.ts';
 import {
   __resetAccountStateForTests,
   applyAccountSession,
@@ -51,6 +52,21 @@ function jsonResponse(value: unknown, status = 200): Response {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
+}
+
+/**
+ * A person at the nickname dialog: each value goes to `submit` with OK, as the
+ * dialog does, until one is accepted. After the last refusal they leave.
+ */
+function answerNickname(...values: string[]) {
+  return async (options?: Parameters<typeof showDialog>[0]) => {
+    const submit = typeof options === 'object' ? options.inputField?.submit : undefined;
+    if (!submit) throw new Error('Expected a dialog that saves its value');
+    for (const value of values) {
+      if ((await submit(value)) === null) return { action: 'ok', inputValue: value };
+    }
+    return { action: 'secondary' };
+  };
 }
 
 function renderAccountDialog(): void {
@@ -195,6 +211,20 @@ describe('optional account UI', () => {
     overlay.dispatchEvent(end);
     await settled;
     expect(observed).toHaveBeenCalledOnce();
+  });
+
+  it('says that a nickname change needs the sign-in when that is what opened it', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({ configured: true, authenticated: false, account: null }),
+    );
+    initAccount();
+    const message = document.getElementById('account-dialog-message')!;
+    bus.emit('account:open', 'nickname');
+    await vi.waitFor(() => expect(message.textContent).toBe(t('account.login_message_nickname')));
+
+    document.getElementById('btn-account-login-close')!.click();
+    openAccountDialog();
+    expect(message.textContent).toBe(t('account.login_message'));
   });
 
   it('cancels the old account close when reopened', async () => {
@@ -386,6 +416,7 @@ describe('optional account UI', () => {
       const options = vi.mocked(showDialog).mock.calls.at(-1)![0];
       if (!options || typeof options === 'string') throw new Error('Expected dialog options');
       expect(options.signal?.aborted).toBe(false);
+      if (action === 'rename') await options.inputField?.submit?.('NewName');
       answer({ action: 'ok', inputValue: 'NewName' });
       if (operation) expect(await operation).toBe('completed');
       else await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
@@ -415,7 +446,9 @@ describe('optional account UI', () => {
       vi.stubGlobal('fetch', fetchMock);
       initAccount();
       await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
-      vi.mocked(showDialog).mockResolvedValueOnce({ action: 'ok', inputValue: 'OldIntent' });
+      if (action === 'rename') {
+        vi.mocked(showDialog).mockImplementationOnce(answerNickname('OldIntent'));
+      } else vi.mocked(showDialog).mockResolvedValueOnce({ action: 'ok' });
       serverScope = 'n'.repeat(43);
       if (action === 'rename') expect(await requestAccountNicknameChange()).toBe('error');
       else document.getElementById('btn-account-delete')!.click();
@@ -892,7 +925,9 @@ describe('optional account UI', () => {
     expect(sessionStorage.getItem(__accountLoginReturnForTests.SESSION_STORAGE_KEY)).toBeNull();
     expect(sessionStorage.getItem('mxqr-account-welcome-intent-v1')).toBeNull();
     expect(localStorage.getItem(__accountLoginReturnForTests.DURABLE_STORAGE_KEY)).toBeNull();
-    expect(showToast).toHaveBeenCalledWith("Couldn't sign in\nPlease try again");
+    expect(showToast).toHaveBeenCalledWith(
+      'Your browser blocked the sign-in window\nAllow pop-ups and try again',
+    );
   });
 
   it('keeps an active room in place when opening the login popup throws', async () => {
@@ -1717,6 +1752,148 @@ describe('optional account UI', () => {
     await vi.waitFor(() => expect(retry.disabled).toBe(false));
     expect(retry.textContent).toBe('Retry');
     expect(document.activeElement).toBe(retry);
+    // The view looks the same as before the press, so the result is said.
+    expect(showToast).toHaveBeenCalledWith("Sign-in still isn't available\nPlease try again later");
+  });
+
+  it('keeps the sign-in button while a known signed-out answer is read again', async () => {
+    let answer!: (response: Response) => void;
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        jsonResponse({ configured: true, authenticated: false, account: null }),
+      )
+      .mockReturnValueOnce(
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+      );
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    openAccountDialog();
+    const google = document.getElementById('btn-account-google') as HTMLAnchorElement;
+    expect(google.hidden).toBe(false);
+
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000);
+    window.dispatchEvent(new Event('focus'));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(getAccountSnapshot().status).toBe('anonymous');
+    expect(google.hidden).toBe(false);
+
+    answer(jsonResponse({ configured: true, authenticated: false, account: null }));
+    await vi.waitFor(() => expect(google.hidden).toBe(false));
+  });
+
+  it('signs out of a login the server no longer has', async () => {
+    const calls: string[] = [];
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      calls.push(String(input));
+      return String(input) === '/api/auth/logout'
+        ? jsonResponse({ error: 'AUTH_REQUIRED' }, 401)
+        : jsonResponse({
+            configured: true,
+            authenticated: true,
+            account: { nickname: 'Minsu', profileComplete: true },
+            statsScope: STATS_SCOPE,
+          });
+    });
+    vi.mocked(flushAccountActivityStatsForRead).mockResolvedValueOnce({ status: 'uncertain' });
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+    openAccountDialog();
+    document.getElementById('btn-account-logout')!.click();
+
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    await vi.waitFor(() =>
+      expect(document.getElementById('account-dialog-overlay')!.classList.contains('show')).toBe(
+        false,
+      ),
+    );
+    expect(calls).toContain('/api/auth/logout');
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('leaves with the account view it showed after a log out', async () => {
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input) === '/api/auth/logout'
+        ? jsonResponse({ ok: true })
+        : jsonResponse({
+            configured: true,
+            authenticated: true,
+            account: { nickname: 'Minsu', profileComplete: true },
+            statsScope: STATS_SCOPE,
+          }),
+    );
+    vi.mocked(flushAccountActivityStatsForRead).mockResolvedValueOnce({ status: 'uncertain' });
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+    openAccountDialog();
+    const overlay = document.getElementById('account-dialog-overlay')!;
+    overlay.style.transitionProperty = 'opacity';
+    overlay.style.transitionDuration = '0.2s';
+    document.getElementById('btn-account-logout')!.click();
+    await vi.waitFor(() => expect(overlay.classList.contains('show')).toBe(false));
+
+    // Fading out: the sign-in button and the shorter window never flash by.
+    expect(getAccountSnapshot().status).toBe('anonymous');
+    expect(document.getElementById('btn-account-google')!.hidden).toBe(true);
+    expect(document.getElementById('account-dialog-stats')!.hidden).toBe(false);
+    expect(document.getElementById('account-dialog-title-edit-label')!.textContent).toBe('Minsu');
+
+    await whenBackSurfaceSettled();
+    expect(document.getElementById('btn-account-google')!.hidden).toBe(false);
+    expect(document.getElementById('account-dialog-stats')!.hidden).toBe(true);
+  });
+
+  it('says that a login ended when the server refuses it, and shows sign-in', async () => {
+    let alive = true;
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      if (String(input) === '/api/auth/session') {
+        return jsonResponse(
+          alive
+            ? {
+                configured: true,
+                authenticated: true,
+                account: { nickname: 'Minsu', profileComplete: true },
+                statsScope: STATS_SCOPE,
+              }
+            : { configured: true, authenticated: false, account: null, statsScope: null },
+        );
+      }
+      return jsonResponse({ error: 'AUTH_REQUIRED' }, 401);
+    });
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+    alive = false;
+    openAccountDialog();
+
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      'Your sign-in has ended\nPlease sign in again',
+    );
+    expect(document.getElementById('btn-account-google')!.hidden).toBe(false);
+  });
+
+  it('does not save a nickname box that was left as it was filled', async () => {
+    applyAccountSession({
+      configured: true,
+      authenticated: true,
+      account: { nickname: 'OldName', profileComplete: true },
+      statsScope: STATS_SCOPE,
+    });
+    vi.mocked(showDialog).mockImplementationOnce(async (options) => {
+      // Another device changed the nickname while the box was open.
+      applyAccountSession({
+        configured: true,
+        authenticated: true,
+        account: { nickname: 'NewName', profileComplete: true },
+        statsScope: STATS_SCOPE,
+      });
+      return answerNickname('OldName')(options);
+    });
+
+    await expect(requestAccountNicknameChange()).resolves.toBe('completed');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(getAccountSnapshot().account?.nickname).toBe('NewName');
   });
 
   it('shows an authenticated nickname and restores focus after close', async () => {
@@ -2189,22 +2366,6 @@ describe('optional account UI', () => {
     expect(showToast).not.toHaveBeenCalled();
   });
 
-  it('does not request statistics for an incomplete authenticated profile', async () => {
-    applyAccountSession({
-      configured: true,
-      authenticated: true,
-      account: { nickname: '', profileComplete: false },
-      statsScope: 's'.repeat(43),
-    });
-
-    openAccountDialog();
-    await Promise.resolve();
-
-    expect(document.getElementById('account-dialog-stats')?.hidden).toBe(true);
-    expect(flushAccountActivityStatsForRead).not.toHaveBeenCalled();
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
   it('moves focus from the hidden Google action to account actions after popup sign-in', async () => {
     vi.mocked(fetch).mockResolvedValue(
       jsonResponse({ configured: true, authenticated: false, account: null }),
@@ -2267,10 +2428,6 @@ describe('optional account UI', () => {
     const edit = document.getElementById('btn-account-title-edit') as HTMLButtonElement;
     const logout = document.getElementById('btn-account-logout') as HTMLButtonElement;
     expect(document.activeElement).toBe(edit);
-    // jsdom has no layout; the dialog counts a button without an offsetParent as hidden.
-    for (const button of [edit, logout]) {
-      Object.defineProperty(button, 'offsetParent', { configurable: true, value: document.body });
-    }
     const readAgain = () =>
       applyAccountSession({
         configured: true,
@@ -2572,17 +2729,8 @@ describe('optional account UI', () => {
     initAccount();
     await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
     const overlay = document.getElementById('account-dialog-overlay') as HTMLElement;
-    const dialog = document.getElementById('account-dialog') as HTMLElement;
-    const close = document.getElementById('btn-account-login-close') as HTMLButtonElement;
     const google = document.getElementById('btn-account-google') as HTMLAnchorElement;
     const terms = document.getElementById('account-terms') as HTMLAnchorElement;
-    const privacy = document.getElementById('account-privacy') as HTMLAnchorElement;
-    // jsdom has no layout and therefore reports a null offsetParent for every
-    // element. Model the controls that are visible in the real dialog.
-    Object.defineProperty(close, 'offsetParent', { configurable: true, value: dialog });
-    Object.defineProperty(google, 'offsetParent', { configurable: true, value: dialog });
-    Object.defineProperty(terms, 'offsetParent', { configurable: true, value: dialog });
-    Object.defineProperty(privacy, 'offsetParent', { configurable: true, value: dialog });
 
     openAccountDialog();
     await Promise.resolve();
@@ -2709,17 +2857,17 @@ describe('optional account UI', () => {
     };
     applyAccountSession(original);
     let answer!: (result: { action: string; inputValue?: string }) => void;
-    vi.mocked(showDialog)
-      .mockResolvedValueOnce({ action: 'ok', inputValue: 'Taken' })
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            answer = resolve;
-          }),
-      );
+    vi.mocked(showDialog).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
     vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409));
     const operation = requestAccountNicknameChange();
-    await vi.waitFor(() => expect(showDialog).toHaveBeenCalledTimes(2));
+    const options = vi.mocked(showDialog).mock.calls[0]?.[0];
+    if (typeof options !== 'object') throw new Error('Expected dialog options');
+    await expect(options.inputField?.submit?.('Taken')).resolves.toEqual(expect.any(Function));
     const joined = requestAccountNicknameChange();
     expect(joined).toBe(operation);
     applyAccountSession({
@@ -2734,52 +2882,56 @@ describe('optional account UI', () => {
     expect(await operation).toBe('cancelled');
     expect(await joined).toBe('cancelled');
     expect(fetch).toHaveBeenCalledOnce();
-    expect(showToast).toHaveBeenCalledOnce();
+    expect(showToast).not.toHaveBeenCalled();
   });
 
-  it('reopens a rename prompt with the attempted value when the nickname is taken', async () => {
+  it.each([
+    ['is taken', 409, 'NICKNAME_TAKEN', 'That nickname is already in use'],
+    [
+      'could not be saved',
+      503,
+      'AUTH_TEMPORARILY_UNAVAILABLE',
+      "Couldn't update your account\nPlease try again",
+    ],
+  ])('keeps the typed nickname for another try when it %s', async (_, status, code, message) => {
     applyAccountSession({
       configured: true,
       authenticated: true,
       account: { nickname: 'Old', profileComplete: true },
       statsScope: 's'.repeat(43),
     });
-    vi.mocked(showDialog)
-      .mockResolvedValueOnce({ action: 'ok', inputValue: 'Taken' })
-      .mockResolvedValueOnce({ action: 'secondary' });
-    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409));
-
-    await requestAccountNicknameChange();
-
-    expect(showToast).toHaveBeenCalledWith('That nickname is already in use');
-    expect(showDialog).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(showDialog).mock.calls[1]?.[0]).toEqual(
-      expect.objectContaining({
-        inputField: expect.objectContaining({
-          defaultValue: 'Taken',
-          hint: expect.any(Function),
-          preserveWhitespace: true,
-        }),
-      }),
-    );
-    // Owner decision 2026-11-03: the refusal is the red line under the field
-    // (initialError), and the hint stays the rule, so the first keystroke
-    // brings "Use up to 12 characters" back. The toast above still shows.
-    const fieldOf = (call: number) => {
-      const options = vi.mocked(showDialog).mock.calls[call]?.[0];
-      return typeof options === 'object' ? options.inputField : undefined;
-    };
-    const read = (text: string | (() => string) | undefined) =>
+    const read = (text: string | (() => string) | null | undefined) =>
       typeof text === 'function' ? text() : text;
-    expect(read(fieldOf(0)?.initialError)).toBeUndefined();
-    expect(read(fieldOf(1)?.hint)).toBe('Use up to 12 characters');
-    expect(read(fieldOf(1)?.initialError)).toBe('That nickname is already in use');
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse({ error: code }, status))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          configured: true,
+          authenticated: true,
+          account: { nickname: 'Second', profileComplete: true },
+          statsScope: 's'.repeat(43),
+        }),
+      );
+    vi.mocked(showDialog).mockImplementationOnce(async (options) => {
+      const field = typeof options === 'object' ? options.inputField : undefined;
+      // Owner decision 2026-11-03: the refusal is the red line under the field,
+      // and the hint stays the rule, so the first keystroke brings "Use up to
+      // 12 characters" back. A toast would only say the same line again.
+      expect(read(await field?.submit?.('First'))).toBe(message);
+      expect(showToast).not.toHaveBeenCalled();
+      expect(read(field?.hint)).toBe('Use up to 12 characters');
+      expect(field?.preserveWhitespace).toBe(true);
+      return answerNickname('Second')(options);
+    });
+
+    await expect(requestAccountNicknameChange()).resolves.toBe('completed');
+
+    expect(showDialog).toHaveBeenCalledOnce();
+    expect(getAccountSnapshot().account?.nickname).toBe('Second');
   });
 
   it('keeps first-login nickname setup retryable after a uniqueness collision', async () => {
-    vi.mocked(showDialog)
-      .mockResolvedValueOnce({ action: 'ok', inputValue: 'Taken' })
-      .mockResolvedValueOnce({ action: 'secondary' });
+    vi.mocked(showDialog).mockImplementationOnce(answerNickname('Taken', 'Free'));
     vi.mocked(fetch)
       .mockResolvedValueOnce(
         jsonResponse({
@@ -2789,12 +2941,40 @@ describe('optional account UI', () => {
           statsScope: STATS_SCOPE,
         }),
       )
-      .mockResolvedValueOnce(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409));
+      .mockResolvedValueOnce(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          configured: true,
+          authenticated: true,
+          account: { nickname: 'Free', profileComplete: true },
+          statsScope: STATS_SCOPE,
+        }),
+      );
 
     initAccount();
 
-    await vi.waitFor(() => expect(showDialog).toHaveBeenCalledTimes(2));
-    expect(showToast).toHaveBeenCalledWith('That nickname is already in use');
+    await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('Free'));
+    expect(showDialog).toHaveBeenCalledOnce();
+    expect(showToast).not.toHaveBeenCalledWith('That nickname is already in use');
+  });
+
+  it('says that a nickname is taken only in the window when a PRO room asks for one', async () => {
+    const session = (nickname: string) => ({
+      configured: true,
+      authenticated: true,
+      account: { nickname, profileComplete: nickname !== '' },
+      statsScope: STATS_SCOPE,
+    });
+    applyAccountSession(session(''));
+    vi.mocked(showDialog).mockImplementationOnce(answerNickname('Taken', 'Free'));
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409))
+      .mockResolvedValueOnce(jsonResponse(session('Free')));
+
+    await expect(requestAccountLoginPopup()).resolves.toBe('authenticated');
+
+    expect(showDialog).toHaveBeenCalledOnce();
+    expect(showToast).not.toHaveBeenCalledWith('That nickname is already in use');
   });
 
   it('prompts once for an incomplete first-login profile without blocking the app', async () => {
@@ -2836,7 +3016,7 @@ describe('optional account UI', () => {
         )
         .mockResolvedValueOnce(
           outcome === 'error'
-            ? jsonResponse({ error: 'AUTH_TEMPORARILY_UNAVAILABLE' }, 503)
+            ? jsonResponse({ error: 'ACCOUNT_SESSION_CHANGED' }, 409)
             : jsonResponse({
                 configured: true,
                 authenticated: true,
@@ -2866,7 +3046,7 @@ describe('optional account UI', () => {
       answer(
         outcome === 'cancelled'
           ? { action: 'secondary' }
-          : { action: 'ok', inputValue: 'NewOwner' },
+          : await answerNickname('NewOwner')(vi.mocked(showDialog).mock.calls[0]?.[0]),
       );
       await expect(profile).resolves.toBe(outcome);
       await expect(login).resolves.toBe(outcome === 'completed' ? 'authenticated' : outcome);
@@ -2879,9 +3059,9 @@ describe('optional account UI', () => {
     },
   );
 
-  it('joins nickname saving after its dialog closed without cancelling or posting twice', async () => {
+  it('joins nickname saving while its dialog waits without cancelling or posting twice', async () => {
     let finishSave!: (response: Response) => void;
-    vi.mocked(showDialog).mockResolvedValueOnce({ action: 'ok', inputValue: 'NewOwner' });
+    vi.mocked(showDialog).mockImplementationOnce(answerNickname('NewOwner'));
     vi.mocked(fetch)
       .mockResolvedValueOnce(
         jsonResponse({
@@ -2983,34 +3163,105 @@ describe('optional account UI', () => {
     if (visibility) Object.defineProperty(document, 'visibilityState', visibility);
   });
 
-  it('keeps account actions reachable after first-login nickname setup is deferred', async () => {
+  it('opens the nickname window instead of the account window until there is a nickname', async () => {
+    const overlay = document.getElementById('account-dialog-overlay')!;
+    const session = (nickname: string) =>
+      jsonResponse({
+        configured: true,
+        authenticated: true,
+        account: { nickname, profileComplete: nickname !== '' },
+        statsScope: STATS_SCOPE,
+      });
+    vi.mocked(showDialog).mockResolvedValue({ action: 'secondary' });
+    vi.mocked(fetch).mockResolvedValueOnce(session(''));
+    initAccount();
+    await vi.waitFor(() => expect(showDialog).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+
+    // Later, chosen again and again, only closes the nickname window.
+    for (const press of [2, 3]) {
+      await new Promise((resolve) => setTimeout(resolve));
+      openAccountDialog();
+      expect(showDialog).toHaveBeenCalledTimes(press);
+      expect(showDialog).toHaveBeenLastCalledWith(
+        expect.objectContaining({ inputField: expect.objectContaining({ defaultValue: '' }) }),
+      );
+      expect(overlay.classList.contains('show')).toBe(false);
+    }
+    expect(showToast).not.toHaveBeenCalled();
+
+    // A saved nickname closes it as well; the next press has an account window.
+    await new Promise((resolve) => setTimeout(resolve));
+    vi.mocked(showDialog).mockImplementationOnce(answerNickname('Minsu'));
+    vi.mocked(fetch).mockResolvedValueOnce(session('Minsu'));
+    openAccountDialog();
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalledOnce());
+    expect(overlay.classList.contains('show')).toBe(false);
+    openAccountDialog();
+    expect(overlay.classList.contains('show')).toBe(true);
+    expect(showDialog).toHaveBeenCalledTimes(4);
+  });
+
+  it('replaces an open account window whole when its account loses the nickname', async () => {
+    const opener = document.getElementById('opener')!;
+    opener.focus();
     vi.mocked(showDialog).mockResolvedValue({ action: 'secondary' });
     vi.mocked(fetch).mockResolvedValue(
       jsonResponse({
         configured: true,
         authenticated: true,
-        account: { nickname: '', profileComplete: false },
+        account: { nickname: 'Minsu', profileComplete: true },
         statsScope: STATS_SCOPE,
       }),
     );
     initAccount();
-    await vi.waitFor(() => expect(showDialog).toHaveBeenCalledTimes(1));
-
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
     openAccountDialog();
+    await Promise.resolve();
+
+    applyAccountSession({
+      configured: true,
+      authenticated: true,
+      account: { nickname: '', profileComplete: false },
+      statsScope: STATS_SCOPE,
+    });
 
     expect(document.getElementById('account-dialog-overlay')?.classList.contains('show')).toBe(
-      true,
-    );
-    expect(document.getElementById('account-dialog-actions')?.hidden).toBe(false);
-    expect(document.getElementById('btn-account-logout')?.textContent).not.toBe('');
-    expect(document.getElementById('btn-account-delete')?.textContent).not.toBe('');
-    expect((document.getElementById('btn-account-title-edit') as HTMLButtonElement).disabled).toBe(
       false,
     );
-    expect(document.getElementById('account-dialog-title-edit-icon')?.hasAttribute('hidden')).toBe(
+    // It fades with the name it had, not with an empty title.
+    expect(document.getElementById('account-dialog-title-edit-label')?.textContent).toBe('Minsu');
+    expect(document.activeElement).toBe(opener);
+    expect(showDialog).toHaveBeenCalledOnce();
+  });
+
+  it('closes the account window without a nickname prompt for a PRO room sign-in', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({ configured: true, authenticated: false, account: null }),
+    );
+    vi.spyOn(window, 'open').mockReturnValue({
+      closed: false,
+      focus: vi.fn(),
+      location: { replace: vi.fn() },
+      opener: window,
+    } as unknown as Window);
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    openAccountDialog();
+    const login = requestAccountLoginPopup({ acceptIncompleteProfile: true });
+
+    applyAccountSession({
+      configured: true,
+      authenticated: true,
+      account: { nickname: '', profileComplete: false },
+      statsScope: STATS_SCOPE,
+    });
+
+    await expect(login).resolves.toBe('profile-incomplete');
+    expect(document.getElementById('account-dialog-overlay')?.classList.contains('show')).toBe(
       false,
     );
-    expect(document.getElementById('btn-account-center-close')?.textContent).toBe('Close');
+    expect(showDialog).not.toHaveBeenCalled();
   });
 
   it('keeps account controls reachable in a short landscape viewport', async () => {
@@ -3090,6 +3341,7 @@ describe('optional account UI', () => {
     expect(titleEditLabelRules).toContain('min-width: 0');
     expect(titleEditLabelRules).toContain('text-overflow: ellipsis');
     expect(titleEditLabelRules).toContain('white-space: nowrap');
+    expect(stylesheet).not.toMatch(/\.account-dialog-header \.dialog-title\s*\{/);
     expect(contentRules).toContain('min-height: 0');
     expect(contentRules).toContain('overflow-y: auto');
     expect(contentRules).toContain('overflow-anchor: none');
@@ -3220,8 +3472,11 @@ describe('optional account UI', () => {
     expect(shortRules).toMatch(
       /\.administrator-permissions-overlay \{\s*--dialog-edge-gap: 12px;\s*\}/,
     );
-    expect(shortRules).toContain('max-height: var(--dialog-available-height)');
-    expect(shortRules).not.toContain('align-items');
+    for (const dialog of ['account-dialog', 'administrator-permissions-dialog']) {
+      const panel = stylesheet.match(new RegExp(`\\n {2}\\.dialog\\.${dialog} \\{([^}]*)\\}`))?.[1];
+      expect(panel, dialog).toContain('max-height: var(--dialog-available-height)');
+    }
+    expect(shortRules).not.toMatch(/max-height: var|align-items/);
     // The signed-in view shows all three statistics there: smaller rows and
     // margins, with a scrollbar where even those do not fit.
     expect(shortRules).toMatch(

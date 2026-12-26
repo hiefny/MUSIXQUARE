@@ -5,12 +5,13 @@
  * rendering (mobile + desktop sub-panel).
  */
 
+import { drawInviteQr } from '../core/invite-qr.ts';
 import { log } from '../core/log.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { getState, setState } from '../core/state.ts';
 import { playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
-import { t } from '../i18n/index.ts';
+import { t, type I18nKey } from '../i18n/index.ts';
 import { renderLocalizedPlaceholder } from '../i18n/placeholder.ts';
 import { showDialog } from './dialog.ts';
 import { confirmLeaveSession } from './leave-session-confirmation.ts';
@@ -19,10 +20,12 @@ import {
   copyTextToClipboard,
   finishOverlayExit,
   getUiElement,
+  getFocusableWithin,
   onWindowBack,
   startOverlayExit,
   syncOverlayState,
   syncScrollTabStop,
+  wrapFocusWithin,
   trackClosingCssTransition,
   trackOverlayExit,
 } from './dom.ts';
@@ -31,18 +34,23 @@ import {
   getRoomContext,
   hasRoomCapability,
   isStandardRoomOpenHere,
+  isStandardRoomRole,
   subscribeRoomAuthorityLifecycle,
 } from '../rooms/authority.ts';
 import { retryPeerSignalingConnection } from '../network/peer.ts';
 import { changeStandardRoomPin } from '../network/standard-room-pin.ts';
+import { ProRoomApiError } from '../pro-room/api-error.ts';
 import { normalizeProRoomPin } from '../pro-room/room-code.ts';
 import { restartProRoomTransportRecovery } from '../pro-room/transport-recovery.ts';
 import { requestAccountNicknameChange } from './account.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from './material-elastic-spinner.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
+import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import { createRevealPanel, setRevealPanelOpen } from './reveal-panel.ts';
+import { deviceDisplayName } from '../rooms/device-name.ts';
 import { groupConnectedRoomMembers, type ConnectedRoomMember } from '../rooms/member-directory.ts';
+import { showRoomCapabilityRequired } from '../rooms/permission-feedback.ts';
 import type {
   DeviceInfo,
   DevicePlatform,
@@ -156,109 +164,89 @@ const INVITE_LINK_ICON_PATH =
 const SIGNALING_RECOVERY_ICON_PATH =
   'M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h8V3l-3.35 3.35z';
 
-async function generateQR(containerId: string): Promise<void> {
-  const gen = (_qrGeneration.get(containerId) ?? 0) + 1;
-  _qrGeneration.set(containerId, gen);
+/** The code each area shows its QR for. Without a drawn QR there is none, so reopening retries. */
+const _qrDrawnCode = new Map<string, string>();
 
+function createCopyInviteButton(): HTMLButtonElement {
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'btn-copy-invite-link';
+  copyBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${INVITE_LINK_ICON_PATH}"/></svg><span class="material-elastic-spinner signaling-recovery-spinner" aria-hidden="true">${MATERIAL_ELASTIC_SPINNER_PARTS}</span><span data-i18n="connect.copy_invite_link">${t('connect.copy_invite_link')}</span>`;
+  const copyInviteLink = async (): Promise<void> => {
+    const healthStatus = getState('network.signalingHealth').status;
+    if (healthStatus === 'expired') {
+      setSignalingRecoveryDialogState('expired');
+      return;
+    }
+    if (_manualSignalingRecovery || healthStatus === 'reconnecting') return;
+    if (healthStatus === 'exhausted') {
+      await beginManualSignalingRecovery();
+      return;
+    }
+    // Clipboard: normal readable URL. Invite OG cards use English copy, so the
+    // URL needs no per-host-language query suffix.
+    const shareUrl = `${location.origin}/${getState('network.sessionCode')}`;
+    // Route through copyTextToClipboard so the textarea+execCommand fallback
+    // kicks in on insecure contexts (HTTP LAN) and restricted webviews
+    // (Toss in-app) where navigator.clipboard may reject or be absent.
+    const ok = await copyTextToClipboard(shareUrl);
+    showToast(ok ? t('connect.link_copied') : t('toast.copy_failed'));
+  };
+  copyBtn.addEventListener('click', () => {
+    copyInviteLink().catch((error) => {
+      log.warn('[Connect] Invite-link copy failed', error);
+      showToast(t('toast.copy_failed'));
+    });
+  });
+  return copyBtn;
+}
+
+/** The link works without its QR, so its button stands under the text too. */
+function showQrText(container: HTMLElement, key: I18nKey): void {
+  const button =
+    container.querySelector<HTMLButtonElement>('.btn-copy-invite-link') ?? createCopyInviteButton();
+  const wasFocused = document.activeElement === button;
+  renderLocalizedPlaceholder(container, key, 'qr-placeholder');
+  container.appendChild(button);
+  if (wasFocused) button.focus({ preventScroll: true });
+  renderSignalingRecoveryControls();
+}
+
+async function generateQR(containerId: string): Promise<void> {
   const container = getUiElement(containerId);
   if (!container) return;
 
   const sessionCode = getState('network.sessionCode') || '';
-  const sessionStarted = getState('setup.sessionStarted');
-  const shouldRestoreInviteFocus = container.contains(document.activeElement);
+  const hasSession = getState('setup.sessionStarted') && /^\d{6}$/.test(sessionCode);
+  if (hasSession && _qrDrawnCode.get(containerId) === sessionCode) {
+    if (container.querySelector('.qr-svg')) return;
+  }
 
-  if (!sessionStarted || !sessionCode || !/^\d{6}$/.test(sessionCode)) {
+  const gen = (_qrGeneration.get(containerId) ?? 0) + 1;
+  _qrGeneration.set(containerId, gen);
+  _qrDrawnCode.delete(containerId);
+
+  if (!hasSession) {
     renderLocalizedPlaceholder(container, 'connect.no_session', 'qr-placeholder');
     renderSignalingRecoveryControls();
     return;
   }
 
-  renderLocalizedPlaceholder(container, 'connect.generating_qr', 'qr-placeholder');
-  renderSignalingRecoveryControls();
+  showQrText(container, 'connect.generating_qr');
 
   try {
-    // QR generation happens only after a session exists. Keep its sizeable
-    // encoder out of the first-load graph while preserving the existing
-    // loading placeholder and stale-generation guard around the await.
-    const { default: QRCode } = await import('qrcode');
-    // QR: uppercase alphanumeric mode for smallest QR
-    const qrUrl = `MUSIXQUARE.COM/${sessionCode}`;
-    // Clipboard: normal readable URL. Invite OG cards use English copy, so the
-    // URL needs no per-host-language query suffix.
-    const shareUrl = `${location.origin}/${sessionCode}`;
-
-    // Generate SVG string — transparent background, currentColor-friendly
-    const svgString = await QRCode.toString(qrUrl, {
-      type: 'svg',
-      margin: 2,
-      errorCorrectionLevel: 'L',
-      color: {
-        dark: '#000000',
-        light: '#00000000', // Fully transparent background
-      },
-    });
-
+    const svg = await drawInviteQr(sessionCode);
     // Discard stale result if another generateQR call started for this container
     if (_qrGeneration.get(containerId) !== gen) return;
-
-    container.innerHTML = svgString;
-
-    // Apply CSS class for theme-aware coloring
-    const svg = container.querySelector('svg');
-    if (svg) {
-      svg.classList.add('qr-svg');
-      svg.removeAttribute('width');
-      svg.removeAttribute('height');
-    }
-
-    // Copy invite link button
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'btn-copy-invite-link';
-    copyBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${INVITE_LINK_ICON_PATH}"/></svg><span class="material-elastic-spinner signaling-recovery-spinner" aria-hidden="true">${MATERIAL_ELASTIC_SPINNER_PARTS}</span><span data-i18n="connect.copy_invite_link">${t('connect.copy_invite_link')}</span>`;
-    const copyInviteLink = async (): Promise<void> => {
-      const healthStatus = getState('network.signalingHealth').status;
-      if (healthStatus === 'expired') {
-        setSignalingRecoveryDialogState('expired');
-        return;
-      }
-      if (_manualSignalingRecovery || healthStatus === 'reconnecting') return;
-      if (healthStatus === 'exhausted') {
-        await beginManualSignalingRecovery();
-        return;
-      }
-      // Route through copyTextToClipboard so the textarea+execCommand fallback
-      // kicks in on insecure contexts (HTTP LAN) and restricted webviews
-      // (Toss in-app) where navigator.clipboard may reject or be absent.
-      const ok = await copyTextToClipboard(shareUrl);
-      showToast(ok ? t('connect.link_copied') : t('toast.copy_failed'));
-    };
-    copyBtn.addEventListener('click', () => {
-      copyInviteLink().catch((error) => {
-        log.warn('[Connect] Invite-link copy failed', error);
-        showToast(t('toast.copy_failed'));
-      });
-    });
-    container.appendChild(copyBtn);
-    syncSignalingInviteButtons();
-    renderSignalingRecoveryControls();
-    if (
-      shouldRestoreInviteFocus &&
-      _signalingRecoveryDialogState === 'closed' &&
-      (document.activeElement === document.body ||
-        document.activeElement === document.documentElement)
-    ) {
-      try {
-        copyBtn.focus({ preventScroll: true });
-      } catch {
-        copyBtn.focus();
-      }
-    }
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', t('connect.invite_qr_aria'));
+    svg.setAttribute('data-i18n-aria-label', 'connect.invite_qr_aria');
+    container.querySelector('.qr-placeholder')?.replaceWith(svg);
+    _qrDrawnCode.set(containerId, sessionCode);
   } catch (e) {
     if (_qrGeneration.get(containerId) !== gen) return;
     log.warn('[Connect] QR generation failed', e);
-    renderLocalizedPlaceholder(container, 'connect.qr_load_failed', 'qr-placeholder');
-    renderSignalingRecoveryControls();
+    showQrText(container, 'connect.qr_load_failed');
   }
 }
 
@@ -315,6 +303,13 @@ function syncSignalingInviteButtons(): void {
           ? 'connect.signaling_recover_action'
           : 'connect.copy_invite_link';
   const label = t(labelKey);
+
+  // Without the host's server link nobody new can join, so its QR and code fade
+  // with the button. Another device's link says nothing about the room.
+  document.documentElement.classList.toggle(
+    'room-invites-paused',
+    mode !== 'copy' && getState('setup.sessionStarted') && isStandardRoomRole('host'),
+  );
 
   document.querySelectorAll<HTMLButtonElement>('.btn-copy-invite-link').forEach((button) => {
     button.dataset.mode = mode;
@@ -374,6 +369,17 @@ function closeSignalingRecoveryDialog(focusRecoveryButton = false): void {
   }
 }
 
+/**
+ * Only a Standard host's connection is what lets new people in. A guest or a
+ * PRO member lost no more than this device's own way to the server.
+ */
+function signalingExhaustedMessageKey():
+  'connect.signaling_exhausted' | 'connect.signaling_exhausted_device' {
+  return isStandardRoomRole('host')
+    ? 'connect.signaling_exhausted'
+    : 'connect.signaling_exhausted_device';
+}
+
 function syncSignalingRecoveryDialogCopy(): void {
   if (_signalingRecoveryDialogState === 'closed') return;
   const title = getUiElement('signaling-recovery-title');
@@ -385,7 +391,7 @@ function syncSignalingRecoveryDialogCopy(): void {
   const expired = _signalingRecoveryDialogState === 'expired';
   const titleText = t(expired ? 'connect.signaling_expired' : 'connect.signaling_failed');
   const messageText = t(
-    expired ? 'connect.signaling_expired_detail' : 'connect.signaling_exhausted',
+    expired ? 'connect.signaling_expired_detail' : signalingExhaustedMessageKey(),
   );
   title.textContent = titleText;
   message.textContent = messageText;
@@ -411,7 +417,7 @@ function setSignalingRecoveryDialogState(
     const expired = state === 'expired';
     showDialog({
       title: t(expired ? 'connect.signaling_expired' : 'connect.signaling_failed'),
-      message: t(expired ? 'connect.signaling_expired_detail' : 'connect.signaling_exhausted'),
+      message: t(expired ? 'connect.signaling_expired_detail' : signalingExhaustedMessageKey()),
       buttonText: t(expired ? 'connect.signaling_rejoin' : 'connect.signaling_retry'),
       secondaryText: t('common.ok'),
     })
@@ -487,21 +493,10 @@ function initSignalingRecoveryDialog(): void {
   });
   overlay.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusables: HTMLElement[] = [confirm, retry].filter(
-      (button) => !button.hidden && !button.disabled,
-    );
-    if (focusables.length === 0) return;
     const message = getUiElement('signaling-recovery-message');
-    if (message && syncScrollTabStop(message)) focusables.unshift(message);
-    const first = focusables[0]!;
-    const last = focusables[focusables.length - 1]!;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    // Its Tab stop has to be right before the list is read.
+    if (message) syncScrollTabStop(message);
+    wrapFocusWithin(event, getFocusableWithin(dialog), dialog);
   });
 }
 
@@ -774,6 +769,7 @@ function syncRoomPasswordControls(): void {
     // Bullets and dashes are decoration; the status text beside them is what
     // a screen reader announces. A revealed PIN is read out itself.
     code.setAttribute('aria-hidden', shownPin ? 'false' : 'true');
+    if (code instanceof HTMLButtonElement) code.disabled = !shownPin;
   });
 
   ROOM_PASSWORD_STATUS_IDS.forEach((id) => {
@@ -1077,6 +1073,14 @@ function changeRoomPinFromConnect(disable: boolean): void {
   });
 }
 
+/** Copies only the PIN the eye shows, as the eight digits a participant types. */
+async function copyShownRoomPin(): Promise<void> {
+  const pin = _standardRoomPinShown ? _knownStandardRoomPin() : null;
+  if (!pin) return;
+  const ok = await copyTextToClipboard(pin);
+  showToast(ok ? t('connect.room_password_copied') : t('toast.copy_failed'));
+}
+
 function initRoomPasswordControls(): void {
   ROOM_PASSWORD_TOGGLE_IDS.forEach((id) => {
     getUiElement(id)?.addEventListener('click', () => {
@@ -1092,6 +1096,15 @@ function initRoomPasswordControls(): void {
       }
       _standardRoomPinShown = !_standardRoomPinShown;
       syncRoomPasswordControls();
+    });
+  });
+
+  ROOM_PASSWORD_CODE_IDS.forEach((id) => {
+    getUiElement(id)?.addEventListener('click', () => {
+      copyShownRoomPin().catch((error) => {
+        log.warn('[Connect] Room password copy failed', error);
+        showToast(t('toast.copy_failed'));
+      });
     });
   });
 
@@ -1353,6 +1366,35 @@ async function runMemberAction(action: string, run: () => Promise<void>): Promis
   }
 }
 
+/**
+ * A confirmation can outlive the reason for it. These say why nothing was done
+ * then: the server's "already gone" answers are not a network problem.
+ */
+const SETTLED_MEMBER_ACTION_TOAST: Readonly<Record<string, I18nKey>> = {
+  MEMBER_NOT_FOUND: 'toast.already_left_room',
+  PARTICIPANT_NOT_FOUND: 'toast.already_left_room',
+  ADMINISTRATOR_NOT_FOUND: 'toast.administrator_already_revoked',
+};
+
+/** `name` is the person the action was for, as the row or the dialog named them. */
+function showMemberActionError(error: unknown, name: string): void {
+  const settled =
+    error instanceof ProRoomApiError ? SETTLED_MEMBER_ACTION_TOAST[error.code] : undefined;
+  showToast(t(settled ?? 'error.network_generic', { name }));
+}
+
+/** One device is gone, which does not mean that its person has left the room. */
+function showDeviceAlreadyGone(name: string): void {
+  showToast(t('toast.device_disconnected', { name }));
+}
+
+/** The person became an administrator, or this device lost a right, while the dialog was open. */
+function showMemberActionRefused(): void {
+  if (!hasRoomCapability('members.manage')) showRoomCapabilityRequired('members.manage');
+  else if (_isProRoom()) showRoomCapabilityRequired('room.configure');
+  else showToast(t('toast.host_setting_required'));
+}
+
 // ─── Member lists: redraws and keyboard place ────────────────────
 // Every device-list message asks for a redraw, and most carry nothing new. A
 // list that already shows the same content stays as it is, so a press or a
@@ -1499,6 +1541,12 @@ function claimMemberListRedraw(list: HTMLElement, content: string): boolean {
   return true;
 }
 
+/** Both member lists take the column of the longest number, so all names start together. */
+function markOrderDigits(list: HTMLElement, digits: number): void {
+  if (digits > 1) list.dataset.orderDigits = String(digits);
+  else delete list.dataset.orderDigits;
+}
+
 function _administratorActionButton(
   className: string,
   ariaLabel: string,
@@ -1522,6 +1570,7 @@ function _administratorActionButton(
 function renderAdministratorLists(
   administrators: readonly AdministratorView[],
   content: string,
+  orderDigits: number,
 ): void {
   const canManage = _canManageAdministrators();
   reconcileAdministratorPermissionsDialog(administrators);
@@ -1545,6 +1594,7 @@ function renderAdministratorLists(
     const container = getUiElement(id);
     if (!container || !claimMemberListRedraw(container, content)) return;
     container.setAttribute('role', 'list');
+    markOrderDigits(container, orderDigits);
     container.replaceChildren();
 
     for (const administrator of administrators) {
@@ -1572,6 +1622,14 @@ function renderAdministratorLists(
       applyUserTextFontFallback(nameLabel, nameLabel.textContent);
       name.appendChild(nameLabel);
       row.appendChild(name);
+
+      // Seen, this state is only the name's color.
+      if (!administrator.onlineDeviceCount) {
+        const offline = document.createElement('span');
+        offline.className = 'sr-only';
+        offline.textContent = t('connect.administrator_offline');
+        row.appendChild(offline);
+      }
 
       if (canManage && !administrator.isOwner) {
         const actions = document.createElement('div');
@@ -1650,21 +1708,33 @@ async function confirmRevokeAdministrator(administrator: AdministratorView): Pro
   if (!_canManageAdministrators()) return;
   const pressedPlace = captureMemberListFocus();
   const result = await showDialog({
-    title: t('connect.administrator_revoke_title'),
-    message: t('connect.administrator_revoke_message', { name: administrator.displayName }),
+    title: t('connect.administrator_revoke_title', { name: administrator.displayName }),
+    message: t('connect.administrator_revoke_message'),
     buttonText: t('common.revoke'),
     secondaryText: t('common.cancel'),
   });
   // The dialog gave focus back already, unless the list was drawn again under it.
   restoreMemberListFocus(pressedPlace);
-  if (result.action !== 'ok' || !_canManageAdministrators()) return;
+  if (result.action !== 'ok') return;
+  if (!_canManageAdministrators()) {
+    showMemberActionRefused();
+    return;
+  }
+  // This host owns the Standard directory. A PRO room's server answers for its own.
+  if (
+    !_isProRoom() &&
+    !getState('network.standardRoomAdministrators').has(administrator.memberId)
+  ) {
+    showToast(t('toast.administrator_already_revoked'));
+    return;
+  }
   try {
     await runMemberAction(`revoke:${administrator.memberId}`, () =>
       revokeAdministrator(administrator.memberId),
     );
   } catch (error) {
     log.warn('[Connect] Could not revoke administrator', error);
-    showToast(t('error.network_generic'));
+    showMemberActionError(error, administrator.displayName);
   }
 }
 
@@ -1699,37 +1769,6 @@ function syncDeviceExpansionRoomBoundary(): void {
   if (_deviceExpansionRoomBoundary === boundary) return;
   _deviceExpansionRoomBoundary = boundary;
   _expandedDeviceMemberKeys.clear();
-}
-
-function shortDeviceCode(deviceId: string): string {
-  const compact = deviceId.replace(/[^A-Za-z0-9]/g, '');
-  return (compact.slice(-4) || deviceId.slice(-4) || '----').toUpperCase();
-}
-
-function devicePlatformName(platform: DevicePlatform | undefined): string | null {
-  switch (platform) {
-    case 'ios':
-      return 'iOS';
-    case 'android':
-      return 'Android';
-    case 'windows':
-      return 'Windows';
-    case 'macos':
-      return 'macOS';
-    case 'linux':
-      return 'Linux';
-    default:
-      return null;
-  }
-}
-
-function deviceDisplayName(device: DeviceInfo): string {
-  const platform = devicePlatformName(device.devicePlatform);
-  const code = shortDeviceCode(device.id);
-  // "Other" cannot stand where a brand name does: many languages would misspell it there.
-  return platform
-    ? t('connect.device_label', { platform, code })
-    : t('connect.device_label_other', { code });
 }
 
 function isAuthenticatedSiblingDevice(
@@ -1955,6 +1994,11 @@ function openAdministratorPermissionsDialog(administrator: AdministratorView): v
   overlay.classList.add('show');
   overlay.setAttribute('aria-hidden', 'false');
   syncOverlayState('administrator-permissions-overlay');
+  const list = overlay.querySelector<HTMLElement>('.administrator-permissions-list');
+  if (list) {
+    list.scrollTop = 0;
+    updateScrollEdges(list);
+  }
   queueMicrotask(() => {
     if (_permissionDialogGeneration !== generation || !overlay.classList.contains('show')) return;
     const firstEditableRow = permissionRows().find((row) => !row.disabled);
@@ -1992,7 +2036,7 @@ async function saveAdministratorPermissions(): Promise<void> {
     _permissionDialogBusy = false;
     dialog?.setAttribute('aria-busy', 'false');
     log.warn('[Connect] Could not update administrator permissions', error);
-    showToast(t('error.network_generic'));
+    showMemberActionError(error, target.displayName);
   }
 }
 
@@ -2000,6 +2044,8 @@ function initAdministratorPermissionsDialog(): void {
   const overlay = getUiElement('administrator-permissions-overlay');
   if (!overlay || _permissionDialogInitializedFor === overlay) return;
   _permissionDialogInitializedFor = overlay;
+  const list = overlay.querySelector<HTMLElement>('.administrator-permissions-list');
+  if (list) trackScrollEdges(list);
 
   permissionRows().forEach((row) => {
     row.addEventListener('click', () => {
@@ -2030,21 +2076,7 @@ function initAdministratorPermissionsDialog(): void {
   overlay.addEventListener('keydown', (event) => {
     if (!overlay.classList.contains('show')) return;
     if (event.key !== 'Tab') return;
-    const focusable = Array.from(
-      overlay.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
-      ),
-    ).filter((element) => !element.hidden);
-    if (focusable.length === 0) return;
-    const first = focusable[0]!;
-    const last = focusable[focusable.length - 1]!;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    wrapFocusWithin(event, getFocusableWithin(overlay), overlay);
   });
 }
 
@@ -2078,9 +2110,13 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
       .filter((administrator) => administrator.isOwner)
       .map((administrator) => administrator.memberId),
   );
+  const orderDigits = Math.max(
+    1,
+    ...members.map((member) => String(member.memberDisplayNumber).length),
+  );
   const content = memberListContent(devices, administrators);
   const focusedPlace = captureMemberListFocus();
-  renderAdministratorLists(administrators, content);
+  renderAdministratorLists(administrators, content, orderDigits);
   guardCrownsAfterGrant(administratorIds);
 
   const containers = [
@@ -2091,6 +2127,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
   containers.forEach((container) => {
     if (!claimMemberListRedraw(container, content)) return;
     container.setAttribute('role', 'list');
+    markOrderDigits(container, orderDigits);
     container.replaceChildren();
 
     members.forEach((member, memberIndex) => {
@@ -2125,7 +2162,8 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
       const nameLabel = document.createElement('span');
       nameLabel.className = 'd-name-label';
       nameLabel.dir = 'auto';
-      nameLabel.textContent = member.label || t('common.peer');
+      const personName = member.label || t('common.peer');
+      nameLabel.textContent = personName;
       applyUserTextFontFallback(nameLabel, nameLabel.textContent);
       name.appendChild(nameLabel);
       row.appendChild(name);
@@ -2168,7 +2206,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
               (error) => {
                 _grantedMemberKeys.delete(authorityKey);
                 log.warn('[Connect] Could not grant administrator', error);
-                showToast(t('error.network_generic'));
+                showMemberActionError(error, personName);
               },
             );
           });
@@ -2216,7 +2254,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
               if (deviceExpansionRoomBoundary() !== renderBoundary) return;
               const pressedPlace = captureMemberListFocus();
               const result = await showDialog({
-                title: t('connect.kick_title'),
+                title: t('connect.kick_member_title'),
                 message: t('connect.kick_member_message', { name: member.label }),
                 buttonText: t('connect.kick_yes'),
                 secondaryText: t('common.cancel'),
@@ -2229,8 +2267,21 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                 _lastDeviceList,
                 getState('network.myId') || '',
               );
-              const latestMember = latestMembers.find((candidate) => candidate.key === member.key);
-              if (!latestMember) return;
+              const stillConnected = latestMembers.filter(({ status }) => status === 'connected');
+              // Signing in or out gives a person a new key while the connection stays.
+              // Never look for someone by name or number: another person can have both.
+              // Another account on the same connection is another person too.
+              const latestMember =
+                stillConnected.find((candidate) => candidate.key === member.key) ??
+                stillConnected.find(
+                  (candidate) =>
+                    !(member.isAuthenticated && candidate.isAuthenticated) &&
+                    candidate.deviceIds.some((id) => member.deviceIds.includes(id)),
+                );
+              if (!latestMember) {
+                showToast(t('toast.already_left_room', { name: personName }));
+                return;
+              }
               const administrator = _administratorsForMembers(latestMembers).find(
                 (candidate) => candidate.memberId === memberAuthorityKey(latestMember),
               );
@@ -2242,11 +2293,13 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                 )
               ) {
                 await runMemberAction(`kick:${member.key}`, () => kickRoomMember(latestMember));
+              } else {
+                showMemberActionRefused();
               }
             };
             confirmAndKickMember().catch((error) => {
               log.warn('[Connect] Could not remove member', error);
-              showToast(t('error.network_generic'));
+              showMemberActionError(error, personName);
             });
           });
           actions.appendChild(kickBtn);
@@ -2324,11 +2377,11 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                   secondaryText: t('common.cancel'),
                 });
                 restoreMemberListFocus(pressedPlace);
-                if (
-                  result.action !== 'ok' ||
-                  !hasRoomCapability('members.manage') ||
-                  deviceExpansionRoomBoundary() !== renderBoundary
-                ) {
+                if (result.action !== 'ok' || deviceExpansionRoomBoundary() !== renderBoundary) {
+                  return;
+                }
+                if (!hasRoomCapability('members.manage')) {
+                  showMemberActionRefused();
                   return;
                 }
 
@@ -2348,6 +2401,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                   latestTarget.id === latestCurrentDeviceId ||
                   latestTarget.status !== 'connected'
                 ) {
+                  showDeviceAlreadyGone(displayName);
                   return;
                 }
 
@@ -2386,6 +2440,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                       latestIsRoomOwner ||
                       (latestIsAdministrator && !_canManageAdministrators())
                 ) {
+                  showMemberActionRefused();
                   return;
                 }
                 await runMemberAction(`kick-device:${latestTarget.id}`, () =>
@@ -2394,7 +2449,11 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
               };
               confirmAndKickPhysicalDevice().catch((error) => {
                 log.warn('[Connect] Could not disconnect physical device', error);
-                showToast(t('error.network_generic'));
+                if (error instanceof ProRoomApiError && error.code === 'PARTICIPANT_NOT_FOUND') {
+                  showDeviceAlreadyGone(displayName);
+                } else {
+                  showMemberActionError(error, displayName);
+                }
               });
             });
             subrow.appendChild(kickDeviceBtn);

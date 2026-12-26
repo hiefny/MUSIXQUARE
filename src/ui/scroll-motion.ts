@@ -1,4 +1,5 @@
-function prefersReducedScrollMotion(): boolean {
+/** Whether the device asks for less motion. */
+export function prefersReducedMotion(): boolean {
   try {
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   } catch {
@@ -14,7 +15,7 @@ export function scrollToWithPreferredMotion(
   scrollContainer: HTMLElement,
   top: number,
 ): ScrollBehavior {
-  const behavior: ScrollBehavior = prefersReducedScrollMotion() ? 'auto' : 'smooth';
+  const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
   if (typeof scrollContainer.scrollTo === 'function') {
     try {
       scrollContainer.scrollTo({ top, behavior });

@@ -170,7 +170,6 @@ describe('demo runtime loader', () => {
     await vi.dynamicImportSettled();
 
     expect(demoRuntime.init).toHaveBeenCalledWith({
-      protocolHandlersRegistered: true,
       suppressFirstRunPrompt: false,
     });
   });
@@ -187,7 +186,6 @@ describe('demo runtime loader', () => {
 
     expect(demoRuntime.init).toHaveBeenCalledTimes(1);
     expect(demoRuntime.init).toHaveBeenCalledWith({
-      protocolHandlersRegistered: true,
       suppressFirstRunPrompt: false,
     });
     expect(demoRuntime.handleProtocolMessage.mock.calls).toEqual([

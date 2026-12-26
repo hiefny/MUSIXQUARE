@@ -834,13 +834,40 @@
     safeFocus(nicknameInput);
   }
 
+  /**
+   * Tell the open app tabs to read the account again, with the pulse the app
+   * sends for its own nickname change (src/account/account-sync-protocol.ts).
+   * Neither transport comes back to this page: a channel does not deliver to
+   * the object that posts, and a storage event skips the window that wrote.
+   */
+  function announceAccountChange(): void {
+    const pulse = {
+      type: 'refresh',
+      id: `refresh:${Date.now().toString(36)}:${Math.random().toString(36).slice(2)}`,
+    };
+    try {
+      if (authChannel) authChannel.postMessage(pulse);
+    } catch (_error) {
+      // The storage copy below still reaches the other tabs.
+    }
+    try {
+      window.localStorage.setItem(ACCOUNT_SYNC_STORAGE_KEY, JSON.stringify(pulse));
+    } catch (_error) {
+      // Without storage the app reads the account when it is next opened.
+    }
+  }
+
   async function saveNickname(event: Event): Promise<void> {
     event.preventDefault();
     const intent = nicknameIntent;
     if (!intent || intent.pending || !nicknameDialog.open || intent.scope !== currentAccountScope)
       return;
     const isCurrent = () => nicknameIntent === intent && currentAccountScope === intent.scope;
-    const nickname = nicknameInput.value.normalize('NFC');
+    // A phone keyboard adds a space after a suggested word. Spaces around the
+    // name go; one inside it is refused (src/account/nickname.ts).
+    const nickname = nicknameInput.value
+      .normalize('NFC')
+      .replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
     const validationMessage = nicknameValidationMessage(nickname);
     if (validationMessage) {
       showNicknameError(validationMessage);
@@ -860,6 +887,7 @@
         },
         body: JSON.stringify({ nickname: nickname }),
       });
+      announceAccountChange();
       if (!isCurrent()) return;
       closeNicknameDialog();
       showToast('닉네임을 설정했어요');

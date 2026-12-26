@@ -247,7 +247,7 @@ test('a taken nickname comes back as the red line under the field', async ({ pag
   await page.keyboard.type('Studio3');
   await page.locator('#btn-dialog-ok').click();
 
-  // The dialog opens again with the name, the refusal under it in red 600,
+  // The dialog stays open with the name, the refusal under it in red 600,
   // the underline red and the field invalid; nothing shakes.
   await expect(hint).toHaveText('이미 사용 중인 닉네임이에요');
   await expect(hint).toHaveClass(/\berror\b/);

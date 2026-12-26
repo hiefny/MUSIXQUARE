@@ -427,6 +427,17 @@ describe('custom-scrollbar ownership', () => {
     },
   );
 
+  it('keeps the bar of a scroller with round corners between them', () => {
+    const plain = createScrollbox('square-list');
+    const round = createScrollbox('round-list');
+    round.container.setAttribute('data-custom-scroll-inset', '10');
+    initCustomScrollbar(plain.container);
+    initCustomScrollbar(round.container);
+
+    expect([plain.track().style.top, plain.track().style.height]).toEqual(['0px', '200px']);
+    expect([round.track().style.top, round.track().style.height]).toEqual(['10px', '180px']);
+  });
+
   it('tracks the local thumb touch independently of a contact elsewhere on the document', () => {
     const box = createScrollbox('local-touch-owner');
     initCustomScrollbar(box.container);
@@ -3025,7 +3036,7 @@ describe('compact-landscape scrollbar ownership contract', () => {
       /class="administrator-permissions-list"\s+data-custom-scroll\s+data-custom-scroll-contained/,
     );
     expect(stylesheet).toMatch(
-      /\.administrator-permissions-dialog\s*>\s*\.cscroll-track\s*{[^}]*right:\s*24px;/s,
+      /\.administrator-permissions-frame\s*>\s*\.cscroll-track\s*{[^}]*right:\s*24px;/s,
     );
   });
 
@@ -3133,7 +3144,7 @@ describe('compact-landscape scrollbar ownership contract', () => {
       /\.onboarding-card\s*>\s*div:not\(\.ob-actions\):not\(\.cscroll-track\)\s*\{/,
     );
     expect(stylesheet).toMatch(
-      /\.setup-mobile-view\s*>\s*div:not\(\.ob-actions\):not\(\.setup-header-pill\):not\(\.cscroll-track\)\s*\{/,
+      /\.setup-mobile-view\s*>\s*div:not\(\.ob-actions\):not\(\.cscroll-track\)\s*\{/,
     );
   });
 

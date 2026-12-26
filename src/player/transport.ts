@@ -47,7 +47,8 @@ import {
   type ProPlaybackCommitRequest,
 } from '../pro-room/playback-authority-hooks.ts';
 import { isProRoomTrackChangeIntentPending } from './track-change-intent.ts';
-import { getCachedYtDuration } from '../youtube/_state.ts';
+import { getCachedYtDuration, getYouTubePlayer } from '../youtube/_state.ts';
+import { isYouTubeLive, limitYouTubeSeek } from '../youtube/live-start.ts';
 import {
   getRoomContext,
   hasRoomCapability,
@@ -749,6 +750,8 @@ interface StopMediaOptions {
   readonly silent?: boolean;
   readonly cancelInFlight?: boolean;
   readonly clearBuffer?: boolean;
+  /** The same track comes back here, so this position stays on the screen. */
+  readonly heldPositionSeconds?: number;
 }
 
 // ─── Track Position ────────────────────────────────────────────────
@@ -1078,12 +1081,13 @@ function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
   if (opts?.clearBuffer) setCurrentAudioBuffer(null);
 
   // Reset master clock
+  const heldPositionSeconds = opts?.heldPositionSeconds ?? 0;
   setState('player.startedAt', 0);
-  setState('player.pausedAt', 0);
+  setState('player.pausedAt', heldPositionSeconds);
 
   // Reset the seekbar even for silent transitions; the position loop does not
   // repaint while file playback is pending.
-  bus.emit('ui:seek-reset');
+  bus.emit('ui:seek-reset', heldPositionSeconds);
 
   // A host mirrors the stop so guests do not continue the previous track while
   // a replacement is prepared. Guest-side callers never broadcast.
@@ -1131,6 +1135,13 @@ export function getCurrentTrackLength(): number {
 
 /** Same limit as the host gives an administrator's request. The exact end stays allowed. */
 function limitToTrackLength(time: number): number {
+  const player = isYouTubeOwner() ? getYouTubePlayer() : null;
+  if (player && isYouTubeLive(player)) {
+    // A Standard host limits a request by where the room plays, which an
+    // administrator's iframe with its own offset does not know.
+    const hostLimits = getRoomContext().kind === 'standard' && getState('network.hostConn');
+    return hostLimits ? time : limitYouTubeSeek(player, time);
+  }
   const length = getCurrentTrackLength();
   return length > 0 && time > length ? Math.max(0, length - 0.1) : time;
 }
@@ -2192,6 +2203,28 @@ export function togglePlay(
 
   const isActuallyPlaying = isFilePlaybackPlaying();
   const pausedAt = getState('player.pausedAt') || 0;
+
+  // An explicit target that this device already shows takes back the opposite
+  // request, which has not taken effect here yet. Toggling would repeat it.
+  if (options.desiredPlaying === isActuallyPlaying) {
+    if (!hostConn) {
+      // No PLAY was published for a start that is still being prepared.
+      if (!isActuallyPlaying) pause();
+    } else if (canControlPlayback && currentQueueItemId) {
+      if (isActuallyPlaying) {
+        const time = getTrackPosition();
+        sendToHost({ type: MSG.REQUEST_PLAY, time, queueItemId: currentQueueItemId });
+      } else {
+        const isVideo =
+          playlistItems.find((item) => item.queueItemId === currentQueueItemId)?.type === 'youtube';
+        sendToHost({
+          type: isVideo ? MSG.REQUEST_YOUTUBE_PAUSE : MSG.REQUEST_PAUSE,
+          queueItemId: currentQueueItemId,
+        });
+      }
+    }
+    return;
+  }
 
   // Deselected state (e.g. after end-of-playlist reset): no track is selected
   // but the playlist is non-empty. Pressing play should restart from track 0,

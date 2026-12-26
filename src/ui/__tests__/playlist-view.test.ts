@@ -15,7 +15,14 @@ import { setLanguageMode, t } from '../../i18n/index.ts';
 import { initPlaylistView, updatePlaylistUI } from '../playlist-view.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from '../material-elastic-spinner.ts';
 import { safeSend } from '../../network/peer.ts';
-import { updateSubItemIds, updateSubItemTitle } from '../../youtube/_state.ts';
+import {
+  noteServerAnsweredTitles,
+  noteTitleRefused,
+  resetYouTubeModuleState,
+  takePressedRow,
+  updateSubItemIds,
+  updateSubItemTitle,
+} from '../../youtube/_state.ts';
 import { ProRoomUploadQueue } from '../../pro-room/upload-queue.ts';
 import {
   publishOperatorUploadRows,
@@ -65,6 +72,7 @@ beforeEach(() => {
   setActiveProRoomUploadQueue(null);
   resetState();
   bus.clear();
+  resetYouTubeModuleState();
   clearAllManagedTimers();
   vi.mocked(safeSend).mockReset();
   playlistTitleMarqueeMocks.init.mockReset();
@@ -74,7 +82,7 @@ beforeEach(() => {
   document.body.innerHTML =
     '<nav class="bottom-nav"><button type="button" class="nav-item" data-tab="play">Play</button></nav>' +
     '<section id="tab-playlist" class="tab-content active" tabindex="-1">' +
-    '<div class="tab-header"><span class="tab-title" data-i18n="nav.playlist">Playlist</span>' +
+    '<div class="tab-header"><span class="tab-title" data-i18n="nav.playlist_compact">Playlist</span>' +
     '<div class="playlist-title-area"><button type="button" class="tab-action-btn" id="btn-repeat"></button>' +
     '<button type="button" class="tab-action-btn" id="btn-shuffle"></button>' +
     '<button type="button" class="tab-action-btn" id="btn-add-media"></button></div></div>' +
@@ -320,6 +328,82 @@ describe('playlist title marquee markup', () => {
     expect(sub?.dir).toBe('auto');
     expect(sub?.firstElementChild?.classList).toContain('playlist-title-marquee-content');
     expect(sub?.textContent).toBe('Resolved without rebuilding the row');
+  });
+
+  describe('a video that nobody can name', () => {
+    const subTitles = () =>
+      Array.from(document.querySelectorAll('.sub-track-item .sub-name')).map(
+        (name) => name.textContent,
+      );
+    const loading = () => t('playlist.video_fallback');
+
+    it('is called by its place once YouTube refuses it, until a title comes', () => {
+      setState('playlist.items', sampleItems());
+      setState('youtube.subItemsMap', {
+        PL_TEST: { ids: ['video-a', 'video-b'], titles: ['One', ''], manifestComplete: true },
+      });
+      initPlaylistView();
+      expect(subTitles()).toEqual(['One', loading()]);
+
+      noteTitleRefused('PL_TEST', 'video-b');
+      expect(subTitles()).toEqual(['One', '영상 2']);
+      // The list and its rows are drawn again.
+      updateSubItemIds('PL_TEST', ['video-a', 'video-b']);
+      updatePlaylistUI();
+      expect(subTitles()).toEqual(['One', '영상 2']);
+
+      updateSubItemTitle('PL_TEST', 1, 'Two');
+      expect(subTitles()).toEqual(['One', 'Two']);
+    });
+
+    it('still loads in a saved PRO list until the server has been asked, too', () => {
+      const items = sampleItems();
+      const ids = ['video-a', 'video-b'];
+      setState('playlist.items', [items[0]!, { ...items[1]!, youtubeVideoIds: ids }]);
+      const key = proYouTubeSubItemsKey(YT_B);
+      updateSubItemIds(key, ids, { manifestComplete: true });
+      initPlaylistView();
+
+      noteTitleRefused(key, 'video-b');
+      expect(subTitles()).toEqual([loading(), loading()]);
+      noteServerAnsweredTitles(key, 'PL_TEST');
+      expect(subTitles()).toEqual([loading(), '영상 2']);
+    });
+
+    it('is called the same on a Standard guest, whose list came from its host', () => {
+      setState('network.hostConn', { peer: 'host-a', open: true } as DataConnection);
+      setState('playlist.items', sampleItems());
+      setState('youtube.subItemsMap', {
+        PL_TEST: { ids: ['video-a', 'video-b'], titles: ['One', ''] },
+      });
+      initPlaylistView();
+      noteTitleRefused('PL_TEST', 'video-b');
+      expect(subTitles()).toEqual(['One', '영상 2']);
+    });
+  });
+
+  it('notes the pressed row for the tap prompt, a refused press not', () => {
+    setState('playlist.items', sampleItems());
+    setState('youtube.subItemsMap', {
+      PL_TEST: { ids: ['video-a', 'video-b'], titles: ['One', 'Two'], manifestComplete: true },
+    });
+    initPlaylistView();
+    const row = document.querySelector<HTMLElement>(`.track-name[data-queue-item-id="${YT_B}"]`)!;
+    const video = document.querySelector<HTMLElement>('.sub-track-item[data-sub-index="1"]')!;
+
+    row.click();
+    expect(takePressedRow(FILE_A)).toBe(false);
+    expect(takePressedRow(YT_B)).toBe(true);
+    expect(takePressedRow(YT_B)).toBe(false);
+    video.click();
+    expect(takePressedRow(YT_B)).toBe(true);
+    video.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(takePressedRow(YT_B)).toBe(true);
+
+    // A guest without the permission starts nothing.
+    setState('network.hostConn', { peer: 'host-a', open: true } as DataConnection);
+    row.click();
+    expect(takePressedRow(YT_B)).toBe(false);
   });
 
   it('remeasures only the mounted title changed by a background title update', async () => {
@@ -578,10 +662,9 @@ describe('PRO upload rows', () => {
     expect(stylesheet).not.toMatch(/\.pro-upload-name\s*\{[^}]*opacity:/s);
     expect(stylesheet).not.toContain('.btn-playlist-remove');
     expect(stylesheet).toContain('.pro-upload-cancel:disabled');
-    expect(stylesheet).toContain('opacity: 0.32');
     // Neither focus nor hover brightens a disabled cancel: in the four app
     // sheets, the only opacity a rule naming the button sets is the base 1
-    // and the disabled 0.32.
+    // and the strength of every unavailable control.
     const cancelOpacity: string[] = [];
     for (const path of APP_CSS_SHEETS) {
       parseCss(await readFile(path, 'utf8')).walkRules((rule) => {
@@ -596,7 +679,7 @@ describe('PRO upload rows', () => {
     }
     expect(cancelOpacity).toEqual([
       'css/style.css .pro-upload-cancel { opacity: 1 }',
-      'css/style.css .pro-upload-cancel:disabled { opacity: 0.32 }',
+      'css/style.css .pro-upload-cancel:disabled { opacity: var(--unavailable-opacity) }',
     ]);
     expect(stylesheet).toContain('.pro-upload-cancel:not(:disabled):hover');
     expect(stylesheet).toContain('.pro-upload-cancel:not(:disabled):focus-visible');
@@ -1551,11 +1634,9 @@ describe('playlist queue identity rendering and actions', () => {
       /\.material-elastic-spinner\s*\{[^}]*animation:\s*material-elastic-spin/s,
     );
     expect(stylesheet).toMatch(/\.play-loading-spinner\s*\{[^}]*--material-elastic-size:\s*26px;/);
-    // Sharing dims the transport, but its loading play button stays at full
-    // strength: this more specific rule outranks the dim without !important.
-    expect(systemAudioStylesheet).toMatch(
-      /body\.mode-system-audio #play-btn\.is-loading\s*\{[^}]*opacity:\s*1;/,
-    );
+    // Sharing dims the transport, but its play button, and the loader in it,
+    // stays at full strength: its own pale circle says it cannot be used.
+    expect(systemAudioStylesheet).not.toMatch(/#play-btn[^{}]*\{[^}]*opacity:/);
     expect(stylesheet).toMatch(
       /\.track-playback-loading-indicator\s*\{[^}]*--material-elastic-size:\s*16px;/,
     );
@@ -1753,7 +1834,7 @@ describe('playlist queue identity rendering and actions', () => {
       expect(reveal.classList.contains('collapsed')).toBe(false);
       expect(reveal.hasAttribute('inert')).toBe(false);
       // Opening still asks for the playlist's tracks.
-      expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B);
+      expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B, true);
     });
 
     it('builds a list that was not there closed, then opens it so it slides open', async () => {
@@ -1849,6 +1930,48 @@ describe('playlist queue identity rendering and actions', () => {
         expect(subList()?.querySelector('.loading, .error')).toBeNull();
       } finally {
         vi.useRealTimers();
+      }
+    });
+
+    it('loads a failed list again from its message', async () => {
+      const items = sampleItems();
+      items[1] = { ...items[1]!, isExpanded: false };
+      setState('playlist.items', items);
+      setState('youtube.subItemsMap', {});
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      const populate = vi.fn();
+      const unsubscribe = bus.on('youtube:populate-sub-items', populate);
+      const subList = () => revealOf(YT_B)!.querySelector<HTMLElement>('.sub-playlist')!;
+      const retry = () => subList().querySelector<HTMLElement>('[role="button"]')!;
+      const fail = async () => {
+        setState('youtube.subItemsMap', { PL_TEST: { ids: [], titles: [], loadError: true } });
+        await nextAnimationFrame();
+      };
+      try {
+        chevronOf(YT_B).click();
+        await fail();
+        expect(retry().textContent).toBe(t('playlist.sub_load_failed'));
+        expect(retry().tabIndex).toBe(0);
+
+        retry().click();
+        await nextAnimationFrame();
+        expect(populate).toHaveBeenCalledTimes(2);
+        expect(populate).toHaveBeenLastCalledWith('PL_TEST', YT_B, true);
+        expect(subList().dataset.renderState).toBe('loading');
+
+        await fail();
+        retry().focus();
+        retry().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await nextAnimationFrame();
+        expect(populate).toHaveBeenCalledTimes(3);
+        expect(subList().dataset.renderState).toBe('loading');
+        // The keyboard stays in this playlist when the message goes.
+        expect(
+          document.activeElement?.closest<HTMLElement>('[data-queue-item-id]')?.dataset,
+        ).toEqual(expect.objectContaining({ queueItemId: YT_B }));
+      } finally {
+        unsubscribe();
       }
     });
 
@@ -2125,10 +2248,7 @@ describe('playlist queue identity rendering and actions', () => {
     expect(trackAction?.tabIndex).toBe(0);
 
     trackAction?.click();
-    expect(play).toHaveBeenCalledWith(FILE_A, undefined, {
-      explicitPlaybackIntent: true,
-      navigateToPlay: true,
-    });
+    expect(play).toHaveBeenCalledWith(FILE_A, undefined, { explicitPlaybackIntent: true });
   });
 
   it('renders a huge sub-playlist progressively and patches title-only updates in place', async () => {
@@ -2183,6 +2303,13 @@ describe('playlist queue identity rendering and actions', () => {
       return event.defaultPrevented;
     };
     expect(stops()).toEqual(['1']);
+    // Each video is a button inside its own item of the list.
+    const list = document.querySelector('.sub-playlist')!;
+    expect(list.getAttribute('role')).toBe('list');
+    expect(rows().map((row) => row.getAttribute('role'))).toEqual(Array(3).fill('button'));
+    expect(
+      rows().every((row) => row.parentElement!.matches('.sub-playlist > li:not([role])')),
+    ).toBe(true);
 
     rows()[1]!.focus();
     expect(press('ArrowDown')).toBe(true);
@@ -2650,10 +2777,7 @@ describe('playlist queue identity rendering and actions', () => {
       document
         .querySelector<HTMLElement>(`.track-item[data-queue-item-id="${FILE_A}"] .track-name`)!
         .click();
-      expect(play).toHaveBeenCalledWith(FILE_A, undefined, {
-        explicitPlaybackIntent: true,
-        navigateToPlay: true,
-      });
+      expect(play).toHaveBeenCalledWith(FILE_A, undefined, { explicitPlaybackIntent: true });
       // A track row lets its click through to the touch sound's own listener;
       // the three below stop theirs and report the press.
       vi.mocked(playUiTouchSoundForPress).mockClear();
@@ -2661,9 +2785,9 @@ describe('playlist queue identity rendering and actions', () => {
       document
         .querySelector<HTMLElement>(`[data-action="expand"][data-queue-item-id="${YT_B}"]`)!
         .click();
-      expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B);
+      expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B, true);
       document.querySelector<HTMLElement>('.sub-track-item[data-sub-index="0"]')!.click();
-      expect(subSeek).toHaveBeenCalledWith(YT_B, 0, true);
+      expect(subSeek).toHaveBeenCalledWith(YT_B, 0);
 
       const removeButton = document.querySelector<HTMLButtonElement>(
         `[data-action="select"][data-queue-item-id="${FILE_A}"]`,
@@ -3124,6 +3248,33 @@ describe('playlist queue identity rendering and actions', () => {
     clickSelect(FILE_A);
     document.querySelector<HTMLButtonElement>('.bottom-nav .nav-item')!.click();
     expect(selectionBarVisible()).toBe(false);
+  });
+
+  it('keeps one heading for the tab while the title is a playlist switch button', async () => {
+    const appDocument = new DOMParser().parseFromString(
+      await readFile('index.html', 'utf8'),
+      'text/html',
+    );
+    const header = document.querySelector('#tab-playlist > .tab-header')!;
+    header.replaceWith(
+      document.importNode(appDocument.querySelector('#tab-playlist > .tab-header')!, true),
+    );
+    const headings = () =>
+      Array.from(
+        document.querySelectorAll<HTMLElement>('#tab-playlist > .tab-header [role="heading"]'),
+      )
+        .filter((heading) => !heading.closest('[hidden], button'))
+        .map((heading) => [heading.getAttribute('aria-level'), heading.dataset.i18n]);
+    initPlaylistView();
+    expect(document.getElementById('btn-playlist-switch')!.hidden).toBe(true);
+    expect(headings()).toEqual([['2', 'nav.playlist_compact']]);
+
+    setState('playlist.slots', { activeSlot: 0, slots: [{ count: 1, bytes: null }] });
+    expect(document.getElementById('btn-playlist-switch')!.hidden).toBe(false);
+    expect(headings()).toEqual([['2', 'nav.playlist_compact']]);
+
+    setState('playlist.slots', null);
+    expect(headings()).toEqual([['2', 'nav.playlist_compact']]);
   });
 
   it.each([false, true])('ends deletion mode on a tab change (desktop: %s)', async (desktop) => {

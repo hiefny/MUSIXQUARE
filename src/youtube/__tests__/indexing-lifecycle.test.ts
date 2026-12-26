@@ -69,7 +69,6 @@ vi.mock('../../ui/player-controls.ts', () => ({
   showPlacementToastForChannel: vi.fn(),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
-  getRoleLabelByChannelMode: vi.fn(),
 }));
 
 vi.mock('../search.ts', () => ({
@@ -78,7 +77,6 @@ vi.mock('../search.ts', () => ({
     return m ? m[1] : null;
   }),
   extractYouTubePlaylistId: vi.fn(() => null),
-  isYouTubeLiveUrl: vi.fn(() => false),
   getYouTubeInputIntent: vi.fn(() => ({ kind: 'invalid-url' })),
   getPrefetchedYouTubePlaylistManifest: vi.fn(() => null),
   resolveYouTubePlaylistManifest: vi.fn(),
@@ -550,7 +548,7 @@ describe('YouTube indexing session lifecycle', () => {
     expect(stateMod.isYtIndexing()).toBe(false);
   });
 
-  it('loads a prepared manifest as one concrete video and restarts titles after teardown', async () => {
+  it('loads a prepared manifest as one concrete video and keeps fetching titles', async () => {
     const stateMod = await import('../_state.ts');
     const { initYouTube } = await import('../player.ts');
     const { cancelSubTitleFetch, fetchPlaylistSubTitles } = await import('../search.ts');
@@ -609,9 +607,7 @@ describe('YouTube indexing session lifecycle', () => {
       'cachedSecond',
       'cachedThird',
     ]);
-    expect(vi.mocked(cancelSubTitleFetch).mock.invocationCallOrder.at(-1)!).toBeLessThan(
-      vi.mocked(fetchPlaylistSubTitles).mock.invocationCallOrder.at(-1)!,
-    );
+    expect(cancelSubTitleFetch).not.toHaveBeenCalled();
     expect(getState('playlist.items')[0]).toMatchObject({
       playlistId: 'PL_CACHED',
       videoId: 'cachedFirst',

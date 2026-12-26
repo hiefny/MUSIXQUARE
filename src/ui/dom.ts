@@ -1,8 +1,9 @@
 /**
  * MUSIXQUARE — DOM Utilities
  *
- * Manages: animateTransition, escapeHtml, updateTitleWithMarquee,
- * copyTextToClipboard.
+ * Manages: view transitions, the overlay registry with its modal stack, focus
+ * and Back handling, the marquee title, copying, HTML escaping, and helpers
+ * for contenteditable fields.
  */
 
 import { log } from '../core/log.ts';
@@ -10,7 +11,8 @@ import { bus } from '../core/events.ts';
 import { setManagedTimer } from '../core/timers.ts';
 import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { FULLSCREEN_CHANGE_EVENTS, getFullscreenElement } from '../core/fullscreen.ts';
-import { isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
+import { canTakeFocus, isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
+import { prefersReducedMotion } from './scroll-motion.ts';
 import { revealWithin } from './scroll-viewport.ts';
 
 /** Look up replaceable UI elements when each operation runs; never cache nodes. */
@@ -18,6 +20,16 @@ export function getUiElement<T extends HTMLElement = HTMLElement>(id: string): T
   return document.getElementById(id) as T | null;
 }
 
+/** What Tab can reach inside a window, in page order. */
+export function getFocusableWithin(root: HTMLElement): HTMLElement[] {
+  return Array.from(
+    root.querySelectorAll<HTMLElement>(
+      'button, input, textarea, select, a[href], [contenteditable="true"], [tabindex]',
+    ),
+  ).filter((element) => element.tabIndex >= 0 && canTakeFocus(element));
+}
+
+/** Tab moves through `focusable` alone, one step at a time, and wraps at its ends. */
 export function cycleFocusWithin(
   event: KeyboardEvent,
   focusable: HTMLElement[],
@@ -42,6 +54,21 @@ export function cycleFocusWithin(
   // The browser's own focus scroll could also move the page behind the window.
   next.focus({ preventScroll: true });
   revealWithin(next, fallback);
+}
+
+/**
+ * Tab wraps at the ends of `focusable`. Between them the browser moves the
+ * focus itself, which also selects a field's text.
+ */
+export function wrapFocusWithin(
+  event: KeyboardEvent,
+  focusable: HTMLElement[],
+  container: HTMLElement,
+): void {
+  const active = document.activeElement;
+  const end = event.shiftKey ? focusable[0] : focusable[focusable.length - 1];
+  if (end && active !== end && active !== container && container.contains(active)) return;
+  cycleFocusWithin(event, focusable, container);
 }
 
 /**
@@ -380,14 +407,6 @@ export function runWithoutViewTransitions(callback: () => void): void {
   }
 }
 
-function prefersReducedMotion(): boolean {
-  try {
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
-  } catch {
-    return false;
-  }
-}
-
 /** Run each update on its own, so one that throws cannot drop the rest of its transition. */
 function runTransitionUpdates(updates: Array<() => void>): void {
   // An update can add another (a tab listener's call): the loop reaches it.
@@ -465,7 +484,7 @@ export function animateTransition(callback: () => void, options: TransitionOptio
       return;
     }
     // After the caller's code, as a batched change: applied at once here, a
-    // join area shown first would let its caller's focus() open the iOS
+    // field shown first would let its caller's focus() open the iOS
     // keyboard only when a fade happens to run.
     if (running.inPlace.push(callback) === 1) {
       Promise.resolve()
@@ -671,8 +690,6 @@ function startBatchedTransition(): void {
     }
   }
 }
-
-// ─── HTML Escaping ───────────────────────────────────────────────
 
 // ─── Overlay Registry (single source of truth) ───────────────────
 // One declaration table feeds two effects, both driven by the same set
@@ -1565,27 +1582,56 @@ function applyMarquee(el: HTMLElement): void {
   el.style.removeProperty('--marquee-offset');
   el.style.removeProperty('--marquee-duration');
 
-  requestAnimationFrame(() => {
-    const parent = el.parentElement;
-    if (!parent) return;
+  requestAnimationFrame(() => measureMarquee(el));
+}
 
-    const overflowWidth = el.scrollWidth - parent.clientWidth;
-    const targetOffset =
-      getComputedStyle(parent).direction === 'rtl' ? overflowWidth : -overflowWidth;
+/** Fit the marquee to the title's current width. One that already fits keeps moving. */
+function measureMarquee(el: HTMLElement): void {
+  const parent = el.parentElement;
+  if (!parent) return;
 
-    if (overflowWidth > 0) {
-      el.classList.add('marquee');
-      el.style.setProperty('--marquee-offset', `${targetOffset}px`);
+  const overflowWidth = el.scrollWidth - parent.clientWidth;
+  // Without motion the cut title stands still, so hovering completes it.
+  if (overflowWidth > 0 && _currentMarqueeText && prefersReducedMotion()) {
+    el.title = _currentMarqueeText;
+  } else {
+    el.removeAttribute('title');
+  }
 
-      const speed = 40;
-      const travelDuration = Math.abs(targetOffset) / speed;
-      const totalDuration = travelDuration * 2 + 4;
-      el.style.setProperty('--marquee-duration', `${totalDuration}s`);
-      el.style.animation = '';
-    } else {
-      el.style.removeProperty('animation');
-    }
-  });
+  if (overflowWidth <= 0) {
+    el.classList.remove('marquee');
+    el.style.removeProperty('--marquee-offset');
+    el.style.removeProperty('--marquee-duration');
+    el.style.removeProperty('animation');
+    return;
+  }
+
+  const targetOffset =
+    getComputedStyle(parent).direction === 'rtl' ? overflowWidth : -overflowWidth;
+  const offset = `${targetOffset}px`;
+  if (
+    el.classList.contains('marquee') &&
+    el.style.getPropertyValue('--marquee-offset') === offset
+  ) {
+    return;
+  }
+  el.classList.add('marquee');
+  el.style.setProperty('--marquee-offset', offset);
+
+  const speed = 40;
+  const travelDuration = Math.abs(targetOffset) / speed;
+  const totalDuration = travelDuration * 2 + 4;
+  el.style.setProperty('--marquee-duration', `${totalDuration}s`);
+  el.style.animation = '';
+}
+
+/**
+ * Measure the title again once its panel is shown: a title set, or a window
+ * resized, while another tab hid the panel was measured at no width at all.
+ */
+export function refreshTitleMarquee(): void {
+  const el = _currentMarqueeText ? getUiElement('track-title') : null;
+  if (el) measureMarquee(el);
 }
 
 function onMarqueeResize(): void {
@@ -1616,6 +1662,9 @@ export function updateTitleWithMarquee(text: string): void {
   if (!_marqueeResizeListenerAdded) {
     _marqueeResizeListenerAdded = true;
     window.addEventListener('resize', onMarqueeResize);
+    window
+      .matchMedia?.('(prefers-reduced-motion: reduce)')
+      ?.addEventListener?.('change', refreshTitleMarquee);
   }
 }
 

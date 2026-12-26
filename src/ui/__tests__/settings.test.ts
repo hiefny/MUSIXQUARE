@@ -155,7 +155,7 @@ function installLanguageSettingsDom(): void {
   document.body.insertAdjacentHTML(
     'beforeend',
     `
-      <div class="channel-grid language-mode-grid" id="grid-lang">
+      <div class="channel-grid" id="grid-lang">
         <button
           type="button"
           class="ch-opt"
@@ -997,6 +997,8 @@ describe('initSettings playback mode guards', () => {
       document.querySelector<HTMLElement>(selector)?.click();
 
       expect(setChannel).toHaveBeenCalledWith(mode);
+      // The live role description beside the control reads the same sentence.
+      expect(vi.mocked(showToast).mock.lastCall?.[1]).toEqual({ silent: true });
       expect(showToast).not.toHaveBeenCalledWith('Cannot change roles during system audio sharing');
     } finally {
       restoreProbe();
@@ -1814,6 +1816,48 @@ describe('settings subtab scrollbar affordance', () => {
     );
     expect(reveal).toHaveBeenCalledWith(settingsPanel);
   });
+
+  it('opens another subtab at its top and leaves the open one where it is', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `
+        <section id="tab-settings">
+          <button class="subtab-pill active" data-subtab="audio">Audio</button>
+          <button class="subtab-pill" data-subtab="help">Help</button>
+          <div class="tab-body">
+            <div class="settings-subtab-panel active" data-panel="audio"></div>
+            <div class="settings-subtab-panel" data-panel="help"></div>
+          </div>
+        </section>
+      `,
+    );
+    initSettings();
+    const chosen = vi.fn();
+    bus.on('ui:settings-subtab-chosen', chosen);
+    const body = document.querySelector<HTMLElement>('#tab-settings .tab-body')!;
+    const audio = document.querySelector<HTMLButtonElement>('[data-subtab="audio"]')!;
+    const help = document.querySelector<HTMLButtonElement>('[data-subtab="help"]')!;
+
+    body.scrollTop = 500;
+    audio.click();
+    expect(body.scrollTop).toBe(500);
+
+    let topAtReveal = -1;
+    bus.on('ui:scrollbar-reveal', () => {
+      topAtReveal = body.scrollTop;
+    });
+    help.click();
+    expect(topAtReveal).toBe(0);
+    expect(chosen).toHaveBeenLastCalledWith('help');
+
+    // The layout change opens one the same way, without counting as a choice.
+    chosen.mockClear();
+    body.scrollTop = 500;
+    bus.emit('ui:show-settings-subtab', 'audio');
+    expect(body.scrollTop).toBe(0);
+    expect(audio.classList.contains('active')).toBe(true);
+    expect(chosen).not.toHaveBeenCalled();
+  });
 });
 
 describe('initSettings equalizer band names', () => {
@@ -2191,6 +2235,43 @@ describe('initSettings effect slider fill sync', () => {
       expect(showToast).toHaveBeenLastCalledWith(t('toast.virtual_bass_off'));
     } finally {
       restoreProbe();
+    }
+  });
+
+  it('never says effects reach participants while settings sync is off', () => {
+    installEffectSettingsDom();
+    setState('audio.settingsSyncEnabled', false);
+    setState('playback.mode', 'system-audio');
+    setState('playback.activity', 'playing');
+    const restoreProbe = configureSystemAudioCaptureActivityProbe(() => true);
+
+    try {
+      initSettings();
+
+      document.querySelector<HTMLButtonElement>('[data-virtual-effect="bass"]')!.click();
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.virtual_bass_on'));
+    } finally {
+      restoreProbe();
+    }
+  });
+
+  it('tells a sharing host who hears the equalizer when it is turned off', () => {
+    document.body.innerHTML =
+      '<div id="grid-eq"><button class="ch-opt" data-eq-type="off">Off</button></div>';
+    setState('playback.mode', 'system-audio');
+    setState('playback.activity', 'playing');
+    // A minute after any earlier notice, past its cooldown.
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
+    const restoreProbe = configureSystemAudioCaptureActivityProbe(() => true);
+
+    try {
+      initSettings();
+
+      document.querySelector<HTMLButtonElement>('[data-eq-type="off"]')!.click();
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(t('system_audio.effects_guest_only'));
+    } finally {
+      restoreProbe();
+      now.mockRestore();
     }
   });
 

@@ -14,8 +14,8 @@ import { hasPendingProRoomClaim } from '../../pro-room/claim-fragment.ts';
 import { setPendingAutoJoinCode, setupSetGuestJoinError } from '../setup-shared.ts';
 import { joinControlledRoom } from '../setup-guest.ts';
 
+vi.mock('../../core/invite-qr.ts', () => ({ preloadInviteQrEncoder: vi.fn() }));
 vi.mock('../setup-host-invite.ts', () => ({
-  preloadHostInviteQrEncoder: vi.fn(),
   resetHostInviteVisual: vi.fn(),
   finishHostInviteLoading: vi.fn(),
   revealHostInviteQr: vi.fn(async () => true),
@@ -281,7 +281,7 @@ describe('browser controls use the same room authority as the playlist', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the local sub-row action on the host and leaves its screen where it is', async () => {
+  it('uses the local sub-row action on the host', async () => {
     withPlaylist();
     const sub = vi.fn();
     bus.on('youtube:sub-seek', sub);
@@ -290,7 +290,7 @@ describe('browser controls use the same room authority as the playlist', () => {
       expect(
         await runBrowserCommand('playback.playItem', { queueItemId: second, youtubeSubIndex: 0 }),
       ).toMatchObject({ ok: true });
-      expect(sub).toHaveBeenLastCalledWith(second, 0, false);
+      expect(sub).toHaveBeenLastCalledWith(second, 0);
     }
   });
 

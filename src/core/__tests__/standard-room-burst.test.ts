@@ -387,7 +387,7 @@ describe('Standard simultaneous session joins (real local workerd)', () => {
     const early = await burst(identities, (guest) => join(room, guest, 122));
     expect(accepted(early)).toHaveLength(0);
     for (const attempt of early)
-      expect(attempt.outcome).toMatchObject({ type: 'error', message: 'HOST_NOT_AVAILABLE' });
+      expect(attempt.outcome).toMatchObject({ type: 'error', message: 'HOST_AWAY' });
     expect((await snapshot(room)).guests).toEqual([]);
     await confirmHost(host);
     const retry = await burst(identities, (guest) => join(room, guest, 123));

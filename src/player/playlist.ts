@@ -9,7 +9,7 @@ import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { t } from '../i18n/index.ts';
 import { batchSetState as publishPreloadPromotion, getState, setState } from '../core/state.ts';
-import { getPlaylistSubItems } from '../youtube/queue-manifest.ts';
+import { getPlaylistSubItems, playlistInfoMessages } from '../youtube/queue-manifest.ts';
 import {
   cancelStandardPlaylistSelection,
   prepareStandardPlaylistSelection,
@@ -36,6 +36,7 @@ import {
   getCurrentLoadEpoch,
   getTrackKeyFromItem,
   isTrackFailed,
+  clearFailedTracks,
   markPausedFileLoad,
   setCurrentAudioBuffer,
 } from './_state.ts';
@@ -247,8 +248,6 @@ function deferStandardHostManualNavigation(
 }
 
 interface PlayTrackOptions extends NextTrackOptions {
-  /** The host started this track with a tap here, so its screen follows it. */
-  navigateToPlay?: boolean;
   proFilePreparation?: ProRoomFilePreparation;
   /** Treat the selection as an explicit play command, including the first file. */
   explicitPlaybackIntent?: boolean;
@@ -982,11 +981,6 @@ export async function playTrack(
   // the preload cache since the next track is unchanged)
   setState('preload.isPreloading', false);
 
-  // Only the host's own tap reveals the player. A track that an administrator,
-  // a deletion or the end of the last one starts must not close the host's chat
-  // or end a deletion selection.
-  if (!hostConn && options.navigateToPlay) bus.emit('ui:switch-tab', 'play');
-
   const myLoadEpoch = newLoadEpoch();
   // Any accepted replacement (including a ready preload) supersedes a parked
   // predecessor announcement before it can run during preparation.
@@ -1362,13 +1356,9 @@ export async function playTrack(
       // Also send YOUTUBE_PLAYLIST_INFO so guests have the sub-items map
       // for navigation (next/prev/sub-seek) and title display.
       if (hostIds && hostIds.length > 0) {
-        const titles = hostEntry?.titles || [];
-        broadcast({
-          type: MSG.YOUTUBE_PLAYLIST_INFO,
-          playlistId: item.playlistId as string,
-          ids: hostIds,
-          titles,
-        });
+        broadcast(
+          playlistInfoMessages(item.playlistId as string, hostIds, hostEntry?.titles || [])[0],
+        );
       }
 
       // Every iframe load remains paused. The ordinary first-load + first-time
@@ -1424,7 +1414,13 @@ export async function playTrack(
 
   // Local file playback
   if (!stoppedYouTubeBeforeFileSelection) {
-    stopAllMedia({ silent: true }); // suppress IDLE flash — play() follows
+    // suppress IDLE flash — play() follows
+    stopAllMedia({
+      silent: true,
+      ...(_resident?.queueItemId === queueItemId
+        ? { heldPositionSeconds: options.proFilePreparation?.positionSeconds }
+        : {}),
+    });
   }
 
   const file = item.file;
@@ -1587,7 +1583,10 @@ export async function playTrack(
  * Clearing the resident buffer and selecting no queue item ensures a later Play
  * restarts from the top instead of resuming an unselected final track.
  */
-function handleEndOfPlaylist(reason: string): void {
+function handleEndOfPlaylist(
+  reason: string,
+  message: 'toast.playlist_ended' | 'error.all_tracks_failed' = 'toast.playlist_ended',
+): void {
   log.debug(`[Host] End of playlist: ${reason}. Resetting to deselected state.`);
   // The last track can still be loading or on its way to participants.
   stopAllMedia({ cancelInFlight: true });
@@ -1606,7 +1605,7 @@ function handleEndOfPlaylist(reason: string): void {
     endOfPlaylist: true,
     reason: 'end-of-playlist',
   });
-  showToast(t('toast.playlist_ended'));
+  showToast(t(message));
 }
 
 // ─── Play Next Track ───────────────────────────────────────────────
@@ -2473,10 +2472,7 @@ function appendStandardHostFiles(
 
   if (shouldAutoPlay && firstAddedQueueItemId) {
     observePlayTrack(
-      playTrack(firstAddedQueueItemId, undefined, {
-        navigateToPlay: !uploader,
-        requestedBy: uploader,
-      }),
+      playTrack(firstAddedQueueItemId, undefined, { requestedBy: uploader }),
       'autoplay the first added track',
     );
   } else {
@@ -3372,6 +3368,11 @@ export function initPlaylist(): void {
   // Handle MediaSession navigation requests
   bus.on('playlist:prev-track', () => playPrevTrack());
   bus.on('playlist:next-track', (options) => playNextTrack(options));
+  // A repeating queue went once around without anything that plays.
+  bus.on('playlist:nothing-playable', () => {
+    clearFailedTracks();
+    handleEndOfPlaylist('nothing-playable', 'error.all_tracks_failed');
+  });
 
   // File selection
   bus.on('app:files-selected', (files) => {

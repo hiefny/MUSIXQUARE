@@ -637,6 +637,10 @@ function measureLayout(state: ScrollbarState): LayoutGeometry {
     const ancestorTop = state.transformBlock ? state.transformBlock.getBoundingClientRect().top : 0;
     trackTop = containerRect.top - ancestorTop;
   }
+  // A scroller with round corners of its own asks for a bar that ends before them.
+  const inset = Number(container.getAttribute('data-custom-scroll-inset') ?? 0);
+  trackTop += inset;
+  visibleHeight = Math.max(0, visibleHeight - inset * 2);
   return { scrollHeight, clientHeight, scrollTop, visibleHeight, trackTop };
 }
 

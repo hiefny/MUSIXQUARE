@@ -22,13 +22,17 @@ function containsEnglishNicknameProfanity(value: string): boolean {
   return Boolean(ENGLISH_NICKNAME_PROFANITY_RE?.test(value));
 }
 
+/**
+ * The spelling that is checked and saved. A phone keyboard adds a space after a
+ * suggested word, so spaces around the name go; one inside it is refused below.
+ */
 export function normalizeAccountNickname(value: string): string {
-  return value.normalize('NFC');
+  return value.normalize('NFC').replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
 }
 
 /**
- * Match the account service's compatibility/case-folded uniqueness key while
- * keeping the visible nickname in NFC. This key is validation-only on the
+ * Fold compatibility forms and case as the account service's uniqueness key
+ * does, while keeping the visible nickname in NFC. This key is validation-only on the
  * client; account/member IDs remain the authority for identity and access.
  */
 function accountNicknameKey(value: string): string {
@@ -73,7 +77,7 @@ export function validateAccountNickname(value: string): string | null {
   return null;
 }
 
-export function isAccountNicknameTakenError(error: unknown): boolean {
+function isAccountNicknameTakenError(error: unknown): boolean {
   return (
     error instanceof AccountApiError && error.status === 409 && error.code === 'NICKNAME_TAKEN'
   );

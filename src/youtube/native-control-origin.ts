@@ -368,6 +368,17 @@ export function observeYouTubeProgrammaticSeekState(
   return true;
 }
 
+/**
+ * Whether the app's newest command is a pause the video has not reported yet.
+ * Until it does, getPlayerState still answers with the state before it.
+ */
+export function isYouTubePauseUnreported(player: YouTubePlayerInstance): boolean {
+  const instrumentation = instrumentationByPlayer.get(player);
+  if (!instrumentation) return false;
+  pruneExpected(instrumentation);
+  return instrumentation.expected[instrumentation.expected.length - 1]?.activity === 'paused';
+}
+
 /** Arm the initial state expected from a newly-ready iframe instance. */
 export function expectYouTubeStableActivity(
   player: YouTubePlayerInstance,

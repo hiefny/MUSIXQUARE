@@ -13,6 +13,20 @@ const VARIATION_SELECTOR_RE = /\p{Variation_Selector}/u;
 const EMOJI_TAG_CHARACTER_RE = /[\u{E0020}-\u{E007E}]/u;
 const EMOJI_CANCEL_TAG = '\u{E007F}';
 const EMOJI_TAG_BASE = '\u{1F3F4}';
+const JOINER_RE = /[\u200C\u200D]/u;
+const ZERO_WIDTH_JOINER = '\u200D';
+// The virama of each Indic script that spells with joiners, from Devanagari to Sinhala.
+const VIRAMAS = '\\u094D\\u09CD\\u0A4D\\u0ACD\\u0B4D\\u0BCD\\u0C4D\\u0CCD\\u0D4D\\u0DCA';
+const AFTER_VIRAMA_RE = new RegExp(`\\p{L}\\p{M}*[${VIRAMAS}]$`, 'u');
+const BEFORE_VIRAMA_RE = new RegExp(`^[${VIRAMAS}]\\p{L}`, 'u');
+const ENDS_WITH_LETTER_RE = /\p{L}$/u;
+const STARTS_WITH_LETTER_RE = /^\p{L}/u;
+const ENDS_WITH_ARABIC_LETTER_RE = /(?=\p{L})\p{Script=Arabic}\p{M}*$/u;
+const STARTS_WITH_ARABIC_LETTER_RE = /^(?=\p{L})\p{Script=Arabic}/u;
+const ENDS_WITH_EMOJI_RE = /\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?$/u;
+const STARTS_WITH_EMOJI_RE = /^\p{Extended_Pictographic}/u;
+// A letter with its marks, or an emoji with its selector and skin tone.
+const JOINER_CONTEXT_CODE_POINTS = 4;
 const VISIBLE_NAME_CONTENT_RE = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
 /**
@@ -38,6 +52,30 @@ function isAllowedVariationSelector(character: string, previousCharacter: string
   );
 }
 
+/**
+ * A joiner is invisible, so it is allowed only where the spelling needs it:
+ * between the parts of a joined emoji, between Arabic-script letters (the
+ * Persian half space), and beside the virama of an Indic conjunct.
+ */
+function isAllowedJoiner(characters: readonly string[], index: number): boolean {
+  const character = characters[index];
+  if (character === undefined || !JOINER_RE.test(character)) return false;
+  const before = characters.slice(Math.max(0, index - JOINER_CONTEXT_CODE_POINTS), index).join('');
+  const after = characters.slice(index + 1, index + 1 + JOINER_CONTEXT_CODE_POINTS).join('');
+  if (character === ZERO_WIDTH_JOINER) {
+    return (
+      (ENDS_WITH_EMOJI_RE.test(before) && STARTS_WITH_EMOJI_RE.test(after)) ||
+      // At the end of a word too: older Malayalam spells its final letters so.
+      AFTER_VIRAMA_RE.test(before) ||
+      (ENDS_WITH_LETTER_RE.test(before) && BEFORE_VIRAMA_RE.test(after))
+    );
+  }
+  return (
+    (ENDS_WITH_ARABIC_LETTER_RE.test(before) && STARTS_WITH_ARABIC_LETTER_RE.test(after)) ||
+    (AFTER_VIRAMA_RE.test(before) && STARTS_WITH_LETTER_RE.test(after))
+  );
+}
+
 function allowedEmojiTagIndexes(characters: readonly string[]): Set<number> {
   const allowed = new Set<number>();
   for (let index = 0; index < characters.length; index += 1) {
@@ -58,7 +96,7 @@ function allowedEmojiTagIndexes(characters: readonly string[]): Set<number> {
 
 function isUnsafeDisplayNameCharacter(
   character: string,
-  previousCharacter: string | undefined,
+  characters: readonly string[],
   index: number,
   allowedTags: ReadonlySet<number>,
 ): boolean {
@@ -71,7 +109,8 @@ function isUnsafeDisplayNameCharacter(
   }
   return (
     (DEFAULT_IGNORABLE_RE.test(character) || FORMAT_CONTROL_RE.test(character)) &&
-    !isAllowedVariationSelector(character, previousCharacter) &&
+    !isAllowedVariationSelector(character, characters[index - 1]) &&
+    !isAllowedJoiner(characters, index) &&
     !allowedTags.has(index)
   );
 }
@@ -89,15 +128,15 @@ export function sanitizeDisplayNameForValidation(value: unknown): string {
   return characters
     .filter(
       (character, index) =>
-        !isUnsafeDisplayNameCharacter(character, characters[index - 1], index, allowedTags),
+        !isUnsafeDisplayNameCharacter(character, characters, index, allowedTags),
     )
     .join('');
 }
 
 /**
- * Presentation selectors must not bypass reserved-name or profanity checks.
- * Valid selectors/tags remain in the display spelling but collapse in this
- * security-only comparison skeleton.
+ * Characters that do not show must not bypass the reserved-name, profanity, or
+ * uniqueness checks. Valid selectors, tags, and joiners remain in the display
+ * spelling but collapse in this security-only comparison skeleton.
  */
 export function displayNameSecuritySkeleton(value: unknown): string {
   if (typeof value !== 'string') return '';
@@ -105,6 +144,7 @@ export function displayNameSecuritySkeleton(value: unknown): string {
     .filter(
       (character) =>
         !VARIATION_SELECTOR_RE.test(character) &&
+        !JOINER_RE.test(character) &&
         !EMOJI_TAG_CHARACTER_RE.test(character) &&
         character !== EMOJI_CANCEL_TAG,
     )

@@ -20,6 +20,7 @@ import {
 import {
   __resetAccountStateForTests,
   applyAccountSession,
+  getAccountSnapshot,
   setAccountUnavailable,
 } from '../state.ts';
 
@@ -30,6 +31,15 @@ function authenticate(nickname = 'Minsu'): void {
     account: { nickname, profileComplete: true },
     statsScope: 's'.repeat(43),
   });
+}
+
+function sessionResponse(nickname: string | null): accountApi.AccountSessionResponse {
+  return {
+    configured: true,
+    authenticated: nickname !== null,
+    account: nickname === null ? null : { nickname, profileComplete: true },
+    statsScope: nickname === null ? null : 's'.repeat(43),
+  };
 }
 
 beforeEach(() => {
@@ -256,6 +266,11 @@ describe('account identity room projection', () => {
 
   it('clears on authoritative 401 but retains only through transient auth outages', async () => {
     authenticate();
+    const readSession = vi
+      .spyOn(accountApi, 'getAccountSession')
+      .mockResolvedValue(sessionResponse(null));
+    const ended = vi.fn();
+    bus.on('account:session-ended', ended);
     const input = { roomCode: '123456', peerId: 'guest-a', role: 'guest' as const };
     vi.spyOn(accountApi, 'getStandardRoomIdentityAssertions').mockRejectedValueOnce(
       new AccountApiError('AUTH_REQUIRED', 401),
@@ -264,11 +279,62 @@ describe('account identity room projection', () => {
       accountAssertion: null,
       deletionAssertion: null,
     });
+    // The screen follows: the account's own read confirms that the login ended.
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    expect(readSession).toHaveBeenCalledOnce();
+    expect(ended).toHaveBeenCalledOnce();
+    bus.off('account:session-ended', ended);
 
+    authenticate();
     vi.spyOn(accountApi, 'getStandardRoomIdentityAssertions').mockRejectedValueOnce(
       new AccountApiError('AUTH_TEMPORARILY_UNAVAILABLE', 503),
     );
     await expect(requestStandardRoomAccountAssertion(input)).resolves.toBeUndefined();
+    expect(readSession).toHaveBeenCalledOnce();
+  });
+
+  it('reads the account once when the room names this member differently', async () => {
+    authenticate('OldName');
+    const readSession = vi
+      .spyOn(accountApi, 'getAccountSession')
+      .mockResolvedValue(sessionResponse('NewName'));
+    initAccountRoomIdentity();
+
+    // A guest without an account has any name, and the account's own name is no news.
+    setState('network.myDeviceLabel', 'Peer');
+    setState('network.myDeviceLabel', 'OldName');
+    setState('network.myMemberAuthenticated', true);
+    expect(readSession).not.toHaveBeenCalled();
+
+    setState('network.myDeviceLabel', 'NewName');
+    await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('NewName'));
+    expect(readSession).toHaveBeenCalledOnce();
+
+    // A room list that lags behind an own change repeats one difference.
+    setState('network.myDeviceLabel', 'OldName');
+    setState('network.myDeviceLabel', 'NewName');
+    setState('network.myDeviceLabel', 'OldName');
+    await Promise.resolve();
+    expect(readSession).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the account again when another device sets the same nickname a second time', async () => {
+    authenticate('OldName');
+    const readSession = vi
+      .spyOn(accountApi, 'getAccountSession')
+      .mockResolvedValue(sessionResponse('NewName'));
+    initAccountRoomIdentity();
+    setState('network.myDeviceLabel', 'OldName');
+    setState('network.myMemberAuthenticated', true);
+    setState('network.myDeviceLabel', 'NewName');
+    await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('NewName'));
+
+    // Changed back on this device, then set again on the other one.
+    authenticate('OldName');
+    setState('network.myDeviceLabel', 'OldName');
+    setState('network.myDeviceLabel', 'NewName');
+    await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('NewName'));
+    expect(readSession).toHaveBeenCalledTimes(2);
   });
 
   it('sends the self-bound deletion signal only for an active standard room', () => {

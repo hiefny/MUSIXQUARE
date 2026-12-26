@@ -8,7 +8,7 @@
 const EDITORIAL_LOAD_DELAY_MS = 300;
 
 let updateHeaderProgress: (() => void) | null = null;
-let pendingEditorialNavigation = false;
+let pendingEditorialNavigation = 0;
 
 /** Redraws the progress bar after a scroll position set by a script. */
 export function refreshScrollProgress(): void {
@@ -21,11 +21,23 @@ function isInViewport(element: Element): boolean {
   return rectangle.top < viewportHeight - 80 && rectangle.bottom > 0;
 }
 
+/** Whether the sections already show because this script came late (editorial-base.css). */
+function isShownWithoutScript(section: HTMLElement): boolean {
+  const content = section.firstElementChild;
+  return (
+    !section.classList.contains('is-visible') &&
+    content !== null &&
+    window.getComputedStyle(content).opacity === '1'
+  );
+}
+
 export function initReveal(): void {
   const targets = document.querySelectorAll<HTMLElement>('[data-animate]');
+  const alreadyShown = Array.from(targets).some(isShownWithoutScript);
+  document.documentElement.setAttribute('data-page-script', '');
   if (!targets.length) return;
 
-  if (!('IntersectionObserver' in window)) {
+  if (alreadyShown || !('IntersectionObserver' in window)) {
     targets.forEach(function (el) {
       el.classList.add('is-visible');
     });
@@ -111,11 +123,20 @@ function setHeaderLoading(loading: boolean): void {
 }
 
 export function initEditorialPageLoader(): void {
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return;
-    pendingEditorialNavigation = false;
+  function resetNavigation(): void {
+    window.clearTimeout(pendingEditorialNavigation);
     setHeaderLoading(false);
+  }
+
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) resetNavigation();
   });
+  // The visitor stopped the page from opening. A browser without this event
+  // keeps the loading line until a tab is pressed again.
+  (window as Window & { readonly navigation?: EventTarget }).navigation?.addEventListener(
+    'navigateerror',
+    resetNavigation,
+  );
   window.setTimeout(function () {
     setHeaderLoading(false);
   }, EDITORIAL_LOAD_DELAY_MS);
@@ -140,12 +161,13 @@ export function initEditorialPageLoader(): void {
       if (url.origin !== window.location.origin) return;
 
       event.preventDefault();
-      if (pendingEditorialNavigation) return;
-
-      pendingEditorialNavigation = true;
+      // The last tab pressed wins: an earlier page may have been stopped.
+      window.clearTimeout(pendingEditorialNavigation);
       setHeaderLoading(true);
-      window.setTimeout(() => {
+      pendingEditorialNavigation = window.setTimeout(() => {
         window.location.assign(url.href);
+        // Leaving for this page gives up an earlier one, which resets the header.
+        setHeaderLoading(true);
       }, EDITORIAL_LOAD_DELAY_MS);
     });
   });

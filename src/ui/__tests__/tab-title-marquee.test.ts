@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { initTabTitleMarquee, setTabTitlePlaying, setTabTitleTrack } from '../tab-title-marquee.ts';
 
@@ -103,6 +103,39 @@ describe('tab title marquee', () => {
 
     vi.advanceTimersByTime(2_999);
     expect(document.title).toBe('Remote track · MUSIXQUARE');
+  });
+
+  it('stands still under reduced motion and starts over when motion returns', () => {
+    dispose?.();
+    let change!: () => void;
+    const motion = {
+      matches: true,
+      addEventListener: (_type: string, listener: () => void) => (change = listener),
+    };
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => motion),
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    dispose = initTabTitleMarquee();
+    setTabTitleTrack('Track');
+    setTabTitlePlaying(true);
+    vi.advanceTimersByTime(4_000);
+    expect(document.title).toBe('Track · MUSIXQUARE');
+    expect(getManagedTimer('tab-title-marquee')).toBeNull();
+
+    motion.matches = false;
+    change();
+    expect(document.title).toBe('Track · MUSIXQUARE');
+    vi.advanceTimersByTime(3_000);
+    expect(document.title).toBe('rack · MUSIXQUARE');
+
+    motion.matches = true;
+    change();
+    expect(document.title).toBe('Track · MUSIXQUARE');
+    expect(getManagedTimer('tab-title-marquee')).toBeNull();
   });
 
   it('updates metadata while paused without waiting for another playback event', () => {

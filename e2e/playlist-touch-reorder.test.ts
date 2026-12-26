@@ -166,17 +166,14 @@ test.describe('Playlist touch reorder', () => {
     const tapTargetId = originalOrder[2];
     await quickTap(cdp, await centerOf(rows.nth(2).locator('.track-name')));
     await waitForCurrentQueueItemId(page, tapTargetId);
-    // The queue selection commits before the local decode pipeline finishes.
-    // Wait for its final player-tab transition before reopening the playlist;
-    // otherwise that legitimate async transition can hide the long-press target
-    // while the gesture below is still held.
+    // The queue selection commits before the local decode pipeline finishes,
+    // which still updates the rows the gestures below hold.
     await waitForFilePlaybackReady(page);
     const afterTap = await readQueueSnapshot(page);
     expect(afterTap.items.map((item) => item.queueItemId)).toEqual(originalOrder);
 
-    // Selecting a row returns to the player tab. Re-enter the playlist before
-    // exercising the two reorder gestures.
-    await navigateToTab(page, 'playlist');
+    // The playlist stays open under the track it started.
+    await expect(page.locator('#tab-playlist')).toHaveClass(/\bactive\b/);
 
     // The accessible title play button doubles as the large touch long-press
     // surface. Outside edit mode a hold selects that row and enters edit mode;

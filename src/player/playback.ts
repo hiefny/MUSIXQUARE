@@ -115,6 +115,7 @@ import {
 import { hasSystemAudioDeviceCapacity } from '../audio/system-audio-policy.ts';
 import { createSystemAudioStartFrame } from '../network/system-audio-start.ts';
 import { getYouTubePlayer } from '../youtube/_state.ts';
+import { limitYouTubeSeek } from '../youtube/live-start.ts';
 import { deferPastStandardHostManualOffset } from '../youtube/standard-host-manual-offset-gate.ts';
 import { loadPlaylistModule } from './playlist-loader.ts';
 import { isActiveStandardRoomCoordinator } from '../rooms/authority.ts';
@@ -134,24 +135,22 @@ function releaseActiveGuestFileRouteLoader(): void {
 
 function canonicalizeRequestedSeekTime(value: unknown): number {
   const parsed = Number(value);
-  let time = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
-  let rawDuration: unknown;
+  const time = Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
 
   if (isYouTubeOwner()) {
     try {
-      rawDuration = getYouTubePlayer()?.getDuration?.();
+      const player = getYouTubePlayer();
+      return player ? limitYouTubeSeek(player, time) : time;
     } catch (error) {
       log.debug('[Playback] Could not read YouTube duration for OP seek clamp:', error);
+      return time;
     }
-  } else {
-    rawDuration = getCurrentAudioBuffer()?.duration;
   }
 
-  const duration = Number(rawDuration);
-  if (Number.isFinite(duration) && duration > 0 && time > duration) {
-    time = Math.max(0, duration - 0.1);
-  }
-  return time;
+  const duration = Number(getCurrentAudioBuffer()?.duration);
+  return Number.isFinite(duration) && duration > 0 && time > duration
+    ? Math.max(0, duration - 0.1)
+    : time;
 }
 
 function hasOwnedAudioBuffer(queueItemId: QueueItemId): boolean {
@@ -431,6 +430,12 @@ async function handlePlayMsg(data: Record<string, unknown>, conn?: DataConnectio
   const queuePlayTimeline = (): void =>
     setPendingPlayTime(playTimeline.time, playTimeline.setAt, playTimeline.monotonicSetAt);
   if (playTimeline.needsClockSync) bus.emit('sync:request-immediate-ping');
+  bus.emit('sync:diagnostic-standard-command', {
+    trackKey: incomingQueueItemId,
+    playing: true,
+    positionSeconds: time,
+    hostStartAtMs: data.hostStartAt as number | undefined,
+  });
 
   // A decoder failure on this device does not advance or interrupt the room.
   // Ignore repeat/seek/recovery commands for the same unsupported occurrence
@@ -731,6 +736,12 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
     return;
   }
 
+  bus.emit('sync:diagnostic-standard-command', {
+    trackKey: endOfPlaylist ? null : incomingQueueItemId,
+    playing: false,
+    positionSeconds: time,
+  });
+
   // A PAUSE ordered after a PLAY supersedes any copy of that PLAY currently
   // suspended on connection-route classification.
   _guestPlayIntentEpoch += 1;
@@ -760,7 +771,7 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
     stopAllMedia({ cancelInFlight: true });
     cancelIncomingFileTransfer('end-of-playlist');
     cancelRemoteShareWait('end-of-playlist');
-    showToast(t('toast.playlist_ended'));
+    showToast(t('toast.playlist_ended'), { givesWay: true });
     return;
   }
 

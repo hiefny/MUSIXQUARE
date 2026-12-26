@@ -634,13 +634,16 @@ test.describe('Forced colors while sharing system audio', () => {
       for (const selector of TRANSPORT) {
         await expect(page.locator(selector)).toHaveCSS('opacity', '1');
       }
-      await expect(page.locator('#seek-slider')).toHaveCSS('opacity', '0.3');
+      await expect(page.locator('#seek-slider')).toHaveCSS('opacity', '0.38');
 
-      // The ordinary palette keeps all four dimmed while sharing.
+      // The ordinary palette dims them while sharing. The play button says so
+      // with its pale circle alone, or it would fade twice.
       await page.emulateMedia({ forcedColors: 'none' });
-      for (const selector of [...TRANSPORT, '#seek-slider']) {
-        await expect(page.locator(selector)).toHaveCSS('opacity', '0.3');
+      for (const selector of ['#btn-prev', '#btn-next', '#seek-slider']) {
+        await expect(page.locator(selector)).toHaveCSS('opacity', '0.38');
       }
+      await expect(page.locator('#play-btn')).toHaveCSS('opacity', '1');
+      await expect(page.locator('#play-btn')).toHaveAttribute('aria-disabled', 'true');
     });
   }
 });

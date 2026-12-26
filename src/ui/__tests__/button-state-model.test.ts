@@ -1346,6 +1346,120 @@ describe('rows of a window that lists choices', () => {
 });
 
 describe('controls that cannot be used', () => {
+  const group = (inside: string): string => `<div id="settings">${inside}</div>`;
+
+  /** What reaches the eye inside the page: a parent's fade multiplies its child's. */
+  const strength = (element: Element, viewport: Viewport): number => {
+    let product = 1;
+    for (let node = element; node !== document.body; node = node.parentElement!) {
+      const winner = cascade(node, null, 'opacity', viewport);
+      if (winner) product *= Number(computedValue(node, winner.declared.value, viewport));
+    }
+    return Number(product.toFixed(4));
+  };
+
+  it.each([
+    ['seek bar', '<input type="range" id="seek-slider" aria-disabled="true" data-target>'],
+    ['previous button', '<button class="ctrl-btn" id="btn-prev" aria-disabled="true" data-target>'],
+    [
+      'locked volume',
+      '<div class="vol-group-playback" aria-disabled="true"><input type="range" id="volume-slider" disabled data-target></div>',
+    ],
+    ...['btn-sync', 'btn-media-source', 'btn-add-media', 'btn-repeat', 'btn-shuffle'].map(
+      (id): [string, string] => [id, `<button id="${id}" aria-disabled="true" data-target>`],
+    ),
+    [
+      'demo play button',
+      '<div class="demo-controls-expanded"><div class="demo-inline-controls"><button class="demo-play-button" aria-disabled="true" data-target>',
+    ],
+    [
+      'demo volume',
+      '<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-volume" aria-disabled="true"><button id="demo-vol-icon-btn" disabled data-target>',
+    ],
+    ['locked effect choices', group('<div class="host-ctrl-locked"><button data-target>')],
+    [
+      'locked Advanced panel',
+      group(
+        '<div class="reveal-panel host-ctrl-locked"><div><input type="range" disabled data-target>',
+      ),
+    ],
+    ['room password switch', '<button class="room-password-toggle" disabled data-target>'],
+    ['new room password', '<button class="room-password-refresh" disabled data-target>'],
+    [
+      'administrator crown',
+      '<button class="d-op-btn administrator-state-button" disabled data-target>',
+    ],
+    ['upload cancel', '<button class="pro-upload-cancel" disabled data-target>'],
+    [
+      'dialog action',
+      '<div id="dialog-overlay"><div class="dialog-actions"><button class="dialog-primary" disabled data-target>',
+    ],
+    [
+      'playlist a guest cannot open',
+      '<button class="playlist-slot-option" aria-disabled="true" data-target>',
+    ],
+    ['QR scan tile', '<button class="setup-qr-scan-button" disabled data-target>'],
+    ['muted chat field', '<div class="chat-input" data-disabled="true" data-target>'],
+    [
+      'media source this device cannot use',
+      '<button class="file-select-btn unsupported" data-target>',
+    ],
+    [
+      'main button of the YouTube window',
+      '<button class="btn-ob-primary yt-play-btn-flex2" disabled data-target>',
+    ],
+    ['diagnostics action', '<button class="onboarding-diagnostics-action" disabled data-target>'],
+  ])('fade to one strength, and only once (%s)', (_name, markup) => {
+    document.body.innerHTML = markup;
+    const target = document.querySelector('[data-target]')!;
+    for (const palette of PALETTES) {
+      applyState(target, palette, 'rest');
+      for (const viewport of [PHONE, COMPACT]) {
+        expect(strength(target, viewport), palette).toBe(0.38);
+      }
+    }
+  });
+
+  it('do not fade a second time inside the settings that YouTube blurs', () => {
+    document.body.className = 'mode-youtube';
+    document.body.innerHTML = `<div class="youtube-settings-disabled-wrap">
+      <button data-open></button>
+      <div class="host-ctrl-locked"><button data-locked></button></div>
+      <div class="reveal-panel host-ctrl-locked"><div><input data-panel></div></div>
+      <div class="reveal-panel host-ctrl-locked collapsed" data-closed></div>
+    </div>`;
+    const at = (name: string): number => strength(document.querySelector(`[data-${name}]`)!, PHONE);
+    for (const palette of PALETTES) {
+      applyState(document.body, palette, 'rest');
+      expect(at('locked'), palette).toBe(at('open'));
+      expect(at('panel'), palette).toBe(at('open'));
+      expect(at('closed'), palette).toBe(0);
+      expect(at('open'), palette).toBe(palette.startsWith('light') ? 0.6 : 0.5);
+    }
+    document.body.removeAttribute('class');
+  });
+
+  it('dim the transport once while system audio is shared', () => {
+    document.body.className = 'mode-system-audio';
+    document.body.innerHTML = `
+      <button class="ctrl-btn" id="btn-prev" disabled aria-disabled="true"></button>
+      <button class="play-fab" id="play-btn" disabled aria-disabled="true"></button>
+      <button class="ctrl-btn" id="btn-next" disabled aria-disabled="true"></button>
+      <input type="range" id="seek-slider" aria-disabled="true">`;
+    const at = (id: string): number => strength(document.getElementById(id)!, PHONE);
+    const play = document.getElementById('play-btn')!;
+    for (const palette of PALETTES) {
+      applyState(document.body, palette, 'rest');
+      expect(['btn-prev', 'btn-next', 'seek-slider'].map(at), palette).toEqual([0.38, 0.38, 0.38]);
+      // Its circle is pale already.
+      expect(at('play-btn'), palette).toBe(1);
+      expect(cascade(play, null, 'background', PHONE)?.declared.value).toBe(
+        'var(--play-fab-bg-disabled)',
+      );
+    }
+    document.body.removeAttribute('class');
+  });
+
   it.each([
     ['room password switch', '<button class="room-password-toggle" aria-disabled="true"'],
     ['room password code', '<button class="room-password-refresh" disabled'],

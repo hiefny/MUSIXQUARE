@@ -963,7 +963,7 @@ describe('YouTube primary button and status line states', () => {
     const disabled = css.match(/\n\s*\.yt-play-btn-flex2:disabled\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(button).toContain('flex: 2;');
     expect(button).not.toContain('opacity');
-    expect(disabled).toContain('opacity: 0.5;');
+    expect(disabled).toContain('opacity: var(--unavailable-opacity);');
   });
 
   it('breaks a long label inside the pill, or gives each action its own row', () => {

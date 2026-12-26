@@ -513,10 +513,9 @@ describe('PRO upload rows', () => {
     expect(stylesheet).not.toMatch(/\.pro-upload-name\s*\{[^}]*opacity:/s);
     expect(stylesheet).not.toContain('.btn-playlist-remove');
     expect(stylesheet).toContain('.pro-upload-cancel:disabled');
-    expect(stylesheet).toContain('opacity: 0.32');
     // Neither focus nor hover brightens a disabled cancel: in the four app
     // sheets, the only opacity a rule naming the button sets is the base 1
-    // and the disabled 0.32.
+    // and the strength of every unavailable control.
     const cancelOpacity: string[] = [];
     for (const path of APP_CSS_SHEETS) {
       parseCss(await readFile(path, 'utf8')).walkRules((rule) => {
@@ -531,7 +530,7 @@ describe('PRO upload rows', () => {
     }
     expect(cancelOpacity).toEqual([
       'css/style.css .pro-upload-cancel { opacity: 1 }',
-      'css/style.css .pro-upload-cancel:disabled { opacity: 0.32 }',
+      'css/style.css .pro-upload-cancel:disabled { opacity: var(--unavailable-opacity) }',
     ]);
     expect(stylesheet).toContain('.pro-upload-cancel:not(:disabled):hover');
     expect(stylesheet).toContain('.pro-upload-cancel:not(:disabled):focus-visible');
@@ -1486,11 +1485,9 @@ describe('playlist queue identity rendering and actions', () => {
       /\.material-elastic-spinner\s*\{[^}]*animation:\s*material-elastic-spin/s,
     );
     expect(stylesheet).toMatch(/\.play-loading-spinner\s*\{[^}]*--material-elastic-size:\s*26px;/);
-    // Sharing dims the transport, but its loading play button stays at full
-    // strength: this more specific rule outranks the dim without !important.
-    expect(systemAudioStylesheet).toMatch(
-      /body\.mode-system-audio #play-btn\.is-loading\s*\{[^}]*opacity:\s*1;/,
-    );
+    // Sharing dims the transport, but its play button, and the loader in it,
+    // stays at full strength: its own pale circle says it cannot be used.
+    expect(systemAudioStylesheet).not.toMatch(/#play-btn[^{}]*\{[^}]*opacity:/);
     expect(stylesheet).toMatch(
       /\.track-playback-loading-indicator\s*\{[^}]*--material-elastic-size:\s*16px;/,
     );

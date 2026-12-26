@@ -72,6 +72,7 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 0.2s;
   --press-scale: 0.98; /* pressed buttons; hover never moves one */
+  --unavailable-opacity: 0.38; /* controls that cannot be used now */
 
   /* ── Type ─────────────────────────────────────── */
   /* Font stacks: /web-fonts/stacks.css, the app's stacks for every page

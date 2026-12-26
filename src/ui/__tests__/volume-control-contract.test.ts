@@ -124,7 +124,7 @@ describe('a volume that settings sync locks', () => {
 
   it('fades its speaker and rail as far as the seek bar fades without media', () => {
     const seekOpacity = declared(seekLocked, 'opacity');
-    expect(seekOpacity).toEqual(['0.38']);
+    expect(seekOpacity).toEqual(['var(--unavailable-opacity)']);
     for (const { selector } of VOLUME_GROUPS) {
       expect(
         declared(`${selector}[aria-disabled='true'] > :disabled`, 'opacity'),
@@ -171,14 +171,12 @@ describe('a volume that settings sync locks', () => {
     }
   });
 
-  it("outranks the demo pill's own fade for its other unavailable buttons", () => {
-    // The demo pill fades its unavailable play, next and sync buttons to 0.45.
-    // Its locked speaker reads the seek bar's value like the player's does.
+  it("fades as far as the demo pill's other unavailable buttons, and still outranks them", () => {
     const pillFadeSelector = '.demo-inline-controls button:disabled';
     const volumeFadeSelector = ".demo-inline-volume[aria-disabled='true'] > :disabled";
     const [pillFade] = rulesFor(pillFadeSelector);
     const [volumeFade] = rulesFor(volumeFadeSelector);
-    expect(declared(pillFadeSelector, 'opacity')).toEqual(['0.45']);
+    expect(declared(pillFadeSelector, 'opacity')).toEqual(declared(volumeFadeSelector, 'opacity'));
     expect(volumeFade, volumeFadeSelector).toBeDefined();
     expect(outranks(volumeFade!, volumeFadeSelector, pillFade!, pillFadeSelector)).toBe(true);
   });

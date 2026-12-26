@@ -15,6 +15,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :root {
     /* Press shares the hover color. Keep the same scale at every breakpoint. */
     --press-scale: 0.98;
+    /* How faint a control is that cannot be used now (owner decision
+       2026-12-26). One strength: a control inside a faded group does not
+       fade again. */
+    --unavailable-opacity: 0.38;
     /* Palette - Deep & Clean & Flat */
     --bg: #121212;
     --surface-1: #1a1a1a;
@@ -2217,8 +2221,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 0.6;
   }
 
+  /* The blurred settings already fade as one, so what settings sync locks in
+     them does not fade a second time. */
+  body.mode-youtube .youtube-settings-disabled-wrap .host-ctrl-locked:not(.collapsed) {
+    opacity: 1;
+  }
+
   #seek-slider[aria-disabled='true'] {
-    opacity: 0.38;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -2860,9 +2870,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* A volume that settings sync locks looks as unavailable as the seek bar
-     without media (owner request 2026-12-08): its speaker and rail fade to
-     the same 0.38, here and in the demo pill, whose speaker would otherwise
-     take the pill's own 0.45. The group itself keeps full strength, so the
+     without media (owner request 2026-12-08): its speaker and rail fade, here
+     and in the demo pill. The group itself keeps full strength, so the
      ring of the keyboard focus it takes while locked does not fade, and it
      shows the cursor while a press on it explains the lock. */
   .vol-group-playback[aria-disabled='true'],
@@ -2872,7 +2881,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .vol-group-playback[aria-disabled='true'] > :disabled,
   .demo-inline-volume[aria-disabled='true'] > :disabled {
-    opacity: 0.38;
+    opacity: var(--unavailable-opacity);
   }
 
   #volume-slider {
@@ -2921,7 +2930,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .ctrl-btn[aria-disabled='true'] {
-    opacity: 0.35;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -3921,7 +3930,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .pro-upload-cancel:disabled {
     cursor: wait;
-    opacity: 0.32;
+    opacity: var(--unavailable-opacity);
     color: var(--text-muted);
   }
 
@@ -4540,7 +4549,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .room-password-toggle[aria-disabled='true'],
   .room-password-refresh:disabled,
   .room-password-refresh[aria-disabled='true'] {
-    opacity: 0.45;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -4777,7 +4786,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .host-ctrl-locked {
-    opacity: 0.4;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
     user-select: none;
   }
@@ -4814,7 +4823,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* A panel that settings sync locks is dimmed like the buttons above it. */
   .reveal-panel.host-ctrl-locked:not(.collapsed) {
-    opacity: 0.4;
+    opacity: var(--unavailable-opacity);
   }
 
   .reveal-panel > * {
@@ -5436,7 +5445,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .administrator-state-button:disabled {
     cursor: wait;
-    opacity: 0.45;
+    opacity: var(--unavailable-opacity);
   }
 
   /* ── Kick Device Button (row X style) ─────────────────────────── */
@@ -5487,13 +5496,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* A removal waits for the room's answer. The icons dim by color, because
-     nothing sets an opacity on them, and the rows named here keep the red
-     hover color off a waiting icon. */
+     nothing sets an opacity on them, as far as --unavailable-opacity fades,
+     and the rows named here keep the red hover color off a waiting icon. */
   .administrator-action-button.revoke:disabled,
   .device-row .d-actions .btn-kick-device:disabled,
   .device-sublist .device-subrow .btn-kick-physical-device:disabled {
     cursor: wait;
-    color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+    color: color-mix(in srgb, var(--text-muted) 38%, transparent);
   }
 
   @media (max-width: 420px) {
@@ -5673,7 +5682,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .room-invites-paused .qr-container .qr-svg,
   .room-invites-paused .demo-session-qr .qr-svg,
   .room-invites-paused .invite-code-value {
-    opacity: 0.38;
+    opacity: var(--unavailable-opacity);
   }
 
   .qr-placeholder {
@@ -8090,7 +8099,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .account-dialog:not([aria-busy='true']) #btn-account-login-retry:disabled,
   .playlist-slot-option[aria-disabled='true'],
   .playlist-transfer-actions .dialog-primary:disabled {
-    opacity: 0.5;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -9102,7 +9111,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .setup-qr-scan-button:disabled {
-    opacity: 0.42;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
     transform: none;
   }
@@ -10156,7 +10165,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Disabled state (muted) */
   .chat-input[data-disabled='true'] {
     pointer-events: none;
-    opacity: 0.5;
+    opacity: var(--unavailable-opacity);
   }
 
   .chat-send-btn {
@@ -11680,7 +11689,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      are aria-disabled instead of disabled. */
   .demo-inline-controls button:disabled,
   .demo-inline-controls button[aria-disabled='true'] {
-    opacity: 0.45;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -12711,7 +12720,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .file-select-btn.unsupported {
-    opacity: 0.5;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -12938,7 +12947,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #btn-add-media[aria-disabled='true'],
   #btn-repeat[aria-disabled='true'],
   #btn-shuffle[aria-disabled='true'] {
-    opacity: 0.42;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -14077,7 +14086,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .yt-play-btn-flex2:disabled {
-    opacity: 0.5;
+    opacity: var(--unavailable-opacity);
     cursor: not-allowed;
   }
 
@@ -14188,7 +14197,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .onboarding-diagnostics-action:disabled {
-    opacity: 0.45;
+    opacity: var(--unavailable-opacity);
   }
 
   .debug-memory-graphs {

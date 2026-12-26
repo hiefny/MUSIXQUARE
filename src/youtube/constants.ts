@@ -100,8 +100,12 @@ export const RENDEZVOUS_MARGIN_SEC = 1.5;
  *  the head. */
 export const SLOW_LOAD_MARGIN_MAX_SEC = 10;
 
-/** For this long after a command, the iframe can still answer for the time before it. */
+/** For this long after a seek, the iframe can still answer for the place before. */
 export const YOUTUBE_SEEK_SETTLE_MS = 300;
+
+/** For this long after a pause, the iframe can still report that it had just begun
+ *  to play: within 0.2 s on a computer, later on a slow phone. */
+export const YOUTUBE_PAUSE_REPORT_MS = 1_000;
 
 /** An iframe this close to where it was sent has landed there. */
 export const SEEK_LANDING_TOLERANCE_SEC = 0.05;

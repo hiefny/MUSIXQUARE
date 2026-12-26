@@ -5509,11 +5509,19 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
   if (!normalizedNickname || !nicknameKey) return null;
   const db = env.MUSIXQUARE_AUTH_DB;
   if (!db?.prepare) throw new Error('Account store unavailable');
+  // The exact stored name goes first: a key saved before the comparison left
+  // out selectors can still have its earlier form, and then the current key
+  // finds nobody or another account whose name only looks the same.
   const statement = db
     .prepare(
-      `SELECT account.account_id, account.nickname, account.nickname_key
+      `SELECT account.account_id, account.nickname
          FROM mxqr_accounts AS account
-        WHERE account.nickname_key = ?1
+        WHERE account.account_id = (
+            SELECT named.account_id FROM mxqr_accounts AS named
+             WHERE named.nickname = ?2 OR named.nickname_key = ?1
+             ORDER BY named.nickname = ?2 DESC
+             LIMIT 1
+          )
           AND account.status = 'active'
           AND account.profile_complete = 1
           AND account.nickname IS NOT NULL
@@ -5523,19 +5531,17 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
           )
         LIMIT 1`,
     )
-    .bind(nicknameKey);
+    .bind(nicknameKey, normalizedNickname);
   const row =
     typeof statement.first === 'function'
       ? await statement.first<{
           account_id: unknown;
           nickname: unknown;
-          nickname_key: unknown;
         }>()
       : (
           await statement.all<{
             account_id: unknown;
             nickname: unknown;
-            nickname_key: unknown;
           }>()
         ).results[0] || null;
   const storedNickname = normalizeAccountNickname(row?.nickname);
@@ -5543,7 +5549,6 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
     typeof row?.account_id !== 'string' ||
     !ACCOUNT_ID_RE.test(row.account_id) ||
     !storedNickname ||
-    row?.nickname_key !== nicknameKey ||
     accountNicknameKey(storedNickname) !== nicknameKey
   ) {
     return null;

@@ -4122,6 +4122,7 @@ function updateYouTubeUI(): void {
         isLive && isVideoDataForCurrentSelection(videoData.video_id, playlistIdx)
           ? (readYouTubeLiveTimeline({
               getVideoData: () => videoData,
+              getPlayerState: () => state,
               getCurrentTime: () => currentTime,
               getDuration: () => rawDuration,
               playerInfo: player.playerInfo,

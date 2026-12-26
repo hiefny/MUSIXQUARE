@@ -108,10 +108,13 @@ function rewindsEnough(window: YouTubeLiveWindow): boolean {
 interface NamedPart {
   videoId: string;
   end: number;
+  /** When the broadcast got there, by this device's clock. */
   atMs: number;
+  /** Whether the iframe has rested since it named this part. */
+  hasRested: boolean;
 }
 
-/** The newest part each iframe named, and when. An iframe keeps one `playerInfo` for good. */
+/** The newest part each iframe named. An iframe keeps one `playerInfo` for good. */
 const namedParts = new WeakMap<object, NamedPart>();
 
 /**
@@ -124,10 +127,16 @@ function readNamedPart(player: YouTubeLivePlayer, window: YouTubeLiveWindow): Na
   const videoId = player.getVideoData?.()?.video_id ?? '';
   const last = namedParts.get(answers);
   const known = last?.videoId === videoId ? last : null;
+  const rests = player.getPlayerState?.() === PAUSED;
+  if (known && rests) known.hasRested = true;
   const playsBehind = window.head - (player.getCurrentTime?.() ?? 0) >= 1;
   const end = readNewestPartEnd(player) ?? (playsBehind ? window.head : null);
   if (end === null || known?.end === end) return known;
-  const part = { videoId, end, atMs: Date.now() };
+  const now = Date.now();
+  // The first part it names after a rest can be one that it heard of during the
+  // rest, so the clock goes on from the part before.
+  const atMs = known?.hasRested ? Math.min(now, known.atMs + (end - known.end) * 1000) : now;
+  const part = { videoId, end, atMs, hasRested: rests };
   namedParts.set(answers, part);
   return part;
 }

@@ -549,6 +549,7 @@ describe('a position in a live', () => {
     getVideoData: () => ({ video_id: VIDEO, isLive }),
     getCurrentTime: () => current,
     getDuration: () => 3_000,
+    getPlayerState: () => 1,
     playerInfo: { progressState: { seekableStart: 1_000, ...progress } },
   });
   const atHead = player(4_998, { seekableEnd: 4_998, duration: 5_000 });
@@ -621,6 +622,16 @@ describe('a position in a live', () => {
     expect(headAfter(0)).toBe(5_010);
     expect(resolveYouTubeLiveStart(resting, 4_900)).toBe(5_010);
     expect(headAfter(4)).toBe(5_014);
+    // Unless it rested: the first part it names then can be an older one.
+    resting.getPlayerState = () => 2;
+    expect(headAfter(30)).toBe(5_044);
+    resting.getPlayerState = () => 1;
+    Object.assign(resting.playerInfo.progressState, { seekableEnd: 5_025, duration: 5_025 });
+    expect(headAfter(0)).toBe(5_044);
+    expect(resolveYouTubeLiveStart(resting, 4_900)).toBeNull();
+    expect(headAfter(2)).toBe(5_046);
+    Object.assign(resting.playerInfo.progressState, { seekableEnd: 5_040, duration: 5_040 });
+    expect(headAfter(0)).toBe(5_030);
     // Another live in the same iframe has a head of its own.
     resting.getVideoData = () => ({ video_id: 'otherLive01', isLive: true });
     Object.assign(resting.playerInfo.progressState, { seekableEnd: 4_950, duration: 4_950 });

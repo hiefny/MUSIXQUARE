@@ -18,7 +18,8 @@
  *   and `duration` the end of its newest segment. On some devices `duration`
  *   stays an hour too long for as long as the live plays (`keepsWrongLength`).
  * - A paused iframe hears of no new segment until it is told to seek. That seek
- *   still reaches no further than the last one it knew.
+ *   still reaches no further than the last one it knew, and the iframe hears of
+ *   one more just after it, which it names when it plays.
  * - Most are up to date again as soon as they play. One that holds all it knows
  *   ahead of time (`loadsAhead`) goes on from there, and hears of newer
  *   segments only when it gets near the end of those: in the browser, a host a
@@ -61,7 +62,9 @@ export function makeIframeLive(
   let playedAt = [1, 2, 3].includes(fake.__state) ? madeAt : null;
   const known = () => playedAt !== null && Date.now() - playedAt >= (options.knownAfterMs ?? 0);
   let heardEnd = 0;
-  const hear = () => (heardEnd = Math.floor(head() / SEGMENT_SEC) * SEGMENT_SEC);
+  let hearsOneMore = false;
+  const hear = (upTo = Infinity) =>
+    (heardEnd = Math.min(upTo, Math.floor(head() / SEGMENT_SEC) * SEGMENT_SEC));
   const newestEnd = () =>
     !options.loadsAhead || heardEnd - getCurrentTime() < AT_HEAD_SEC ? hear() : heardEnd;
   const oldestStart = () => Math.max(0, newestEnd() - options.rewindSec);
@@ -81,6 +84,8 @@ export function makeIframeLive(
     set: (next: number) => {
       if (next === state) return;
       if (next === 1 || next === 3) playedAt ??= Date.now();
+      if (hearsOneMore) hear(heardEnd + SEGMENT_SEC);
+      hearsOneMore = false;
       state = next;
       latchLength();
       if (next === 2) postTimes();
@@ -127,7 +132,9 @@ export function makeIframeLive(
     sought = true;
     const end = state === 2 && posted ? postedEnd : newestEnd();
     seekTo(Math.min(end, Math.max(oldestStart(), target)), allowAhead);
-    if (state === 2) postTimes(hear());
+    if (state !== 2) return;
+    postTimes(hear());
+    hearsOneMore = true;
   };
   fake.playVideo = () => {
     openEnd();

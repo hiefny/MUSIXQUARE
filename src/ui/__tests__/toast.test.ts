@@ -1036,6 +1036,26 @@ describe('toast withdrawn by its signal', () => {
   });
 });
 
+describe('toast that says why a track was passed over', () => {
+  it('is not replaced by the notice of what comes next, only by other news', () => {
+    const message = () => document.getElementById('toast-msg')!.innerText;
+    showToast('Video unavailable', { keepReadable: true });
+    showToast('The playlist ended', { givesWay: true });
+    expect(message()).toBe('Video unavailable');
+    showToast('A device left');
+    expect(message()).toBe('A device left');
+    showToast('The playlist ended', { givesWay: true });
+    expect(message()).toBe('The playlist ended');
+  });
+
+  it('holds nothing back once it is gone', () => {
+    showToast('Video unavailable', { keepReadable: true });
+    vi.advanceTimersByTime(60_000);
+    showToast('The playlist ended', { givesWay: true });
+    expect(document.getElementById('toast-msg')!.innerText).toBe('The playlist ended');
+  });
+});
+
 describe('toast of normal work over the screensaver', () => {
   it('is left out, while a problem still shows', () => {
     const screensaver = document.createElement('div');

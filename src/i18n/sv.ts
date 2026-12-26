@@ -590,6 +590,10 @@ const sv: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Förhandsbild för YouTube',
   'youtube.load_fail': 'Det gick inte att läsa in YouTube\nKontrollera internetanslutningen',
   'youtube.video_unavailable': 'Videon är inte tillgänglig, hoppar till nästa spår',
+  'youtube.device_unavailable': 'Den här enheten kan inte spela den här videon',
+  'youtube.device_unavailable_next':
+    'Den här enheten kan inte spela den här videon\nProva nästa spår',
+  'youtube.video_unplayable': 'Den här videon kan inte spelas',
   'youtube.load_timeout': 'Det tog för lång tid att läsa in YouTube\nFörsök igen',
   'youtube.invalid_link': 'Ogiltig YouTube-länk',
   'youtube.effects_disabled': 'Titta på YouTube tillsammans\nAvancerade ljudeffekter är avstängda',

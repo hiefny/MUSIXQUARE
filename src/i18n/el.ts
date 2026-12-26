@@ -602,6 +602,10 @@ const el: Record<I18nKey, string> = {
   'youtube.load_fail':
     'Δεν ήταν δυνατή η φόρτωση του YouTube\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
   'youtube.video_unavailable': 'Το βίντεο δεν είναι διαθέσιμο, μετάβαση στο επόμενο κομμάτι',
+  'youtube.device_unavailable': 'Αυτή η συσκευή δεν μπορεί να αναπαραγάγει αυτό το βίντεο',
+  'youtube.device_unavailable_next':
+    'Αυτή η συσκευή δεν μπορεί να αναπαραγάγει αυτό το βίντεο\nΔοκιμάστε το επόμενο κομμάτι',
+  'youtube.video_unplayable': 'Δεν είναι δυνατή η αναπαραγωγή αυτού του βίντεο',
   'youtube.load_timeout': 'Λήξη χρονικού ορίου φόρτωσης του YouTube\nΔοκιμάστε ξανά',
   'youtube.invalid_link': 'Μη έγκυρος σύνδεσμος YouTube',
   'youtube.effects_disabled':

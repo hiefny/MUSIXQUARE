@@ -554,6 +554,7 @@ describe('PRO queue projection during persistent media preparation', { concurren
     async function stopAfterA(
       playlist: ProRoomSnapshot['playlist'],
       startsIdle = false,
+      repeatMode: 0 | 1 = 0,
     ): Promise<string[]> {
       if (startsIdle) {
         canonical = {
@@ -566,6 +567,7 @@ describe('PRO queue projection during persistent media preparation', { concurren
       if (!startsIdle) {
         await vi.waitFor(() => expect(getState('playback.activity')).toBe('playing'));
       }
+      setState('playlist.repeatMode', repeatMode);
       const toasts: string[] = [];
       onTestFinished(
         bus.on('ui:show-toast', (message) => {
@@ -607,6 +609,12 @@ describe('PRO queue projection during persistent media preparation', { concurren
 
     it('says that the playlist ended', async () => {
       expect(await stopAfterA(canonical.playlist)).toEqual([t('toast.playlist_ended')]);
+    });
+
+    it('says that nothing can be played when a repeating playlist stops', async () => {
+      expect(await stopAfterA(canonical.playlist, false, 1)).toEqual([
+        t('error.all_tracks_failed'),
+      ]);
     });
 
     it('says nothing when the track that was on is no longer in the playlist', async () => {

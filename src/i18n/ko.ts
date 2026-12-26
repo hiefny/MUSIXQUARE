@@ -570,6 +570,10 @@ const ko = {
   'youtube.thumbnail': 'YouTube 미리보기 썸네일',
   'youtube.load_fail': 'YouTube를 불러오지 못했어요\n인터넷 연결을 확인해 주세요',
   'youtube.video_unavailable': '영상을 재생할 수 없어 다음 트랙으로 넘어가요',
+  'youtube.device_unavailable': '이 기기에서는 이 영상을 재생할 수 없어요',
+  'youtube.device_unavailable_next':
+    '이 기기에서는 이 영상을 재생할 수 없어요\n다음 트랙을 재생해 보세요',
+  'youtube.video_unplayable': '이 영상은 재생할 수 없어요',
   'youtube.load_timeout': 'YouTube 로드 시간 초과\n다시 시도해 주세요',
   'youtube.invalid_link': '유효하지 않은 YouTube 링크',
   'youtube.effects_disabled': 'YouTube 함께 보기\n고급 음향 효과가 비활성화돼요',

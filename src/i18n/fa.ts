@@ -574,6 +574,10 @@ const fa: Record<I18nKey, string> = {
   'youtube.thumbnail': 'تصویر بندانگشتی پیش‌نمایش YouTube',
   'youtube.load_fail': 'YouTube بارگیری نشد\nاتصال اینترنت را بررسی کنید',
   'youtube.video_unavailable': 'ویدیو در دسترس نیست؛ قطعهٔ بعدی پخش می‌شود',
+  'youtube.device_unavailable': 'این دستگاه نمی‌تواند این ویدیو را پخش کند',
+  'youtube.device_unavailable_next':
+    'این دستگاه نمی‌تواند این ویدیو را پخش کند\nقطعهٔ بعدی را امتحان کنید',
+  'youtube.video_unplayable': 'این ویدیو قابل پخش نیست',
   'youtube.load_timeout': 'مهلت بارگیری YouTube تمام شد\nدوباره تلاش کنید',
   'youtube.invalid_link': 'پیوند YouTube معتبر نیست',
   'youtube.effects_disabled': 'YouTube را با هم تماشا کنید\nجلوه‌های صوتی پیشرفته خاموش‌اند',

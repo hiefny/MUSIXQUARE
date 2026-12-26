@@ -2269,8 +2269,8 @@ export function initPlayerControls(): void {
   // ── Bus Event Bridge ──────────────────────────────────────────
 
   // Toast
-  _busScope.on('ui:show-toast', (message) => {
-    showToast(message);
+  _busScope.on('ui:show-toast', (message, options) => {
+    showToast(message, options);
   });
   _busScope.on('ui:reveal-media-source', revealMediaSourceButton);
 

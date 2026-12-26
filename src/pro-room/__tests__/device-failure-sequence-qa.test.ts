@@ -190,6 +190,19 @@ function harness(initial = checkpoint()) {
   };
 }
 
+/** The device tells the room which track it cannot open, and asks nothing else of it. */
+function expectOnlyFailureReports(h: ReturnType<typeof harness>): void {
+  const commands = h.ports.executePlaybackCommand.mock.calls.map(([request]) => request.command);
+  expect(commands).not.toEqual([]);
+  for (const command of commands) {
+    expect(command).toMatchObject({
+      type: 'unavailable',
+      mediaKind: 'file',
+      queueItemId: FAILED,
+    });
+  }
+}
+
 beforeEach(() => {
   installProClockSnapshotMocks(proRoomClock);
   resetProPlaybackAuthorityHooks();
@@ -262,7 +275,7 @@ describe('device failure across real PRO controller/playlist sequences', () => {
       expect(decoder.load).toHaveBeenCalledTimes(1);
     }
     expect(h.applied).not.toHaveBeenCalled();
-    expect(h.ports.executePlaybackCommand).not.toHaveBeenCalled();
+    expectOnlyFailureReports(h);
     h.setCanonical(checkpoint(HEALTHY, 20));
     await expect(h.controller.requestReconciliation()).resolves.toBe(true);
     expect(decoder.load).toHaveBeenCalledTimes(2);
@@ -395,7 +408,7 @@ describe('device failure across real PRO controller/playlist sequences', () => {
       expect(getState('playlist.currentQueueItemId')).toBe(FAILED);
       expect(decoder.load).toHaveBeenCalledTimes(1);
       expect(h.applied).toHaveBeenCalledTimes(1);
-      expect(h.ports.executePlaybackCommand).not.toHaveBeenCalled();
+      expectOnlyFailureReports(h);
       h.setCanonical(checkpoint(HEALTHY, 12));
       await expect(h.controller.requestReconciliation()).resolves.toBe(true);
       expect(getState('files.current')?.queueItemId).toBe(HEALTHY);
@@ -468,7 +481,7 @@ describe('device failure across real PRO controller/playlist sequences', () => {
     expect(getCurrentAudioBuffer()).toBeNull();
     expect(getState('files.current')).toBeNull();
     expect(h.applied).not.toHaveBeenCalled();
-    expect(h.ports.executePlaybackCommand).not.toHaveBeenCalled();
+    expectOnlyFailureReports(h);
   });
 });
 
@@ -910,7 +923,8 @@ describe('device failure across authority caches and permission transitions', ()
       expect(decoder.load).toHaveBeenCalledTimes(2);
       expect(getState('files.current')?.queueItemId).toBe(HEALTHY);
       expect(getState('playback.failedTrackKeys')).toEqual(new Set([`queue:${FAILED}`]));
-      expect(h.ports.executePlaybackCommand).not.toHaveBeenCalled();
+      if (state === 'playing') expectOnlyFailureReports(h);
+      else expect(h.ports.executePlaybackCommand).not.toHaveBeenCalled();
     },
   );
 

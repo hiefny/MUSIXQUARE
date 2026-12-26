@@ -604,6 +604,10 @@ const fil: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Thumbnail ng preview sa YouTube',
   'youtube.load_fail': 'Hindi ma-load ang YouTube\nSuriin ang koneksyon mo sa internet',
   'youtube.video_unavailable': 'Hindi available ang video, lilipat sa susunod na track',
+  'youtube.device_unavailable': 'Hindi ma-play ng device na ito ang video na ito',
+  'youtube.device_unavailable_next':
+    'Hindi ma-play ng device na ito ang video na ito\nSubukan ang susunod na track',
+  'youtube.video_unplayable': 'Hindi ma-play ang video na ito',
   'youtube.load_timeout': 'Nag-timeout ang pag-load ng YouTube\nPakisubukan muli',
   'youtube.invalid_link': 'Hindi valid ang link sa YouTube',
   'youtube.effects_disabled':

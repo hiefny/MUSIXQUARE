@@ -1038,6 +1038,7 @@ describe('audio-preparing toast', () => {
       expect(mocks.showToast).toHaveBeenCalledExactlyOnceWith(t('toast.hprecision_sync'), {
         signal: expect.any(AbortSignal),
         skipOverScreensaver: true,
+        givesWay: true,
       });
       const { signal } = mocks.showToast.mock.calls[0]![1] as { signal: AbortSignal };
       expect(signal.aborted).toBe(false);

@@ -1781,6 +1781,216 @@ describe('PRO room server-authoritative playback', () => {
     });
   });
 
+  describe('a device that cannot play the current track', () => {
+    type RoomContext = Awaited<ReturnType<typeof activatedRoom>>;
+    const roomOf = (context: RoomContext) =>
+      (context.worker as unknown as { room: Record<string, any> }).room;
+
+    async function addController(context: RoomContext) {
+      const friend = await addMember(context);
+      const response = await context.worker.fetch(
+        jsonRequest(
+          `/administrators/${friend.envelope.snapshot.viewer.memberId}`,
+          'PUT',
+          {
+            permissions: {
+              'media.add': false,
+              'playback.control': true,
+              'members.kick': false,
+              'chat.notice': false,
+            },
+          },
+          context.ownerCookie,
+        ),
+      );
+      expect(response.status).toBe(200);
+      return friend;
+    }
+
+    const report = (context: RoomContext, cookie = context.ownerCookie) => {
+      const { queueItemId, youtubeVideoId, youtubeSubIndex } = roomOf(context).playback;
+      return sendPlaybackCommand(
+        context,
+        {
+          type: 'unavailable',
+          queueItemId,
+          mediaKind: youtubeVideoId === null ? 'file' : 'youtube',
+          observedPositionSeconds: 0,
+          durationSeconds: null,
+          ...(youtubeVideoId === null ? {} : { youtubeVideoId, youtubeSubIndex }),
+        },
+        cookie,
+      );
+    };
+
+    /** Every participant answers READY, so the room plays the prepared track. */
+    async function commitForEveryone(context: RoomContext, cookies: string[]) {
+      const pending = roomOf(context).pendingPlaybackTransition;
+      for (const cookie of cookies) {
+        const response = await context.worker.fetch(
+          jsonRequest(
+            `/playback/transitions/${pending.transitionId}/ready`,
+            'POST',
+            { basePlaybackRevision: pending.basePlaybackRevision, status: 'failed' },
+            cookie,
+          ),
+        );
+        expect(response.status).toBe(200);
+      }
+      expect(roomOf(context).pendingPlaybackTransition).toBeNull();
+    }
+
+    async function playFirst(context: RoomContext, cookies: string[]) {
+      const selected = await sendPlaybackCommand(context, {
+        type: 'select',
+        queueItemId: firstQueueItemId,
+        state: 'playing',
+        positionSeconds: 0,
+      });
+      expect(selected.status).toBe(202);
+      await commitForEveryone(context, cookies);
+      expect(roomOf(context).playback).toMatchObject({
+        state: 'playing',
+        queueItemId: firstQueueItemId,
+      });
+    }
+
+    it('goes on playing a video that another playback controller can still play', async () => {
+      const context = await activatedRoom();
+      expect((await replacePlaylist(context, duplicateVideoPlaylist, 'one-device')).status).toBe(
+        200,
+      );
+      const friend = await addController(context);
+      const listener = await addMember(context);
+      await playFirst(context, [context.ownerCookie, friend.cookie, listener.cookie]);
+      const before = structuredClone(roomOf(context).playback);
+
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const answer = await report(context);
+        expect(answer).toMatchObject({ status: 200, body: { status: 'unchanged' } });
+      }
+      expect(roomOf(context).playback).toEqual(before);
+      expect(roomOf(context).pendingPlaybackTransition).toBeNull();
+
+      const last = await report(context, friend.cookie);
+      expect(last).toMatchObject({ status: 202, body: { status: 'preparing' } });
+      expect(roomOf(context).pendingPlaybackTransition.target).toMatchObject({
+        state: 'playing',
+        queueItemId: secondQueueItemId,
+      });
+    });
+
+    it('does not carry a report over to another start', async () => {
+      const context = await activatedRoom();
+      expect((await replacePlaylist(context, duplicateVideoPlaylist, 'other-start')).status).toBe(
+        200,
+      );
+      const friend = await addController(context);
+      const cookies = [context.ownerCookie, friend.cookie];
+      await playFirst(context, cookies);
+      expect((await report(context)).body.status).toBe('unchanged');
+      await playFirst(context, cookies);
+      expect((await report(context, friend.cookie)).body.status).toBe('unchanged');
+    });
+
+    it('never starts a paused room', async () => {
+      const context = await activatedRoom();
+      expect((await replacePlaylist(context, duplicateVideoPlaylist, 'paused-room')).status).toBe(
+        200,
+      );
+      await playFirst(context, [context.ownerCookie]);
+      expect((await sendPlaybackCommand(context, { type: 'pause' })).status).toBe(200);
+      const paused = structuredClone(roomOf(context).playback);
+      expect(paused.state).toBe('paused');
+
+      expect(await report(context)).toMatchObject({
+        status: 409,
+        body: { error: 'PLAYBACK_OBSERVATION_STALE' },
+      });
+      expect(roomOf(context).playback).toEqual(paused);
+      expect(roomOf(context).pendingPlaybackTransition).toBeNull();
+    });
+
+    it('stops a repeating playlist after one pass without a track that plays', async () => {
+      const context = await activatedRoom();
+      expect((await replacePlaylist(context, duplicateVideoPlaylist, 'nothing-plays')).status).toBe(
+        200,
+      );
+      roomOf(context).queueMode.repeatMode = 1;
+      await playFirst(context, [context.ownerCookie]);
+
+      expect((await report(context)).body.status).toBe('preparing');
+      await commitForEveryone(context, [context.ownerCookie]);
+      expect(roomOf(context).playback.queueItemId).toBe(secondQueueItemId);
+      expect((await report(context)).body.status).toBe('committed');
+      expect(roomOf(context).playback).toMatchObject({ state: 'idle', queueItemId: null });
+    });
+
+    it('passes over a file only once nobody in the room can open it', async () => {
+      const context = await activatedRoom();
+      expect((await replacePlaylist(context, duplicateVideoPlaylist, 'broken-file')).status).toBe(
+        200,
+      );
+      const listener = await addMember(context);
+      const room = roomOf(context);
+      const file = {
+        queueItemId: firstQueueItemId,
+        name: 'broken.flac',
+        source: {
+          kind: 'pro-r2',
+          assetId: `asset_${'b'.repeat(22)}`,
+          version: 1,
+          byteLength: 4096,
+          mime: 'audio/flac',
+        },
+      };
+      room.playlist = [file, room.playlist[1]];
+      room.playback = {
+        ...room.playback,
+        state: 'playing',
+        queueItemId: firstQueueItemId,
+        positionSeconds: 0,
+        updatedAtMs: Date.now(),
+        youtubeVideoId: null,
+        youtubeSubIndex: null,
+      };
+      room.currentQueueItemId = firstQueueItemId;
+
+      // An ordinary member speaks for one device and moves nothing alone.
+      expect((await report(context, listener.cookie)).body.status).toBe('unchanged');
+      expect(room.pendingPlaybackTransition).toBeNull();
+      expect((await report(context)).body.status).toBe('preparing');
+      expect(room.pendingPlaybackTransition.target).toMatchObject({
+        state: 'playing',
+        queueItemId: secondQueueItemId,
+      });
+    });
+
+    it('refuses a member who calls a video a file', async () => {
+      const context = await activatedRoom();
+      expect((await replacePlaylist(context, duplicateVideoPlaylist, 'members-only')).status).toBe(
+        200,
+      );
+      const listener = await addMember(context);
+      await playFirst(context, [context.ownerCookie, listener.cookie]);
+      const { revision, queueItemId } = roomOf(context).playback;
+      expect(
+        await sendPlaybackCommand(
+          context,
+          {
+            type: 'unavailable',
+            queueItemId,
+            mediaKind: 'file',
+            observedPositionSeconds: 0,
+            durationSeconds: null,
+          },
+          listener.cookie,
+        ),
+      ).toMatchObject({ status: 409, body: { error: 'PLAYBACK_OBSERVATION_STALE' } });
+      expect(roomOf(context).playback.revision).toBe(revision);
+    });
+  });
+
   it('rejects forged or out-of-range manifest selects and requires a manifest for traversal', async () => {
     const context = await activatedRoom();
     expect((await replacePlaylist(context, playlistManifest, 'manifest-select-guard')).status).toBe(

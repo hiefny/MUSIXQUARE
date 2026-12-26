@@ -469,6 +469,10 @@ const fr: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Miniature d’aperçu YouTube',
   'youtube.load_fail': 'Impossible de charger YouTube\nVérifiez votre connexion Internet',
   'youtube.video_unavailable': 'Vidéo indisponible, passage à la piste suivante',
+  'youtube.device_unavailable': 'Cet appareil ne peut pas lire cette vidéo',
+  'youtube.device_unavailable_next':
+    'Cet appareil ne peut pas lire cette vidéo\nEssayez la piste suivante',
+  'youtube.video_unplayable': 'Cette vidéo ne peut pas être lue',
   'youtube.load_timeout': 'Le chargement de YouTube a pris trop de temps\nVeuillez réessayer',
   'youtube.invalid_link': 'Lien YouTube invalide',
   'youtube.effects_disabled': 'Regarder YouTube ensemble\nLes effets audio avancés sont désactivés',

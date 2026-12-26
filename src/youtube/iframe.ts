@@ -12,6 +12,7 @@ import { t } from '../i18n/index.ts';
 import { getState, setState } from '../core/state.ts';
 import { MSG } from '../core/constants.ts';
 import { clearManagedTimer, delay, setManagedTimer, getManagedTimer } from '../core/timers.ts';
+import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { broadcast } from '../network/peer.ts';
 import { broadcastSystemMessage } from '../chat/protocol.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
@@ -72,6 +73,7 @@ import {
   isYtPrimeBouncePending,
   setYtPrimeBouncePending,
   getYtAutoplayIntent,
+  getYtPlayRequest,
   setYtAutoplayIntent,
   getCachedYtDuration,
   setCachedYtDuration,
@@ -83,6 +85,7 @@ import {
 import { showToast, showLoader } from '../ui/toast.ts';
 import { fetchPlaylistSubTitles } from './search.ts';
 import { getPlaylistSubItems } from './queue-manifest.ts';
+import { forgetRefusedVideos, isEveryTrackRefused, noteRefusedVideo } from './refused-videos.ts';
 import { configureYouTubeIframeRuntimeHooks } from './iframe-runtime-bridge.ts';
 import {
   guestRendezvousSync,
@@ -118,6 +121,7 @@ import {
 import {
   consumePendingAutoSyncOnReadyFromIframe,
   isYouTubeAutoSyncPending,
+  isYouTubeStartUnderWay,
   joinLateNamedYouTubeLive,
 } from './player-runtime-bridge.ts';
 import { isYouTubePauseGateHeld, readYouTubeAppAudio } from './iframe-audio.ts';
@@ -1288,9 +1292,15 @@ interface IframeRuntime {
    *  stall guards applies (iOS gate, tab hidden, scraping). See the
    *  unavailable-video heuristic in updateYouTubeUI. */
   unavailableStuckSince: number | null;
-  /** Playback has been asked for since this load. False only for a video that
-   *  was put back paused and that nobody has started. */
+  /** Playback has been asked for since this load and since the last pause.
+   *  False only for a paused video that nobody has started again. */
   playbackWanted: boolean;
+  /** The request to play that the last pause ended, or -1 for none. */
+  pausedPlayRequest: number;
+  /** The last request to play from before this load. */
+  playRequestBeforeLoad: number;
+  /** This load has reached PLAYING. */
+  hasPlayed: boolean;
   /** Last duration sample used for live-stream detection. */
   liveDurationSample: number;
   /** Consecutive frames whose duration kept increasing while playing. */
@@ -1314,6 +1324,9 @@ const _ifr: IframeRuntime = {
   scrapeSession: 0,
   unavailableStuckSince: null,
   playbackWanted: false,
+  pausedPlayRequest: -1,
+  playRequestBeforeLoad: 0,
+  hasPlayed: false,
   liveDurationSample: 0,
   liveDurationGrowthFrames: 0,
   liveStreamToastShown: false,
@@ -1879,6 +1892,9 @@ export function loadYouTubeVideo(
   setYtIOSWatchdog(null);
   _ifr.unavailableStuckSince = null;
   _ifr.playbackWanted = false;
+  _ifr.pausedPlayRequest = -1;
+  _ifr.playRequestBeforeLoad = getYtPlayRequest();
+  _ifr.hasPlayed = false;
 
   // Reset pre-empt guard on every new load. The guard compares against
   // the iframe's current playlistIdx; if the value is stale from a prior
@@ -2048,7 +2064,10 @@ export function loadYouTubeVideo(
     !liveStreamJustTold &&
     !isTrackLoadFailureNoticed(getCurrentQueueItemId())
   ) {
-    showToast(t('youtube.effects_disabled'), { afterWindow: isPlaybackModeYouTube });
+    showToast(t('youtube.effects_disabled'), {
+      afterWindow: isPlaybackModeYouTube,
+      givesWay: true,
+    });
   }
 
   const container = ensureYouTubePlayerContainer();
@@ -2416,10 +2435,65 @@ type CreateYouTubePlayerOptions = {
 };
 
 /** Say once per track that it could not be loaded, however often a PRO room retries it. */
-function showTrackLoadFailure(
-  message: 'youtube.load_timeout' | 'youtube.load_fail' | 'youtube.video_unavailable',
-): void {
+function showTrackLoadFailure(message: 'youtube.load_timeout' | 'youtube.load_fail'): void {
   if (claimTrackLoadFailureNotice(getCurrentQueueItemId())) showToast(t(message));
+}
+
+/** The same for a player that loaded but refuses this video. */
+function showVideoRefusal(
+  message:
+    'youtube.device_unavailable' | 'youtube.device_unavailable_next' | 'youtube.video_unplayable',
+): void {
+  if (claimTrackLoadFailureNotice(getCurrentQueueItemId())) {
+    showToast(t(message), { keepReadable: true });
+  }
+}
+
+/** The request to play that no pause has answered since. */
+function isYouTubePlayRequested(): boolean {
+  return getYtAutoplayIntent() && getYtPlayRequest() !== _ifr.pausedPlayRequest;
+}
+
+/**
+ * The room was paused. What the video buffers from here on is a seek while
+ * paused, not a start that fails, until somebody asks for playback again.
+ */
+export function endYouTubePlaybackRequest(): void {
+  _ifr.playbackWanted = false;
+  _ifr.pausedPlayRequest = getYtPlayRequest();
+}
+
+/** The video plays, so its load is healthy and no pause is left to respect. */
+function noteYouTubePlaying(): void {
+  _ifr.pausedPlayRequest = -1;
+  _ifr.hasPlayed = true;
+  forgetRefusedVideos();
+}
+
+/**
+ * Standard host: the room cannot play this video, so it goes on. Whether a
+ * track follows decides what is said, so the step comes before the words.
+ */
+function passOverUnavailableVideo(): void {
+  const queueItemId = getCurrentQueueItemId();
+  if (queueItemId) noteRefusedVideo(queueItemId, getState('youtube.currentSubIndex') ?? 0);
+  // Repeating one track goes around as well: shuffle gives a lone track again.
+  if (getState('playlist.repeatMode') !== 0 && isEveryTrackRefused()) {
+    forgetRefusedVideos();
+    broadcastSystemMessage('youtube.video_unplayable');
+    bus.emit('playlist:nothing-playable');
+    return;
+  }
+  let advanced = false;
+  bus.emit('youtube:try-next-internal', (ok: boolean) => {
+    advanced = ok;
+  });
+  if (!advanced) bus.emit('playlist:next-track');
+  const ended = queueItemId !== null && getCurrentQueueItemId() === null;
+  if (ended) forgetRefusedVideos();
+  const message = ended ? 'youtube.video_unplayable' : 'youtube.video_unavailable';
+  showToast(t(message), { keepReadable: true });
+  broadcastSystemMessage(message);
 }
 
 function abandonUnreadyYouTubeLoad(message: 'youtube.load_timeout' | 'youtube.load_fail'): void {
@@ -3162,29 +3236,40 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
     // belongs to the ADD attempt, not the room's current track — feedback
     // only, never advance the playing queue.
     if (wasIndexing) {
-      showToast(t('youtube.video_unavailable'));
+      showToast(t('youtube.video_unplayable'));
       return;
     }
-    showTrackLoadFailure('youtube.video_unavailable');
-    if (routeCurrentProYouTubeObservation('unavailable')) return;
-    const hostConn = getState('network.hostConn');
-    if (!hostConn) {
-      broadcastSystemMessage('youtube.video_unavailable');
-      let advanced = false;
-      bus.emit('youtube:try-next-internal', (ok: boolean) => {
-        advanced = ok;
-      });
-      if (!advanced) bus.emit('playlist:next-track');
+    // A guest and a PRO device speak for themselves only: the room may well go
+    // on playing it. A PRO room that moves on says so when it does.
+    if (getState('room.context').kind === 'pro' || getState('network.hostConn')) {
+      showVideoRefusal('youtube.device_unavailable');
+      routeCurrentProYouTubeObservation('unavailable');
+      return;
     }
+    // A paused room stays paused. The next Play meets the same refusal.
+    if (
+      !_ifr.playbackWanted &&
+      !isYouTubePlayRequested() &&
+      !isPlaybackPlayingYouTube() &&
+      !isYouTubeStartUnderWay()
+    ) {
+      showVideoRefusal('youtube.video_unplayable');
+      return;
+    }
+    passOverUnavailableVideo();
     return;
   }
 
   // Generic API/engine failures describe this iframe, not room-wide content
   // availability. A PRO controller's local failure must not skip a track that
   // other participants can still play; only the content-error branch above
-  // can submit an unavailable observation.
-  if (wasIndexing) showToast(t('youtube.load_fail'));
-  else showTrackLoadFailure('youtube.load_fail');
+  // can submit an unavailable observation. The player itself did load, so the
+  // words must not send anybody to their network; only the Standard host, who
+  // has the room's next track to choose, is told to go on.
+  if (wasIndexing) showToast(t('youtube.device_unavailable'));
+  else if (getState('room.context').kind === 'pro' || getState('network.hostConn')) {
+    showVideoRefusal('youtube.device_unavailable');
+  } else showVideoRefusal('youtube.device_unavailable_next');
 }
 
 /**
@@ -3447,11 +3532,14 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
       });
     }
 
+    noteYouTubePlaying();
     showYouTubeSyncOverlay(false);
     showLoader(false);
     setPlaybackYouTubePlaying();
     bus.emit('ui:update-play-state', true);
   } else if (state === YT.PlayerState.PAUSED) {
+    // A video that never played rests like this after its start failed, too.
+    if (_ifr.hasPlayed) endYouTubePlaybackRequest();
     showYouTubeSyncOverlay(false);
     showLoader(false);
     setPlaybackYouTubePaused();
@@ -3801,17 +3889,31 @@ function updateYouTubeUI(): void {
     //   - document.hidden — browser may throttle the iframe
     //   - isScrapingPlaylist — CUED is intentional while indexing IDs
     //   - PLAYING/PAUSED — video is fine (ads live here too)
+    //   - no network on this device — no video can load, so none is to blame
     const isHost = !getState('network.hostConn');
+    // A start released by the zero-start protocol reports no PLAYING of its own.
+    if (state === 1 && isPlaybackPlayingYouTube()) noteYouTubePlaying();
     // CUED is only a failure candidate after an actual play intent. A track
     // deliberately prepared for manual start may remain CUED indefinitely and
     // must never auto-skip merely because the listener has not pressed Play.
-    // Nor may BUFFERING of a video put back paused: its seek can buffer for as
-    // long as the network needs. A press on Play stays recorded for the load,
-    // because a start that fails clears the intent and leaves the room paused.
-    if (getYtAutoplayIntent() || isPlaybackPlayingYouTube()) _ifr.playbackWanted = true;
+    // Nor may BUFFERING of a paused video: its seek can buffer for as long as
+    // the network needs. A press on Play stays recorded until a pause or the
+    // next load, because a start that fails clears the intent and leaves the
+    // video UNSTARTED. An iPhone may only be waiting for a tap there. The load
+    // alone already reads as playing, so UNSTARTED also needs a start that was
+    // asked for since: a first video rests there until Play is pressed.
+    if (
+      getYtPlayRequest() !== _ifr.pausedPlayRequest &&
+      (getYtAutoplayIntent() || isPlaybackPlayingYouTube())
+    ) {
+      _ifr.playbackWanted = true;
+    }
+    const startAskedSinceLoad =
+      getYtPlayRequest() !== _ifr.playRequestBeforeLoad || isYouTubeStartUnderWay();
     const stuckStateEligible =
       (state === 3 && _ifr.playbackWanted) ||
-      ((state === -1 || state === 5) && getYtAutoplayIntent());
+      (state === -1 && _ifr.playbackWanted && startAskedSinceLoad && (!IS_IOS || isYtPrimed())) ||
+      ((state === -1 || state === 5) && isYouTubePlayRequested());
     const iosOverlayVisible =
       document.getElementById('youtube-ios-sync-overlay')?.style.display === 'flex';
     const stuckEligible =
@@ -3822,20 +3924,14 @@ function updateYouTubeUI(): void {
       stuckStateEligible &&
       !iosOverlayVisible &&
       !document.hidden &&
+      !isBrowserReportedOffline() &&
       !_ifr.isScrapingPlaylist;
     if (stuckEligible) {
       if (!_ifr.unavailableStuckSince) _ifr.unavailableStuckSince = Date.now();
       if (Date.now() - _ifr.unavailableStuckSince > UNAVAILABLE_STUCK_THRESHOLD_MS) {
         log.error(`[YouTube] Player stuck in state ${state}. Treating as unavailable, skipping`);
         _ifr.unavailableStuckSince = null;
-        showToast(t('youtube.video_unavailable'));
-        if (routeCurrentProYouTubeObservation('unavailable')) return;
-        broadcastSystemMessage('youtube.video_unavailable');
-        let advanced = false;
-        bus.emit('youtube:try-next-internal', (ok: boolean) => {
-          advanced = ok;
-        });
-        if (!advanced) bus.emit('playlist:next-track');
+        passOverUnavailableVideo();
         return;
       }
     } else {

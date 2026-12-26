@@ -470,6 +470,10 @@ const de: Record<I18nKey, string> = {
   'youtube.thumbnail': 'YouTube-Vorschaubild',
   'youtube.load_fail': 'YouTube konnte nicht geladen werden\nBitte prüfe deine Internetverbindung',
   'youtube.video_unavailable': 'Video nicht verfügbar, springe zum nächsten Titel',
+  'youtube.device_unavailable': 'Dieses Gerät kann dieses Video nicht abspielen',
+  'youtube.device_unavailable_next':
+    'Dieses Gerät kann dieses Video nicht abspielen\nVersuche es mit dem nächsten Titel',
+  'youtube.video_unplayable': 'Dieses Video kann nicht abgespielt werden',
   'youtube.load_timeout': 'Das Laden von YouTube hat zu lange gedauert\nBitte erneut versuchen',
   'youtube.invalid_link': 'Ungültiger YouTube-Link',
   'youtube.effects_disabled': 'YouTube gemeinsam ansehen\nErweiterte Audioeffekte sind deaktiviert',

@@ -470,6 +470,10 @@ const es: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Miniatura de vista previa de YouTube',
   'youtube.load_fail': 'No se pudo cargar YouTube\nRevisa tu conexión a internet',
   'youtube.video_unavailable': 'Video no disponible, saltando a la siguiente pista',
+  'youtube.device_unavailable': 'Este dispositivo no puede reproducir este video',
+  'youtube.device_unavailable_next':
+    'Este dispositivo no puede reproducir este video\nPrueba con la siguiente pista',
+  'youtube.video_unplayable': 'Este video no se puede reproducir',
   'youtube.load_timeout': 'Se agotó el tiempo de carga de YouTube\nInténtalo de nuevo',
   'youtube.invalid_link': 'Enlace de YouTube no válido',
   'youtube.effects_disabled':

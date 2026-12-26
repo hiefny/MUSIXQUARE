@@ -29,9 +29,10 @@ import { broadcastSystemMessage } from '../../chat/protocol.ts';
 import {
   setPlaybackFilePlaying,
   setPlaybackTrackMeta,
+  setPlaybackYouTubePaused,
   setPlaybackYouTubePlaying,
 } from '../../player/ownership.ts';
-import type { DataConnection, PlaylistItem, TrackMeta } from '../../types/index.ts';
+import type { DataConnection, PlaylistItem, QueueItemId, TrackMeta } from '../../types/index.ts';
 import type { YouTubePlayerInstance } from '../_state.ts';
 
 const QUEUE_ITEM_ID = '88888888-8888-4888-8888-888888888888';
@@ -161,6 +162,8 @@ vi.mock('../../ui/dom.ts', () => ({
 // ─── Harness ───────────────────────────────────────────────────────────────
 
 const setManagedTimerMock = vi.mocked(setManagedTimer);
+/** The reason stays readable, whatever the next track says. */
+const KEEP = { keepReadable: true };
 const showToastMock = vi.mocked(showToast);
 const broadcastMock = vi.mocked(broadcast);
 const broadcastSystemMessageMock = vi.mocked(broadcastSystemMessage);
@@ -305,6 +308,7 @@ beforeEach(async () => {
   // resetYouTubeModuleState() leaves the local-pause flag to
   // resetYouTubeSyncState(), which this file mocks out with sync.ts.
   stateMod.setLocalYouTubePaused(false);
+  (await import('../refused-videos.ts')).forgetRefusedVideos();
 
   const wrapper = document.createElement('div');
   wrapper.className = 'video-wrapper';
@@ -1356,7 +1360,7 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
       const observer = await createCommittedProErrorObserver(true);
       try {
         observer.handle.fireError(code);
-        expect(showToastMock).toHaveBeenCalledWith('youtube.load_fail');
+        expect(showToastMock).toHaveBeenLastCalledWith('youtube.device_unavailable', KEEP);
         expect(observer.command).not.toHaveBeenCalled();
         expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
       } finally {
@@ -1369,7 +1373,7 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     const observer = await createCommittedProErrorObserver(false);
     try {
       observer.handle.fireError(5);
-      expect(showToastMock).toHaveBeenCalledWith('youtube.load_fail');
+      expect(showToastMock).toHaveBeenLastCalledWith('youtube.device_unavailable', KEEP);
       expect(observer.command).not.toHaveBeenCalled();
     } finally {
       observer.dispose();
@@ -1401,7 +1405,7 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     const observer = await createCommittedProErrorObserver(false);
     try {
       observer.handle.fireError(150);
-      expect(showToastMock).toHaveBeenCalledWith('youtube.video_unavailable');
+      expect(showToastMock).toHaveBeenLastCalledWith('youtube.device_unavailable', KEEP);
       expect(observer.command).not.toHaveBeenCalled();
     } finally {
       observer.dispose();
@@ -1466,6 +1470,219 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     } finally {
       now.mockRestore();
     }
+  });
+
+  describe('a Standard host whose video does not play', () => {
+    const videos = (...ids: string[]): PlaylistItem[] =>
+      ids.map((videoId, index) => ({
+        queueItemId: `7100000${index}-0000-4000-8000-00000000000${index}` as QueueItemId,
+        type: 'youtube',
+        name: videoId,
+        videoId,
+        playlistId: null,
+      }));
+
+    /** Every video of the queue is refused; the queue steps as the playlist module does. */
+    async function setup(items: PlaylistItem[]) {
+      const player = createMockYtPlayer();
+      const handle = await createPlayerInYouTubeMode(player);
+      const { updateYouTubeUIForTests } = await import('../iframe.ts');
+      const { setYtAutoplayIntent } = await import('../_state.ts');
+      setYtAutoplayIntent(true);
+      setState('playlist.items', items);
+      const show = (index: number) => {
+        setState('playlist.currentQueueItemId', items[index]?.queueItemId ?? null);
+        vi.mocked(player.getVideoData!).mockReturnValue({ video_id: items[index]?.videoId ?? '' });
+      };
+      show(0);
+      vi.mocked(player.getPlayerState!).mockReturnValue(3);
+      const nextTrack = vi.fn(() => {
+        const index = items.findIndex(
+          (item) => item.queueItemId === getState('playlist.currentQueueItemId'),
+        );
+        const next =
+          index + 1 < items.length ? index + 1 : getState('playlist.repeatMode') ? 0 : -1;
+        show(next);
+      });
+      const nothingPlayable = vi.fn(() => show(-1));
+      bus.on('playlist:next-track', nextTrack);
+      bus.on('playlist:nothing-playable', nothingPlayable);
+      const now = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+      showToastMock.mockClear();
+      broadcastSystemMessageMock.mockClear();
+      let clock = 10_000;
+      return {
+        player,
+        handle,
+        nextTrack,
+        nothingPlayable,
+        /** Look at the player, then again once a stuck video has run out of time. */
+        waitPastStuckLimit() {
+          now.mockReturnValue(clock);
+          updateYouTubeUIForTests();
+          clock += UNAVAILABLE_STUCK_THRESHOLD_MS + 1;
+          now.mockReturnValue(clock);
+          updateYouTubeUIForTests();
+        },
+      };
+    }
+
+    it('says that the room goes on only when a track follows', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      host.handle.fireError(150);
+      expect(showToastMock).toHaveBeenLastCalledWith('youtube.video_unavailable', KEEP);
+      expect(broadcastSystemMessageMock).toHaveBeenLastCalledWith('youtube.video_unavailable');
+
+      host.handle.fireError(150);
+      expect(host.nextTrack).toHaveBeenCalledTimes(2);
+      expect(showToastMock).toHaveBeenLastCalledWith('youtube.video_unplayable', KEEP);
+      expect(broadcastSystemMessageMock).toHaveBeenLastCalledWith('youtube.video_unplayable');
+    });
+
+    it('stops a repeating queue after one pass in which nothing played', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      setState('playlist.repeatMode', 1);
+      host.handle.fireError(150);
+      expect(host.nothingPlayable).not.toHaveBeenCalled();
+      host.handle.fireError(150);
+      expect(host.nothingPlayable).toHaveBeenCalledOnce();
+      expect(host.nextTrack).toHaveBeenCalledOnce();
+      expect(broadcastSystemMessageMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops when one refused video repeats itself in shuffle', async () => {
+      const host = await setup(videos('vidA000000A'));
+      setState('playlist.isShuffle', true);
+      setState('playlist.repeatMode', 2);
+      host.handle.fireError(150);
+      expect(host.nothingPlayable).toHaveBeenCalledOnce();
+      expect(host.nextTrack).not.toHaveBeenCalled();
+      expect(broadcastSystemMessageMock).toHaveBeenCalledExactlyOnceWith(
+        'youtube.video_unplayable',
+      );
+    });
+
+    it.each([
+      ['a video', (host: Awaited<ReturnType<typeof setup>>) => host.handle.fireStateChange(1)],
+      ['a file', () => setPlaybackFilePlaying()],
+    ] as const)('starts the pass again once %s played', async (_label, play) => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      setState('playlist.repeatMode', 1);
+      host.handle.fireError(150);
+      play(host);
+      setPlaybackYouTubePlaying();
+      host.handle.fireError(150);
+      expect(host.nothingPlayable).not.toHaveBeenCalled();
+      expect(host.nextTrack).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves a paused room paused', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      host.handle.fireStateChange(1);
+      host.handle.fireStateChange(2);
+      host.handle.fireError(150);
+      expect(host.nextTrack).not.toHaveBeenCalled();
+      expect(showToastMock).toHaveBeenLastCalledWith('youtube.video_unplayable', KEEP);
+      expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
+    });
+
+    it('does not pass over a paused video whose seek takes long', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      const { setYtAutoplayIntent } = await import('../_state.ts');
+      host.handle.fireStateChange(1);
+      host.waitPastStuckLimit();
+      host.nextTrack.mockClear();
+      setState('playlist.currentQueueItemId', getState('playlist.items')[0]!.queueItemId);
+
+      host.handle.fireStateChange(1);
+      host.handle.fireStateChange(2);
+      vi.mocked(host.player.getPlayerState!).mockReturnValue(3);
+      host.waitPastStuckLimit();
+      host.waitPastStuckLimit();
+      expect(host.nextTrack).not.toHaveBeenCalled();
+
+      // Play again: the same buffering is a start that fails.
+      setYtAutoplayIntent(true);
+      host.waitPastStuckLimit();
+      expect(host.nextTrack).toHaveBeenCalledOnce();
+    });
+
+    it('passes over a video whose start failed and left it unstarted', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      const { setYtAutoplayIntent, setYtPrimed } = await import('../_state.ts');
+      const { updateYouTubeUIForTests } = await import('../iframe.ts');
+      setYtPrimed(true);
+      updateYouTubeUIForTests();
+      // The failed start clears the intent; the player goes back to UNSTARTED.
+      setYtAutoplayIntent(false);
+      setPlaybackYouTubePaused();
+      vi.mocked(host.player.getPlayerState!).mockReturnValue(-1);
+      host.waitPastStuckLimit();
+      expect(host.nextTrack).toHaveBeenCalledOnce();
+      expect(showToastMock).toHaveBeenLastCalledWith('youtube.video_unavailable', KEEP);
+    });
+
+    it('leaves a first video that waits for Play alone while it is unstarted', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      const { loadYouTubeVideo } = await import('../iframe.ts');
+      const { setYtAutoplayIntent, setYtPrimed } = await import('../_state.ts');
+      loadYouTubeVideo('vidA000000A', null, false, 0);
+      setYtPrimed(true);
+      expect(getState('playback.activity')).toBe('playing');
+      vi.mocked(host.player.getPlayerState!).mockReturnValue(-1);
+      host.waitPastStuckLimit();
+      host.waitPastStuckLimit();
+      expect(host.nextTrack).not.toHaveBeenCalled();
+      expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
+
+      // Play was pressed, and the start that failed cleared its intent again.
+      setYtAutoplayIntent(true);
+      setYtAutoplayIntent(false);
+      host.waitPastStuckLimit();
+      expect(host.nextTrack).toHaveBeenCalledOnce();
+    });
+
+    it('passes over an unstarted video whose shared start still waits for it', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      const { loadYouTubeVideo } = await import('../iframe.ts');
+      const { setYtPrimed } = await import('../_state.ts');
+      const { setPendingAutoSyncOnReady } = await import('../player.ts');
+      loadYouTubeVideo('vidA000000A', null, false, 0);
+      setYtPrimed(true);
+      setPendingAutoSyncOnReady(true, { zeroStart: true, targetTime: 0, videoId: 'vidA000000A' });
+      vi.mocked(host.player.getPlayerState!).mockReturnValue(-1);
+      try {
+        host.waitPastStuckLimit();
+        expect(host.nextTrack).toHaveBeenCalledOnce();
+      } finally {
+        setPendingAutoSyncOnReady(false);
+      }
+    });
+
+    it('does not blame the video while this device is offline', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      host.waitPastStuckLimit();
+      host.waitPastStuckLimit();
+      expect(host.nextTrack).not.toHaveBeenCalled();
+
+      online.mockReturnValue(true);
+      host.waitPastStuckLimit();
+      expect(host.nextTrack).toHaveBeenCalledOnce();
+    });
+
+    it.each([2, 5, 153])(
+      'keeps the track after player error %i and points to the next one',
+      async (code) => {
+        const host = await setup(videos('vidA000000A', 'vidB000000B'));
+        host.handle.fireError(code);
+        expect(showToastMock).toHaveBeenCalledExactlyOnceWith(
+          'youtube.device_unavailable_next',
+          KEEP,
+        );
+        expect(host.nextTrack).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it('ignores an unavailable callback emitted by a retired player after replacement', async () => {
@@ -2027,7 +2244,7 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     showToastMock.mockClear();
 
     handle.fireError(150);
-    expect(showToastMock).toHaveBeenCalledWith('youtube.video_unavailable');
+    expect(showToastMock).toHaveBeenCalledWith('youtube.video_unavailable', KEEP);
     expect(broadcastSystemMessageMock).toHaveBeenCalledWith('youtube.video_unavailable');
     expect(nextTrack).toHaveBeenCalledTimes(1);
   });
@@ -2054,7 +2271,7 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     showToastMock.mockClear();
 
     handle.fireError(150);
-    expect(showToastMock).toHaveBeenCalledWith('youtube.video_unavailable');
+    expect(showToastMock).toHaveBeenCalledExactlyOnceWith('youtube.device_unavailable', KEEP);
     expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
     expect(nextTrack).not.toHaveBeenCalled();
   });
@@ -2089,7 +2306,7 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
 
     handle.fireError(150);
     expect(stateMod.isYtIndexing()).toBe(false);
-    expect(showToastMock).toHaveBeenCalledWith('youtube.video_unavailable');
+    expect(showToastMock).toHaveBeenCalledWith('youtube.video_unplayable');
     expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
     expect(nextTrack).not.toHaveBeenCalled();
   });
@@ -2918,7 +3135,7 @@ describe('retained iOS player teardown', () => {
     showToastMock.mockClear();
     handle.fireError(150, freshTarget);
 
-    expect(showToastMock).toHaveBeenCalledWith('youtube.video_unavailable');
+    expect(showToastMock).toHaveBeenCalledWith('youtube.video_unavailable', KEEP);
     expect(nextTrack).toHaveBeenCalledOnce();
   });
 

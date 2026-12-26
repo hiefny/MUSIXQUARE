@@ -141,6 +141,8 @@ let _ytPrimeBouncePending = false;
  * Reset to true after the pause-back fires (so subsequent user plays work).
  */
 let _ytAutoplayIntent = true;
+/** Counts the requests to play, so that one made after a pause can be told from the paused one. */
+let _ytPlayRequest = 0;
 
 /**
  * Duration cache — locks after first valid read.
@@ -186,6 +188,10 @@ export function isLocalYouTubePaused(): boolean {
 
 export function getYtAutoplayIntent(): boolean {
   return _ytAutoplayIntent;
+}
+
+export function getYtPlayRequest(): number {
+  return _ytPlayRequest;
 }
 
 export function getCachedYtDuration(): number {
@@ -271,6 +277,7 @@ export function setLocalYouTubePaused(paused: boolean): void {
 
 export function setYtAutoplayIntent(autoplay: boolean): void {
   _ytAutoplayIntent = autoplay;
+  if (autoplay) _ytPlayRequest += 1;
   // The iOS watchdog times one wanted start. A start that is no longer wanted
   // must not leave its elapsed time to the next one.
   if (!autoplay) _ytIOSWatchdog = null;

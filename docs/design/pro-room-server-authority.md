@@ -553,11 +553,15 @@ server accepts either report only from the owner or a delegated administrator
 whose `playback.control` permission is currently enabled. An ordinary member's
 report is rejected before duration, revision, or media evidence is considered;
 in particular, an unknown duration can never turn a member observation into
-authority. Every authorized report uses a unique idempotency key and includes
+authority. The one exception is an `unavailable` report about a file: every
+participant may say that its own device cannot open it, and that alone never
+moves the room. Every authorized report uses a unique idempotency key and includes
 the exact locally accepted playback revision, queue/media identity, observed
 position, and finite duration when the browser exposes one. The observation
 revision is captured before entering the client command queue and is never
-rebased onto a later canonical revision.
+rebased onto a later canonical revision. A device that could not start the media
+of a commit reports `unavailable` for the revision of that commit. It holds what
+it learned while the room was still preparing that media, or was paused.
 
 - An `ended` report is accepted only for the currently committed playing
   target. For finite media, both the observed cursor and server-projected anchor
@@ -568,10 +572,13 @@ rebased onto a later canonical revision.
   live-stream end without accepting an immediate spurious event. The first
   accepted report performs one compare-and-swap advance; duplicates become
   stale after the revision changes.
-- The initial `unavailable` policy preserves global skip, but exact revision,
-  queue occurrence, media kind, and YouTube sub-item identity are checked before
-  the one server reducer can advance. Per-device attribution and quorum policy
-  remain a later product decision rather than an implied property of v1.
+- An `unavailable` report speaks for one device. The server keeps the reports of
+  the committed revision in memory and passes a YouTube video over once every
+  participant with `playback.control` has reported it, and a file once every
+  participant has and one of them has `playback.control`. Until then it answers
+  `unchanged`, and the other devices play on. Exact revision, queue occurrence,
+  media kind, and YouTube sub-item identity are checked before the one server
+  reducer can advance, and a room that is not playing refuses the report.
 - Reports from a prior item, prior transition, replaced tab, prior control
   epoch, or already-advanced revision cannot affect playback.
 - While a transition is pending, a report about the outgoing track may only join
@@ -645,7 +652,7 @@ failed lookups first retry after 5 and 30 seconds). Explicit server-verified
 non-embeddability, terminal upload failure, or two YouTube "not found" answers
 (an empty result: deleted, or private to the key) from separate lookups at
 least a minute apart are automatic unavailability verdicts; a live stream never
-is. Repeated unavailable targets are bounded so an entirely unplayable repeat
+is. Repeated unavailable targets, reported or verified, are bounded so an entirely unplayable repeat
 queue becomes idle instead of cycling forever.
 An old YouTube playlist without a traversal manifest ends in a canonical
 paused state when its next internal video cannot be resolved. No ordinary

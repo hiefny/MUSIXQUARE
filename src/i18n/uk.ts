@@ -590,6 +590,10 @@ const uk: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Мініатюра попереднього перегляду YouTube',
   'youtube.load_fail': 'Не вдалося завантажити YouTube\nПеревірте інтернет-з’єднання',
   'youtube.video_unavailable': 'Відео недоступне, перехід до наступного треку',
+  'youtube.device_unavailable': 'Цей пристрій не може відтворити це відео',
+  'youtube.device_unavailable_next':
+    'Цей пристрій не може відтворити це відео\nСпробуйте наступний трек',
+  'youtube.video_unplayable': 'Це відео не можна відтворити',
   'youtube.load_timeout': 'Час очікування YouTube минув\nСпробуйте ще раз',
   'youtube.invalid_link': 'Недійсне посилання YouTube',
   'youtube.effects_disabled': 'Дивіться YouTube разом\nРозширені звукові ефекти вимкнено',

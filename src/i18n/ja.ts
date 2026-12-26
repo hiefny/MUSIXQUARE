@@ -462,6 +462,10 @@ const ja: Record<I18nKey, string> = {
   'youtube.thumbnail': 'YouTubeプレビューサムネイル',
   'youtube.load_fail': 'YouTubeを読み込めませんでした\nインターネット接続を確認してください',
   'youtube.video_unavailable': '再生できない動画のため、次のトラックへ進みます',
+  'youtube.device_unavailable': 'このデバイスではこの動画を再生できません',
+  'youtube.device_unavailable_next':
+    'このデバイスではこの動画を再生できません\n次のトラックを再生してみてください',
+  'youtube.video_unplayable': 'この動画は再生できません',
   'youtube.load_timeout': 'YouTubeの読み込みがタイムアウトしました\nもう一度お試しください',
   'youtube.invalid_link': '無効なYouTubeリンクです',
   'youtube.effects_disabled': 'YouTubeを一緒に視聴します\n高度なオーディオ効果は無効です',

@@ -597,6 +597,10 @@ const ro: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Miniatură de previzualizare YouTube',
   'youtube.load_fail': 'YouTube nu a putut fi încărcat\nVerifică conexiunea la internet',
   'youtube.video_unavailable': 'Videoclip indisponibil, se trece la pista următoare',
+  'youtube.device_unavailable': 'Acest dispozitiv nu poate reda acest videoclip',
+  'youtube.device_unavailable_next':
+    'Acest dispozitiv nu poate reda acest videoclip\nÎncearcă pista următoare',
+  'youtube.video_unplayable': 'Acest videoclip nu poate fi redat',
   'youtube.load_timeout': 'Încărcarea YouTube a expirat\nÎncearcă din nou',
   'youtube.invalid_link': 'Link YouTube nevalid',
   'youtube.effects_disabled':

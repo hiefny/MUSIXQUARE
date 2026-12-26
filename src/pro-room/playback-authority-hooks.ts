@@ -235,7 +235,12 @@ export function routeProPlaybackCommand(
   // An `ended`/`unavailable` observation can still mutate the canonical queue,
   // so it follows the same capability boundary as an explicit user control.
   // The Worker independently enforces this boundary as the security backstop.
-  if (!context.capabilities.includes('playback.control')) {
+  // Only a file that this device cannot open is told by everyone: the room
+  // passes it over once nobody there can open it.
+  if (
+    !context.capabilities.includes('playback.control') &&
+    !(intent.kind === 'unavailable' && intent.mediaKind === 'file')
+  ) {
     // A local renderer reaching its end is expected for ordinary listeners.
     // The server owns automatic queue progression; this isn't a denied user action.
     if (intent.kind === 'ended' || intent.kind === 'advance-sub-video') return true;

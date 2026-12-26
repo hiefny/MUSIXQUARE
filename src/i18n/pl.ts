@@ -595,6 +595,10 @@ const pl: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Miniatura podglądu wideo z YouTube',
   'youtube.load_fail': 'Nie udało się załadować YouTube\nSprawdź połączenie internetowe',
   'youtube.video_unavailable': 'Wideo niedostępne, przejście do kolejnego materiału…',
+  'youtube.device_unavailable': 'To urządzenie nie może odtworzyć tego wideo',
+  'youtube.device_unavailable_next':
+    'To urządzenie nie może odtworzyć tego wideo\nSpróbuj odtworzyć kolejny materiał',
+  'youtube.video_unplayable': 'Nie można odtworzyć tego wideo',
   'youtube.load_timeout': 'Przekroczono limit czasu ładowania YouTube\nSpróbuj ponownie',
   'youtube.invalid_link': 'Niepoprawny link z YouTube',
   'youtube.effects_disabled':

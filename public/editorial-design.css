@@ -1374,7 +1374,7 @@
 
 .design-range:disabled {
   cursor: default;
-  opacity: 0.42;
+  opacity: var(--unavailable-opacity);
 }
 
 .design-range::-webkit-slider-runnable-track {
@@ -1806,7 +1806,7 @@
 }
 
 .whisper-label {
-  color: #9370db;
+  color: var(--whisper-label);
 }
 
 .chat-text {
@@ -2526,7 +2526,7 @@ html[data-contrast='more'] .chat-input-wrapper {
 }
 
 .btn-ob-primary:disabled {
-  opacity: 0.5;
+  opacity: var(--unavailable-opacity);
   cursor: default;
 }
 

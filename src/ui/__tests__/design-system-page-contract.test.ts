@@ -1823,6 +1823,24 @@ describe('public design-system page contract', () => {
     expect(script).toContain(`dark ? '${background[0]}' : '${background[1]}'`);
   });
 
+  it('mirrors the purple of a whisper label and the strength of what cannot be used', () => {
+    const appStylesheet = appPalette();
+    for (const token of ['--whisper-label', '--unavailable-opacity']) {
+      for (const selector of PALETTE_SELECTORS) {
+        expect(
+          customPropertyValue(paletteBlock(designTokenStylesheet, selector), token),
+          `${selector} ${token}`,
+        ).toBe(customPropertyValue(paletteBlock(appStylesheet, selector), token));
+      }
+    }
+    expect(designStylesheet).toMatch(/\.whisper-label \{\s*color: var\(--whisper-label\);/u);
+    for (const sample of ['.design-range', '.btn-ob-primary']) {
+      expect(designStylesheet).toContain(`${sample}:disabled {`);
+      const rule = designStylesheet.split(`${sample}:disabled {`)[1]!.split('}')[0];
+      expect(rule, sample).toContain('opacity: var(--unavailable-opacity);');
+    }
+  });
+
   it('mirrors the play button surfaces of every palette', () => {
     // The page reads the mirror, so its play button paints what the app
     // paints. The press reads

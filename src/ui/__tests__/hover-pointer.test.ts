@@ -1333,7 +1333,18 @@ describe('one keyboard gate for focus rings in the app stylesheets', () => {
     }
   });
 
-  it('draws every ring in the one ring colour, but for the one on a bubble of that colour', () => {
+  it('draws every ring in the one ring colour, but for those on that colour or on a picture', () => {
+    // What lies on a video or the screensaver reads its own ring colour, which
+    // is the same blue but in light high contrast (button-state-model.test.ts).
+    const ON_PICTURE = [
+      '#youtube-ios-sync-overlay:focus-visible > .dialog-primary',
+      '.fullscreen-btn:focus-visible',
+      '#screensaver-overlay > button:focus-visible',
+    ];
+    const onPicture = selectorSites()
+      .filter((site) => declarations(site.rule).some((entry) => entry.includes('--picture-ring)')))
+      .map((site) => afterGate(site.selector, RING)?.trim());
+    expect(onPicture).toEqual(ON_PICTURE);
     const ON_BLUE = '.chat-bubble.mine:not(.whisper) .chat-timestamp:focus-visible';
     expect(compactRulesFor(`${RING} ${ON_BLUE}`)).toEqual([
       { conditions: [], declarations: ['outline-color: white'] },
@@ -1350,7 +1361,10 @@ describe('one keyboard gate for focus rings in the app stylesheets', () => {
       .flatMap((site) =>
         declarations(site.rule)
           .filter((entry) => /^outline(?:-color)?: /u.test(entry) && entry !== 'outline: none')
-          .filter((entry) => !/^outline(?:: 2px solid|-color:) var\(--primary\)$/u.test(entry))
+          .filter(
+            (entry) =>
+              !/^outline(?:: 2px solid|-color:) var\(--(?:primary|picture-ring)\)$/u.test(entry),
+          )
           .map((entry) => `${site.file}:${site.line} ${entry}`),
       );
     expect(paler).toEqual([]);

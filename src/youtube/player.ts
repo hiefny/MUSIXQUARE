@@ -545,6 +545,7 @@ import {
   initYouTubeZeroStart,
   getYouTubeZeroStartSnapshot,
   getYouTubeZeroStartPendingCanonicalPosition,
+  isYouTubeZeroStartAwaitingCommit,
   isYouTubeZeroStartInFlight,
   isYouTubeZeroStartProtocolActive,
   resetYouTubeZeroStart,
@@ -595,6 +596,13 @@ function notifyZeroStartRecoveryReadiness(): void {
   void Promise.resolve()
     .then(() => {
       zeroStartReadinessNotificationQueued = false;
+      // The run's loading mark ends when it hands its start over; the recovery
+      // keeps one of its own until its video plays or it gives up.
+      bus.emit(
+        'youtube:sync-loading',
+        isYouTubeZeroStartExternalFallbackPendingOwned(),
+        'start-recovery',
+      );
       bus.emit('youtube:zero-start-readiness-changed');
     })
     .catch((error: unknown) => {
@@ -4946,6 +4954,7 @@ configureYouTubePlayerRuntimeHooks({
   consumePendingAutoSyncOnReady: consumePendingAutoSyncOnReadyOwned,
   getPendingAutoSyncState,
   isYouTubeAutoSyncPending: isYouTubeAutoSyncPendingOwned,
+  isYouTubeStartAwaitingCommit: () => isYouTubeZeroStartAwaitingCommit(),
   isStandardHostYouTubePausing,
   joinLateNamedLive,
 });

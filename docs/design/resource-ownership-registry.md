@@ -808,7 +808,12 @@ RO-59 accepted-exception
   keeps no answer, subscribes to nothing and emits nothing, so it is not a second machine on this
   resource; the PRO arm's `onPhaseChange` stays unwired in `iframe.ts`. Since Phase 6 6B-2 (C2-7)
   every start-ownership reader asks the ledger, and the composite `isYouTubeZeroStartSyncOwned`
-  and the runtime bridge's two recovery hooks are gone. The PRO direct commit
+  and the runtime bridge's two recovery hooks are gone. A guest whose prepare failed shows the
+  loading mark until the room's COMMIT, an ABORT or the end of the prepare budget: the run keeps
+  that wait (`awaitsCommit`, on its own timers), and `player.ts` answers the bridge's hook for it
+  with a third facade, `isYouTubeZeroStartAwaitingCommit` (CHECK 12 counts 3 facade uses). It holds
+  no iframe, so it is no claim and no second machine ([design](youtube-start-ownership.md#the-loading-mark-of-a-silent-start)).
+  The PRO direct commit
   (`applyProPlaybackYouTubeCommit`) and the replacement fallback also start this player; PRO arming
   is RO-03.
 - **Target single owner:** one start ledger over the zero-start owner
@@ -851,9 +856,9 @@ RO-59 accepted-exception
   to put the room's video back at its position through `youtube:restore-room-playback`, the demo
   always paused; neither commands the player itself.
   - **The ledger, the run's facades and the run's snapshot** (CHECK 12 since 6B-2): outside
-    `zero-start.ts` only the run claim's registration in `player.ts` references the run's
-    ownership facades (`isYouTubeZeroStartInFlight` and `isYouTubeZeroStartProtocolActive`: 2, an
-    exact per-file count), and only `player.ts` reads the run's snapshot
+    `zero-start.ts` only `player.ts` references the run's facades (its claim's registration
+    `isYouTubeZeroStartInFlight` and `isYouTubeZeroStartProtocolActive`, and the bridge's hook
+    `isYouTubeZeroStartAwaitingCommit`: 3, an exact per-file count), and only `player.ts` reads the run's snapshot
     (`getYouTubeZeroStartSnapshot` and `getYouTubeZeroStartPendingCanonicalPosition`: 8, an exact
     per-file count: the run's hard-mute phase for its claim, the 9.0.8 host speaker reference in
     `onPlaybackStarted` and its log line, the guest recovery's audible lead and run check (since

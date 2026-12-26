@@ -48,7 +48,7 @@
  * YOUTUBE_RECOVERY_SETTLE_EPSILON_SEC of 0:00, polled every
  * YOUTUBE_RECOVERY_POLL_MS, and restores the audio by command, check and
  * poll; then the legacy rendezvous plays it. When the bridge ends first, the
- * loading state ends and the verified restore cleans the exact iframe up.
+ * loading mark ends and the verified restore cleans the exact iframe up.
  */
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
@@ -187,6 +187,8 @@ export class GuestZeroStartRecovery {
       const cleanupGeneration = ++this.#generation;
       cancel();
       setYtAutoplayIntent(false);
+      // Nothing will start any more: the loading mark ends before the cleanup.
+      bus.emit('youtube:sync-loading', false, 'start-recovery');
       const ownedPlayer = fallbackPlayer ?? handedOffPlayer;
       const cleanup = this.#cleanup;
       this.#cleanup = null;
@@ -534,7 +536,7 @@ export class HostZeroStartRecovery {
       clearTimer();
       setYtAutoplayIntent(false);
       log.warn('[YouTube ZeroStart] Legacy recovery timed out:', lastError ?? reason);
-      bus.emit('youtube:sync-loading', false, 'zero-start');
+      bus.emit('youtube:sync-loading', false, 'start-recovery');
 
       // Keep transient pause/seek/audio events fenced until the exact player
       // we owned has actually accepted the user's audio intent. WebKit can

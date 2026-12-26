@@ -209,6 +209,7 @@ const ro: Record<I18nKey, string> = {
   'playlist.move_action': 'Mută',
   'playlist.video_fallback': 'Se încarcă...',
   'playlist.track_fallback': 'Pista {{idx}}',
+  'playlist.video_number': 'Videoclipul {{idx}}',
   'playlist.deferred_load_hint': 'Pornește redarea pentru a încărca lista completă de piste',
   'playlist.host_update_required': 'Actualizează dispozitivul care gestionează această cameră',
   'playlist.queue_full': 'Lista de redare este plină',

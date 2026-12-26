@@ -206,6 +206,7 @@ const da: Record<I18nKey, string> = {
   'playlist.move_action': 'Flyt',
   'playlist.video_fallback': 'Indlæser…',
   'playlist.track_fallback': 'Nummer {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Afspil for at indlæse hele nummerlisten',
   'playlist.host_update_required': 'Opdater den enhed, der administrerer rummet',
   'playlist.queue_full': 'Afspilningslisten er fuld',

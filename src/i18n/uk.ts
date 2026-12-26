@@ -205,6 +205,7 @@ const uk: Record<I18nKey, string> = {
   'playlist.move_action': 'Перемістити',
   'playlist.video_fallback': 'Завантаження...',
   'playlist.track_fallback': 'Трек {{idx}}',
+  'playlist.video_number': 'Відео {{idx}}',
   'playlist.deferred_load_hint': 'Почніть відтворення, щоб завантажити весь список треків',
   'playlist.host_update_required': 'Оновіть пристрій, який керує цією кімнатою',
   'playlist.queue_full': 'Плейліст заповнений',

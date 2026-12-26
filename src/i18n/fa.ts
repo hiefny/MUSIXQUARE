@@ -200,6 +200,7 @@ const fa: Record<I18nKey, string> = {
   'playlist.move_action': 'جابه‌جایی',
   'playlist.video_fallback': 'در حال بارگیری...',
   'playlist.track_fallback': 'قطعهٔ {{idx}}',
+  'playlist.video_number': 'ویدیوی {{idx}}',
   'playlist.deferred_load_hint': 'برای بارگیری فهرست کامل قطعه‌ها، پخش را شروع کنید',
   'playlist.host_update_required': 'دستگاهی را که این اتاق را مدیریت می‌کند به‌روزرسانی کنید',
   'playlist.queue_full': 'فهرست پخش پر است',

@@ -16,6 +16,8 @@ import { initPlaylistView, updatePlaylistUI } from '../playlist-view.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from '../material-elastic-spinner.ts';
 import { safeSend } from '../../network/peer.ts';
 import {
+  noteServerAnsweredTitles,
+  noteTitleRefused,
   resetYouTubeModuleState,
   takePressedRow,
   updateSubItemIds,
@@ -323,6 +325,58 @@ describe('playlist title marquee markup', () => {
     expect(sub?.dir).toBe('auto');
     expect(sub?.firstElementChild?.classList).toContain('playlist-title-marquee-content');
     expect(sub?.textContent).toBe('Resolved without rebuilding the row');
+  });
+
+  describe('a video that nobody can name', () => {
+    const subTitles = () =>
+      Array.from(document.querySelectorAll('.sub-track-item .sub-name')).map(
+        (name) => name.textContent,
+      );
+    const loading = () => t('playlist.video_fallback');
+
+    it('is called by its place once YouTube refuses it, until a title comes', () => {
+      setState('playlist.items', sampleItems());
+      setState('youtube.subItemsMap', {
+        PL_TEST: { ids: ['video-a', 'video-b'], titles: ['One', ''], manifestComplete: true },
+      });
+      initPlaylistView();
+      expect(subTitles()).toEqual(['One', loading()]);
+
+      noteTitleRefused('PL_TEST', 'video-b');
+      expect(subTitles()).toEqual(['One', '영상 2']);
+      // The list and its rows are drawn again.
+      updateSubItemIds('PL_TEST', ['video-a', 'video-b']);
+      updatePlaylistUI();
+      expect(subTitles()).toEqual(['One', '영상 2']);
+
+      updateSubItemTitle('PL_TEST', 1, 'Two');
+      expect(subTitles()).toEqual(['One', 'Two']);
+    });
+
+    it('still loads in a saved PRO list until the server has been asked, too', () => {
+      const items = sampleItems();
+      const ids = ['video-a', 'video-b'];
+      setState('playlist.items', [items[0]!, { ...items[1]!, youtubeVideoIds: ids }]);
+      const key = proYouTubeSubItemsKey(YT_B);
+      updateSubItemIds(key, ids, { manifestComplete: true });
+      initPlaylistView();
+
+      noteTitleRefused(key, 'video-b');
+      expect(subTitles()).toEqual([loading(), loading()]);
+      noteServerAnsweredTitles(key, 'PL_TEST');
+      expect(subTitles()).toEqual([loading(), '영상 2']);
+    });
+
+    it('is called the same on a Standard guest, whose list came from its host', () => {
+      setState('network.hostConn', { peer: 'host-a', open: true } as DataConnection);
+      setState('playlist.items', sampleItems());
+      setState('youtube.subItemsMap', {
+        PL_TEST: { ids: ['video-a', 'video-b'], titles: ['One', ''] },
+      });
+      initPlaylistView();
+      noteTitleRefused('PL_TEST', 'video-b');
+      expect(subTitles()).toEqual(['One', '영상 2']);
+    });
   });
 
   it('notes the pressed row for the tap prompt, a refused press not', () => {

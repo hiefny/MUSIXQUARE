@@ -17,7 +17,13 @@ import { escapeHtml } from './dom.ts';
 import { t } from '../i18n/index.ts';
 import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
-import { getYouTubePlayer, notePressedRow, setSubItemsLoadError } from '../youtube/_state.ts';
+import {
+  getYouTubePlayer,
+  hasServerAnsweredTitles,
+  isTitleRefused,
+  notePressedRow,
+  setSubItemsLoadError,
+} from '../youtube/_state.ts';
 import { getPlaylistSubItems, getPlaylistSubItemsKey } from '../youtube/queue-manifest.ts';
 import type { PlaylistReorderController, PlaylistReorderStep } from './playlist-reorder.ts';
 import type { PlaylistRemovalController } from './playlist-removal.ts';
@@ -469,6 +475,21 @@ function cancelSubPlaylistProgressiveRenders(): void {
   _subPlaylistRenderFrames.clear();
 }
 
+/** A video that nobody can name is called by its place in the list. */
+function subTrackTitle(
+  playlistId: string,
+  subData: NonNullable<ReturnType<typeof getPlaylistSubItems>>,
+  subIndex: number,
+): string {
+  const title = subData.titles?.[subIndex];
+  if (title) return title;
+  const isNameless =
+    isTitleRefused(subData.ids[subIndex] ?? '') && hasServerAnsweredTitles(playlistId);
+  return isNameless
+    ? t('playlist.video_number', { idx: subIndex + 1 })
+    : t('playlist.video_fallback');
+}
+
 function createSubTrackItem(
   item: PlaylistItem,
   videoId: string,
@@ -567,8 +588,7 @@ function scheduleSubPlaylistBatch(
     const endIndex = Math.min(ids.length, startIndex + SUB_ITEMS_RENDER_BATCH_SIZE);
     const fragment = document.createDocumentFragment();
     for (let subIndex = startIndex; subIndex < endIndex; subIndex += 1) {
-      const title =
-        latest.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+      const title = subTrackTitle(playlistId, latest, subIndex);
       fragment.appendChild(
         createSubTrackItem(
           item,
@@ -641,6 +661,7 @@ function continueSubPlaylist(
   ) {
     return false;
   }
+  const { playlistId } = item;
   const { ids } = subData;
   const rows = previous.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]');
   if (
@@ -656,13 +677,13 @@ function continueSubPlaylist(
   rows.forEach((row, subIndex) => {
     const isActiveSub = isCurrent && subIndex === currentYouTubeSubIndex;
     if (row.classList.contains('active') === isActiveSub) return;
-    const title = subData.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+    const title = subTrackTitle(playlistId, subData, subIndex);
     row.parentElement?.replaceWith(
       createSubTrackItem(item, ids[subIndex] || '', subIndex, title, isActiveSub),
     );
   });
   syncSubPlaylistTabStop(previous);
-  syncSubTrackTitles(previous, subData);
+  syncSubTrackTitles(previous, playlistId, subData);
   syncDeferredLoadHint(previous, ids.length === 1 && !subData.manifestComplete);
   previous.toggleAttribute('aria-busy', false);
   if (rows.length < ids.length) {
@@ -709,8 +730,7 @@ function appendSubPlaylist(
     const initialEnd = Math.min(ids.length, SUB_ITEMS_INITIAL_RENDER_COUNT);
     const fragment = document.createDocumentFragment();
     for (let subIndex = 0; subIndex < initialEnd; subIndex += 1) {
-      const title =
-        subData.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+      const title = subTrackTitle(playlistId, subData, subIndex);
       fragment.appendChild(
         createSubTrackItem(
           item,
@@ -766,6 +786,7 @@ function appendSubPlaylist(
 /** Writes the latest titles onto mounted rows; null when the rows are not these videos. */
 function syncSubTrackTitles(
   subUl: HTMLUListElement,
+  playlistId: string,
   latest: NonNullable<ReturnType<typeof getPlaylistSubItems>>,
 ): HTMLElement[] | null {
   const changedTitles: HTMLElement[] = [];
@@ -780,7 +801,7 @@ function syncSubTrackTitles(
     ) {
       return null;
     }
-    const title = latest.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+    const title = subTrackTitle(playlistId, latest, subIndex);
     const name = row.querySelector<HTMLElement>('.sub-name');
     if (name && name.textContent !== title) {
       name.dir = 'auto';
@@ -825,7 +846,7 @@ function patchRenderedSubPlaylistTitles(list: HTMLElement): boolean {
     // A single-video list can become complete without changing its ID or title.
     if (latest.ids.length === 1) syncDeferredLoadHint(subUl, !latest.manifestComplete);
 
-    const changed = syncSubTrackTitles(subUl, latest);
+    const changed = syncSubTrackTitles(subUl, playlistId, latest);
     if (!changed) return false;
     changedTitles.push(...changed);
   }

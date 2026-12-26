@@ -201,6 +201,7 @@ const te: Record<I18nKey, string> = {
   'playlist.move_action': 'తరలించు',
   'playlist.video_fallback': 'లోడ్ అవుతోంది...',
   'playlist.track_fallback': 'ట్రాక్ {{idx}}',
+  'playlist.video_number': 'వీడియో {{idx}}',
   'playlist.deferred_load_hint': 'పూర్తి ట్రాక్ జాబితాను లోడ్ చేయడానికి ప్లే చేయండి',
   'playlist.host_update_required': 'ఈ గదిని నిర్వహిస్తున్న పరికరాన్ని అప్‌డేట్ చేయండి',
   'playlist.queue_full': 'ప్లేలిస్ట్ నిండిపోయింది',

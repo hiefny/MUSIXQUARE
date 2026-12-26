@@ -207,6 +207,7 @@ const fil: Record<I18nKey, string> = {
   'playlist.move_action': 'Ilipat',
   'playlist.video_fallback': 'Nilo-load...',
   'playlist.track_fallback': 'Track {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'I-play para i-load ang buong listahan ng track',
   'playlist.host_update_required': 'Paki-update ang device na namamahala sa kuwartong ito',
   'playlist.queue_full': 'Puno na ang playlist',

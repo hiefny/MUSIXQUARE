@@ -208,6 +208,7 @@ const bg: Record<I18nKey, string> = {
   'playlist.move_action': 'Преместване',
   'playlist.video_fallback': 'Зареждане...',
   'playlist.track_fallback': 'Песен {{idx}}',
+  'playlist.video_number': 'Видеоклип {{idx}}',
   'playlist.deferred_load_hint': 'Пусни, за да заредиш целия списък с песни',
   'playlist.host_update_required': 'Актуализирай устройството, което управлява тази стая',
   'playlist.queue_full': 'Плейлистът е пълен',

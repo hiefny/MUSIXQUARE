@@ -200,6 +200,7 @@ const ml: Record<I18nKey, string> = {
   'playlist.move_action': 'നീക്കുക',
   'playlist.video_fallback': 'ലോഡ് ചെയ്യുന്നു...',
   'playlist.track_fallback': 'ട്രാക്ക് {{idx}}',
+  'playlist.video_number': 'വീഡിയോ {{idx}}',
   'playlist.deferred_load_hint': 'പൂർണ്ണ ട്രാക്ക് ലിസ്റ്റ് ലോഡ് ചെയ്യാൻ പ്ലേ ചെയ്യുക',
   'playlist.host_update_required': 'ഈ റൂം നിയന്ത്രിക്കുന്ന ഡിവൈസ് പുതുക്കുക',
   'playlist.queue_full': 'പ്ലേലിസ്റ്റ് നിറഞ്ഞു',

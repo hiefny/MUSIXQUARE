@@ -199,6 +199,7 @@ const he: Record<I18nKey, string> = {
   'playlist.move_action': 'העברה',
   'playlist.video_fallback': 'בטעינה...',
   'playlist.track_fallback': 'רצועה {{idx}}',
+  'playlist.video_number': 'סרטון {{idx}}',
   'playlist.deferred_load_hint': 'יש להפעיל כדי לטעון את רשימת הרצועות המלאה',
   'playlist.host_update_required': 'יש לעדכן את המכשיר שמנהל את החדר',
   'playlist.queue_full': 'רשימת ההשמעה מלאה',

@@ -205,6 +205,7 @@ const nl: Record<I18nKey, string> = {
   'playlist.move_action': 'Verplaatsen',
   'playlist.video_fallback': 'Laden...',
   'playlist.track_fallback': 'Track {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Start het afspelen om de volledige tracklijst te laden',
   'playlist.host_update_required': 'Werk het apparaat bij dat deze kamer beheert',
   'playlist.queue_full': 'De afspeellijst is vol',

@@ -206,6 +206,7 @@ const it: Record<I18nKey, string> = {
   'playlist.move_action': 'Sposta',
   'playlist.video_fallback': 'Caricamento...',
   'playlist.track_fallback': 'Traccia {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint':
     'Avvia la riproduzione per caricare le informazioni di tutte le tracce',
   'playlist.host_update_required': 'Aggiorna il dispositivo che gestisce questa stanza',

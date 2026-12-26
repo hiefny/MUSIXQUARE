@@ -206,6 +206,7 @@ const sv: Record<I18nKey, string> = {
   'playlist.move_action': 'Flytta',
   'playlist.video_fallback': 'Läser in…',
   'playlist.track_fallback': 'Spår {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Spela upp för att läsa in hela spårlistan',
   'playlist.host_update_required': 'Uppdatera enheten som hanterar rummet',
   'playlist.queue_full': 'Spellistan är full',

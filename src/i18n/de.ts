@@ -302,6 +302,7 @@ const de: Record<I18nKey, string> = {
   'playlist.move_action': 'Verschieben',
   'playlist.video_fallback': 'Wird geladen...',
   'playlist.track_fallback': 'Titel {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Abspielen, um die vollständige Titelliste zu laden',
   'playlist.host_update_required': 'Aktualisiere das Gerät, das diesen Raum verwaltet',
   'playlist.queue_full': 'Die Playlist ist voll',

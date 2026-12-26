@@ -300,6 +300,7 @@ const id: Record<I18nKey, string> = {
   'playlist.move_action': 'Pindahkan',
   'playlist.video_fallback': 'Memuat...',
   'playlist.track_fallback': 'Media {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Putar untuk memuat daftar media lengkap',
   'playlist.host_update_required': 'Perbarui perangkat yang mengelola ruang ini',
   'playlist.queue_full': 'Daftar putar sudah penuh',

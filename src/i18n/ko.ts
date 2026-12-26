@@ -199,6 +199,7 @@ const ko = {
   'playlist.move_action': '이동',
   'playlist.video_fallback': '불러오는 중...',
   'playlist.track_fallback': '트랙 {{idx}}',
+  'playlist.video_number': '영상 {{idx}}',
   'playlist.deferred_load_hint': '재생하면 전체 트랙 정보를 불러올게요',
   'playlist.host_update_required': '방을 관리 중인 기기를 업데이트해 주세요',
   'playlist.queue_full': '재생목록이 가득 찼어요',

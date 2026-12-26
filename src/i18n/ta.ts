@@ -202,6 +202,7 @@ const ta: Record<I18nKey, string> = {
   'playlist.move_action': 'நகர்த்து',
   'playlist.video_fallback': 'ஏற்றப்படுகிறது...',
   'playlist.track_fallback': 'டிராக் {{idx}}',
+  'playlist.video_number': 'வீடியோ {{idx}}',
   'playlist.deferred_load_hint': 'முழு டிராக் பட்டியலை ஏற்ற இயக்கவும்',
   'playlist.host_update_required': 'இந்த அறையை நிர்வகிக்கும் சாதனத்தைப் புதுப்பிக்கவும்',
   'playlist.queue_full': 'பிளேலிஸ்ட் நிரம்பியுள்ளது',

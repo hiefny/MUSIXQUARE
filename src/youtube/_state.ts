@@ -369,6 +369,8 @@ export function resetYouTubeModuleState(): void {
   _cachedYtDuration = 0;
   _cachedYtPlaylistIdx = -1;
   _ytIndexingSession = null;
+  _refusedTitleVideoIds.clear();
+  _serverAnsweredPlaylistIds.clear();
 }
 
 // ─── SubItemsMap Centralized Updaters ─────────────────────────────
@@ -434,6 +436,50 @@ function _knownTitles(entry: SubItemsMap[string] | undefined): Map<string, strin
     if (title && !titlesById.has(id)) titlesById.set(id, title);
   });
   return titlesById;
+}
+
+/**
+ * The videos YouTube refused to name (deleted, private, not embeddable) and the
+ * lists whose titles the server was asked for, for the life of the page. Kept
+ * beside the map because its entries are written anew with each room snapshot.
+ */
+const _refusedTitleVideoIds = new Set<string>();
+const _serverAnsweredPlaylistIds = new Set<string>();
+
+/** Lets the rows of a list draw a missing title anew. */
+function _republishSubItems(key: string): void {
+  const subMap = _getSubMap();
+  const entry = subMap[key];
+  if (entry) setState('youtube.subItemsMap', _touchSubMapEntry(subMap, key, { ...entry }));
+}
+
+export function noteTitleRefused(key: string, videoId: string): void {
+  if (_refusedTitleVideoIds.has(videoId)) return;
+  _refusedTitleVideoIds.add(videoId);
+  _republishSubItems(key);
+}
+
+export function isTitleRefused(videoId: string): boolean {
+  return _refusedTitleVideoIds.has(videoId);
+}
+
+export function noteServerAnsweredTitles(key: string, playlistId: string): void {
+  if (_serverAnsweredPlaylistIds.has(playlistId)) return;
+  _serverAnsweredPlaylistIds.add(playlistId);
+  _republishSubItems(key);
+}
+
+/**
+ * Whether the server has already given the titles it has for a list. A complete
+ * list under the playlist's own ID came from it, and so did the list a host
+ * hands to its guests.
+ */
+export function hasServerAnsweredTitles(playlistId: string): boolean {
+  return (
+    _serverAnsweredPlaylistIds.has(playlistId) ||
+    _getSubMap()[playlistId]?.manifestComplete === true ||
+    getState('network.hostConn') !== null
+  );
 }
 
 /** Set playlist IDs for a YouTube playlist (preserves existing titles/manifest proof). */

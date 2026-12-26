@@ -200,6 +200,7 @@ const pa: Record<I18nKey, string> = {
   'playlist.move_action': 'ਲਿਜਾਓ',
   'playlist.video_fallback': 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...',
   'playlist.track_fallback': 'ਟਰੈਕ {{idx}}',
+  'playlist.video_number': 'ਵੀਡੀਓ {{idx}}',
   'playlist.deferred_load_hint': 'ਟਰੈਕਾਂ ਦੀ ਪੂਰੀ ਸੂਚੀ ਲੋਡ ਕਰਨ ਲਈ ਚਲਾਓ',
   'playlist.host_update_required': 'ਇਸ ਰੂਮ ਨੂੰ ਸੰਭਾਲ ਰਹੀ ਡਿਵਾਈਸ ਅੱਪਡੇਟ ਕਰੋ',
   'playlist.queue_full': 'ਪਲੇਲਿਸਟ ਭਰ ਗਈ ਹੈ',

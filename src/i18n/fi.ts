@@ -208,6 +208,7 @@ const fi: Record<I18nKey, string> = {
   'playlist.move_action': 'Siirrä',
   'playlist.video_fallback': 'Ladataan…',
   'playlist.track_fallback': 'Kappale {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Lataa koko kappalelista aloittamalla toisto',
   'playlist.host_update_required': 'Päivitä tätä huonetta hallitseva laite',
   'playlist.queue_full': 'Soittolista on täynnä',

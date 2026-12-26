@@ -132,7 +132,8 @@ export interface RoomSettingsSyncState {
 }
 
 /** Independent producers that can keep YouTube synchronization UI busy. */
-export type YouTubeSyncLoadingOwner = 'rendezvous' | 'clock-action' | 'zero-start';
+export type YouTubeSyncLoadingOwner =
+  'rendezvous' | 'clock-action' | 'zero-start' | 'start-recovery';
 /** Guest-local correlation token for one concrete file request. */
 export type FileRequestId = number;
 export type PlaylistRevision = number;

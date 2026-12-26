@@ -18,6 +18,7 @@ interface YouTubePlayerRuntimeHooks {
   consumePendingAutoSyncOnReady(): PendingAutoSyncOptions | null;
   getPendingAutoSyncState(): 1 | 2 | null;
   isYouTubeAutoSyncPending(): boolean;
+  isYouTubeStartAwaitingCommit(): boolean;
   isStandardHostYouTubePausing(): boolean;
   joinLateNamedLive(): void;
 }
@@ -27,6 +28,7 @@ const unavailableHooks: YouTubePlayerRuntimeHooks = {
   consumePendingAutoSyncOnReady: () => null,
   getPendingAutoSyncState: () => null,
   isYouTubeAutoSyncPending: () => false,
+  isYouTubeStartAwaitingCommit: () => false,
   isStandardHostYouTubePausing: () => false,
   joinLateNamedLive: () => undefined,
 };
@@ -85,11 +87,13 @@ export function isYouTubeLoadPaused(): boolean {
 
 /**
  * Whether a Standard shared start is under way while this iframe is still
- * silent: its video loads, the devices prepare together, or this speaker waits
- * for its own offset. A press then means Pause, whatever the iframe reports.
+ * silent: its video loads, the devices prepare together, its own prepare failed
+ * and the room's start is still to come, or this speaker waits for its own
+ * offset. A press then means Pause, whatever the iframe reports.
  */
 export function isYouTubeStartUnderWay(): boolean {
   if (runtimeHooks.getPendingAutoSyncState() === 1) return true;
   if (isStandardHostYouTubeLocalStartPending()) return true;
+  if (runtimeHooks.isYouTubeStartAwaitingCommit()) return true;
   return isYouTubeStartTimelineHeld();
 }

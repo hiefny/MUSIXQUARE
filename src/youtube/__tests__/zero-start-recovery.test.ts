@@ -1289,7 +1289,7 @@ describe('HostZeroStartRecovery', () => {
         'clear',
         'autoplay false',
         'log Legacy recovery timed out: hard-mute-timeout',
-        'loading false zero-start',
+        'loading false start-recovery',
         'owned true',
         ...CLEANUP(),
         'owned false',
@@ -1378,7 +1378,7 @@ describe('HostZeroStartRecovery', () => {
         'clear',
         'autoplay false',
         'log Legacy recovery timed out: prepare-timeout',
-        'loading false zero-start',
+        'loading false start-recovery',
         'owned true',
         ...CLEANUP(),
         `set ${YOUTUBE_ARM_AUDIO_RESTORE_POLL_MS}`,
@@ -1400,7 +1400,7 @@ describe('HostZeroStartRecovery', () => {
         'clear',
         'autoplay false',
         'log Legacy recovery timed out: peer-connection-replaced',
-        'loading false zero-start',
+        'loading false start-recovery',
         'owned false',
       ]),
     );
@@ -1420,7 +1420,7 @@ describe('HostZeroStartRecovery', () => {
       YOUTUBE_RECOVERY_BRIDGE_MS +
       (YOUTUBE_ARM_AUDIO_RESTORE_MAX_ATTEMPTS - 1) * YOUTUBE_ARM_AUDIO_RESTORE_POLL_MS;
     expect(trace.lines.slice(timedOut + 1)).toEqual([
-      `+${YOUTUBE_RECOVERY_BRIDGE_MS} loading false zero-start`,
+      `+${YOUTUBE_RECOVERY_BRIDGE_MS} loading false start-recovery`,
       `+${YOUTUBE_RECOVERY_BRIDGE_MS} owned true`,
       ...every(YOUTUBE_RECOVERY_BRIDGE_MS, last - 1, YOUTUBE_ARM_AUDIO_RESTORE_POLL_MS, [
         ...CLEANUP(),

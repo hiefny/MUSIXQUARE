@@ -165,6 +165,7 @@ beforeEach(() => {
     consumePendingAutoSyncOnReady: () => null,
     getPendingAutoSyncState: () => null,
     isYouTubeAutoSyncPending: () => false,
+    isYouTubeStartAwaitingCommit: () => false,
     isStandardHostYouTubePausing: () => false,
     joinLateNamedLive: () => undefined,
   });

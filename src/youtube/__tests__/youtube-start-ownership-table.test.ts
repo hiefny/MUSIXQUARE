@@ -46,6 +46,7 @@ import type { QueueItemId } from '../../types/index.ts';
 import { STAGE2_RENDEZVOUS_BROADCAST_MS, YT_AUTO_SYNC_MS } from '../constants.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { stopYouTubeMode } from '../player.ts';
+import { isYouTubeStartUnderWay } from '../player-runtime-bridge.ts';
 import { resetYouTubeModuleState } from '../_state.ts';
 import { resetYouTubeSyncState } from '../sync.ts';
 import {
@@ -518,9 +519,11 @@ const H3_SAMPLES = [
   '430 ready@timer error playing',
   '430 ready@timer idle playing',
   // The host legacy recovery owns the iframe until its release at +481.
+  '430 loading:busy:start-recovery@timer-micro idle owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   '430 ready@timer-micro idle owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   '481 ready@timer idle playing',
   // Stage 1 at +481; Stage 2 waits 4 s.
+  '481 loading:idle:start-recovery@timer-micro idle autoSync auxHeld beatHeld playing',
   '481 ready@timer-micro idle autoSync auxHeld beatHeld playing',
   '4490 rest idle playing',
 ];
@@ -531,10 +534,11 @@ const H4_SAMPLES = [
   '1560 loading:idle:zero-start@timer error playing',
   '1560 ready@timer error playing',
   '1560 ready@timer idle playing',
+  '1560 loading:busy:start-recovery@timer-micro idle owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   '1560 ready@timer-micro idle owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   // The legacy recovery times out at +4561 and keeps its fence through eight
   // verified restore attempts.
-  '4561 loading:idle:zero-start@timer idle owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
+  '4561 loading:idle:start-recovery@timer idle owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   // Looks like a defect: the fence ends with the iframe paused at 0:00, but
   // playback.activity stays 'playing'. Every pause after the warm-up's +360
   // re-pauses a paused iframe: the synchronous fake reports each one inside
@@ -542,6 +546,7 @@ const H4_SAMPLES = [
   // button, the playlist icon and the tab title read the iframe's own state
   // and show it paused; what follows playback.activity, the OS media
   // controls among them, shows it playing.
+  '5401 loading:idle:start-recovery@timer-micro idle playing',
   '5401 ready@timer-micro idle playing',
 ];
 const H5_SAMPLES = [
@@ -550,8 +555,10 @@ const H5_SAMPLES = [
   '400 loading:idle:zero-start@step:replace idle playing',
   '400 ready@step:replace idle playing',
   // 1.5 s with no owner, then the replacement recovery until its release.
+  '1900 loading:busy:start-recovery@timer-micro idle owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   '1900 ready@timer-micro idle owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   '1951 ready@timer idle playing',
+  '1951 loading:idle:start-recovery@timer-micro idle autoSync auxHeld beatHeld playing',
   '1951 ready@timer-micro idle autoSync auxHeld beatHeld playing',
   '5960 rest idle playing',
 ];
@@ -622,10 +629,12 @@ const guestExcludedSamples = (releaseAt: number) => [
   ...GUEST_WARM_UP_SAMPLES,
   '2401 loading:idle:zero-start@timer error playing',
   '2401 ready@timer error playing',
+  '2401 loading:busy:start-recovery@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   '2401 ready@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   // The fallback leaves the iframe before its release playVideo; its pending
   // claim lasts until the acknowledgement.
   `${releaseAt} notify:1:before error owned fallbackPending guestPending beatHeld playing`,
+  `${releaseAt + 1} loading:idle:start-recovery@timer-micro error playing`,
   `${releaseAt + 1} ready@timer-micro error playing`,
 ];
 const G4_SAMPLES = [
@@ -633,8 +642,10 @@ const G4_SAMPLES = [
   // Armed without a clock, it never reports ARMED; the COMMIT excludes it.
   '2401 loading:idle:zero-start@timer error playing',
   '2401 ready@timer error playing',
+  '2401 loading:busy:start-recovery@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   '2401 ready@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   '2452 notify:1:before error owned fallbackPending guestPending beatHeld playing',
+  '2453 loading:idle:start-recovery@timer-micro error playing',
   '2453 ready@timer-micro error playing',
 ];
 const G5_SAMPLES = [
@@ -650,9 +661,11 @@ const G5_SAMPLES = [
   '3222 notify:2:after starting owned inFlight protocol guestPending auxHeld beatHeld paused',
   '3222 loading:idle:zero-start@timer error paused',
   '3222 ready@timer error paused',
+  '3222 loading:busy:start-recovery@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld paused',
   '3222 ready@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld paused',
   '3273 notify:1:before error owned fallbackPending guestPending beatHeld paused',
   '3273 notify:1:after error owned fallbackPending guestPending beatHeld playing',
+  '3274 loading:idle:start-recovery@timer-micro error playing',
   '3274 ready@timer-micro error playing',
 ];
 const G6_SAMPLES = [
@@ -679,12 +692,13 @@ const G7_SAMPLES = [
   '100 ready@timer waiting-ready owned inFlight protocol guestPending auxHeld beatHeld idle',
   '2401 loading:idle:zero-start@timer error idle',
   '2401 ready@timer error idle',
+  '2401 loading:busy:start-recovery@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld idle',
   '2401 ready@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld idle',
 ];
 const G8_SAMPLES = [
   ...GUEST_PREPARE_SAMPLES,
-  // The hard mute never confirms: 'error' holds with no owner until the COMMIT.
-  '431 loading:idle:zero-start@timer error playing',
+  // The hard mute never confirms: 'error' holds with no owner until the
+  // COMMIT, and the run keeps its loading mark until it hands over.
   '431 ready@timer error playing',
   // Fake ordering: the warm-up error's own pause at +431 arrives inside the
   // controller's command and is not projected. At the COMMIT the controller
@@ -695,10 +709,13 @@ const G8_SAMPLES = [
   // +431 pause arrives in 'error' and the window runs from +432 instead. G8p
   // and G8pa start over a playing track.
   '2401 notify:2:after error paused',
+  '2401 loading:idle:zero-start@timer error paused',
   '2401 ready@timer error paused',
+  '2401 loading:busy:start-recovery@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld paused',
   '2401 ready@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld paused',
   '3100 notify:1:before error owned fallbackPending guestPending beatHeld paused',
   '3100 notify:1:after error owned fallbackPending guestPending beatHeld playing',
+  '3101 loading:idle:start-recovery@timer-micro error playing',
   '3101 ready@timer-micro error playing',
 ];
 const G9_SAMPLES = [
@@ -711,6 +728,7 @@ const G10_SAMPLES = [
   ...GUEST_WARM_UP_SAMPLES,
   '2401 loading:idle:zero-start@timer error playing',
   '2401 ready@timer error playing',
+  '2401 loading:busy:start-recovery@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   '2401 ready@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   // The host's pause retires the recovery inside the step before it pauses.
   '2500 notify:2:before error playing',
@@ -721,6 +739,7 @@ const G10_SAMPLES = [
   '2500 loading:idle:-@step:pause idle paused',
   '2500 loading:idle:clock-action@step:pause idle paused',
   // The recovery's readiness change is published one microtask later.
+  '2500 loading:idle:start-recovery@micro idle paused',
   '2500 ready@micro idle paused',
 ];
 const G11_SAMPLES = [
@@ -802,26 +821,30 @@ const G5A_SAMPLES = [
   '1422 ready@timer starting owned inFlight protocol guestPending auxHeld beatHeld playing',
   '3222 loading:idle:zero-start@timer error playing',
   '3222 ready@timer error playing',
+  '3222 loading:busy:start-recovery@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   '3222 ready@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld playing',
   // The timeout's PAUSED arrived at +3223 inside the fallback's fence, and
   // the fallback's own pauses re-pause a paused iframe and send nothing: the
   // projection stays 'playing' through its release PLAYING.
   '3274 notify:1:before error owned fallbackPending guestPending beatHeld playing',
+  '3274 loading:idle:start-recovery@timer-micro error playing',
   '3274 ready@timer-micro error playing',
 ];
 const G8A_SAMPLES = [
   ...GUEST_PREPARE_SAMPLES,
-  '431 loading:idle:zero-start@timer error playing',
   '431 ready@timer error playing',
   // The warm-up error's own pause arrives in 'error', which consumes nothing:
   // 'paused' from +432 to the release; the COMMIT's re-pause at +2401 sends
   // nothing. This line assumes a cued iframe reports PAUSED for
   // pauseVideo(), as the fake models it; no device trace shows that.
   '432 notify:2:after error paused',
+  '2401 loading:idle:zero-start@timer error paused',
   '2401 ready@timer error paused',
+  '2401 loading:busy:start-recovery@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld paused',
   '2401 ready@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld paused',
   '3100 rest error owned fallbackPending guestPending beatHeld paused',
   '3101 notify:1:after error owned fallbackPending guestPending beatHeld playing',
+  '3101 loading:idle:start-recovery@timer-micro error playing',
   '3101 ready@timer-micro error playing',
 ];
 /** The next track's PREPARE at +5000 over the playing current track, as G8 at +100. */
@@ -830,7 +853,6 @@ const G8_NEXT_PREPARE_SAMPLES = [
   '5000 loading:idle:clock-action@timer idle playing',
   '5000 loading:busy:zero-start@timer muting owned inFlight protocol guestPending auxHeld beatHeld unMuteHeld playing',
   '5000 ready@timer muting owned inFlight protocol guestPending auxHeld beatHeld unMuteHeld playing',
-  '5331 loading:idle:zero-start@timer error playing',
   '5331 ready@timer error playing',
 ];
 const G8P_SAMPLES = [
@@ -841,10 +863,13 @@ const G8P_SAMPLES = [
   // re-pause is projected from +7301 to the release (+8000). G8pa shows real
   // delivery.
   '7301 notify:2:after error paused',
+  '7301 loading:idle:zero-start@timer error paused',
   '7301 ready@timer error paused',
+  '7301 loading:busy:start-recovery@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld paused',
   '7301 ready@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld paused',
   '8000 notify:1:before error owned fallbackPending guestPending beatHeld paused',
   '8000 notify:1:after error owned fallbackPending guestPending beatHeld playing',
+  '8001 loading:idle:start-recovery@timer-micro error playing',
   '8001 ready@timer-micro error playing',
 ];
 const G8PA_SAMPLES = [
@@ -862,16 +887,19 @@ const G8PA_SAMPLES = [
   '3601 notify:1:after idle guestPending playing',
   '4400 loading:idle:rendezvous@timer idle playing',
   ...G8_NEXT_PREPARE_SAMPLES,
-  // Looks like a defect: the warm-up error pauses the playing track at +5331
-  // and its PAUSED, a change from PLAYING, is projected at +5332. No loading
-  // owner is busy after +5331, and the projection stays 'paused' until the
-  // new track's release at +8001 (2.67 s); the fallback claims the iframe
-  // only at the COMMIT (+7301), whose re-pause sends nothing.
+  // The warm-up error pauses the playing track at +5331 and its PAUSED, a
+  // change from PLAYING, is projected at +5332, until the new track's release
+  // at +8001 (2.67 s). A loading mark covers that time (owner decision
+  // 2026-12-26): the run's until the COMMIT (+7301), whose re-pause sends
+  // nothing, then the fallback's.
   '5332 notify:2:after error paused',
+  '7301 loading:idle:zero-start@timer error paused',
   '7301 ready@timer error paused',
+  '7301 loading:busy:start-recovery@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld paused',
   '7301 ready@timer-micro error owned fallback fallbackPending guestPending beatHeld unMuteHeld paused',
   '8000 rest error owned fallbackPending guestPending beatHeld paused',
   '8001 notify:1:after error owned fallbackPending guestPending beatHeld playing',
+  '8001 loading:idle:start-recovery@timer-micro error playing',
   '8001 ready@timer-micro error playing',
 ];
 
@@ -1505,6 +1533,95 @@ describe('start-ownership table: Standard guest, notifications one task later (p
   it('G8pa the same over a playing track, the remote host starting the next one', async () => {
     const row = withAsyncNotify(GUEST_PREPARE_FAILURE_WHILE_PLAYING);
     expect((await runRow(row)).samples).toEqual(G8PA_SAMPLES);
+  });
+});
+
+describe("a Standard guest's loading mark after its own prepare failed", () => {
+  /**
+   * G8 (prepare fails at +431, COMMIT at +2401, new track at +3101) with one
+   * more step. Returns the owners whose mark shows at `readAt`, each instant
+   * the button starts or stops showing one, and whether a press means Pause.
+   */
+  async function watchMark(
+    step: TableStep | null,
+    readAt: number,
+    prepare?: (current: StandardRig) => void,
+  ) {
+    const owners = new Set<string>();
+    const changes: string[] = [];
+    let shown: string[] = [];
+    let underWay = false;
+    await runRow({
+      ...(step ? withStep(GUEST_PREPARE_FAILURE, step) : GUEST_PREPARE_FAILURE),
+      prepare: (current) => {
+        prepare?.(current);
+        bus.on('youtube:sync-loading', (busy, owner) => {
+          const before = owners.size > 0;
+          // As player-controls.ts keeps them.
+          if (!owner) owners.clear();
+          else if (busy) owners.add(owner);
+          else owners.delete(owner);
+          if (before !== owners.size > 0) changes.push(`${current.now()} ${!before}`);
+        });
+        setTimeout(() => {
+          shown = [...owners];
+          underWay = isYouTubeStartUnderWay();
+        }, readAt - current.now());
+      },
+      endAt: Math.max(readAt + 1, 12_000),
+    });
+    return { shown, changes, underWay };
+  }
+  /** The remote host never answers its PREPARE. */
+  const withoutAnswer = (current: StandardRig): void => {
+    const begin = current.remote.beginHostTransition.bind(current.remote);
+    current.remote.beginHostTransition = (input) => {
+      const begun = begin(input);
+      current.remote.cancel('cancelled', false);
+      return begun;
+    };
+  };
+
+  it('shows the mark, and takes a press for a Pause, until the room starts here', async () => {
+    const mark = await watchMark(null, 1_000);
+    expect(mark.shown).toEqual(['zero-start']);
+    expect(mark.underWay).toBe(true);
+    // The hand-over at the COMMIT changes the owner inside one task.
+    expect(mark.changes).toEqual(['100 true', '2401 false', '2401 true', '3101 false']);
+  });
+
+  it.each([
+    ['the host stops or pauses', (current: StandardRig) => current.remote.cancel()],
+    ['this device pauses itself', () => bus.emit('youtube:set-local-paused', true)],
+    ['the host is lost', () => bus.emit('network:peer-disconnected', HOST_PEER_ID)],
+    ['this device leaves YouTube', () => stopYouTubeMode()],
+    ['an ordinary command plays the video', (current: StandardRig) => current.iframe().playVideo()],
+  ] as const)('ends the mark when %s', async (_name, run) => {
+    const mark = await watchMark({ at: 1_000, label: 'end', run }, 1_010);
+    expect(mark.shown).toEqual([]);
+    expect(mark.underWay).toBe(false);
+    expect(mark.changes.slice(0, 2)).toEqual(['100 true', '1000 false']);
+  });
+
+  it('ends the mark with the prepare budget when the host never answers', async () => {
+    const mark = await watchMark(null, 11_000, withoutAnswer);
+    expect(mark.changes).toEqual(['100 true', '10100 false']);
+    expect(mark.underWay).toBe(false);
+  });
+
+  it('ends the mark when the fallback gives up, before its cleanup does', async () => {
+    const stalls: TableStep = {
+      at: 2_405,
+      label: 'stall',
+      run: (current) => {
+        const fake = current.iframe();
+        // The target never becomes ready, and the iframe ignores every unMute.
+        fake.getPlayerState = () => -1;
+        fake.__unMuteIgnoreCount = 1_000;
+      },
+    };
+    const mark = await watchMark(stalls, 11_000);
+    expect(mark.changes).toEqual(['100 true', '2401 false', '2401 true', '5402 false']);
   });
 });
 

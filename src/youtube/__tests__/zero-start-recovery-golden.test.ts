@@ -31,7 +31,9 @@
  * - 'autoplay <true|false>': the App's autoplay intent (setYtAutoplayIntent);
  * - 'ready', or 'ready in-recovery-timer' when it fires inside a recovery
  *   timer's callback: a youtube:zero-start-readiness-changed event;
- * - 'loading <busy> <owner>': a youtube:sync-loading event;
+ * - 'loading <busy> <owner>': a youtube:sync-loading event of the run; the
+ *   recovery's own mark ('start-recovery') follows its claim and is pinned in
+ *   youtube-start-ownership-table.test.ts;
  * - 'log <message> <detail>': a '[YouTube ZeroStart]' warning;
  * - 'frame <route> <type>': a frame the App sent, in the host rows with the
  *   state, time and manual flag of a youtube-state or youtube-sync frame;
@@ -331,7 +333,7 @@ async function record(row: RecoveryRow): Promise<string[]> {
     sink.write?.(sink.recoveryTimerDepth > 0 ? 'ready in-recovery-timer' : 'ready');
   });
   const offLoading = bus.on('youtube:sync-loading', (busy: boolean, owner?: string) => {
-    sink.write?.(`loading ${busy} ${owner ?? '-'}`);
+    if (owner !== 'start-recovery') sink.write?.(`loading ${busy} ${owner ?? '-'}`);
   });
   const starts = row.windows.map(([from]) => ({
     at: from,
@@ -1245,7 +1247,7 @@ describe('Standard host legacy zero-start recovery golden (pinned 2026-11-02)', 
     ]);
   });
 
-  it('H4 audio that never restores: the 3 s bridge ends, logged, the loading state ends, and the verified cleanup tries eight times, pausing and seeking each time', async () => {
+  it('H4 audio that never restores: the 3 s bridge ends, logged, and the verified cleanup tries eight times, pausing and seeking each time', async () => {
     // The iframe ignores every unMute: the run's own restore times out at
     // +1560, and so does every check of the recovery that takes it over.
     const lines = await record({
@@ -1271,7 +1273,6 @@ describe('Standard host legacy zero-start recovery golden (pinned 2026-11-02)', 
         `clear ${HOST}`,
         'autoplay false',
         'log [YouTube ZeroStart] Legacy recovery timed out: audio-restore-timeout',
-        'loading false zero-start',
       ]),
       ...every(4_561, 5_281, 120, [...CLEANUP, `set ${HOST} 120`]),
       ...once(5_401, [...CLEANUP, 'claims - - - - -', `clear ${HOST}`, 'ready']),

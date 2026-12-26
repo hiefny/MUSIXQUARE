@@ -31,7 +31,7 @@ import {
   restoreYouTubeAudioVerified,
   writeYouTubeAudio,
 } from './iframe-audio.ts';
-import { isYouTubeLive } from './live-start.ts';
+import { isYouTubeLive, readYouTubeLength } from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 import type {
   ProtocolMsg,
@@ -1267,13 +1267,13 @@ class YouTubeZeroStartController {
           try {
             state = player.getPlayerState();
             currentTime = player.getCurrentTime();
-            duration = player.getDuration?.() ?? 0;
+            duration = readYouTubeLength(player);
           } catch {
             state = YOUTUBE_ZERO_START_PLAYER_STATE.unstarted;
           }
           const isAtEnd =
             state === YOUTUBE_ZERO_START_PLAYER_STATE.ended ||
-            (Number.isFinite(duration) && duration > 0 && currentTime >= duration - 0.5);
+            (duration > 0 && currentTime >= duration - 0.5);
           let seekFailed = false;
           if (isAtEnd) {
             try {

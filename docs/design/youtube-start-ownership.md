@@ -311,6 +311,13 @@ start kind (`YouTubeAuthorityTimingMode`) is the shared PRO playback union by ty
   window ([known-accepted #14](../known-accepted.md#14-standard-room-youtube-zero-start-sync-readiness-gap)).
 - **PRO start timing:** the ledger reads the PRO arm and never drives it; PREPARE, READY and
   COMMIT timing is unchanged. The state router asks the arm first, as the dispatch did.
+- **Running broadcasts:** a live has no length: `readYouTubeLength` in `live-start.ts` answers 0
+  for one, because the number the iframe gives stands still while the live plays past it, and
+  only an ENDED iframe ends it. The device that starts it takes a position ten seconds (two
+  parts of the stream) behind its newest part and the room follows that one position, as with
+  any video; a seek to the right end of the bar goes back to the same place. A guest that does
+  not hold the room's part yet, or a live that cannot be rewound, keeps its place instead of
+  seeking again with every heartbeat.
 - No audio, UI or wire change.
 
 ## Module reason

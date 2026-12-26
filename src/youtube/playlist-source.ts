@@ -47,12 +47,6 @@ export function pickYouTubeLink(text: string): string {
   return link ?? text;
 }
 
-export function isYouTubeLiveUrl(url: string): boolean {
-  return /(?:^|\/\/)(?:(?:www|m|music)\.)?youtube\.com\/live\/[a-zA-Z0-9_-]{11}(?:[/?#&]|$)/i.test(
-    pickYouTubeLink(String(url || '')),
-  );
-}
-
 /** An address, also a YouTube one written without https://, is never a search. */
 export function looksLikeUrl(value: string): boolean {
   return (
@@ -78,16 +72,8 @@ export function getAddablePlaylistId(
 }
 
 /** The plain address of a source, without the text or extra parameters that
- *  came with it. YouTube's title lookup refuses anything but an address. A
- *  live link stays one, since only its address tells that it is live. */
-export function getYouTubeSourceUrl(
-  videoId: string | null,
-  playlistId: string | null,
-  live = false,
-): string {
+ *  came with it. YouTube's title lookup refuses anything but an address. */
+export function getYouTubeSourceUrl(videoId: string | null, playlistId: string | null): string {
   if (!videoId) return `https://www.youtube.com/playlist?list=${playlistId ?? ''}`;
-  if (live) {
-    return `https://www.youtube.com/live/${videoId}${playlistId ? `?list=${playlistId}` : ''}`;
-  }
   return `https://www.youtube.com/watch?v=${videoId}${playlistId ? `&list=${playlistId}` : ''}`;
 }

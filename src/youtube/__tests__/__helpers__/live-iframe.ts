@@ -14,7 +14,8 @@
  * - getDuration() takes a new value only when the player's state changes. The
  *   first one after the live is named can be an hour too long.
  * - `playerInfo.progressState` moves on by itself. Near the head its
- *   `seekableEnd` is the position the iframe plays.
+ *   `seekableEnd` is the position the iframe plays, and `duration` the end of
+ *   its newest segment.
  */
 import type { FakeYtPlayer } from './fake-yt-player.ts';
 
@@ -86,7 +87,12 @@ export function makeIframeLive(
       const end = newestEnd();
       const atHead = fake.__state !== 2 && end - current < AT_HEAD_SEC;
       return {
-        progressState: { seekableStart: oldestStart(), seekableEnd: atHead ? current : end },
+        progressState: {
+          seekableStart: oldestStart(),
+          seekableEnd: atHead ? current : end,
+          duration: end,
+          allowSeeking: options.rewindSec > 0,
+        },
       };
     },
   });

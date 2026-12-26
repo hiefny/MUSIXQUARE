@@ -111,11 +111,7 @@ interface YouTubePlaylistManifestCacheEntry {
 
 // ─── URL Extraction ────────────────────────────────────────────────
 
-export {
-  extractYouTubePlaylistId,
-  extractYouTubeVideoId,
-  isYouTubeLiveUrl,
-} from './playlist-source.ts';
+export { extractYouTubePlaylistId, extractYouTubeVideoId } from './playlist-source.ts';
 
 function normalizeSearchQuery(value: string): string {
   return value.trim().replace(/\s+/g, ' ');

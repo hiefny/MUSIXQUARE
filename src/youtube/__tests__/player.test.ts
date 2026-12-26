@@ -99,7 +99,6 @@ vi.mock('../search.ts', () => ({
     return m ? m[1] : null;
   }),
   extractYouTubePlaylistId: vi.fn(() => null),
-  isYouTubeLiveUrl: vi.fn(() => false),
   getYouTubeInputIntent: vi.fn(() => ({ kind: 'invalid-url' })),
   getPrefetchedYouTubePlaylistManifest: vi.fn(() => null),
   getSelectedYouTubeSearchResult: vi.fn(() => null),
@@ -3358,24 +3357,6 @@ describe('YouTube Player', () => {
     });
 
     it.each([
-      [false, 'https://www.youtube.com/watch?v=VIDEO_ID_02'],
-      [true, 'https://www.youtube.com/live/VIDEO_ID_02'],
-    ])('keeps a queued live (%s) in its address, which the notice reads', async (live, url) => {
-      const send = vi.fn();
-      setState('network.appRole', 'guest');
-      setState('network.hostConn', { peer: 'host', open: true, send } as unknown as DataConnection);
-      setState('network.isOperator', true);
-      setState('network.standardRoomCapabilities', ['media.add']);
-      const { isYouTubeLiveUrl } = await import('../search.ts');
-      vi.mocked(isYouTubeLiveUrl).mockClear();
-      const { initYouTube } = await import('../player.ts');
-      initYouTube();
-      bus.emit('youtube:queue-video', 'VIDEO_ID_02', live);
-      expect(send).toHaveBeenCalledWith(expect.objectContaining({ sourceUrl: url }));
-      expect(isYouTubeLiveUrl).toHaveBeenCalledWith(url);
-    });
-
-    it.each([
       { showing: 'Play', displayedPlaying: false, type: MSG.REQUEST_YOUTUBE_PLAY },
       { showing: 'Pause', displayedPlaying: true, type: MSG.REQUEST_YOUTUBE_PAUSE },
     ])(
@@ -3643,7 +3624,7 @@ describe('YouTube Player', () => {
       expect(addB).not.toHaveBeenCalled();
     });
 
-    it('tells a PRO add once the server accepted it, then warns about a live stream', async () => {
+    it('tells a PRO add once the server accepted it', async () => {
       const addYouTube = vi.fn<ProRoomMediaHooks['addYouTube']>(() => true);
       registerProRoomMediaHooks(proMediaHooks({ addYouTube }));
       setState('room.context', {
@@ -3666,25 +3647,18 @@ describe('YouTube Player', () => {
       ] satisfies PlaylistItem[]);
       setState('playlist.currentQueueItemId', '34343434-3434-4434-8434-343434343434');
       const { showToast } = await import('../../ui/toast.ts');
-      const { isYouTubeLiveUrl } = await import('../search.ts');
       const { initYouTube } = await import('../player.ts');
       initYouTube();
       vi.mocked(showToast).mockClear();
-      vi.mocked(isYouTubeLiveUrl).mockReturnValue(true);
 
-      try {
-        bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=VIDEO_ID_01');
-        await vi.waitFor(() => expect(addYouTube).toHaveBeenCalledOnce());
-        expect(showToast).not.toHaveBeenCalled();
+      bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=VIDEO_ID_01');
+      await vi.waitFor(() => expect(addYouTube).toHaveBeenCalledOnce());
+      expect(showToast).not.toHaveBeenCalled();
 
-        addYouTube.mock.calls[0]![3]!();
-        expect(vi.mocked(showToast).mock.calls.map(([message]) => message)).toEqual([
-          'youtube.added_to_playlist',
-          'youtube.live_sync_warning',
-        ]);
-      } finally {
-        vi.mocked(isYouTubeLiveUrl).mockReturnValue(false);
-      }
+      addYouTube.mock.calls[0]![3]!();
+      expect(vi.mocked(showToast).mock.calls.map(([message]) => message)).toEqual([
+        'youtube.added_to_playlist',
+      ]);
     });
 
     it.each([
@@ -4408,14 +4382,11 @@ describe('YouTube Player', () => {
     it.each([
       {
         text: 'Me at the zoo https://youtu.be/jNQXAC9IVRw',
-        live: false,
         sourceUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
       },
-      // The add warns about a live stream by the address alone.
       {
         text: 'On air https://m.youtube.com/live/jNQXAC9IVRw',
-        live: true,
-        sourceUrl: 'https://www.youtube.com/live/jNQXAC9IVRw',
+        sourceUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
       },
     ])('sends the link found in shared text, not the text: $text', async (link) => {
       const send = vi.fn();
@@ -4439,7 +4410,6 @@ describe('YouTube Player', () => {
         playlistId: null,
         query: null,
       });
-      vi.mocked(search.isYouTubeLiveUrl).mockReturnValueOnce(link.live);
       const { initYouTube } = await import('../player.ts');
       initYouTube();
       bus.emit('youtube:load-from-input');

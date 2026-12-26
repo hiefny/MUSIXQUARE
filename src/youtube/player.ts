@@ -392,7 +392,6 @@ import {
   fetchYouTubePreview,
   extractYouTubeVideoId,
   extractYouTubePlaylistId,
-  isYouTubeLiveUrl,
   getYouTubeInputIntent,
   getPrefetchedYouTubePlaylistManifest,
   getSelectedYouTubeSearchResult,
@@ -469,7 +468,6 @@ import {
   markYtStateBroadcast,
   clearSnapshotRetries,
   clearYouTubeCallbackSelection,
-  showLiveStreamSyncWarning,
   hideYouTubeTapToPlayGate,
   ensureRetainedYouTubePlayerHardMuted,
   isRetainedYouTubePlayerParked,
@@ -574,6 +572,8 @@ import {
 import {
   isFreshYouTubeStart,
   isYouTubeLive,
+  limitYouTubeSeek,
+  readYouTubeLength,
   resolveYouTubeLiveStart,
   setUnresolvedFreshYouTubeStart,
 } from './live-start.ts';
@@ -649,7 +649,7 @@ export { consumePendingAutoSyncOnReadyFromIframe as consumePendingAutoSyncOnRead
 
 function getYouTubeDuration(player: YouTubePlayerInstance): number {
   try {
-    return player.getDuration?.() || 0;
+    return readYouTubeLength(player);
   } catch {
     return 0;
   }
@@ -2152,7 +2152,12 @@ function isYouTubeRoomPlaying(playerState: number): boolean {
   return playerState === 1 || (playerState === 3 && isPlaybackPlayingYouTube());
 }
 
-function seekYouTubeFromApp(player: YouTubePlayerInstance, seconds: number): void {
+function seekYouTubeFromApp(player: YouTubePlayerInstance, requestedSeconds: number): void {
+  // The room takes a live's position from this device, so one that others may
+  // not hold yet becomes the live's present here.
+  const seconds = isYouTubeLive(player)
+    ? limitYouTubeSeek(player, requestedSeconds)
+    : requestedSeconds;
   const hostConn = getState('network.hostConn');
   if (!hostConn) {
     if (isStandardHostManualOffsetTransactionPending()) return;
@@ -2670,10 +2675,6 @@ export function initYouTube(): void {
   };
   zeroStartAuthoritySignature = getZeroStartAuthoritySignature();
 
-  function warnAboutLiveStream(sourceUrl: string): void {
-    if (isYouTubeLiveUrl(sourceUrl)) showLiveStreamSyncWarning();
-  }
-
   function requestStandardOperatorYouTubeAdd(sourceUrl: string, title: string): boolean {
     const hostConn = getState('network.hostConn');
     if (!hostConn || getRoomContext().kind !== 'standard') return false;
@@ -2688,7 +2689,6 @@ export function initYouTube(): void {
       return true;
     }
     const normalizedTitle = (title.trim() || sourceUrl).slice(0, 512);
-    warnAboutLiveStream(sourceUrl);
     const requestId = createQueueItemId();
     sendStandardQueueMutationRequest(
       {
@@ -3651,13 +3651,11 @@ export function initYouTube(): void {
     const player = getYouTubePlayer();
     if (!player) return;
     try {
-      const duration = player.getDuration();
+      const duration = getYouTubeDuration(player);
       const current = toCanonicalYouTubeTime(player.getCurrentTime(), duration);
-      let target = current + seconds;
-      if (target < 0) target = 0;
-      if (target > duration) target = duration;
+      const target = Math.max(0, current + seconds);
 
-      seekYouTubeFromApp(player, target);
+      seekYouTubeFromApp(player, duration > 0 ? Math.min(target, duration) : target);
     } catch (e) {
       log.error('[YouTube] Skip time error:', e);
     }
@@ -4036,7 +4034,6 @@ export function initYouTube(): void {
         if (!isIdle || !hasRoomCapability('playback.control')) {
           showToast(t('youtube.added_to_playlist'), { afterWindow: () => true });
         }
-        warnAboutLiveStream(url);
       };
       // The room lets only its owner change a track that is already listed, so
       // an administrator's track is added with the details it will keep.
@@ -4085,7 +4082,6 @@ export function initYouTube(): void {
       }
       bus.emit('playlist:inactive-items-added');
       showToast(t(addedNotice ?? 'youtube.added_to_playlist'), { afterWindow: () => true });
-      if (operatorName === undefined && !addedNotice) warnAboutLiveStream(url);
       broadcastTracksAdded(operatorName ?? localQueueActorName(), 1, announcedTitle);
       _refreshYouTubeTitle(queueItemId, title, videoId, playlistId);
       return queueItemId;
@@ -4127,8 +4123,7 @@ export function initYouTube(): void {
       // The first YouTube track also opens the keep-open window.
       showToast(t('youtube.added_to_playlist'), { afterWindow: () => true });
     }
-    // Last, so that the notices of the add and the load above do not cover it.
-    if (operatorName === undefined) warnAboutLiveStream(url);
+    // Last, so that the notices of the load above do not cover it.
     if (addedNotice) showToast(t(addedNotice), { afterWindow: () => true });
 
     // The titles that did not come with the list.
@@ -4492,7 +4487,7 @@ export function initYouTube(): void {
       // The sheet has already said that it adds only the video.
       if (videoId && playlistId && isPreviewedYouTubePlaylistRefused(playlistId)) playlistId = null;
       // The field can hold words around the link; the row keeps the link.
-      sourceUrl = getYouTubeSourceUrl(videoId, playlistId, isYouTubeLiveUrl(rawInput));
+      sourceUrl = getYouTubeSourceUrl(videoId, playlistId);
       const previewTitle = document.getElementById('youtube-preview-title');
       titleText = previewTitle?.textContent?.trim() || sourceUrl;
     }
@@ -4767,8 +4762,8 @@ export function initYouTube(): void {
     _addYouTubeToPlaylist(videoId, null, title, url);
   }
   bus.on('youtube:load-from-chat', (url, title) => addYouTubeLink(url, true, title));
-  bus.on('youtube:queue-video', (videoId, live) =>
-    addYouTubeLink(getYouTubeSourceUrl(videoId, null, live), false),
+  bus.on('youtube:queue-video', (videoId) =>
+    addYouTubeLink(getYouTubeSourceUrl(videoId, null), false),
   );
 
   // Host: Send YouTube state to newly connected peer (late-join bootstrap)

@@ -21,7 +21,7 @@ import {
   restoreYouTubeAudioVerified,
   writeYouTubeAudio,
 } from './iframe-audio.ts';
-import { isYouTubeLive, resolveYouTubeLiveStart } from './live-start.ts';
+import { isYouTubeLive, readYouTubeLength, resolveYouTubeLiveStart } from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 
 const PLAYER_STATE = Object.freeze({
@@ -736,8 +736,8 @@ export class YouTubeAuthorityArmController {
       const callbackCatchUpSeconds = run.releaseLatenessMs / 1000;
       const uncompensatedTarget = run.targetSeconds + run.catchUpSeconds + callbackCatchUpSeconds;
       run.releaseTargetSeconds = uncompensatedTarget + run.outputPositionAdvanceMs / 1000;
-      const duration = run.player.getDuration?.();
-      if (typeof duration === 'number' && Number.isFinite(duration) && duration > 0) {
+      const duration = readYouTubeLength(run.player);
+      if (duration > 0) {
         // Output compensation must not seek an otherwise playing target to
         // ENDED. An authoritative target already at the end remains legal.
         const outputCeiling = Math.max(uncompensatedTarget, duration - 0.05);

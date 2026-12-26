@@ -1,0 +1,342 @@
+/**
+ * @vitest-environment jsdom
+ *
+ * How a Standard room follows a running live: the real host and guest wiring
+ * on a scripted iframe that plays past every length it reports (live-iframe.ts).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MSG } from '../../core/constants.ts';
+import { bus } from '../../core/events.ts';
+import { getState, resetState } from '../../core/state.ts';
+import { clearAllManagedTimers } from '../../core/timers.ts';
+import { t } from '../../i18n/index.ts';
+import { broadcast, safeSend, sendToHost } from '../../network/peer.ts';
+import type { QueueItemId } from '../../types/index.ts';
+import { showToast } from '../../ui/toast.ts';
+import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
+import { stopYouTubeMode } from '../player.ts';
+import { resetYouTubeModuleState } from '../_state.ts';
+import { guestRendezvousSync, resetYouTubeSyncState } from '../sync.ts';
+import { YOUTUBE_LIVE_START_BEHIND_HEAD_SEC } from '../constants.ts';
+import {
+  knowsYouTubeTimeline,
+  limitYouTubeSeek,
+  reachYouTubePosition,
+  resolveYouTubeLiveStart,
+} from '../live-start.ts';
+import { makeIframeLive, type LiveIframeOptions } from './__helpers__/live-iframe.ts';
+import {
+  createFakeClockStarter,
+  setUpStandardRig,
+  type StandardRig,
+} from './__helpers__/standard-start-harness.ts';
+
+vi.mock('../../core/log.ts', () => ({
+  log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+vi.mock('../../ui/toast.ts', () => ({
+  showToast: vi.fn(),
+  showLoader: vi.fn(),
+  updateLoader: vi.fn(),
+}));
+vi.mock('../../network/peer.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../network/peer.ts')>()),
+  broadcast: vi.fn(),
+  safeSend: vi.fn(),
+  sendToHost: vi.fn(),
+}));
+vi.mock('../../network/shared-clock.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../network/shared-clock.ts')>()),
+  getHostNow: () => Date.now(),
+  getClockOffset: () => 0,
+  isClockCalibrated: () => true,
+}));
+
+const HOUR = 3_600;
+const LIVE: LiveIframeOptions = { ageSec: 30 * HOUR, rewindSec: 4 * HOUR };
+const FIRST = '90000000-0000-4000-8000-000000000021' as QueueItemId;
+const NEXT = '90000000-0000-4000-8000-000000000022' as QueueItemId;
+const VIDEO = 'liveTrack01';
+const startFakeClock = createFakeClockStarter(Date.UTC(2026, 11, 26, 0, 0, 0));
+let rig: StandardRig | null = null;
+
+beforeEach(() => {
+  startFakeClock();
+  clearAllManagedTimers();
+  resetState();
+  bus.clear();
+  vi.clearAllMocks();
+  resetYouTubeModuleState();
+  resetYouTubeSyncState();
+  document.body.innerHTML =
+    '<div class="video-wrapper"><div id="youtube-player-container"><div id="youtube-player"></div></div></div>';
+});
+
+afterEach(() => {
+  rig?.dispose();
+  rig = null;
+  cancelYouTubeAuthorityPreparation();
+  stopYouTubeMode({ silent: true });
+  clearAllManagedTimers();
+  resetYouTubeModuleState();
+  vi.clearAllTimers();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  bus.clear();
+  resetState();
+  document.body.innerHTML = '';
+  document
+    .querySelectorAll('script[src*="youtube.com/iframe_api"]')
+    .forEach((script) => script.remove());
+  delete window.onYouTubeIframeAPIReady;
+});
+
+async function setUp(role: 'host' | 'guest'): Promise<StandardRig> {
+  rig = await setUpStandardRig({
+    role,
+    sends: {
+      broadcast: vi.mocked(broadcast),
+      safeSend: vi.mocked(safeSend),
+      sendToHost: vi.mocked(sendToHost),
+    },
+    roomCode: '100002',
+    queueItemId: FIRST,
+    videoId: VIDEO,
+    nextQueueItemId: NEXT,
+    nextVideoId: 'nextTrack01',
+    hostPeerId: 'host-1',
+    guestPeerId: 'guest-1',
+  });
+  return rig;
+}
+
+const seeksSince = (current: StandardRig, from: number) =>
+  current.iframe().__log.filter(({ op }) => op === 'seekTo').length - from;
+const notices = () => vi.mocked(showToast).mock.calls.map(([message]) => message);
+
+describe('a host plays a live longer than the length its iframe reports', () => {
+  it('goes on reporting where it plays, and stays on the track', async () => {
+    const current = await setUp('host');
+    const fake = current.iframe();
+    makeIframeLive(fake, LIVE);
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(10_000);
+    const seeks = seeksSince(current, 0);
+    current.sent.length = 0;
+
+    await current.advanceTo(70_000);
+
+    const reports = current.sent.filter(({ frame }) => frame.type === MSG.YOUTUBE_SYNC);
+    expect(reports.length).toBeGreaterThan(15);
+    const [first, last] = [reports[0]!, reports.at(-1)!];
+    expect((last.frame.time as number) - (first.frame.time as number)).toBeCloseTo(
+      (last.at - first.at) / 1000,
+      1,
+    );
+    expect(last.frame.time as number).toBeGreaterThan(fake.getDuration() - 4 * HOUR);
+    expect(seeksSince(current, seeks)).toBe(0);
+    expect(getState('playlist.currentQueueItemId')).toBe(FIRST);
+    expect(fake.__state).toBe(1);
+    expect(notices().filter((notice) => notice === t('youtube.live_sync_warning'))).toHaveLength(1);
+  });
+
+  it('goes to the next track when the broadcast ends', async () => {
+    const current = await setUp('host');
+    const fake = current.iframe();
+    makeIframeLive(fake, LIVE);
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(30_000);
+    const next = vi.fn();
+    bus.on('playlist:next-track', next);
+    await current.advanceTo(40_000);
+    expect(next).not.toHaveBeenCalled();
+
+    fake.__setState(0);
+    await current.advanceTo(44_000);
+
+    expect(next).toHaveBeenCalledOnce();
+  });
+
+  it('goes back and returns to the present from the right end of the bar', async () => {
+    const current = await setUp('host');
+    const fake = current.iframe();
+    const live = makeIframeLive(fake, LIVE);
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(10_000);
+    bus.emit('youtube:seek-to', live.head() - 300);
+    await current.advanceTo(20_000);
+    expect(live.head() - fake.getCurrentTime()).toBeGreaterThan(290);
+    current.sent.length = 0;
+
+    bus.emit('youtube:seek-to', live.head() + HOUR);
+    await current.advanceTo(30_000);
+
+    const behind = live.head() - fake.getCurrentTime();
+    expect(behind).toBeGreaterThanOrEqual(YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
+    expect(behind).toBeLessThan(20);
+    for (const { frame } of current.sent) {
+      if (typeof frame.time === 'number') expect(frame.time).toBeLessThan(live.head());
+    }
+  });
+
+  it('leaves a broadcast that does not rewind where its iframe plays it', async () => {
+    const current = await setUp('host');
+    const fake = current.iframe();
+    makeIframeLive(fake, { ...LIVE, rewindSec: 0 });
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(10_000);
+    const seeks = seeksSince(current, 0);
+
+    await current.advanceTo(60_000);
+
+    expect(seeksSince(current, seeks)).toBe(0);
+    expect(fake.__state).toBe(1);
+  });
+});
+
+describe('a guest follows a live', () => {
+  /** Reports the host's position as its heartbeat does, `positionAt(ms since the start)`. */
+  async function follow(
+    current: StandardRig,
+    untilMs: number,
+    positionAt: (atMs: number) => number,
+  ): Promise<void> {
+    while (current.now() < untilMs) {
+      current.deliver({
+        type: MSG.YOUTUBE_SYNC,
+        queueItemId: FIRST,
+        time: positionAt(current.now()),
+        state: 1,
+        subIndex: 0,
+        videoId: VIDEO,
+        hostClock: Date.now(),
+      });
+      await current.advanceTo(current.now() + 3_000);
+    }
+  }
+
+  it('for longer than its first length, without taking the host for one in an ad', async () => {
+    const current = await setUp('guest');
+    const fake = current.iframe();
+    makeIframeLive(fake, LIVE);
+    const start = LIVE.ageSec - 12;
+    const hostPosition = (atMs: number) => start + atMs / 1000;
+    await follow(current, 12_000, hostPosition);
+    const seeks = seeksSince(current, 0);
+
+    await follow(current, 90_000, hostPosition);
+
+    expect(fake.__state).toBe(1);
+    expect(seeksSince(current, seeks)).toBeLessThanOrEqual(1);
+    expect(Math.abs(fake.getCurrentTime() - hostPosition(current.now()))).toBeLessThan(0.2);
+    expect(notices()).not.toContain(t('toast.host_ad'));
+    expect(notices().filter((notice) => notice === t('youtube.live_sync_warning'))).toHaveLength(1);
+  });
+
+  it('without learning a start delay for other videos from one that waited for its parts', async () => {
+    const current = await setUp('guest');
+    const fake = current.iframe();
+    makeIframeLive(fake, LIVE);
+    const { playVideo } = fake;
+    fake.playVideo = () => void setTimeout(playVideo, 600);
+    const learned = getState('youtube.guestPlayLatency');
+    const hostPosition = (atMs: number) => LIVE.ageSec - 12 + atMs / 1000;
+    await follow(current, 6_000, hostPosition);
+
+    guestRendezvousSync();
+    await follow(current, 15_000, hostPosition);
+
+    expect(notices()).toContain(t('toast.yt_rendezvous_done'));
+    expect(getState('youtube.guestPlayLatency')).toBe(learned);
+  });
+
+  it('a host that went back in it', async () => {
+    const current = await setUp('guest');
+    const fake = current.iframe();
+    makeIframeLive(fake, LIVE);
+    const hostPosition = (atMs: number) =>
+      LIVE.ageSec - 12 + atMs / 1000 - (atMs >= 15_000 ? 300 : 0);
+
+    await follow(current, 40_000, hostPosition);
+
+    expect(Math.abs(fake.getCurrentTime() - hostPosition(current.now()))).toBeLessThan(0.2);
+  });
+
+  it('keeps its place instead of seeking again and again for a part it does not hold', async () => {
+    const current = await setUp('guest');
+    const fake = current.iframe();
+    makeIframeLive(fake, LIVE);
+    const hostPosition = (atMs: number) => LIVE.ageSec + 8 + atMs / 1000;
+    await follow(current, 6_000, hostPosition);
+    const seeks = seeksSince(current, 0);
+
+    await follow(current, 60_000, hostPosition);
+
+    expect(seeksSince(current, seeks)).toBe(0);
+    expect(fake.__state).toBe(1);
+  });
+
+  it('plays its own head of a broadcast that does not rewind', async () => {
+    const current = await setUp('guest');
+    const fake = current.iframe();
+    makeIframeLive(fake, { ...LIVE, rewindSec: 0 });
+    await follow(current, 6_000, (atMs) => LIVE.ageSec - 12 + atMs / 1000);
+    const seeks = seeksSince(current, 0);
+
+    await follow(current, 60_000, (atMs) => LIVE.ageSec - 12 + atMs / 1000);
+
+    expect(seeksSince(current, seeks)).toBe(0);
+    expect(fake.__state).toBe(1);
+  });
+});
+
+/** What the real player answered on a public broadcast that had run for weeks. */
+describe('a position in a live', () => {
+  const player = (
+    current: number,
+    progress: { seekableEnd: number; duration?: number; allowSeeking?: boolean },
+    isLive = true,
+  ) => ({
+    getVideoData: () => ({ video_id: VIDEO, isLive }),
+    getCurrentTime: () => current,
+    getDuration: () => 3_000,
+    playerInfo: { progressState: { seekableStart: 1_000, ...progress } },
+  });
+  const atHead = player(4_998, { seekableEnd: 4_998, duration: 5_000 });
+  const behind = player(4_700, { seekableEnd: 5_000, duration: 5_000 });
+  const firstMoments = player(5_001, { seekableEnd: 5_001, duration: 8_600 });
+  const fixed = player(5_001, { seekableEnd: 5_001, duration: 5_000, allowSeeking: false });
+
+  it('starts ten seconds behind the newest part, or where it already is about there', () => {
+    expect(resolveYouTubeLiveStart(atHead, 4_998)).toBe(4_990);
+    expect(resolveYouTubeLiveStart(atHead, 4_987)).toBe(4_987);
+    expect(resolveYouTubeLiveStart(atHead, 0)).toBe(4_990);
+    expect(resolveYouTubeLiveStart(firstMoments, 5_001)).toBe(4_991);
+    expect(resolveYouTubeLiveStart(fixed, 5_001)).toBe(5_001);
+  });
+
+  it('that somebody chooses stays inside what every device can play', () => {
+    expect(limitYouTubeSeek(behind, 9_999)).toBe(4_990);
+    expect(limitYouTubeSeek(behind, 4_800)).toBe(4_800);
+    expect(limitYouTubeSeek(behind, 0)).toBe(1_000);
+    expect(limitYouTubeSeek(atHead, 9_999)).toBe(4_998);
+    expect(limitYouTubeSeek(fixed, 1_200)).toBe(5_001);
+    const recording = player(100, { seekableEnd: 3_000 }, false);
+    expect(limitYouTubeSeek(recording, 9_999)).toBe(2_999.9);
+    expect(limitYouTubeSeek(recording, 3_000)).toBe(3_000);
+  });
+
+  it('that the room asks for is taken only when this iframe holds it', () => {
+    expect(reachYouTubePosition(behind, 4_990)).toBe(4_990);
+    expect(reachYouTubePosition(behind, 5_004)).toBe(5_000);
+    expect(reachYouTubePosition(atHead, 5_004)).toBe(4_998);
+    expect(reachYouTubePosition(fixed, 4_900)).toBe(5_001);
+    // It does not say where its newest part ends, so the seek itself answers.
+    expect(reachYouTubePosition(firstMoments, 5_010)).toBe(5_010);
+  });
+
+  it('can be placed as soon as the iframe knows its window', () => {
+    expect(knowsYouTubeTimeline(atHead)).toBe(true);
+    expect(knowsYouTubeTimeline(player(0, { seekableEnd: 0 }))).toBe(false);
+  });
+});

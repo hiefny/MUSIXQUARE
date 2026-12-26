@@ -47,7 +47,8 @@ import {
   type ProPlaybackCommitRequest,
 } from '../pro-room/playback-authority-hooks.ts';
 import { isProRoomTrackChangeIntentPending } from './track-change-intent.ts';
-import { getCachedYtDuration } from '../youtube/_state.ts';
+import { getCachedYtDuration, getYouTubePlayer } from '../youtube/_state.ts';
+import { isYouTubeLive, limitYouTubeSeek } from '../youtube/live-start.ts';
 import {
   getRoomContext,
   hasRoomCapability,
@@ -1121,6 +1122,8 @@ export function getCurrentTrackLength(): number {
 
 /** Same limit as the host gives an administrator's request. The exact end stays allowed. */
 function limitToTrackLength(time: number): number {
+  const player = isYouTubeOwner() ? getYouTubePlayer() : null;
+  if (player && isYouTubeLive(player)) return limitYouTubeSeek(player, time);
   const length = getCurrentTrackLength();
   return length > 0 && time > length ? Math.max(0, length - 0.1) : time;
 }

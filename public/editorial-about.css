@@ -1292,14 +1292,67 @@ main {
     padding-top: 16px;
   }
 
-  .lp-hero .lp-h1 {
+  .lp-hero .lp-h1,
+  .lp-hero .lp-lead {
     margin-bottom: 16px;
+  }
+}
+
+@media (max-height: 379px) {
+  .lp-hero {
+    padding-top: 8px;
+  }
+
+  .lp-hero .lp-h1,
+  .lp-hero .lp-lead {
+    margin-bottom: 12px;
   }
 }
 
 @media (min-width: 720px) and (max-height: 480px) {
   .lp-hero .lp-h1 {
     font-size: min(7vw, 13vh);
+  }
+
+  /* The titles with the tallest lines are smaller here, and the longest texts
+     take the whole width, so that their buttons stay above the menu too. */
+  :is(
+      :lang(bn),
+      :lang(gu),
+      :lang(hi),
+      :lang(kn),
+      :lang(ml),
+      :lang(pa),
+      :lang(ta),
+      :lang(te),
+      :lang(ur),
+      :lang(vi)
+    )
+    .lp-hero
+    .lp-h1 {
+    font-size: min(7vw, 10vh);
+  }
+
+  :is(
+      :lang(bn),
+      :lang(fil),
+      :lang(gu),
+      :lang(hi),
+      :lang(kn),
+      :lang(ml),
+      :lang(pa),
+      :lang(ta),
+      :lang(te),
+      :lang(ur),
+      :lang(vi)
+    )
+    .lp-hero
+    .lp-lead {
+    max-width: none;
+  }
+
+  :is(:lang(ml), :lang(ta)) .lp-hero .lp-lead {
+    font-size: 15px;
   }
 }
 
@@ -1313,5 +1366,11 @@ main {
   .lp-toast,
   .static-lang-picker {
     display: none;
+  }
+
+  /* The clock card fades its numbers between two rounds; paper shows them. */
+  .lp-sync__timecode,
+  .lp-sync__peer-tc {
+    opacity: 1 !important;
   }
 }

@@ -429,7 +429,20 @@ a {
   }
 }
 
+/* On paper the text is dark on white, as on the About and History pages. */
 @media print {
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --surface-2: #fff;
+    --divider: #ccc;
+    --text-main: #111;
+    --text-sub: #333;
+    --text-muted: #555;
+    --accent: #111;
+  }
+
   .policy-accordion,
   .policy-accordion[open] {
     padding-bottom: 32px;
@@ -446,6 +459,17 @@ a {
 
   .policy-accordion:not([open]) > :not(.policy-accordion__summary) {
     display: block !important;
+  }
+
+  /* Its question list keeps the space between two questions. */
+  .policy-doc > .policy-accordion:not([open]) > dl {
+    display: grid !important;
+  }
+
+  /* A title stays with its section, and a question with its answer. */
+  .policy-accordion__summary,
+  .policy-doc dt {
+    break-after: avoid;
   }
 
   /* The box around a closed section's text hides it, whatever the text says. */

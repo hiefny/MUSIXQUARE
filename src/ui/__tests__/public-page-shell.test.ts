@@ -12,6 +12,45 @@ const read = (file: string): string => readFileSync(resolve(file), 'utf8');
 const plainScript = (source: string): string =>
   ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
 
+/** The value a rule of one media block gives, as the browser would read it. */
+function valueIn(file: string, params: string, selector: string, prop: string): string | null {
+  let found: string | null = null;
+  parseCss(read(file)).walkAtRules('media', (media) => {
+    if (media.params !== params) return;
+    media.walkRules((rule) => {
+      if (!rule.selectors.includes(selector)) return;
+      rule.walkDecls(prop, (declaration) => {
+        found = declaration.value;
+      });
+    });
+  });
+  return found;
+}
+
+describe('the narrowest and the lowest screens', () => {
+  it('leave the header button the width of one line', () => {
+    expect(valueIn('public/editorial-base.css', '(max-width: 359.98px)', '.lp-header', 'gap')).toBe(
+      '6px',
+    );
+  });
+
+  it('keep the first button above the floating menu', () => {
+    for (const [params, space] of [
+      ['(max-height: 480px)', '16px'],
+      ['(max-height: 379px)', '12px'],
+    ] as const) {
+      expect(
+        valueIn('public/editorial-base.css', params, '.editorial-page .lp-btn-row', 'margin-top'),
+        params,
+      ).toBe(space);
+      expect(
+        valueIn('public/editorial-about.css', params, '.lp-hero .lp-lead', 'margin-bottom'),
+        params,
+      ).toBe(space);
+    }
+  });
+});
+
 describe('the page tabs', () => {
   it('keep their width when the address carries a language', () => {
     const widths: Rule[] = [];

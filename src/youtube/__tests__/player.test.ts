@@ -1910,69 +1910,7 @@ describe('YouTube Player', () => {
       vi.mocked(getManagedTimer).mockReturnValue(null);
     });
 
-    it('routes a native playlist advance to the PRO server without local traversal', async () => {
-      const { initYouTube } = await import('../player.ts');
-      const { setYouTubePlayer } = await import('../_state.ts');
-      const { broadcast } = await import('../../network/peer.ts');
-      const commandHandler = vi.fn();
-      registerProPlaybackCommandHandler(commandHandler);
-      const player = {
-        getCurrentTime: vi.fn(() => 0.2),
-        getDuration: vi.fn(() => 120),
-        getPlayerState: vi.fn(() => 3),
-        getPlaylistIndex: vi.fn(() => 1),
-        getPlaylist: vi.fn(() => ['video-1', 'video-2']),
-        getVideoData: vi.fn(() => ({ video_id: 'video-2', title: 'Video 2' })),
-        loadVideoById: vi.fn(),
-        pauseVideo: vi.fn(),
-        playVideo: vi.fn(),
-        seekTo: vi.fn(),
-      } as unknown as YouTubePlayerInstance;
-      setYouTubePlayer(player);
-      setPlaybackYouTubePlaying();
-      setState('playlist.items', [
-        {
-          queueItemId: QUEUE_ITEM_ID,
-          type: 'youtube',
-          videoId: 'video-1',
-          playlistId: 'playlist-1',
-          name: 'Playlist',
-        },
-      ] satisfies PlaylistItem[]);
-      setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-      setState('sync.youtubeLocalOffset', -3);
-      setState('sync.youtubeCoordinatorAppliedOffset', -3);
-      setState('room.context', {
-        kind: 'pro',
-        roomId: '000001',
-        role: 'member',
-        coordinatorId: null,
-        epoch: 1,
-        snapshotRevision: 1,
-        capabilities: ['playback.control'],
-      });
-      initYouTube();
-
-      bus.emit('youtube:sub-video-advanced');
-      await Promise.resolve();
-
-      expect(commandHandler).toHaveBeenCalledWith(
-        expect.objectContaining({
-          kind: 'advance-sub-video',
-          roomId: '000001',
-          roomEpoch: 1,
-          queueItemId: QUEUE_ITEM_ID,
-        }),
-      );
-      expect(player.loadVideoById).not.toHaveBeenCalled();
-      expect(player.seekTo).not.toHaveBeenCalled();
-      expect(player.playVideo).not.toHaveBeenCalled();
-      expect(getState('sync.youtubeLocalOffset')).toBe(-3);
-      expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBe(-3);
-      expect(broadcast).not.toHaveBeenCalled();
-    });
-
-    it('routes the 0.8s playlist pre-empt event to the same PRO server command', async () => {
+    it('routes a step inside a playlist to the PRO server command', async () => {
       const { initYouTube } = await import('../player.ts');
       const { setYouTubePlayer } = await import('../_state.ts');
       const commandHandler = vi.fn();

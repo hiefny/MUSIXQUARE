@@ -1524,10 +1524,8 @@ interface BaseEventMap {
   // isTrackTransition=true: caller is a block-to-block YT-to-YT track switch
   // (existing player ran loadVideoById on a different video). Handler pauses
   // the host and uses TRACK_TRANSITION_RENDEZVOUS_MS so guests get a 4s
-  // window to loadVideoById the new entry before the synchronized resume —
-  // mirrors the youtube:sub-video-advanced flow used inside a single
-  // playlist's sub-items. Default (omitted/false) is the URL-input
-  // first-load path where STAGE2_RENDEZVOUS_BROADCAST_MS is enough.
+  // window to loadVideoById the new entry before the synchronized resume.
+  // Default (omitted/false) is the URL-input first-load path where STAGE2_RENDEZVOUS_BROADCAST_MS is enough.
   'youtube:auto-play': [
     intent?:
       | boolean
@@ -1549,13 +1547,6 @@ interface BaseEventMap {
   'youtube:seek-to': [seconds: number];
   'youtube:try-next-internal': [callback: (success: boolean) => void];
   'youtube:try-prev-internal': [callback: (success: boolean) => void];
-  /**
-   * Emitted by iframe.ts when the YouTube IFrame auto-advances between
-   * sub-videos in a playlist (ENDED does not fire for intra-playlist
-   * transitions). player.ts listens and starts the transition rendezvous so
-   * guests stay aligned across the sub-video boundary.
-   */
-  'youtube:sub-video-advanced': [];
   /**
    * Emitted by iframe.ts from onYouTubePlayerReady. The URL-input path waits
    * for this event before starting rendezvous sync on a fresh player.

@@ -1108,25 +1108,6 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     expect(lastTimerCallback(offsets.STANDARD_HOST_YOUTUBE_END_HOLD_TIMER)).toBeUndefined();
   });
 
-  it('uses canonical remaining time for native playlist preemption and preserves automatic output compensation', async () => {
-    const { player } = await createCompensatedHostEnd();
-    vi.mocked(player.getPlayerState).mockReturnValue(1);
-    vi.mocked(player.getPlaylistIndex!).mockReturnValue(0);
-    vi.mocked(player.getCurrentTime).mockReturnValue(119.3);
-    const nextInternal = vi.fn();
-    const manual = vi.fn();
-    bus.on('youtube:try-next-internal', nextInternal);
-    bus.on('youtube:set-coordinator-manual-offset', manual);
-    const { updateYouTubeUIForTests } = await import('../iframe.ts');
-    updateYouTubeUIForTests();
-    expect(nextInternal).not.toHaveBeenCalled();
-    expect(manual).not.toHaveBeenCalled();
-    vi.mocked(player.getCurrentTime).mockReturnValue(119.5);
-    updateYouTubeUIForTests();
-    expect(nextInternal).toHaveBeenCalledOnce();
-    expect(manual).not.toHaveBeenCalled();
-  });
-
   async function createCommittedProErrorObserver(canControl: boolean) {
     const player = createMockYtPlayer();
     const handle = await createPlayerInYouTubeMode(player);
@@ -5436,7 +5417,6 @@ describe('zero-start iframe projection barrier', () => {
 
     lastTimerCallback('youtubeUILoop')?.();
 
-    expect(getState('youtube.currentSubIndex')).toBe(1);
     expect(metadataEvents).toContainEqual(
       expect.objectContaining({ title: 'New exact title', artist: 'New exact channel' }),
     );
@@ -5494,7 +5474,7 @@ describe('zero-start iframe projection barrier', () => {
     expect(getState('player.currentTrackMeta')?.artist).toBeUndefined();
   });
 
-  it('keeps the legacy UI heartbeat and auto-advance loop inert while in-flight', async () => {
+  it('keeps the legacy UI heartbeat loop inert while in-flight', async () => {
     const player = createMockYtPlayer();
     vi.mocked(player.getCurrentTime!).mockReturnValue(9.5);
     vi.mocked(player.getDuration!).mockReturnValue(10);
@@ -5506,9 +5486,7 @@ describe('zero-start iframe projection barrier', () => {
     expect(uiTick).toBeDefined();
 
     const timeUpdates = vi.fn();
-    const autoAdvance = vi.fn();
     bus.on('ui:time-update', timeUpdates);
-    bus.on('youtube:try-next-internal', autoAdvance);
     setManagedTimerMock.mockClear();
     zeroStartFacade.inFlight = true;
     zeroStartFacade.active = true;
@@ -5520,7 +5498,6 @@ describe('zero-start iframe projection barrier', () => {
     // The UI loop's gate reads the in-flight export.
     expect(isYouTubeZeroStartInFlight).toHaveBeenCalled();
     expect(timeUpdates).not.toHaveBeenCalled();
-    expect(autoAdvance).not.toHaveBeenCalled();
     expect(setManagedTimerMock.mock.calls.some(([name]) => name === 'youtubeSyncLoop')).toBe(false);
   });
 });

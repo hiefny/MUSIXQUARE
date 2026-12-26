@@ -494,23 +494,6 @@ describe("H3 owner queries: what a Standard host's stage-2 'yt-auto-sync' wait s
     ]);
   });
 
-  it('holds youtube:sub-video-advanced during the wait (iframe.ts:3760)', async () => {
-    const current = await hostRig();
-    const advanced: number[] = [];
-    bus.on('youtube:sub-video-advanced', () => advanced.push(current.now()));
-    await current.advanceTo(100);
-    scheduleYtAutoSync(10);
-    await current.advanceTo(600);
-    current.iframe().__playlistIdx = 1;
-    await current.advanceTo(1_600);
-    expect(advanced).toEqual([]);
-    await current.advanceTo(2_700);
-    current.iframe().__playlistIdx = 2;
-    await current.advanceTo(3_300);
-    // The next UI tick after the wait detects the change.
-    expect(advanced).toEqual([3_000]);
-  });
-
   it('takes the midSync seek path during the wait and the paused path after (player.ts:1862)', async () => {
     const current = await hostRig();
     await current.advanceTo(100);

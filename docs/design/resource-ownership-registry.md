@@ -833,9 +833,8 @@ RO-59 accepted-exception
   PRO pause-gate settlement, which since Phase 6 6C-2 is the iframe audio owner's start hold
   (`src/youtube/iframe-audio.ts`, RO-12), asked there at the write. Since
   Phase 6 6A-1 other modules ask the start-timer owners rather than read the timers by name:
-  `sync.ts`'s heartbeat hold, `iframe.ts`'s sub-video advance check,
-  `src/youtube/native-control-authority.ts` (`hasProtectedTransitionOwner`) and the Pause handler of
-  `src/player/media-session.ts` ask
+  `sync.ts`'s heartbeat hold, `src/youtube/native-control-authority.ts`
+  (`hasProtectedTransitionOwner`) and the Pause handler of `src/player/media-session.ts` ask
   `isYouTubeAutoSyncPending` (`src/youtube/player-runtime-bridge.ts`, which since 6C-2 no longer
   carries the PRO pause gate), which `player.ts` answers
   from its own `'yt-auto-sync'` timer, the timer the ledger's legacy claim reads for `iframe.ts`'s

@@ -1152,8 +1152,7 @@ const START_TIMER_READ_BASELINE: Baseline = new Map<string, Allowance>([
       count: 1,
       reason:
         'the PRO coordinator nudge in onYouTubePlayerStateChange (stays); the auxiliary ' +
-        "YOUTUBE_STATE hold and the sub-video advance check ask the 'yt-auto-sync' owner " +
-        'query since Phase 6 6A-1',
+        "YOUTUBE_STATE hold asks the 'yt-auto-sync' owner query since Phase 6 6A-1",
     },
   ],
   [

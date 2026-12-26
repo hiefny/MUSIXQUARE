@@ -369,18 +369,16 @@ function routeProYouTubeToggleIntent(): boolean {
 }
 
 /**
- * Hand native YouTube-playlist traversal to the PRO room authority.
+ * Hand a step to the next video of a playlist to the PRO room authority.
  *
- * The iframe can expose the boundary twice: once through the 0.8s pre-empt
- * path and again after its native playlist engine changes index. Both calls
- * are stamped with the same locally committed revision by the playback seam,
- * so the room server's existing CAS accepts at most one `next` transition.
+ * The playback seam stamps it with the locally committed revision, so the room
+ * server's existing CAS accepts at most one `next` transition of it.
  */
 function routeProYouTubeSubVideoAdvance(): boolean {
   const queueItemId = getCurrentQueueItemId();
-  // A PRO room must never fall back to local iframe traversal. If its local
-  // projection is temporarily incomplete, consume the native boundary and
-  // let the next canonical server snapshot repair it.
+  // A PRO room must never fall back to local traversal. If its local
+  // projection is temporarily incomplete, consume the step and let the
+  // next canonical server snapshot repair it.
   if (!queueItemId) return getRoomContext().kind === 'pro';
   const player = getYouTubePlayer();
   let positionSeconds = 0;
@@ -509,7 +507,6 @@ import {
 } from './sync.ts';
 import {
   adoptPendingManualOffsetInput,
-  cancelStandardHostManualOffsetTransaction,
   deferPastStandardHostManualOffset,
   isStandardHostManualOffsetTransactionPending,
 } from './standard-host-manual-offset-gate.ts';
@@ -3415,10 +3412,7 @@ export function initYouTube(): void {
       // Block-to-block YT-to-YT track switch (system-playlist navigation
       // between distinct YouTube entries). The new video was loaded without
       // autoplay, so this start is the rendezvous itself: without this branch
-      // guests would drift relative to the host. Pause + 4s TRACK_TRANSITION
-      // mirrors youtube:sub-video-advanced so cross-block transitions match the
-      // rendezvous UX users already expect from sub-video transitions inside a
-      // single playlist.
+      // guests would drift relative to the host.
       const currentTime = options.targetTime ?? readCanonicalYouTubeTime(player);
       try {
         player.pauseVideo?.();
@@ -3459,112 +3453,6 @@ export function initYouTube(): void {
       rendezvousDelayMs: options.rendezvousDelayMs ?? STAGE2_RENDEZVOUS_BROADCAST_MS,
       state: targetState,
       freshStart,
-    });
-  });
-
-  // YouTube sub-video auto-advance inside a playlist: iframe.ts's
-  // updateYouTubeUI detects the sub-index transition and emits this event
-  // (ENDED does not fire for intra-playlist boundaries, so the normal
-  // playlist:next-track path is bypassed). Re-apply the transition rendezvous
-  // here so guests stay aligned across the sub-video boundary.
-  bus.on('youtube:sub-video-advanced', () => {
-    if (routeProYouTubeSubVideoAdvance()) return;
-
-    const player = getYouTubePlayer();
-    if (!player?.playVideo) return;
-
-    // Native auto-advance has already entered a different video's timeline.
-    // The previous video's settling anchor/applied boundary cannot describe
-    // this new video; start from the raw new-video position and re-resolve the
-    // participant's requested local offset below.
-    if (isCanonicalYouTubeManualOffsetEndpoint()) {
-      cancelStandardHostManualOffsetTransaction();
-      clearProCoordinatorYouTubeNudgeAnchor();
-      setState('sync.youtubeCoordinatorAppliedOffset', 0);
-    }
-
-    // Force-pause the host regardless of current state. At the moment of
-    // detection the player may be in BUFFERING or PLAYING; we want it
-    // paused so the transition rendezvous has a deterministic starting point.
-    // pauseVideo on a non-playing player is a safe no-op per YT IFrame API.
-    try {
-      player.pauseVideo?.();
-    } catch {
-      /* noop */
-    }
-
-    // Capture the position the new sub-video has reached so guests seek
-    // to the same spot instead of jumping back to 0. getCurrentTime on a
-    // just-advanced sub-video is usually a very small value but not always
-    // exactly 0 (YouTube may have buffered a few frames ahead).
-    const currentTime = (() => {
-      try {
-        const rawTime = player.getCurrentTime?.() || 0;
-        return Number.isFinite(rawTime) && rawTime >= 0 ? rawTime : 0;
-      } catch {
-        return 0;
-      }
-    })();
-
-    // Explicitly extract the new videoId from the playlist array instead of
-    // relying on player.getVideoData() inside scheduleYtAutoSync. The IFrame API
-    // updates getPlaylistIndex() slightly before getVideoData(), causing the host
-    // to accidentally broadcast the OLD video's ID with the NEW subIndex. Guests
-    // receiving the old ID interpret it as a mismatch, explicitly load the OLD
-    // video via loadVideoById(), and wait through a rendezvous on the wrong track.
-    let nextIdx = -1;
-    let nextVideoId: string | undefined;
-    try {
-      nextIdx = player.getPlaylistIndex?.() ?? -1;
-      const pList = player.getPlaylist?.() || [];
-      if (nextIdx >= 0 && nextIdx < pList.length) {
-        nextVideoId = pList[nextIdx];
-      }
-    } catch {
-      /* noop */
-    }
-
-    // Fallback: the native IFrame API occasionally returns an empty list
-    // from getPlaylist() when idle. Pull the cached IDs from our scraped map.
-    if (!nextVideoId && nextIdx > 0) {
-      const currentTrack = getQueueItemById(getCurrentQueueItemId());
-      const pid = currentTrack?.playlistId;
-      if (pid) {
-        nextVideoId = getPlaylistSubItems(currentTrack)?.ids?.[nextIdx];
-        log.debug(`[YouTube] Auto-advance cache fallback for index ${nextIdx} -> ${nextVideoId}`);
-      }
-    }
-
-    // Hijack native auto-advance into single-video mode, send Stage 1
-    // immediately, then follow with the usual precision rendezvous.
-    if (nextVideoId && nextIdx > 0) {
-      log.debug('[YouTube] Hijacking native auto-advance');
-      setYouTubeSubIndex(nextIdx); // update highlight immediately
-      if (tryBeginYouTubeZeroStart(nextVideoId, nextIdx)) return;
-      player.loadVideoById?.(nextVideoId);
-
-      // Reapply the requested local nudge against this new
-      // video's boundaries; Stage 1 still broadcasts without a delay.
-      scheduleYtAutoSync(currentTime, {
-        subIndex: nextIdx,
-        videoId: nextVideoId,
-        rendezvousDelayMs: TRACK_TRANSITION_RENDEZVOUS_MS,
-        freshStart: true,
-      });
-      return;
-    }
-
-    setYtAutoplayIntent(true); // avoid pause-back guard firing post-sync
-    // skipSeek:true — host is already at currentTime after the force-pause,
-    // re-seeking would only introduce an extra BUFFERING round-trip.
-    // Track transitions use the longer rendezvous allowance so guests can load
-    // the new video via loadVideoById before precision synchronization.
-    scheduleYtAutoSync(currentTime, {
-      subIndex: nextIdx !== -1 ? nextIdx : undefined,
-      videoId: nextVideoId,
-      skipSeek: true,
-      rendezvousDelayMs: TRACK_TRANSITION_RENDEZVOUS_MS,
-      freshStart: true,
     });
   });
 

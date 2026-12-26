@@ -113,7 +113,6 @@ import {
 } from './authority-arm.ts';
 import {
   consumePendingAutoSyncOnReadyFromIframe,
-  isYouTubeAutoSyncPending,
   isYouTubeStartUnderWay,
   joinLateNamedYouTubeLive,
 } from './player-runtime-bridge.ts';
@@ -1212,8 +1211,6 @@ interface IframeRuntime {
   lastStateBroadcast: number;
   /** Last broadcast player state (for state-aware dedup). */
   lastBroadcastState: number;
-  /** Last playlist index that was preempted for auto-advance. Prevents infinite looping within 0.8s */
-  lastPreemptIdx: number;
   /** Timestamp when the player first entered a "stuck" (non-playing) state.
    *  Null while the player is PLAYING/PAUSED, or when one of the legitimate-
    *  stall guards applies (iOS gate, tab hidden). See the
@@ -1244,7 +1241,6 @@ const _ifr: IframeRuntime = {
   expectedMetadataVideoId: null,
   lastStateBroadcast: 0,
   lastBroadcastState: -1,
-  lastPreemptIdx: -1,
   unavailableStuckSince: null,
   playbackWanted: false,
   pausedPlayRequest: -1,
@@ -1807,12 +1803,6 @@ export function loadYouTubeVideo(
   _ifr.pausedPlayRequest = -1;
   _ifr.playRequestBeforeLoad = getYtPlayRequest();
   _ifr.hasPlayed = false;
-
-  // Reset pre-empt guard on every new load. The guard compares against
-  // the iframe's current playlistIdx; if the value is stale from a prior
-  // playlist (e.g. lastPreemptIdx=9 then switching to a new playlist
-  // that happens to land on index 9), pre-empt would incorrectly block.
-  _ifr.lastPreemptIdx = -1;
 
   const player = getYouTubePlayer();
 
@@ -2413,12 +2403,11 @@ function createYouTubePlayer(
   // Fixes: loadPlaylist() is async, so pauseVideo() on UNSTARTED is a no-op.
   setYtAutoplayIntent(prime ? false : autoplay);
 
-  // Reset sub-index cache so the sub-video auto-advance detector (in
-  // updateYouTubeUI) doesn't mistake the initial index of a freshly loaded
-  // track for a mid-playlist transition. The cache is populated on the
-  // first updateYouTubeUI tick after the player becomes ready.
+  // Reset sub-index cache so updateYouTubeUI doesn't mistake the initial index
+  // of a list that a guest has just loaded for a mid-playlist transition. The
+  // cache is populated on the first updateYouTubeUI tick after the player
+  // becomes ready.
   setCachedYtPlaylistIdx(-1);
-  _ifr.lastPreemptIdx = -1;
 
   expectYouTubeMetadataVideoId(videoId);
 
@@ -3229,8 +3218,8 @@ function updateYouTubeUI(): void {
   // While zero-start is preparing/armed/scheduled/starting, the controller
   // is the sole owner of the iframe timeline. The legacy UI loop must not
   // heal a heartbeat, project the warm-up position, or mistake a transient
-  // CUED/BUFFERING state for unavailable/native auto-advance. The real
-  // release PLAYING closes `inFlight` synchronously in the state handler,
+  // CUED/BUFFERING state for an unavailable video. The real release PLAYING
+  // closes `inFlight` synchronously in the state handler,
   // after which the ordinary loop resumes without a second code path.
   if (isYouTubeStartArmBusy()) return;
 
@@ -3301,10 +3290,10 @@ function updateYouTubeUI(): void {
         appliedHostOffset,
       )
     ) {
-      // Standard rooms still derive natural end and native playlist advance
-      // from the host iframe. Bring the physical and canonical clocks back
-      // together before either reaches that boundary; the offset remains
-      // participant-local everywhere else in the track.
+      // Standard rooms still derive the natural end from the host iframe. Bring
+      // the physical and canonical clocks back together before either reaches
+      // that boundary; the offset remains participant-local everywhere else in
+      // the track.
       bus.emit('youtube:set-coordinator-manual-offset', 0);
       return;
     }
@@ -3427,30 +3416,6 @@ function updateYouTubeUI(): void {
       _ifr.unavailableStuckSince = null;
     }
 
-    // Pre-empt slow native auto-advance. When the iframe's native playlist
-    // engine is active (playlistIdx !== -1), its automatic transition to
-    // the next video can stall for several seconds on large playlists.
-    // Intercepting 0.5~0.8s before the track ends lets us swap to
-    // single-video mode ourselves and keep guests in sync.
-    const hostConn = getState('network.hostConn');
-    if (!hostConn && playlistIdx !== -1 && state === 1 && _ifr.lastPreemptIdx !== playlistIdx) {
-      const timeRemaining = rawDuration - canonicalTime;
-      if (rawDuration > 0 && timeRemaining <= 0.8 && timeRemaining > 0) {
-        log.debug(
-          `[YouTube] Pre-empting native auto-advance (remaining: ${timeRemaining.toFixed(2)}s)`,
-        );
-        _ifr.lastPreemptIdx = playlistIdx;
-        // Route a PRO playlist boundary through the authority seam rather than
-        // exposing a public `next` command. An authorized controller reports
-        // the current video's near-end observation; an ordinary listener is
-        // consumed locally without mutating the room. Standard rooms retain
-        // the legacy internal-navigation fallback below.
-        if (routeCurrentProYouTubeObservation('ended')) return;
-        bus.emit('youtube:try-next-internal', () => {});
-        return;
-      }
-    }
-
     // Reset cache when playlist sub-index changes (= different video)
     let subIndexJustChanged = false;
     if (playlistIdx !== getCachedYtPlaylistIdx()) {
@@ -3469,6 +3434,7 @@ function updateYouTubeUI(): void {
       const hostConn = getState('network.hostConn');
 
       // ── Guest-side: suppress independent auto-advance ──────────────
+      // Only a list that the host named without a video plays here natively.
       // YouTube iframe auto-advances to the next video in a playlist
       // independently on each device. In a Mix (RD...) playlist, the order
       // is personalized per device, so the guest's "next" video is likely
@@ -3500,19 +3466,6 @@ function updateYouTubeUI(): void {
       // can then repopulate it without being erased after the barrier begins.
       if (!hostVideoDataHasExactAuthor) {
         updatePlaybackTrackDetails({ artist: null }, currentTrack ?? null);
-      }
-
-      // ── Host-side: sub-video auto-advance detection ────────────────
-      // YouTube IFrame auto-advances between sub-videos in a playlist
-      // WITHOUT firing an ENDED event, so our ENDED → playlist:next-track
-      // path never runs and guests diverge until drift correction catches up.
-      // Detect the transition here and start the track-transition rendezvous.
-      if (!hostConn && prevIdx !== -1 && playlistIdx >= 0 && !isYouTubeAutoSyncPending()) {
-        setYouTubeSubIndex(playlistIdx);
-        log.debug(
-          `[YouTube] Sub-video auto-advance detected: ${prevIdx} → ${playlistIdx} (state=${state}), starting the transition rendezvous`,
-        );
-        bus.emit('youtube:sub-video-advanced');
       }
 
       // Pre-emptive title update from subItemsMap (if available) for instant feedback

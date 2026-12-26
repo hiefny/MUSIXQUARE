@@ -1016,7 +1016,7 @@ const ko = {
   'system_audio.receive_failed':
     '시스템 오디오를 수신하지 못했어요\n방장에게 공유를 다시 시작해 달라고 요청해 주세요',
   'system_audio.remote_receive_limit':
-    '2시간이 지나 시스템 오디오 수신이 자동으로 종료됐어요\n계속 들으려면 방에 다시 입장해 주세요',
+    '2시간이 지나 시스템 오디오 수신이 종료됐어요\n계속 들으려면 방에 다시 입장해 주세요',
   'system_audio.device_limit': '시스템 오디오는 이 기기를 포함해 {{count}}대까지 공유할 수 있어요',
   'system_audio.device_limit_stopped':
     '기기가 {{count}}대를 넘어서 시스템 오디오 공유를 종료했어요',

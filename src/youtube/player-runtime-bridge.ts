@@ -18,6 +18,7 @@ interface YouTubePlayerRuntimeHooks {
   consumePendingAutoSyncOnReady(): PendingAutoSyncOptions | null;
   getPendingAutoSyncState(): 1 | 2 | null;
   isYouTubeAutoSyncPending(): boolean;
+  isStandardHostYouTubePausing(): boolean;
   joinLateNamedLive(): void;
 }
 
@@ -26,6 +27,7 @@ const unavailableHooks: YouTubePlayerRuntimeHooks = {
   consumePendingAutoSyncOnReady: () => null,
   getPendingAutoSyncState: () => null,
   isYouTubeAutoSyncPending: () => false,
+  isStandardHostYouTubePausing: () => false,
   joinLateNamedLive: () => undefined,
 };
 
@@ -59,6 +61,11 @@ export function consumePendingAutoSyncOnReadyFromIframe(): PendingAutoSyncOption
  */
 export function isYouTubeAutoSyncPending(): boolean {
   return runtimeHooks.isYouTubeAutoSyncPending();
+}
+
+/** Whether this Standard host's room was paused, but still shows playing until its video says so. */
+export function isStandardHostYouTubePausing(): boolean {
+  return runtimeHooks.isStandardHostYouTubePausing();
 }
 
 /** The playing iframe names a live only now, after its start from the top. */

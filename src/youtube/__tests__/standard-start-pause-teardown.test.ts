@@ -34,7 +34,11 @@ import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { isStandardHostYouTubeLocalStartPending } from '../local-offset.ts';
 import { stopYouTubeMode } from '../player.ts';
 import { STAGE2_RENDEZVOUS_BROADCAST_MS } from '../constants.ts';
-import { isYouTubeAutoSyncPending, isYouTubeStartUnderWay } from '../player-runtime-bridge.ts';
+import {
+  isStandardHostYouTubePausing,
+  isYouTubeAutoSyncPending,
+  isYouTubeStartUnderWay,
+} from '../player-runtime-bridge.ts';
 import {
   isStandardHostManualOffsetTransactionPending,
   prepareStandardHostManualOffsetRuntimeForTests,
@@ -354,6 +358,25 @@ describe('Standard host pausing while an earlier press still settles', () => {
     expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
   }
 
+  /** A pause below the App's own record of its commands: the iframe reads as playing until then. */
+  function makeRealPauseSlow(current: StandardRig, ms: number): void {
+    const fake = current.iframe();
+    let commands = 0;
+    const play = fake.playVideo;
+    fake.playVideo = () => {
+      commands += 1;
+      play();
+    };
+    fake.pauseVideo = () => {
+      const command = (commands += 1);
+      setTimeout(() => {
+        fake.__setState(2);
+        if (commands !== command) fake.__setState(1);
+      }, ms);
+    };
+    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
+  }
+
   /** The iframe's own PAUSED, BUFFERING, PLAYING of a seek; a pauseVideo() ends it paused. */
   async function reportSeek(current: StandardRig, position?: number): Promise<void> {
     const fake = current.iframe();
@@ -505,6 +528,43 @@ describe('Standard host pausing while an earlier press still settles', () => {
     current.iframe().__setState(2);
     await wait(current, 100);
     expect(getState('playback.activity')).toBe('paused');
+  });
+
+  it('plays the room on a Play that follows a Pause the iframe has not reported', async () => {
+    const { current } = await playingHost();
+    makeRealPauseSlow(current, 200);
+    const frameIndex = current.sent.length;
+    bus.emit('youtube:toggle-play', false);
+    expect(current.iframe().__state).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
+    expect(isStandardHostYouTubePausing()).toBe(true);
+    bus.emit('youtube:toggle-play', true);
+    expect(isStandardHostYouTubePausing()).toBe(false);
+    expect(isYouTubeAutoSyncPending()).toBe(true);
+
+    await wait(current, STAGE2_RENDEZVOUS_BROADCAST_MS + 50);
+    expect(roomStates(current, frameIndex)).toEqual([
+      `${MSG.YOUTUBE_STATE} 2`,
+      `${MSG.YOUTUBE_STATE} 1`,
+      `${MSG.YOUTUBE_SYNC} 1`,
+    ]);
+    expect(getState('playback.activity')).toBe('playing');
+  });
+
+  it('keeps such a Pause through a seek, and forgets it once the iframe reports it', async () => {
+    const { current } = await playingHost();
+    makeRealPauseSlow(current, 200);
+    const frameIndex = current.sent.length;
+    bus.emit('youtube:toggle-play', false);
+    bus.emit('youtube:seek-to', 60);
+    await wait(current, 1_000);
+    expect(getState('playback.activity')).toBe('paused');
+    expect(roomStates(current, frameIndex).filter((sent) => sent.endsWith(' 1'))).toEqual([]);
+
+    current.iframe().__setState(1);
+    await wait(current, 100);
+    expect(getState('playback.activity')).toBe('playing');
+    expect(isStandardHostYouTubePausing()).toBe(false);
   });
 
   it('pauses the room on a Pause inside the video after Play, Pause and Play in quick order', async () => {

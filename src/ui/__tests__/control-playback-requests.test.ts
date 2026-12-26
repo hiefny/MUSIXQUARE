@@ -20,6 +20,10 @@ import {
   type ProPlaybackUserIntent,
 } from '../../pro-room/playback-authority-hooks.ts';
 import type { DataConnection, PlaylistItem } from '../../types/index.ts';
+import { makeFakeYtPlayer } from '../../youtube/__tests__/__helpers__/fake-yt-player.ts';
+import { setYouTubePlayer, type YouTubePlayerInstance } from '../../youtube/_state.ts';
+import { instrumentYouTubeStableControls } from '../../youtube/native-control-origin.ts';
+import { initYouTube, stopYouTubeMode } from '../../youtube/player.ts';
 import { runBrowserCommand } from '../control-runtime.ts';
 import { initPlayerControls } from '../player-controls.ts';
 
@@ -176,6 +180,30 @@ describe('a Play or Pause that follows one still on its way', () => {
     expect(getState('playback.activity')).toBe('paused');
   });
 
+  it('plays a host video again that has not reported its Pause', async () => {
+    initYouTube();
+    const video = makeFakeYtPlayer({ __state: 1, __currentTime: 30, __videoId: 'VIDEO_ID_01' });
+    const commands: string[] = [];
+    // The iframe reads as playing until it reports the pause.
+    video.pauseVideo = () => void commands.push('pause');
+    video.playVideo = () => void commands.push('play');
+    const player = video as unknown as YouTubePlayerInstance;
+    setYouTubePlayer(player);
+    instrumentYouTubeStableControls(player);
+    setState('playlist.currentQueueItemId', VIDEO);
+    setPlaybackYouTubePlaying();
+    bus.emit('ui:update-play-state', true);
+
+    expect(await run('playback.play')).toMatchObject(unchanged);
+    expect(await run('playback.pause')).toMatchObject(accepted);
+    expect(await run('playback.pause')).toMatchObject(unchanged);
+    expect(await run('playback.play')).toMatchObject(accepted);
+    expect(await run('playback.play')).toMatchObject(unchanged);
+    expect(commands).toEqual(['pause', 'play']);
+    stopYouTubeMode({ silent: true });
+    setYouTubePlayer(null);
+  });
+
   it('sends an administrator’s Pause behind the Play the host has not answered', async () => {
     const { sentTypes } = operatorGuest();
     expect(await run('playback.pause')).toMatchObject(unchanged);
@@ -306,12 +334,19 @@ describe('Play and Pause in a PRO room', () => {
     expect(intents.map(({ kind }) => kind)).toEqual(['pause']);
   });
 
-  it('waits for a chosen track before Play or Pause', async () => {
+  it.each(['playing', 'paused'])('keeps a chosen track from starting (%s room)', async (state) => {
+    const { intents } = proRoom();
+    if (state === 'playing') setPlaybackFilePlaying();
+    expect(await run('playback.playItem', { queueItemId: VIDEO })).toMatchObject(accepted);
+    expect(await run('playback.pause')).toMatchObject(accepted);
+    expect(intents.map(({ kind }) => kind)).toEqual(['select', 'pause']);
+  });
+
+  it('waits for a chosen track before Play', async () => {
     const { intents, finish } = proRoom();
     expect(await run('playback.playItem', { queueItemId: VIDEO })).toMatchObject(accepted);
     expect(intents.map(({ kind }) => kind)).toEqual(['select']);
     expect(await run('playback.play')).toMatchObject(notReady);
-    expect(await run('playback.pause')).toMatchObject(notReady);
     expect(await run('playback.playItem', { queueItemId: FILE })).toMatchObject(accepted);
     // Next steps on from the chosen track, so the room does get it.
     expect(await run('playback.next')).toMatchObject(accepted);

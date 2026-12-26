@@ -72,6 +72,7 @@ import {
 import { YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS } from '../youtube/constants.ts';
 import { getYouTubePlayer, isYtLoadInProgress } from '../youtube/_state.ts';
 import {
+  isStandardHostYouTubePausing,
   isYouTubeAutoSyncPending,
   isYouTubeStartUnderWay,
 } from '../youtube/player-runtime-bridge.ts';
@@ -275,8 +276,8 @@ function hasTransportMedia(): boolean {
   );
 }
 
-/** A decoded first file can remain pending until the user asks to play. */
-export function isPlaybackControlReady(): boolean {
+/** Whether a Pause can be passed on. A chosen track on its way does not hold it back. */
+function isPauseControlReady(): boolean {
   // An explicit command waits for a Standard iframe load, whose activity is not
   // settled yet. PRO dispatches to the room server before consulting the local
   // player.
@@ -288,10 +289,14 @@ export function isPlaybackControlReady(): boolean {
     !_proPlaybackControlLoading &&
     !_proPlaybackTransitionLoading &&
     !isProRoomTrackChangeIntentPending() &&
-    !isProPlaybackTrackSelectionPending() &&
     (!isPlaybackModeFile() || !isFilePipelineBusyForPlay()) &&
     hasRoomCapability('playback.control')
   );
+}
+
+/** A decoded first file can remain pending until the user asks to play. */
+export function isPlaybackControlReady(): boolean {
+  return isPauseControlReady() && !isProPlaybackTrackSelectionPending();
 }
 
 function noteAskedOfHost(playing: boolean): void {
@@ -318,8 +323,15 @@ function getUnansweredHostTarget(): boolean | null {
 export function requestControlledPlayback(
   playing: boolean,
 ): 'pending' | 'unchanged' | 'unavailable' {
-  if (!isPlaybackControlReady()) return 'unavailable';
-  const roomPlaying = getState('playback.activity') === 'playing';
+  if (!(playing ? isPlaybackControlReady() : isPauseControlReady())) return 'unavailable';
+  // A Pause waits behind a chosen track and keeps it from starting, whatever
+  // the room does now.
+  if (!playing && isProPlaybackTrackSelectionPending()) {
+    togglePlay({ displayedPlaying: true, desiredPlaying: false });
+    return 'pending';
+  }
+  const roomPlaying =
+    getState('playback.activity') === 'playing' && !isStandardHostYouTubePausing();
   const starting =
     isFilePlayStarting() ||
     (isPlaybackModeYouTube() && (isYouTubeStartUnderWay() || isYouTubeAutoSyncPending()));

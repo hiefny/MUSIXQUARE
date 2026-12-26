@@ -575,7 +575,7 @@ const tr: Record<I18nKey, string> = {
   'youtube.load_fail': 'YouTube yüklenemedi\nİnternet bağlantını kontrol et',
   'youtube.video_unavailable': 'Video kullanılamıyor, sonraki medyaya geçiliyor...',
   'youtube.device_unavailable': 'Bu cihaz bu videoyu oynatamıyor',
-  'youtube.device_unavailable_next': 'Bu cihaz bu videoyu oynatamıyor\nSonraki medyayı deneyin',
+  'youtube.device_unavailable_next': 'Bu cihaz bu videoyu oynatamıyor\nSonraki medyayı dene',
   'youtube.video_unplayable': 'Bu video oynatılamıyor',
   'youtube.load_timeout': 'YouTube yükleme işlemi zaman aşımına uğradı\nTekrar dene',
   'youtube.invalid_link': 'Geçersiz YouTube bağlantısı',

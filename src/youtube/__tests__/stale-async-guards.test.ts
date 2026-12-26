@@ -1550,6 +1550,18 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
       expect(broadcastSystemMessageMock).toHaveBeenCalledTimes(2);
     });
 
+    it('stops when one refused video repeats itself in shuffle', async () => {
+      const host = await setup(videos('vidA000000A'));
+      setState('playlist.isShuffle', true);
+      setState('playlist.repeatMode', 2);
+      host.handle.fireError(150);
+      expect(host.nothingPlayable).toHaveBeenCalledOnce();
+      expect(host.nextTrack).not.toHaveBeenCalled();
+      expect(broadcastSystemMessageMock).toHaveBeenCalledExactlyOnceWith(
+        'youtube.video_unplayable',
+      );
+    });
+
     it.each([
       ['a video', (host: Awaited<ReturnType<typeof setup>>) => host.handle.fireStateChange(1)],
       ['a file', () => setPlaybackFilePlaying()],
@@ -1608,6 +1620,43 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
       host.waitPastStuckLimit();
       expect(host.nextTrack).toHaveBeenCalledOnce();
       expect(showToastMock).toHaveBeenLastCalledWith('youtube.video_unavailable', KEEP);
+    });
+
+    it('leaves a first video that waits for Play alone while it is unstarted', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      const { loadYouTubeVideo } = await import('../iframe.ts');
+      const { setYtAutoplayIntent, setYtPrimed } = await import('../_state.ts');
+      loadYouTubeVideo('vidA000000A', null, false, 0);
+      setYtPrimed(true);
+      expect(getState('playback.activity')).toBe('playing');
+      vi.mocked(host.player.getPlayerState!).mockReturnValue(-1);
+      host.waitPastStuckLimit();
+      host.waitPastStuckLimit();
+      expect(host.nextTrack).not.toHaveBeenCalled();
+      expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
+
+      // Play was pressed, and the start that failed cleared its intent again.
+      setYtAutoplayIntent(true);
+      setYtAutoplayIntent(false);
+      host.waitPastStuckLimit();
+      expect(host.nextTrack).toHaveBeenCalledOnce();
+    });
+
+    it('passes over an unstarted video whose shared start still waits for it', async () => {
+      const host = await setup(videos('vidA000000A', 'vidB000000B'));
+      const { loadYouTubeVideo } = await import('../iframe.ts');
+      const { setYtPrimed } = await import('../_state.ts');
+      const { setPendingAutoSyncOnReady } = await import('../player.ts');
+      loadYouTubeVideo('vidA000000A', null, false, 0);
+      setYtPrimed(true);
+      setPendingAutoSyncOnReady(true, { zeroStart: true, targetTime: 0, videoId: 'vidA000000A' });
+      vi.mocked(host.player.getPlayerState!).mockReturnValue(-1);
+      try {
+        host.waitPastStuckLimit();
+        expect(host.nextTrack).toHaveBeenCalledOnce();
+      } finally {
+        setPendingAutoSyncOnReady(false);
+      }
     });
 
     it('does not blame the video while this device is offline', async () => {

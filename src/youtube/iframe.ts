@@ -1297,6 +1297,8 @@ interface IframeRuntime {
   playbackWanted: boolean;
   /** The request to play that the last pause ended, or -1 for none. */
   pausedPlayRequest: number;
+  /** The last request to play from before this load. */
+  playRequestBeforeLoad: number;
   /** This load has reached PLAYING. */
   hasPlayed: boolean;
   /** Last duration sample used for live-stream detection. */
@@ -1323,6 +1325,7 @@ const _ifr: IframeRuntime = {
   unavailableStuckSince: null,
   playbackWanted: false,
   pausedPlayRequest: -1,
+  playRequestBeforeLoad: 0,
   hasPlayed: false,
   liveDurationSample: 0,
   liveDurationGrowthFrames: 0,
@@ -1890,6 +1893,7 @@ export function loadYouTubeVideo(
   _ifr.unavailableStuckSince = null;
   _ifr.playbackWanted = false;
   _ifr.pausedPlayRequest = -1;
+  _ifr.playRequestBeforeLoad = getYtPlayRequest();
   _ifr.hasPlayed = false;
 
   // Reset pre-empt guard on every new load. The guard compares against
@@ -2473,7 +2477,8 @@ function noteYouTubePlaying(): void {
 function passOverUnavailableVideo(): void {
   const queueItemId = getCurrentQueueItemId();
   if (queueItemId) noteRefusedVideo(queueItemId, getState('youtube.currentSubIndex') ?? 0);
-  if (getState('playlist.repeatMode') === 1 && isEveryTrackRefused()) {
+  // Repeating one track goes around as well: shuffle gives a lone track again.
+  if (getState('playlist.repeatMode') !== 0 && isEveryTrackRefused()) {
     forgetRefusedVideos();
     broadcastSystemMessage('youtube.video_unplayable');
     bus.emit('playlist:nothing-playable');
@@ -3894,16 +3899,20 @@ function updateYouTubeUI(): void {
     // Nor may BUFFERING of a paused video: its seek can buffer for as long as
     // the network needs. A press on Play stays recorded until a pause or the
     // next load, because a start that fails clears the intent and leaves the
-    // video UNSTARTED. An iPhone may only be waiting for a tap there.
+    // video UNSTARTED. An iPhone may only be waiting for a tap there. The load
+    // alone already reads as playing, so UNSTARTED also needs a start that was
+    // asked for since: a first video rests there until Play is pressed.
     if (
       getYtPlayRequest() !== _ifr.pausedPlayRequest &&
       (getYtAutoplayIntent() || isPlaybackPlayingYouTube())
     ) {
       _ifr.playbackWanted = true;
     }
+    const startAskedSinceLoad =
+      getYtPlayRequest() !== _ifr.playRequestBeforeLoad || isYouTubeStartUnderWay();
     const stuckStateEligible =
       (state === 3 && _ifr.playbackWanted) ||
-      (state === -1 && _ifr.playbackWanted && (!IS_IOS || isYtPrimed())) ||
+      (state === -1 && _ifr.playbackWanted && startAskedSinceLoad && (!IS_IOS || isYtPrimed())) ||
       ((state === -1 || state === 5) && isYouTubePlayRequested());
     const iosOverlayVisible =
       document.getElementById('youtube-ios-sync-overlay')?.style.display === 'flex';

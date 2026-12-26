@@ -620,7 +620,9 @@ export class YouTubeAuthorityArmController {
   /**
    * A live plays only what its broadcast still holds, and 0:00 is not where a
    * fresh start of one belongs. While the room can still move this start,
-   * the position it should take instead; null when the target stands.
+   * the position it should take instead; null when the target stands. An
+   * iframe that rested lands early, before it hears of the newest parts: the
+   * seek after this warm-up reaches the target.
    */
   #liveStartElsewhere(run: ActiveRun): number | null {
     if (!run.live || !run.roomStart) return null;
@@ -628,7 +630,7 @@ export class YouTubeAuthorityArmController {
     const start =
       run.roomStart.kind === 'fresh'
         ? (resolveYouTubeLiveStart(run.player, position) ?? position)
-        : position;
+        : Math.max(position, run.targetSeconds);
     return Math.abs(start - run.targetSeconds) > YOUTUBE_LIVE_HEAD_TOLERANCE_SEC ? start : null;
   }
 

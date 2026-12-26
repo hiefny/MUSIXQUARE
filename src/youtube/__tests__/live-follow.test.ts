@@ -24,6 +24,7 @@ import {
   knowsYouTubeTimeline,
   limitYouTubeSeek,
   reachYouTubePosition,
+  readYouTubeLiveTimeline,
   resolveYouTubeLiveStart,
 } from '../live-start.ts';
 import { makeIframeLive, type LiveIframeOptions } from './__helpers__/live-iframe.ts';
@@ -181,6 +182,42 @@ describe('a host plays a live longer than the length its iframe reports', () => 
     }
   });
 
+  it.each([
+    ['at the present after it was sent there', true, true],
+    ['at the present after it was sent there, without a guest', true, false],
+    ['where it was paused otherwise', false, true],
+  ])('starts again %s, however long it rested', async (_case, sentToPresent, withGuest) => {
+    const current = await setUp('host');
+    if (!withGuest) setState('network.activeHostConnByPeerId', new Map());
+    const fake = current.iframe();
+    const live = makeIframeLive(fake, LIVE);
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(10_000);
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(70_000);
+    const pausedAt = fake.getCurrentTime();
+    // The iframe hears of nothing new, and the room's present goes on.
+    expect(fake.playerInfo?.progressState?.duration).toBeLessThan(live.head() - 55);
+    const present = readYouTubeLiveTimeline(fake)!.head;
+    expect(live.head() - present).toBeGreaterThanOrEqual(YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
+    expect(live.head() - present).toBeLessThan(20);
+
+    if (sentToPresent) bus.emit('youtube:seek-to', present);
+    await current.advanceTo(90_000);
+    expect(fake.__state).toBe(2);
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(100_000);
+
+    expect(fake.__state).toBe(1);
+    const behind = live.head() - fake.getCurrentTime();
+    if (sentToPresent) expect(behind).toBeLessThan(20);
+    else expect(fake.getCurrentTime()).toBeLessThan(pausedAt + 11);
+    const said = current.sent.findLast(({ frame }) => frame.type === MSG.YOUTUBE_SYNC)!;
+    expect(
+      live.head() - (current.now() - said.at) / 1000 - (said.frame.time as number),
+    ).toBeCloseTo(behind, 0);
+  });
+
   it.each([0.5, -0.5])(
     'keeps the room where it is at the present, with a speaker offset of %s s',
     async (offset) => {
@@ -307,6 +344,39 @@ describe('a guest follows a live', () => {
     await follow(current, 40_000, hostPosition);
 
     expect(Math.abs(fake.getCurrentTime() - hostPosition(current.now()))).toBeLessThan(0.2);
+  });
+
+  it.each([
+    ['goes on at the present', 0],
+    ['goes on where it rested', 62],
+  ])('after a long rest of the room, when it %s', async (_case, behindSec) => {
+    const current = await setUp('guest');
+    const fake = current.iframe();
+    makeIframeLive(fake, LIVE);
+    const say = (state: 1 | 2, time: number) =>
+      current.deliver({
+        type: MSG.YOUTUBE_STATE,
+        queueItemId: FIRST,
+        state,
+        time,
+        subIndex: 0,
+        videoId: VIDEO,
+        hostPlayAt: 0,
+        hostClock: Date.now(),
+      });
+    const present = (atMs: number) => LIVE.ageSec - 12 + atMs / 1000;
+    await follow(current, 12_000, present);
+    say(2, present(current.now()));
+    await current.advanceTo(74_000);
+    expect(fake.__state).toBe(2);
+
+    const hostPosition = (atMs: number) => present(atMs) - behindSec;
+    say(1, hostPosition(current.now()));
+    await follow(current, 95_000, hostPosition);
+
+    expect(fake.__state).toBe(1);
+    expect(Math.abs(fake.getCurrentTime() - hostPosition(current.now()))).toBeLessThan(0.2);
+    expect(notices()).not.toContain(t('toast.host_ad'));
   });
 
   it('keeps its place instead of seeking again and again for a part it does not hold', async () => {

@@ -19,7 +19,7 @@ import { resetYouTubeSyncState } from '../sync.ts';
 import {
   isFreshYouTubeStart,
   readYouTubeLength,
-  readYouTubeLiveWindow,
+  readYouTubeLiveTimeline,
   resolveYouTubeLiveStart,
 } from '../live-start.ts';
 import {
@@ -139,33 +139,33 @@ describe('what the iframe says about a live', () => {
     ['of some moment ago while it plays on', answers(4_543_912.2, 4_543_905, 4_543_912.2)],
   ])('is no length to stay inside, %s', (_case, player) => {
     expect(readYouTubeLength(player)).toBe(0);
-    expect(readYouTubeLiveWindow(player)).toEqual({
+    expect(readYouTubeLiveTimeline(player)).toEqual({
       start: 4_500_730,
       head: player.getCurrentTime(),
     });
   });
 
-  it('gives the head apart from a position behind it', () => {
-    expect(readYouTubeLiveWindow(answers(4_543_312.8, 4_543_925, 4_543_925))).toEqual({
+  it('gives the present apart from a position behind it', () => {
+    expect(readYouTubeLiveTimeline(answers(4_543_312.8, 4_543_925, 4_543_925))).toEqual({
       start: 4_500_730,
-      head: 4_543_925,
+      head: 4_543_925 - YOUTUBE_LIVE_START_BEHIND_HEAD_SEC,
     });
     // Paused at the head, the iframe reports the end of its newest part.
-    expect(readYouTubeLiveWindow(answers(4_544_176.7, 4_544_175, 4_544_175))?.head).toBe(
+    expect(readYouTubeLiveTimeline(answers(4_544_176.7, 4_544_175, 4_544_175))?.head).toBe(
       4_544_176.7,
     );
   });
 
   it('waits until the iframe knows the head', () => {
     const player = answers(0, 0, 0);
-    expect(readYouTubeLiveWindow(player)).toBeNull();
+    expect(readYouTubeLiveTimeline(player)).toBeNull();
     expect(resolveYouTubeLiveStart(player, 0)).toBeNull();
   });
 
   it('leaves every other video its length', () => {
     const recording = answers(12, 213.4, 213.4, false);
     expect(readYouTubeLength(recording)).toBe(213.4);
-    expect(readYouTubeLiveWindow(recording)).toBeNull();
+    expect(readYouTubeLiveTimeline(recording)).toBeNull();
     expect(readYouTubeLength({ ...recording, getDuration: () => Number.NaN })).toBe(0);
     expect(readYouTubeLength({})).toBe(0);
   });

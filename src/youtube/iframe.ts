@@ -140,7 +140,7 @@ import {
   isUnresolvedFreshYouTubeStart,
   isYouTubeLive,
   readYouTubeLength,
-  readYouTubeLiveWindow,
+  readYouTubeLiveTimeline,
 } from './live-start.ts';
 import {
   RetainedYouTubePlayerController,
@@ -4106,10 +4106,11 @@ function updateYouTubeUI(): void {
         displayDuration,
         // The outgoing live can still answer while the next video loads.
         isLive && isVideoDataForCurrentSelection(videoData.video_id, playlistIdx)
-          ? (readYouTubeLiveWindow({
+          ? (readYouTubeLiveTimeline({
               getVideoData: () => videoData,
               getCurrentTime: () => currentTime,
               getDuration: () => rawDuration,
+              getPlayerState: () => state,
               playerInfo: player.playerInfo,
             }) ?? undefined)
           : undefined,

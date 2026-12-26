@@ -573,6 +573,7 @@ import {
 import {
   isFreshYouTubeStart,
   isYouTubeLive,
+  isYouTubeLivePresent,
   limitYouTubeSeek,
   readYouTubeLength,
   resolveYouTubeLiveStart,
@@ -2189,7 +2190,11 @@ function seekYouTubeFromApp(player: YouTubePlayerInstance, requestedSeconds: num
       // Rescheduling clears it before setting up the new rendezvous.
       scheduleYtAutoSync(seconds);
     } else {
-      setUnresolvedFreshYouTubeStart(null);
+      // A live goes on while the room rests: one sent to its present is looked
+      // for there again by the next PLAY.
+      setUnresolvedFreshYouTubeStart(
+        isYouTubeLivePresent(player, requestedSeconds) ? player : null,
+      );
       const resolvedTarget = resolveCoordinatorLocalTarget(player, seconds);
       markYtStateBroadcast();
       const queueItemId = getCurrentQueueItemId();

@@ -380,7 +380,14 @@ function seekToLiveHead(slider: HTMLInputElement): void {
   _seekKeyGesture = false;
   _seekDenialFeedbackActive = false;
   const head = Number(slider.max);
-  if (!getSeekUnavailableReason()) renderSeekPosition(head);
+  if (!getSeekUnavailableReason()) {
+    // Playing there already: a seek would only make every device load it again.
+    if (Number(slider.value) >= head && getPlaybackModeActivitySnapshot().activity === 'playing') {
+      endSeekGesture();
+      return;
+    }
+    renderSeekPosition(head);
+  }
   commitSeek(slider, head);
 }
 

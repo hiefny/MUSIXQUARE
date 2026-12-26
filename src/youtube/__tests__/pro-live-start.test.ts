@@ -31,6 +31,7 @@ import { initYouTube, stopYouTubeMode } from '../player.ts';
 import { resetYouTubeModuleState } from '../_state.ts';
 import { resetYouTubeSyncState } from '../sync.ts';
 import { YOUTUBE_LIVE_HEAD_TOLERANCE_SEC } from '../constants.ts';
+import { readYouTubeLiveTimeline } from '../live-start.ts';
 import type { FakeYtPlayer } from './__helpers__/fake-yt-player.ts';
 import { makeIframeLive } from './__helpers__/live-iframe.ts';
 import {
@@ -376,6 +377,23 @@ describe('a PRO room starts a live at one shared position', () => {
     const oldest = live.head() - 4 * HOUR;
     expect(room.fake.__state).toBe(1);
     expect(Math.abs(room.fake.getCurrentTime() - oldest)).toBeLessThan(30);
+  });
+
+  it('goes on from the present that a person chose after a long rest', async () => {
+    const room = await setUpProRoom(['playback.control']);
+    const live = makeIframeLive(room.fake, { ageSec: 30 * HOUR, rewindSec: 4 * HOUR });
+    await room.play(0, 'zero-start', 8_000);
+    room.commands.length = 0;
+    room.fake.pauseVideo();
+    await vi.advanceTimersByTimeAsync(60_000);
+    const present = readYouTubeLiveTimeline(room.fake)!.head;
+
+    await room.play(present, 'scheduled-control', 8_000);
+
+    expect(room.commands).toEqual([]);
+    expect(room.committed.at(-1)).toBe(present);
+    expect(room.fake.__state).toBe(1);
+    expectNow(room.fake.getCurrentTime(), live.head());
   });
 
   it('plays the live on a listener that cannot move the room', async () => {

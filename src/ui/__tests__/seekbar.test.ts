@@ -1466,6 +1466,16 @@ describe('initSeekBar playback mode gates', () => {
       expect(getState('player.isSeeking')).toBe(false);
     });
 
+    it('loads the present again by its word only while the live rests', () => {
+      tick(HEAD);
+      word().click();
+      expect(seekTo).not.toHaveBeenCalled();
+
+      setState('playback.activity', 'paused');
+      word().click();
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(HEAD);
+    });
+
     it('explains the word as it explains the bar to somebody who may not move it', () => {
       setState('network.appRole', 'guest');
       setState('network.hostConn', { open: true } as DataConnection);

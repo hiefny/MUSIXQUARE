@@ -13,11 +13,18 @@
  *   can play.
  * - getDuration() takes a new value only when the player's state changes. The
  *   first one after the live is named can be an hour too long.
- * - `playerInfo.progressState` moves on by itself. Near the head its
- *   `seekableEnd` is the position the iframe plays, and `duration` the end of
- *   its newest segment.
+ * - `playerInfo` is one object for good, and its `progressState` moves on by
+ *   itself. Near the head its `seekableEnd` is the position the iframe plays,
+ *   and `duration` the end of its newest segment.
+ * - A paused iframe hears of no new segment, and a seek reaches no further
+ *   than the last one it knows. It is up to date again as soon as it plays.
  */
+import type { YouTubePlayerInstance } from '../../_state.ts';
 import type { FakeYtPlayer } from './fake-yt-player.ts';
+
+type ProgressState = Required<
+  NonNullable<NonNullable<YouTubePlayerInstance['playerInfo']>['progressState']>
+>;
 
 const SEGMENT_SEC = 5;
 /** An iframe this close to the newest segment's end counts as playing the head. */
@@ -64,6 +71,7 @@ export function makeIframeLive(
       if (next === 1 || next === 3) playedAt ??= Date.now();
       state = next;
       latchLength();
+      if (next === 2) postTimes();
     },
   });
   // The fake's own clock stops at its length; a live plays on.
@@ -79,27 +87,30 @@ export function makeIframeLive(
     return length;
   };
   fake.getVideoData = () => ({ video_id: fake.__videoId, isLive: known() });
-  Object.defineProperty(fake, 'playerInfo', {
-    configurable: true,
+  let posted: ProgressState | undefined;
+  const postTimes = () => {
+    if (!known()) return;
+    const current = fake.getCurrentTime();
+    const end = newestEnd();
+    const atHead = state !== 2 && end - current < AT_HEAD_SEC;
+    posted = {
+      seekableStart: oldestStart(),
+      seekableEnd: atHead ? current : end,
+      duration: end,
+      allowSeeking: options.rewindSec > 0,
+    };
+  };
+  fake.playerInfo = Object.defineProperty({}, 'progressState', {
     get: () => {
-      if (!known()) return {};
-      const current = fake.getCurrentTime();
-      const end = newestEnd();
-      const atHead = fake.__state !== 2 && end - current < AT_HEAD_SEC;
-      return {
-        progressState: {
-          seekableStart: oldestStart(),
-          seekableEnd: atHead ? current : end,
-          duration: end,
-          allowSeeking: options.rewindSec > 0,
-        },
-      };
+      if (state !== 2 || !posted) postTimes();
+      return posted;
     },
   });
   fake.seekTo = (target, allowAhead) => {
     openEnd();
     sought = true;
-    seekTo(Math.min(newestEnd(), Math.max(oldestStart(), target)), allowAhead);
+    const end = state === 2 && posted ? posted.duration : newestEnd();
+    seekTo(Math.min(end, Math.max(oldestStart(), target)), allowAhead);
   };
   fake.playVideo = () => {
     openEnd();

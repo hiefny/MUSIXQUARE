@@ -317,7 +317,11 @@ function ignoreSecondPress(event: MouseEvent): void {
     _closingPress = null;
     return;
   }
-  if (Math.hypot(event.clientX - clientX, event.clientY - clientY) > SECOND_PRESS_RADIUS_PX) return;
+  if (Math.hypot(event.clientX - clientX, event.clientY - clientY) > SECOND_PRESS_RADIUS_PX) {
+    // The next press went elsewhere, so there is no double press left to wait for.
+    _closingPress = null;
+    return;
+  }
   event.preventDefault();
   event.stopImmediatePropagation();
 }

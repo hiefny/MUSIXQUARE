@@ -36,7 +36,9 @@ import { setPendingAutoSyncOnReady, stopYouTubeMode } from '../player.ts';
 import {
   HEARTBEAT_INTERVAL_MS,
   STAGE2_RENDEZVOUS_BROADCAST_MS,
+  STANDARD_ZERO_START_PREPARE_BUDGET_MS,
   UNAVAILABLE_STUCK_THRESHOLD_MS,
+  YOUTUBE_RECOVERY_BRIDGE_MS,
 } from '../constants.ts';
 import {
   isStandardHostYouTubePausing,
@@ -714,6 +716,155 @@ describe('Standard host pausing while an earlier press still settles', () => {
       ]);
     },
   );
+
+  it('keeps the room paused in a heartbeat between a late report of playing and that of the pause', async () => {
+    const { current } = await playingHost();
+    const fake = current.iframe();
+    fake.pauseVideo = () => undefined;
+    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
+    fake.__setState(3);
+    const nextBeat = Math.ceil((current.now() + 200) / HEARTBEAT_INTERVAL_MS);
+    await current.advanceTo(nextBeat * HEARTBEAT_INTERVAL_MS - 100);
+    const frameIndex = current.sent.length;
+    bus.emit('youtube:toggle-play', false);
+    // The video had just begun to play when the pause was given.
+    for (const state of [1, 2]) {
+      await wait(current, 60);
+      fake.__setState(state);
+    }
+    await wait(current, 60);
+    expect(roomStates(current, frameIndex)).toEqual([
+      `${MSG.YOUTUBE_STATE} 2`,
+      `${MSG.YOUTUBE_STATE} 1`,
+      `${MSG.YOUTUBE_SYNC} 2`,
+      `${MSG.YOUTUBE_STATE} 2`,
+    ]);
+  });
+
+  /**
+   * A video that rests although nobody paused it. The App shows it as playing,
+   * as it does every video that it loads.
+   */
+  const RESTS = {
+    'waits for the first Play': () => Promise.resolve(),
+    // An iPhone's prepared iframe gets the first video of a session like this.
+    'was cued in a used iframe': async (current: StandardRig) => {
+      const { nextQueueItemId, nextVideoId } = IDENTITY;
+      await wait(current, 5_000);
+      setState('playlist.currentQueueItemId', nextQueueItemId);
+      bus.emit('youtube:load', nextVideoId, null, nextQueueItemId, false, 0);
+    },
+    // The shared start and its recovery give up on a video that still buffers.
+    'failed to start': async (current: StandardRig) => {
+      const fake = current.iframe();
+      fake.playVideo = () => fake.__setState(3);
+      fake.pauseVideo = () => undefined;
+      expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
+      bus.emit('youtube:toggle-play', true);
+      await wait(
+        current,
+        STANDARD_ZERO_START_PREPARE_BUDGET_MS + YOUTUBE_RECOVERY_BRIDGE_MS + 1_000,
+      );
+    },
+  };
+  const rests = Object.keys(RESTS) as Array<keyof typeof RESTS>;
+
+  async function restingHost(rest: keyof typeof RESTS) {
+    const session = installMediaSession();
+    const current = await startRig('host', { iframeInit: { __stateNotifyDelayMs: 0 } });
+    await RESTS[rest](current);
+    await wait(current, 500);
+    expect(isYouTubeStartUnderWay()).toBe(false);
+    expect(getState('playback.activity')).toBe('playing');
+    return { session, current };
+  }
+
+  /** The host presses the video itself, and it plays. */
+  async function pressVideo(current: StandardRig): Promise<void> {
+    for (const state of [3, 1]) {
+      current.iframe().__setState(state);
+      await wait(current, 60);
+    }
+  }
+
+  /** A guest joins. Returns what it has been sent, as '<type> <state>'. */
+  function joinRoom(current: StandardRig): () => string[] {
+    const newcomer = syntheticConnection('guest-2');
+    setState(
+      'network.activeHostConnByPeerId',
+      new Map([
+        [current.remotePeerId, current.conn],
+        ['guest-2', newcomer],
+      ]),
+    );
+    bus.emit('network:peer-connected', newcomer);
+    return () =>
+      current.sent
+        .filter(({ to }) => to === 'guest-2')
+        .map(({ type, frame }) => `${type} ${String(frame.state ?? frame.autoplay)}`);
+  }
+  const STARTED_AND_ALIGNED = [
+    `${MSG.YOUTUBE_PLAY} true`,
+    `${MSG.YOUTUBE_STATE} 1`,
+    `${MSG.YOUTUBE_SYNC} 1`,
+  ];
+
+  it.each(rests)(
+    'keeps the room playing in the first heartbeat after a press on a video that %s',
+    async (rest) => {
+      const { current } = await restingHost(rest);
+      const frameIndex = current.sent.length;
+      await pressVideo(current);
+      await wait(current, HEARTBEAT_INTERVAL_MS);
+      expectRoomPlayedOn(current, frameIndex);
+    },
+  );
+
+  it.each(rests)(
+    'starts and aligns a guest that joins after a press on a video that %s',
+    async (rest) => {
+      const { current } = await restingHost(rest);
+      await pressVideo(current);
+      const sentToGuest = joinRoom(current);
+      await wait(current, STAGE2_RENDEZVOUS_BROADCAST_MS + 50);
+      expect(sentToGuest()).toEqual(STARTED_AND_ALIGNED);
+    },
+  );
+
+  it('starts and aligns a guest that joins while the first video still buffers after such a press', async () => {
+    const { current } = await restingHost('waits for the first Play');
+    current.iframe().__setState(3);
+    await wait(current, 60);
+    const sentToGuest = joinRoom(current);
+    await wait(current, 300);
+    current.iframe().__setState(1);
+    await wait(current, STAGE2_RENDEZVOUS_BROADCAST_MS);
+    expect(sentToGuest()).toEqual(STARTED_AND_ALIGNED);
+  });
+
+  it.each(['the button', 'the media key'])(
+    'pauses the room with %s right after a press on the first video',
+    async (by) => {
+      const { session, current } = await restingHost('waits for the first Play');
+      await pressVideo(current);
+      const frameIndex = current.sent.length;
+      if (by === 'the media key') session.trigger('pause');
+      else bus.emit('youtube:toggle-play', false);
+      await wait(current, 100);
+      expect(roomStates(current, frameIndex)).toEqual([`${MSG.YOUTUBE_STATE} 2`]);
+      expect(current.iframe().__state).toBe(2);
+      expect(getState('playback.activity')).toBe('paused');
+    },
+  );
+
+  it('keeps the room playing through a seek right after a press on the first video', async () => {
+    const { current } = await restingHost('waits for the first Play');
+    await pressVideo(current);
+    const frameIndex = current.sent.length;
+    bus.emit('youtube:seek-to', 60);
+    await wait(current, STAGE2_RENDEZVOUS_BROADCAST_MS + 50);
+    expectRoomPlayedOn(current, frameIndex);
+  });
 
   it.each([0, 200])(
     'keeps the room playing when the sync offset changes %i ms after a seek',

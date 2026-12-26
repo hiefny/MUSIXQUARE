@@ -44,6 +44,7 @@ import {
   classifyYouTubeStableStateOrigin,
   clearYouTubeStableControlExpectations,
   expectYouTubeStableActivity,
+  forgetUnreportedYouTubePause,
   instrumentYouTubeStableControls,
   canObserveYouTubeNativeSeek,
   getYouTubeControlRevision,
@@ -380,6 +381,8 @@ export function preserveNativeControllerPlayBeforeAutoplayGuard(
   if (!queueItemId || !playerMatchesCurrentOccurrence(player, queueItemId)) return false;
   if (classifyYouTubeStableStateOrigin(player, 'playing') !== 'native') return false;
 
+  // The app may have paused it just before, as a start that gives up does.
+  forgetUnreportedYouTubePause(player);
   setYtAutoplayIntent(true);
   log.info('[YouTube Native Control] Preserved native controller PLAY through autoplay guard');
   return true;

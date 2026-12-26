@@ -22,6 +22,8 @@ let releasedAt: number | null = null;
 let missingMs = 0;
 /** How long the last place took to load. */
 let loadMs = 0;
+/** How long it took to start after the last hold that was too short, or 0. */
+let lateMs = 0;
 /** Where the iframe began to play last. An ad stands still there. */
 let playedFrom = 0;
 
@@ -68,25 +70,38 @@ export function hasGuestLoaded(player: YouTubePlayerInstance, place: number): bo
     missingMs = waitedMs;
     return false;
   }
+  if (missingMs > YOUTUBE_SEEK_SETTLE_MS) lateMs = 0;
   // The page can have slept since it was last asked, so only that much is sure.
   noteLoaded(missingMs);
   return true;
 }
 
+/**
+ * Whether the iframe, told to play, may still load. After longer than any hold
+ * lasts, its page slept, its network was gone, or something paused it silently.
+ */
+function isStarting(): boolean {
+  if (sentAt === null || releasedAt === null) return false;
+  return performance.now() - releasedAt < SLOW_LOAD_MARGIN_MAX_SEC * 1000;
+}
+
 export function noteGuestYouTubeState(player: YouTubePlayerInstance, state: number): void {
   if (state === 1) playedFrom = player.getCurrentTime();
-  if (sentAt === null || releasedAt === null) return;
-  if (state === 2) forgetGuestSeek();
-  if (state !== 1) return;
+  if (state === 2 && releasedAt !== null) forgetGuestSeek();
+  if (state !== 1 || sentAt === null || releasedAt === null || !isStarting()) return;
   const now = performance.now();
-  // One that starts soon after its release had the place by then.
   const startMs = now - releasedAt;
-  noteLoaded(startMs <= QUICK_LOAD_MS ? startMs : now - sentAt);
+  const wasHeld = releasedAt !== sentAt;
+  // One that starts soon after its release had the place by then. One that takes
+  // as long as after its last hold loads only once it plays: no hold helps it.
+  const needsHold = startMs > QUICK_LOAD_MS && !(wasHeld && startMs <= 1.5 * lateMs);
+  noteLoaded(needsHold ? now - sentAt : 0);
+  if (wasHeld) lateMs = startMs;
 }
 
 /** Whether the iframe still loads the place it was last sent to. */
 export function isGuestSeekLoading(state: number | undefined): boolean {
-  return state === 3 && sentAt !== null && releasedAt !== null;
+  return state === 3 && isStarting();
 }
 
 /** False while an ad plays: it stands still, and ignores a seek. */
@@ -116,5 +131,6 @@ export function getGuestMarginSec(
 export function resetGuestLoadTime(): void {
   forgetGuestSeek();
   loadMs = 0;
+  lateMs = 0;
   playedFrom = 0;
 }

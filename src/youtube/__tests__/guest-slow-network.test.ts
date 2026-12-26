@@ -18,7 +18,7 @@ import { SLOW_LOAD_MARGIN_MAX_SEC } from '../constants.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { stopYouTubeMode } from '../player.ts';
 import { resetYouTubeModuleState } from '../_state.ts';
-import { resetYouTubeSyncState } from '../sync.ts';
+import { guestRendezvousSync, resetYouTubeSyncState } from '../sync.ts';
 import type { FakeYtPlayer } from './__helpers__/fake-yt-player.ts';
 import { makeIframeLive } from './__helpers__/live-iframe.ts';
 import {
@@ -121,9 +121,9 @@ const PART_SEC = 2;
 
 /**
  * Every place the iframe does not hold has to load for `loadMs` before it plays,
- * and another such seek starts that over. Loading goes on while paused, and a
- * pause in the middle of it shows only at its end. From a part it holds, the
- * iframe loads on as fast as it plays.
+ * and another such seek starts that over. Loading goes on while paused, and an
+ * iframe that is paused in the middle of it stays BUFFERING. From a part it
+ * holds, the iframe loads on as fast as it plays.
  */
 function makeSlow(
   fake: FakeYtPlayer,
@@ -159,7 +159,6 @@ function makeSlow(
       held = { from, loadedAt: Date.now() };
       fake.__currentTime = from;
       if (isWanted) fake.__setState(1);
-      else if (fake.__state === 3) fake.__setState(2);
     }, loadMs);
   };
   fake.seekTo = (time, allowAhead) => {
@@ -325,6 +324,57 @@ describe('a guest on a slow network', () => {
     await rig.advanceTo(rig.now() + SLOW_LOAD_MARGIN_MAX_SEC * 1000 + 5_000);
 
     expect(fake.__state).toBe(2);
+  });
+
+  it.each(['this guest', 'the host'])(
+    'waits no longer than usual after a pause by %s in the middle of a load',
+    async (who) => {
+      const fake = rig.iframe();
+      await follow(12_000, roomPlays);
+      makeSlow(fake, 600);
+      const soughtAt = rig.now();
+      const plays = (atMs: number): [number, number] => [1, 401.3 + (atMs - soughtAt) / 1000];
+      command(...plays(soughtAt));
+      await rig.advanceTo(soughtAt + 250);
+      expect(fake.__state).toBe(3);
+      if (who === 'the host') command(2, plays(rig.now())[1]);
+      else bus.emit('youtube:set-local-paused', true);
+      await rig.advanceTo(soughtAt + 60_000);
+      expect(fake.__state).toBe(3);
+
+      const pressedAt = rig.now();
+      report(plays);
+      guestRendezvousSync({ releaseLocalPause: true });
+      await rig.advanceTo(pressedAt + 2_000);
+
+      expect(isWithRoom(plays)).toBe(true);
+    },
+  );
+
+  it('does not take the end of an ad for a load', async () => {
+    const fake = rig.iframe();
+    await follow(12_000, roomPlays);
+    makeSlow(fake, 300);
+    const { seekTo, getCurrentTime } = fake;
+    const heldAt = fake.getCurrentTime();
+    fake.getCurrentTime = () => heldAt;
+    fake.seekTo = vi.fn();
+    fake.__setState(1);
+    await follow(24_000, roomPlays);
+    report(roomPlays);
+    await rig.advanceTo(26_000);
+    Object.assign(fake, { seekTo, getCurrentTime });
+    fake.__setState(3);
+    fake.__currentTime = heldAt;
+    fake.__setState(1);
+    await rig.advanceTo(27_000);
+    const from = fake.__log.length;
+
+    await follow(36_000, roomPlays);
+
+    // Sent on as before, not held far ahead of the room.
+    expect(opNames(fake, from).slice(0, 2)).toEqual(['seekTo', 'playVideo']);
+    expect(isWithRoom()).toBe(true);
   });
 
   it('is not held up in an ad, which plays on and ignores a seek', async () => {

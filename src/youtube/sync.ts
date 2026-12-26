@@ -1789,7 +1789,9 @@ function handleYouTubeSync(data: Record<string, unknown>, conn?: DataConnection)
           `[YouTube Sync] Drift ${drift.toFixed(1)}s, seeking to ${compensatedTime.toFixed(1)}s`,
         );
         player.seekTo(compensatedTime, true);
-        noteGuestSeek();
+        // An ad ignores the seek, and its end would count as a load.
+        if (guestState !== 1 || hasGuestPlayedOn(guestState, currentTime)) noteGuestSeek();
+        else forgetGuestSeek();
         seekCorrected = true;
       }
     }
@@ -2499,6 +2501,9 @@ function finishRendezvous(attempt: GuestRendezvousAttempt, releaseDrift = true):
  * disruptive action (pause/seek/video-change) during the guest's wait.
  */
 export function cancelGuestRendezvous(): void {
+  // An iframe that is paused while it loads says nothing more, so the pause
+  // would count as a long load.
+  forgetGuestSeek();
   // A newer pause/seek also retires work waiting for readiness or cooldown,
   // before that work has entered the active rendezvous phase.
   clearPendingManualRendezvous();
@@ -2518,7 +2523,6 @@ export function invalidateGuestYouTubeTimeline(): void {
   cancelGuestRendezvous();
   cancelGuestEndedFallbackFromSync();
   _rt.lastHostSnapshot = null;
-  forgetGuestSeek();
   // A new run of the same occurrence (repeat-one) gets a fresh realign budget.
   _rt.smallDriftStreak = null;
   _rt.autoRealignBudget = null;

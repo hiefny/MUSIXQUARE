@@ -117,6 +117,44 @@ describe('how long a guest loads', () => {
     }
   });
 
+  /** A hold as long as this device needs, which is `loadMs` too short, and the start after it. */
+  function holdTooShort(player: YouTubePlayerInstance, loadMs: number): number {
+    const holdMs = getGuestMarginSec(player, 2, PLACE) * 1000;
+    noteGuestSeek(true);
+    expect(askFor(player, holdMs)).toBe(false);
+    noteGuestRelease();
+    wait(loadMs);
+    noteGuestYouTubeState(player, 1);
+    return holdMs / 1000;
+  }
+
+  it('makes no long holds for an iframe that loads only once it plays', () => {
+    const player = makePlayer({ holds: null });
+
+    expect([1_000, 1_100, 900, 1_000, 1_200].map((ms) => holdTooShort(player, ms))).toEqual([
+      RENDEZVOUS_MARGIN_SEC,
+      5,
+      RENDEZVOUS_MARGIN_SEC,
+      RENDEZVOUS_MARGIN_SEC,
+      RENDEZVOUS_MARGIN_SEC,
+    ]);
+  });
+
+  it('makes longer holds again once an iframe loads while it is held', () => {
+    const state = { holds: null as number | null };
+    const player = makePlayer(state);
+    holdTooShort(player, 2_000);
+    noteGuestSeek(true);
+    askFor(player, 3_000);
+    state.holds = PLACE + 2;
+    expect(hasGuestLoaded(player, PLACE)).toBe(true);
+
+    // The network got slower: this hold is too short as well, but holds do help.
+    state.holds = null;
+    expect(holdTooShort(player, 2_000)).toBeCloseTo(6, 0);
+    expect(getGuestMarginSec(player, 2, PLACE)).toBe(SLOW_LOAD_MARGIN_MAX_SEC);
+  });
+
   it.each([
     [false, 1_000, 3],
     [true, 1_000, 6],
@@ -130,6 +168,16 @@ describe('how long a guest loads', () => {
     // A pause or another video ends it.
     forgetGuestSeek();
     expect(getGuestMarginSec(player, 3, PLACE)).toBe(RENDEZVOUS_MARGIN_SEC);
+  });
+
+  it('does not count a long rest that the iframe says nothing about', () => {
+    const player = makePlayer({ holds: null });
+    noteGuestSeek();
+    wait(60_000);
+    expect(getGuestMarginSec(player, 3, PLACE)).toBe(RENDEZVOUS_MARGIN_SEC);
+
+    noteGuestYouTubeState(player, 1);
+    expect(getGuestMarginSec(player, 2, PLACE)).toBe(RENDEZVOUS_MARGIN_SEC);
   });
 
   it('has not played on while an ad stands still', () => {

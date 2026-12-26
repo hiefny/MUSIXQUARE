@@ -1414,6 +1414,10 @@ interface BaseEventMap {
   'ui:switch-tab': [tabId: string];
   'ui:tab-changed': [tabId: string];
   'ui:settings-tab-opened': [];
+  /** A settings pill of the wide dashboard was pressed. */
+  'ui:settings-subtab-chosen': [subtab: string];
+  /** Open a settings subtab for the tab the narrow layout had open. */
+  'ui:show-settings-subtab': [subtab: string];
   'ui:playlist-tab-opened': [];
   'ui:player-panel-visible': [];
   'ui:visualizer-check': [];

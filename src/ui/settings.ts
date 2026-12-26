@@ -1364,6 +1364,7 @@ export function initSettings(): void {
 
   // ─── Desktop Settings Sub-Tab Navigation ──────────────────────
   initSettingsSubtabs();
+  _busScope.on('ui:show-settings-subtab', switchSettingsSubtab);
 
   log.info('[Settings] Initialized');
 }
@@ -1374,12 +1375,18 @@ function initSettingsSubtabs(): void {
   document.querySelectorAll<HTMLElement>('.subtab-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       const subtab = btn.dataset.subtab;
-      if (subtab) switchSettingsSubtab(subtab);
+      if (!subtab) return;
+      switchSettingsSubtab(subtab);
+      bus.emit('ui:settings-subtab-chosen', subtab);
     });
   });
 }
 
 function switchSettingsSubtab(id: string): void {
+  const settingsPanel = getUiElement('tab-settings');
+  // Every subtab scrolls in the one body, so a newly opened one starts at its top.
+  const body = settingsPanel?.querySelector<HTMLElement>('.tab-body');
+  const opened = document.querySelector<HTMLElement>('.subtab-pill.active')?.dataset.subtab;
   syncExclusivePressedState(
     document.querySelectorAll<HTMLElement>('.subtab-pill[data-subtab]'),
     (element) => element.dataset.subtab === id,
@@ -1387,6 +1394,6 @@ function switchSettingsSubtab(id: string): void {
   document
     .querySelectorAll<HTMLElement>('.settings-subtab-panel')
     .forEach((p) => p.classList.toggle('active', p.dataset.panel === id));
-  const settingsPanel = getUiElement('tab-settings');
+  if (body && opened !== id) body.scrollTop = 0;
   if (settingsPanel) bus.emit('ui:scrollbar-reveal', settingsPanel);
 }

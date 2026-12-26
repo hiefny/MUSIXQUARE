@@ -14,6 +14,7 @@ vi.mock('../dom.ts', async (importOriginal) => {
   };
 });
 
+import { updateTitleWithMarquee } from '../dom.ts';
 import { switchTab, initTabs } from '../tabs.ts';
 
 beforeEach(() => {
@@ -96,6 +97,38 @@ describe('switchTab', () => {
   });
 });
 
+describe('a long title set while another tab hides the player', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is measured when the Play tab shows again, and one already moving is left alone', () => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 1;
+    });
+    const play = document.getElementById('tab-play')!;
+    play.innerHTML = '<div class="track-title-wrapper"><div id="track-title"></div></div>';
+    const title = document.getElementById('track-title')!;
+    const width = (value: number) => (play.classList.contains('active') ? value : 0);
+    Object.defineProperty(title, 'scrollWidth', { get: () => width(252) });
+    Object.defineProperty(title.parentElement!, 'clientWidth', { get: () => width(160) });
+
+    switchTab('settings');
+    updateTitleWithMarquee('A long title chosen in the playlist');
+    expect(title.classList.contains('marquee')).toBe(false);
+
+    switchTab('play');
+    expect(title.classList.contains('marquee')).toBe(true);
+    expect(title.style.getPropertyValue('--marquee-offset')).toBe('-92px');
+
+    const restarted = vi.spyOn(title.style, 'setProperty');
+    switchTab('play');
+    expect(title.classList.contains('marquee')).toBe(true);
+    expect(restarted).not.toHaveBeenCalled();
+  });
+});
+
 describe('initTabs', () => {
   it.each([
     [true, 'auto'],
@@ -127,6 +160,30 @@ describe('initTabs', () => {
       }
     },
   );
+
+  it('returns an open tab to its top where the panel scrolls instead of its body', () => {
+    document.body.insertAdjacentHTML('beforeend', '<button id="btn-help-compact"></button>');
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div id="tab-guide" class="tab-content"><div class="tab-body"></div></div>',
+    );
+    initTabs();
+    const play = document.getElementById('tab-play')!;
+    play.scrollTop = 300;
+    document.querySelector<HTMLButtonElement>('.bottom-nav [data-tab="play"]')!.click();
+    expect(play.scrollTop).toBe(0);
+
+    // Help of the icon row, which opens the same view, returns it as well.
+    const help = document.getElementById('btn-help-compact')!;
+    const guide = document.getElementById('tab-guide')!;
+    help.click();
+    guide.scrollTop = 300;
+    const changed = vi.fn();
+    bus.on('ui:tab-changed', changed);
+    help.click();
+    expect(guide.scrollTop).toBe(0);
+    expect(changed).not.toHaveBeenCalled();
+  });
 
   it('initializes without error', () => {
     expect(() => initTabs()).not.toThrow();
@@ -196,29 +253,128 @@ describe('initTabs', () => {
   });
 });
 
+function useLayout(desktop: boolean): (next: boolean) => void {
+  const listeners = new Set<() => void>();
+  const query = {
+    matches: desktop,
+    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: () => undefined,
+  };
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => query),
+  );
+  return (next) => {
+    query.matches = next;
+    listeners.forEach((listener) => listener());
+  };
+}
+
+describe('the view across a change between the tabs and the dashboard', () => {
+  const active = () => document.querySelector('.tab-content.active')!.id;
+  const shown = vi.fn();
+
+  beforeEach(() => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div id="tab-connect" class="tab-content"></div>
+       <div id="tab-guide" class="tab-content"></div>
+       <div id="tab-playlist" class="tab-content"><ul id="playlist-ui"></ul></div>
+       <button class="subtab-pill active" data-subtab="general"></button>`,
+    );
+    shown.mockReset();
+    bus.on('ui:show-settings-subtab', shown);
+  });
+
+  afterEach(() => {
+    document.body.classList.remove('has-fake-fullscreen');
+    vi.unstubAllGlobals();
+  });
+
+  it('opens the settings subtab of the tab that was open', () => {
+    const setDesktop = useLayout(false);
+    initTabs();
+
+    setDesktop(true);
+    expect(shown).not.toHaveBeenCalled();
+    setDesktop(false);
+    expect(active()).toBe('tab-play');
+
+    switchTab('connect');
+    setDesktop(true);
+    expect(shown).toHaveBeenLastCalledWith('connect');
+    setDesktop(false);
+    expect(active()).toBe('tab-connect');
+
+    switchTab('guide');
+    setDesktop(true);
+    expect(shown).toHaveBeenLastCalledWith('help');
+    setDesktop(false);
+
+    // The settings tab holds General and Audio, so only the others give way.
+    switchTab('settings');
+    setDesktop(true);
+    expect(shown).toHaveBeenCalledTimes(2);
+    setDesktop(false);
+    document.querySelector<HTMLElement>('.subtab-pill')!.dataset.subtab = 'help';
+    setDesktop(true);
+    expect(shown).toHaveBeenLastCalledWith('general');
+  });
+
+  it.each([
+    ['connect', 'tab-connect'],
+    ['help', 'tab-guide'],
+    ['audio', 'tab-settings'],
+  ])('opens the tab of the %s pill chosen last, under an open chat', (subtab, tab) => {
+    const setDesktop = useLayout(true);
+    initTabs();
+    const closeChat = vi.fn();
+    bus.on('ui:close-chat-drawer', closeChat);
+
+    bus.emit('ui:settings-subtab-chosen', subtab);
+    setDesktop(false);
+
+    expect(active()).toBe(tab);
+    expect(closeChat).not.toHaveBeenCalled();
+  });
+
+  it('keeps the tab when a later choice or a fullscreen video came after the pill', () => {
+    const setDesktop = useLayout(true);
+    initTabs();
+    bus.emit('ui:settings-subtab-chosen', 'connect');
+    bus.emit('ui:switch-tab', 'play');
+    setDesktop(false);
+    expect(active()).toBe('tab-play');
+
+    setDesktop(true);
+    bus.emit('ui:settings-subtab-chosen', 'connect');
+    document.body.classList.add('has-fake-fullscreen');
+    setDesktop(false);
+    expect(active()).toBe('tab-play');
+  });
+
+  it('opens the playlist while tracks are being selected in it', () => {
+    const setDesktop = useLayout(true);
+    initTabs();
+    const changed = vi.fn();
+    bus.on('ui:tab-changed', changed);
+    bus.emit('ui:settings-subtab-chosen', 'connect');
+    document.getElementById('playlist-ui')!.classList.add('has-removal-selection');
+
+    setDesktop(false);
+
+    // Any other tab would end the selection.
+    expect(changed).toHaveBeenCalledExactlyOnceWith('playlist');
+    expect(active()).toBe('tab-playlist');
+  });
+});
+
 describe('the Play panel behind another tab', () => {
   const play = () => document.getElementById('tab-play')!;
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
-
-  function useLayout(desktop: boolean): (next: boolean) => void {
-    const listeners = new Set<() => void>();
-    const query = {
-      matches: desktop,
-      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
-      removeEventListener: () => undefined,
-    };
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => query),
-    );
-    return (next) => {
-      query.matches = next;
-      listeners.forEach((listener) => listener());
-    };
-  }
 
   it('takes no keyboard focus while YouTube keeps it rendered, and does again on return', () => {
     useLayout(false);

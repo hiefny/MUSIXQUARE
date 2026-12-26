@@ -481,6 +481,11 @@ const sv: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Vänta {{sec}} sekunder innan du skickar',
   'chat.cmd_notice_prefix': 'Anslag',
   'chat.cmd_notice_off': 'Anslaget har tagits bort för alla',
+  'chat.notice_close_title': 'Stäng anslaget',
+  'chat.notice_close_message':
+    'Om du tar bort anslaget för alla försvinner det även från de andras skärmar.',
+  'chat.notice_close_here': 'Bara på min skärm',
+  'chat.notice_close_everyone': 'Ta bort för alla',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT är bara tillgänglig i PRO-rum',
   'chat.bot_processing': 'BOT arbetar med begäran…',

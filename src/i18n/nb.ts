@@ -479,6 +479,11 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Vent {{sec}} sekunder før du sender',
   'chat.cmd_notice_prefix': 'Varsel',
   'chat.cmd_notice_off': 'Varselet er fjernet for alle',
+  'chat.notice_close_title': 'Lukk varselet',
+  'chat.notice_close_message':
+    'Hvis du fjerner varselet for alle, forsvinner det også fra skjermene til de andre.',
+  'chat.notice_close_here': 'Bare på skjermen min',
+  'chat.notice_close_everyone': 'Fjern for alle',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er bare tilgjengelig i PRO-rom',
   'chat.bot_processing': 'BOT jobber med saken…',

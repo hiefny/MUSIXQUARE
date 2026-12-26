@@ -4,6 +4,7 @@
 import { describe, it, onTestFinished, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CHAT_LIMIT_FLASH_HOLD_MS as HOLD } from '../../chat/message-length.ts';
+import { MSG } from '../../core/constants.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../../core/layout-breakpoints.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
@@ -5077,6 +5078,73 @@ describe('Chat Module', () => {
         source: 'service',
         id: 'A',
       });
+      document.getElementById('btn-chat-notice-close')!.click();
+      expect(document.getElementById('chat-pinned-notice')?.hidden).toBe(true);
+      expect(show).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'the host',
+        () => setState('network.appRole', 'host'),
+        { type: MSG.CHAT_NOTICE_CLEAR },
+        true,
+      ],
+      [
+        'an administrator who may post notices',
+        () => {
+          setState('network.appRole', 'guest');
+          setState('network.isOperator', true);
+          setState('network.standardRoomCapabilities', ['chat.notice']);
+          setState('network.hostConn', { open: true, peer: 'host-notice' } as DataConnection);
+        },
+        { type: MSG.REQUEST_CHAT_COMMAND, command: 'notice', args: ['off'] },
+        // It waits for the host's withdrawal.
+        false,
+      ],
+      [
+        'a PRO room member who may post notices',
+        () =>
+          setState('room.context', {
+            ...getState('room.context'),
+            kind: 'pro',
+            roomId: '000001',
+            capabilities: ['chat.notice'],
+          }),
+        { kind: 'notice-clear' },
+        true,
+      ],
+    ])('takes the notice down for everyone when %s says so', async (_, become, frame, gone) => {
+      renderNoticeShell();
+      become();
+      const dialog = await import('../dialog.ts');
+      const show = vi.spyOn(dialog, 'showDialog').mockResolvedValue({ action: 'ok' });
+      const broadcasts = vi.fn();
+      bus.on('network:broadcast', broadcasts);
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      bus.emit('chat:notice-message', 'HOST', 'We close at eleven', 123);
+      document.getElementById('btn-chat-notice-close')!.click();
+      expect(show).toHaveBeenCalledOnce();
+      await vi.waitFor(() =>
+        expect([
+          ...broadcasts.mock.calls.map(([sent]) => sent),
+          ...vi.mocked(sendToHost).mock.calls.map(([sent]) => sent),
+          ...proRealtimeMocks.send.mock.calls.map(([, sent]) => sent),
+        ]).toEqual([frame]),
+      );
+      expect(document.getElementById('chat-pinned-notice')?.hidden).toBe(gone);
+    });
+
+    it('closes the notice here at once for someone who may not post one', async () => {
+      renderNoticeShell();
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { open: true, peer: 'host-notice' } as DataConnection);
+      const dialog = await import('../dialog.ts');
+      const show = vi.spyOn(dialog, 'showDialog');
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      bus.emit('chat:notice-message', 'HOST', 'We close at eleven', 123);
       document.getElementById('btn-chat-notice-close')!.click();
       expect(document.getElementById('chat-pinned-notice')?.hidden).toBe(true);
       expect(show).not.toHaveBeenCalled();

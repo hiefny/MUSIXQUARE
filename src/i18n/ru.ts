@@ -481,6 +481,11 @@ const ru: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Подождите {{sec}} сек. перед отправкой следующего сообщения',
   'chat.cmd_notice_prefix': 'Объявление',
   'chat.cmd_notice_off': 'Объявление убрано для всех',
+  'chat.notice_close_title': 'Закрыть объявление',
+  'chat.notice_close_message':
+    'Если убрать объявление для всех, оно исчезнет и с экранов других участников.',
+  'chat.notice_close_here': 'Только на моём экране',
+  'chat.notice_close_everyone': 'Убрать для всех',
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT доступен только в PRO-комнатах',
   'chat.bot_processing': 'BOT обрабатывает запрос...',

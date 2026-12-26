@@ -468,6 +468,11 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'அனுப்புவதற்கு முன் {{sec}} வினாடிகள் காத்திருக்கவும்',
   'chat.cmd_notice_prefix': 'அறிவிப்பு',
   'chat.cmd_notice_off': 'அறிவிப்பு அனைவருக்கும் அகற்றப்பட்டது',
+  'chat.notice_close_title': 'அறிவிப்பை மூடு',
+  'chat.notice_close_message':
+    'அனைவருக்கும் அகற்றினால், மற்றவர்களின் திரையிலிருந்தும் அறிவிப்பு மறைந்துவிடும்.',
+  'chat.notice_close_here': 'என் திரையில் மட்டும்',
+  'chat.notice_close_everyone': 'அனைவருக்கும் அகற்று',
   'chat.system_sender': 'சிஸ்டம்',
   'chat.bot_unavailable': 'BOT ஆனது PRO அறைகளில் மட்டுமே கிடைக்கும்',
   'chat.bot_processing': 'BOT இதைச் செயலாக்குகிறது...',

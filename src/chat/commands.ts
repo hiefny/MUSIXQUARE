@@ -440,7 +440,7 @@ function cmdSlowmode(args: string[]): CommandResult {
   }
 }
 
-/** Takes the room notice down for everyone. Its close button hides it here only. */
+/** Takes the room notice down for everyone. */
 function takeNoticeDown(): CommandResult {
   if (getRoomContext().kind === 'pro') {
     if (!sendProChatCommand({ kind: 'notice-clear' })) return false;
@@ -992,4 +992,12 @@ export function executeCommand(
   }
   if (context) return def.execute(cmd.args, cmd.rawArgs, context);
   return def.execute(cmd.args, cmd.rawArgs);
+}
+
+/**
+ * The notice's own button for "/notice off". It runs the command, so a right
+ * or a link lost since the press is refused with the command's answer.
+ */
+export function takeRoomNoticeDown(): void {
+  executeCommand({ name: 'notice', args: ['off'], rawArgs: 'off' });
 }

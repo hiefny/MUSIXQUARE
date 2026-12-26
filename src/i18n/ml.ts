@@ -465,6 +465,11 @@ const ml: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'അയയ്ക്കുന്നതിന് മുമ്പ് {{sec}} സെക്കൻഡ് കാത്തിരിക്കുക',
   'chat.cmd_notice_prefix': 'അറിയിപ്പ്',
   'chat.cmd_notice_off': 'എല്ലാവർക്കുമായി അറിയിപ്പ് നീക്കം ചെയ്തു',
+  'chat.notice_close_title': 'അറിയിപ്പ് അടയ്ക്കുക',
+  'chat.notice_close_message':
+    'എല്ലാവർക്കുമായി നീക്കം ചെയ്താൽ മറ്റുള്ളവരുടെ സ്ക്രീനിൽ നിന്നും അറിയിപ്പ് അപ്രത്യക്ഷമാകും.',
+  'chat.notice_close_here': 'എന്റെ സ്ക്രീനിൽ മാത്രം',
+  'chat.notice_close_everyone': 'എല്ലാവർക്കുമായി നീക്കം ചെയ്യുക',
   'chat.system_sender': 'സിസ്റ്റം',
   'chat.bot_unavailable': 'BOT PRO റൂമുകളിൽ മാത്രമേ ലഭ്യമാകൂ',
   'chat.bot_processing': 'BOT ഇത് തയ്യാറാക്കുന്നു...',

@@ -950,6 +950,11 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Espera {{sec}} segundos antes de enviar',
   'chat.cmd_notice_prefix': 'Aviso',
   'chat.cmd_notice_off': 'El aviso se quitó para todos',
+  'chat.notice_close_title': 'Cerrar aviso',
+  'chat.notice_close_message':
+    'Si lo quitas para todos, el aviso también desaparecerá de las pantallas de los demás.',
+  'chat.notice_close_here': 'Solo en mi pantalla',
+  'chat.notice_close_everyone': 'Quitar para todos',
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'El BOT solo está disponible en salas PRO',
   'chat.bot_processing': 'El BOT está procesando la solicitud...',

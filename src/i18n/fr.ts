@@ -942,6 +942,11 @@ const fr: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Attendez {{sec}} secondes avant d’envoyer',
   'chat.cmd_notice_prefix': 'Annonce',
   'chat.cmd_notice_off': 'L’annonce a été retirée pour tout le monde',
+  'chat.notice_close_title': 'Fermer l’annonce',
+  'chat.notice_close_message':
+    'Si vous la retirez pour tout le monde, l’annonce disparaîtra aussi de l’écran des autres.',
+  'chat.notice_close_here': 'Sur mon écran seulement',
+  'chat.notice_close_everyone': 'Retirer pour tout le monde',
   'chat.system_sender': 'SYSTÈME',
   'chat.bot_unavailable': 'Le BOT est disponible uniquement dans les salons PRO',
   'chat.bot_processing': 'Le BOT traite la demande…',

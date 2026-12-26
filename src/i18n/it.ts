@@ -487,6 +487,11 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Attendi {{sec}} secondi prima di inviare un nuovo messaggio',
   'chat.cmd_notice_prefix': 'Avviso',
   'chat.cmd_notice_off': 'L’avviso è stato rimosso per tutti',
+  'chat.notice_close_title': 'Chiudi avviso',
+  'chat.notice_close_message':
+    'Se lo rimuovi per tutti, l’avviso scompare anche dagli schermi degli altri.',
+  'chat.notice_close_here': 'Solo sul mio schermo',
+  'chat.notice_close_everyone': 'Rimuovi per tutti',
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'Il BOT è disponibile solo nelle stanze PRO',
   'chat.bot_processing': 'Il BOT sta elaborando la richiesta...',

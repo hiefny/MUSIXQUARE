@@ -990,6 +990,40 @@ export function showPinnedNotice(): void {
     });
 }
 
+/**
+ * The X of the banner. It closes the notice on this device; whoever may post
+ * notices is asked first whether to take the room's notice down for everyone.
+ * A service notice is not the room's, so its X never asks. The question closes
+ * by itself when another notice takes the banner or this one is withdrawn, so
+ * an answer always means the notice it was asked about.
+ */
+export function dismissPinnedNotice(takeDown: (() => void) | null): void {
+  if (!takeDown || !topNotice || topNotice.serviceId !== undefined) {
+    clearPinnedNotice();
+    return;
+  }
+  if (noticeDialogController) return;
+  const controller = new AbortController();
+  noticeDialogController = controller;
+  showDialog({
+    title: () => t('chat.notice_close_title'),
+    message: () => t('chat.notice_close_message'),
+    secondaryText: () => t('chat.notice_close_here'),
+    buttonText: () => t('chat.notice_close_everyone'),
+    tone: 'danger',
+    defaultFocus: 'secondary',
+    signal: controller.signal,
+  })
+    .then(({ action }) => {
+      if (action === 'ok') takeDown();
+      else if (action === 'secondary') clearPinnedNotice();
+    })
+    .catch((error) => log.warn('[Chat] Notice question failed:', error))
+    .finally(() => {
+      if (noticeDialogController === controller) noticeDialogController = null;
+    });
+}
+
 function playPinnedNoticeAttentionHint(banner: HTMLElement): void {
   banner.classList.remove('notice-attention-hint');
   // Force a reflow so a fast follow-up notice restarts the attention animation.

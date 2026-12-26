@@ -945,6 +945,11 @@ const ptBr: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Aguarde {{sec}} segundos antes de enviar',
   'chat.cmd_notice_prefix': 'Aviso',
   'chat.cmd_notice_off': 'O aviso foi removido para todos',
+  'chat.notice_close_title': 'Fechar aviso',
+  'chat.notice_close_message':
+    'Se você remover para todos, o aviso também vai sumir da tela das outras pessoas.',
+  'chat.notice_close_here': 'Só na minha tela',
+  'chat.notice_close_everyone': 'Remover para todos',
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'O BOT está disponível apenas em salas PRO',
   'chat.bot_processing': 'O BOT está processando a solicitação...',

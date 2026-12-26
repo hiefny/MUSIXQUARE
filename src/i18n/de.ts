@@ -952,6 +952,11 @@ const de: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Warte {{sec}} Sekunden vor dem Senden',
   'chat.cmd_notice_prefix': 'Ankündigung',
   'chat.cmd_notice_off': 'Die Ankündigung wurde für alle entfernt',
+  'chat.notice_close_title': 'Ankündigung schließen',
+  'chat.notice_close_message':
+    'Wenn du die Ankündigung für alle entfernst, verschwindet sie auch von den Bildschirmen der anderen.',
+  'chat.notice_close_here': 'Nur auf meinem Bildschirm',
+  'chat.notice_close_everyone': 'Für alle entfernen',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Der BOT ist nur in PRO-Räumen verfügbar',
   'chat.bot_processing': 'BOT bearbeitet die Anfrage...',

@@ -471,6 +471,11 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Wait {{sec}} seconds before sending',
   'chat.cmd_notice_prefix': 'Notice',
   'chat.cmd_notice_off': 'The notice has been removed for everyone',
+  'chat.notice_close_title': 'Close notice',
+  'chat.notice_close_message':
+    "If you remove it for everyone, the notice also disappears from other people's screens.",
+  'chat.notice_close_here': 'Only on my screen',
+  'chat.notice_close_everyone': 'Remove for everyone',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT is only available in PRO rooms',
   'chat.bot_processing': 'BOT is working on it...',

@@ -917,6 +917,11 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Tunggu {{sec}} dtk sebelum mengirim',
   'chat.cmd_notice_prefix': 'Pengumuman',
   'chat.cmd_notice_off': 'Pengumuman telah dihapus untuk semua orang',
+  'chat.notice_close_title': 'Tutup pengumuman',
+  'chat.notice_close_message':
+    'Jika dihapus untuk semua orang, pengumuman juga akan hilang dari layar orang lain.',
+  'chat.notice_close_here': 'Hanya di layar saya',
+  'chat.notice_close_everyone': 'Hapus untuk semua orang',
   'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT hanya tersedia di ruang PRO',
   'chat.bot_processing': 'BOT sedang memproses permintaan...',

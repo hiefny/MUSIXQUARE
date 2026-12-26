@@ -483,6 +483,11 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Изчакай {{sec}} сек преди изпращане',
   'chat.cmd_notice_prefix': 'Известие',
   'chat.cmd_notice_off': 'Известието е премахнато за всички',
+  'chat.notice_close_title': 'Скриване на известието',
+  'chat.notice_close_message':
+    'Ако го премахнеш за всички, известието ще изчезне и от екраните на другите.',
+  'chat.notice_close_here': 'Само на моя екран',
+  'chat.notice_close_everyone': 'Премахване за всички',
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT е достъпен само в PRO стаи',
   'chat.bot_processing': 'BOT обработва заявката...',

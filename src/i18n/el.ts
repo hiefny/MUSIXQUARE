@@ -485,6 +485,11 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Περιμένετε {{sec}} δευτ. πριν από την αποστολή',
   'chat.cmd_notice_prefix': 'Ανακοίνωση',
   'chat.cmd_notice_off': 'Η ανακοίνωση αφαιρέθηκε για όλους',
+  'chat.notice_close_title': 'Κλείσιμο ανακοίνωσης',
+  'chat.notice_close_message':
+    'Αν την αφαιρέσετε για όλους, η ανακοίνωση θα εξαφανιστεί και από τις οθόνες των άλλων.',
+  'chat.notice_close_here': 'Μόνο στην οθόνη μου',
+  'chat.notice_close_everyone': 'Αφαίρεση για όλους',
   'chat.system_sender': 'ΣΥΣΤΗΜΑ',
   'chat.bot_unavailable': 'Το BOT είναι διαθέσιμο μόνο σε δωμάτια PRO',
   'chat.bot_processing': 'Το BOT επεξεργάζεται το αίτημα...',

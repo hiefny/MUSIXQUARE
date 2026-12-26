@@ -487,6 +487,11 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Maghintay ng {{sec}} segundo bago magpadala',
   'chat.cmd_notice_prefix': 'Abiso',
   'chat.cmd_notice_off': 'Inalis na ang abiso para sa lahat',
+  'chat.notice_close_title': 'Isara ang abiso',
+  'chat.notice_close_message':
+    'Kapag inalis mo ito para sa lahat, mawawala rin ang abiso sa screen ng iba.',
+  'chat.notice_close_here': 'Sa screen ko lang',
+  'chat.notice_close_everyone': 'Alisin para sa lahat',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Sa mga PRO room lang available ang BOT',
   'chat.bot_processing': 'Pinoproseso ito ng BOT...',

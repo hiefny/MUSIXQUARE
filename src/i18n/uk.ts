@@ -479,6 +479,11 @@ const uk: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Зачекайте {{sec}} с перед надсиланням',
   'chat.cmd_notice_prefix': 'Оголошення',
   'chat.cmd_notice_off': 'Оголошення прибрано для всіх',
+  'chat.notice_close_title': 'Закрити оголошення',
+  'chat.notice_close_message':
+    'Якщо прибрати оголошення для всіх, воно зникне й з екранів інших учасників.',
+  'chat.notice_close_here': 'Лише на моєму екрані',
+  'chat.notice_close_everyone': 'Прибрати для всіх',
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT доступний лише в кімнатах PRO',
   'chat.bot_processing': 'BOT обробляє запит...',

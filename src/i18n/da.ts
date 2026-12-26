@@ -481,6 +481,11 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Vent {{sec}} sekunder, før du sender',
   'chat.cmd_notice_prefix': 'Meddelelse',
   'chat.cmd_notice_off': 'Meddelelsen er fjernet for alle',
+  'chat.notice_close_title': 'Luk meddelelsen',
+  'chat.notice_close_message':
+    'Hvis du fjerner meddelelsen for alle, forsvinder den også fra de andres skærme.',
+  'chat.notice_close_here': 'Kun på min skærm',
+  'chat.notice_close_everyone': 'Fjern for alle',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er kun tilgængelig i PRO-rum',
   'chat.bot_processing': 'BOT arbejder på sagen…',

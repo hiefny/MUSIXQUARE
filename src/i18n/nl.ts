@@ -481,6 +481,11 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Wacht {{sec}} seconden voordat je een bericht verstuurt',
   'chat.cmd_notice_prefix': 'Aankondiging',
   'chat.cmd_notice_off': 'De aankondiging is voor iedereen verwijderd',
+  'chat.notice_close_title': 'Aankondiging sluiten',
+  'chat.notice_close_message':
+    'Als je de aankondiging voor iedereen verwijdert, verdwijnt die ook van de schermen van anderen.',
+  'chat.notice_close_here': 'Alleen op mijn scherm',
+  'chat.notice_close_everyone': 'Voor iedereen verwijderen',
   'chat.system_sender': 'SYSTEEM',
   'chat.bot_unavailable': 'De BOT is alleen beschikbaar in PRO-kamers',
   'chat.bot_processing': 'BOT verwerkt het verzoek...',

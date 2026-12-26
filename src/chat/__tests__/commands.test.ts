@@ -62,6 +62,7 @@ import {
   getCommandArgHint,
   isWhisperCommand,
   shouldBroadcastCommand,
+  takeRoomNoticeDown,
 } from '../commands.ts';
 
 beforeEach(() => {
@@ -462,6 +463,20 @@ describe('/notice off', () => {
     expect(withdrawn).toHaveBeenCalledOnce();
     expect(mocks.rememberPinnedNotice).not.toHaveBeenCalled();
     expect(mocks.addSystemChatMessage).toHaveBeenCalledWith(t('chat.cmd_notice_off'));
+  });
+
+  it("does the same for the notice's own button, and nothing once the right is gone", () => {
+    setState('network.appRole', 'host');
+    takeRoomNoticeDown();
+    expect(broadcast).toHaveBeenCalledExactlyOnceWith({ type: MSG.CHAT_NOTICE_CLEAR });
+    expect(withdrawn).toHaveBeenCalledOnce();
+    expect(mocks.addSystemChatMessage).toHaveBeenLastCalledWith(t('chat.cmd_notice_off'));
+
+    setState('network.appRole', 'guest');
+    takeRoomNoticeDown();
+    expect(broadcast).toHaveBeenCalledOnce();
+    expect(withdrawn).toHaveBeenCalledOnce();
+    expect(mocks.addSystemChatMessage).toHaveBeenLastCalledWith(t('toast.chat_notice_required'));
   });
 
   it('asks the server in a PRO room and keeps the notice when it cannot be asked', () => {

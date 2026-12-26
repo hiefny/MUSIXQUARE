@@ -481,6 +481,11 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Várj {{sec}} másodpercet a küldés előtt',
   'chat.cmd_notice_prefix': 'Közlemény',
   'chat.cmd_notice_off': 'A közlemény mindenkinél eltávolítva',
+  'chat.notice_close_title': 'Közlemény bezárása',
+  'chat.notice_close_message':
+    'Ha mindenkinél eltávolítod, a közlemény a többiek képernyőjéről is eltűnik.',
+  'chat.notice_close_here': 'Csak az én képernyőmön',
+  'chat.notice_close_everyone': 'Eltávolítás mindenkinél',
   'chat.system_sender': 'RENDSZER',
   'chat.bot_unavailable': 'A BOT csak PRO-szobákban érhető el',
   'chat.bot_processing': 'A BOT dolgozik a kérésen...',

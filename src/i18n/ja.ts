@@ -921,6 +921,11 @@ const ja: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': '送信する前に{{sec}}秒お待ちください',
   'chat.cmd_notice_prefix': 'お知らせ',
   'chat.cmd_notice_off': '全員の画面からお知らせを取り下げました',
+  'chat.notice_close_title': 'お知らせを閉じる',
+  'chat.notice_close_message':
+    '全員の画面から取り下げると、ほかの人の画面からもお知らせが消えます。',
+  'chat.notice_close_here': '自分の画面だけ',
+  'chat.notice_close_everyone': '全員の画面から取り下げる',
   'chat.system_sender': 'システム',
   'chat.bot_unavailable': 'BOTはPROルームでのみ利用できます',
   'chat.bot_processing': 'BOTがリクエストを処理しています…',

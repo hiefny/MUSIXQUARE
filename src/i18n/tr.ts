@@ -466,6 +466,11 @@ const tr: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'Göndermeden önce {{sec}} saniye bekle',
   'chat.cmd_notice_prefix': 'Duyuru',
   'chat.cmd_notice_off': 'Duyuru herkes için kaldırıldı',
+  'chat.notice_close_title': 'Duyuruyu kapat',
+  'chat.notice_close_message':
+    'Herkes için kaldırırsan duyuru diğer kişilerin ekranından da kaybolur.',
+  'chat.notice_close_here': 'Yalnızca benim ekranımda',
+  'chat.notice_close_everyone': 'Herkes için kaldır',
   'chat.system_sender': 'SİSTEM',
   'chat.bot_unavailable': 'BOT yalnızca PRO odalarında kullanılabilir',
   'chat.bot_processing': 'BOT isteği işliyor...',

@@ -222,6 +222,100 @@ describe('pinned notice ownership and full-text dialog', () => {
   });
 });
 
+describe('the X of the banner', () => {
+  const title = () => document.getElementById('dialog-title')!.textContent;
+  const button = (id: 'secondary' | 'ok') =>
+    document.getElementById(`btn-dialog-${id}`) as HTMLButtonElement;
+  const settle = () => vi.advanceTimersByTimeAsync(0);
+  const takeDown = vi.fn();
+  beforeEach(() => takeDown.mockReset());
+
+  it('closes at once for someone who cannot take the notice down, and for a service notice', () => {
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven');
+    renderer.dismissPinnedNotice(null);
+    expect(banner().hidden).toBe(true);
+
+    renderer.addNoticeChatMessage('MUSIXQUARE', 'Maintenance soon', Date.now(), service('A'));
+    renderer.dismissPinnedNotice(takeDown);
+    expect(banner().hidden).toBe(true);
+    expect(overlay().classList.contains('show')).toBe(false);
+    expect(takeDown).not.toHaveBeenCalled();
+  });
+
+  it('asks once, with the grey answer first and in focus and the red one second', async () => {
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven');
+    renderer.dismissPinnedNotice(takeDown);
+    renderer.dismissPinnedNotice(takeDown);
+    await vi.runOnlyPendingTimersAsync();
+    expect(banner().hidden).toBe(false);
+    expect(title()).toBe('chat.notice_close_title');
+    expect(dialogMessage().textContent).toBe('chat.notice_close_message');
+    expect(button('secondary').textContent).toBe('chat.notice_close_here');
+    expect(button('ok').textContent).toBe('chat.notice_close_everyone');
+    expect(button('ok').classList).toContain('dialog-danger');
+    expect(document.activeElement).toBe(button('secondary'));
+
+    button('secondary').click();
+    await settle();
+    expect(banner().hidden).toBe(true);
+    expect(takeDown).not.toHaveBeenCalled();
+    expect(overlay().classList.contains('show')).toBe(false);
+  });
+
+  it('takes the notice down for everyone with the second answer', async () => {
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven');
+    renderer.dismissPinnedNotice(takeDown);
+    button('ok').click();
+    await settle();
+    expect(takeDown).toHaveBeenCalledOnce();
+    // The withdrawal closes the banner, not the answer: it may be refused.
+    expect(banner().hidden).toBe(false);
+  });
+
+  it('keeps the notice when Back closes the question, and asks again', async () => {
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven');
+    renderer.dismissPinnedNotice(takeDown);
+    dialog.closeDialog('back');
+    await settle();
+    expect(banner().hidden).toBe(false);
+    expect(takeDown).not.toHaveBeenCalled();
+    renderer.dismissPinnedNotice(takeDown);
+    expect(overlay().classList.contains('show')).toBe(true);
+  });
+
+  it.each([
+    ['a newer room notice', () => renderer.addNoticeChatMessage('HOST', 'We close at ten'), false],
+    [
+      'a service notice',
+      () => renderer.addNoticeChatMessage('MUSIXQUARE', 'Soon', Date.now() + 1, service('A')),
+      false,
+    ],
+    ['the withdrawal of this one', () => renderer.clearRoomPinnedNotice(), true],
+  ])('closes the question without an answer after %s', async (_, change, hidden) => {
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven');
+    renderer.dismissPinnedNotice(takeDown);
+    change();
+    expect(overlay().classList.contains('show')).toBe(false);
+    await settle();
+    expect(banner().hidden).toBe(hidden);
+    expect(takeDown).not.toHaveBeenCalled();
+  });
+
+  it('leaves focus in the chat once the notice is gone', async () => {
+    const drawer = document.getElementById('chat-drawer')!;
+    drawer.tabIndex = -1;
+    drawer.append(banner());
+    renderer.addNoticeChatMessage('HOST', 'We close at eleven');
+    document.getElementById('btn-chat-notice-close')!.focus();
+    renderer.dismissPinnedNotice(renderer.clearRoomPinnedNotice);
+    await vi.runOnlyPendingTimersAsync();
+    button('ok').click();
+    await settle();
+    expect(banner().hidden).toBe(true);
+    expect(document.activeElement).toBe(drawer);
+  });
+});
+
 describe('one place for the room notice and the service notice', () => {
   const HOUR = 3_600_000;
   const now = () => Date.now();

@@ -466,6 +466,11 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_slowmode_wait': 'پیش از ارسال {{sec}} ثانیه صبر کنید',
   'chat.cmd_notice_prefix': 'اعلان',
   'chat.cmd_notice_off': 'اعلان برای همه برداشته شد',
+  'chat.notice_close_title': 'بستن اعلان',
+  'chat.notice_close_message':
+    'اگر آن را برای همه بردارید، اعلان از صفحه‌نمایش دیگران هم ناپدید می‌شود.',
+  'chat.notice_close_here': 'فقط در صفحه‌نمایش من',
+  'chat.notice_close_everyone': 'برداشتن برای همه',
   'chat.system_sender': 'سیستم',
   'chat.bot_unavailable': 'BOT فقط در اتاق‌های PRO در دسترس است',
   'chat.bot_processing': 'BOT در حال رسیدگی است...',

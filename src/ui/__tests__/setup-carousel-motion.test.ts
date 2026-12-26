@@ -848,6 +848,24 @@ describe('setup greeting reveal', () => {
     );
   });
 
+  it('reads the visible greeting of every language button before what it does', async () => {
+    document.documentElement.innerHTML = await readFile('index.html', 'utf8');
+    const buttons = [...document.querySelectorAll('[data-setup-language-trigger]')];
+
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      const [greetingId, ownId, ...rest] = (button.getAttribute('aria-labelledby') ?? '').split(
+        ' ',
+      );
+      expect(document.getElementById(greetingId)).toBe(
+        button.querySelector('.setup-greeting-text'),
+      );
+      expect(document.getElementById(ownId)).toBe(button);
+      expect(button.getAttribute('aria-label')).toBe('Open language list');
+      expect(rest).toEqual([]);
+    }
+  });
+
   it('greets from the first frame: the wordmark draws on the boot splash instead', async () => {
     const source = await readFile('src/ui/setup.ts', 'utf8');
     const shared = await readFile('src/ui/setup-shared.ts', 'utf8');

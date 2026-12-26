@@ -9,7 +9,7 @@
 export function normalizeCommandHead(text: string): string {
   const head = /^([/／]+)(\S*)/.exec(text);
   if (!head) return text;
-  const [typed, slashes, name] = head as unknown as [string, string, string];
+  const [typed, slashes = '', name = ''] = head;
   // After two slashes the request itself starts, not a name.
   const plainName = slashes.length === 1 ? name.normalize('NFKC') : name;
   return '/'.repeat(slashes.length) + plainName + text.slice(typed.length);

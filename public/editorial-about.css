@@ -350,12 +350,6 @@ main {
   transform: scale(var(--press-scale));
 }
 
-/* A text of two lines gets lines of like length. */
-.lp-copy-link > span {
-  text-align: center;
-  text-wrap: balance;
-}
-
 /* The languages whose text would not fit one line of the column on a phone. */
 @media (max-width: 400px) {
   .lp-copy-link:is(
@@ -370,20 +364,10 @@ main {
     padding-inline: 16px;
     font-size: 13px;
   }
-
-  /* Still two lines: no wider than they need, so that the icon stays beside
-     them and both stand in the middle. */
-  .lp-copy-link:lang(bg) > span {
-    max-width: 12.5em;
-  }
 }
 
 /* And the ones that only miss it on the narrowest. */
 @media (max-width: 359.98px) {
-  .lp-copy-link:is(:lang(el), :lang(fil), :lang(hu), :lang(ru), :lang(ta), :lang(uk)) > span {
-    max-width: 12.5em;
-  }
-
   .lp-copy-link:is(
       :lang(cs),
       :lang(es),

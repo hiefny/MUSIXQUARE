@@ -1051,7 +1051,7 @@ window.addEventListener('unhandledrejection', (e) => {
 function initBackButtonGuard(): void {
   const backHistory = createBackButtonHistory({
     navigateHome: () => navigateToAppHome(),
-    getCurrentUrl: () => currentRoomPageUrl(getRoomContext()),
+    getCurrentUrl: () => currentRoomPageUrl(getRoomContext(), getState('setup.sessionStarted')),
     onNavigationError: (error) => log.warn('[App] Back navigation failed:', error),
   });
   const controller = createBackButtonGuardController({

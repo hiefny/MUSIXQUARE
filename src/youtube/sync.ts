@@ -109,7 +109,7 @@ import {
   STANDARD_AUTO_REALIGN_MAX_PER_OCCURRENCE,
   STANDARD_AUTO_REALIGN_MIN_POSITION_SEC,
   STANDARD_AUTO_REALIGN_MIN_REMAINING_SEC,
-  YOUTUBE_SEEK_SETTLE_MS,
+  YOUTUBE_PAUSE_REPORT_MS,
 } from './constants.ts';
 import {
   getEffectiveYouTubePlayLatencyMs,
@@ -2855,18 +2855,19 @@ function handleYouTubeState(data: Record<string, unknown>, conn?: DataConnection
  * Sees a pause that the app just gave through. A video that is paused while it
  * buffers stays BUFFERING and never reports it, so the button would go on
  * offering Pause, and could not start the video again. One that had just begun
- * to play still reports both, so the iframe gets the time for that.
+ * to play still reports both, so the iframe gets the time for that. An iPhone
+ * keeps the iframe when the room leaves the video, and pauses it for that, too.
  */
 export function settleSilentYouTubePause(player: YouTubePlayerInstance): void {
   setManagedTimer(
     'yt-silent-pause',
     () => {
-      if (getYouTubePlayer() !== player || player.getPlayerState?.() !== 3) return;
-      if (!isYouTubePauseUnreported(player)) return;
+      if (!isPlaybackModeYouTube() || getYouTubePlayer() !== player) return;
+      if (player.getPlayerState?.() !== 3 || !isYouTubePauseUnreported(player)) return;
       setPlaybackYouTubePaused();
       bus.emit('ui:update-play-state', false);
     },
-    YOUTUBE_SEEK_SETTLE_MS,
+    YOUTUBE_PAUSE_REPORT_MS,
   );
 }
 

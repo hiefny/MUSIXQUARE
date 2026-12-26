@@ -158,6 +158,14 @@ describe('how long a guest loads', () => {
     expect(getGuestMarginSec(player, 2, PLACE)).toBeCloseTo(3.8, 1);
   });
 
+  it('makes no third hold of the longest kind when two were equally late', () => {
+    // A live is held that long at once, so no later hold can be longer.
+    const player = makePlayer({ holds: null, isLive: true });
+    holdTooShort(player, 3_000, SLOW_LOAD_MARGIN_MAX_SEC * 1000);
+    expect(holdTooShort(player, 3_000)).toBe(SLOW_LOAD_MARGIN_MAX_SEC);
+    expect(getGuestMarginSec(player, 2, PLACE)).toBe(RENDEZVOUS_MARGIN_SEC);
+  });
+
   it('makes longer holds again once an iframe loads while it is held', () => {
     const state = { holds: null as number | null };
     const player = makePlayer(state);

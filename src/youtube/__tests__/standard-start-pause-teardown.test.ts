@@ -869,25 +869,28 @@ describe('Standard host pausing while an earlier press still settles', () => {
     expect(nextTrack).toHaveBeenCalledExactlyOnceWith({ startPaused: true });
   });
 
-  it.each(pauseWays)('stays paused when the video had just begun to play, by %s', async (by) => {
-    const { current } = await playingHost();
-    const fake = current.iframe();
-    fake.pauseVideo = () => {
-      // What the iframe did before the pause reached it arrives first.
-      setTimeout(() => fake.__setState(1), 100);
-      setTimeout(() => fake.__setState(2), 130);
-    };
-    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
-    fake.__setState(3);
-    await wait(current, 300);
+  it.each(pauseWays.flatMap((by) => [130, 600].map((lateMs) => [by, lateMs] as const)))(
+    'stays paused when the video had just begun to play, by %s, heard %i ms later',
+    async (by, lateMs) => {
+      const { current } = await playingHost();
+      const fake = current.iframe();
+      fake.pauseVideo = () => {
+        // What the iframe did before the pause reached it arrives first.
+        setTimeout(() => fake.__setState(1), lateMs - 30);
+        setTimeout(() => fake.__setState(2), lateMs);
+      };
+      expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
+      fake.__setState(3);
+      await wait(current, 300);
 
-    const frameIndex = current.sent.length;
-    PAUSES[by](current);
-    await wait(current, 10_000);
-    expect(fake.__state).toBe(2);
-    expect(getState('playback.activity')).toBe('paused');
-    expect(roomStates(current, frameIndex)).not.toContain(`${MSG.YOUTUBE_SYNC} 1`);
-  });
+      const frameIndex = current.sent.length;
+      PAUSES[by](current);
+      await wait(current, 10_000);
+      expect(fake.__state).toBe(2);
+      expect(getState('playback.activity')).toBe('paused');
+      expect(roomStates(current, frameIndex)).not.toContain(`${MSG.YOUTUBE_SYNC} 1`);
+    },
+  );
 
   it.each(pauseWays)('pauses a shared start whose video still buffers, by %s', async (by) => {
     const { current } = await playingHost();

@@ -16,6 +16,7 @@ import { broadcast, safeSend, sendToHost } from '../../network/peer.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import { SLOW_LOAD_MARGIN_MAX_SEC } from '../constants.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
+import { initYouTubeNativeControlAuthority } from '../native-control-authority.ts';
 import { stopYouTubeMode } from '../player.ts';
 import { instrumentYouTubeStableControls } from '../native-control-origin.ts';
 import { resetYouTubeModuleState, type YouTubePlayerInstance } from '../_state.ts';
@@ -29,11 +30,14 @@ import {
   type StandardRig,
 } from './__helpers__/standard-start-harness.ts';
 
-const platform = vi.hoisted(() => ({ android: false }));
+const platform = vi.hoisted(() => ({ android: false, ios: false }));
 vi.mock('../../core/platform.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../core/platform.ts')>()),
   get IS_ANDROID() {
     return platform.android;
+  },
+  get IS_IOS() {
+    return platform.ios;
   },
 }));
 vi.mock('../../core/log.ts', () => ({
@@ -79,6 +83,7 @@ beforeEach(async () => {
   resetYouTubeModuleState();
   resetYouTubeSyncState();
   platform.android = false;
+  platform.ios = false;
   document.body.innerHTML =
     '<div class="video-wrapper"><div id="youtube-player-container"><div id="youtube-player"></div></div></div>';
   rig = await setUpStandardRig({
@@ -370,6 +375,44 @@ describe('a guest on a slow network', () => {
     expect(fake.__state).toBe(3);
     expect(getState('playback.activity')).toBe('paused');
     expect(shown.mock.calls).toEqual([[false]]);
+  });
+
+  it('stays paused by this guest when the video had just begun to play', async () => {
+    const fake = rig.iframe();
+    await follow(12_000, roomPlays);
+    fake.pauseVideo = () => {
+      // A slow phone hears late what the iframe did before the pause reached it.
+      setTimeout(() => fake.__setState(1), 600);
+      setTimeout(() => fake.__setState(2), 630);
+    };
+    initYouTubeNativeControlAuthority();
+    fake.__setState(3);
+    const rejoin = vi.fn();
+    bus.on('playback:local-output-rejoin', rejoin);
+
+    bus.emit('youtube:set-local-paused', true);
+    await follow(rig.now() + 9_000, roomPlays);
+
+    expect(rejoin).not.toHaveBeenCalled();
+    expect(fake.__state).toBe(2);
+    expect(getState('playback.activity')).toBe('paused');
+  });
+
+  it('leaves the video with the room on an iPhone, which keeps the iframe', async () => {
+    platform.ios = true;
+    const fake = rig.iframe();
+    await follow(12_000, roomPlays);
+    makeSlow(fake, 5_000).runDry();
+    const { cueVideoById } = fake;
+    fake.cueVideoById = (...args) => setTimeout(() => cueVideoById(...args), 150);
+    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
+    command(2, roomPlays(rig.now())[1]);
+    await rig.advanceTo(rig.now() + 900);
+
+    rig.deliver({ type: MSG.YOUTUBE_STOP, queueItemId: FIRST });
+    await rig.advanceTo(rig.now() + 3_000);
+
+    expect(getState('playback.mode')).toBeNull();
   });
 
   it('does not take the end of an ad for a load', async () => {

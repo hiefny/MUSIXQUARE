@@ -152,11 +152,13 @@ describe('Chat Module', () => {
     }
   });
 
-  it.each(['no-session', 'youtube'] as const)(
+  it.each(['no-session', 'youtube', 'youtube-track'] as const)(
     'does not request fullscreen for %s',
     async (reason) => {
       setState('setup.sessionStarted', reason !== 'no-session');
       if (reason === 'youtube') setState('playback.mode', 'youtube');
+      if (reason === 'youtube-track')
+        setState('player.currentTrackMeta', { type: 'youtube', name: 'Video' });
       const request = vi.fn().mockResolvedValue(undefined);
       Object.defineProperty(document.documentElement, 'requestFullscreen', {
         configurable: true,

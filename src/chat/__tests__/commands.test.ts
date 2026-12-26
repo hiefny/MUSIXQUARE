@@ -89,21 +89,15 @@ describe('local screensaver command', () => {
     },
   );
 
-  it('rejects YouTube before loading the overlay, including paused playback', async () => {
+  it('keeps the command text over YouTube, including paused playback', () => {
     setState('playback.mode', 'youtube');
     setState('playback.activity', 'paused');
-    executeCommand(parseCommand('/screensaver')!);
-    await vi.dynamicImportSettled();
-    expect(openScreensaver).not.toHaveBeenCalled();
-    expect(mocks.showToast).toHaveBeenCalledWith(t('toast.screensaver_youtube'));
+    expect(executeCommand(parseCommand('/screensaver')!)).toBe(false);
   });
 
-  it('rejects a selected YouTube track before playback mode catches up', async () => {
+  it('keeps the command text for a YouTube track selected before playback mode catches up', () => {
     setState('player.currentTrackMeta', { type: 'youtube', name: 'Video' });
-    executeCommand(parseCommand('/스크린세이버')!);
-    await vi.dynamicImportSettled();
-    expect(openScreensaver).not.toHaveBeenCalled();
-    expect(mocks.showToast).toHaveBeenCalledWith(t('toast.screensaver_youtube'));
+    expect(executeCommand(parseCommand('/스크린세이버')!)).toBe(false);
   });
 });
 

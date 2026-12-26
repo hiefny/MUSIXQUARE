@@ -39,7 +39,7 @@ import { playAnnouncementSound } from '../audio/ui-sounds.ts';
 import { extractBotPrompt } from './bot-syntax.ts';
 import { normalizeCommandHead, parseSlowmodeSeconds } from './command-syntax.ts';
 import { isAccountAuthenticated } from '../account/state.ts';
-import { showToast } from '../ui/toast.ts';
+import { isYouTubeSelected } from '../player/ownership.ts';
 import {
   accountNicknameMutationErrorMessage,
   normalizeAccountNickname,
@@ -745,14 +745,9 @@ async function cmdDebugLazy(args: string[], _rawArgs: string): Promise<void> {
 }
 
 function cmdScreensaver(): CommandResult {
-  if (
-    getState('playback.mode') === 'youtube' ||
-    getState('player.currentTrackMeta')?.type === 'youtube'
-  ) {
-    showToast(t('toast.screensaver_youtube'));
-    return false;
-  }
   bus.emit('ui:open-screensaver');
+  // The opener refuses over YouTube and says why; a refused command keeps its text.
+  if (isYouTubeSelected()) return false;
 }
 
 function cmdDebugCommand(args: string[], rawArgs: string): void {

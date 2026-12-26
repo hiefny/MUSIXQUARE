@@ -4,6 +4,7 @@ import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { formatSystemAudioProfileLabel } from '../core/system-audio-profile.ts';
 import { getDisplayedLanguage, t } from '../i18n/index.ts';
 import { languageDirection } from '../i18n/locales.ts';
+import { isYouTubeSelected } from '../player/ownership.ts';
 import { getTrackDisplayTitle } from '../player/track-display.ts';
 import { beginBackSurfaceTransition, getUiElement, onWindowBack, syncOverlayState } from './dom.ts';
 import { showToast } from './toast.ts';
@@ -15,13 +16,6 @@ const OVERLAY_ID = 'screensaver-overlay';
 const CLOSE_TIMER = 'screensaver-close';
 const COVER_TIMER = 'screensaver-cover';
 let activeCleanup: (() => void) | null = null;
-
-function youtubeIsSelected(): boolean {
-  return (
-    getState('playback.mode') === 'youtube' ||
-    getState('player.currentTrackMeta')?.type === 'youtube'
-  );
-}
 
 function currentMusic(): { title: string; subtitle: string } {
   const track = getState('player.currentTrackMeta');
@@ -42,7 +36,7 @@ function currentMusic(): { title: string; subtitle: string } {
 }
 
 export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
-  if (youtubeIsSelected()) {
+  if (isYouTubeSelected()) {
     pendingEntry?.release();
     showToast(t('toast.screensaver_youtube'));
     return;
@@ -212,7 +206,7 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
   const removeExitListener = entry.onExit(() => cleanup());
   const enforcePlayback = (): void => {
     if (disposed) return;
-    if (youtubeIsSelected()) {
+    if (isYouTubeSelected()) {
       cleanup(true);
       showToast(t('toast.screensaver_youtube'));
     } else sendUpdate();
@@ -228,7 +222,7 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
     const data = event.data;
     if (typeof data !== 'object' || data === null || !('type' in data)) return;
     if (data.type === 'mxqr:screensaver:ready') {
-      if (youtubeIsSelected()) {
+      if (isYouTubeSelected()) {
         enforcePlayback();
         return;
       }

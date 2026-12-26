@@ -6632,16 +6632,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
   }
 
-  /* Without a nickname the label asks for one, in words that may need a
-     second line. */
-  .account-dialog-title-edit-label.is-prompt {
-    /* Two lines fill the button; the room above and below stays outside them. */
-    margin-block: 0;
-    overflow: visible;
-    white-space: normal;
-    text-align: start;
-  }
-
   .account-dialog-title-edit-icon {
     width: 20px;
     height: 20px;

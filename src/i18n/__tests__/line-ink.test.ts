@@ -315,27 +315,6 @@ describe('one-line copy fits its line', () => {
     expect(await tooWide('chat.start', 600, 320 - 2 * 24 - 2 * 20 - 20 - 12)).toEqual([]);
   }, 60_000);
 
-  it("keeps every word of the account title's prompt whole on a 320px phone", async () => {
-    const button = declarationsOf('.account-dialog-title-edit');
-    // .dialog-overlay's 24px and .account-dialog-header's 20px sides.
-    const width =
-      320 -
-      2 * 24 -
-      2 * 20 -
-      inPx(button['padding-inline-start'], 20) -
-      inPx(button['padding-inline-end'], 20) -
-      inPx(button.gap, 20) -
-      inPx(declarationsOf('.account-dialog-title-edit-icon').width, 20);
-    const wide: string[] = [];
-    for (const { code, htmlLang } of LANGUAGE_OPTIONS) {
-      for (const word of APP_DICTIONARIES[code]['account.nickname_title'].split(' ')) {
-        const measured = await harness.measure(word, { htmlLang, fontSize: 20, weight: 700 });
-        if (measured.width > width) wide.push(`${code}: ${measured.width.toFixed(1)}px`);
-      }
-    }
-    expect(wide).toEqual([]);
-  }, 60_000);
-
   it('breaks no word of the media options on a 320px phone', async () => {
     const narrow = '(max-width: 359.98px)';
     const button = declarationsOf('.file-select-btn');

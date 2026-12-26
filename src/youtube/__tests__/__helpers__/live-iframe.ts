@@ -52,6 +52,8 @@ export interface LiveIframeOptions {
   readonly loadsAhead?: boolean;
   /** Whether its times name a length an hour too long for good. */
   readonly keepsWrongLength?: boolean;
+  /** How old the newest part is that a seek during a rest lets it hear of (none by default). */
+  readonly hearsLateSec?: number;
 }
 
 /** Turn a ready fake iframe into a live. `head()` is the broadcast's length now. */
@@ -67,7 +69,7 @@ export function makeIframeLive(
   let heardEnd = 0;
   let hearsOneMore = false;
   const hear = (upTo = Infinity) =>
-    (heardEnd = Math.min(upTo, Math.floor(head() / SEGMENT_SEC) * SEGMENT_SEC));
+    (heardEnd = Math.floor(Math.min(upTo, head()) / SEGMENT_SEC) * SEGMENT_SEC);
   const newestEnd = () =>
     !options.loadsAhead || heardEnd - getCurrentTime() < AT_HEAD_SEC ? hear() : heardEnd;
   const oldestStart = () => Math.max(0, newestEnd() - options.rewindSec);
@@ -136,7 +138,7 @@ export function makeIframeLive(
     const end = state === 2 && posted ? postedEnd : newestEnd();
     seekTo(Math.min(end, Math.max(oldestStart(), target)), allowAhead);
     if (state !== 2) return;
-    postTimes(hear());
+    postTimes(hear(head() - (options.hearsLateSec ?? 0)));
     hearsOneMore = true;
   };
   fake.playVideo = () => {

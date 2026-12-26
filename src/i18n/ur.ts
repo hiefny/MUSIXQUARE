@@ -973,7 +973,8 @@ const ur: Record<I18nKey, string> = {
   'pro.upload.failed_retryable': 'اپ لوڈ مکمل نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
   'pro.upload.empty_file': 'خالی فائل اپ لوڈ نہیں کی جا سکتی۔',
   'pro.upload.file_too_large': 'فی فائل ‎200 MB کی حد سے تجاوز ہو گیا ہے۔',
-  'pro.upload.quota_exceeded': 'اس PRO کمرے میں کافی جگہ نہیں ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ اپ لوڈ کریں۔',
+  'pro.upload.quota_exceeded':
+    'اس PRO کمرے میں کافی جگہ نہیں ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ اپ لوڈ کریں۔',
   'pro.upload.playlist_full': 'پلے لسٹ بھر گئی ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ اپ لوڈ کریں۔',
   'pro.upload.room_capacity': 'اس PRO کمرے میں مزید ٹریک شامل نہیں کیے جا سکتے۔',
   'pro.upload.room_state_limit':

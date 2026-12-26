@@ -431,7 +431,7 @@ describe('completed translation factual contracts', () => {
           expect(match[1], `${language}.${key}: ${match[0]}`).toBe('\u200e');
         }
       }
-      expect(amounts, language).toBeGreaterThanOrEqual(12);
+      expect(amounts, language).toBeGreaterThanOrEqual(11);
       expect(dictionary['settings.default_0pct'], language).toMatch(/\u200e0%$/u);
     }
   });

@@ -945,7 +945,8 @@ const ar: Record<I18nKey, string> = {
   'pro.upload.failed_retryable': 'تعذّر إكمال الرفع. يرجى المحاولة مرة أخرى.',
   'pro.upload.empty_file': 'لا يمكن رفع ملف فارغ.',
   'pro.upload.file_too_large': 'تم تجاوز الحد الأقصى لكل ملف، وهو ‎200 MB.',
-  'pro.upload.quota_exceeded': 'لا توجد مساحة كافية في غرفة PRO هذه. احذف بعض المقاطع، ثم أعد الرفع.',
+  'pro.upload.quota_exceeded':
+    'لا توجد مساحة كافية في غرفة PRO هذه. احذف بعض المقاطع، ثم أعد الرفع.',
   'pro.upload.playlist_full': 'قائمة التشغيل ممتلئة. احذف بعض المقاطع، ثم أعد الرفع.',
   'pro.upload.room_capacity': 'لا يمكن لغرفة PRO هذه استيعاب المزيد من المقاطع.',
   'pro.upload.room_state_limit':

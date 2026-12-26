@@ -965,7 +965,8 @@ const fa: Record<I18nKey, string> = {
   'pro.upload.failed_retryable': 'بارگذاری کامل نشد. لطفاً دوباره تلاش کنید.',
   'pro.upload.empty_file': 'فایل خالی را نمی‌توان بارگذاری کرد.',
   'pro.upload.file_too_large': 'حجم از سقف ‎200 MB برای هر فایل بیشتر است.',
-  'pro.upload.quota_exceeded': 'این اتاق PRO فضای کافی ندارد. چند قطعه را حذف کنید و سپس دوباره بارگذاری کنید.',
+  'pro.upload.quota_exceeded':
+    'این اتاق PRO فضای کافی ندارد. چند قطعه را حذف کنید و سپس دوباره بارگذاری کنید.',
   'pro.upload.playlist_full': 'فهرست پخش پر است. چند قطعه را حذف کنید و سپس دوباره بارگذاری کنید.',
   'pro.upload.room_capacity': 'این اتاق PRO گنجایش قطعهٔ بیشتری ندارد.',
   'pro.upload.room_state_limit':

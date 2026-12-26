@@ -36,7 +36,6 @@ import {
 import {
   accountNicknameMutationErrorMessage,
   ACCOUNT_NICKNAME_MAX_CODE_POINTS,
-  isAccountNicknameTakenError,
   normalizeAccountNickname,
   updateCurrentAccountNickname,
   validateAccountNickname,
@@ -1182,6 +1181,14 @@ function captureAccountMutationIntent() {
   };
 }
 
+/** The server refused the sign-in itself, not what was asked with it. */
+function isAccountSessionRefusal(error: unknown): boolean {
+  return (
+    error instanceof AccountApiError &&
+    (error.code === 'ACCOUNT_SESSION_CHANGED' || error.status === 401)
+  );
+}
+
 function refreshChangedAccountSession(error: unknown): void {
   if (!(error instanceof AccountApiError)) return;
   if (error.code === 'ACCOUNT_SESSION_CHANGED') startAccountSessionRefresh();
@@ -1213,63 +1220,60 @@ async function runAccountNicknameChange(
 ): Promise<AccountNicknameChangeOutcome> {
   try {
     const account = getAccountSnapshot().account;
-    let defaultValue = account?.profileComplete ? account.nickname : account?.nickname || '';
-    const hint = () => t('account.nickname_hint');
-    // A taken name is the server refusing the value in the box: it reopens
-    // as the red line under the field, and the hint stays the rule (owner
-    // decision 2026-11-03).
-    let initialError: (() => string) | undefined;
-    while (true) {
-      const result = await showDialog({
-        title: () => t('account.nickname_title'),
-        message: () => t('account.nickname_message'),
-        inputField: {
-          placeholder: () => t('account.nickname_placeholder'),
-          defaultValue,
-          // HTML maxLength counts UTF-16 code units. Leave room for 12 astral
-          // code points (for example emoji); the validator enforces the exact
-          // server-side code-point contract.
-          maxLength: ACCOUNT_NICKNAME_MAX_CODE_POINTS * 2,
-          hint,
-          validator: validateAccountNickname,
-          initialError,
-          preserveWhitespace: true,
-        },
-        buttonText: () => t('common.ok'),
-        secondaryText: () => (account?.profileComplete ? t('common.cancel') : t('common.later')),
-        defaultFocus: 'primary',
-        signal: intent.signal,
-      });
-      if (result.action !== 'ok' || !intent.isCurrent()) return 'cancelled';
-      if (
-        account?.profileComplete &&
-        normalizeAccountNickname(result.inputValue || '') === account.nickname
-      ) {
+    let outcome: AccountNicknameChangeOutcome = 'cancelled';
+    let savedNickname: string | null = null;
+    const submit = async (value: string): Promise<(() => string) | null> => {
+      if (account?.profileComplete && normalizeAccountNickname(value) === account.nickname) {
         // The box was left as it was filled. Saving it would change nothing, or
         // undo a nickname that another device has changed since.
-        return 'completed';
+        outcome = 'completed';
+        return null;
       }
       try {
-        const nickname = await updateCurrentAccountNickname(
-          result.inputValue || '',
-          intent.expectedScope,
-        );
-        if (!intent.isCurrent()) return 'cancelled';
-        showToast(t('account.nickname_saved', { name: nickname }));
-        return 'completed';
+        savedNickname = await updateCurrentAccountNickname(value, intent.expectedScope);
+        outcome = 'completed';
+        return null;
       } catch (error) {
-        if (!intent.isCurrent()) return 'cancelled';
+        if (!intent.isCurrent()) return null;
         refreshChangedAccountSession(error);
-        const message = accountNicknameMutationErrorMessage(error);
-        showToast(message);
-        if (!isAccountNicknameTakenError(error)) return 'error';
-        // A race-safe UNIQUE constraint can reject a name after the local
-        // validator passes. Keep the attempted spelling and immediately let
-        // both first-login and later rename flows try another name.
-        defaultValue = result.inputValue || '';
-        initialError = () => accountNicknameMutationErrorMessage(error);
+        const refusal = () => accountNicknameMutationErrorMessage(error);
+        showToast(refusal());
+        if (isAccountSessionRefusal(error)) {
+          // This sign-in cannot save any name, so there is nothing to retry here.
+          outcome = 'error';
+          return null;
+        }
+        // A taken name or a lost connection: the typed name stays for another
+        // try, with the reason as the red line under it, and the hint stays the
+        // rule (owner decision 2026-11-03).
+        return refusal;
       }
+    };
+    const result = await showDialog({
+      title: () => t('account.nickname_title'),
+      message: () => t('account.nickname_message'),
+      inputField: {
+        placeholder: () => t('account.nickname_placeholder'),
+        defaultValue: account?.nickname || '',
+        // HTML maxLength counts UTF-16 code units. Leave room for 12 astral
+        // code points (for example emoji); the validator enforces the exact
+        // server-side code-point contract.
+        maxLength: ACCOUNT_NICKNAME_MAX_CODE_POINTS * 2,
+        hint: () => t('account.nickname_hint'),
+        validator: validateAccountNickname,
+        submit,
+        preserveWhitespace: true,
+      },
+      buttonText: () => t('common.ok'),
+      secondaryText: () => (account?.profileComplete ? t('common.cancel') : t('common.later')),
+      defaultFocus: 'primary',
+      signal: intent.signal,
+    });
+    if (result.action !== 'ok' || !intent.isCurrent()) return 'cancelled';
+    if (savedNickname !== null) {
+      showToast(t('account.nickname_saved', { name: savedNickname }));
     }
+    return outcome;
   } finally {
     intent.dispose();
     if (_profilePromptActive === intent) {

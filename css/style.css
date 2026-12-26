@@ -8085,8 +8085,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* A playlist a guest may not switch to, Copy and Move until a playlist is
-     picked, and the sign-in Retry while it reads, look like the app's other
-     controls that cannot be used yet. */
+     picked, the sign-in Retry while it reads, and a dialog's actions while its
+     value is saved, look like the app's other controls that cannot be used
+     yet. */
+  #dialog-overlay .dialog-actions button:disabled,
   .account-dialog:not([aria-busy='true']) #btn-account-login-retry:disabled,
   .playlist-slot-option[aria-disabled='true'],
   .playlist-transfer-actions .dialog-primary:disabled {

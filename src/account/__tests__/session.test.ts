@@ -146,19 +146,17 @@ describe('account session mutation ordering', () => {
         document.getElementById('btn-account-title-edit')!.click();
         submitNickname('New');
         await vi.waitFor(() => expect(patches).toBe(1));
-        // Submission closes the generic prompt; the account control is reachable again.
-        bus.emit('account:open');
-        const button = document.getElementById(`btn-account-${action}`) as HTMLButtonElement;
-        expect(button.disabled).toBe(false);
-        button.click();
-        if (action === 'delete') document.getElementById('btn-dialog-ok')!.click();
+        // The prompt stays open and locked while it saves, above the account window.
+        const ok = document.getElementById('btn-dialog-ok') as HTMLButtonElement;
+        expect(ok.disabled).toBe(true);
+        const mutation = action === 'logout' ? signOutAccount() : removeAccount();
+        mutation.catch(() => undefined);
         await vi.waitFor(() => expect(mutationStarted).toBe(true));
-        // The earlier uniqueness conflict can reopen its actual retry prompt above
-        // the pending account action. Its captured account scope is still current.
+        // The earlier uniqueness conflict frees the prompt for a retry during the
+        // pending account action. Its captured account scope is still current.
         firstPatch.resolve(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409));
-        await vi.waitFor(() =>
-          expect(document.getElementById('dialog-overlay')!.classList.contains('show')).toBe(true),
-        );
+        await vi.waitFor(() => expect(ok.disabled).toBe(false));
+        expect(document.getElementById('dialog-overlay')!.classList.contains('show')).toBe(true);
         submitNickname('Next');
         await vi.waitFor(() => expect(patches).toBe(2));
         const settleRetry = () => retryPatch.resolve(jsonResponse({ error: 'UNAUTHORIZED' }, 401));
@@ -254,8 +252,9 @@ describe('account session mutation ordering', () => {
         await vi.waitFor(() =>
           expect(fetchMock.mock.calls.some(([path]) => path === '/api/auth/profile')).toBe(true),
         );
-        expect(document.getElementById('dialog-overlay')?.classList.contains('show')).toBe(false);
-        // The submitted prompt is closed, so the actual account action remains reachable.
+        // The prompt stays open while it saves; a room event can still open the
+        // account window, so the actual account action can overlap the save.
+        expect(document.getElementById('dialog-overlay')?.classList.contains('show')).toBe(true);
         bus.emit('account:open');
         const logoutButton = document.getElementById('btn-account-logout') as HTMLButtonElement;
         expect(logoutButton.disabled).toBe(false);

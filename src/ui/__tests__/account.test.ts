@@ -49,6 +49,21 @@ function jsonResponse(value: unknown, status = 200): Response {
   });
 }
 
+/**
+ * A person at the nickname dialog: each value goes to `submit` with OK, as the
+ * dialog does, until one is accepted. After the last refusal they leave.
+ */
+function answerNickname(...values: string[]) {
+  return async (options?: Parameters<typeof showDialog>[0]) => {
+    const submit = typeof options === 'object' ? options.inputField?.submit : undefined;
+    if (!submit) throw new Error('Expected a dialog that saves its value');
+    for (const value of values) {
+      if ((await submit(value)) === null) return { action: 'ok', inputValue: value };
+    }
+    return { action: 'secondary' };
+  };
+}
+
 function renderAccountDialog(): void {
   document.body.innerHTML = `
     <button id="opener">open</button>
@@ -383,6 +398,7 @@ describe('optional account UI', () => {
       const options = vi.mocked(showDialog).mock.calls.at(-1)![0];
       if (!options || typeof options === 'string') throw new Error('Expected dialog options');
       expect(options.signal?.aborted).toBe(false);
+      if (action === 'rename') await options.inputField?.submit?.('NewName');
       answer({ action: 'ok', inputValue: 'NewName' });
       if (operation) expect(await operation).toBe('completed');
       else await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
@@ -412,7 +428,9 @@ describe('optional account UI', () => {
       vi.stubGlobal('fetch', fetchMock);
       initAccount();
       await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
-      vi.mocked(showDialog).mockResolvedValueOnce({ action: 'ok', inputValue: 'OldIntent' });
+      if (action === 'rename') {
+        vi.mocked(showDialog).mockImplementationOnce(answerNickname('OldIntent'));
+      } else vi.mocked(showDialog).mockResolvedValueOnce({ action: 'ok' });
       serverScope = 'n'.repeat(43);
       if (action === 'rename') expect(await requestAccountNicknameChange()).toBe('error');
       else document.getElementById('btn-account-delete')!.click();
@@ -1840,7 +1858,7 @@ describe('optional account UI', () => {
       account: { nickname: 'OldName', profileComplete: true },
       statsScope: STATS_SCOPE,
     });
-    vi.mocked(showDialog).mockImplementationOnce(async () => {
+    vi.mocked(showDialog).mockImplementationOnce(async (options) => {
       // Another device changed the nickname while the box was open.
       applyAccountSession({
         configured: true,
@@ -1848,7 +1866,7 @@ describe('optional account UI', () => {
         account: { nickname: 'NewName', profileComplete: true },
         statsScope: STATS_SCOPE,
       });
-      return { action: 'ok', inputValue: 'OldName' };
+      return answerNickname('OldName')(options);
     });
 
     await expect(requestAccountNicknameChange()).resolves.toBe('completed');
@@ -2708,17 +2726,17 @@ describe('optional account UI', () => {
     };
     applyAccountSession(original);
     let answer!: (result: { action: string; inputValue?: string }) => void;
-    vi.mocked(showDialog)
-      .mockResolvedValueOnce({ action: 'ok', inputValue: 'Taken' })
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            answer = resolve;
-          }),
-      );
+    vi.mocked(showDialog).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
     vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409));
     const operation = requestAccountNicknameChange();
-    await vi.waitFor(() => expect(showDialog).toHaveBeenCalledTimes(2));
+    const options = vi.mocked(showDialog).mock.calls[0]?.[0];
+    if (typeof options !== 'object') throw new Error('Expected dialog options');
+    await expect(options.inputField?.submit?.('Taken')).resolves.toEqual(expect.any(Function));
     const joined = requestAccountNicknameChange();
     expect(joined).toBe(operation);
     applyAccountSession({
@@ -2736,49 +2754,53 @@ describe('optional account UI', () => {
     expect(showToast).toHaveBeenCalledOnce();
   });
 
-  it('reopens a rename prompt with the attempted value when the nickname is taken', async () => {
+  it.each([
+    ['is taken', 409, 'NICKNAME_TAKEN', 'That nickname is already in use'],
+    [
+      'could not be saved',
+      503,
+      'AUTH_TEMPORARILY_UNAVAILABLE',
+      "Couldn't update your account\nPlease try again",
+    ],
+  ])('keeps the typed nickname for another try when it %s', async (_, status, code, message) => {
     applyAccountSession({
       configured: true,
       authenticated: true,
       account: { nickname: 'Old', profileComplete: true },
       statsScope: 's'.repeat(43),
     });
-    vi.mocked(showDialog)
-      .mockResolvedValueOnce({ action: 'ok', inputValue: 'Taken' })
-      .mockResolvedValueOnce({ action: 'secondary' });
-    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409));
-
-    await requestAccountNicknameChange();
-
-    expect(showToast).toHaveBeenCalledWith('That nickname is already in use');
-    expect(showDialog).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(showDialog).mock.calls[1]?.[0]).toEqual(
-      expect.objectContaining({
-        inputField: expect.objectContaining({
-          defaultValue: 'Taken',
-          hint: expect.any(Function),
-          preserveWhitespace: true,
-        }),
-      }),
-    );
-    // Owner decision 2026-11-03: the refusal is the red line under the field
-    // (initialError), and the hint stays the rule, so the first keystroke
-    // brings "Use up to 12 characters" back. The toast above still shows.
-    const fieldOf = (call: number) => {
-      const options = vi.mocked(showDialog).mock.calls[call]?.[0];
-      return typeof options === 'object' ? options.inputField : undefined;
-    };
-    const read = (text: string | (() => string) | undefined) =>
+    const read = (text: string | (() => string) | null | undefined) =>
       typeof text === 'function' ? text() : text;
-    expect(read(fieldOf(0)?.initialError)).toBeUndefined();
-    expect(read(fieldOf(1)?.hint)).toBe('Use up to 12 characters');
-    expect(read(fieldOf(1)?.initialError)).toBe('That nickname is already in use');
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(jsonResponse({ error: code }, status))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          configured: true,
+          authenticated: true,
+          account: { nickname: 'Second', profileComplete: true },
+          statsScope: 's'.repeat(43),
+        }),
+      );
+    vi.mocked(showDialog).mockImplementationOnce(async (options) => {
+      const field = typeof options === 'object' ? options.inputField : undefined;
+      // Owner decision 2026-11-03: the refusal is the red line under the field,
+      // and the hint stays the rule, so the first keystroke brings "Use up to
+      // 12 characters" back. The toast still shows.
+      expect(read(await field?.submit?.('First'))).toBe(message);
+      expect(showToast).toHaveBeenLastCalledWith(message);
+      expect(read(field?.hint)).toBe('Use up to 12 characters');
+      expect(field?.preserveWhitespace).toBe(true);
+      return answerNickname('Second')(options);
+    });
+
+    await expect(requestAccountNicknameChange()).resolves.toBe('completed');
+
+    expect(showDialog).toHaveBeenCalledOnce();
+    expect(getAccountSnapshot().account?.nickname).toBe('Second');
   });
 
   it('keeps first-login nickname setup retryable after a uniqueness collision', async () => {
-    vi.mocked(showDialog)
-      .mockResolvedValueOnce({ action: 'ok', inputValue: 'Taken' })
-      .mockResolvedValueOnce({ action: 'secondary' });
+    vi.mocked(showDialog).mockImplementationOnce(answerNickname('Taken', 'Free'));
     vi.mocked(fetch)
       .mockResolvedValueOnce(
         jsonResponse({
@@ -2788,11 +2810,20 @@ describe('optional account UI', () => {
           statsScope: STATS_SCOPE,
         }),
       )
-      .mockResolvedValueOnce(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409));
+      .mockResolvedValueOnce(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          configured: true,
+          authenticated: true,
+          account: { nickname: 'Free', profileComplete: true },
+          statsScope: STATS_SCOPE,
+        }),
+      );
 
     initAccount();
 
-    await vi.waitFor(() => expect(showDialog).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('Free'));
+    expect(showDialog).toHaveBeenCalledOnce();
     expect(showToast).toHaveBeenCalledWith('That nickname is already in use');
   });
 
@@ -2835,7 +2866,7 @@ describe('optional account UI', () => {
         )
         .mockResolvedValueOnce(
           outcome === 'error'
-            ? jsonResponse({ error: 'AUTH_TEMPORARILY_UNAVAILABLE' }, 503)
+            ? jsonResponse({ error: 'ACCOUNT_SESSION_CHANGED' }, 409)
             : jsonResponse({
                 configured: true,
                 authenticated: true,
@@ -2865,7 +2896,7 @@ describe('optional account UI', () => {
       answer(
         outcome === 'cancelled'
           ? { action: 'secondary' }
-          : { action: 'ok', inputValue: 'NewOwner' },
+          : await answerNickname('NewOwner')(vi.mocked(showDialog).mock.calls[0]?.[0]),
       );
       await expect(profile).resolves.toBe(outcome);
       await expect(login).resolves.toBe(outcome === 'completed' ? 'authenticated' : outcome);
@@ -2878,9 +2909,9 @@ describe('optional account UI', () => {
     },
   );
 
-  it('joins nickname saving after its dialog closed without cancelling or posting twice', async () => {
+  it('joins nickname saving while its dialog waits without cancelling or posting twice', async () => {
     let finishSave!: (response: Response) => void;
-    vi.mocked(showDialog).mockResolvedValueOnce({ action: 'ok', inputValue: 'NewOwner' });
+    vi.mocked(showDialog).mockImplementationOnce(answerNickname('NewOwner'));
     vi.mocked(fetch)
       .mockResolvedValueOnce(
         jsonResponse({

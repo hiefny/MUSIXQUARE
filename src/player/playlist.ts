@@ -236,7 +236,6 @@ function deferStandardHostManualNavigation(
 }
 
 interface PlayTrackOptions {
-  navigateToPlay?: boolean;
   proFilePreparation?: ProRoomFilePreparation;
   /** Treat the selection as an explicit play command, including the first file. */
   explicitPlaybackIntent?: boolean;
@@ -921,11 +920,6 @@ export async function playTrack(
   // the preload cache since the next track is unchanged)
   setState('preload.isPreloading', false);
 
-  // Direct track choices still reveal the player. Sequential playback can opt
-  // out so a Next/Ended transition never interrupts another visible task such
-  // as playlist deletion selection.
-  if (!hostConn && options.navigateToPlay !== false) bus.emit('ui:switch-tab', 'play');
-
   const myLoadEpoch = newLoadEpoch();
   // Any accepted replacement (including a ready preload) supersedes a parked
   // predecessor announcement before it can run during preparation.
@@ -1589,10 +1583,7 @@ export function playNextTrack(): void {
   }
 
   if (nextQueueItemId) {
-    observePlayTrack(
-      playTrack(nextQueueItemId, undefined, { navigateToPlay: false }),
-      'play the next track',
-    );
+    observePlayTrack(playTrack(nextQueueItemId), 'play the next track');
   }
 }
 
@@ -2832,7 +2823,6 @@ async function prepareAuthoritativePlayback(
       if (request.isCurrent?.() === false) return supersededAuthorityPrepare(request);
     }
     await playTrack(request.queueItemId, item.type === 'youtube' ? subIndex : undefined, {
-      navigateToPlay: false,
       explicitPlaybackIntent: false,
       forceNewYouTubeOccurrence: item.type === 'youtube',
       proAuthority: request.authority,

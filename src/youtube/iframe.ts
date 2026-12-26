@@ -15,6 +15,7 @@ import { clearManagedTimer, delay, setManagedTimer, getManagedTimer } from '../c
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { broadcast } from '../network/peer.ts';
 import { broadcastSystemMessage } from '../chat/protocol.ts';
+import { isDesktopLayout } from '../core/layout-breakpoints.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { fmtTime } from '../player/transport.ts';
 import { setEngineMode, setYouTubeWrapperParked } from '../player/video.ts';
@@ -75,6 +76,7 @@ import {
   getYtAutoplayIntent,
   getYtPlayRequest,
   setYtAutoplayIntent,
+  takePressedRow,
   getCachedYtDuration,
   setCachedYtDuration,
   getCachedYtPlaylistIdx,
@@ -3489,6 +3491,8 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
       setYtPrimed(true);
       bus.emit('youtube:zero-start-readiness-changed');
     }
+    // The pressed row plays, so a later prompt does not belong to that press.
+    takePressedRow(getCurrentQueueItemId());
 
     // Host: If playlist sub-item data is still missing, attempt immediate snapshot.
     // This allows immediate Next/Prev navigation and highlights as soon as playback starts.
@@ -4272,6 +4276,15 @@ function showYouTubeSyncOverlay(show: boolean): void {
       if (wrapper) wrapper.appendChild(overlay);
     }
     overlay.style.display = 'flex';
+    // The prompt lies over the video. Whoever pressed a row stays in the
+    // playlist, where nothing says that the video waits for one more tap.
+    if (
+      takePressedRow(getCurrentQueueItemId()) &&
+      !isDesktopLayout() &&
+      document.getElementById('tab-playlist')?.classList.contains('active')
+    ) {
+      bus.emit('ui:switch-tab', 'play');
+    }
   } else if (overlay) {
     overlay.remove();
     setYtIOSWatchdog(null);

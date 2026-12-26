@@ -17,7 +17,7 @@ import { escapeHtml } from './dom.ts';
 import { t } from '../i18n/index.ts';
 import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
-import { getYouTubePlayer, setSubItemsLoadError } from '../youtube/_state.ts';
+import { getYouTubePlayer, notePressedRow, setSubItemsLoadError } from '../youtube/_state.ts';
 import { getPlaylistSubItems, getPlaylistSubItemsKey } from '../youtube/queue-manifest.ts';
 import type { PlaylistReorderController, PlaylistReorderStep } from './playlist-reorder.ts';
 import type { PlaylistRemovalController } from './playlist-removal.ts';
@@ -1479,12 +1479,12 @@ function installDomDelegation(list: HTMLElement): void {
         const id = queueItemIdFromElement(subItem);
         if (!id) return;
         playUiTouchSoundForPress(event);
-        seekSubItem(id, Number(subItem.dataset.subIndex));
+        if (seekSubItem(id, Number(subItem.dataset.subIndex))) notePressedRow(id);
         return;
       }
       const row = target.closest<HTMLElement>('.track-item[data-queue-item-id]');
       const id = queueItemIdFromElement(row);
-      if (row && id) playQueueItem(id);
+      if (row && id && playQueueItem(id)) notePressedRow(id);
     },
     { signal },
   );
@@ -1524,7 +1524,7 @@ function installDomDelegation(list: HTMLElement): void {
       const id = queueItemIdFromElement(subItem);
       if (!id) return;
       playUiTouchSoundForPress(event);
-      seekSubItem(id, Number(subItem.dataset.subIndex));
+      if (seekSubItem(id, Number(subItem.dataset.subIndex))) notePressedRow(id);
     },
     { signal },
   );
@@ -1918,8 +1918,8 @@ export function initPlaylistView(): void {
         _removalController?.notifyPlaylistHidden(destination ?? null);
       } else {
         // The wide dashboard keeps the playlist on screen, but moving to
-        // another tab still ends deletion mode. Sequential playback opts out
-        // of tab switches, so this only follows a real navigation.
+        // another tab still ends deletion mode. A track that starts opens no
+        // tab, so this only follows a real navigation.
         _removalController?.cancel();
       }
     }

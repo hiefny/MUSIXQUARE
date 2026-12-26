@@ -258,7 +258,6 @@ it('navigates backward within the selected saved occurrence', async () => {
   bus.emit('youtube:try-prev-internal', result);
   expect(result).toHaveBeenCalledWith(true);
   expect(navigate).toHaveBeenCalledWith(SECOND, 0, {
-    navigateToPlay: false,
     continuesVideoOrder: true,
   });
   await selection;

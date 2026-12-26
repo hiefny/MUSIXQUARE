@@ -2106,7 +2106,6 @@ function navigateSubVideo(direction: 1 | -1, callback: (success: boolean) => voi
         return;
       }
       bus.emit('playlist:play-track', currentTrack.queueItemId, targetIdx, {
-        navigateToPlay: false,
         continuesVideoOrder: true,
       });
       callback(true);
@@ -4624,14 +4623,11 @@ export function initYouTube(): void {
     ) {
       return;
     }
-    const isCurrentNow = queueItemId === getCurrentQueueItemId();
     // Route both same-playlist and cross-media selections through playTrack.
     // The old player guard made a YouTube sub-row a no-op while a local file
     // owned playback; its raw load path also bypassed retained iframe fencing.
     // playTrack also keeps the choice while a manual offset edit settles.
-    bus.emit('playlist:play-track', queueItemId, subIdx, {
-      navigateToPlay: !isCurrentNow,
-    });
+    bus.emit('playlist:play-track', queueItemId, subIdx);
   });
 
   const resolvingStandardSubItems = new Map<QueueItemId, SessionScope>();

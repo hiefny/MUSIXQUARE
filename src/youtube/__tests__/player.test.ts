@@ -2077,7 +2077,6 @@ describe('YouTube Player', () => {
 
       expect(callback).toHaveBeenCalledWith(true);
       expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 1, {
-        navigateToPlay: false,
         continuesVideoOrder: true,
       });
       expect(player.loadVideoById).not.toHaveBeenCalled();
@@ -2113,9 +2112,7 @@ describe('YouTube Player', () => {
 
       bus.emit('youtube:sub-seek', SECOND_QUEUE_ITEM_ID, 1, false);
 
-      expect(selectTrack).toHaveBeenCalledWith(SECOND_QUEUE_ITEM_ID, 1, {
-        navigateToPlay: true,
-      });
+      expect(selectTrack).toHaveBeenCalledWith(SECOND_QUEUE_ITEM_ID, 1);
     });
 
     it('hands a current-playlist sub-row to the canonical loader without a raw iframe load', async () => {
@@ -2162,9 +2159,7 @@ describe('YouTube Player', () => {
 
       bus.emit('youtube:sub-seek', QUEUE_ITEM_ID, 1, true);
 
-      expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 1, {
-        navigateToPlay: false,
-      });
+      expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 1);
       expect(player.loadVideoById).not.toHaveBeenCalled();
       expect(getState('youtube.currentSubIndex')).toBe(0);
     });

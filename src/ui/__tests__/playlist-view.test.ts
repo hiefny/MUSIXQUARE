@@ -15,7 +15,12 @@ import { setLanguageMode, t } from '../../i18n/index.ts';
 import { initPlaylistView, updatePlaylistUI } from '../playlist-view.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from '../material-elastic-spinner.ts';
 import { safeSend } from '../../network/peer.ts';
-import { updateSubItemIds, updateSubItemTitle } from '../../youtube/_state.ts';
+import {
+  resetYouTubeModuleState,
+  takePressedRow,
+  updateSubItemIds,
+  updateSubItemTitle,
+} from '../../youtube/_state.ts';
 import { ProRoomUploadQueue } from '../../pro-room/upload-queue.ts';
 import { setActiveProRoomUploadQueue } from '../../pro-room/active-upload-queue.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../../network/standard-room-authority.ts';
@@ -62,6 +67,7 @@ beforeEach(() => {
   setActiveProRoomUploadQueue(null);
   resetState();
   bus.clear();
+  resetYouTubeModuleState();
   clearAllManagedTimers();
   vi.mocked(safeSend).mockReset();
   playlistTitleMarqueeMocks.init.mockReset();
@@ -317,6 +323,30 @@ describe('playlist title marquee markup', () => {
     expect(sub?.dir).toBe('auto');
     expect(sub?.firstElementChild?.classList).toContain('playlist-title-marquee-content');
     expect(sub?.textContent).toBe('Resolved without rebuilding the row');
+  });
+
+  it('notes the pressed row for the tap prompt, a refused press not', () => {
+    setState('playlist.items', sampleItems());
+    setState('youtube.subItemsMap', {
+      PL_TEST: { ids: ['video-a', 'video-b'], titles: ['One', 'Two'], manifestComplete: true },
+    });
+    initPlaylistView();
+    const row = document.querySelector<HTMLElement>(`.track-name[data-queue-item-id="${YT_B}"]`)!;
+    const video = document.querySelector<HTMLElement>('.sub-track-item[data-sub-index="1"]')!;
+
+    row.click();
+    expect(takePressedRow(FILE_A)).toBe(false);
+    expect(takePressedRow(YT_B)).toBe(true);
+    expect(takePressedRow(YT_B)).toBe(false);
+    video.click();
+    expect(takePressedRow(YT_B)).toBe(true);
+    video.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(takePressedRow(YT_B)).toBe(true);
+
+    // A guest without the permission starts nothing.
+    setState('network.hostConn', { peer: 'host-a', open: true } as DataConnection);
+    row.click();
+    expect(takePressedRow(YT_B)).toBe(false);
   });
 
   it('remeasures only the mounted title changed by a background title update', async () => {

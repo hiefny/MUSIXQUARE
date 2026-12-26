@@ -11,6 +11,7 @@ import { getState, setState } from '../core/state.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
 import { MAX_PLAYLIST_SUB_ITEMS } from './constants.ts';
 import { getPlaylistSubItemsKey } from './queue-manifest.ts';
+import type { QueueItemId } from '../types/index.ts';
 
 // ─── Module State ──────────────────────────────────────────────────
 
@@ -143,6 +144,8 @@ let _ytPrimeBouncePending = false;
 let _ytAutoplayIntent = true;
 /** Counts the requests to play, so that one made after a pause can be told from the paused one. */
 let _ytPlayRequest = 0;
+/** The playlist row last pressed on this device, until its video plays or asks for a tap. */
+let _pressedRowQueueItemId: QueueItemId | null = null;
 
 /**
  * Duration cache — locks after first valid read.
@@ -192,6 +195,13 @@ export function getYtAutoplayIntent(): boolean {
 
 export function getYtPlayRequest(): number {
   return _ytPlayRequest;
+}
+
+/** Forgets the pressed row once it is the current track, and says whether it was. */
+export function takePressedRow(currentQueueItemId: QueueItemId | null): boolean {
+  if (!_pressedRowQueueItemId || _pressedRowQueueItemId !== currentQueueItemId) return false;
+  _pressedRowQueueItemId = null;
+  return true;
 }
 
 export function getCachedYtDuration(): number {
@@ -283,6 +293,10 @@ export function setYtAutoplayIntent(autoplay: boolean): void {
   if (!autoplay) _ytIOSWatchdog = null;
 }
 
+export function notePressedRow(queueItemId: QueueItemId): void {
+  _pressedRowQueueItemId = queueItemId;
+}
+
 export function setCachedYtDuration(duration: number): void {
   _cachedYtDuration = duration;
 }
@@ -347,6 +361,7 @@ export function resetYouTubeModuleState(): void {
   _ytScope = null;
   _ytLoadInProgress = false;
   _ytAutoplayIntent = true;
+  _pressedRowQueueItemId = null;
   _ytPrimed = false;
   _ytPriming = false;
   _ytPrimeReady = false;

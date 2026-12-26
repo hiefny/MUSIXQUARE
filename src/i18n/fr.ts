@@ -555,25 +555,30 @@ const fr: Record<I18nKey, string> = {
   'system_audio.sharing': 'Partage de l’audio système',
   'system_audio.receiving': 'Réception de l’audio système',
   'system_audio.owner_active': '{{name}} partage l’audio système',
+  'system_audio.host_active': 'L’hôte partage l’audio système',
   'system_audio.owner_preparing': '{{name}} se prépare à partager l’audio système',
   'system_audio.pro_preparing': 'Préparation du partage de l’audio système',
+  'system_audio.pro_releasing':
+    'Votre dernier partage est encore en cours d’arrêt\nRéessayez dans un instant',
   'system_audio.pro_publish_failed': 'Impossible de démarrer le partage de l’audio système',
-  'system_audio.coordinator_update_required':
-    'Mettez à jour l’appareil qui gère ce salon pour partager l’audio système',
   'system_audio.connection_unstable':
     'La connexion audio système de {{name}} est instable\nTentative de rétablissement',
   'system_audio.capture_denied': 'Le partage audio a été annulé',
   'system_audio.no_audio_track':
     'L’audio n’était pas activé dans la fenêtre de partage\nActivez-le puis réessayez',
+  'system_audio.no_audio_window':
+    'Impossible de récupérer l’audio de cette fenêtre\nChoisissez un onglet du navigateur ou l’écran entier',
   'system_audio.stop': 'Arrêter le partage',
   'system_audio.stop_compact': 'Arrêter',
   'system_audio.started':
-    'L’audio système peut présenter une légère latence\nBaissez au maximum le volume de la source',
+    'L’audio système peut présenter une légère latence\nBaissez au maximum le volume de cet ordinateur',
   'system_audio.stopped': 'Partage de l’audio système terminé\nReprise de la playlist',
   'system_audio.host_channel_locked':
     'Impossible de changer de rôle pendant le partage de l’audio système',
   'system_audio.effects_guest_only':
     'Audio système actif\nLes effets s’appliquent uniquement aux appareils des participants',
+  'system_audio.volume_guest_only':
+    'Audio système actif\nLe volume de l’application s’applique uniquement aux appareils des participants',
   'system_audio.desktop_only':
     'Disponible uniquement sur ordinateur avec un navigateur basé sur Chromium (Chrome, Edge, etc.)',
   'system_audio.desktop_only_tip':
@@ -583,7 +588,7 @@ const fr: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'La réception de l’audio système s’est arrêtée après 2 heures\nRejoignez de nouveau le salon pour continuer',
   'system_audio.device_limit':
-    'L’audio système accepte jusqu’à {{count}} appareils\nL’hôte est inclus',
+    'L’audio système accepte jusqu’à {{count}} appareils\nCet appareil est inclus',
   'system_audio.device_limit_stopped':
     'Partage de l’audio système arrêté\nPlus de {{count}} appareils sont connectés',
   'system_audio.duration_limit_stopped': 'Le partage a pris fin automatiquement\naprès 2 heures',
@@ -652,7 +657,7 @@ const fr: Record<I18nKey, string> = {
     'Vérification des droits du propriétaire du salon\nRéessayez dans un instant',
   'toast.host_checking': 'Vérification des droits de l’hôte\nRéessayez dans un instant',
   'toast.system_audio_owner_required':
-    'Vous ne pouvez partager l’audio que depuis l’onglet qui a ouvert le salon',
+    'Seul l’hôte peut partager l’audio système\nUtilisez l’onglet qui a ouvert le salon',
   'toast.host_setting_required': 'Seul l’hôte peut modifier ce réglage',
   'toast.no_tracks': 'Aucune piste à lire',
   'toast.add_media_to_play': 'Veuillez ajouter des médias',
@@ -949,9 +954,9 @@ const fr: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Cet appareil ne peut pas lire la piste en cours.',
   'chat.system_audio_started_system_message':
-    'Le partage de l’audio système a démarré. Une légère latence entre l’hôte et les participants est normale. Nous recommandons de baisser au maximum le volume de l’appareil de l’hôte pour éviter les échos.',
+    'Le partage de l’audio système a démarré. Les autres appareils le diffusent avec une légère latence. Pour éviter les échos, baissez au maximum le volume de l’ordinateur qui partage.',
   'chat.system_audio_stopped_system_message':
-    'Le partage de l’audio système est terminé. L’hôte peut remonter le volume de son appareil afin qu’il serve de nouveau d’enceinte.',
+    'Le partage de l’audio système est terminé. Remontez le volume de l’ordinateur qui partageait afin qu’il serve de nouveau d’enceinte.',
   'chat.remote_upload_limited_system_message':
     'Limite d’envoi de fichiers atteinte\nLes participants distants peuvent réessayer plus tard',
   'chat.remote_storage_quota_system_message':

@@ -524,18 +524,19 @@ function refreshValueDisplays(): void {
 
 /**
  * During system-audio sharing the host's effect chain is only heard by the
- * guests (the host still hears raw system audio). Nudge the host with a
- * toast the first time they commit a continuous-control change after a short
- * cooldown.
+ * guests (the host still hears raw system audio), and it reaches them through
+ * settings sync alone: with sync off, nothing here is said to apply to them.
+ * Nudge the host with a toast the first time they commit a continuous-control
+ * change after a short cooldown.
  */
 const _GUEST_ONLY_TOAST_COOLDOWN_MS = 5000;
 let _guestOnlyToastLastAt = 0;
-function _isSystemAudioSharingHost(): boolean {
-  return isPlaybackModeSystemAudio() && isSystemAudioCaptureActive();
+function _appliesToGuestsOnly(): boolean {
+  return isPlaybackModeSystemAudio() && isSystemAudioCaptureActive() && isSettingsSyncEnabled();
 }
 
 function _notifyGuestOnlyEffects(): void {
-  if (!_isSystemAudioSharingHost()) return;
+  if (!_appliesToGuestsOnly()) return;
   const now = Date.now();
   if (now - _guestOnlyToastLastAt > _GUEST_ONLY_TOAST_COOLDOWN_MS) {
     _guestOnlyToastLastAt = now;
@@ -544,12 +545,13 @@ function _notifyGuestOnlyEffects(): void {
 }
 
 /**
- * Virtual-effect chips are discrete actions, so the host always gets the
- * routing result instead of a misleading local "effect enabled" confirmation.
+ * Virtual-effect chips are discrete actions, so the sharing host always gets
+ * the routing result instead of a misleading local "effect enabled"
+ * confirmation.
  * Guests and every non-system-audio context retain their action confirmation.
  */
 function showVirtualEffectActionToast(actionMessage: string): void {
-  if (_isSystemAudioSharingHost()) {
+  if (_appliesToGuestsOnly()) {
     _guestOnlyToastLastAt = Date.now();
     showToast(t('system_audio.effects_guest_only'));
     return;
@@ -1226,6 +1228,7 @@ export function initSettings(): void {
       _eqAdvancedOpened = type === 'advanced';
       if (type === 'off') {
         resetEQ(); // resetEQ triggers ui:sync-eq-preset('off') which calls syncEqSlidersToPreset
+        _notifyGuestOnlyEffects();
         return;
       }
       syncEqSlidersToPreset(type);

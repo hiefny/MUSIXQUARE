@@ -477,9 +477,9 @@ const he: Record<I18nKey, string> = {
     'הקובץ של הרצועה גדול מאוד וייתכן שלא יתנגן בחלק מהמכשירים.',
   'chat.device_track_unavailable_system_message': 'המכשיר הזה לא יכול לנגן את הרצועה הנוכחית.',
   'chat.system_audio_started_system_message':
-    'שיתוף שמע המערכת התחיל. עיכוב קל בין המארח למכשירי המשתתפים הוא תקין. מומלץ להנמיך ככל האפשר את עוצמת הקול במכשיר המארח כדי למנוע הד.',
+    'שיתוף שמע המערכת התחיל. במכשירים האחרים הצליל נשמע בעיכוב קל. כדי למנוע הד, מומלץ להנמיך ככל האפשר את עוצמת הקול במחשב המשתף.',
   'chat.system_audio_stopped_system_message':
-    'שיתוף שמע המערכת הסתיים. אפשר להגביר שוב את עוצמת הקול במכשיר המארח כדי שישמש כרמקול.',
+    'שיתוף שמע המערכת הסתיים. אפשר להגביר שוב את עוצמת הקול במחשב ששיתף כדי שישמש כרמקול.',
   'chat.remote_upload_limited_system_message':
     'הגעתם למגבלת העלאת הקבצים\nמשתתפים מרוחקים יוכלו לנסות שוב מאוחר יותר',
   'chat.remote_storage_quota_system_message':
@@ -657,7 +657,8 @@ const he: Record<I18nKey, string> = {
   'toast.admin_permission_checking': 'בודקים את הרשאת המנהל\nכדאי לנסות שוב בעוד רגע',
   'toast.room_owner_checking': 'בודקים את הרשאת בעל החדר\nכדאי לנסות שוב בעוד רגע',
   'toast.host_checking': 'בודקים את הרשאת המארח\nכדאי לנסות שוב בעוד רגע',
-  'toast.system_audio_owner_required': 'ניתן לשתף שמע רק מהכרטיסייה שפתחה את החדר',
+  'toast.system_audio_owner_required':
+    'רק המארח יכול לשתף את שמע המערכת\nיש להשתמש בכרטיסייה שפתחה את החדר',
   'toast.host_setting_required': 'רק המארח יכול לשנות את ההגדרה',
   'toast.no_tracks': 'אין רצועות להפעלה',
   'toast.add_media_to_play': 'יש להוסיף מדיה',
@@ -974,28 +975,32 @@ const he: Record<I18nKey, string> = {
   'system_audio.sharing': 'שמע המערכת משותף',
   'system_audio.receiving': 'שמע המערכת מתקבל',
   'system_audio.owner_active': 'שמע המערכת משותף על ידי {{name}}',
+  'system_audio.host_active': 'המארח משתף את שמע המערכת',
   'system_audio.owner_preparing': 'מתבצעת הכנה לשיתוף שמע המערכת על ידי {{name}}',
   'system_audio.pro_preparing': 'מתבצעת הכנה לשיתוף שמע המערכת',
+  'system_audio.pro_releasing': 'השיתוף הקודם שלך עדיין מסתיים\nכדאי לנסות שוב בעוד רגע',
   'system_audio.pro_publish_failed': 'לא הצלחנו להתחיל לשתף את שמע המערכת',
-  'system_audio.coordinator_update_required':
-    'כדי לשתף את שמע המערכת, יש לעדכן את המכשיר שמנהל את החדר',
   'system_audio.connection_unstable':
     'חיבור שמע המערכת של {{name}} אינו יציב\nמתבצע ניסיון לחיבור מחדש',
   'system_audio.capture_denied': 'שיתוף השמע בוטל',
   'system_audio.no_audio_track': 'השמע לא הופעל בחלון השיתוף\nכדאי להפעיל אותו ולנסות שוב',
+  'system_audio.no_audio_window':
+    'לא ניתן לקבל שמע מהחלון הזה\nכדאי לבחור כרטיסייה בדפדפן או את המסך כולו',
   'system_audio.stop': 'הפסקת השיתוף',
   'system_audio.stop_compact': 'עצירה',
-  'system_audio.started': 'ייתכן עיכוב קל בשמע המערכת\nמומלץ להנמיך ככל האפשר את עוצמת המכשיר הזה',
+  'system_audio.started': 'ייתכן עיכוב קל בשמע המערכת\nמומלץ להנמיך ככל האפשר את עוצמת המחשב הזה',
   'system_audio.stopped': 'שיתוף שמע המערכת הסתיים\nרשימת ההשמעה ממשיכה להתנגן',
   'system_audio.host_channel_locked': 'אי אפשר לשנות תפקידים בזמן שיתוף שמע המערכת',
   'system_audio.effects_guest_only': 'שמע המערכת פעיל\nאפקטי השמע חלים רק על מכשירי המשתתפים',
+  'system_audio.volume_guest_only':
+    'שמע המערכת פעיל\nעוצמת הקול באפליקציה חלה רק על מכשירי המשתתפים',
   'system_audio.desktop_only': 'זמין רק במחשבים עם דפדפן המבוסס על Chromium ‏(Chrome, Edge וכדומה)',
   'system_audio.desktop_only_tip': 'זמין רק במחשבים עם דפדפן המבוסס על Chromium',
   'system_audio.receive_failed':
     'לא הצלחנו לקבל את שמע המערכת\nיש לבקש מהמארח להתחיל שוב את השיתוף',
   'system_audio.remote_receive_limit':
     'קבלת שמע המערכת הסתיימה לאחר שעתיים\nיש להצטרף שוב לחדר כדי להמשיך להאזין',
-  'system_audio.device_limit': 'שמע המערכת תומך בעד {{count}} מכשירים\nהמספר כולל את המארח',
+  'system_audio.device_limit': 'שמע המערכת תומך בעד {{count}} מכשירים\nהמספר כולל את המכשיר הזה',
   'system_audio.device_limit_stopped': 'שיתוף שמע המערכת הופסק\nמחוברים יותר מ-{{count}} מכשירים',
   'system_audio.duration_limit_stopped': 'שיתוף שמע המערכת הסתיים אוטומטית\nלאחר שעתיים',
 

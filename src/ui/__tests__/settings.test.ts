@@ -2196,6 +2196,43 @@ describe('initSettings effect slider fill sync', () => {
     }
   });
 
+  it('never says effects reach participants while settings sync is off', () => {
+    installEffectSettingsDom();
+    setState('audio.settingsSyncEnabled', false);
+    setState('playback.mode', 'system-audio');
+    setState('playback.activity', 'playing');
+    const restoreProbe = configureSystemAudioCaptureActivityProbe(() => true);
+
+    try {
+      initSettings();
+
+      document.querySelector<HTMLButtonElement>('[data-virtual-effect="bass"]')!.click();
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.virtual_bass_on'));
+    } finally {
+      restoreProbe();
+    }
+  });
+
+  it('tells a sharing host who hears the equalizer when it is turned off', () => {
+    document.body.innerHTML =
+      '<div id="grid-eq"><button class="ch-opt" data-eq-type="off">Off</button></div>';
+    setState('playback.mode', 'system-audio');
+    setState('playback.activity', 'playing');
+    // A minute after any earlier notice, past its cooldown.
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
+    const restoreProbe = configureSystemAudioCaptureActivityProbe(() => true);
+
+    try {
+      initSettings();
+
+      document.querySelector<HTMLButtonElement>('[data-eq-type="off"]')!.click();
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(t('system_audio.effects_guest_only'));
+    } finally {
+      restoreProbe();
+      now.mockRestore();
+    }
+  });
+
   it('keeps local virtual-effect confirmations for a PRO system-audio receiver', () => {
     installEffectSettingsDom();
     setState('audio.settingsSyncEnabled', false);

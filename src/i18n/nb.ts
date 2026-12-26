@@ -496,9 +496,9 @@ const nb: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Denne enheten kan ikke spille av gjeldende spor.',
   'chat.system_audio_started_system_message':
-    'Deling av systemlyd er startet. En liten forsinkelse mellom vertens og deltakernes enheter er normal. Vi anbefaler å senke volumet på vertsenheten så mye som mulig for å unngå ekko.',
+    'Deling av systemlyd er startet. Andre enheter spiller av lyden med en liten forsinkelse. Senk volumet på datamaskinen som deler, så mye som mulig for å unngå ekko.',
   'chat.system_audio_stopped_system_message':
-    'Deling av systemlyd er avsluttet. Verten kan skru opp volumet igjen, slik at vertsenheten kan fungere som høyttaler.',
+    'Deling av systemlyd er avsluttet. Skru opp volumet igjen på datamaskinen som delte, slik at den kan fungere som høyttaler.',
   'chat.remote_upload_limited_system_message':
     'Grensen for filopplastinger er nådd\nFjerndeltakere bør prøve igjen senere',
   'chat.remote_storage_quota_system_message':
@@ -684,7 +684,8 @@ const nb: Record<I18nKey, string> = {
   'toast.admin_permission_checking': 'Sjekker administratorrettigheter\nPrøv igjen om litt',
   'toast.room_owner_checking': 'Sjekker rommets eierrettigheter\nPrøv igjen om litt',
   'toast.host_checking': 'Sjekker vertens rettigheter\nPrøv igjen om litt',
-  'toast.system_audio_owner_required': 'Du kan bare dele lyd fra fanen som åpnet rommet',
+  'toast.system_audio_owner_required':
+    'Bare verten kan dele systemlyd\nBruk fanen som åpnet rommet',
   'toast.host_setting_required': 'Bare verten kan endre denne innstillingen',
   'toast.no_tracks': 'Det finnes ingen spor å spille av',
   'toast.add_media_to_play': 'Legg til medier',
@@ -1018,24 +1019,28 @@ const nb: Record<I18nKey, string> = {
   'system_audio.sharing': 'Deler systemlyd',
   'system_audio.receiving': 'Mottar systemlyd',
   'system_audio.owner_active': '{{name}} deler systemlyd',
+  'system_audio.host_active': 'Verten deler systemlyd',
   'system_audio.owner_preparing': '{{name}} forbereder deling av systemlyd',
   'system_audio.pro_preparing': 'Forbereder deling av systemlyd',
+  'system_audio.pro_releasing': 'Den forrige delingen din avsluttes fortsatt\nPrøv igjen om litt',
   'system_audio.pro_publish_failed': 'Kunne ikke starte deling av systemlyd',
-  'system_audio.coordinator_update_required':
-    'Oppdater enheten som administrerer dette rommet, for å dele systemlyd',
   'system_audio.connection_unstable':
     'Systemlydtilkoblingen til {{name}} er ustabil\nPrøver å koble til på nytt',
   'system_audio.capture_denied': 'Lyddelingen ble avbrutt',
   'system_audio.no_audio_track':
     'Lyden var ikke slått på i delingsvinduet\nSlå den på, og prøv igjen',
+  'system_audio.no_audio_window':
+    'Kunne ikke hente lyd fra det vinduet\nVelg en nettleserfane eller hele skjermen',
   'system_audio.stop': 'Stopp deling',
   'system_audio.stop_compact': 'Stopp',
   'system_audio.started':
-    'Systemlyd kan ha en liten forsinkelse\nSenk volumet på denne enheten så mye som mulig',
+    'Systemlyd kan ha en liten forsinkelse\nSenk volumet på denne datamaskinen så mye som mulig',
   'system_audio.stopped': 'Delingen av systemlyd er avsluttet\nGjenopptar spillelisten',
   'system_audio.host_channel_locked': 'Roller kan ikke endres mens systemlyd deles',
   'system_audio.effects_guest_only':
     'Systemlyd er aktiv\nLydeffekter brukes bare på deltakernes enheter',
+  'system_audio.volume_guest_only':
+    'Systemlyd er aktiv\nAppens volum brukes bare på deltakernes enheter',
   'system_audio.desktop_only':
     'Bare tilgjengelig på datamaskiner med en Chromium-basert nettleser (Chrome, Edge osv.)',
   'system_audio.desktop_only_tip':
@@ -1044,7 +1049,8 @@ const nb: Record<I18nKey, string> = {
     'Kunne ikke motta systemlyd\nBe verten om å starte delingen på nytt',
   'system_audio.remote_receive_limit':
     'Mottaket av systemlyd ble avsluttet etter 2 timer\nBli med i rommet på nytt for å fortsette å lytte',
-  'system_audio.device_limit': 'Systemlyd støtter opptil {{count}} enheter\nVerten teller med',
+  'system_audio.device_limit':
+    'Systemlyd støtter opptil {{count}} enheter\nDenne enheten teller med',
   'system_audio.device_limit_stopped':
     'Delingen av systemlyd ble stoppet\nFlere enn {{count}} enheter er tilkoblet',
   'system_audio.duration_limit_stopped':

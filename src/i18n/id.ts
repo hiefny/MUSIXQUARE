@@ -548,23 +548,28 @@ const id: Record<I18nKey, string> = {
   'system_audio.sharing': 'Berbagi audio sistem',
   'system_audio.receiving': 'Menerima audio sistem',
   'system_audio.owner_active': '{{name}} sedang berbagi audio sistem',
+  'system_audio.host_active': 'Host sedang berbagi audio sistem',
   'system_audio.owner_preparing': '{{name}} sedang bersiap untuk berbagi audio sistem',
   'system_audio.pro_preparing': 'Menyiapkan berbagi audio sistem',
+  'system_audio.pro_releasing':
+    'Sesi berbagi Anda sebelumnya masih diakhiri\nCoba lagi sebentar lagi',
   'system_audio.pro_publish_failed': 'Gagal memulai berbagi audio sistem',
-  'system_audio.coordinator_update_required':
-    'Perbarui perangkat yang mengelola ruang ini untuk membagikan audio sistem',
   'system_audio.connection_unstable':
     'Koneksi audio sistem {{name}} tidak stabil\nMencoba memulihkannya',
   'system_audio.capture_denied': 'Berbagi audio dibatalkan',
   'system_audio.no_audio_track': 'Audio belum aktif di jendela berbagi\nAktifkan lalu coba lagi',
+  'system_audio.no_audio_window':
+    'Tidak dapat mengambil audio dari jendela itu\nPilih tab browser atau seluruh layar',
   'system_audio.stop': 'Hentikan berbagi',
   'system_audio.stop_compact': 'Hentikan',
   'system_audio.started':
-    'Audio sistem mungkin memiliki sedikit latensi\nTurunkan volume perangkat ini sebisa mungkin',
+    'Audio sistem mungkin memiliki sedikit latensi\nTurunkan volume komputer ini sebisa mungkin',
   'system_audio.stopped': 'Berbagi audio sistem berakhir\nMelanjutkan daftar putar',
   'system_audio.host_channel_locked': 'Tidak dapat mengubah peran saat berbagi audio sistem',
   'system_audio.effects_guest_only':
     'Sedang berbagi audio sistem\nEfek audio hanya berlaku pada perangkat peserta',
+  'system_audio.volume_guest_only':
+    'Sedang berbagi audio sistem\nVolume aplikasi hanya berlaku pada perangkat peserta',
   'system_audio.desktop_only':
     'Hanya tersedia di komputer dengan browser berbasis Chromium (Chrome, Edge, dll.)',
   'system_audio.desktop_only_tip': 'Hanya tersedia di komputer dengan browser berbasis Chromium',
@@ -573,7 +578,7 @@ const id: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'Penerimaan audio sistem dihentikan setelah 2 jam\nMasuk kembali ke ruang untuk terus mendengarkan',
   'system_audio.device_limit':
-    'Audio sistem mendukung hingga {{count}} perangkat\nHost sudah termasuk',
+    'Audio sistem mendukung hingga {{count}} perangkat\nPerangkat ini sudah termasuk',
   'system_audio.device_limit_stopped':
     'Berbagi audio sistem dihentikan\nLebih dari {{count}} perangkat tersambung',
   'system_audio.duration_limit_stopped': 'Berbagi audio sistem berakhir otomatis\nsetelah 2 jam',
@@ -635,7 +640,7 @@ const id: Record<I18nKey, string> = {
   'toast.room_owner_checking': 'Memeriksa izin pemilik ruang\nCoba lagi sebentar lagi',
   'toast.host_checking': 'Memeriksa izin host\nCoba lagi sebentar lagi',
   'toast.system_audio_owner_required':
-    'Anda hanya dapat membagikan audio dari tab yang membuka ruang',
+    'Hanya host yang dapat membagikan audio sistem\nGunakan tab yang membuka ruang',
   'toast.host_setting_required': 'Hanya host yang dapat mengubah pengaturan ini',
   'toast.no_tracks': 'Tidak ada media untuk diputar',
   'toast.add_media_to_play': 'Silakan tambahkan media untuk diputar',
@@ -925,9 +930,9 @@ const id: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Perangkat ini tidak dapat memutar media saat ini.',
   'chat.system_audio_started_system_message':
-    'Berbagi audio sistem dimulai. Sedikit jeda antara host dan peserta adalah wajar, jadi sebaiknya turunkan volume perangkat host sebisa mungkin agar tidak bergema.',
+    'Berbagi audio sistem dimulai. Perangkat lain memutarnya dengan sedikit jeda, jadi turunkan volume komputer yang berbagi sebisa mungkin agar tidak bergema.',
   'chat.system_audio_stopped_system_message':
-    'Berbagi audio sistem berakhir. Host, silakan naikkan kembali volume perangkat Anda agar dapat menjadi speaker lagi.',
+    'Berbagi audio sistem berakhir. Naikkan kembali volume komputer yang tadi berbagi agar dapat menjadi speaker lagi.',
   'chat.remote_upload_limited_system_message':
     'Batas unggahan file tercapai\nPeserta jarak jauh sebaiknya mencoba lagi nanti',
   'chat.remote_storage_quota_system_message':

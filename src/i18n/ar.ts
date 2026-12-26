@@ -473,9 +473,9 @@ const ar: Record<I18nKey, string> = {
     'حجم هذا المقطع كبير جدًا وقد يتعذّر تشغيله على بعض الأجهزة.',
   'chat.device_track_unavailable_system_message': 'لا يستطيع هذا الجهاز تشغيل المقطع الحالي.',
   'chat.system_audio_started_system_message':
-    'بدأت مشاركة صوت النظام. من الطبيعي وجود تأخير بسيط بين جهاز المضيف وأجهزة المشاركين. ننصح بخفض صوت جهاز المضيف قدر الإمكان لتجنب الصدى.',
+    'بدأت مشاركة صوت النظام. يصل الصوت إلى الأجهزة الأخرى بتأخير بسيط. لتجنب الصدى، ننصح بخفض صوت الكمبيوتر الذي يشارك الصوت قدر الإمكان.',
   'chat.system_audio_stopped_system_message':
-    'انتهت مشاركة صوت النظام. على المضيف رفع مستوى الصوت مجددًا ليعود جهازه إلى العمل كمكبر صوت.',
+    'انتهت مشاركة صوت النظام. ارفع مجددًا صوت الكمبيوتر الذي كان يشارك الصوت ليعود إلى العمل كمكبر صوت.',
   'chat.remote_upload_limited_system_message':
     'تم بلوغ حد رفع الملفات\nعلى المشاركين عن بُعد المحاولة لاحقًا',
   'chat.remote_storage_quota_system_message':
@@ -661,7 +661,7 @@ const ar: Record<I18nKey, string> = {
   'toast.room_owner_checking': 'جارٍ التحقق من صلاحية مالك الغرفة\nيرجى المحاولة مجددًا بعد قليل',
   'toast.host_checking': 'جارٍ التحقق من صلاحية المضيف\nيرجى المحاولة مجددًا بعد قليل',
   'toast.system_audio_owner_required':
-    'لا يمكنك مشاركة الصوت إلا من علامة التبويب التي فتحت الغرفة',
+    'يمكن للمضيف فقط مشاركة صوت النظام\nاستخدم علامة التبويب التي فتحت الغرفة',
   'toast.host_setting_required': 'لا يستطيع تغيير هذا الإعداد إلا المضيف',
   'toast.no_tracks': 'لا توجد مقاطع للتشغيل',
   'toast.add_media_to_play': 'يرجى إضافة وسائط',
@@ -985,21 +985,26 @@ const ar: Record<I18nKey, string> = {
   'system_audio.sharing': 'جارٍ مشاركة صوت النظام',
   'system_audio.receiving': 'جارٍ استقبال صوت النظام',
   'system_audio.owner_active': 'يشارك {{name}} صوت النظام',
+  'system_audio.host_active': 'يشارك المضيف صوت النظام',
   'system_audio.owner_preparing': 'يحضّر {{name}} لمشاركة صوت النظام',
   'system_audio.pro_preparing': 'جارٍ التحضير لمشاركة صوت النظام',
+  'system_audio.pro_releasing': 'ما زالت مشاركتك السابقة قيد الإنهاء\nيرجى المحاولة مجددًا بعد قليل',
   'system_audio.pro_publish_failed': 'تعذّر بدء مشاركة صوت النظام',
-  'system_audio.coordinator_update_required': 'حدّث الجهاز الذي يدير هذه الغرفة لمشاركة صوت النظام',
   'system_audio.connection_unstable':
     'اتصال صوت النظام لدى {{name}} غير مستقر\nجارٍ محاولة إعادة الاتصال',
   'system_audio.capture_denied': 'أُلغيت مشاركة الصوت',
   'system_audio.no_audio_track': 'لم يكن الصوت مفعّلًا في نافذة المشاركة\nفعّله وحاول مجددًا',
+  'system_audio.no_audio_window':
+    'تعذّر الحصول على الصوت من هذه النافذة\nاختر علامة تبويب في المتصفح أو الشاشة بأكملها',
   'system_audio.stop': 'إيقاف المشاركة',
   'system_audio.stop_compact': 'إيقاف',
-  'system_audio.started': 'قد يتأخر صوت النظام قليلًا\nاخفض صوت هذا الجهاز قدر الإمكان',
+  'system_audio.started': 'قد يتأخر صوت النظام قليلًا\nاخفض صوت هذا الكمبيوتر قدر الإمكان',
   'system_audio.stopped': 'انتهت مشاركة صوت النظام\nجارٍ استئناف قائمة التشغيل',
   'system_audio.host_channel_locked': 'لا يمكن تغيير الأدوار أثناء مشاركة صوت النظام',
   'system_audio.effects_guest_only':
     'صوت النظام قيد التشغيل\nتُطبّق المؤثرات الصوتية على أجهزة المشاركين فقط',
+  'system_audio.volume_guest_only':
+    'صوت النظام قيد التشغيل\nيُطبّق مستوى صوت التطبيق على أجهزة المشاركين فقط',
   'system_audio.desktop_only':
     'متاحة فقط على أجهزة الكمبيوتر التي تستخدم متصفحًا مبنيًا على Chromium ‏(Chrome وEdge وغيرهما)',
   'system_audio.desktop_only_tip':
@@ -1008,7 +1013,7 @@ const ar: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'انتهى استقبال صوت النظام بعد ساعتين\nانضم إلى الغرفة مجددًا لمواصلة الاستماع',
   'system_audio.device_limit':
-    'يدعم صوت النظام ما يصل إلى {{count}} من الأجهزة\nويشمل ذلك جهاز المضيف',
+    'يدعم صوت النظام ما يصل إلى {{count}} من الأجهزة\nويشمل ذلك هذا الجهاز',
   'system_audio.device_limit_stopped':
     'توقفت مشاركة صوت النظام\nعدد الأجهزة المتصلة يتجاوز {{count}}',
   'system_audio.duration_limit_stopped': 'انتهت مشاركة صوت النظام تلقائيًا\nبعد ساعتين',

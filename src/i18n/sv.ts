@@ -497,9 +497,9 @@ const sv: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Den här enheten kan inte spela det aktuella spåret.',
   'chat.system_audio_started_system_message':
-    'Delning av systemljud har startat. En liten fördröjning mellan värdens och deltagarnas enheter är normal. Vi rekommenderar att du sänker värdenhetens volym så mycket som möjligt för att undvika eko.',
+    'Delning av systemljud har startat. Andra enheter spelar upp ljudet med en liten fördröjning. Sänk volymen på datorn som delar så mycket som möjligt för att undvika eko.',
   'chat.system_audio_stopped_system_message':
-    'Delningen av systemljud har avslutats. Värden kan höja volymen igen så att enheten kan användas som högtalare.',
+    'Delningen av systemljud har avslutats. Höj volymen igen på datorn som delade så att den kan användas som högtalare.',
   'chat.remote_upload_limited_system_message':
     'Gränsen för filuppladdningar har nåtts\nFjärrdeltagare bör försöka igen senare',
   'chat.remote_storage_quota_system_message':
@@ -690,7 +690,8 @@ const sv: Record<I18nKey, string> = {
     'Kontrollerar administratörsbehörighet\nFörsök igen om en stund',
   'toast.room_owner_checking': 'Kontrollerar rumsägarens behörighet\nFörsök igen om en stund',
   'toast.host_checking': 'Kontrollerar värdens behörighet\nFörsök igen om en stund',
-  'toast.system_audio_owner_required': 'Du kan bara dela ljud från fliken som öppnade rummet',
+  'toast.system_audio_owner_required':
+    'Bara värden kan dela systemljud\nAnvänd fliken som öppnade rummet',
   'toast.host_setting_required': 'Bara värden kan ändra den här inställningen',
   'toast.no_tracks': 'Det finns inga spår att spela',
   'toast.add_media_to_play': 'Lägg till media',
@@ -1026,24 +1027,29 @@ const sv: Record<I18nKey, string> = {
   'system_audio.sharing': 'Delar systemljud',
   'system_audio.receiving': 'Tar emot systemljud',
   'system_audio.owner_active': '{{name}} delar systemljud',
+  'system_audio.host_active': 'Värden delar systemljud',
   'system_audio.owner_preparing': '{{name}} förbereder delning av systemljud',
   'system_audio.pro_preparing': 'Förbereder delning av systemljud',
+  'system_audio.pro_releasing':
+    'Din förra delning håller fortfarande på att avslutas\nFörsök igen om en stund',
   'system_audio.pro_publish_failed': 'Det gick inte att börja dela systemljud',
-  'system_audio.coordinator_update_required':
-    'Uppdatera enheten som hanterar rummet för att kunna dela systemljud',
   'system_audio.connection_unstable':
     'Systemljudsanslutningen för {{name}} är instabil\nFörsöker ansluta igen',
   'system_audio.capture_denied': 'Ljuddelningen avbröts',
   'system_audio.no_audio_track':
     'Ljudet var inte på i delningsfönstret\nSlå på det och försök igen',
+  'system_audio.no_audio_window':
+    'Det gick inte att hämta ljud från det fönstret\nVälj en webbläsarflik eller hela skärmen',
   'system_audio.stop': 'Sluta dela',
   'system_audio.stop_compact': 'Stoppa',
   'system_audio.started':
-    'Systemljudet kan ha en liten fördröjning\nSänk den här enhetens volym så mycket som möjligt',
+    'Systemljudet kan ha en liten fördröjning\nSänk den här datorns volym så mycket som möjligt',
   'system_audio.stopped': 'Delningen av systemljud avslutades\nÅterupptar spellistan',
   'system_audio.host_channel_locked': 'Roller kan inte ändras medan systemljud delas',
   'system_audio.effects_guest_only':
     'Systemljud är aktivt\nLjudeffekter används bara på deltagarnas enheter',
+  'system_audio.volume_guest_only':
+    'Systemljud är aktivt\nAppens volym används bara på deltagarnas enheter',
   'system_audio.desktop_only':
     'Endast tillgängligt på datorer med en Chromium-baserad webbläsare (Chrome, Edge osv.)',
   'system_audio.desktop_only_tip':
@@ -1052,7 +1058,8 @@ const sv: Record<I18nKey, string> = {
     'Det gick inte att ta emot systemljud\nBe värden att börja dela igen',
   'system_audio.remote_receive_limit':
     'Mottagningen av systemljud avslutades efter 2 timmar\nAnslut till rummet igen för att fortsätta lyssna',
-  'system_audio.device_limit': 'Systemljud stöder upp till {{count}} enheter\nVärden räknas in',
+  'system_audio.device_limit':
+    'Systemljud stöder upp till {{count}} enheter\nDen här enheten räknas in',
   'system_audio.device_limit_stopped':
     'Delningen av systemljud stoppades\nFler än {{count}} enheter är anslutna',
   'system_audio.duration_limit_stopped':

@@ -482,9 +482,9 @@ const tr: Record<I18nKey, string> = {
     'Bu medyanın boyutu çok büyük, bu yüzden bazı cihazlarda oynatılamayabilir.',
   'chat.device_track_unavailable_system_message': 'Bu cihaz mevcut medyayı oynatamıyor.',
   'chat.system_audio_started_system_message':
-    'Sistem sesi paylaşımı başladı. Oda sahibinin cihazıyla katılımcı cihazları arasında hafif gecikme olması normaldir. Yankıyı önlemek için oda sahibinin cihaz sesini olabildiğince kısması önerilir.',
+    'Sistem sesi paylaşımı başladı. Diğer cihazlar sesi hafif gecikmeyle çalar. Yankıyı önlemek için paylaşım yapan bilgisayarın sesini olabildiğince kıs.',
   'chat.system_audio_stopped_system_message':
-    'Sistem sesi paylaşımı sona erdi. Oda sahibi, cihazının yeniden hoparlör görevi görmesi için sesini tekrar açabilir.',
+    'Sistem sesi paylaşımı sona erdi. Paylaşım yapan bilgisayarın yeniden hoparlör görevi görmesi için sesini tekrar aç.',
   'chat.remote_upload_limited_system_message':
     'Dosya yükleme sınırına ulaşıldı\nUzaktaki katılımcılar daha sonra tekrar deneyebilir',
   'chat.remote_storage_quota_system_message':
@@ -667,7 +667,8 @@ const tr: Record<I18nKey, string> = {
   'toast.admin_permission_checking': 'Yönetici yetkisi kontrol ediliyor\nBirazdan tekrar dene',
   'toast.room_owner_checking': 'Oda sahibi yetkisi kontrol ediliyor\nBirazdan tekrar dene',
   'toast.host_checking': 'Oda sahibi yetkisi kontrol ediliyor\nBirazdan tekrar dene',
-  'toast.system_audio_owner_required': 'Yalnızca odayı doğrudan açan sekmeden ses paylaşabilirsin',
+  'toast.system_audio_owner_required':
+    'Sistem sesini yalnızca oda sahibi paylaşabilir\nOdayı açan sekmeyi kullan',
   'toast.host_setting_required': 'Bu ayarı yalnızca oda sahibi değiştirebilir',
   'toast.no_tracks': 'Oynatılacak medya bulunmuyor',
   'toast.add_media_to_play': 'Oynatmak için medya ekle',
@@ -997,23 +998,27 @@ const tr: Record<I18nKey, string> = {
   'system_audio.sharing': 'Sistem sesi paylaşılıyor',
   'system_audio.receiving': 'Sistem sesi alınıyor',
   'system_audio.owner_active': '{{name}} sistem sesini paylaşıyor',
+  'system_audio.host_active': 'Oda sahibi sistem sesini paylaşıyor',
   'system_audio.owner_preparing': '{{name}} sistem sesi paylaşımına hazırlanıyor',
   'system_audio.pro_preparing': 'Sistem sesi paylaşımı hazırlanıyor',
+  'system_audio.pro_releasing': 'Önceki paylaşımın hâlâ sonlandırılıyor\nBirazdan tekrar dene',
   'system_audio.pro_publish_failed': 'Sistem sesi paylaşımı başlatılamadı',
-  'system_audio.coordinator_update_required':
-    'Sistem sesini paylaşmak için bu odayı yöneten cihazı güncelle',
   'system_audio.connection_unstable':
     '{{name}} adlı katılımcının sistem sesi bağlantısı kararsız\nBağlantı yeniden kurulmaya çalışılıyor',
   'system_audio.capture_denied': 'Ses paylaşımı iptal edildi',
   'system_audio.no_audio_track': 'Paylaşım penceresinde ses açık değildi\nSesi açıp tekrar dene',
+  'system_audio.no_audio_window':
+    'Bu pencereden ses alınamadı\nBir tarayıcı sekmesi veya tüm ekranı seç',
   'system_audio.stop': 'Paylaşımı durdur',
   'system_audio.stop_compact': 'Durdur',
   'system_audio.started':
-    'Sistem sesinde hafif gecikme yaşanabilir\nBu cihazın sesini olabildiğince kıs',
+    'Sistem sesinde hafif gecikme yaşanabilir\nBu bilgisayarın sesini olabildiğince kıs',
   'system_audio.stopped': 'Sistem sesi paylaşımı sona erdi\nÇalma listesinden devam ediliyor',
   'system_audio.host_channel_locked': 'Sistem sesi paylaşımı sırasında roller değiştirilemez',
   'system_audio.effects_guest_only':
     'Sistem sesi paylaşımı aktif\nSes efektleri yalnızca katılımcı cihazlarına uygulanır',
+  'system_audio.volume_guest_only':
+    'Sistem sesi paylaşımı aktif\nUygulamanın ses düzeyi yalnızca katılımcı cihazlarına uygulanır',
   'system_audio.desktop_only':
     'Yalnızca Chromium tabanlı bir tarayıcı kullanan bilgisayarlarda kullanılabilir (Chrome, Edge vb.)',
   'system_audio.desktop_only_tip':
@@ -1022,8 +1027,7 @@ const tr: Record<I18nKey, string> = {
     'Sistem sesi alınamadı\nOda sahibinden paylaşıma yeniden başlamasını iste',
   'system_audio.remote_receive_limit':
     'Sistem sesi alımı 2 saat sonra otomatik olarak sonlandırıldı\nDinlemeye devam etmek için odaya yeniden gir',
-  'system_audio.device_limit':
-    'Sistem sesi en fazla {{count}} cihazı destekler\nOda sahibi dahildir',
+  'system_audio.device_limit': 'Sistem sesi en fazla {{count}} cihazı destekler\nBu cihaz dahildir',
   'system_audio.device_limit_stopped':
     'Sistem sesi paylaşımı durduruldu\n{{count}} cihazdan fazlası bağlı',
   'system_audio.duration_limit_stopped':

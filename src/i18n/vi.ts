@@ -537,23 +537,27 @@ const vi: Record<I18nKey, string> = {
   'system_audio.sharing': 'Đang chia sẻ âm thanh hệ thống',
   'system_audio.receiving': 'Đang nhận âm thanh hệ thống',
   'system_audio.owner_active': '{{name}} đang chia sẻ âm thanh hệ thống',
+  'system_audio.host_active': 'Chủ phòng đang chia sẻ âm thanh hệ thống',
   'system_audio.owner_preparing': '{{name}} đang chuẩn bị chia sẻ âm thanh hệ thống',
   'system_audio.pro_preparing': 'Đang chuẩn bị chia sẻ âm thanh hệ thống',
+  'system_audio.pro_releasing': 'Lần chia sẻ trước của bạn vẫn đang kết thúc\nVui lòng thử lại sau',
   'system_audio.pro_publish_failed': 'Không thể bắt đầu chia sẻ âm thanh hệ thống',
-  'system_audio.coordinator_update_required':
-    'Hãy cập nhật thiết bị đang quản lý phòng này để chia sẻ âm thanh hệ thống',
   'system_audio.connection_unstable':
     'Kết nối âm thanh hệ thống của {{name}} không ổn định\nĐang thử khôi phục',
   'system_audio.capture_denied': 'Chia sẻ âm thanh đã bị hủy',
   'system_audio.no_audio_track': 'Chưa bật âm thanh trong cửa sổ chia sẻ\nHãy bật lên rồi thử lại',
+  'system_audio.no_audio_window':
+    'Không lấy được âm thanh từ cửa sổ đó\nHãy chọn một thẻ trình duyệt hoặc toàn bộ màn hình',
   'system_audio.stop': 'Dừng chia sẻ',
   'system_audio.stop_compact': 'Dừng',
   'system_audio.started':
-    'Âm thanh hệ thống có thể có độ trễ nhẹ\nHãy giảm âm lượng thiết bị này hết mức có thể',
+    'Âm thanh hệ thống có thể có độ trễ nhẹ\nHãy giảm âm lượng máy tính này hết mức có thể',
   'system_audio.stopped': 'Chia sẻ âm thanh hệ thống đã kết thúc\nĐang tiếp tục danh sách phát',
   'system_audio.host_channel_locked': 'Không thể đổi vai trò khi chia sẻ âm thanh hệ thống',
   'system_audio.effects_guest_only':
     'Đang chia sẻ âm thanh hệ thống\nHiệu ứng âm thanh chỉ áp dụng cho thiết bị của người tham gia',
+  'system_audio.volume_guest_only':
+    'Đang chia sẻ âm thanh hệ thống\nÂm lượng của ứng dụng chỉ áp dụng cho thiết bị của người tham gia',
   'system_audio.desktop_only':
     'Chỉ dùng được trên máy tính với trình duyệt dựa trên Chromium (Chrome, Edge, v.v.)',
   'system_audio.desktop_only_tip': 'Chỉ dùng được trên máy tính với trình duyệt dựa trên Chromium',
@@ -562,7 +566,7 @@ const vi: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'Đã tự động dừng nhận âm thanh hệ thống sau 2 giờ\nVào lại phòng để tiếp tục nghe',
   'system_audio.device_limit':
-    'Âm thanh hệ thống hỗ trợ tối đa {{count}} thiết bị\nTrong đó có cả thiết bị của chủ phòng',
+    'Âm thanh hệ thống hỗ trợ tối đa {{count}} thiết bị\nTrong đó có cả thiết bị này',
   'system_audio.device_limit_stopped':
     'Đã dừng chia sẻ âm thanh hệ thống\nCó hơn {{count}} thiết bị đang kết nối',
   'system_audio.duration_limit_stopped': 'Chia sẻ âm thanh hệ thống tự động kết thúc\nsau 2 giờ',
@@ -622,7 +626,8 @@ const vi: Record<I18nKey, string> = {
   'toast.admin_permission_checking': 'Đang kiểm tra quyền quản trị\nVui lòng thử lại sau',
   'toast.room_owner_checking': 'Đang kiểm tra quyền chủ phòng\nVui lòng thử lại sau',
   'toast.host_checking': 'Đang kiểm tra quyền chủ phòng\nVui lòng thử lại sau',
-  'toast.system_audio_owner_required': 'Bạn chỉ có thể chia sẻ âm thanh từ thẻ đã mở phòng',
+  'toast.system_audio_owner_required':
+    'Chỉ chủ phòng mới có thể chia sẻ âm thanh hệ thống\nHãy dùng thẻ đã mở phòng',
   'toast.host_setting_required': 'Chỉ chủ phòng mới có thể đổi cài đặt này',
   'toast.no_tracks': 'Không có mục nào để phát',
   'toast.add_media_to_play': 'Vui lòng thêm nội dung để phát',
@@ -908,9 +913,9 @@ const vi: Record<I18nKey, string> = {
     'Mục này có dung lượng rất lớn và có thể không phát được trên một số thiết bị.',
   'chat.device_track_unavailable_system_message': 'Thiết bị này không thể phát mục hiện tại.',
   'chat.system_audio_started_system_message':
-    'Chia sẻ âm thanh hệ thống đã bắt đầu. Có một chút độ trễ giữa thiết bị của chủ phòng và thiết bị của người tham gia là bình thường. Nên giảm âm lượng thiết bị của chủ phòng hết mức có thể để tránh tiếng vọng.',
+    'Chia sẻ âm thanh hệ thống đã bắt đầu. Các thiết bị khác phát âm thanh trễ một chút. Để tránh tiếng vọng, hãy giảm âm lượng của máy tính đang chia sẻ hết mức có thể.',
   'chat.system_audio_stopped_system_message':
-    'Chia sẻ âm thanh hệ thống đã kết thúc. Chủ phòng hãy tăng lại âm lượng để thiết bị của mình tiếp tục làm loa.',
+    'Chia sẻ âm thanh hệ thống đã kết thúc. Hãy tăng lại âm lượng của máy tính vừa chia sẻ để máy tiếp tục làm loa.',
   'chat.remote_upload_limited_system_message':
     'Đã đạt giới hạn tải tệp lên\nNgười tham gia từ xa nên thử lại sau',
   'chat.remote_storage_quota_system_message':

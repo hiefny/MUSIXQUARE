@@ -501,9 +501,9 @@ const ro: Record<I18nKey, string> = {
     'Fișierul acestei piste este foarte mare și este posibil să nu fie redat pe unele dispozitive.',
   'chat.device_track_unavailable_system_message': 'Acest dispozitiv nu poate reda pista curentă.',
   'chat.system_audio_started_system_message':
-    'Partajarea sunetului sistemului a început. O mică latență între dispozitivul gazdă și dispozitivele participanților este normală. Îți recomandăm să reduci cât mai mult volumul dispozitivului gazdă pentru a evita ecoul.',
+    'Partajarea sunetului sistemului a început. Celelalte dispozitive îl redau cu o mică latență. Pentru a evita ecoul, redu cât mai mult volumul computerului care partajează.',
   'chat.system_audio_stopped_system_message':
-    'Partajarea sunetului sistemului s-a încheiat. Gazdă, poți mări din nou volumul dispozitivului, pentru ca acesta să poată funcționa din nou ca difuzor.',
+    'Partajarea sunetului sistemului s-a încheiat. Mărește din nou volumul computerului care partaja, pentru ca acesta să poată funcționa din nou ca difuzor.',
   'chat.remote_upload_limited_system_message':
     'S-a atins limita de încărcare a fișierelor\nParticipanții de la distanță trebuie să încerce din nou mai târziu',
   'chat.remote_storage_quota_system_message':
@@ -702,7 +702,7 @@ const ro: Record<I18nKey, string> = {
     'Se verifică drepturile proprietarului camerei\nÎncearcă din nou peste câteva momente',
   'toast.host_checking': 'Se verifică drepturile gazdei\nÎncearcă din nou peste câteva momente',
   'toast.system_audio_owner_required':
-    'Poți partaja conținut audio doar din fila care a deschis camera',
+    'Doar gazda poate partaja sunetul sistemului\nFolosește fila care a deschis camera',
   'toast.host_setting_required': 'Numai gazda poate schimba această setare',
   'toast.no_tracks': 'Nu există piste de redat',
   'toast.add_media_to_play': 'Adaugă conținut media',
@@ -1042,25 +1042,30 @@ const ro: Record<I18nKey, string> = {
   'system_audio.sharing': 'Se partajează sunetul sistemului',
   'system_audio.receiving': 'Se primește sunetul sistemului',
   'system_audio.owner_active': '{{name}} partajează sunetul sistemului',
+  'system_audio.host_active': 'Gazda partajează sunetul sistemului',
   'system_audio.owner_preparing': '{{name}} pregătește partajarea sunetului sistemului',
   'system_audio.pro_preparing': 'Se pregătește partajarea sunetului sistemului',
+  'system_audio.pro_releasing':
+    'Ultima ta partajare încă se încheie\nÎncearcă din nou peste câteva momente',
   'system_audio.pro_publish_failed': 'Partajarea sunetului sistemului nu a putut fi pornită',
-  'system_audio.coordinator_update_required':
-    'Actualizează dispozitivul care gestionează camera pentru a partaja sunetul sistemului',
   'system_audio.connection_unstable':
     'Conexiunea lui {{name}} pentru sunetul sistemului este instabilă\nSe încearcă reconectarea',
   'system_audio.capture_denied': 'Partajarea sunetului a fost anulată',
   'system_audio.no_audio_track':
     'Sunetul nu era activat în fereastra de partajare\nActivează-l și încearcă din nou',
+  'system_audio.no_audio_window':
+    'Nu s-a putut prelua sunetul din acea fereastră\nAlege o filă de browser sau tot ecranul',
   'system_audio.stop': 'Oprește partajarea',
   'system_audio.stop_compact': 'Oprește',
   'system_audio.started':
-    'Sunetul sistemului poate avea o mică latență\nRedu cât mai mult volumul acestui dispozitiv',
+    'Sunetul sistemului poate avea o mică latență\nRedu cât mai mult volumul acestui computer',
   'system_audio.stopped': 'Partajarea sunetului sistemului s-a încheiat\nSe reia lista de redare',
   'system_audio.host_channel_locked':
     'Rolurile nu pot fi schimbate în timpul partajării sunetului sistemului',
   'system_audio.effects_guest_only':
     'Sunetul sistemului este activ\nEfectele sonore se aplică numai dispozitivelor participanților',
+  'system_audio.volume_guest_only':
+    'Sunetul sistemului este activ\nVolumul aplicației se aplică numai dispozitivelor participanților',
   'system_audio.desktop_only':
     'Disponibil numai pe computere care folosesc un browser bazat pe Chromium (Chrome, Edge etc.)',
   'system_audio.desktop_only_tip':
@@ -1070,7 +1075,7 @@ const ro: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'Recepția sunetului sistemului s-a încheiat după 2 ore\nIntră din nou în cameră pentru a continua ascultarea',
   'system_audio.device_limit':
-    'Sunetul sistemului acceptă până la {{count}} dispozitive\nAceastă limită include gazda',
+    'Sunetul sistemului acceptă până la {{count}} dispozitive\nAceastă limită include dispozitivul de față',
   'system_audio.device_limit_stopped':
     'Partajarea sunetului sistemului s-a oprit\nSunt conectate mai mult de {{count}} dispozitive',
   'system_audio.duration_limit_stopped':

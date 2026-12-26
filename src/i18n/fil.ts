@@ -506,9 +506,9 @@ const fil: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Hindi ma-play ng device na ito ang kasalukuyang track.',
   'chat.system_audio_started_system_message':
-    'Nagsimula na ang pagbabahagi ng system audio. Normal ang kaunting latency sa pagitan ng device ng host at ng mga kalahok. Inirerekomenda naming hinaan hangga’t maaari ang volume ng host device para maiwasan ang echo.',
+    'Nagsimula na ang pagbabahagi ng system audio. May kaunting latency ang tunog sa ibang device. Para maiwasan ang echo, hinaan hangga’t maaari ang volume ng computer na nagbabahagi.',
   'chat.system_audio_stopped_system_message':
-    'Natapos na ang pagbabahagi ng system audio. Host, pakilakasan ulit ang volume para magamit muli ang device mo bilang speaker.',
+    'Natapos na ang pagbabahagi ng system audio. Lakasan ulit ang volume ng computer na nagbahagi para magamit itong muli bilang speaker.',
   'chat.remote_upload_limited_system_message':
     'Naabot ang limitasyon sa pag-upload ng file\nSubukan muli mamaya ng mga kalahok sa malayo',
   'chat.remote_storage_quota_system_message':
@@ -709,7 +709,7 @@ const fil: Record<I18nKey, string> = {
     'Sinusuri ang pahintulot ng may-ari ng kuwarto\nPakisubukan muli maya-maya',
   'toast.host_checking': 'Sinusuri ang pahintulot ng host\nPakisubukan muli maya-maya',
   'toast.system_audio_owner_required':
-    'Maaari mo lang ibahagi ang audio mula sa tab na nagbukas ng kuwarto',
+    'Ang host lang ang puwedeng magbahagi ng system audio\nGamitin ang tab na nagbukas ng kuwarto',
   'toast.host_setting_required': 'Host lang ang makakapagbago ng setting na ito',
   'toast.no_tracks': 'Walang track na ipe-play',
   'toast.add_media_to_play': 'Magdagdag ng media',
@@ -1048,25 +1048,30 @@ const fil: Record<I18nKey, string> = {
   'system_audio.sharing': 'Nagbabahagi ng System Audio',
   'system_audio.receiving': 'Tumatanggap ng System Audio',
   'system_audio.owner_active': 'Ibinabahagi ni {{name}} ang system audio',
+  'system_audio.host_active': 'Ibinabahagi ng host ang system audio',
   'system_audio.owner_preparing': 'Naghahanda si {{name}} na ibahagi ang system audio',
   'system_audio.pro_preparing': 'Naghahandang ibahagi ang system audio',
+  'system_audio.pro_releasing':
+    'Tinatapos pa ang huli mong pagbabahagi\nPakisubukan muli maya-maya',
   'system_audio.pro_publish_failed': 'Hindi masimulan ang pagbabahagi ng system audio',
-  'system_audio.coordinator_update_required':
-    'I-update ang device na namamahala sa kuwartong ito para magbahagi ng system audio',
   'system_audio.connection_unstable':
     'Hindi stable ang koneksyon sa system audio ni {{name}}\nSinusubukang kumonekta muli',
   'system_audio.capture_denied': 'Kinansela ang pagbabahagi ng audio',
   'system_audio.no_audio_track':
     'Hindi naka-on ang audio sa window ng pagbabahagi\nI-on ito at subukan muli',
+  'system_audio.no_audio_window':
+    'Hindi makuha ang audio mula sa window na iyon\nPumili ng tab ng browser o ang buong screen',
   'system_audio.stop': 'Ihinto ang Pagbabahagi',
   'system_audio.stop_compact': 'Ihinto',
   'system_audio.started':
-    'Maaaring magkaroon ng kaunting latency ang system audio\nHinaan hangga’t maaari ang volume ng device na ito',
+    'Maaaring magkaroon ng kaunting latency ang system audio\nHinaan hangga’t maaari ang volume ng computer na ito',
   'system_audio.stopped': 'Natapos ang pagbabahagi ng system audio\nIpinagpapatuloy ang playlist',
   'system_audio.host_channel_locked':
     'Hindi mapapalitan ang mga gampanin habang ibinabahagi ang system audio',
   'system_audio.effects_guest_only':
     'Aktibo ang system audio\nSa mga device ng kalahok lang nalalapat ang mga audio effect',
+  'system_audio.volume_guest_only':
+    'Aktibo ang system audio\nSa mga device ng kalahok lang nalalapat ang volume ng app',
   'system_audio.desktop_only':
     'Available lang sa mga computer na gumagamit ng Chromium-based na browser (Chrome, Edge, atbp.)',
   'system_audio.desktop_only_tip':
@@ -1076,7 +1081,7 @@ const fil: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'Natapos ang pagtanggap ng system audio pagkalipas ng 2 oras\nSumali muli sa kuwarto para magpatuloy sa pakikinig',
   'system_audio.device_limit':
-    'Hanggang {{count}} device ang sinusuportahan ng system audio\nKasama rito ang host',
+    'Hanggang {{count}} device ang sinusuportahan ng system audio\nKasama rito ang device na ito',
   'system_audio.device_limit_stopped':
     'Itinigil ang pagbabahagi ng system audio\nHigit sa {{count}} device ang nakakonekta',
   'system_audio.duration_limit_stopped':

@@ -493,9 +493,9 @@ const cs: Record<I18nKey, string> = {
     'Soubor této skladby je velmi velký a na některých zařízeních se nemusí přehrát.',
   'chat.device_track_unavailable_system_message': 'Toto zařízení nemůže přehrát aktuální skladbu.',
   'chat.system_audio_started_system_message':
-    'Sdílení systémového zvuku bylo spuštěno. Mírné zpoždění mezi zařízením hostitele a zařízeními účastníků je běžné. Doporučujeme co nejvíce snížit hlasitost zařízení hostitele, aby nevznikala ozvěna.',
+    'Sdílení systémového zvuku bylo spuštěno. Ostatní zařízení ho přehrávají s mírným zpožděním. Aby nevznikala ozvěna, co nejvíce snižte hlasitost počítače, který sdílí.',
   'chat.system_audio_stopped_system_message':
-    'Sdílení systémového zvuku skončilo. Hostitel může znovu zvýšit hlasitost svého zařízení, aby mohlo opět fungovat jako reproduktor.',
+    'Sdílení systémového zvuku skončilo. Znovu zvyšte hlasitost počítače, který sdílel, aby mohl opět fungovat jako reproduktor.',
   'chat.remote_upload_limited_system_message':
     'Byl dosažen limit nahrávání souborů\nVzdálení účastníci by to měli zkusit později',
   'chat.remote_storage_quota_system_message':
@@ -687,7 +687,8 @@ const cs: Record<I18nKey, string> = {
   'toast.admin_permission_checking': 'Ověřujeme oprávnění správce\nZkuste to za chvíli znovu',
   'toast.room_owner_checking': 'Ověřujeme oprávnění vlastníka místnosti\nZkuste to za chvíli znovu',
   'toast.host_checking': 'Ověřujeme oprávnění hostitele\nZkuste to za chvíli znovu',
-  'toast.system_audio_owner_required': 'Zvuk můžete sdílet pouze z karty, která místnost otevřela',
+  'toast.system_audio_owner_required':
+    'Systémový zvuk může sdílet pouze hostitel\nPoužijte kartu, která místnost otevřela',
   'toast.host_setting_required': 'Toto nastavení může změnit pouze hostitel',
   'toast.no_tracks': 'Nejsou k dispozici žádné skladby k přehrání',
   'toast.add_media_to_play': 'Přidejte média',
@@ -1021,24 +1022,29 @@ const cs: Record<I18nKey, string> = {
   'system_audio.sharing': 'Sdílení systémového zvuku',
   'system_audio.receiving': 'Příjem systémového zvuku',
   'system_audio.owner_active': '{{name}} sdílí systémový zvuk',
+  'system_audio.host_active': 'Hostitel sdílí systémový zvuk',
   'system_audio.owner_preparing': '{{name}} připravuje sdílení systémového zvuku',
   'system_audio.pro_preparing': 'Připravuje se sdílení systémového zvuku',
+  'system_audio.pro_releasing':
+    'Vaše předchozí sdílení se ještě ukončuje\nZkuste to za chvíli znovu',
   'system_audio.pro_publish_failed': 'Sdílení systémového zvuku se nepodařilo spustit',
-  'system_audio.coordinator_update_required':
-    'Chcete-li sdílet systémový zvuk, aktualizujte zařízení, které spravuje tuto místnost',
   'system_audio.connection_unstable':
     'Připojení systémového zvuku zařízení {{name}} je nestabilní\nProbíhá opětovné připojení',
   'system_audio.capture_denied': 'Sdílení zvuku bylo zrušeno',
   'system_audio.no_audio_track': 'V okně sdílení nebyl zapnutý zvuk\nZapněte ho a zkuste to znovu',
+  'system_audio.no_audio_window':
+    'Z tohoto okna nelze získat zvuk\nVyberte kartu prohlížeče nebo celou obrazovku',
   'system_audio.stop': 'Ukončit sdílení',
   'system_audio.stop_compact': 'Zastavit',
   'system_audio.started':
-    'Systémový zvuk může mít mírné zpoždění\nCo nejvíce snižte hlasitost tohoto zařízení',
+    'Systémový zvuk může mít mírné zpoždění\nCo nejvíce snižte hlasitost tohoto počítače',
   'system_audio.stopped':
     'Sdílení systémového zvuku skončilo\nObnovuje se přehrávání seznamu skladeb',
   'system_audio.host_channel_locked': 'Během sdílení systémového zvuku nelze měnit role',
   'system_audio.effects_guest_only':
     'Systémový zvuk je aktivní\nZvukové efekty se projeví pouze na zařízeních účastníků',
+  'system_audio.volume_guest_only':
+    'Systémový zvuk je aktivní\nHlasitost v aplikaci se projeví pouze na zařízeních účastníků',
   'system_audio.desktop_only':
     'Dostupné pouze na počítačích s prohlížečem založeným na platformě Chromium (Chrome, Edge apod.)',
   'system_audio.desktop_only_tip':
@@ -1048,7 +1054,7 @@ const cs: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'Příjem systémového zvuku skončil po 2 hodinách\nChcete-li pokračovat v poslechu, připojte se k místnosti znovu',
   'system_audio.device_limit':
-    'Systémový zvuk podporuje nejvýše {{count}} zařízení\nDo tohoto počtu se zahrnuje hostitel',
+    'Systémový zvuk podporuje nejvýše {{count}} zařízení\nDo tohoto počtu se zahrnuje i toto zařízení',
   'system_audio.device_limit_stopped':
     'Sdílení systémového zvuku bylo zastaveno\nJe připojeno více než {{count}} zařízení',
   'system_audio.duration_limit_stopped':

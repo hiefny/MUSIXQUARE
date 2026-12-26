@@ -500,9 +500,9 @@ const pl: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'To urządzenie nie może odtworzyć bieżącego materiału.',
   'chat.system_audio_started_system_message':
-    'Rozpoczęto udostępnianie dźwięku systemowego. Niewielkie opóźnienie między urządzeniem hosta a urządzeniami uczestników jest normalne. Zalecamy jak największe zmniejszenie głośności urządzenia hosta, aby uniknąć echa.',
+    'Rozpoczęto udostępnianie dźwięku systemowego. Inne urządzenia odtwarzają go z niewielkim opóźnieniem. Aby uniknąć echa, jak najbardziej ścisz komputer, który udostępnia dźwięk.',
   'chat.system_audio_stopped_system_message':
-    'Udostępnianie dźwięku systemowego zostało zakończone. Host może ponownie zwiększyć głośność swojego urządzenia, aby znów pełniło rolę głośnika.',
+    'Udostępnianie dźwięku systemowego zostało zakończone. Zwiększ ponownie głośność komputera, który udostępniał dźwięk, aby znów pełnił rolę głośnika.',
   'chat.remote_upload_limited_system_message':
     'Osiągnięto limit przesyłania plików\nZdalni uczestnicy mogą spróbować ponownie później',
   'chat.remote_storage_quota_system_message':
@@ -698,7 +698,7 @@ const pl: Record<I18nKey, string> = {
     'Sprawdzamy uprawnienia właściciela pokoju\nSpróbuj ponownie za chwilę',
   'toast.host_checking': 'Sprawdzamy uprawnienia hosta\nSpróbuj ponownie za chwilę',
   'toast.system_audio_owner_required':
-    'Możesz udostępniać dźwięk tylko z karty, w której utworzono pokój',
+    'Tylko host może udostępniać dźwięk systemowy\nUżyj karty, w której utworzono pokój',
   'toast.host_setting_required': 'Tylko host może zmienić to ustawienie',
   'toast.no_tracks': 'Brak materiałów do odtworzenia',
   'toast.add_media_to_play': 'Dodaj multimedia do odtworzenia',
@@ -1036,25 +1036,30 @@ const pl: Record<I18nKey, string> = {
   'system_audio.sharing': 'Udostępnianie dźwięku systemowego',
   'system_audio.receiving': 'Odbieranie dźwięku systemowego',
   'system_audio.owner_active': '{{name}} udostępnia dźwięk systemowy',
+  'system_audio.host_active': 'Host udostępnia dźwięk systemowy',
   'system_audio.owner_preparing': '{{name}} przygotowuje udostępnianie dźwięku systemowego',
   'system_audio.pro_preparing': 'Przygotowywanie udostępniania dźwięku systemowego',
+  'system_audio.pro_releasing':
+    'Poprzednie udostępnianie jeszcze się kończy\nSpróbuj ponownie za chwilę',
   'system_audio.pro_publish_failed': 'Nie udało się rozpocząć udostępniania dźwięku systemowego',
-  'system_audio.coordinator_update_required':
-    'Zaktualizuj urządzenie zarządzające tym pokojem, aby udostępnić dźwięk systemowy',
   'system_audio.connection_unstable':
     'Połączenie z dźwiękiem systemowym użytkownika {{name}} jest niestabilne\nTrwa próba przywrócenia',
   'system_audio.capture_denied': 'Udostępnianie dźwięku zostało anulowane',
   'system_audio.no_audio_track':
     'Dźwięk nie był włączony w oknie udostępniania\nWłącz go i spróbuj ponownie',
+  'system_audio.no_audio_window':
+    'Nie udało się pobrać dźwięku z tego okna\nWybierz kartę przeglądarki lub cały ekran',
   'system_audio.stop': 'Zatrzymaj udostępnianie',
   'system_audio.stop_compact': 'Stop',
   'system_audio.started':
-    'Dźwięk systemowy może mieć niewielkie opóźnienie\nJak najbardziej ścisz to urządzenie',
+    'Dźwięk systemowy może mieć niewielkie opóźnienie\nJak najbardziej ścisz ten komputer',
   'system_audio.stopped': 'Udostępnianie dźwięku systemowego zakończone\nWznawianie playlisty',
   'system_audio.host_channel_locked':
     'Nie można zmienić ról głośników podczas udostępniania dźwięku systemowego',
   'system_audio.effects_guest_only':
     'Dźwięk systemowy aktywny\nEfekty działają tylko na urządzeniach uczestników',
+  'system_audio.volume_guest_only':
+    'Dźwięk systemowy aktywny\nGłośność w aplikacji działa tylko na urządzeniach uczestników',
   'system_audio.desktop_only':
     'Dostępne tylko na komputerze w przeglądarce opartej na Chromium (Chrome, Edge itp.)',
   'system_audio.desktop_only_tip':
@@ -1064,7 +1069,7 @@ const pl: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'Odbiór dźwięku systemowego został automatycznie zakończony po 2 godzinach\nDołącz ponownie do pokoju, aby kontynuować słuchanie',
   'system_audio.device_limit':
-    'Limit urządzeń podczas udostępniania dźwięku systemowego: {{count}}\nHost jest wliczony',
+    'Limit urządzeń podczas udostępniania dźwięku systemowego: {{count}}\nTo urządzenie jest wliczone',
   'system_audio.device_limit_stopped':
     'Udostępnianie dźwięku systemowego zatrzymano\nLiczba połączonych urządzeń przekracza limit {{count}}',
   'system_audio.duration_limit_stopped': 'Udostępnianie zakończono automatycznie\npo 2 godzinach',

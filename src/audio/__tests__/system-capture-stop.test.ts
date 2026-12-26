@@ -1047,6 +1047,44 @@ describe('system audio start failure rollback', () => {
     expect(getState('player.currentTrackMeta')?.videoId).toBe('video-1');
   });
 
+  it.each([
+    {
+      failure: 'audio initialization fails',
+      fail: () => vi.mocked(initAudio).mockRejectedValueOnce(new Error('audio unavailable')),
+    },
+    {
+      failure: 'the previous media cannot stop',
+      fail: () => transport.stopAllMediaAsync.mockRejectedValueOnce(new Error('stop failed')),
+    },
+    {
+      failure: 'the graph has no analyser',
+      fail: () => vi.mocked(getAnalyser).mockReturnValueOnce(null),
+    },
+    {
+      failure: 'the graph cannot be built',
+      fail: () =>
+        vi.spyOn(h.ctx, 'createMediaStreamSource').mockImplementationOnce(() => {
+          throw new Error('media source construction failed');
+        }),
+    },
+  ])('says once that sharing could not start when $failure', async ({ fail }) => {
+    fail();
+    stubDisplayMedia();
+    const toasts = vi.fn();
+    const settled = vi.fn();
+    bus.on('ui:show-toast', toasts);
+    bus.on('system-audio:start-settled', settled);
+
+    // Through the bus, so the stop its listener emits for a throw counts too.
+    bus.emit('system-audio:start');
+    await vi.waitFor(() => expect(settled).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(toasts).toHaveBeenCalledExactlyOnceWith(t('system_audio.pro_publish_failed'));
+    expect(isSystemAudioActive()).toBe(false);
+  });
+
   it('leaves prior playback untouched when audio initialization fails', async () => {
     const restoreSpy = preparePriorYouTubePlayback();
     const error = new Error('audio graph unavailable');
@@ -1257,6 +1295,36 @@ describe('system audio operating-cost limits', () => {
     );
   });
 
+  it.each([
+    { devices: MAX_SYSTEM_AUDIO_DEVICES, asks: true },
+    { devices: MAX_SYSTEM_AUDIO_DEVICES + 1, asks: false },
+  ])('asks a PRO room of $devices devices for a surface: $asks', async ({ devices, asks }) => {
+    setProRoom();
+    setState(
+      'network.lastKnownDeviceList',
+      Array.from({ length: devices }, (_, index) => ({
+        id: `participant-${index + 1}`,
+        label: `Peer ${index + 1}`,
+        status: 'connected',
+        isHost: false,
+        isOp: false,
+      })),
+    );
+    const getDisplayMedia = stubDisplayMedia();
+    const toasts = vi.fn();
+    bus.on('ui:show-toast', toasts);
+
+    await startSystemAudioCapture();
+
+    expect(getDisplayMedia).toHaveBeenCalledTimes(asks ? 1 : 0);
+    expect(proAudio.acquire).toHaveBeenCalledTimes(asks ? 1 : 0);
+    if (!asks) {
+      expect(toasts).toHaveBeenCalledExactlyOnceWith(
+        t('system_audio.device_limit', { count: MAX_SYSTEM_AUDIO_DEVICES }),
+      );
+    }
+  });
+
   it('discards a capture when a fifth device connects while the native picker is open', async () => {
     setConnectedGuests(MAX_SYSTEM_AUDIO_DEVICES - 1);
     let resolvePicker!: (stream: MediaStream) => void;
@@ -1395,7 +1463,7 @@ describe('system audio operating-cost limits', () => {
 
     expect(proAudio.acquire).not.toHaveBeenCalled();
     expect(getDisplayMedia).not.toHaveBeenCalled();
-    expect(toastSpy).toHaveBeenCalledWith(t('system_audio.coordinator_update_required'));
+    expect(toastSpy).toHaveBeenCalledWith(t('system_audio.pro_publish_failed'));
   });
 
   it('keeps a PRO publisher alive when coordinator responsibility moves away', async () => {
@@ -1499,6 +1567,23 @@ describe('system audio operating-cost limits', () => {
     expect(getDisplayMedia).not.toHaveBeenCalled();
     expect(toastSpy).toHaveBeenCalledWith(t('system_audio.owner_active', { name: 'Peer 2' }));
   });
+
+  it.each(['preparing', 'live'] as const)(
+    'asks to wait, without naming this person, while the room still holds their own %s lease',
+    async (phase) => {
+      setProRoom();
+      Object.assign(proAudio.view, { phase, isLocalOwner: true, canStart: false });
+      proAudio.ownerName = 'Peer 1';
+      const getDisplayMedia = stubDisplayMedia();
+      const toasts = vi.fn();
+      bus.on('ui:show-toast', toasts);
+
+      await startSystemAudioCapture();
+
+      expect(getDisplayMedia).not.toHaveBeenCalled();
+      expect(toasts).toHaveBeenCalledExactlyOnceWith(t('system_audio.pro_releasing'));
+    },
+  );
 
   it('rechecks capacity after asynchronous audio initialization', async () => {
     setConnectedGuests(MAX_SYSTEM_AUDIO_DEVICES - 1);
@@ -2187,6 +2272,26 @@ describe('capture start pending and settlement', () => {
     expect(isSystemAudioActive()).toBe(false);
   });
 
+  it.each(['lease', 'publish'] as const)(
+    'says the start failed, without naming this person, when the %s fails and the lease is left over',
+    async (step) => {
+      setProRoom();
+      proAudio.ownerName = 'Peer 1';
+      const fail = async (): Promise<never> => {
+        Object.assign(proAudio.view, { phase: 'preparing', isLocalOwner: true, canStart: false });
+        throw new Error('network unavailable');
+      };
+      if (step === 'lease') proAudio.acquire.mockImplementationOnce(fail);
+      else proAudio.publish.mockImplementationOnce(fail);
+      stubDisplayMedia();
+      const toasts = observeToasts();
+
+      await startSystemAudioCapture();
+
+      expect(toasts).toHaveBeenCalledExactlyOnceWith(t('system_audio.pro_publish_failed'));
+    },
+  );
+
   // The room holds the lease the press asked for as preparing until it hears
   // the release. A press on an option that already read ready again would
   // only meet that lease (the "Preparing to share system audio" toast) and
@@ -2301,6 +2406,36 @@ describe('capture start pending and settlement', () => {
     expect(lastDisplayCapture?.track.stop).toHaveBeenCalledTimes(1);
     expect(initAudio).not.toHaveBeenCalled();
   });
+
+  // Chromium says why a NotAllowedError happened only in its message.
+  it.each([
+    new DOMException('Permission denied by system', 'NotAllowedError'),
+    new DOMException('Could not start video source', 'NotReadableError'),
+    new DOMException('Requested device not found', 'NotFoundError'),
+  ])('never calls a blocked or failed share window cancelled: $message', async (error) => {
+    stubDisplayMedia(() => Promise.reject(error));
+    const toasts = observeToasts();
+
+    await startSystemAudioCapture();
+
+    expect(toasts).toHaveBeenCalledExactlyOnceWith(t('system_audio.pro_publish_failed'));
+  });
+
+  it.each([
+    { displaySurface: 'window', toast: 'system_audio.no_audio_window' as const },
+    { displaySurface: 'browser', toast: 'system_audio.no_audio_track' as const },
+    { displaySurface: 'monitor', toast: 'system_audio.no_audio_track' as const },
+  ])(
+    'tells what to do about a picked $displaySurface without audio',
+    async ({ displaySurface, toast }) => {
+      stubDisplayMedia(undefined, { displaySurface }, { withoutAudio: true });
+      const toasts = observeToasts();
+
+      await startSystemAudioCapture();
+
+      expect(toasts).toHaveBeenCalledExactlyOnceWith(t(toast));
+    },
+  );
 
   it('settles as not started when the picked surface has no audio track', async () => {
     stubDisplayMedia(undefined, undefined, { withoutAudio: true });
@@ -3026,7 +3161,7 @@ describe('capture start pending and settlement', () => {
         '[SystemAudio] Capture start superseded after stopping the previous media:',
         'no longer allowed',
       ],
-      toast: () => t('system_audio.coordinator_update_required'),
+      toast: () => t('system_audio.pro_publish_failed'),
     },
   ])('names the refusal in its line when $refusal', async (row) => {
     const superseded = observeSupersededStarts();

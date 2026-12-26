@@ -542,24 +542,29 @@ const ja: Record<I18nKey, string> = {
   'system_audio.sharing': 'システムオーディオ共有中',
   'system_audio.receiving': 'システムオーディオ受信中',
   'system_audio.owner_active': '{{name}}がシステムオーディオを共有しています',
+  'system_audio.host_active': 'ホストがシステムオーディオを共有しています',
   'system_audio.owner_preparing': '{{name}}がシステムオーディオ共有の準備をしています',
   'system_audio.pro_preparing': 'システムオーディオ共有の準備をしています',
+  'system_audio.pro_releasing':
+    '前回の共有を終了しています\nしばらくしてからもう一度お試しください',
   'system_audio.pro_publish_failed': 'システムオーディオ共有を開始できませんでした',
-  'system_audio.coordinator_update_required':
-    'システムオーディオを共有するには、このルームを管理しているデバイスを更新してください',
   'system_audio.connection_unstable':
     '{{name}}のシステムオーディオ接続が不安定です\n復旧を試みています',
   'system_audio.capture_denied': 'オーディオ共有がキャンセルされました',
   'system_audio.no_audio_track':
     '共有画面で音声がオンになっていませんでした\nオンにしてもう一度お試しください',
+  'system_audio.no_audio_window':
+    '選択したウィンドウの音声を取得できません\nブラウザのタブか画面全体を選択してください',
   'system_audio.stop': '共有を停止',
   'system_audio.stop_compact': '停止',
   'system_audio.started':
-    'システムオーディオには少し遅延が出る場合があります\n共有元の音量をできるだけ下げてください',
+    'システムオーディオには少し遅延が出る場合があります\nこのパソコンの音量をできるだけ下げてください',
   'system_audio.stopped': 'システムオーディオ共有を終了しました\n再生リストを再開します',
   'system_audio.host_channel_locked': 'システムオーディオ共有中は役割を変更できません',
   'system_audio.effects_guest_only':
     'システムオーディオ共有中です\nオーディオ効果は参加者側にのみ適用されます',
+  'system_audio.volume_guest_only':
+    'システムオーディオ共有中です\nアプリの音量は参加者側にのみ適用されます',
   'system_audio.desktop_only':
     'パソコン上のChromium系ブラウザ（Chrome、Edgeなど）でのみ利用できます',
   'system_audio.desktop_only_tip': 'パソコン上のChromium系ブラウザ専用',
@@ -567,7 +572,8 @@ const ja: Record<I18nKey, string> = {
     'システムオーディオを受信できませんでした\nホストに共有の再開を依頼してください',
   'system_audio.remote_receive_limit':
     'システムオーディオ受信は2時間で停止しました\n引き続き聴くにはルームに再参加してください',
-  'system_audio.device_limit': 'システムオーディオはホストを含む最大{{count}}台で\n共有できます',
+  'system_audio.device_limit':
+    'システムオーディオはこのデバイスを含む最大{{count}}台で\n共有できます',
   'system_audio.device_limit_stopped':
     '接続デバイスが{{count}}台を超えたため、\nシステムオーディオ共有を終了しました',
   'system_audio.duration_limit_stopped': 'システムオーディオ共有は2時間後に\n自動終了しました',
@@ -633,7 +639,8 @@ const ja: Record<I18nKey, string> = {
   'toast.room_owner_checking':
     'ルームのオーナー権限を確認しています\nしばらくしてからもう一度お試しください',
   'toast.host_checking': 'ホスト権限を確認しています\nしばらくしてからもう一度お試しください',
-  'toast.system_audio_owner_required': 'ルームを直接開いたタブからのみ共有できます',
+  'toast.system_audio_owner_required':
+    'システムオーディオを共有できるのはホストだけです\nルームを開いたタブでお試しください',
   'toast.host_setting_required': 'この設定を変更できるのはホストだけです',
   'toast.no_tracks': '再生するトラックがありません',
   'toast.add_media_to_play': 'メディアを追加してください',
@@ -928,9 +935,9 @@ const ja: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'このデバイスでは現在のトラックを再生できません。',
   'chat.system_audio_started_system_message':
-    'システムオーディオの共有を開始しました。ホストと参加者のデバイス間に少し遅延があるのは正常です。音が二重に聞こえるのを防ぐため、ホストデバイスの音量をできるだけ下げることをおすすめします。',
+    'システムオーディオの共有を開始しました。ほかのデバイスでは音が少し遅れて聞こえます。音が二重に聞こえるのを防ぐため、共有しているパソコンの音量をできるだけ下げてください。',
   'chat.system_audio_stopped_system_message':
-    'システムオーディオの共有を終了しました。ホストデバイスの音量を戻して、スピーカーとして再生してください。',
+    'システムオーディオの共有を終了しました。共有していたパソコンの音量を戻して、スピーカーとして再生してください。',
   'chat.remote_upload_limited_system_message':
     'ファイルアップロード制限に達しました\nリモート参加者は後でもう一度お試しください',
   'chat.remote_storage_quota_system_message':

@@ -87,7 +87,7 @@ type YouTubeZeroStartRole = 'host' | 'guest';
 /** The iframe player methods the run uses: an arm's (arm-steps.ts) and two more. */
 export interface YouTubeZeroStartPlayer extends YouTubeArmPlayer {
   cueVideoById?(videoId: string, startSeconds?: number): void;
-  getVideoLoadedFraction(): number;
+  getVideoLoadedFraction(): number | null;
 }
 
 export interface YouTubeZeroStartTargetContext {
@@ -1531,7 +1531,7 @@ class YouTubeZeroStartController {
         : YOUTUBE_ZERO_START_PLAYER_STATE.unstarted;
       muted = player.isMuted();
       volume = clamp(finiteOr(player.getVolume(), run.originalVolume), 0, 100);
-      loadedFraction = clamp(finiteOr(player.getVideoLoadedFraction(), 0), 0, 1);
+      loadedFraction = clamp(finiteOr(player.getVideoLoadedFraction() ?? 0, 0), 0, 1);
     } catch {
       // Diagnostics stay bounded even when the IFrame omits optional values.
     }

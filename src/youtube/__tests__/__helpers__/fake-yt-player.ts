@@ -147,7 +147,7 @@ export interface FakeYtPlayer {
   getPlaylistIndex: () => number;
   getPlaylist: () => string[];
   getVolume: () => number;
-  getVideoLoadedFraction: () => number;
+  getVideoLoadedFraction: () => number | null;
   /** Test-only deterministic state injection, optionally notifying the app callback. */
   __setState: (state: number, emit?: boolean) => void;
 }

@@ -48,6 +48,9 @@ export interface YouTubePlayerInstance {
       seekableEnd?: number;
       duration?: number;
       allowSeeking?: boolean;
+      /** What is loaded ends at `offset + loaded`. */
+      offset?: number;
+      loaded?: number;
     };
   };
   getPlaylist(): string[];
@@ -56,7 +59,8 @@ export interface YouTubePlayerInstance {
   unMute?(): void;
   isMuted?(): boolean;
   getVolume?(): number;
-  getVideoLoadedFraction?(): number;
+  /** Null while it holds nothing at its place. */
+  getVideoLoadedFraction?(): number | null;
   getOptions?(module?: string): string[];
   getOption?(module: string, option: string): unknown;
   setOption?(module: string, option: string, value: unknown): void;

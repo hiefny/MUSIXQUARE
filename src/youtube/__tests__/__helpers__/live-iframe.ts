@@ -29,7 +29,10 @@ import type { YouTubePlayerInstance } from '../../_state.ts';
 import type { FakeYtPlayer } from './fake-yt-player.ts';
 
 type ProgressState = Required<
-  NonNullable<NonNullable<YouTubePlayerInstance['playerInfo']>['progressState']>
+  Omit<
+    NonNullable<NonNullable<YouTubePlayerInstance['playerInfo']>['progressState']>,
+    'offset' | 'loaded'
+  >
 >;
 
 const SEGMENT_SEC = 5;

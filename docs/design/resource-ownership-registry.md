@@ -1922,7 +1922,11 @@ RO-59 accepted-exception
   room and makes the next PAUSE the participant's own. A Standard host's iframe is the room's
   timeline, so its unowned PAUSE stays a room pause, and so does every other unowned PAUSE.
   Single-shot callers: `src/youtube/iframe.ts`, `src/ui/manual-sync-overlay-runtime.ts` and the
-  host- or user-commanded attempts inside `youtube/sync.ts`.
+  host- or user-commanded attempts inside `youtube/sync.ts`. Since 9.0.885 a heartbeat that finds
+  a guest over the coarse threshold behind also asks for one there (`realign: 'catch-up'`) when
+  that guest's iframe loads slowly, instead of the plain seek that would only start the loading
+  over. How far ahead of the room any attempt sends the iframe follows how long it took to load,
+  which `src/youtube/guest-load-time.ts` measures; it sets no timer and starts nothing by itself.
 - **Target single owner:** `local-output-rejoin.ts` as the re-align owner for participant-local
   automatic and OS-triggered attempts; `youtube/sync.ts` keeps the rendezvous primitive and
   host- or user-commanded attempts.
@@ -1930,13 +1934,14 @@ RO-59 accepted-exception
   (`app.ts` through `runBackgroundReturnSync`), a Standard guest's browser stop (iPhone and iPad,
   and an operator on Android) in a return the guard did not recover (the native-control route
   through `runBackgroundStopSync`), a PRO controller's browser stop after the return,
-  the Sync button.
+  the Sync button, the heartbeat of a Standard guest that loads slowly.
 - **Lifecycle operations:** start a chain, retry on `busy`, wait for a host snapshot, retire on a
   new return (or a bounce's browser stop), a local pause or an identity change.
 - **Deadline owner:** each chain's retry timer; the rendezvous cooldown in `youtube/sync.ts`.
 - **Timing-constant home:** `LOCAL_OUTPUT_REALIGN_RETRY_MS` in `src/youtube/constants.ts`, which
   both chains import (Phase 4 4A, C3-I1); the rendezvous busy retry `MANUAL_RENDEZVOUS_RETRY_MS`
-  and cooldown `RENDEZVOUS_COOLDOWN_MS` live beside it. The schedule sits in that startup leaf
+  and cooldown `RENDEZVOUS_COOLDOWN_MS` live beside it, as do the margin `RENDEZVOUS_MARGIN_SEC`
+  and its limit for a slow guest, `SLOW_LOAD_MARGIN_MAX_SEC`. The schedule sits in that startup leaf
   rather than in either lazy chain module: a lazy leaf of its own became an extra chunk whose
   preload entries grew the eager graph. The browser-stop grace `BACKGROUND_STOP_RETURN_GRACE_MS`
   (1 s, since 2026-11-03) lives beside it and only the native-control route reads it. The 1 s is an
@@ -1981,6 +1986,8 @@ RO-59 accepted-exception
     computer and on an iPhone). `e2e/youtube-background-stop-return.test.ts` runs the stop rows and
     the two trips in Chromium with an iPhone user agent, and two tap rows with a desktop guest. The
     two unit suites above still mock it.
+  - Slow guest: `src/youtube/__tests__/guest-slow-network.test.ts`, on a scripted iframe that has to
+    load every place it does not hold, as the real player does on a network of 400 kbit/s.
 - **Status:** `duplicated`. One schedule since Phase 4 4A (C3-I1); both chains already end on the
   same local pause (G2). Owner decision P4-D7 B (2026-10-25, train 4B): a PRO listener's visible
   iframe PAUSE also ends the router's retries; browser stops while hidden still do not. Owner

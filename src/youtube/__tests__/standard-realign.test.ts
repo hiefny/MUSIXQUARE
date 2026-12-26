@@ -215,6 +215,7 @@ function stallPausedSeeks(player: FakeYtPlayer, count = Number.POSITIVE_INFINITY
       player.__state = 3;
     }
   };
+  player.getVideoLoadedFraction = () => (player.__state === 3 ? null : 1);
 }
 
 function seekTargets(player: FakeYtPlayer): number[] {

@@ -147,6 +147,7 @@ describe('strict TypeScript classic browser runtimes', () => {
       {
         sourcePath: 'browser/classic-runtime/events/theme.ts',
         outputPath: 'events/theme.js',
+        target: 'es2018',
       },
       {
         sourcePath: 'browser/classic-runtime/fouc-cleanup.ts',

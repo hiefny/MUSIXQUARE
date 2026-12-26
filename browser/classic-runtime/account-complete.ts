@@ -458,23 +458,10 @@ import { applyNoticeLanguage, loadNoticeFaces } from '../notice-window.ts';
     ],
   };
 
-  const code = applyNoticeLanguage();
-  const [done, mayClose, closeLabel, cancelled, error, failed, expired, back] =
-    translations[code] ?? translations.en;
-  const completionTitle = document.getElementById('account-complete-title');
-  const completionMessage = document.getElementById('account-complete-message');
-  const closeButton = document.getElementById('account-complete-close');
-  if (!completionTitle || !completionMessage || !closeButton) {
-    throw new Error('Account completion document is missing its required controls.');
-  }
-  completionTitle.textContent =
-    outcome === 'success' ? done : outcome === 'cancelled' ? cancelled : error;
-  completionMessage.textContent =
-    problem === 'expired' ? expired : outcome === 'error' ? failed : mayClose;
-  closeButton.textContent = problem ? back : closeLabel;
-
-  // A problem page belongs to no login a tab still waits for by name: that tab
-  // reads the session when this window closes.
+  // The app waits for this answer, so it leaves first and needs nothing from the
+  // page: while the App Worker is updated, this script can meet the page of
+  // another version. A problem page belongs to no login a tab still waits for by
+  // name: that tab reads the session when this window closes.
   if (!problem) {
     try {
       window.opener?.postMessage(message, window.location.origin);
@@ -495,8 +482,26 @@ import { applyNoticeLanguage, loadNoticeFaces } from '../notice-window.ts';
     }
   }
 
+  const code = applyNoticeLanguage();
+  const [done, mayClose, closeLabel, cancelled, error, failed, expired, back] =
+    translations[code] ?? translations.en;
+  const write = (id: string, text: string): HTMLElement | null => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = text;
+    return element;
+  };
+  write(
+    'account-complete-title',
+    outcome === 'success' ? done : outcome === 'cancelled' ? cancelled : error,
+  );
+  write(
+    'account-complete-message',
+    problem === 'expired' ? expired : outcome === 'error' ? failed : mayClose,
+  );
+  const closeButton = write('account-complete-close', problem ? back : closeLabel);
+
   const close = () => window.close();
-  closeButton.addEventListener('click', (event) => {
+  closeButton?.addEventListener('click', (event) => {
     close();
     if (!problem) return;
     // A sign-in without a popup used the app's own window, which a script may

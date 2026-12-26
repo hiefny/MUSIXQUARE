@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import postcss, { type AtRule, type Rule } from 'postcss';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CLASSIC_RUNTIME_ASSETS,
   compileClassicRuntimeAsset,
@@ -408,6 +408,38 @@ describe('account completion localization', () => {
     ) as Record<string, unknown>;
     expect(failedPulse).toMatchObject({ type: 'refresh', accountAuth: 'error' });
     expect(failed.scheduledTimeouts).toHaveLength(0);
+    failed.window.close();
+  });
+});
+
+describe('account completion in the page of another version', () => {
+  // While the App Worker is updated or rolled back, its cache can hold one of
+  // the two files in another version than the network.
+  it.each([
+    {
+      page: 'without a title',
+      body: '<main><p id="account-complete-message"></p><button id="account-complete-close"></button></main>',
+      texts: [undefined, "Couldn't sign in. Please try again.", 'Close'],
+    },
+    { page: 'with none of its parts', body: '', texts: [undefined, undefined, undefined] },
+  ])('tells the app and closes in a page $page', async ({ body, texts }) => {
+    const page = Promise.resolve(`<!doctype html><html><head></head><body>${body}</body></html>`);
+    const success = await renderCompletion('en', '?accountClient=tab-12345678', undefined, page);
+    expect(success.openerMessages).toHaveLength(1);
+    expect(success.broadcastMessages).toEqual(success.openerMessages);
+    expect(success.window.localStorage.getItem('mxqr-account-refresh')).toBe(
+      JSON.stringify(success.openerMessages[0]),
+    );
+    expect(timeoutDelays(success)).toEqual([SUCCESS_TEXT_BY_MS, SUCCESS_CLOSE_MS]);
+    success.window.close();
+
+    const failed = await renderCompletion('en', '?accountAuth=error', undefined, page);
+    expect(failed.broadcastMessages).toEqual([expect.objectContaining({ accountAuth: 'error' })]);
+    expect(shown(failed)).toEqual(texts);
+    const close = vi.spyOn(failed.window, 'close');
+    failed.window.document.getElementById('account-complete-close')?.click();
+    expect(close).toHaveBeenCalledTimes(body ? 1 : 0);
+    close.mockRestore();
     failed.window.close();
   });
 });

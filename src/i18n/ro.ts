@@ -203,7 +203,8 @@ const ro: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Se încarcă...',
   'playlist.track_fallback': 'Pista {{idx}}',
   'playlist.deferred_load_hint': 'Pornește redarea pentru a încărca lista completă de piste',
-  'playlist.host_update_required': 'Actualizează dispozitivul care gestionează această cameră',
+  'playlist.host_answer_pending':
+    'Se așteaptă răspunsul dispozitivului gazdă\nCererea ta poate fi aplicată mai târziu',
   'playlist.queue_full': 'Lista de redare este plină',
   'playlist.mutation_retry': 'Lista de redare s-a schimbat\nÎncearcă din nou',
   'transfer.host_busy': 'Gazda procesează alt fișier\nÎncearcă din nou în curând',
@@ -476,8 +477,23 @@ const ro: Record<I18nKey, string> = {
   'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT este disponibil numai în camerele PRO',
   'chat.bot_processing': 'BOT procesează cererea...',
+  'chat.bot_busy': 'Trimite din nou după ce se termină cererea curentă',
   'chat.bot_completed': 'Cererea BOT a fost finalizată',
   'chat.bot_failed': 'BOT nu a putut finaliza cererea',
+  'chat.bot_no_results': 'Nu s-a găsit nicio pistă potrivită. Scrie titlul împreună cu artistul',
+  'chat.bot_not_run':
+    'Nu am executat cererea. Încearcă de exemplu "adaugă două piese de jazz" sau "pune următoarea piesă"',
+  'chat.bot_remove_by_number':
+    'Ca să ștergi doar unele piste, scrie numerele lor, de exemplu "remove track 3"',
+  'chat.bot_clear_hint': 'Ca să le ștergi pe toate, scrie "clear the playlist"',
+  'chat.bot_track_missing': 'Nu există o pistă cu acest număr în lista de redare',
+  'chat.bot_playlist_missing': 'Această listă de redare nu este disponibilă',
+  'chat.bot_cleared': 'Lista de redare a fost golită. Piste șterse: {{count}}',
+  'chat.bot_list_empty': 'Lista de redare este deja goală',
+  'chat.bot_playing': 'Pornesc redarea',
+  'chat.bot_playing_track': 'Redau pista {{number}}',
+  'chat.bot_paused': 'Redarea este în pauză',
+  'chat.bot_next': 'Trec la pista următoare',
   'chat.bot_added_tracks': 'Piste adăugate de BOT: {{count}}',
   'chat.bot_added_and_playing': 'Piste adăugate de BOT: {{count}}. Redarea a început',
   'chat.bot_rate_limited':
@@ -512,6 +528,9 @@ const ro: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Șoaptă către {{name}}',
   'chat.cmd_target_not_found': 'Dispozitivul nu a fost găsit: {{target}}',
   'chat.cmd_no_permission': 'Nu ai permisiunea necesară',
+  'chat.cmd_self_refused': 'Nu poți folosi această comandă asupra ta',
+  'chat.cmd_kick_protected': 'Gazda și administratorii nu pot fi eliminați',
+  'chat.cmd_kick_protected_pro': 'Proprietarul camerei și administratorii nu pot fi eliminați',
   'chat.cmd_nick_changed': 'Pseudonimul a fost schimbat în {{name}}',
   'chat.cmd_already_op': '{{name}} este deja administrator',
   'chat.cmd_not_op': '{{name}} nu este administrator',
@@ -643,6 +662,8 @@ const ro: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Mesajul nu a putut fi trimis\nDispozitivul gazdă nu răspunde',
   'toast.host_unresponsive_blocked':
     'Cererea nu a putut fi trimisă\nDispozitivul gazdă nu răspunde',
+  'toast.host_audio_stopped':
+    'Sunetul este oprit pe dispozitivul gazdă\nRedarea începe când gazda reia sunetul',
   'toast.announcement_available': 'Anunț nou\nVerifică panoul de chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -939,25 +960,27 @@ const ro: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Dacă vei continua aici, conexiunea anterioară va fi închisă.',
   'pro.active_tab_replaced': 'Această cameră PRO este deja deschisă în altă filă',
   'pro.use_this_tab': 'Continuă aici',
-  'pro.upload.retry_unavailable':
-    'Această încărcare nu mai poate fi finalizată. Selectează din nou fișierul.',
+  'pro.upload.retry_unavailable': 'Încărcarea nu mai poate fi finalizată. Începe o încărcare nouă.',
   'pro.upload.failed_retryable': 'Încărcarea nu a putut fi finalizată. Încearcă din nou.',
   'pro.upload.empty_file': 'Nu se poate încărca un fișier gol.',
-  'pro.upload.file_too_large': 'Acest fișier depășește limita de 200 MB per fișier.',
-  'pro.upload.quota_exceeded': 'Această cameră PRO a atins limita de stocare de 1 GB.',
-  'pro.upload.playlist_full': 'Lista de redare este plină.',
+  'pro.upload.file_too_large': 'Limita de 200 MB per fișier este depășită.',
+  'pro.upload.quota_exceeded':
+    'Această cameră PRO nu are suficient spațiu. Șterge câteva piste, apoi repetă încărcarea.',
+  'pro.upload.playlist_full':
+    'Lista de redare este plină. Șterge câteva piste, apoi repetă încărcarea.',
   'pro.upload.room_capacity': 'Această cameră PRO nu mai poate primi alte piste.',
   'pro.upload.room_state_limit':
-    'Această cameră PRO nu poate primi alte modificări deocamdată. Selectează din nou fișierul puțin mai târziu.',
+    'Această cameră PRO nu poate primi alte modificări deocamdată. Începe o încărcare nouă puțin mai târziu.',
   'pro.upload.pending_limit':
     'În această cameră PRO sunt prea multe încărcări nefinalizate. Reîncearcă puțin mai târziu.',
   'pro.upload.playlist_switched':
-    'O altă listă de redare a devenit activă înainte ca această pistă să fie adăugată. Selectează din nou fișierul.',
+    'O altă listă de redare a devenit activă înainte ca încărcarea să se termine. Începe o încărcare nouă.',
   'pro.upload.permission_required': 'Este necesară permisiunea de gestionare media.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Se finalizează încărcarea {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Se încarcă pistele {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Unele piste nu au putut fi încărcate',
+  'pro.upload.all_failed_title': 'Încărcarea a eșuat',
   'pro.upload.batch_failed_message': 'Piste neîncărcate: {{failed}} din {{total}} solicitate.',
   'pro.upload.cancel_file': 'Anulează încărcarea fișierului {{name}}',
   'pro.upload.confirming_file': 'Se finalizează încărcarea fișierului {{name}}',

@@ -243,8 +243,9 @@ export async function detectConnectionType(conn: DataConnection): Promise<'local
 
 // ─── Peer Slot Management ───────────────────────────────────────────
 
-export function getPeerLabelBySlot(slot: number): string {
-  return `${PEER_NAME_PREFIX} ${slot}`;
+/** The name of a person without an account, with the number the room shows for them. */
+export function getPeerLabelByNumber(memberNumber: number): string {
+  return `${PEER_NAME_PREFIX} ${memberNumber}`;
 }
 
 export function getAvailablePeerSlot(

@@ -297,7 +297,8 @@ const es: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Cargando...',
   'playlist.track_fallback': 'Pista {{idx}}',
   'playlist.deferred_load_hint': 'Reproduce para cargar la lista completa de pistas',
-  'playlist.host_update_required': 'Actualiza el dispositivo que administra esta sala',
+  'playlist.host_answer_pending':
+    'Esperando respuesta del dispositivo del anfitrión\nTu solicitud puede aplicarse más tarde',
   'playlist.queue_full': 'La lista de reproducción está llena',
   'playlist.mutation_retry': 'La lista de reproducción cambió\nInténtalo de nuevo',
   'transfer.host_busy':
@@ -611,6 +612,8 @@ const es: Record<I18nKey, string> = {
     'No se pudo enviar el mensaje\nEl dispositivo del anfitrión no responde',
   'toast.host_unresponsive_blocked':
     'No se pudo enviar la solicitud\nEl dispositivo del anfitrión no responde',
+  'toast.host_audio_stopped':
+    'El audio está detenido en el dispositivo del anfitrión\nSe reproducirá cuando el anfitrión active el audio',
   'toast.announcement_available': 'Hay un nuevo aviso\nRevisa el chat',
   'toast.copy_failed': 'No se pudo copiar',
   'toast.email_copied': '¡Dirección de correo copiada!',
@@ -864,25 +867,27 @@ const es: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Si continúas aquí, se cerrará la conexión anterior.',
   'pro.active_tab_replaced': 'Esta sala PRO ya está abierta en otra pestaña',
   'pro.use_this_tab': 'Continuar aquí',
-  'pro.upload.retry_unavailable':
-    'Esta subida ya no se puede completar. Vuelve a seleccionar el archivo.',
+  'pro.upload.retry_unavailable': 'La subida ya no se puede completar. Inicia una nueva subida.',
   'pro.upload.failed_retryable': 'No se pudo completar la subida. Inténtalo de nuevo.',
   'pro.upload.empty_file': 'No se puede subir un archivo vacío.',
-  'pro.upload.file_too_large': 'Este archivo supera el límite de 200 MB por archivo.',
-  'pro.upload.quota_exceeded': 'Esta sala PRO alcanzó su límite de almacenamiento de 1 GB.',
-  'pro.upload.playlist_full': 'La lista de reproducción está llena.',
+  'pro.upload.file_too_large': 'Se supera el límite de 200 MB por archivo.',
+  'pro.upload.quota_exceeded':
+    'Esta sala PRO no tiene espacio suficiente. Borra algunas pistas y repite la subida.',
+  'pro.upload.playlist_full':
+    'La lista de reproducción está llena. Borra algunas pistas y repite la subida.',
   'pro.upload.room_capacity': 'Esta sala PRO no admite más pistas.',
   'pro.upload.room_state_limit':
-    'Esta sala PRO no admite más cambios en este momento. Vuelve a seleccionar el archivo en un rato.',
+    'Esta sala PRO no admite más cambios en este momento. Inicia una nueva subida en un rato.',
   'pro.upload.pending_limit':
     'Esta sala PRO tiene demasiadas subidas sin terminar. Vuelve a intentarlo en un rato.',
   'pro.upload.playlist_switched':
-    'Otra lista de reproducción se activó antes de añadir esta pista. Vuelve a seleccionar el archivo.',
+    'Otra lista de reproducción se activó antes de que terminara la subida. Inicia una nueva subida.',
   'pro.upload.permission_required': 'Se necesita permiso para gestionar contenido.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Finalizando subida {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Subiendo pistas {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'No se pudieron subir algunas pistas',
+  'pro.upload.all_failed_title': 'No se pudo completar la subida',
   'pro.upload.batch_failed_message':
     'No se pudieron subir {{failed}} de las {{total}} pistas solicitadas.',
   'pro.upload.cancel_file': 'Cancelar la subida de {{name}}',
@@ -918,8 +923,24 @@ const es: Record<I18nKey, string> = {
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'El BOT solo está disponible en salas PRO',
   'chat.bot_processing': 'El BOT está procesando la solicitud...',
+  'chat.bot_busy': 'Envíalo de nuevo cuando termine la solicitud actual',
   'chat.bot_completed': 'Solicitud de BOT completada',
   'chat.bot_failed': 'El BOT no pudo completar la solicitud',
+  'chat.bot_no_results':
+    'No se encontró ninguna pista que coincida. Escribe el título y el artista',
+  'chat.bot_not_run':
+    'No ejecuté esa acción. Prueba con algo como "añade dos pistas de jazz" o "pon la siguiente pista"',
+  'chat.bot_remove_by_number':
+    'Para eliminar solo algunas pistas, indica sus números, por ejemplo "remove track 3"',
+  'chat.bot_clear_hint': 'Para eliminarlas todas, escribe "clear the playlist"',
+  'chat.bot_track_missing': 'No hay ninguna pista con ese número en la lista de reproducción',
+  'chat.bot_playlist_missing': 'Esa lista de reproducción no está disponible',
+  'chat.bot_cleared': 'Lista de reproducción vaciada. Pistas eliminadas: {{count}}',
+  'chat.bot_list_empty': 'La lista de reproducción ya está vacía',
+  'chat.bot_playing': 'Iniciando la reproducción',
+  'chat.bot_playing_track': 'Reproduciendo la pista {{number}}',
+  'chat.bot_paused': 'Reproducción en pausa',
+  'chat.bot_next': 'Pasando a la pista siguiente',
   'chat.bot_added_tracks': 'Pistas añadidas por el BOT: {{count}}',
   'chat.bot_added_and_playing': 'Pistas añadidas por el BOT: {{count}}. Reproducción iniciada',
   'chat.bot_rate_limited':
@@ -958,6 +979,10 @@ const es: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privado para {{name}}',
   'chat.cmd_target_not_found': 'No se encontró el dispositivo: {{target}}',
   'chat.cmd_no_permission': 'No tienes permiso',
+  'chat.cmd_self_refused': 'No puedes usar este comando contigo',
+  'chat.cmd_kick_protected': 'No se puede expulsar al anfitrión ni a los administradores',
+  'chat.cmd_kick_protected_pro':
+    'No se puede expulsar al propietario de la sala ni a los administradores',
   'chat.cmd_nick_changed': 'Apodo cambiado a {{name}}',
   'chat.cmd_already_op': '{{name}} ya es administrador',
   'chat.cmd_not_op': '{{name}} no es administrador',

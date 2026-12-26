@@ -23,6 +23,7 @@ import {
 import { initRecovery } from '../recovery.ts';
 import { readStoredFile, resetAllStoredFiles } from '../storage.ts';
 import { cancelOutgoingFileTransfers } from '../transfer-send.ts';
+import { setPlaybackIdle, setPlaybackSystemAudioPlaying } from '../../player/ownership.ts';
 import * as transferSend from '../transfer-send.ts';
 
 const CURRENT = '20000000-0000-4000-8000-000000000001';
@@ -332,6 +333,57 @@ describe('preload peer ownership', () => {
       MSG.FILE_END,
     ]);
   });
+
+  it.each(['broadcast', 'unicast'] as const)(
+    'lets a file request for the selected track take over its running preload %s',
+    async (kind) => {
+      const target = connection('requesting', 1024 * 1024);
+      const file = new File([new Uint8Array(CHUNK_SIZE * 3)], 'next.mp3', { type: 'audio/mpeg' });
+      installPeers(target.peer);
+      publishPreload(file);
+      let sessionId = 7;
+      let running = Promise.resolve();
+      if (kind === 'broadcast') {
+        setState('preload.ready', null);
+        schedulePreload(0);
+        await vi.advanceTimersByTimeAsync(50);
+        sessionId = getState('preload.ready')!.sessionId;
+      } else {
+        running = unicastPreload(target.conn, file, NEXT, sessionId);
+        await vi.advanceTimersByTimeAsync(0);
+      }
+      expect(target.wire.map((frame) => frame.type)).toEqual([MSG.PRELOAD_START]);
+
+      setState('network.appRole', 'host');
+      setState('playlist.currentQueueItemId', NEXT);
+      setState('files.current', getState('preload.ready'));
+      setState('preload.ready', null);
+      initRecovery();
+      // The guest asked before that START reached it, so it names no session.
+      const recovery = handleData(
+        {
+          type: MSG.REQUEST_DATA_RECOVERY,
+          requestId: 1,
+          queueItemId: NEXT,
+          nextChunk: 0,
+          fileName: file.name,
+        },
+        target.conn,
+      );
+      await vi.advanceTimersByTimeAsync(50);
+      target.channel.bufferedAmount = 0;
+      await vi.advanceTimersByTimeAsync(1_000);
+      await Promise.all([recovery, running]);
+
+      const types = target.wire.map((frame) => frame.type);
+      expect(types.filter((type) => type === MSG.PRELOAD_CHUNK)).toEqual([]);
+      expect(types.filter((type) => type === MSG.PRELOAD_ABORT)).toHaveLength(1);
+      expect(types.filter((type) => type === MSG.FILE_CHUNK)).toHaveLength(3);
+      expect(types.at(-1)).toBe(MSG.FILE_END);
+      for (const frame of target.wire)
+        expect(frame).toMatchObject({ queueItemId: NEXT, sessionId });
+    },
+  );
 
   it('deduplicates concurrent and completed bootstrap calls without clearing the peer ACK', async () => {
     const target = connection('concurrent-bootstrap', 1024 * 1024);
@@ -1111,6 +1163,399 @@ describe('preload lanes interrupted by ICE', () => {
     bus.emit('network:peer-ice-recovered', stalled.conn);
     await vi.advanceTimersByTimeAsync(100);
     expect(types(stalled.wire)).toEqual([MSG.PRELOAD_START, MSG.PRELOAD_ABORT]);
+  });
+});
+
+describe('the current file across a link interruption', () => {
+  const types = (wire: Array<Record<string, unknown>>) => wire.map((frame) => frame.type);
+
+  function publishCurrent(file: File, sessionId = 7): void {
+    setState('playlist.items', [item(CURRENT, file)]);
+    setState('playlist.currentQueueItemId', CURRENT);
+    setState('files.current', {
+      queueItemId: CURRENT,
+      sessionId,
+      indexHint: 0,
+      name: file.name,
+      mime: file.type,
+      size: file.size,
+      blob: file,
+    });
+  }
+
+  /** The host re-detects the recovered route and evaluates the peer again. */
+  function reclassify(peer: ConnectedPeer, connectionType: ConnectedPeer['connectionType']): void {
+    setState(
+      'network.connectedPeers',
+      getState('network.connectedPeers').map((candidate) =>
+        candidate.id === peer.id ? { ...candidate, connectionType } : candidate,
+      ),
+    );
+    if (connectionType !== 'unknown') bus.emit('orchestrator:peer-evaluated', peer.id);
+  }
+
+  beforeEach(() => setState('network.appRole', 'host'));
+
+  it('continues a broadcast from the first chunk the interrupted receiver did not get', async () => {
+    const flaky = interruptibleConnection('mid-file');
+    const healthy = connection('healthy');
+    const file = new File([new Uint8Array(CHUNK_SIZE * 4)], 'a.mp3', { type: 'audio/mpeg' });
+    installPeers(flaky.peer, healthy.peer);
+    publishCurrent(file);
+    flaky.channel.bufferedAmount = 0;
+    vi.mocked(flaky.conn.send).mockImplementation((message) => {
+      flaky.wire.push(message as Record<string, unknown>);
+      if (flaky.wire.length === 3) flaky.interrupt();
+    });
+
+    const broadcast = transferSend.broadcastFile(file, CURRENT, 7);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await broadcast;
+    expect(types(flaky.wire)).toEqual([MSG.FILE_START, MSG.FILE_CHUNK, MSG.FILE_CHUNK]);
+    expect(types(healthy.wire).at(-1)).toBe(MSG.FILE_END);
+
+    // The route can report a recovery while it is still interrupted.
+    bus.emit('network:peer-ice-recovered', flaky.conn);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(flaky.wire).toHaveLength(3);
+
+    flaky.recover();
+    bus.emit('network:peer-ice-recovered', flaky.conn);
+    reclassify(flaky.peer, 'unknown');
+    await vi.advanceTimersByTimeAsync(500);
+    reclassify(flaky.peer, 'local');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(types(flaky.wire).slice(3)).toEqual([
+      MSG.FILE_RESUME,
+      MSG.FILE_CHUNK,
+      MSG.FILE_CHUNK,
+      MSG.FILE_END,
+    ]);
+    expect(flaky.wire[3]).toMatchObject({ queueItemId: CURRENT, sessionId: 7, startChunk: 2 });
+    expect(flaky.wire[4]).toMatchObject({ chunkIndex: 2 });
+  });
+
+  it.each(['interrupted', 'unclassified'] as const)(
+    'sends a track selected while the receiver was %s once its route is known again',
+    async (missed) => {
+      const flaky = interruptibleConnection('missed-start');
+      const file = new File(['abc'], 'a.mp3', { type: 'audio/mpeg' });
+      installPeers(flaky.peer);
+      publishCurrent(file);
+      flaky.channel.bufferedAmount = 0;
+      if (missed === 'interrupted') flaky.interrupt();
+      else reclassify(flaky.peer, 'unknown');
+
+      await transferSend.broadcastFile(file, CURRENT, 7);
+      expect(flaky.wire).toEqual([]);
+
+      flaky.recover();
+      bus.emit('network:peer-ice-recovered', flaky.conn);
+      reclassify(flaky.peer, 'unknown');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(flaky.wire, 'the receiver cannot take the header before its route is known').toEqual(
+        [],
+      );
+      reclassify(flaky.peer, 'local');
+      reclassify(flaky.peer, 'local');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(types(flaky.wire)).toEqual([MSG.FILE_START, MSG.FILE_CHUNK, MSG.FILE_END]);
+
+      // A later evaluation, as when another participant leaves, repeats nothing.
+      bus.emit('orchestrator:peer-evaluated', flaky.peer.id);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(flaky.wire).toHaveLength(3);
+    },
+  );
+
+  it('leaves an interrupted receiver to its own file request when that one came first', async () => {
+    const flaky = interruptibleConnection('asked-first');
+    const file = new File(['abc'], 'a.mp3', { type: 'audio/mpeg' });
+    installPeers(flaky.peer);
+    publishCurrent(file);
+    flaky.channel.bufferedAmount = 0;
+    flaky.interrupt();
+    await transferSend.broadcastFile(file, CURRENT, 7);
+    flaky.recover();
+    const request = transferSend.unicastFile(flaky.conn, file, 0, 7, {
+      queueItemId: CURRENT,
+      purpose: 'recovery',
+    });
+    bus.emit('network:peer-ice-recovered', flaky.conn);
+    reclassify(flaky.peer, 'local');
+    await vi.advanceTimersByTimeAsync(500);
+    await request;
+    expect(types(flaky.wire)).toEqual([MSG.FILE_START, MSG.FILE_CHUNK, MSG.FILE_END]);
+  });
+
+  it('does not send a missed track after the host selected another one', async () => {
+    const flaky = interruptibleConnection('superseded');
+    const file = new File(['abc'], 'a.mp3', { type: 'audio/mpeg' });
+    installPeers(flaky.peer);
+    publishCurrent(file);
+    flaky.channel.bufferedAmount = 0;
+    flaky.interrupt();
+    await transferSend.broadcastFile(file, CURRENT, 7);
+    publishCurrent(new File(['new'], 'b.mp3', { type: 'audio/mpeg' }), 8);
+    flaky.recover();
+    reclassify(flaky.peer, 'local');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(flaky.wire).toEqual([]);
+  });
+
+  it('keeps a receiver whose link stands still for ten seconds in the broadcast', async () => {
+    const slow = connection('standing-still');
+    const file = new File([new Uint8Array(CHUNK_SIZE * 2)], 'a.mp3', { type: 'audio/mpeg' });
+    installPeers(slow.peer);
+    publishCurrent(file);
+    slow.channel.bufferedAmount = 1024 * 1024;
+    const broadcast = transferSend.broadcastFile(file, CURRENT, 7);
+    await vi.advanceTimersByTimeAsync(10_000);
+    slow.channel.bufferedAmount = 0;
+    await vi.advanceTimersByTimeAsync(500);
+    await broadcast;
+    expect(types(slow.wire)).toEqual([
+      MSG.FILE_START,
+      MSG.FILE_CHUNK,
+      MSG.FILE_CHUNK,
+      MSG.FILE_END,
+    ]);
+  });
+
+  it.each([false, true])(
+    'preloads the next track that started while the receiver was away (selected since: %s)',
+    async (promoted) => {
+      const flaky = interruptibleConnection('missed-preload');
+      const file = new File(['next'], 'next.mp3', { type: 'audio/mpeg' });
+      installPeers(flaky.peer);
+      publishPreload(file);
+      setState('preload.ready', null);
+      flaky.channel.bufferedAmount = 0;
+      flaky.interrupt();
+      schedulePreload(0);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(flaky.wire).toEqual([]);
+
+      if (promoted) {
+        setState('files.current', getState('preload.ready'));
+        setState('playlist.currentQueueItemId', NEXT);
+        setState('preload.ready', null);
+      }
+      flaky.recover();
+      bus.emit('network:peer-ice-recovered', flaky.conn);
+      reclassify(flaky.peer, 'unknown');
+      await vi.advanceTimersByTimeAsync(100);
+      expect(flaky.wire).toEqual([]);
+      reclassify(flaky.peer, 'local');
+      reclassify(flaky.peer, 'local');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(types(flaky.wire)).toEqual([MSG.PRELOAD_START, MSG.PRELOAD_CHUNK, MSG.PRELOAD_END]);
+    },
+  );
+
+  it('sends both preloads that a receiver missed, the selected track first', async () => {
+    const flaky = interruptibleConnection('missed-two-preloads');
+    const file = new File(['next'], 'next.mp3', { type: 'audio/mpeg' });
+    const third = new File(['third'], 'third.mp3', { type: 'audio/mpeg' });
+    installPeers(flaky.peer);
+    publishPreload(file);
+    setState('preload.ready', null);
+    setState('playlist.items', [...getState('playlist.items'), item(FUTURE, third)]);
+    flaky.channel.bufferedAmount = 0;
+    flaky.interrupt();
+    schedulePreload(0);
+    await vi.advanceTimersByTimeAsync(100);
+    setState('files.current', getState('preload.ready'));
+    setState('playlist.currentQueueItemId', NEXT);
+    setState('preload.ready', null);
+    schedulePreload(0);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(getState('preload.ready')?.queueItemId).toBe(FUTURE);
+
+    flaky.recover();
+    bus.emit('network:peer-ice-recovered', flaky.conn);
+    reclassify(flaky.peer, 'local');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(flaky.wire.map(({ type, queueItemId }) => [type, queueItemId])).toEqual(
+      [NEXT, FUTURE].flatMap((id) => [
+        [MSG.PRELOAD_START, id],
+        [MSG.PRELOAD_CHUNK, id],
+        [MSG.PRELOAD_END, id],
+      ]),
+    );
+  });
+});
+
+describe('the current file while system audio is shared', () => {
+  const types = (wire: Array<Record<string, unknown>>) => wire.map((frame) => frame.type);
+
+  function publishCurrent(file: File): void {
+    setState('playlist.items', [item(CURRENT, file)]);
+    setState('playlist.currentQueueItemId', CURRENT);
+    setState('files.current', {
+      queueItemId: CURRENT,
+      sessionId: 7,
+      indexHint: 0,
+      name: file.name,
+      mime: file.type,
+      size: file.size,
+      blob: file,
+    });
+  }
+
+  beforeEach(() => setState('network.appRole', 'host'));
+
+  it.each(['broadcast', 'late join'] as const)(
+    'ends an unfinished %s and sends the whole file after the share',
+    async (kind) => {
+      const slow = connection('slow', 10 * 1024 * 1024);
+      const healthy = connection('healthy');
+      const file = new File([new Uint8Array(CHUNK_SIZE * 2)], 'a.mp3', { type: 'audio/mpeg' });
+      installPeers(slow.peer, healthy.peer);
+      publishCurrent(file);
+      const send = async ({ conn }: { conn: DataConnection }): Promise<void> =>
+        transferSend.unicastFile(conn, file, 0, 7, { queueItemId: CURRENT, purpose: 'bootstrap' });
+      const sending =
+        kind === 'broadcast'
+          ? transferSend.broadcastFile(file, CURRENT, 7)
+          : Promise.all([send(slow), send(healthy)]);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(types(slow.wire)).toEqual([MSG.FILE_START]);
+      expect(types(healthy.wire).at(-1)).toBe(MSG.FILE_END);
+      const finished = [...healthy.wire];
+
+      setPlaybackSystemAudioPlaying();
+      transferSend.holdCurrentFileTransfers();
+      await vi.advanceTimersByTimeAsync(1_000);
+      await sending;
+      slow.channel.bufferedAmount = 0;
+      bus.emit('orchestrator:peer-evaluated', slow.peer.id);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(types(slow.wire)).toEqual([MSG.FILE_START]);
+
+      setPlaybackIdle();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(types(slow.wire).slice(1)).toEqual([
+        MSG.FILE_START,
+        MSG.FILE_CHUNK,
+        MSG.FILE_CHUNK,
+        MSG.FILE_END,
+      ]);
+      expect(healthy.wire).toEqual(finished);
+    },
+  );
+
+  it('sends a file that was still parked when the share started', async () => {
+    const guest = connection('parked');
+    const file = new File(['abc'], 'a.mp3', { type: 'audio/mpeg' });
+    installPeers(guest.peer);
+    publishCurrent(file);
+    const suspension = transferSend.beginPendingBroadcastSuspension();
+    transferSend.broadcastFileDebounced(file, CURRENT, 7);
+    setPlaybackSystemAudioPlaying();
+    transferSend.holdCurrentFileTransfers();
+    transferSend.discardPendingBroadcastSuspension(suspension);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(guest.wire).toEqual([]);
+
+    setPlaybackIdle();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(types(guest.wire)).toEqual([MSG.FILE_START, MSG.FILE_CHUNK, MSG.FILE_END]);
+  });
+
+  it('starts at the first chunk again when the link was away before the share', async () => {
+    const flaky = interruptibleConnection('away-then-share');
+    const file = new File([new Uint8Array(CHUNK_SIZE * 4)], 'a.mp3', { type: 'audio/mpeg' });
+    installPeers(flaky.peer);
+    publishCurrent(file);
+    flaky.channel.bufferedAmount = 0;
+    vi.mocked(flaky.conn.send).mockImplementation((message) => {
+      flaky.wire.push(message as Record<string, unknown>);
+      if (flaky.wire.length === 3) flaky.interrupt();
+    });
+    const broadcast = transferSend.broadcastFile(file, CURRENT, 7);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await broadcast;
+
+    setPlaybackSystemAudioPlaying();
+    transferSend.holdCurrentFileTransfers();
+    flaky.recover();
+    bus.emit('network:peer-ice-recovered', flaky.conn);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(flaky.wire).toHaveLength(3);
+
+    setPlaybackIdle();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(flaky.wire[3]).toMatchObject({ type: MSG.FILE_START, startChunk: 0 });
+    expect(types(flaky.wire).at(-1)).toBe(MSG.FILE_END);
+  });
+
+  it('sends a newcomer of the share the file afterwards, unless another track came', async () => {
+    const early = connection('early');
+    const file = new File(['abc'], 'a.mp3', { type: 'audio/mpeg' });
+    installPeers(early.peer);
+    publishCurrent(file);
+    setPlaybackSystemAudioPlaying();
+    transferSend.rememberMissedCurrentFile(early.conn);
+    setPlaybackIdle();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(types(early.wire)).toEqual([MSG.FILE_START, MSG.FILE_CHUNK, MSG.FILE_END]);
+
+    const late = connection('late');
+    installPeers(early.peer, late.peer);
+    setPlaybackSystemAudioPlaying();
+    transferSend.rememberMissedCurrentFile(late.conn);
+    setState('playlist.currentQueueItemId', NEXT);
+    setState('files.current', null);
+    setPlaybackIdle();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(late.wire).toEqual([]);
+  });
+
+  it('sends the file once to a device that also asks for it when the share ends', async () => {
+    const guest = connection('asks-too');
+    const file = new File([new Uint8Array(CHUNK_SIZE * 3)], 'a.mp3', { type: 'audio/mpeg' });
+    installPeers(guest.peer);
+    publishCurrent(file);
+    initRecovery();
+    setPlaybackSystemAudioPlaying();
+    transferSend.rememberMissedCurrentFile(guest.conn);
+
+    // The host's PAUSE after the share makes a device without the file ask for it.
+    setPlaybackIdle();
+    await vi.advanceTimersByTimeAsync(40);
+    expect(types(guest.wire)).toEqual([MSG.FILE_START]);
+    const answering = handleData(
+      {
+        type: MSG.REQUEST_CURRENT_FILE,
+        requestId: 1,
+        queueItemId: CURRENT,
+        name: file.name,
+        reason: 'no_buffer',
+      },
+      guest.conn,
+    );
+    await vi.advanceTimersByTimeAsync(1_000);
+    await answering;
+
+    const chunks = guest.wire.filter((frame) => frame.type === MSG.FILE_CHUNK);
+    expect(chunks.map((frame) => frame.chunkIndex)).toEqual([0, 1, 2]);
+    expect(types(guest.wire).at(-1)).toBe(MSG.FILE_END);
+  });
+
+  it('sends no held file when the demo takes over from the share', async () => {
+    const guest = connection('demo');
+    const file = new File(['abc'], 'a.mp3', { type: 'audio/mpeg' });
+    installPeers(guest.peer);
+    publishCurrent(file);
+    setPlaybackSystemAudioPlaying();
+    transferSend.rememberMissedCurrentFile(guest.conn);
+
+    // The demo ends the share first and every outgoing file right after it.
+    setPlaybackIdle();
+    cancelOutgoingFileTransfers();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(guest.wire).toEqual([]);
   });
 });
 

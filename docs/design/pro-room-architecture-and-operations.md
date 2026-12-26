@@ -287,7 +287,13 @@ matched provider data/code checkpoint.
   still purges session-create receipts and clears the admission throttle after
   its commit. Every response carries `passwordRequired`, and one with the
   field also echoes it. Kept people stay signed in on that device
-  until they leave, are removed, or their 30-day session expires.
+  until they leave, are removed, or have not used the room for 30 days.
+  A room session ends 30 days after its last use: entering the room starts the
+  30 days again, and so does a heartbeat, about once a day. Both send the same
+  token again as a separate renewed cookie, because the browser drops the
+  sign-in cookie at the end it was issued with and a late renewal must not
+  replace a newer sign-in. When 128 sessions are stored, the absent one unused
+  for longest makes room, owner devices last.
   Protected-room owners can enter using their verified owner
   account without knowing the PIN; a signed-in ordinary member or delegated
   controller cannot bypass it. Public rooms still create authenticated,
@@ -329,7 +335,8 @@ matched provider data/code checkpoint.
   holding 99 places with heartbeats ([accepted risk](../known-accepted.md)).
 - A session the owner or an administrator removed on purpose answers its next
   request with `401 {"error":"SESSION_REQUIRED","reason":R}`: `REMOVED` after
-  `/presence/kick` (every device of the member, dormant ones included) or a
+  `/presence/kick` (every device of the member, dormant ones and ones whose
+  account check lapsed or that signed out included) or a
   non-sibling `/presence/kick-device`, `DEVICE_REMOVED` when a verified
   sibling device of the same account disconnected it, and `PIN_ENABLED` or
   `PIN_CHANGED` after a PIN change revoked it (owner devices get no PIN
@@ -423,7 +430,7 @@ provisioning is defined in the
 [account authentication runbook](../account-auth-operations.md).
 
 Account identity on a physical PRO session is a renewable server-owned lease,
-not a property of the 30-day room cookie. A fresh App assertion grants 120
+not a property of the longer-lived room cookie. A fresh App assertion grants 120
 seconds; an active client re-proves it every 60 seconds and also reconciles after
 foreground/resume. Explicit logout detaches immediately. Logout-all, account
 revocation on another device, or a tab that can no longer prove the App account
@@ -470,7 +477,9 @@ Durable Object serializes acquisition so only one owner incarnation can prepare
 or publish at a time. The private lease credential remains in the acquiring
 browser and the Durable Object. Public room state contains only the exact owner,
 generation, and one fenced publication descriptor. A 45-second preparing claim
-bounds abandoned native-picker attempts. An SFU publication receives a fixed
+bounds abandoned native-picker attempts; when a slow choice in the picker
+outlasts it, the browser claims again before it stops the current media. An SFU
+publication receives a fixed
 two-hour deadline when it first commits and heartbeat cannot extend it. A
 LAN-direct publication has no deadline (`liveExpiresAt` is null) and no fixed
 duration cap, because Cloudflare carries no media packets. PRO Workers before
@@ -478,6 +487,13 @@ PRO snapshot schemaVersion 2 stored a numeric compatibility value there; the
 PRO Worker reads it as null and stores that with the room's next request or
 alarm. Its exact owner presence, four-device fence, and bounded client
 authority-heartbeat watchdog still end orphaned or revoked shares.
+
+A publication that goes live stops every device's media. A file stays stopped
+after the share, so the first commit also stores the playing file as paused at
+that moment, in the room revision only: the playback revision stays, because a
+newer one would end the share on the publisher. The next Play then prepares
+every device from there, and the file's natural end waits for it. A video keeps
+its running timeline, which every device rejoins after the share.
 
 The preferred PRO media path uses the protocol-v2 LAN-direct descriptor under
 the `single-stereo-v3` matched-release contract. System audio is limited to four
@@ -756,8 +772,14 @@ changed. Playback-anchor and metadata-only changes omit order entirely. There is
 no full-snapshot mutation endpoint or mutation fallback. Public Developer API
 routes use the same canonical v2 queue projection.
 
-The browser preserves FIFO ordering for its own file/YouTube additions and
-queue edits. Incoming canonical snapshots use an independent serialized
+The browser runs its own queue edits one at a time, in the order they were asked
+for. A file's bytes go up outside that lane: only appending the finished file
+takes a turn in it, so removing, reordering, copying and link additions do not
+wait for an upload. Uploads run one after another in a lane of their own, and a
+playlist switch waits there for the file going up, because the server adds a
+file only to the active playlist. The deletions of removed files take single
+turns between later edits, and an upload starts after the removals asked for
+before it. Incoming canonical snapshots use an independent serialized
 validation/projection lane, so long uploads, object cleanup, CAS requests and
 first-append playback recovery cannot delay the 15-second presence heartbeat.
 Only projection and its sink share that lane; network work never holds it. A
@@ -768,18 +790,30 @@ the exact queue-item and asset identity before treating the append as committed.
 The upload queue owns a RAM-only continuation for each file. Once PUT succeeds,
 an explicit retry reuses its asset and exact completion idempotency key/body;
 after completion it retries only canonical insertion. Cancellation, dismissal,
-room replacement and authority retirement discard that continuation. Ambiguous
+leaving the room, a lost right and a successor account discard that
+continuation. Two moments only hold it: an account that is still being
+confirmed, and an expired presence that re-enters the room. The queue then
+goes on for the same member and participant in the same room, starting the
+interrupted file again, and an open failure dialog keeps its Retry. An upload
+that fails after the room has not answered for two heartbeat intervals asks it
+once before the failure counts, because on a phone that was locked the upload
+hears of the expired presence before the first heartbeat does. A changed
+nickname under the same App session does not close the authority at all, so
+running uploads, queued edits and YouTube lookups continue. Ambiguous
 completion or insertion never triggers immediate asset deletion; the existing
 server orphan collector remains the cleanup authority. Empty and oversized
-files retain their failure reason, do not enter the network path, and are
-excluded from retry without preventing other selected files from proceeding.
+files are refused as they are chosen: a dialog names them with their reason at
+once, and the other chosen files enter the queue. The queue checks the size
+again before a file's turn.
 A continuation stays pinned to the playlist that was active when its upload
 started, so a playlist switch before insertion is also terminal: the dialog asks
 for the file again instead of offering a retry that cannot succeed. Because that
 ends the task, the playlist state manager deletes the asset the task already
 reserved or completed and clears the continuation, so selecting the file again
 does not count it twice against the room quota; the server refuses to delete an
-asset that any playlist names.
+asset that any playlist names. A full playlist ends the task in the same way.
+Not enough room storage and a missing permission offer no retry either: tracks
+have to be removed, or the permission given, before the file is chosen again.
 
 While at least one authoritative presence remains, natural completion no longer
 depends on an awake playback controller. The room alarm uses identity-fenced
@@ -879,7 +913,10 @@ path.
   encoded object and decode a full `AudioBuffer`; do not raise it until device
   and soak evidence justify doing so.
 - Every reservation maintains `usedBytes + reservedBytes <= 1 GiB` inside the
-  serialized room object.
+  serialized room object. It lasts `RESERVATION_TTL_SECONDS` (15 minutes), or as
+  long as the file needs at 0.5 Mbps when that is longer: 56 minutes for 200 MiB.
+  The signed PUT URL still ends after 10 minutes; an upload that started before
+  goes on.
 - Every generation uses
   `pro-room-incarnations/{roomCode}/generation-{roomGeneration}/`. Never place
   objects outside that exact incarnation prefix or move them between
@@ -918,7 +955,9 @@ path.
   garbage-collection deadline. Any playlist reference clears it. Alarm cleanup
   rechecks all references and deletes R2 first; used quota is released only
   after deletion succeeds. An R2 failure postpones cleanup without weakening
-  the quota ledger.
+  the quota ledger. One pass deletes at most four files and leaves the rest to
+  an alarm that follows at once, so playback commands and heartbeats run in
+  between when a large part of a playlist was removed.
 - PRO media uses its own bucket. Do not apply the temporary remote-share
   bucket's short lifecycle rule to it.
 

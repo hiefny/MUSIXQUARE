@@ -32,6 +32,46 @@ afterEach(() => {
 });
 
 describe('ProRoomUploadQueue', () => {
+  it('keeps every file while held and starts the interrupted one again on release', async () => {
+    let sequence = 0;
+    const signals: AbortSignal[] = [];
+    const onBatchSettled = vi.fn();
+    const run = vi.fn(
+      (_input: { file: File }, context: { signal: AbortSignal; isRetry: boolean }) =>
+        new Promise<void>((resolve, reject) => {
+          signals.push(context.signal);
+          if (signals.length > 1) resolve();
+          else context.signal.addEventListener('abort', () => reject(context.signal.reason));
+        }),
+    );
+    const queue = new ProRoomUploadQueue({
+      createId: () => `file-${++sequence}`,
+      run,
+      onBatchSettled,
+    });
+    queue.enqueueFiles([new File(['1'], 'first.wav'), new File(['2'], 'second.wav')]);
+    expect(queue.rows.map((row) => row.phase)).toEqual(['uploading', 'waiting']);
+
+    queue.hold();
+    await queue.whenIdle();
+    expect(signals[0]!.aborted).toBe(true);
+    expect(queue.rows.map((row) => row.phase)).toEqual(['waiting', 'waiting']);
+    expect(run).toHaveBeenCalledOnce();
+    expect(onBatchSettled).not.toHaveBeenCalled();
+
+    queue.release();
+    await queue.whenIdle();
+    expect(run.mock.calls.map(([input]) => input.file.name)).toEqual([
+      'first.wav',
+      'first.wav',
+      'second.wav',
+    ]);
+    expect(run.mock.calls[1]![1].isRetry).toBe(true);
+    expect(onBatchSettled).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ requestedCount: 2, failedCount: 0 }),
+    );
+  });
+
   it('continues allowed files after permanent size failures and retries only the recoverable remainder', async () => {
     const oversized = new File(['a'], 'oversized.flac');
     Object.defineProperty(oversized, 'size', { value: PRO_ROOM_MAX_ASSET_BYTES + 1 });
@@ -119,27 +159,34 @@ describe('ProRoomUploadQueue', () => {
     // asset count shrinks before the user removes tracks and cleanup runs.
     ['ROOM_STATE_CAPACITY_EXCEEDED', false],
     ['ASSET_CAPACITY_EXCEEDED', false],
+    // The dialog covers the playlist, so nothing can be removed behind it.
+    ['ROOM_QUOTA_EXCEEDED', false],
+    ['PRO_ROOM_PLAYLIST_LIMIT_REACHED', false],
+    ['PLAYLIST_CAPACITY_EXCEEDED', false],
+    ['REQUEST_TOO_LARGE', false],
+    // Somebody else has to give the permission first.
+    ['PERMISSION_REQUIRED', false],
+    ['CAPABILITY_REQUIRED', false],
+    ['ADMINISTRATOR_REQUIRED', false],
+    ['RESERVATION_OWNER_REQUIRED', false],
     // Unfinished uploads finish or expire, so the same file can succeed later.
     ['RESERVATION_CAPACITY_EXCEEDED', true],
-  ] as const)(
-    'classifies the room capacity failure %s as retryable: %s',
-    async (code, retryable) => {
-      const run = vi.fn(async () => {
-        throw Object.assign(new Error(code), { code });
-      });
-      const onBatchSettled = vi.fn();
-      const queue = new ProRoomUploadQueue({ createId: () => A, run, onBatchSettled });
-      queue.enqueueFiles([new File(['data'], 'capacity.flac')]);
-      await queue.whenIdle();
-      expect(onBatchSettled).toHaveBeenCalledWith(
-        expect.objectContaining({
-          retryableCount: retryable ? 1 : 0,
-          failures: [expect.objectContaining({ code, retryable })],
-        }),
-      );
-      expect(queue.retryFailedBatch('batch-1')).toBe(retryable);
-    },
-  );
+  ] as const)('classifies the refusal %s as retryable: %s', async (code, retryable) => {
+    const run = vi.fn(async () => {
+      throw Object.assign(new Error(code), { code });
+    });
+    const onBatchSettled = vi.fn();
+    const queue = new ProRoomUploadQueue({ createId: () => A, run, onBatchSettled });
+    queue.enqueueFiles([new File(['data'], 'capacity.flac')]);
+    await queue.whenIdle();
+    expect(onBatchSettled).toHaveBeenCalledWith(
+      expect.objectContaining({
+        retryableCount: retryable ? 1 : 0,
+        failures: [expect.objectContaining({ code, retryable })],
+      }),
+    );
+    expect(queue.retryFailedBatch('batch-1')).toBe(retryable);
+  });
 
   it('does not offer a retry that stays pinned to a playlist that is no longer active', async () => {
     // A retained retry keeps the playlist slot its upload started in. After
@@ -488,6 +535,33 @@ describe('ProRoomUploadQueue', () => {
     expect(queue.retryFailedBatch('batch-1')).toBe(false);
     expect(queue.dismissFailedBatch('batch-1')).toBe(false);
     expect(onBatchSettled).toHaveBeenCalledOnce();
+  });
+
+  it('counts a failed file as gone up when the playlist shows it before the batch ends', async () => {
+    let finishSecond!: () => void;
+    const onBatchSettled = vi.fn();
+    const queue = new ProRoomUploadQueue({
+      createId: vi.fn().mockReturnValueOnce(A).mockReturnValueOnce(B),
+      run: async ({ id }) => {
+        if (id === A) throw new Error('append response and immediate snapshot were both lost');
+        await new Promise<void>((resolve) => {
+          finishSecond = resolve;
+        });
+      },
+      onBatchSettled,
+    });
+
+    queue.enqueueFiles([new File(['a'], 'one.flac'), new File(['b'], 'two.flac')]);
+    await vi.waitFor(() => expect(finishSecond).toBeTypeOf('function'));
+    expect(queue.acknowledgeCommitted(new Set([A]))).toBe(true);
+    finishSecond();
+    await queue.whenIdle();
+    await Promise.resolve();
+
+    expect(onBatchSettled).toHaveBeenCalledOnce();
+    expect(onBatchSettled).toHaveBeenCalledWith(
+      expect.objectContaining({ requestedCount: 2, failedCount: 0, failedIds: [], failures: [] }),
+    );
   });
 
   it('aborts an active upload, removes its temporary row, and continues the queue', async () => {

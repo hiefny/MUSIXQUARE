@@ -297,7 +297,8 @@ const fr: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Chargement…',
   'playlist.track_fallback': 'Piste {{idx}}',
   'playlist.deferred_load_hint': 'Lancez la lecture pour charger la liste complète',
-  'playlist.host_update_required': 'Mettez à jour l’appareil qui gère ce salon',
+  'playlist.host_answer_pending':
+    'En attente de réponse de l’appareil de l’hôte\nVotre demande peut s’appliquer plus tard',
   'playlist.queue_full': 'La playlist est pleine',
   'playlist.mutation_retry': 'La playlist a changé\nRéessayez',
   'transfer.host_busy': 'L’hôte traite un autre fichier\nVeuillez réessayer dans un instant',
@@ -603,6 +604,8 @@ const fr: Record<I18nKey, string> = {
     'Impossible d’envoyer le message\nL’appareil de l’hôte ne répond pas',
   'toast.host_unresponsive_blocked':
     'Impossible d’envoyer la demande\nL’appareil de l’hôte ne répond pas',
+  'toast.host_audio_stopped':
+    'Le son est interrompu sur l’appareil de l’hôte\nLa lecture démarrera quand l’hôte aura rétabli le son',
   'toast.announcement_available': 'Nouvelle annonce\nConsultez le chat',
   'toast.copy_failed': 'Impossible de copier',
   'toast.email_copied': 'Adresse e-mail copiée !',
@@ -652,7 +655,7 @@ const fr: Record<I18nKey, string> = {
     'Votre fichier est prêt !\nCertains participants ne peuvent pas le recevoir, car il dépasse 200 Mo',
   'toast.sync_not_in_system_audio':
     'Synchronisation indisponible pendant le partage de l’audio système',
-  'toast.sync_not_ready': 'La synchronisation n’est pas encore prête\nRéessayez dans un instant',
+  'toast.sync_not_ready': 'Pas encore prêt\nRéessayez dans un instant',
   'toast.sync_no_media': 'Aucun média à synchroniser\nSélectionnez d’abord un média à lire',
   'toast.host_ad': 'L’hôte semble regarder une publicité',
   'toast.yt_sync_start': 'Synchronisation…',
@@ -859,25 +862,27 @@ const fr: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Continuer ici mettra fin à la connexion précédente.',
   'pro.active_tab_replaced': 'Ce salon PRO est déjà ouvert dans un autre onglet',
   'pro.use_this_tab': 'Continuer ici',
-  'pro.upload.retry_unavailable':
-    'Cet envoi ne peut plus être terminé. Sélectionnez à nouveau le fichier.',
+  'pro.upload.retry_unavailable': 'L’envoi ne peut plus être terminé. Lancez un nouvel envoi.',
   'pro.upload.failed_retryable': 'L’envoi n’a pas pu être terminé. Réessayez.',
   'pro.upload.empty_file': 'Impossible d’envoyer un fichier vide.',
-  'pro.upload.file_too_large': 'Ce fichier dépasse la limite de 200 Mo par fichier.',
-  'pro.upload.quota_exceeded': 'Ce salon PRO a atteint sa limite de stockage de 1 Go.',
-  'pro.upload.playlist_full': 'La playlist est pleine.',
+  'pro.upload.file_too_large': 'La limite de 200 Mo par fichier est dépassée.',
+  'pro.upload.quota_exceeded':
+    'Ce salon PRO n’a pas assez d’espace. Supprimez quelques pistes, puis relancez l’envoi.',
+  'pro.upload.playlist_full':
+    'La playlist est pleine. Supprimez quelques pistes, puis relancez l’envoi.',
   'pro.upload.room_capacity': 'Ce salon PRO ne peut plus accueillir d’autres pistes.',
   'pro.upload.room_state_limit':
-    'Ce salon PRO ne peut pas accepter d’autres modifications pour le moment. Sélectionnez à nouveau le fichier dans quelques instants.',
+    'Ce salon PRO ne peut pas accepter d’autres modifications pour le moment. Lancez un nouvel envoi dans quelques instants.',
   'pro.upload.pending_limit':
     'Ce salon PRO compte trop d’envois inachevés. Réessayez dans quelques instants.',
   'pro.upload.playlist_switched':
-    'Une autre playlist est devenue active avant l’ajout de cette piste. Sélectionnez à nouveau le fichier.',
+    'Une autre playlist est devenue active avant la fin de l’envoi. Lancez un nouvel envoi.',
   'pro.upload.permission_required': 'L’autorisation de gérer les médias est requise.',
   'pro.upload.failed_file': '{{name}} : {{reason}}',
   'pro.upload.confirming': 'Finalisation de l’envoi {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Envoi des pistes {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Certaines pistes n’ont pas pu être envoyées',
+  'pro.upload.all_failed_title': 'L’envoi a échoué',
   'pro.upload.batch_failed_message':
     'Nous n’avons pas pu envoyer {{failed}} des {{total}} pistes sélectionnées.',
   'pro.upload.cancel_file': 'Annuler l’envoi de {{name}}',
@@ -913,8 +918,23 @@ const fr: Record<I18nKey, string> = {
   'chat.system_sender': 'SYSTÈME',
   'chat.bot_unavailable': 'Le BOT est disponible uniquement dans les salons PRO',
   'chat.bot_processing': 'Le BOT traite la demande…',
+  'chat.bot_busy': 'Renvoyez-la une fois la demande en cours terminée',
   'chat.bot_completed': 'Demande traitée par le BOT',
   'chat.bot_failed': 'Le BOT n’a pas pu traiter la demande',
+  'chat.bot_no_results': 'Aucune piste correspondante. Indiquez le titre et l’artiste',
+  'chat.bot_not_run':
+    'Je n’ai pas exécuté cette action. Essayez par exemple "ajoute deux pistes de jazz" ou "joue la piste suivante"',
+  'chat.bot_remove_by_number':
+    'Pour supprimer seulement certaines pistes, indiquez leurs numéros, par exemple "remove track 3"',
+  'chat.bot_clear_hint': 'Pour toutes les supprimer, écrivez "clear the playlist"',
+  'chat.bot_track_missing': 'Aucune piste ne porte ce numéro dans la playlist',
+  'chat.bot_playlist_missing': 'Cette playlist n’est pas disponible',
+  'chat.bot_cleared': 'Playlist vidée. Pistes supprimées : {{count}}',
+  'chat.bot_list_empty': 'La playlist est déjà vide',
+  'chat.bot_playing': 'Je lance la lecture',
+  'chat.bot_playing_track': 'Lecture de la piste {{number}}',
+  'chat.bot_paused': 'Lecture en pause',
+  'chat.bot_next': 'Passage à la piste suivante',
   'chat.bot_added_tracks': 'Pistes ajoutées par le BOT : {{count}}',
   'chat.bot_added_and_playing': 'Pistes ajoutées par le BOT : {{count}}. Lecture lancée',
   'chat.bot_rate_limited': 'Limite de demandes au BOT atteinte. Réessayez dans {{duration}}',
@@ -950,6 +970,10 @@ const fr: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privé à {{name}}',
   'chat.cmd_target_not_found': 'Appareil introuvable : {{target}}',
   'chat.cmd_no_permission': 'Vous n’avez pas les droits nécessaires',
+  'chat.cmd_self_refused': 'Vous ne pouvez pas utiliser cette commande sur vous-même',
+  'chat.cmd_kick_protected': 'L’hôte et les administrateurs ne peuvent pas être expulsés',
+  'chat.cmd_kick_protected_pro':
+    'Le propriétaire du salon et les administrateurs ne peuvent pas être expulsés',
   'chat.cmd_nick_changed': 'Pseudo remplacé par {{name}}',
   'chat.cmd_already_op': '{{name}} dispose déjà des droits d’administrateur',
   'chat.cmd_not_op': '{{name}} ne dispose pas des droits d’administrateur',

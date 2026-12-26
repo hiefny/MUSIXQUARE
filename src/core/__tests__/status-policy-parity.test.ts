@@ -187,6 +187,13 @@ describe('status policy parity (resource record RO-57)', () => {
     const app = read('cloudflare/app-worker.ts');
     expect(app).toContain('cron === STATUS_SERVER_CRON');
     expect(app).not.toContain(`'${STATUS_SERVER_CRON}'`);
+    // The minute and six-hour work match their own literals. A schedule changed
+    // on one side only would end that work without an error.
+    const matched = new Set(
+      [...app.matchAll(/[ (]cron === '([^']*)'/gu)].map((match) => match[1] ?? ''),
+    );
+    expect([...triggers].sort()).toEqual([...matched, STATUS_SERVER_CRON].sort());
+    expect(triggers).toHaveLength(3);
 
     const workflow = read('.github/workflows/status-monitor.yml');
     expect([...workflow.matchAll(/^[ \t]*- cron: '([^']*)'$/gmu)].map((match) => match[1])).toEqual(

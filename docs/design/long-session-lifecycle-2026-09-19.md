@@ -74,9 +74,16 @@ session.
 ## Remote file work
 
 Changing tracks while the old occurrence remains in the queue can still finish
-its useful cache-warming upload. Removing that occurrence now aborts its upload
-owner through the existing authenticated transport cleanup. A promoted/shared
-waiter cannot publish a canceled result or clear a successor's progress UI.
+its useful cache-warming upload, unless the selected track needs an upload of its
+own: guests wait for that one, so the host ends the uploads of the tracks it has
+left and uploads such a track again when it is selected again. A file loses its
+upload this way only once until one has finished; otherwise no file would ever
+arrive in a room whose uploads take longer than a track plays. Removing an
+occurrence aborts its upload owner through the existing authenticated transport
+cleanup. A promoted/shared waiter cannot publish a canceled result or clear a
+successor's progress UI.
+Switching the active playlist removes nothing: tracks of the room's other
+playlists count as live here and below.
 
 Completed descriptor metadata is pruned on expiry and removal of its last live
 File reference. One named timer covers the earliest expiry; room teardown clears

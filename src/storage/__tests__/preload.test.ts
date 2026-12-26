@@ -2,7 +2,14 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { MSG, PLAYBACK_STATE, CHUNK_SIZE, TRANSFER_STATE } from '../../core/constants.ts';
+import {
+  GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS,
+  MSG,
+  PLAYBACK_STATE,
+  CHUNK_SIZE,
+  LOAD_SOURCE,
+  TRANSFER_STATE,
+} from '../../core/constants.ts';
 import { resetState, getState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers, getManagedTimer, setManagedTimer } from '../../core/timers.ts';
@@ -15,6 +22,7 @@ import {
   schedulePreload,
   unicastPreload,
 } from '../preload.ts';
+import { setPlaybackSystemAudioPlaying } from '../../player/ownership.ts';
 import { setRepeatMode, setShuffle } from '../../player/playlist.ts';
 import {
   freezeFileDeliveryMode,
@@ -27,6 +35,8 @@ import type {
   RoomContext,
 } from '../../types/index.ts';
 import { showLoader } from '../../ui/toast.ts';
+import * as r2Client from '../../share/r2-client.ts';
+import * as remoteShare from '../../share/remote-share.ts';
 
 const storageMocks = vi.hoisted(() => ({
   readStoredFile: vi.fn(),
@@ -1324,6 +1334,145 @@ describe('backgroundTransfer per-peer backpressure exclusion', () => {
     expect(getState('preload.ready')?.queueItemId).toBe(successor.queueItemId);
   });
 
+  /** Mirror loadPreloadedTrack's atomic cache-to-current promotion. */
+  function promoteReadyPreload(): void {
+    const ready = getState('preload.ready')!;
+    setState('playlist.currentQueueItemId', ready.queueItemId);
+    setState('files.current', ready);
+    setState('preload.ready', null);
+    setState('preload.activeTarget', null);
+    setState('preload.nextQueueItemId', null);
+  }
+
+  it('preloads the track after next to finished peers while a slow one still receives the current', async () => {
+    const healthyConn = makeBulkConn('peer-healthy');
+    const slowConn = makeBulkConn('peer-slow', 10 * 1024 * 1024);
+    connectBulkPeers([healthyConn, slowConn]);
+    const current = getState('playlist.items')[1]!;
+    const successor = makeChunkyFileTrack('successor.mp3');
+    setState('playlist.items', [...getState('playlist.items'), successor]);
+
+    schedulePreload(0);
+    await vi.advanceTimersByTimeAsync(100);
+    const currentSessionId = getState('preload.sessionId');
+    promoteReadyPreload();
+    schedulePreload(0);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(msgsOf(healthyConn, MSG.PRELOAD_END).map((m) => m.queueItemId)).toEqual([
+      current.queueItemId,
+      successor.queueItemId,
+    ]);
+    expect(getState('preload.ready')?.queueItemId).toBe(successor.queueItemId);
+    // The slow peer keeps its current file and hears nothing of the successor yet.
+    expect(msgsOf(slowConn, MSG.PRELOAD_START)).toEqual([
+      expect.objectContaining({
+        queueItemId: current.queueItemId,
+        sessionId: currentSessionId,
+      }),
+    ]);
+
+    (slowConn.dataChannel as unknown as { bufferedAmount: number }).bufferedAmount = 0;
+    await vi.advanceTimersByTimeAsync(1_000);
+    const slowFrames = (slowConn.send as ReturnType<typeof vi.fn>).mock.calls.map(
+      ([message]) => message as { type: string; queueItemId: string },
+    );
+    expect(slowFrames.map(({ type, queueItemId }) => [type, queueItemId])).toEqual(
+      [current, successor].flatMap(({ queueItemId }) => [
+        [MSG.PRELOAD_START, queueItemId],
+        [MSG.PRELOAD_CHUNK, queueItemId],
+        [MSG.PRELOAD_CHUNK, queueItemId],
+        [MSG.PRELOAD_END, queueItemId],
+      ]),
+    );
+    expect(getState('preload.isPreloading')).toBe(false);
+  });
+
+  it('ends the slow lane of a track that the host has already left', async () => {
+    const slowConn = makeBulkConn('peer-slow', 10 * 1024 * 1024);
+    connectBulkPeers([slowConn]);
+    const left = getState('playlist.items')[1]!;
+    const successor = makeChunkyFileTrack('successor.mp3');
+    setState('playlist.items', [...getState('playlist.items'), successor]);
+
+    schedulePreload(0);
+    await vi.advanceTimersByTimeAsync(100);
+    promoteReadyPreload();
+    schedulePreload(0);
+    await vi.advanceTimersByTimeAsync(100);
+    promoteReadyPreload();
+    schedulePreload(0);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(msgsOf(slowConn, MSG.PRELOAD_ABORT)).toEqual([
+      expect.objectContaining({ queueItemId: left.queueItemId }),
+    ]);
+
+    (slowConn.dataChannel as unknown as { bufferedAmount: number }).bufferedAmount = 0;
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(msgsOf(slowConn, MSG.PRELOAD_CHUNK).map((m) => m.queueItemId)).toEqual([
+      successor.queueItemId,
+      successor.queueItemId,
+    ]);
+  });
+
+  it.each([false, true])(
+    'cancels every running lane at once (current kept: %s)',
+    async (preserveCurrent) => {
+      const slowConn = makeBulkConn('peer-slow', 10 * 1024 * 1024);
+      const slowNextConn = makeBulkConn('peer-slow-next');
+      connectBulkPeers([slowConn, slowNextConn]);
+      const current = getState('playlist.items')[1]!;
+      const successor = makeChunkyFileTrack('successor.mp3');
+      setState('playlist.items', [...getState('playlist.items'), successor]);
+
+      schedulePreload(0);
+      await vi.advanceTimersByTimeAsync(100);
+      promoteReadyPreload();
+      (slowNextConn.dataChannel as unknown as { bufferedAmount: number }).bufferedAmount =
+        10 * 1024 * 1024;
+      schedulePreload(0);
+      await vi.advanceTimersByTimeAsync(100);
+      cancelPreloadTransfer(undefined, preserveCurrent);
+
+      expect(msgsOf(slowNextConn, MSG.PRELOAD_ABORT)).toEqual([
+        expect.objectContaining({ queueItemId: successor.queueItemId }),
+      ]);
+      (slowConn.dataChannel as unknown as { bufferedAmount: number }).bufferedAmount = 0;
+      (slowNextConn.dataChannel as unknown as { bufferedAmount: number }).bufferedAmount = 0;
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(msgsOf(slowNextConn, MSG.PRELOAD_END).map((m) => m.queueItemId)).toEqual([
+        current.queueItemId,
+      ]);
+      expect(msgsOf(slowConn, MSG.PRELOAD_END).map((m) => m.queueItemId)).toEqual(
+        preserveCurrent ? [current.queueItemId] : [],
+      );
+    },
+  );
+
+  it('does not hold direct peers back for an upload to remote ones', async () => {
+    const upload = vi
+      .spyOn(remoteShare, 'preloadRemoteFileIfNeeded')
+      .mockReturnValue(new Promise(() => undefined));
+    const conn = makeBulkConn('peer-direct');
+    connectBulkPeers([conn]);
+    const next = getState('playlist.items')[1]!;
+    const successor = makeChunkyFileTrack('successor.mp3');
+    setState('playlist.items', [...getState('playlist.items'), successor]);
+
+    schedulePreload(0);
+    await vi.advanceTimersByTimeAsync(100);
+    // Moving on without the preload keeps its session out of files.current.
+    setState('playlist.currentQueueItemId', next.queueItemId);
+    schedulePreload(0);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(msgsOf(conn, MSG.PRELOAD_END).map((m) => m.queueItemId)).toEqual([
+      next.queueItemId,
+      successor.queueItemId,
+    ]);
+  });
+
   it('finishes an in-flight preload after the host promotes its cache into the current track', async () => {
     const conn = makeBulkConn('peer-promoted', 10 * 1024 * 1024);
     connectBulkPeers([conn]);
@@ -1851,7 +2000,162 @@ describe('PLAY_PRELOADED exact track identity', () => {
     await vi.advanceTimersByTimeAsync(400);
 
     expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'b.mp3', 13);
+    // The decode result is only accepted from DECODING.
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DECODING);
+    expect(getState('playback.loadSource')).toBe(LOAD_SOURCE.PRELOAD_PROMOTED);
     expect(hostConn.send).not.toHaveBeenCalled();
+  });
+
+  function startFrame(sessionId: number, queueItemId = Q1): Record<string, unknown> {
+    return {
+      type: MSG.PRELOAD_START,
+      name: 'b.mp3',
+      mime: 'audio/mpeg',
+      total: 2,
+      size: CHUNK_SIZE + 1,
+      queueItemId,
+      sessionId,
+      skipped: false,
+    };
+  }
+
+  it.each(['before', 'after'] as const)(
+    'waits for the preload that starts %s the file request of the selected track',
+    async (order) => {
+      document.body.innerHTML = `
+        <header id="main-header">
+          <span id="header-loading-text"></span>
+          <span id="header-progress-bg"></span>
+          <span id="header-progress"></span>
+        </header>
+      `;
+      const hostConn = makeHostConnection();
+      setState('network.hostConn', hostConn);
+      setState('playlist.items', [makeFileTrack('a.mp3', Q0), makeFileTrack('b.mp3', Q1)]);
+      const usePreloaded = vi.fn();
+      bus.on('storage:use-preloaded', usePreloaded);
+
+      await handleData({ type: MSG.PLAY_PRELOADED, queueItemId: Q1, name: 'b.mp3' }, hostConn);
+      if (order === 'after') await vi.advanceTimersByTimeAsync(400);
+      await handleData(startFrame(13), hostConn);
+      await vi.advanceTimersByTimeAsync(400);
+
+      expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+      expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'b.mp3', 13);
+      expect(hostConn.send).toHaveBeenCalledTimes(order === 'after' ? 1 : 0);
+      expect(document.querySelector('.header-loading-text-content')?.textContent).toBe(
+        'Finishing download... 0%',
+      );
+    },
+  );
+
+  it('keeps asking for the selected track when another track is preloaded meanwhile', async () => {
+    const hostConn = makeHostConnection();
+    setState('network.hostConn', hostConn);
+    setState('playlist.items', [makeFileTrack('b.mp3', Q0), makeFileTrack('b.mp3', Q1)]);
+
+    await handleData({ type: MSG.PLAY_PRELOADED, queueItemId: Q1, name: 'b.mp3' }, hostConn);
+    await handleData(startFrame(13, Q0), hostConn);
+    await vi.advanceTimersByTimeAsync(400);
+
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
+    expect(hostConn.send).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: MSG.REQUEST_DATA_RECOVERY, queueItemId: Q1 }),
+    );
+  });
+
+  describe('while the route of the recovered link is unknown', () => {
+    beforeEach(() => {
+      setState('network.connectionType', 'unknown');
+      vi.spyOn(r2Client, 'isRemoteShareConfigured').mockReturnValue(true);
+    });
+
+    async function select(): Promise<{
+      hostConn: ReturnType<typeof makeHostConnection>;
+      remoteWait: ReturnType<typeof vi.spyOn>;
+    }> {
+      const hostConn = makeHostConnection();
+      setState('network.hostConn', hostConn);
+      setState('playlist.items', [makeFileTrack('a.mp3', Q0), makeFileTrack('b.mp3', Q1)]);
+      const remoteWait = vi.spyOn(remoteShare, 'prepareRemoteShareWait');
+      await handleData({ type: MSG.PLAY_PRELOADED, queueItemId: Q1, name: 'b.mp3' }, hostConn);
+      expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(hostConn.send).not.toHaveBeenCalled();
+      expect(remoteWait).not.toHaveBeenCalled();
+      return { hostConn, remoteWait };
+    }
+
+    it('asks the host for the file once the route is local', async () => {
+      const { hostConn, remoteWait } = await select();
+
+      setState('network.connectionType', 'local');
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(remoteWait).not.toHaveBeenCalled();
+      expect(hostConn.send).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ type: MSG.REQUEST_DATA_RECOVERY, queueItemId: Q1 }),
+      );
+    });
+
+    it.each(['classified', 'timed out'] as const)(
+      'waits for the shared file once the route is remote (%s)',
+      async (how) => {
+        const { hostConn, remoteWait } = await select();
+
+        if (how === 'classified') setState('network.connectionType', 'remote');
+        await vi.advanceTimersByTimeAsync(GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS);
+
+        expect(remoteWait).toHaveBeenCalledExactlyOnceWith(Q1, 'b.mp3', 0);
+        expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+        expect(hostConn.send).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['selection', 'host connection', 'transfer', 'system audio'] as const)(
+      'does nothing for the track after a newer %s took over',
+      async (successor) => {
+        const { hostConn, remoteWait } = await select();
+        const other = makeHostConnection();
+
+        if (successor === 'selection') setState('playlist.currentQueueItemId', Q0);
+        else if (successor === 'host connection') setState('network.hostConn', other);
+        else if (successor === 'transfer') setState('transfer.localSessionId', 25);
+        else setPlaybackSystemAudioPlaying();
+        setState('network.connectionType', 'local');
+        await vi.advanceTimersByTimeAsync(GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS + 1000);
+
+        expect(remoteWait).not.toHaveBeenCalled();
+        expect(hostConn.send).not.toHaveBeenCalled();
+        expect(other.send).not.toHaveBeenCalled();
+      },
+    );
+
+    it('uses the preload that starts before the route is known', async () => {
+      const { hostConn, remoteWait } = await select();
+
+      await handleData(startFrame(13), hostConn);
+      setState('network.connectionType', 'local');
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+      expect(remoteWait).not.toHaveBeenCalled();
+      expect(hostConn.send).not.toHaveBeenCalled();
+    });
+  });
+
+  it('leaves a main transfer of the selected track alone when its preload starts later', async () => {
+    const hostConn = makeHostConnection();
+    setState('network.hostConn', hostConn);
+    setState('playlist.items', [makeFileTrack('a.mp3', Q0), makeFileTrack('b.mp3', Q1)]);
+
+    await handleData({ type: MSG.PLAY_PRELOADED, queueItemId: Q1, name: 'b.mp3' }, hostConn);
+    await vi.advanceTimersByTimeAsync(400);
+    // FILE_START of the requested transfer moves the receive session.
+    setState('transfer.localSessionId', 13);
+    await handleData(startFrame(13), hostConn);
+
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
   });
 });
 

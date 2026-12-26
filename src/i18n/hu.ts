@@ -201,7 +201,8 @@ const hu: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Betöltés...',
   'playlist.track_fallback': '{{idx}}. szám',
   'playlist.deferred_load_hint': 'A teljes számlista betöltéséhez indítsd el a lejátszást',
-  'playlist.host_update_required': 'Frissítsd a szobát kezelő eszközt',
+  'playlist.host_answer_pending':
+    'Várakozás a házigazda eszközének válaszára\nA kérésed később is érvénybe léphet',
   'playlist.queue_full': 'A lejátszási lista megtelt',
   'playlist.mutation_retry': 'A lejátszási lista megváltozott\nPróbáld újra',
   'transfer.host_busy': 'A házigazda másik fájlt dolgoz fel\nPróbáld újra hamarosan',
@@ -472,8 +473,23 @@ const hu: Record<I18nKey, string> = {
   'chat.system_sender': 'RENDSZER',
   'chat.bot_unavailable': 'A BOT csak PRO-szobákban érhető el',
   'chat.bot_processing': 'A BOT dolgozik a kérésen...',
+  'chat.bot_busy': 'Küldd el újra, ha a jelenlegi kérés befejeződött',
   'chat.bot_completed': 'A BOT-kérés teljesült',
   'chat.bot_failed': 'A BOT nem tudta teljesíteni a kérést',
+  'chat.bot_no_results': 'Nincs megfelelő szám. Írd be a címet és az előadót is',
+  'chat.bot_not_run':
+    'Ezt a kérést nem hajtottam végre. Próbáld például így: "adj hozzá két jazz számot" vagy "játszd le a következő számot"',
+  'chat.bot_remove_by_number':
+    'Ha csak néhány számot törölnél, írd be a sorszámukat, például "remove track 3"',
+  'chat.bot_clear_hint': 'Ha mindet törölnéd, írd ezt: "clear the playlist"',
+  'chat.bot_track_missing': 'Nincs ilyen sorszámú szám a lejátszási listán',
+  'chat.bot_playlist_missing': 'Ez a lejátszási lista nem érhető el',
+  'chat.bot_cleared': 'A lejátszási lista kiürült. Törölt számok: {{count}}',
+  'chat.bot_list_empty': 'A lejátszási lista már üres',
+  'chat.bot_playing': 'Indítom a lejátszást',
+  'chat.bot_playing_track': 'A(z) {{number}}. szám lejátszása',
+  'chat.bot_paused': 'A lejátszás szünetel',
+  'chat.bot_next': 'Ugrás a következő számra',
   'chat.bot_added_tracks': 'A BOT által hozzáadott számok: {{count}}',
   'chat.bot_added_and_playing': 'A BOT által hozzáadott számok: {{count}}. A lejátszás elindult',
   'chat.bot_rate_limited':
@@ -510,6 +526,9 @@ const hu: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privát neki: {{name}}',
   'chat.cmd_target_not_found': 'Az eszköz nem található: {{target}}',
   'chat.cmd_no_permission': 'Nincs jogosultságod',
+  'chat.cmd_self_refused': 'Ezt a parancsot saját magadon nem használhatod',
+  'chat.cmd_kick_protected': 'A házigazda és az adminisztrátorok nem távolíthatók el',
+  'chat.cmd_kick_protected_pro': 'A szobatulajdonos és az adminisztrátorok nem távolíthatók el',
   'chat.cmd_nick_changed': 'A becenév erre változott: {{name}}',
   'chat.cmd_already_op': '{{name}} már adminisztrátor',
   'chat.cmd_not_op': '{{name}} nem adminisztrátor',
@@ -640,6 +659,8 @@ const hu: Record<I18nKey, string> = {
     'Nem sikerült elküldeni az üzenetet\nA házigazda eszköze nem válaszol',
   'toast.host_unresponsive_blocked':
     'Nem sikerült elküldeni a kérést\nA házigazda eszköze nem válaszol',
+  'toast.host_audio_stopped':
+    'A hang leállt a házigazda eszközén\nA lejátszás akkor indul, ha a házigazda visszakapcsolja a hangot',
   'toast.announcement_available': 'Új közlemény\nNézd meg a csevegőpanelt',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -932,24 +953,27 @@ const hu: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Ha itt folytatod, a korábbi kapcsolat megszakad.',
   'pro.active_tab_replaced': 'Ez a PRO-szoba már meg van nyitva egy másik lapon',
   'pro.use_this_tab': 'Folytatás itt',
-  'pro.upload.retry_unavailable': 'Ez a feltöltés már nem fejezhető be. Válaszd ki újra a fájlt.',
+  'pro.upload.retry_unavailable': 'A feltöltés már nem fejezhető be. Indíts új feltöltést.',
   'pro.upload.failed_retryable': 'A feltöltést nem sikerült befejezni. Próbáld újra.',
   'pro.upload.empty_file': 'Üres fájl nem tölthető fel.',
-  'pro.upload.file_too_large': 'Ez a fájl meghaladja a fájlonkénti 200 MB-os korlátot.',
-  'pro.upload.quota_exceeded': 'A PRO-szoba elérte az 1 GB-os tárhelykorlátot.',
-  'pro.upload.playlist_full': 'A lejátszási lista megtelt.',
+  'pro.upload.file_too_large': 'A méret meghaladja a fájlonkénti 200 MB-os korlátot.',
+  'pro.upload.quota_exceeded':
+    'Ebben a PRO-szobában nincs elég hely. Törölj néhány számot, majd ismételd meg a feltöltést.',
+  'pro.upload.playlist_full':
+    'A lejátszási lista megtelt. Törölj néhány számot, majd ismételd meg a feltöltést.',
   'pro.upload.room_capacity': 'Ebbe a PRO-szobába nem fér több szám.',
   'pro.upload.room_state_limit':
-    'Ebben a PRO-szobában most nem lehet több módosítást végezni. Válaszd ki újra a fájlt egy kicsit később.',
+    'Ebben a PRO-szobában most nem lehet több módosítást végezni. Egy kicsit később indíts új feltöltést.',
   'pro.upload.pending_limit':
     'Ebben a PRO-szobában túl sok a befejezetlen feltöltés. Próbáld újra egy kicsit később.',
   'pro.upload.playlist_switched':
-    'Egy másik lejátszási lista lett aktív, mielőtt ez a szám bekerült volna. Válaszd ki újra a fájlt.',
+    'Egy másik lejátszási lista lett aktív, mielőtt a feltöltés befejeződött volna. Indíts új feltöltést.',
   'pro.upload.permission_required': 'Médiakezelési jogosultság szükséges.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Feltöltés befejezése: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Számok feltöltése: {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Néhány szám feltöltése sikertelen',
+  'pro.upload.all_failed_title': 'A feltöltés sikertelen',
   'pro.upload.batch_failed_message':
     'A kért {{total}} számból {{failed}} számot nem sikerült feltölteni.',
   'pro.upload.cancel_file': '{{name}} feltöltésének megszakítása',

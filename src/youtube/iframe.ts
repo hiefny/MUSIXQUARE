@@ -118,6 +118,7 @@ import {
 import {
   consumePendingAutoSyncOnReadyFromIframe,
   isYouTubeAutoSyncPending,
+  isYouTubePlaybackIntendedFromIframe,
   joinLateNamedYouTubeLive,
 } from './player-runtime-bridge.ts';
 import { isYouTubePauseGateHeld, readYouTubeAppAudio } from './iframe-audio.ts';
@@ -1937,7 +1938,12 @@ export function loadYouTubeVideo(
     // Stop existing media BEFORE creating new scope/session — otherwise
     // stopYouTubeMode() (triggered by player:stop-all-media) disposes the
     // new scope immediately, causing the first-ever IFrame API load to abort.
-    bus.emit('player:stop-all-media');
+    // The decoded track is not used again: a return to its file decodes it anew.
+    // A second video that arrives while the player still loads finds the room in
+    // YouTube mode. Leave the mode first: that stop would otherwise tell the
+    // participants to close the video they have just been told to play.
+    if (isPlaybackModeYouTube()) setPlaybackIdle();
+    bus.emit('player:stop-all-media', { clearBuffer: true });
   }
   setEngineMode('youtube');
   const sessionId = incrementSessionId();
@@ -3160,12 +3166,19 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
     if (routeCurrentProYouTubeObservation('unavailable')) return;
     const hostConn = getState('network.hostConn');
     if (!hostConn) {
+      // An unavailable video is no Play command: in a paused room the video or
+      // track after it waits at its start as well.
+      const startPaused = !isYouTubePlaybackIntendedFromIframe();
       broadcastSystemMessage('youtube.video_unavailable');
       let advanced = false;
-      bus.emit('youtube:try-next-internal', (ok: boolean) => {
-        advanced = ok;
-      });
-      if (!advanced) bus.emit('playlist:next-track');
+      bus.emit(
+        'youtube:try-next-internal',
+        (ok: boolean) => {
+          advanced = ok;
+        },
+        { startPaused },
+      );
+      if (!advanced) bus.emit('playlist:next-track', { startPaused });
     }
     return;
   }

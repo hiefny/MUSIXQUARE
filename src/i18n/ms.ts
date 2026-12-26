@@ -202,7 +202,8 @@ const ms: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Memuatkan...',
   'playlist.track_fallback': 'Trek {{idx}}',
   'playlist.deferred_load_hint': 'Mainkan untuk memuatkan senarai penuh trek',
-  'playlist.host_update_required': 'Sila kemas kini peranti yang menguruskan bilik ini',
+  'playlist.host_answer_pending':
+    'Menunggu respons daripada peranti hos\nPermintaan anda mungkin dilaksanakan kemudian',
   'playlist.queue_full': 'Senarai main sudah penuh',
   'playlist.mutation_retry': 'Senarai main telah berubah\nSila cuba lagi',
   'transfer.host_busy': 'Hos sedang memproses fail lain\nCuba lagi sebentar nanti',
@@ -475,8 +476,23 @@ const ms: Record<I18nKey, string> = {
   'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT hanya tersedia dalam bilik PRO',
   'chat.bot_processing': 'BOT sedang memprosesnya...',
+  'chat.bot_busy': 'Hantar semula selepas permintaan semasa selesai',
   'chat.bot_completed': 'Permintaan BOT selesai',
   'chat.bot_failed': 'BOT tidak dapat menyelesaikan permintaan',
+  'chat.bot_no_results': 'Tiada trek yang sepadan. Tulis tajuk bersama artisnya',
+  'chat.bot_not_run':
+    'Permintaan itu tidak dijalankan. Cuba tulis seperti "tambah dua lagu jazz" atau "mainkan lagu seterusnya"',
+  'chat.bot_remove_by_number':
+    'Untuk memadam sebahagian trek sahaja, tulis nombornya, contohnya "remove track 3"',
+  'chat.bot_clear_hint': 'Untuk memadam semuanya, tulis "clear the playlist"',
+  'chat.bot_track_missing': 'Tiada trek dengan nombor itu dalam senarai main',
+  'chat.bot_playlist_missing': 'Senarai main itu tidak tersedia',
+  'chat.bot_cleared': 'Senarai main dikosongkan. Trek dipadam: {{count}}',
+  'chat.bot_list_empty': 'Senarai main sudah kosong',
+  'chat.bot_playing': 'Memulakan main balik',
+  'chat.bot_playing_track': 'Memainkan trek {{number}}',
+  'chat.bot_paused': 'Main balik dijeda',
+  'chat.bot_next': 'Beralih ke trek seterusnya',
   'chat.bot_added_tracks': 'Trek ditambah oleh BOT: {{count}}',
   'chat.bot_added_and_playing': 'Trek ditambah oleh BOT: {{count}}. Main balik dimulakan',
   'chat.bot_rate_limited': 'Had permintaan BOT dicapai. Tunggu {{duration}} dan cuba lagi',
@@ -512,6 +528,9 @@ const ms: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Bisikan kpd {{name}}',
   'chat.cmd_target_not_found': 'Peranti tidak ditemui: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak mempunyai kebenaran',
+  'chat.cmd_self_refused': 'Anda tidak boleh menggunakan perintah ini pada diri sendiri',
+  'chat.cmd_kick_protected': 'Hos dan pentadbir tidak boleh dikeluarkan',
+  'chat.cmd_kick_protected_pro': 'Pemilik bilik dan pentadbir tidak boleh dikeluarkan',
   'chat.cmd_nick_changed': 'Nama panggilan ditukar kepada {{name}}',
   'chat.cmd_already_op': '{{name}} sudah menjadi pentadbir',
   'chat.cmd_not_op': '{{name}} bukan pentadbir',
@@ -641,6 +660,8 @@ const ms: Record<I18nKey, string> = {
     'Tidak dapat menghantar mesej\nPeranti hos tidak memberikan respons',
   'toast.host_unresponsive_blocked':
     'Tidak dapat menghantar permintaan\nPeranti hos tidak memberikan respons',
+  'toast.host_audio_stopped':
+    'Audio terhenti pada peranti hos\nMain balik bermula apabila hos memulihkan audio',
   'toast.announcement_available': 'Notis baharu\nSemak panel sembang',
 
   // ─── Pemberitahuan statik ────────────────────────────────────────
@@ -935,24 +956,27 @@ const ms: Record<I18nKey, string> = {
   'pro.active_tab_replaced': 'Bilik PRO ini sudah dibuka dalam tab lain',
   'pro.use_this_tab': 'Terus di sini',
   'pro.upload.retry_unavailable':
-    'Muat naik ini tidak lagi dapat diselesaikan. Pilih fail sekali lagi.',
+    'Muat naik tidak lagi dapat diselesaikan. Mulakan muat naik baharu.',
   'pro.upload.failed_retryable': 'Muat naik tidak dapat diselesaikan. Sila cuba lagi.',
   'pro.upload.empty_file': 'Fail kosong tidak boleh dimuat naik.',
-  'pro.upload.file_too_large': 'Fail ini melebihi had 200 MB bagi setiap fail.',
-  'pro.upload.quota_exceeded': 'Bilik PRO ini telah mencapai had storan 1 GB.',
-  'pro.upload.playlist_full': 'Senarai main sudah penuh.',
+  'pro.upload.file_too_large': 'Melebihi had 200 MB bagi setiap fail.',
+  'pro.upload.quota_exceeded':
+    'Bilik PRO ini tidak mempunyai ruang yang cukup. Padam beberapa trek, kemudian muat naik sekali lagi.',
+  'pro.upload.playlist_full':
+    'Senarai main sudah penuh. Padam beberapa trek, kemudian muat naik sekali lagi.',
   'pro.upload.room_capacity': 'Bilik PRO ini tidak dapat menampung trek lagi.',
   'pro.upload.room_state_limit':
-    'Bilik PRO ini tidak dapat menerima perubahan lagi buat masa ini. Pilih fail sekali lagi sebentar nanti.',
+    'Bilik PRO ini tidak dapat menerima perubahan lagi buat masa ini. Mulakan muat naik baharu sebentar nanti.',
   'pro.upload.pending_limit':
     'Terlalu banyak muat naik yang belum selesai dalam bilik PRO ini. Cuba lagi sebentar nanti.',
   'pro.upload.playlist_switched':
-    'Senarai main lain menjadi aktif sebelum trek ini ditambah. Pilih fail sekali lagi.',
+    'Senarai main lain menjadi aktif sebelum muat naik selesai. Mulakan muat naik baharu.',
   'pro.upload.permission_required': 'Kebenaran mengurus media diperlukan.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Menyelesaikan muat naik {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Memuat naik trek {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Sesetengah trek tidak dapat dimuat naik',
+  'pro.upload.all_failed_title': 'Muat naik gagal',
   'pro.upload.batch_failed_message':
     '{{failed}} daripada {{total}} trek yang anda minta tidak dapat dimuat naik.',
   'pro.upload.cancel_file': 'Batalkan muat naik {{name}}',

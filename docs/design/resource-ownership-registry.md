@@ -825,7 +825,9 @@ RO-59 accepted-exception
   command's cancel), `src/network/sync.ts`, `src/ui/manual-sync-overlay-runtime.ts`,
   `src/ui/player-controls.ts`, `src/player/background-return-sync.ts` and `player.ts` (the seek's
   mid-sync check, the late-join bootstrap deferral); `isYouTubeStartTimelineHeld` in `sync.ts`
-  (the small-drift sample, the guest heartbeat and the auxiliary state); `isYouTubeStartArmBusy`
+  (the small-drift sample, the guest heartbeat and the auxiliary state) and in `player.ts` (whether
+  the host's room plays, asked by a press and for a removed or unavailable video);
+  `isYouTubeStartArmBusy`
   in `src/ui/seekbar.ts` and `iframe.ts`'s UI loop; `isYouTubeStartRecoveryActive` in `iframe.ts`'s
   state router; `isYouTubeStartRoomStateHeld` in `iframe.ts`'s auxiliary `YOUTUBE_STATE` hold
   and its UI loop's late live check;
@@ -849,7 +851,9 @@ RO-59 accepted-exception
   later timer merge changes only the owner's answer. The end of a system-audio share
   (`src/audio/system-capture.ts`) and the end of the demo (`src/demo/mode.ts`) both ask `player.ts`
   to put the room's video back at its position through `youtube:restore-room-playback`, the demo
-  always paused; neither commands the player itself.
+  always paused; a removal in a paused room (`src/player/playlist.ts`), and an unavailable video
+  that was not playing, ask the same for the next row, paused at its start; none of them commands
+  the player itself.
   - **The ledger, the run's facades and the run's snapshot** (CHECK 12 since 6B-2): outside
     `zero-start.ts` only the run claim's registration in `player.ts` references the run's
     ownership facades (`isYouTubeZeroStartInFlight` and `isYouTubeZeroStartProtocolActive`: 2, an
@@ -2998,10 +3002,23 @@ RO-59 accepted-exception
 - **Resource:** one connection's data channel and its bulk credit, shared by the main file lane
   and the preload lanes.
 - **Current owners/flows:** the main lane registry in `src/storage/transfer-send.ts`
-  (`_activeUnicasts`, `_peerTransferOwners`, `_preparingUnicasts`; on an ICE interruption it
-  excludes the peer and relies on the guest's recovery request) and the preload registry in
+  (`_activeUnicasts`, `_peerTransferOwners`, `_preparingUnicasts`, `_missedFileTransfers`; on an
+  ICE interruption it excludes the peer, remembers the first chunk it did not get and continues
+  there on `network:peer-ice-recovered`) and the preload registry in
   `src/storage/preload.ts` (`_activePreloadUnicasts`, `_preloadPeerOwners`,
-  `_suspendedPreloadLanes`; it suspends and resumes from chunk 0 on `network:peer-ice-recovered`).
+  `_suspendedPreloadLanes`, `_missedPreloads`; it suspends and resumes from chunk 0 on
+  `network:peer-ice-recovered`).
+  A broadcast of either lane that begins while an established direct receiver is interrupted or
+  not classified again yet leaves it out and remembers the tuple. It starts for that receiver on
+  the next `orchestrator:peer-evaluated`, after the host has published the new route, because a
+  guest without an admitted session drops a main header while its own route is unknown. A guest
+  that still holds the complete file of a new session (its finished preload, or the current file
+  from before YouTube) answers FILE_PREPARE with `PRELOAD_ACK` for that session, and the main lane
+  registers it as a completed owner (`completeHeldFileTransfer`), so the room broadcast and a
+  bootstrap leave it out. Both resumes
+  join a lane that serves or served the same tuple (`resumeMissedFileTransfer`,
+  `startMissedPreloads`, called by `resumeBulkLanes` and `startMissedBulkLanes`), and the guest's
+  own recovery request still replaces them.
   Both lanes read writability and the preload lanes read an interruption through
   `transport-health.ts`, which on a Cloudflare connection (every `CloudflareDataConnection`, PRO
   included, though PRO persistent media does not use these lanes) takes the original route from the
@@ -3038,7 +3055,27 @@ RO-59 accepted-exception
   `[Preload] Yielding preload for <peer> to its file transfer after its connection recovered`; a
   lane that yields at recovery logs no `Resuming` line. Until 9.0.8 both lanes always streamed the
   whole file for the same tuple after recovery (survey F4). A late-join unicast and the room's
-  preload broadcast do not yield.
+  preload broadcast yield in the same way at their next check, without a recovery: a guest whose
+  current file was still arriving when the host selected the next track can ask for that track
+  before its waiting preload's `PRELOAD_START` arrives.
+  A preload broadcast that has become the current file goes on for its slower receivers beside
+  the broadcast of the next track, and each receiver gets the current one first
+  (`canPreloadSend`), so a slow receiver delays no other. `_backgroundTransfers` holds both; the
+  host cancels one as soon as it has left that track. An R2 upload of the next track delays no
+  bulk lane, and it starts after the R2 upload of the current file. That upload ends the unfinished
+  R2 uploads of tracks that the host has left (`endUploadsOfLeftTracks` in
+  `src/share/remote-share.ts`), so they take no uplink from it. It ends the upload of a file only
+  once until one has finished, so files whose upload takes longer than a track plays still arrive.
+  A Standard system audio share holds the current file back, because its guests discard every
+  byte of it: once the share is live the host ends the unfinished main lanes
+  (`holdCurrentFileTransfers`), remembers those receivers and any newcomer
+  (`rememberMissedCurrentFile`), and sends them the whole file when the playback mode leaves the
+  share (`startHeldFileTransfers`). The preload lanes go on. A share that does not start changes
+  nothing. The demo ends the share and then every main lane, also one that still waits for its
+  transport guard (`cancelOutgoingFileTransfers`). At the host's PAUSE after a share or the demo a
+  guest without the file asks for it (`showHostPausedFile` in `src/player/playback.ts`): after the
+  demo only that request brings it, and after a share it replaces the lane that the host has just
+  started, normally before its first chunk.
   Known limits (C5-12 review, 2026-10-25, and C5-12 Inc 3):
   - One stream per tuple is not absolute. Both lanes still carry the whole file when the main lane
     reaches `FILE_END` before the restart's next check (a completed owner is a fence, not a
@@ -3069,16 +3106,23 @@ RO-59 accepted-exception
 - **Deadline owner:** each lane's backpressure timeout.
 - **Timing-constant home:** `src/storage/transfer-backpressure.ts` (Phase 4, C5-3):
   `BULK_LOCAL_BUFFER_LIMIT_BYTES` (64 KiB of local queue, every lane) and
-  `BULK_UNICAST_STALL_TIMEOUT_MS` (30 s, the main-file and preload unicasts). The broadcast stall
-  timeouts stay their own constants and differ on purpose: 5 s for the main-file broadcast
-  (`transfer-send.ts`) and 30 s for the preload broadcast (`preload.ts`), which tolerates
-  congestion longer so a guest does not restart the next track from zero.
+  `BULK_UNICAST_STALL_TIMEOUT_MS` (30 s, the main-file and preload unicasts and the main-file
+  broadcast). The main-file broadcast gave a receiver up after 5 s until its receivers streamed
+  independently; an outage of a few seconds that ICE never reported then cost the guest its 12 s
+  chunk watchdog and the 2 s backoff. The preload broadcast keeps its own constant with the same
+  30 s in `preload.ts`.
 - **Anchor tests:**
   - Supersession: `src/storage/__tests__/preload-lane-ownership.test.ts` "forgets a paused lane
     whose connection was replaced"; both lanes in one release:
     `src/storage/__tests__/bulk-lane-release.test.ts` "%s ends the main lane and the preload lane
     parked behind it".
   - User pause/stop: missing.
+  - After an interruption: `src/storage/__tests__/preload-lane-ownership.test.ts` "continues a
+    broadcast from the first chunk the interrupted receiver did not get", "sends a track selected
+    while the receiver was %s once its route is known again", "leaves an interrupted receiver to
+    its own file request when that one came first", "keeps a receiver whose link stands still for
+    ten seconds in the broadcast" and "preloads the next track that started while the receiver was
+    away (selected since: %s)".
   - Teardown: `src/storage/__tests__/preload-capacity-lifecycle.test.ts` "cancels a parked sender
     without flushing stale bytes into a replacement unicast or ACK".
   - Visibility: n/a (host lanes do not depend on visibility).
@@ -3095,6 +3139,20 @@ RO-59 accepted-exception
     leaves the main lane intact" (the orphan prefix above); and at the wire the C5-0 lab
     `e2e/lab/route-outage.lab.ts` "host traffic for a track advanced during the outage, observed
     at the wire (F4)" (17 s outage; not in CI).
+  - A slow receiver and the next track: `src/storage/__tests__/preload.test.ts` "preloads the
+    track after next to finished peers while a slow one still receives the current", "ends the
+    slow lane of a track that the host has already left" and "does not hold direct peers back
+    for an upload to remote ones".
+  - A system audio share: `preload-lane-ownership.test.ts` "ends an unfinished %s and sends the
+    whole file after the share", "sends a file that was still parked when the share started",
+    "starts at the first chunk again when the link was away before the share", "sends a
+    newcomer of the share the file afterwards, unless another track came", "sends the file once to
+    a device that also asks for it when the share ends" and "sends no held file when the demo takes
+    over from the share"; guest:
+    `src/storage/__tests__/sender-receive-route-order.test.ts` "completes the file sent again
+    after a system audio share that began after %i chunks".
+  - One stream per tuple without an ICE recovery: `preload-lane-ownership.test.ts` "lets a file
+    request for the selected track take over its running preload %s" (broadcast and unicast).
   - The owner's view (C5-8): `preload-lane-ownership.test.ts` "keeps an owner-view lane paused
     while its restart reads connecting, then restarts it on connected (C5-8)", "pauses an
     owner-view unicast whose interrupted route already reads connecting (C5-8)" and "pauses an
@@ -3129,11 +3187,14 @@ RO-59 accepted-exception
   waits: the chunk watchdog feeding the recovery backoff (`src/storage/transfer-receive.ts`,
   `src/storage/recovery.ts`), the FILE_PREPARE and preload waits in `transfer-receive.ts`, the
   preload admission watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
-  waiter (`preload-blob-watchdog` in `src/player/playback.ts`) and the R2 wait
-  (`remote-share-wait-timeout` in `src/share/remote-share.ts`). The host repeats FILE_PREPARE
-  with `uploading` while its R2 upload moves forward, at most once a minute
-  (`REMOTE_WAIT_RENEW_MS`), and each of these repeats arms the R2 wait again, also after it ended.
-  The plain repeat right after a selection does not bring back a wait that failed.
+  waiter (`preload-blob-watchdog` in `src/player/playback.ts`; a PLAY_PRELOADED that precedes its
+  own PRELOAD_START asks for the file after a short random delay, first waiting for the route of
+  its own link while that is unknown, and the START, whenever it comes, moves the guest into this
+  waiter unless a main transfer has begun) and the R2 wait (`remote-share-wait-timeout` in
+  `src/share/remote-share.ts`). The host repeats FILE_PREPARE with `uploading` while its R2 upload
+  moves forward, at most once a minute (`REMOTE_WAIT_RENEW_MS`), and each of these repeats arms the
+  R2 wait again, also after it ended. The plain repeat right after a selection does not bring back
+  a wait that failed.
 - **Target single owner:** unchanged; `file-request-authority.ts` stays the request-slot owner.
   The deadlines move into one typed table; no watchdog merge.
 - **Allowed requesters:** the five waits above, through the request slot.
@@ -3148,7 +3209,8 @@ RO-59 accepted-exception
   and the awaited preload (30 s / 60 s).
   `PRELOAD_RECEIVE_DEADLINE_MS` holds the preload admission (30 s) and progress (15 s) windows
   (`preload.ts`, `preload-watchdog.ts`) and the preload loader watchdog (30 s after PRELOAD_START,
-  15 s after progress). The PLAY_PRELOADED waiter (`playback.ts`) and the R2 wait
+  15 s after progress). `GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS` (11 s) bounds the route check of PLAY and
+  PLAY_PRELOADED. The PLAY_PRELOADED waiter (`playback.ts`) and the R2 wait
   (`REMOTE_WAIT_MS` in `remote-share.ts`) keep their own single-use values. Managed timer keys
   are unchanged.
 - **Anchor tests:**
@@ -3168,7 +3230,11 @@ RO-59 accepted-exception
   publisher session).
 - **Current owners/flows:** split by design. `src/audio/system-capture.ts` owns the native capture
   and the pre-share snapshot and acquires through `beginProLeaseAttempt`, rolling back through the
-  attempt's `releaseIfCurrent`. `src/pro-room/system-audio-service.ts` owns the lease and the
+  attempt's `releaseIfCurrent`. The room keeps the claim for 45 seconds from the press, which a slow
+  choice in the share window can outlast, so before it stops the previous media the capture has the
+  attempt confirm it (`confirmClaim`): one that ran out, or is older than
+  `LEASE_CLAIM_RENEW_AGE_MS`, is taken anew once, and one the room does not give again ends the
+  start with that media still playing. `src/pro-room/system-audio-service.ts` owns the lease and the
   publication: publish (`publishLocalProSystemAudio`; since 9.0.28 a share with LAN-direct targets
   starts its SFU attempt beside the LAN-direct attempt with the sender holding no track,
   `startHeldSfuPublication` with `holdMedia` on the same singleton publisher, owner decision
@@ -3300,7 +3366,9 @@ RO-59 accepted-exception
   Sync) and the restore callback it gives `system-audio-service.ts` both record a repaired return
   in `visibilityReturnReconciledGeneration`. The post-share restore in the service
   (`restorePlaybackAfterRelease`, `resumePlaybackAfterShare`, held while the page is hidden) only
-  decides when to restore and runs through that callback. The callback marks the return it began
+  decides when to restore and runs through that callback. A share that ends during its publisher
+  recovery (RO-20: the recovery fails, or a Stop) is a share that was live too: its restore waits
+  for the idle view that settles the recovery's lease. The callback marks the return it began
   in when its reconcile applied, its liveness is still current, the page is shown and no hide
   came since it began (the generation it captured is still `visibilityReturnGeneration`). A
   foreground pass reconciles as its own owner (the pass object), whose liveness goes stale once
@@ -3398,8 +3466,10 @@ RO-59 accepted-exception
   post-share restore through the runtime's restore callback, manual Sync and the local-output
   rejoin through `requestActiveProRoomPlaybackReconciliation` (every manual Sync shares one owner,
   as with the controller's default before), the press of this device's own PRO share through
-  `holdProPlaybackRepairForLocalShare` (2026-11-18), and the re-apply after a start that did not go
-  live.
+  `holdProPlaybackRepairForLocalShare` (2026-11-18), the end of its start after the start's own STOP
+  of the previous media, a Stop included and a force-stop not, through
+  `oweProPlaybackAfterFailedShareStart` (every medium; what a share's end does when the room had the
+  share live), and the re-apply after a start that did not go live.
 - **Lifecycle operations:** reconcile with `rendezvous`, `youtubeOnly` and `preparePaused`; hold
   (liveness false, no new recovery of the applied checkpoint and no new catch-up of a revision
   known at the press) while this device's own share starts or is live; the press's synchronous
@@ -3422,10 +3492,9 @@ RO-59 accepted-exception
   behaviour by `runtime-system-audio-join.test.ts` "5B-C4-13 residual, expected today: …"; not
   heard on a device. Revisit if Phase 5 device step 5P-5 still reports a second stop after 5B.
   The hold's re-apply after a start that did not go live is one pass: when it fails and no
-  foreground repair was stopped, nothing retries it until the next transition, return or Sync; a
-  start that ends after its own STOP of the previous media with nothing owed (a Stop while the
-  share prepares over an applied checkpoint among them) stays fail-closed as before
-  (`abortPreparedCapture`); a release whose request fails holds the re-apply until the room's
+  foreground repair was stopped, nothing retries it until the next transition, return or Sync (a
+  file shows its title, paused where it stopped, so Play and Sync bring it back); a release whose
+  request fails holds the re-apply until the room's
   share view turns idle (the lease's expiry); and a foreground repair or Sync that applies the
   checkpoint while the re-apply waits for the idle view does not spend it, so the checkpoint is
   re-applied once more then. The settlement when a share replaces the playback leaves a catch-up
@@ -3472,7 +3541,10 @@ RO-59 accepted-exception
     checkpoint re-apply hold" (in the press turn, before the lease attempt and the load-epoch read;
     nothing for a Standard press or a refused PRO press).
   - User pause/stop: `system-audio-service.test.ts` "does not revive an old explicit stop after a
-    newer share generation is observed".
+    newer share generation is observed". A start that ends after its own STOP:
+    `system-capture-stop.test.ts` "a PRO start that stopped a playing file" and
+    `runtime-local-share-hold.test.ts` "brings this device back to the playing file (youtube) its
+    own STOP ended when the publication fails (a Stop while it publishes) …".
   - Teardown: `runtime-local-share-hold.test.ts` "teardown: a room left while the start is pending
     re-applies nothing when it settles".
   - Visibility: `runtime-server-playback.test.ts` "does not re-apply a YouTube checkpoint the
@@ -4497,6 +4569,10 @@ RO-59 accepted-exception
     channel rebuild after it fails, because the room renewed the presence. A terminal answer
     (`isTerminalSessionError`) keeps its handling (`recoverTerminalSession`) and arms no retry.
     Every heartbeat request carries its own `HEARTBEAT_REQUEST_TIMEOUT_MS` deadline.
+  - A failed upload: when the room has not answered for more than two intervals
+    (`presenceAnsweredAtMs`; a locked phone stood still), the upload asks for one forced
+    heartbeat before its failure counts. An expired presence then takes the existing re-entry,
+    which holds the queue and goes on with its files. No timer and no second recovery.
   - The network's return: after a failed presence request, a window `online` event
     (`bindNetworkRefresh`) or a channel that the exhausted phase's rebuild opened sends one
     heartbeat at once (`renewPresenceAfterNetworkReturn`, through the single flight, so it joins a
@@ -4902,13 +4978,16 @@ entry needs the owner's acceptance and is not implied by this registry.
   and download (`src/share/remote-share.ts`), the end of a guided demo track load
   (`src/demo/mode.ts`; the download itself shows in the tour, which hides the app header),
   YouTube playlist indexing (`src/youtube/iframe.ts`), and clears when a load is superseded or
-  ends: a YouTube takeover or stop (`iframe.ts`, `src/youtube/player.ts`), a stuck transfer reset
+  ends: a YouTube takeover or stop (`iframe.ts`, `src/youtube/player.ts`), a stop that cancels the
+  load (`src/player/transport.ts`, since App 9.0.884), a stuck transfer reset
   (`src/storage/storage.ts`, `src/storage/recovery.ts`) and a failed guest join
   (`src/ui/setup.ts`).
 - **Target single owner:** unchanged. The writers share the key on purpose and carry no token: a
   newer load or a mode switch must clear whatever the older load left on the header, and a
-  per-flow token would make every superseding path learn every other flow's token. No report of a
-  wrong or stuck header text exists.
+  per-flow token would make every superseding path learn every other flow's token. One stuck text
+  is known: a playlist switch, or the removal of the only track, while the host was still decoding
+  left "Preparing" on the header, because a cancelled load hides only while it is the newest one.
+  Since App 9.0.884 the stop that cancels the load clears it.
 - **Allowed requesters:** the files above, pinned per file by the resource-ownership guard (CHECK
   8). Anything that can overlap the foreground load shows its own named holder: PRO transfers
   and a PRO room entry's wait for the server (`src/pro-room/runtime.ts`, `src/player/transport.ts`;
@@ -4933,7 +5012,8 @@ entry needs the owner's acceptance and is not implied by this registry.
   - Supersession: `src/ui/__tests__/toast.test.ts` "lets a newer no-ID show take over the
     foreground load's text" and "keeps default progress behind an explicitly named foreground
     holder".
-  - User pause/stop: n/a; a stop ends the load, which hides through its own path.
+  - User pause/stop: `src/player/__tests__/transport-controls.test.ts` "clears the header text of
+    the load that a stop cancels".
   - Teardown: `toast.test.ts` "lets a no-ID hide end only the default holder, never a named one".
   - Visibility: n/a (the header progress snaps while the page is hidden).
 - **Status:** `owner-in-place`. Phase 2 named the owner and the writers instead of adding tokens.
@@ -5270,7 +5350,8 @@ entry needs the owner's acceptance and is not implied by this registry.
     asset it describes;
   - explicit delete: no receipt once it commits. While its R2 objects are deleted, the marker's
     pending receipt fences a same-key resend; the commit that finishes the delete releases it.
-    The App sends every delete once with a fresh key and only logs a failure
+    The App sends every delete with a fresh key and only logs a failure. The release of a failed
+    upload's reservation is sent again, with a new key, before that file is reserved again
     (`src/pro-room/playlist-state-manager.ts`, `src/pro-room/media-transfer.ts`).
 
   A receipt an earlier Worker wrote (24 hours, or again after a rollback to one) is cut to its
@@ -5317,16 +5398,18 @@ entry needs the owner's acceptance and is not implied by this registry.
   release a settled completion or reserve receipt, release the receipt of a finished delete,
   fence a pending delete (the marker).
 - **Deadline owner:** none; receipts are fences, not attempts. Each request's deadline stays with
-  its sender (the App's 15 s control deadline, the playback controller's attempt timeout, the BOT
-  pipeline and lease).
+  its sender (the App's 15 s control deadline, the playback controller's attempt timeout, the App's
+  40 s wait for a BOT answer, the BOT pipeline and lease).
 - **Timing-constant home:** `cloudflare/pro-room-receipt-timing.ts`:
   `PRO_ROOM_REQUEST_RECEIPT_TTL_MS` (2 min), `PRO_ROOM_BOT_REQUEST_LEASE_MS` (45 s, moved from the
-  Worker), `PRO_ROOM_PLAYBACK_COMMAND_REQUEST_TIMEOUT_MS` (6 s) and
+  Worker), `PRO_ROOM_BOT_PIPELINE_TIMEOUT_MS` (35 s, the App Worker's BOT run),
+  `PRO_ROOM_BOT_CLIENT_TIMEOUT_MS` (40 s, the App's wait for its answer), `PRO_ROOM_PLAYBACK_COMMAND_REQUEST_TIMEOUT_MS` (6 s) and
   `PRO_ROOM_PLAYBACK_COMMAND_ATTEMPTS` (2), both moved from `src/pro-room/playback-controller.ts`,
   which imports them, and the derived `proRoomPlaybackReceiptTtlMs` and
   `proRoomCompletionReceiptTtlMs`. The presence window, orphan GC grace and reservation lifetime
   stay the Worker's configured `PRESENCE_TTL_SECONDS`, `ASSET_GC_GRACE_SECONDS` and
-  `RESERVATION_TTL_SECONDS` (`cloudflare/wrangler.pro-room.toml`). Other ledgers keep their own
+  `RESERVATION_TTL_SECONDS` (`cloudflare/wrangler.pro-room.toml`), which the Worker lengthens for a
+  file that needs longer at 0.5 Mbps (`uploadReservationTtlMs`, up to 60 min). Other ledgers keep their own
   values: Developer mutation and presence-close `IDEMPOTENCY_TTL_MS` (24 h), session-create and
   Developer command receipts 10 min.
 - **Anchor tests:**

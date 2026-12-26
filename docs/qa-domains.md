@@ -934,11 +934,11 @@ P0/P1/P2는 **QA 실행 순서**다. 발견된 결함의 심각도나 배포 승
 
 ### QA082. BOT 요청·비용·방 변경·결과 — P1
 
-**판정:** authenticated room/session lease·request ID·권한·현재 요청 제한(인증 토큰별 분당 3회, 방별 기준 시점부터 1시간당 100회)을 지킨다. 모델 응답이 늦어도 다른 방·계정에 명령·채팅 결과를 적용하지 않아야 한다. 예전 일일 제한은 폐기된 계약이며 현재 검사 기준으로 사용하지 않는다.
+**판정:** authenticated room/session lease·request ID·권한·현재 요청 제한(인증 토큰별 분당 3회, 방별 기준 시점부터 1시간당 100회)을 지킨다. 모델 응답이 늦어도 다른 방·계정에 명령·채팅 결과를 적용하지 않아야 한다. 예전 일일 제한은 폐기된 계약이며 현재 검사 기준으로 사용하지 않는다. BOT이 스스로 쓰는 답(실행하지 않음, 삭제한 개수, 재생 상태 등)은 서버가 한국어나 영어로 보내고 각 기기가 자기 앱 언어로 보여 준다. 맞는 트랙이 없거나 재생목록이 가득 찼거나 재생할 트랙이 없거나 재생 중인 미디어가 없으면 실패가 아니라 그 이유를 답으로 보낸다. 마지막 트랙에서 다음 트랙을 부탁하면 마지막 미디어가 끝났다고 답한다. 시스템 오디오 공유 중에 일시정지를 부탁했는데 멈출 미디어가 없으면, 공유는 계속 들리므로 멈췄다고 하지 않고 실패로 답한다.
 
 **방법:** 자동 / 브라우저 / 로컬서비스 / 운영확인
 
-**대표 구현:** [cloudflare/pro-bot.ts](../cloudflare/pro-bot.ts), [src/pro-room/runtime.ts](../src/pro-room/runtime.ts)
+**대표 구현:** [cloudflare/pro-bot.ts](../cloudflare/pro-bot.ts), [cloudflare/pro-bot-answers.ts](../cloudflare/pro-bot-answers.ts), [src/pro-room/runtime.ts](../src/pro-room/runtime.ts)
 
 **기존 검사 진입점:** [src/pro-room/__tests__/pro-room-worker.test.ts](../src/pro-room/__tests__/pro-room-worker.test.ts), [src/pro-room/__tests__/runtime-bot-session-lease.test.ts](../src/pro-room/__tests__/runtime-bot-session-lease.test.ts)
 

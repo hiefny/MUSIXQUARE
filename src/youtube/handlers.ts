@@ -331,9 +331,7 @@ export function handleRequestYouTubeSubSeek(
 
   // Match local sub-row selection: the canonical load owns retained iframe
   // handoff, guest descriptors, and the subsequent zero-start/rendezvous.
-  bus.emit('playlist:play-track', queueItemId, subIdx, {
-    navigateToPlay: !isCurrent,
-  });
+  bus.emit('playlist:play-track', queueItemId, subIdx);
 }
 
 /**

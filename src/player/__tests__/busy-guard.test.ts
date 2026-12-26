@@ -19,7 +19,7 @@ import { transition } from '../lifecycle.ts';
 import { setPlaybackFilePaused, setPlaybackFilePlaying } from '../ownership.ts';
 import { getPendingPlayTime, setCurrentAudioBuffer } from '../_state.ts';
 import { play, seekTo, skipTime, togglePlay } from '../transport.ts';
-import { playPrevTrack } from '../playlist.ts';
+import { initPlaylist, playPrevTrack } from '../playlist.ts';
 import {
   registerProPlaybackCommandHandler,
   resetProPlaybackAuthorityHooks,
@@ -282,21 +282,26 @@ describe('busy-window guards (SA-04 family)', () => {
     }
   });
 
-  it('handleRequestSeek (OP → host) drops the seek while preparing', async () => {
+  it.each([
+    { type: MSG.REQUEST_SEEK, time: 42 },
+    { type: MSG.REQUEST_PLAY, time: 42 },
+    { type: MSG.REQUEST_SKIP_TIME, sec: 10 },
+    { type: MSG.REQUEST_PREV_TRACK },
+  ])('drops an administrator request while preparing and says so: $type', async (request) => {
     initPlayback();
-    enterBusyWindow();
+    initPlaylist();
+    setState('playlist.currentQueueItemId', getState('playlist.items')[0]?.queueItemId ?? null);
+    enterBusyWindow(0);
 
     const opConn = getState('network.connectedPeers')[0].conn as DataConnection;
-    await handleData(
-      {
-        type: MSG.REQUEST_SEEK,
-        time: 42,
-        queueItemId: getState('playlist.currentQueueItemId')!,
-      },
-      opConn,
-    );
+    setState('network.appRole', 'host');
+    setState('network.activeHostConnByPeerId', new Map([[opConn.peer, opConn]]));
+    await handleData({ ...request, queueItemId: getState('playlist.currentQueueItemId')! }, opConn);
 
-    expect(send).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledExactlyOnceWith({
+      type: MSG.OPERATOR_TOAST,
+      i18nKey: 'toast.sync_not_ready',
+    });
     expect(getState('player.pausedAt')).toBe(0);
   });
 

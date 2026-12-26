@@ -404,6 +404,7 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/app-build-floor-contract.ts',
     'cloudflare/pro-room-generation.ts',
     'cloudflare/pro-room-effects.ts',
+    'cloudflare/pro-bot-answers.ts',
     'cloudflare/pro-room-permissions.ts',
     'cloudflare/pro-room-playlists.ts',
     'cloudflare/pro-room-queue-mode.ts',
@@ -507,6 +508,8 @@ const TARGET_RUNTIME_PATHS = Object.freeze({
     'cloudflare/service-maintenance.ts',
     'cloudflare/app-build-floor-contract.ts',
     'cloudflare/pro-bot.ts',
+    'cloudflare/pro-bot-answers.ts',
+    'cloudflare/pro-bot-control-words.ts',
     'cloudflare/pro-room-body.ts',
     'cloudflare/pro-youtube-duration.ts',
     // The browser upload probe bundles the PRO media duration readers.

@@ -298,7 +298,8 @@ const ptBr: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Carregando...',
   'playlist.track_fallback': 'Faixa {{idx}}',
   'playlist.deferred_load_hint': 'Reproduza para carregar a lista completa de faixas',
-  'playlist.host_update_required': 'Atualize o dispositivo que gerencia esta sala',
+  'playlist.host_answer_pending':
+    'Aguardando resposta do dispositivo do anfitrião\nSua solicitação pode ser aplicada mais tarde',
   'playlist.queue_full': 'A playlist está cheia',
   'playlist.mutation_retry': 'A playlist mudou\nTente novamente',
   'transfer.host_busy': 'O anfitrião está processando outro arquivo\nTente novamente em instantes',
@@ -607,6 +608,8 @@ const ptBr: Record<I18nKey, string> = {
     'Não foi possível enviar a mensagem\nO dispositivo do anfitrião não está respondendo',
   'toast.host_unresponsive_blocked':
     'Não foi possível enviar a solicitação\nO dispositivo do anfitrião não está respondendo',
+  'toast.host_audio_stopped':
+    'O áudio está parado no dispositivo do anfitrião\nA reprodução começa quando o anfitrião ativar o áudio',
   'toast.announcement_available': 'Há um novo aviso\nConfira o chat',
   'toast.copy_failed': 'Não foi possível copiar',
   'toast.email_copied': 'Endereço de e-mail copiado!',
@@ -859,25 +862,26 @@ const ptBr: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Continuar aqui encerrará a conexão anterior.',
   'pro.active_tab_replaced': 'Esta sala PRO já está aberta em outra aba',
   'pro.use_this_tab': 'Continuar aqui',
-  'pro.upload.retry_unavailable':
-    'Este envio não pode mais ser concluído. Selecione o arquivo novamente.',
+  'pro.upload.retry_unavailable': 'O envio não pode mais ser concluído. Inicie um novo envio.',
   'pro.upload.failed_retryable': 'Não foi possível concluir o envio. Tente novamente.',
   'pro.upload.empty_file': 'Não é possível enviar um arquivo vazio.',
-  'pro.upload.file_too_large': 'Este arquivo excede o limite de 200 MB por arquivo.',
-  'pro.upload.quota_exceeded': 'Esta sala PRO atingiu o limite de armazenamento de 1 GB.',
-  'pro.upload.playlist_full': 'A playlist está cheia.',
+  'pro.upload.file_too_large': 'O limite de 200 MB por arquivo foi excedido.',
+  'pro.upload.quota_exceeded':
+    'Esta sala PRO não tem espaço suficiente. Exclua algumas faixas e repita o envio.',
+  'pro.upload.playlist_full': 'A playlist está cheia. Exclua algumas faixas e repita o envio.',
   'pro.upload.room_capacity': 'Esta sala PRO não comporta mais faixas.',
   'pro.upload.room_state_limit':
-    'Esta sala PRO não aceita mais alterações no momento. Selecione o arquivo novamente daqui a pouco.',
+    'Esta sala PRO não aceita mais alterações no momento. Inicie um novo envio daqui a pouco.',
   'pro.upload.pending_limit':
     'Há muitos envios não concluídos nesta sala PRO. Tente novamente daqui a pouco.',
   'pro.upload.playlist_switched':
-    'Outra playlist ficou ativa antes de esta faixa ser adicionada. Selecione o arquivo novamente.',
+    'Outra playlist ficou ativa antes de o envio terminar. Inicie um novo envio.',
   'pro.upload.permission_required': 'É necessária permissão para gerenciar mídia.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Concluindo envio {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Enviando faixas {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Não foi possível enviar algumas faixas',
+  'pro.upload.all_failed_title': 'Falha no envio',
   'pro.upload.batch_failed_message':
     'Não foi possível enviar {{failed}} das {{total}} faixas solicitadas.',
   'pro.upload.cancel_file': 'Cancelar o envio de {{name}}',
@@ -913,8 +917,24 @@ const ptBr: Record<I18nKey, string> = {
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'O BOT está disponível apenas em salas PRO',
   'chat.bot_processing': 'O BOT está processando a solicitação...',
+  'chat.bot_busy': 'Envie de novo quando a solicitação atual terminar',
   'chat.bot_completed': 'Solicitação do BOT concluída',
   'chat.bot_failed': 'O BOT não conseguiu concluir a solicitação',
+  'chat.bot_no_results':
+    'Nenhuma faixa correspondente encontrada. Escreva o título junto com o artista',
+  'chat.bot_not_run':
+    'Não executei essa ação. Tente algo como "adicione duas faixas de jazz" ou "toque a próxima faixa"',
+  'chat.bot_remove_by_number':
+    'Para excluir só algumas faixas, informe os números delas, por exemplo "remove track 3"',
+  'chat.bot_clear_hint': 'Para excluir todas, escreva "clear the playlist"',
+  'chat.bot_track_missing': 'Não há faixa com esse número na playlist',
+  'chat.bot_playlist_missing': 'Essa playlist não está disponível',
+  'chat.bot_cleared': 'Playlist esvaziada. Faixas excluídas: {{count}}',
+  'chat.bot_list_empty': 'A playlist já está vazia',
+  'chat.bot_playing': 'Iniciando a reprodução',
+  'chat.bot_playing_track': 'Reproduzindo a faixa {{number}}',
+  'chat.bot_paused': 'Reprodução pausada',
+  'chat.bot_next': 'Indo para a próxima faixa',
   'chat.bot_added_tracks': 'Faixas adicionadas pelo BOT: {{count}}',
   'chat.bot_added_and_playing': 'Faixas adicionadas pelo BOT: {{count}}. Reprodução iniciada',
   'chat.bot_rate_limited':
@@ -953,6 +973,10 @@ const ptBr: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privado para {{name}}',
   'chat.cmd_target_not_found': 'Dispositivo não encontrado: {{target}}',
   'chat.cmd_no_permission': 'Você não tem permissão',
+  'chat.cmd_self_refused': 'Você não pode usar este comando em si mesmo',
+  'chat.cmd_kick_protected': 'O anfitrião e os administradores não podem ser removidos',
+  'chat.cmd_kick_protected_pro':
+    'O proprietário da sala e os administradores não podem ser removidos',
   'chat.cmd_nick_changed': 'Apelido alterado para {{name}}',
   'chat.cmd_already_op': '{{name}} já é administrador',
   'chat.cmd_not_op': '{{name}} não é administrador',

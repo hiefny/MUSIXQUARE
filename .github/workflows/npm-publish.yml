@@ -7,6 +7,9 @@ name: npm publish
 # - check: build, test and keep the tarball. Works before the package exists on npm.
 # - stage: the same, then `npm stage publish` of that exact tarball.
 #
+# Both modes stop first when the commit's own main CI has not succeeded. Whether
+# production runs that commit's App and API stays a manual check in the procedure.
+#
 # npm matches this file's name and the environment name exactly. Renaming either one
 # breaks publishing until the trusted publisher is deleted and created again.
 # Procedure: docs/hotfix-procedure.md, "npm package".
@@ -36,6 +39,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
     outputs:
       dist_tag: ${{ steps.version.outputs.dist_tag }}
       sha512: ${{ steps.pack.outputs.sha512 }}
@@ -53,6 +59,12 @@ jobs:
           node-version-file: .node-version
           # A cache written by another run must not reach a published file.
           package-manager-cache: false
+
+      # Before any dependency is installed, so only this step sees the token.
+      - name: Require the main CI of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-evidence.mts require-main-ci
 
       - name: Install dependencies with pinned npm
         run: corepack npm ci

@@ -16,7 +16,10 @@ import { handleData } from '../protocol.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../standard-room-authority.ts';
 
 const REQUEST_ID = '11111111-1111-4111-8111-111111111111';
+const OTHER_REQUEST_ID = '33333333-3333-4333-8333-333333333333';
+const THIRD_REQUEST_ID = '40000000-0000-4000-8000-000000000004';
 const QUEUE_ITEM_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const FIRST_QUEUE_ITEM_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 function connection(peer = 'peer-1'): DataConnection & { send: ReturnType<typeof vi.fn> } {
   return { peer, open: true, send: vi.fn() } as unknown as DataConnection & {
@@ -63,6 +66,26 @@ function addYoutubeRequest(): ProtocolMsg<typeof MSG.REQUEST_PLAYLIST_ADD_YOUTUB
   };
 }
 
+function moveRequest(
+  requestId: string,
+  beforeQueueItemId: string | null,
+): ProtocolMsg<typeof MSG.REQUEST_PLAYLIST_REORDER> {
+  return {
+    type: MSG.REQUEST_PLAYLIST_REORDER,
+    requestId,
+    baseRevision: 0,
+    queueItemId: QUEUE_ITEM_ID,
+    beforeQueueItemId,
+  };
+}
+
+function switchRequest(
+  requestId: string,
+  slot: number,
+): ProtocolMsg<typeof MSG.REQUEST_PLAYLIST_SWITCH> {
+  return { type: MSG.REQUEST_PLAYLIST_SWITCH, requestId, baseRevision: 0, slot };
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   resetState();
@@ -92,6 +115,272 @@ describe('standard queue mutation result fence', () => {
     expect(failures).toEqual([['accept-timeout', null]]);
     expect(conn.send).toHaveBeenCalledTimes(1);
     unsubscribe();
+  });
+
+  it('keeps a request the host has not answered, and sends the same one when it is repeated', async () => {
+    const conn = connection('host');
+    configureGuest(conn);
+    const failures: Array<[string, string | null]> = [];
+    const unsubscribe = bus.on('standard-room:queue-mutation-failed', (reason, code) => {
+      failures.push([reason, code]);
+    });
+    const firstApplied = vi.fn();
+    const repeatApplied = vi.fn();
+    const otherApplied = vi.fn();
+    const original = addYoutubeRequest();
+    const { acceptTimeoutMs, youtubeAddSettleTimeoutMs } = standardQueueMutationTimingForTests;
+
+    sendStandardQueueMutationRequest(original, { onApplied: firstApplied });
+    // A sleeping host is silent for minutes. Nothing claims a failure meanwhile.
+    vi.advanceTimersByTime(youtubeAddSettleTimeoutMs * 2);
+    expect(failures).toEqual([['accept-timeout', null]]);
+
+    setState('playlist.revision', 3);
+    const repeat = { ...original, requestId: OTHER_REQUEST_ID, baseRevision: 3, title: 'Later' };
+    const other = {
+      ...original,
+      requestId: '40000000-0000-4000-8000-000000000004',
+      sourceUrl: 'https://www.youtube.com/watch?v=Z1B2c3D4e5F',
+    };
+    expect(sendStandardQueueMutationRequest(repeat, { onApplied: repeatApplied })).toBe(true);
+    expect(sendStandardQueueMutationRequest(other, { onApplied: otherApplied })).toBe(true);
+    expect(vi.mocked(conn.send).mock.calls.map(([message]) => message)).toEqual([
+      original,
+      original,
+      other,
+    ]);
+    vi.advanceTimersByTime(acceptTimeoutMs);
+    expect(failures).toEqual(Array(3).fill(['accept-timeout', null]));
+
+    // The host wakes up and answers both copies of the first request.
+    const answer = {
+      type: MSG.OPERATOR_QUEUE_MUTATION_RESULT,
+      requestId: original.requestId,
+      phase: 'accepted',
+      outcome: null,
+      revision: 3,
+      code: null,
+    } as const;
+    await handleData(answer, conn);
+    await handleData({ ...answer, phase: 'settled', outcome: 'applied', revision: 4 }, conn);
+    await handleData(answer, conn);
+    await handleData({ ...answer, phase: 'settled', outcome: 'applied', revision: 4 }, conn);
+    vi.advanceTimersByTime(youtubeAddSettleTimeoutMs * 2);
+
+    expect(firstApplied).not.toHaveBeenCalled();
+    expect(repeatApplied).toHaveBeenCalledOnce();
+    expect(otherApplied).not.toHaveBeenCalled();
+    expect(failures).toHaveLength(3);
+    // Answered: the same track asked for again is a new request.
+    sendStandardQueueMutationRequest(repeat);
+    expect(conn.send).toHaveBeenLastCalledWith(repeat);
+    unsubscribe();
+  });
+
+  it.each([
+    [
+      'move',
+      moveRequest(REQUEST_ID, FIRST_QUEUE_ITEM_ID),
+      moveRequest(OTHER_REQUEST_ID, null),
+      moveRequest(THIRD_REQUEST_ID, FIRST_QUEUE_ITEM_ID),
+    ],
+    [
+      'playlist switch',
+      switchRequest(REQUEST_ID, 1),
+      switchRequest(OTHER_REQUEST_ID, 2),
+      switchRequest(THIRD_REQUEST_ID, 1),
+    ],
+  ])(
+    'sends a late %s again as a new request, so the last one counts',
+    (_name, first, other, last) => {
+      const conn = connection('host');
+      configureGuest(conn);
+      setState('network.standardRoomCapabilities', ['queue.mutate']);
+
+      // The host is late. It applies each request ID once, in the order sent.
+      sendStandardQueueMutationRequest(first);
+      vi.advanceTimersByTime(1_200);
+      sendStandardQueueMutationRequest(other);
+      vi.advanceTimersByTime(1_800);
+      sendStandardQueueMutationRequest(last);
+
+      expect(conn.send.mock.calls.map(([message]) => message)).toEqual([first, other, last]);
+    },
+  );
+
+  it.each(['asked for', 'arrived'])(
+    'sends a late track again as a new request when a playlist switch was %s since',
+    (switched) => {
+      const conn = connection('host');
+      configureGuest(conn);
+      setState('network.standardRoomCapabilities', ['media.add', 'queue.mutate']);
+      setState('playlist.slots', { activeSlot: 0, slots: [] });
+      const first = addYoutubeRequest();
+      const again = { ...first, requestId: THIRD_REQUEST_ID };
+
+      // The host adds a track to the playlist that is open when it reads the request.
+      sendStandardQueueMutationRequest(first);
+      if (switched === 'arrived') {
+        setState('playlist.slots', { activeSlot: 2, slots: [] });
+      } else {
+        sendStandardQueueMutationRequest(switchRequest(OTHER_REQUEST_ID, 2));
+      }
+      vi.advanceTimersByTime(standardQueueMutationTimingForTests.acceptTimeoutMs);
+      sendStandardQueueMutationRequest(again);
+      expect(conn.send).toHaveBeenLastCalledWith(again);
+
+      // Nothing was switched since that one, so it is the request to repeat now.
+      vi.advanceTimersByTime(standardQueueMutationTimingForTests.acceptTimeoutMs);
+      sendStandardQueueMutationRequest({ ...first, requestId: QUEUE_ITEM_ID });
+      expect(conn.send).toHaveBeenLastCalledWith(again);
+    },
+  );
+
+  describe('a late request that the host has accepted but not settled', () => {
+    const original = {
+      ...addYoutubeRequest(),
+      sourceUrl: 'https://www.youtube.com/playlist?list=PLtest',
+    };
+    const repeat = { ...original, requestId: OTHER_REQUEST_ID, baseRevision: 3 };
+    const answer: ProtocolMsg<typeof MSG.OPERATOR_QUEUE_MUTATION_RESULT> = {
+      type: MSG.OPERATOR_QUEUE_MUTATION_RESULT,
+      requestId: original.requestId,
+      phase: 'accepted',
+      outcome: null,
+      revision: 0,
+      code: null,
+    };
+    const applied = { ...answer, phase: 'settled', outcome: 'applied', revision: 1 } as const;
+    const { acceptTimeoutMs, youtubeAddSettleTimeoutMs } = standardQueueMutationTimingForTests;
+    let conn: ReturnType<typeof connection>;
+    let failures: string[];
+    let unsubscribe: () => void;
+
+    beforeEach(() => {
+      conn = connection('host');
+      configureGuest(conn);
+      failures = [];
+      unsubscribe = bus.on('standard-room:queue-mutation-failed', (reason) => {
+        failures.push(reason);
+      });
+    });
+
+    afterEach(() => unsubscribe());
+
+    const sent = (): unknown[] => vi.mocked(conn.send).mock.calls.map(([message]) => message);
+
+    it('sends the same one when it is repeated, without a second waiting notice', async () => {
+      const onApplied = vi.fn();
+      sendStandardQueueMutationRequest(original);
+      vi.advanceTimersByTime(acceptTimeoutMs);
+      await handleData(answer, conn);
+
+      expect(sendStandardQueueMutationRequest(repeat, { onApplied })).toBe(true);
+      await handleData(answer, conn);
+      vi.advanceTimersByTime(acceptTimeoutMs * 2);
+      expect(sent()).toEqual([original, original]);
+      expect(failures).toEqual(['accept-timeout']);
+
+      await handleData(applied, conn);
+      await handleData(applied, conn);
+      vi.advanceTimersByTime(youtubeAddSettleTimeoutMs * 2);
+      expect(onApplied).toHaveBeenCalledOnce();
+      expect(failures).toEqual(['accept-timeout']);
+
+      sendStandardQueueMutationRequest(repeat);
+      expect(conn.send).toHaveBeenLastCalledWith(repeat);
+    });
+
+    it('keeps it after the settle time, for a repeat and for a late confirmation', async () => {
+      const firstApplied = vi.fn();
+      const repeatApplied = vi.fn();
+      sendStandardQueueMutationRequest(original, { onApplied: firstApplied });
+      await handleData(answer, conn);
+      vi.advanceTimersByTime(youtubeAddSettleTimeoutMs);
+      expect(failures).toEqual(['settle-timeout']);
+
+      sendStandardQueueMutationRequest(repeat, { onApplied: repeatApplied });
+      expect(sent()).toEqual([original, original]);
+      // The host is still silent, so the repeat is reported as waiting too.
+      vi.advanceTimersByTime(acceptTimeoutMs);
+      expect(failures).toEqual(['settle-timeout', 'accept-timeout']);
+
+      await handleData(answer, conn);
+      await handleData(applied, conn);
+      vi.advanceTimersByTime(youtubeAddSettleTimeoutMs * 2);
+      expect(firstApplied).not.toHaveBeenCalled();
+      expect(repeatApplied).toHaveBeenCalledOnce();
+      expect(failures).toHaveLength(2);
+    });
+
+    it('confirms it when the host settles it after the settle time', async () => {
+      const onApplied = vi.fn();
+      sendStandardQueueMutationRequest(original, { onApplied });
+      await handleData(answer, conn);
+      vi.advanceTimersByTime(youtubeAddSettleTimeoutMs);
+      await handleData(applied, conn);
+      expect(onApplied).toHaveBeenCalledOnce();
+      expect(failures).toEqual(['settle-timeout']);
+    });
+
+    it('keeps it when the host repeats an unchanged grant', () => {
+      sendStandardQueueMutationRequest(original);
+      vi.advanceTimersByTime(acceptTimeoutMs);
+      setState('network.standardRoomCapabilities', ['media.add']);
+      sendStandardQueueMutationRequest(repeat);
+      expect(sent()).toEqual([original, original]);
+    });
+
+    it('ends what it shows when it is reported as late, and shows it again for a repeat', async () => {
+      const firstEnded = vi.fn();
+      const repeatEnded = vi.fn();
+      sendStandardQueueMutationRequest(original);
+      onStandardQueueMutationEnd(original.requestId, firstEnded);
+      vi.advanceTimersByTime(acceptTimeoutMs - 1);
+      expect(firstEnded).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(firstEnded).toHaveBeenCalledOnce();
+
+      sendStandardQueueMutationRequest(repeat);
+      onStandardQueueMutationEnd(repeat.requestId, repeatEnded);
+      await handleData(answer, conn);
+      expect(repeatEnded).not.toHaveBeenCalled();
+      await handleData(applied, conn);
+      expect(repeatEnded).toHaveBeenCalledOnce();
+      expect(firstEnded).toHaveBeenCalledOnce();
+    });
+
+    it('tells the latest sender when the host refuses it late', async () => {
+      const firstRejected = vi.fn();
+      const repeatRejected = vi.fn();
+      sendStandardQueueMutationRequest(original, { onRejected: firstRejected });
+      vi.advanceTimersByTime(acceptTimeoutMs);
+      sendStandardQueueMutationRequest(repeat, { onRejected: repeatRejected });
+      await handleData(answer, conn);
+      await handleData(
+        { ...answer, phase: 'settled', outcome: 'rejected', code: 'demo-active' },
+        conn,
+      );
+      expect(firstRejected).not.toHaveBeenCalled();
+      expect(repeatRejected).toHaveBeenCalledOnce();
+      expect(failures).toEqual(['accept-timeout', 'rejected']);
+    });
+
+    it('keeps it when a repeat cannot be sent', () => {
+      const ended = vi.fn();
+      sendStandardQueueMutationRequest(original);
+      vi.advanceTimersByTime(acceptTimeoutMs);
+      conn.send.mockImplementationOnce(() => {
+        throw new Error('buffer full');
+      });
+      expect(sendStandardQueueMutationRequest(repeat)).toBe(false);
+      onStandardQueueMutationEnd(repeat.requestId, ended);
+      expect(ended).toHaveBeenCalledOnce();
+      vi.advanceTimersByTime(acceptTimeoutMs * 2);
+      expect(failures).toEqual(['accept-timeout', 'send-failed']);
+      sendStandardQueueMutationRequest(repeat);
+      expect(sent()).toEqual([original, original, original]);
+    });
   });
 
   it('accepts then settles without writing guest playlist state', async () => {
@@ -144,11 +433,13 @@ describe('standard queue mutation result fence', () => {
     vi.advanceTimersByTime(standardQueueMutationTimingForTests.acceptTimeoutMs);
     expect(onRejected).not.toHaveBeenCalled();
 
-    const requestId = '88888888-8888-4888-8888-888888888888';
+    // Asked for again, the late request goes out once more under its own ID.
     sendStandardQueueMutationRequest(
-      { ...addYoutubeRequest(), requestId },
+      { ...addYoutubeRequest(), requestId: '88888888-8888-4888-8888-888888888888' },
       { onApplied, onRejected },
     );
+    const { requestId } = vi.mocked(conn.send).mock.lastCall![0] as { requestId: string };
+    expect(requestId).toBe(REQUEST_ID);
     for (const phase of ['accepted', 'settled'] as const) {
       await handleData(
         {

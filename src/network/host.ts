@@ -29,7 +29,7 @@ import { broadcastSystemMessage, sendLatestPinnedNotice } from '../chat/protocol
 
 import {
   detectConnectionType,
-  getPeerLabelBySlot,
+  getPeerLabelByNumber,
   getAvailablePeerSlot,
   assignPeerSlot,
   releasePeerSlot,
@@ -50,6 +50,8 @@ import {
   updateStandardRoomAdministratorPermissions,
 } from './standard-room-authority.ts';
 import { detachHostPeerConnection } from './host-peer-departure.ts';
+import { assignMemberNumber } from './member-numbers.ts';
+import { isRoomVisitKey } from './room-visit.ts';
 import {
   JOIN_BOOTSTRAP_TIMEOUT_MS,
   isJoinBootstrapPayloadFrame,
@@ -77,10 +79,19 @@ function isStandardRoom(): boolean {
   return getRoomContext().kind === 'standard';
 }
 
-function connectionDevicePlatform(conn: DataConnection) {
+/** What the guest says about its own device. */
+function connectionDevice(
+  conn: DataConnection,
+): Pick<ConnectedPeer, 'devicePlatform' | 'visitKey'> {
   const metadata = conn.metadata;
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return 'other' as const;
-  return normalizeDevicePlatform((metadata as Record<string, unknown>).devicePlatform);
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+    return { devicePlatform: 'other' };
+  }
+  const { devicePlatform, visitKey } = metadata as Record<string, unknown>;
+  return {
+    devicePlatform: normalizeDevicePlatform(devicePlatform),
+    ...(isRoomVisitKey(visitKey) ? { visitKey } : {}),
+  };
 }
 
 function permissionsForStandardPeer(peer: ConnectedPeer): StandardRoomPermissionSet | null {
@@ -150,15 +161,29 @@ function projectStandardPeerAuthority(peer: ConnectedPeer): ConnectedPeer {
   };
 }
 
+/** The peers with the numbers they have now that the host's account changed. */
+function numberStandardPeers(peers: readonly ConnectedPeer[]): ConnectedPeer[] {
+  const numbered = [...peers];
+  numbered.forEach((peer, index) => {
+    const memberDisplayNumber = assignMemberNumber(peer, numbered);
+    if (memberDisplayNumber !== peer.memberDisplayNumber) {
+      numbered[index] = { ...peer, memberDisplayNumber };
+    }
+  });
+  return numbered;
+}
+
 function reprojectAllStandardPeerAuthority(): void {
   if (!isStandardRoom() || getState('network.hostConn')) return;
   const peers = getState('network.connectedPeers');
   let changed = false;
-  const next = peers.map((peer) => {
-    const projected = projectStandardPeerAuthority(peer);
+  const numbered = numberStandardPeers(peers);
+  const next = peers.map((peer, index) => {
+    const projected = projectStandardPeerAuthority(numbered[index]);
     const capabilities = projected.roomCapabilities ?? [];
     if (projected.isOp === peer.isOp && sameCapabilities(peer.roomCapabilities, capabilities)) {
-      return peer;
+      changed ||= numbered[index] !== peer;
+      return numbered[index];
     }
     changed = true;
     sendStandardAuthorityProjection(projected, true);
@@ -308,6 +333,9 @@ function updateStandardRoomAuthority(key: string, permissions: StandardRoomPermi
 
 function kickStandardRoomAuthorityKey(key: string): number {
   if (!isStandardRoom() || getState('network.hostConn')) return 0;
+  // The host's own account stays. One other device of it leaves through
+  // network:kick-physical-device.
+  if (isLocalStandardHostMember(key)) return 0;
   revokeStandardRoomAuthority(key);
   const targets = getState('network.connectedPeers').filter(
     (peer) => standardRoomAuthorityKey(peer) === key,
@@ -333,7 +361,6 @@ function kickStandardRoomAuthorityKey(key: string): number {
 
 function updateStandardConnectionIdentity(
   conn: DataConnection,
-  fallbackLabel: string,
   value: StandardRoomMemberIdentity | null,
   clearReason?: StandardRoomIdentityClearReason,
 ): void {
@@ -347,20 +374,11 @@ function updateStandardConnectionIdentity(
   const identity = normalizeConnectionIdentity(value);
   const previousKey = standardRoomAuthorityKey(current);
   const nextBase: ConnectedPeer = identity
-    ? {
-        ...current,
-        label: identity.nickname,
-        memberId: identity.memberId,
-        memberDisplayNumber: identity.memberDisplayNumber,
-        isAuthenticated: true,
-      }
-    : {
-        ...current,
-        label: fallbackLabel,
-        memberId: undefined,
-        memberDisplayNumber: undefined,
-        isAuthenticated: false,
-      };
+    ? { ...current, memberId: identity.memberId, isAuthenticated: true }
+    : { ...current, memberId: undefined, isAuthenticated: false };
+  const memberNumber = assignMemberNumber(nextBase, peers, identity?.memberDisplayNumber);
+  nextBase.memberDisplayNumber = memberNumber;
+  nextBase.label = identity?.nickname ?? getPeerLabelByNumber(memberNumber);
   const nextKey = standardRoomAuthorityKey(nextBase);
 
   if (clearReason === 'deleted' && current.isAuthenticated && current.memberId) {
@@ -473,6 +491,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
   let connectionTypePublished = false;
   let connectionTypeDetectionGeneration = 0;
   const connectedPeers = getState('network.connectedPeers');
+  const previousNumber = connectedPeers.find((peer) => peer.id === peerId)?.memberDisplayNumber;
   const activeHostConnByPeerId = getState('network.activeHostConnByPeerId');
 
   // Duplicate connection handling
@@ -598,9 +617,21 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
     return;
   }
   assignPeerSlot(peerId, slot);
-  const fallbackDeviceName = getPeerLabelBySlot(slot);
   const connectionIdentity = normalizeConnectionIdentity(conn.roomIdentity);
-  const deviceName = connectionIdentity?.nickname ?? fallbackDeviceName;
+  const device = connectionDevice(conn);
+  const memberDisplayNumber = assignMemberNumber(
+    {
+      ...device,
+      id: peerId,
+      slot,
+      memberId: connectionIdentity?.memberId,
+      isAuthenticated: connectionIdentity !== null,
+      memberDisplayNumber: previousNumber,
+    },
+    filtered,
+    connectionIdentity?.memberDisplayNumber,
+  );
+  const deviceName = connectionIdentity?.nickname ?? getPeerLabelByNumber(memberDisplayNumber);
 
   // Publish a new map so state subscribers observe the label assignment.
   setState('network.peerLabels', { ...getState('network.peerLabels'), [peerId]: deviceName });
@@ -618,14 +649,14 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
     isOp: false,
     isDataTarget: false,
     joinOrder: slot,
+    memberDisplayNumber,
     lastHeartbeat: Date.now(),
     preloadedQueueItemIds: new Set(),
     connectionType: 'unknown',
-    devicePlatform: connectionDevicePlatform(conn),
+    ...device,
     ...(connectionIdentity
       ? {
           memberId: connectionIdentity.memberId,
-          memberDisplayNumber: connectionIdentity.memberDisplayNumber,
           isAuthenticated: true,
         }
       : { isAuthenticated: false }),
@@ -672,7 +703,7 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
   setState('network.connectedPeers', [...currentPeers, peerObj]);
 
   conn.on('identity', (identity, clearReason) => {
-    updateStandardConnectionIdentity(conn, fallbackDeviceName, identity, clearReason);
+    updateStandardConnectionIdentity(conn, identity, clearReason);
   });
 
   const welcomeFrame = () => ({

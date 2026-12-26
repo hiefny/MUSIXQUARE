@@ -29,6 +29,9 @@ import {
 } from '../../storage/preload.ts';
 import { resetAllStoredFiles, storedFileAdmissionStatsForTests } from '../../storage/storage.ts';
 import { initTransfer } from '../../storage/transfer.ts';
+import { loadYouTubeVideo } from '../../youtube/iframe.ts';
+import { stopYouTubeMode } from '../../youtube/player.ts';
+import { setPlaybackFilePlaying } from '../ownership.ts';
 import type { ConnectedPeer, DataConnection, PlaylistItem } from '../../types/index.ts';
 
 const native = vi.hoisted(() => ({ decode: vi.fn(), start: vi.fn() }));
@@ -121,6 +124,55 @@ function decodedBuffer(): AudioBuffer {
     numberOfChannels: 2,
   } as AudioBuffer;
 }
+
+describe('a YouTube track after a file', () => {
+  it.each(['host', 'guest', 'PRO participant'])(
+    'releases the decoded audio of the file on a %s and keeps the file itself',
+    async (role) => {
+      if (role === 'guest') {
+        setState('network.appRole', 'guest');
+        setState('network.hostConn', {
+          open: true,
+          peer: 'host',
+          send: vi.fn(),
+        } as unknown as DataConnection);
+      }
+      if (role === 'PRO participant') {
+        setState('room.context', {
+          kind: 'pro',
+          roomId: 'pro_33333333333333333333333333333333',
+          code: '123456',
+          role: 'member',
+          capabilities: [],
+          epoch: 1,
+          entitlementVersion: 1,
+          topologyVersion: 1,
+          coordinatorId: null,
+        } as never);
+      }
+      initPlayback();
+      const blob = new File(['audio'], 'song.mp3', { type: 'audio/mpeg' });
+      const resident = {
+        queueItemId: '11111111-1111-4111-8111-111111111111',
+        indexHint: 0,
+        name: blob.name,
+        sessionId: 1,
+        size: blob.size,
+        mime: blob.type,
+        blob,
+      };
+      setState('files.current', resident);
+      setCurrentAudioBuffer(decodedBuffer());
+      setPlaybackFilePlaying();
+
+      loadYouTubeVideo('dQw4w9WgXcQ', null, false);
+
+      expect(getCurrentAudioBuffer()).toBeNull();
+      expect(getState('files.current')).toBe(resident);
+      stopYouTubeMode();
+    },
+  );
+});
 
 describe('preloaded guest playback synchronization', () => {
   it('sends ready next-file bytes to a late joiner while YouTube remains current', async () => {

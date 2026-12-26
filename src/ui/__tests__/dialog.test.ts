@@ -683,6 +683,62 @@ describe('Dialog System', () => {
     );
   });
 
+  describe('a double press on an action', () => {
+    function press(target: Element, timeStamp: number, x: number, y: number, detail = 1): boolean {
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        clientX: x,
+        clientY: y,
+        detail,
+      });
+      Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+      return target.dispatchEvent(event);
+    }
+
+    it.each(['btn-dialog-ok', 'btn-dialog-secondary'])(
+      'does not press what lies behind %s',
+      async (id) => {
+        const { showDialog } = await import('../dialog.ts');
+        const behind = document.createElement('button');
+        const pressed = vi.fn();
+        behind.addEventListener('click', pressed);
+        document.body.append(behind);
+        const promise = showDialog({ message: 'Remove?', secondaryText: 'No' });
+
+        press(document.getElementById(id)!, 1_000, 200, 400);
+        await promise;
+
+        // The second press of the same finger, a little off, counted or not.
+        expect(press(behind, 1_180, 210, 412, 2)).toBe(false);
+        expect(press(behind, 1_390, 200, 400)).toBe(false);
+        expect(pressed).not.toHaveBeenCalled();
+        // Another place, the keyboard and a later press work at once.
+        press(behind, 1_190, 200, 460);
+        press(behind, 1_200, 200, 400, 0);
+        press(behind, 1_400, 200, 400);
+        expect(pressed).toHaveBeenCalledTimes(3);
+        vi.advanceTimersByTime(10);
+      },
+    );
+
+    it('leaves the page alone after a dialog closed without a press', async () => {
+      const { showDialog, closeDialog } = await import('../dialog.ts');
+      const behind = document.createElement('button');
+      const pressed = vi.fn();
+      behind.addEventListener('click', pressed);
+      document.body.append(behind);
+      const promise = showDialog({ message: 'Remove?' });
+      closeDialog('superseded');
+      await promise;
+
+      press(behind, 1_000, 0, 0);
+
+      expect(pressed).toHaveBeenCalledOnce();
+      vi.advanceTimersByTime(10);
+    });
+  });
+
   describe('Dialog Queue', () => {
     it('queues multiple dialogs and drains sequentially', async () => {
       const { showDialog, closeDialog } = await import('../dialog.ts');
@@ -996,7 +1052,12 @@ describe('Dialog System', () => {
         '공지 — مرحبا\n<img src=x onerror="alert(1)"><script>alert(2)</script>\nhttps://example.invalid/ & 끝';
       message.scrollTop = 150;
       panel.scrollTop = 80;
-      const promise = showDialog({ title: 'Notice', message: text, contentLayout: 'reading' });
+      const promise = showDialog({
+        title: 'Notice',
+        message: text,
+        contentLayout: 'reading',
+        messageDirection: 'auto',
+      });
       try {
         vi.advanceTimersByTime(10);
         expect(message.textContent).toBe(text);
@@ -1015,6 +1076,30 @@ describe('Dialog System', () => {
         closeDialog('ok');
         await promise;
       }
+    });
+
+    it('keeps the direction of the app for a text that starts with a file name', async () => {
+      const { showDialog, closeDialog } = await import('../dialog.ts');
+      const promise = showDialog({
+        title: 'تعذّر الرفع',
+        message: 'Midnight Drive.mp3: الملف كبير جدًا.',
+        contentLayout: 'reading',
+      });
+      try {
+        vi.advanceTimersByTime(10);
+        const message = document.getElementById('dialog-message')!;
+        expect(message.getAttribute('tabindex')).toBe('0');
+        expect(message.hasAttribute('dir')).toBe(false);
+      } finally {
+        closeDialog('ok');
+        await promise;
+      }
+    });
+
+    it('moves whole Korean words to the next line', () => {
+      expect(STYLE_SOURCE).toMatch(
+        /html:lang\(ko\) #dialog-overlay\.dialog-reading \.dialog-message \{\s*word-break: keep-all;\s*\}/,
+      );
     });
 
     it.each(['close', 'abort'] as const)(
@@ -2312,6 +2397,7 @@ describe('exit', () => {
     const promise = showDialog({
       message: 'Long notice',
       contentLayout: 'reading',
+      messageDirection: 'auto',
       tone: 'danger',
       buttonText: 'Leave',
       secondaryText: 'Stay',

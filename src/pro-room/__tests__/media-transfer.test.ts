@@ -406,6 +406,42 @@ describe('PRO room direct R2 upload orchestration', () => {
     expect(harness.completeMedia).not.toHaveBeenCalled();
   });
 
+  it('releases a reservation again before the retry when its first release failed', async () => {
+    const harness = apiHarness();
+    harness.createMediaReservation.mockResolvedValue(reservation());
+    harness.deleteMedia
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ assetId: ASSET_ID, quota });
+    const xhrs: FakeXhr[] = [];
+    const transfer = new ProRoomMediaTransfer({
+      api: harness.api,
+      xhrFactory: () => {
+        const xhr = new FakeXhr();
+        xhrs.push(xhr);
+        return xhr as unknown as XMLHttpRequest;
+      },
+    });
+    const file = new File(['data'], 'a.flac');
+    const retryState = {};
+    const first = transfer.upload({ code: ROOM_CODE, file, retryState });
+    await vi.waitFor(() => expect(xhrs).toHaveLength(1));
+    await waitForSend(xhrs[0]!);
+    finishPut(xhrs[0]!, 503);
+    await expect(first).rejects.toMatchObject({ code: 'PRO_ROOM_MEDIA_UPLOAD_HTTP_503' });
+    await vi.waitFor(() => expect(harness.deleteMedia).toHaveBeenCalledOnce());
+
+    const second = transfer.upload({ code: ROOM_CODE, file, retryState });
+    await vi.waitFor(() => expect(xhrs).toHaveLength(2));
+    expect(harness.deleteMedia).toHaveBeenCalledTimes(2);
+    expect(harness.deleteMedia.mock.calls[1]![0]).toMatchObject({ assetId: ASSET_ID });
+    expect(harness.deleteMedia.mock.invocationCallOrder[1]!).toBeLessThan(
+      harness.createMediaReservation.mock.invocationCallOrder[1]!,
+    );
+    await waitForSend(xhrs[1]!);
+    finishPut(xhrs[1]!, 503);
+    await expect(second).rejects.toMatchObject({ code: 'PRO_ROOM_MEDIA_UPLOAD_HTTP_503' });
+  });
+
   it('abandons a fully stalled PUT without imposing a total transfer deadline', async () => {
     vi.useFakeTimers();
     const harness = apiHarness();

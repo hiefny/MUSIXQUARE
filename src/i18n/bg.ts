@@ -203,7 +203,8 @@ const bg: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Зареждане...',
   'playlist.track_fallback': 'Песен {{idx}}',
   'playlist.deferred_load_hint': 'Пусни, за да заредиш целия списък с песни',
-  'playlist.host_update_required': 'Актуализирай устройството, което управлява тази стая',
+  'playlist.host_answer_pending':
+    'Изчаква се отговор от устройството на хоста\nЗаявката ти може да се изпълни по-късно',
   'playlist.queue_full': 'Плейлистът е пълен',
   'playlist.mutation_retry': 'Плейлистът се промени\nОпитай отново',
   'transfer.host_busy': 'Хостът обработва друг файл\nОпитай отново след малко',
@@ -475,8 +476,23 @@ const bg: Record<I18nKey, string> = {
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT е достъпен само в PRO стаи',
   'chat.bot_processing': 'BOT обработва заявката...',
+  'chat.bot_busy': 'Изпрати го отново, след като текущата заявка приключи',
   'chat.bot_completed': 'Заявката към BOT е изпълнена',
   'chat.bot_failed': 'BOT не успя да изпълни заявката',
+  'chat.bot_no_results': 'Не е намерена подходяща песен. Напиши и заглавието, и изпълнителя',
+  'chat.bot_not_run':
+    'Не изпълних заявката. Опитай например с "добави две джаз песни" или "пусни следващата песен"',
+  'chat.bot_remove_by_number':
+    'За да изтриеш само някои песни, посочи номерата им, например "remove track 3"',
+  'chat.bot_clear_hint': 'За да изтриеш всички, напиши "clear the playlist"',
+  'chat.bot_track_missing': 'В плейлиста няма песен с този номер',
+  'chat.bot_playlist_missing': 'Този плейлист не е наличен',
+  'chat.bot_cleared': 'Плейлистът е изчистен. Изтрити песни: {{count}}',
+  'chat.bot_list_empty': 'Плейлистът вече е празен',
+  'chat.bot_playing': 'Пускам възпроизвеждането',
+  'chat.bot_playing_track': 'Пускам песен {{number}}',
+  'chat.bot_paused': 'Възпроизвеждането е на пауза',
+  'chat.bot_next': 'Преминавам към следващата песен',
   'chat.bot_added_tracks': 'Песни, добавени от BOT: {{count}}',
   'chat.bot_added_and_playing': 'Песни, добавени от BOT: {{count}}. Възпроизвеждането започна',
   'chat.bot_rate_limited':
@@ -513,6 +529,10 @@ const bg: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Лично до {{name}}',
   'chat.cmd_target_not_found': 'Устройството не е намерено: {{target}}',
   'chat.cmd_no_permission': 'Нямаш необходимото разрешение',
+  'chat.cmd_self_refused': 'Не можеш да използваш тази команда върху себе си',
+  'chat.cmd_kick_protected': 'Хостът и администраторите не могат да бъдат премахнати',
+  'chat.cmd_kick_protected_pro':
+    'Собственикът на стаята и администраторите не могат да бъдат премахнати',
   'chat.cmd_nick_changed': 'Псевдонимът е променен на {{name}}',
   'chat.cmd_already_op': '{{name}} вече е администратор',
   'chat.cmd_not_op': '{{name}} не е администратор',
@@ -640,6 +660,8 @@ const bg: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Хостът показва обиколката\nОпитай отново, след като приключи',
   'toast.host_unresponsive_chat': 'Съобщението не бе изпратено\nУстройството на хоста не отговаря',
   'toast.host_unresponsive_blocked': 'Заявката не бе изпратена\nУстройството на хоста не отговаря',
+  'toast.host_audio_stopped':
+    'Звукът на устройството на хоста е спрян\nВъзпроизвеждането ще започне, щом хостът включи звука',
   'toast.announcement_available': 'Ново известие\nПровери панела за чат',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -931,25 +953,26 @@ const bg: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Ако продължиш тук, предишната връзка ще бъде прекъсната.',
   'pro.active_tab_replaced': 'Тази PRO стая вече е отворена в друг раздел',
   'pro.use_this_tab': 'Продължи тук',
-  'pro.upload.retry_unavailable':
-    'Това качване вече не може да бъде завършено. Избери файла отново.',
+  'pro.upload.retry_unavailable': 'Качването вече не може да бъде завършено. Започни ново качване.',
   'pro.upload.failed_retryable': 'Качването не можа да бъде завършено. Опитай отново.',
   'pro.upload.empty_file': 'Празен файл не може да бъде качен.',
-  'pro.upload.file_too_large': 'Файлът надвишава лимита от 200 MB за един файл.',
-  'pro.upload.quota_exceeded': 'Тази PRO стая е достигнала лимита си за съхранение от 1 GB.',
-  'pro.upload.playlist_full': 'Плейлистът е пълен.',
+  'pro.upload.file_too_large': 'Лимитът от 200 MB за един файл е надвишен.',
+  'pro.upload.quota_exceeded':
+    'В тази PRO стая няма достатъчно място. Изтрий няколко песни и качи отново.',
+  'pro.upload.playlist_full': 'Плейлистът е пълен. Изтрий няколко песни и качи отново.',
   'pro.upload.room_capacity': 'Тази PRO стая не може да побере повече песни.',
   'pro.upload.room_state_limit':
-    'Тази PRO стая не може да приеме повече промени в момента. Избери файла отново след малко.',
+    'Тази PRO стая не може да приеме повече промени в момента. Започни ново качване след малко.',
   'pro.upload.pending_limit':
     'В тази PRO стая има твърде много незавършени качвания. Опитай отново след малко.',
   'pro.upload.playlist_switched':
-    'Друг плейлист стана активен, преди тази песен да бъде добавена. Избери файла отново.',
+    'Друг плейлист стана активен, преди качването да завърши. Започни ново качване.',
   'pro.upload.permission_required': 'Необходимо е разрешение за управление на медията.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Завършване на качването: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Качване на песни: {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Някои песни не бяха качени',
+  'pro.upload.all_failed_title': 'Качването е неуспешно',
   'pro.upload.batch_failed_message': 'Неуспешно качени песни от заявените {{total}}: {{failed}}.',
   'pro.upload.cancel_file': 'Отмяна на качването на {{name}}',
   'pro.upload.confirming_file': 'Завършване на качването на {{name}}',

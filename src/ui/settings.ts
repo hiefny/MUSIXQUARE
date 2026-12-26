@@ -1113,6 +1113,7 @@ export function initSettings(): void {
   // Channel grid (standard)
   syncStandardChannelFromAudio();
   _busScope.on('state:audio.channelMode', () => syncStandardChannelFromAudio());
+  _busScope.on('system-audio:capture-changed', () => syncStandardChannelFromAudio());
   document.querySelectorAll<HTMLElement>('#grid-standard .ch-opt[data-ch]').forEach((el) => {
     el.addEventListener('click', () => {
       if (blockLocalSystemAudioRoleChange()) return;

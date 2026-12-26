@@ -14,6 +14,7 @@ import {
   MSG,
   CHUNK_SIZE,
   DELAY,
+  GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS,
   TRANSFER_STATE,
   PLAYBACK_STATE,
   PRELOAD_RECEIVE_DEADLINE_MS,
@@ -38,14 +39,19 @@ import {
   canSendFileTo,
   filterEligiblePeers,
   isRemoteGuest,
+  waitForGuestConnectionType,
 } from '../network/peer.ts';
-import { isRecoverablyInterrupted, readTransportHealth } from '../network/transport-health.ts';
+import {
+  isBulkWritable,
+  isRecoverablyInterrupted,
+  readTransportHealth,
+} from '../network/transport-health.ts';
 import {
   pumpChunksToPeers,
   isBulkTransferWritablePeer,
   isPeerConnectionCurrent,
 } from './chunk-pump.ts';
-import type { ConnectedPeer, DataConnection, QueueItemId } from '../types/index.ts';
+import type { ConnectedPeer, DataConnection, PlaylistItem, QueueItemId } from '../types/index.ts';
 import { showLoader, showToast } from '../ui/toast.ts';
 import {
   cancelRemoteFilePreload,
@@ -78,9 +84,13 @@ import {
 import { isArrayBuffer } from './transfer-shared.ts';
 import {
   cancelOutgoingFileTransferForPeer,
+  completeHeldFileTransfer,
   hasPendingCurrentFileTransfer,
+  isAwayDirectReceiver,
   isMainLanePreparingOrActive,
+  resumeMissedFileTransfer,
 } from './transfer-send.ts';
+import { supersedeEarlierMainTransfers } from './transfer-receive.ts';
 import {
   BULK_LOCAL_BUFFER_LIMIT_BYTES,
   BULK_UNICAST_STALL_TIMEOUT_MS,
@@ -120,7 +130,33 @@ let latestPreloadSessionId = 0;
 let lastPreloadUiSessionId = 0;
 let lastPreloadUiPercent = -1;
 let _activePlayPreloadedQueueItemId: string | undefined;
-let _preloadScope: SessionScope | null = null;
+
+/**
+ * A track selected with PLAY_PRELOADED before its PRELOAD_START arrived. The
+ * host's preload lane waits behind a busy receiver's current file, so its START
+ * can follow the selection. It then owns the track; asking for the file as well
+ * would send the same bytes twice.
+ */
+interface MissingPreloadTarget {
+  readonly hostConn: DataConnection;
+  readonly queueItemId: string;
+  readonly name: string;
+  readonly receiveSessionId: number;
+}
+let _missingPreloadTarget: MissingPreloadTarget | null = null;
+
+/** No other host, selection or main transfer took the track over since. */
+function isMissingPreloadTargetCurrent(target: MissingPreloadTarget): boolean {
+  return (
+    _missingPreloadTarget === target &&
+    getState('network.hostConn') === target.hostConn &&
+    getState('playlist.currentQueueItemId') === target.queueItemId &&
+    getState('transfer.localSessionId') === target.receiveSessionId &&
+    getState('playback.lifecycle') === PLAYBACK_STATE.DOWNLOADING &&
+    !isSystemAudioOwner()
+  );
+}
+
 /** Per-transfer unicast preload abort controls (key: owning scope).
  *  Tracks scope + sid + conn so cancelPreloadTransfer can send a targeted
  *  PRELOAD_ABORT to the receiving peer before disposing the scope. */
@@ -397,15 +433,15 @@ function abortSuspendedPreloadLane(lane: SuspendedPreloadLane): void {
 }
 
 /**
- * C5-12 (P4-D10 A): after ICE recovery the main file lane carries this exact
- * tuple. A guest awaiting the preload takes that main FILE_START on any route:
+ * C5-12 (P4-D10 A): the main file lane carries this exact tuple. A guest
+ * awaiting the preload takes that main FILE_START on any route:
  * it names the preload's own session, which the host admitted to it directly
  * on this connection (transfer-receive.ts shouldAcceptLocalDirectFileStart,
  * 9.0.14; the App build floor keeps older guests out, RO-18).
  */
-function yieldPreloadToMainLane(lane: PreloadLaneTuple): void {
+function yieldPreloadToMainLane(lane: PreloadLaneTuple, afterRecovery = true): void {
   log.info(
-    `[Preload] Yielding preload for ${lane.conn.peer} to its file transfer after its connection recovered`,
+    `[Preload] Yielding preload for ${lane.conn.peer} to its file transfer${afterRecovery ? ' after its connection recovered' : ''}`,
   );
   sendDeferredPreloadAbort(lane);
 }
@@ -435,6 +471,61 @@ function resumeSuspendedPreloadLane(conn: DataConnection): void {
     // holds.
     void unicastPreload(conn, resident.blob, lane.queueItemId, lane.sessionId, true).catch(
       (error: unknown) => log.warn('[Preload] Resume after connection recovery failed', error),
+    );
+  }
+}
+
+type PreloadTuple = Pick<PreloadPeerOwner, 'sourceId' | 'queueItemId' | 'sessionId'>;
+
+/**
+ * The preloads whose room broadcast began while this direct receiver was away,
+ * oldest first: the one selected since, then the next track's. They have no
+ * route on the new link yet, so unlike a suspended lane they start after the
+ * host's new classification.
+ */
+const _missedPreloads = new WeakMap<DataConnection, PreloadTuple[]>();
+
+function rememberMissedPreload(conn: DataConnection, tuple: PreloadTuple): void {
+  const earlier = (_missedPreloads.get(conn) ?? []).filter(isResidentPreloadTransfer);
+  _missedPreloads.set(conn, [...earlier, tuple]);
+}
+
+async function startMissedPreloads(conn: DataConnection): Promise<void> {
+  const missed = _missedPreloads.get(conn);
+  if (!missed || !isBulkWritable(readTransportHealth(conn))) return;
+  _missedPreloads.delete(conn);
+  await Promise.all(
+    missed.map(async (tuple) => {
+      const resident = findResidentPreloadTransfer(tuple);
+      if (resident) await unicastPreload(conn, resident.blob, tuple.queueItemId, tuple.sessionId);
+    }),
+  );
+}
+
+/** RO-18: the link of this connection is back, the current file's lane first. */
+function resumeBulkLanes(conn: DataConnection): void {
+  resumeMissedFileTransfer(conn, false).catch((error: unknown) =>
+    log.warn('[Transfer] Resume after connection recovery failed', error),
+  );
+  resumeSuspendedPreloadLane(conn);
+}
+
+/** RO-18: streams that began without this receiver start once its route is known. */
+function startMissedBulkLanes(peerId: string): void {
+  const conn = getState('network.connectedPeers').find((peer) => peer.id === peerId)?.conn;
+  if (!conn || getState('room.context').kind === 'pro') return;
+  Promise.all([resumeMissedFileTransfer(conn, true), startMissedPreloads(conn)]).catch(
+    (error: unknown) => log.warn('[Transfer] Start after connection recovery failed', error),
+  );
+}
+
+/** RO-18: the current file waits while an external source owns playback. */
+function startHeldFileTransfers(): void {
+  if (getState('network.hostConn') || getState('room.context').kind === 'pro') return;
+  for (const { conn } of getState('network.connectedPeers')) {
+    if (!conn) continue;
+    resumeMissedFileTransfer(conn, true).catch((error: unknown) =>
+      log.warn('[Transfer] Start after an external source failed', error),
     );
   }
 }
@@ -532,10 +623,7 @@ function reconcileAwaitedPreloadOnStart(identity: PreloadIdentity): void {
   }
 }
 
-// ─── Serialized Preload Transfers ─────────────────────────────────
-// Let the current background transfer finish before starting its successor so
-// guests can consume a partially completed preload without restarting it.
-let _inFlightBackgroundTransfer: Promise<void> | null = null;
+// ─── Background Preload Transfers ─────────────────────────────────
 type BackgroundTransferTerminal = 'streaming' | 'completed' | 'cancelled';
 
 /**
@@ -554,10 +642,18 @@ interface BackgroundTransferOwner {
   readonly peerOwners: ReadonlyMap<string, PreloadPeerOwner>;
   readonly abortedPeerIds: Set<string>;
   readonly completedPeerIds: Set<string>;
+  /** Resolves once every lane of this transfer has ended. */
+  readonly settled: Promise<void>;
   terminal: BackgroundTransferTerminal;
 }
 
-let _inFlightBackgroundOwner: BackgroundTransferOwner | null = null;
+// At most the current file's transfer to slower peers beside the next track's.
+const _backgroundTransfers = new Set<BackgroundTransferOwner>();
+
+function backgroundTuple(owner: BackgroundTransferOwner): PreloadTuple {
+  const { queueItemId, sessionId, sourceBlob } = owner;
+  return { queueItemId, sessionId, sourceId: preloadSourceId(sourceBlob) };
+}
 
 /** A non-skipped START replaces the guest's prior speculative resident. */
 function invalidatePeerPreloadResidency(conn: DataConnection): void {
@@ -619,18 +715,15 @@ function abortBackgroundPeer(owner: BackgroundTransferOwner, peer: ConnectedPeer
   });
 }
 
-function cancelInFlightBackgroundTransfer(): void {
-  const owner = _inFlightBackgroundOwner;
-  if (!owner || owner.terminal !== 'streaming') return;
+function cancelBackgroundTransfer(owner: BackgroundTransferOwner): void {
+  if (owner.terminal !== 'streaming') return;
 
   // Claim cancellation before sending anything. Peers that already received
   // END retain their completed preload while unfinished peers release theirs.
   owner.terminal = 'cancelled';
   owner.targets.forEach((peer) => abortBackgroundPeer(owner, peer));
   owner.scope.dispose();
-
-  if (_inFlightBackgroundOwner === owner) _inFlightBackgroundOwner = null;
-  if (_preloadScope === owner.scope) _preloadScope = null;
+  _backgroundTransfers.delete(owner);
 }
 
 /**
@@ -734,28 +827,25 @@ export function cancelPreloadTransfer(
   _preloadGeneration++;
 
   cancelRemoteFilePreload('preload-transfer-cancelled', queueItemId);
+  cancelPreloadLanes((lane) => preserveCurrentTransfer && isCurrentPreloadTransfer(lane));
 
+  // Bump sessionId so any lingering async loop sees a mismatch and exits
+  setState('preload.sessionId', nextSessionId());
+}
+
+function cancelPreloadLanes(isKept: (lane: PreloadTuple) => boolean): void {
   // Notify the exact peers that received PRELOAD_START before disposing the
   // transfer scope. This still works after local cache promotion clears its
   // ready/nextQueueItemId consumer fields.
-  const background = _inFlightBackgroundOwner;
-  const preservedScope =
-    preserveCurrentTransfer &&
-    background &&
-    isCurrentPreloadTransfer({
-      queueItemId: background.queueItemId,
-      sessionId: background.sessionId,
-      sourceId: preloadSourceId(background.sourceBlob),
-    })
-      ? background.scope
-      : null;
-  if (!preservedScope) cancelInFlightBackgroundTransfer();
+  for (const background of _backgroundTransfers) {
+    if (!isKept(backgroundTuple(background))) cancelBackgroundTransfer(background);
+  }
 
   // Unicast: each entry tracks its own (sid, conn). May differ from the
   // broadcast sid if a unicast was started for an earlier preload session
   // that's still streaming to a late-joiner.
   for (const entry of _activePreloadUnicasts.values()) {
-    if (preserveCurrentTransfer && isCurrentPreloadTransfer(entry)) continue;
+    if (isKept(entry)) continue;
     safeSend(entry.conn, {
       type: MSG.PRELOAD_ABORT,
       queueItemId: entry.queueItemId,
@@ -766,21 +856,12 @@ export function cancelPreloadTransfer(
   }
   for (const owners of _preloadPeerOwners.values()) {
     for (const owner of owners) {
-      if (preserveCurrentTransfer && isCurrentPreloadTransfer(owner)) continue;
-      releasePreloadPeer(owner);
+      if (!isKept(owner)) releasePreloadPeer(owner);
     }
   }
   for (const lane of _suspendedPreloadLanes) {
-    if (preserveCurrentTransfer && isCurrentPreloadTransfer(lane)) continue;
-    abortSuspendedPreloadLane(lane);
+    if (!isKept(lane)) abortSuspendedPreloadLane(lane);
   }
-
-  if (_preloadScope && _preloadScope !== preservedScope) {
-    _preloadScope.dispose();
-    _preloadScope = null;
-  }
-  // Bump sessionId so any lingering async loop sees a mismatch and exits
-  setState('preload.sessionId', nextSessionId());
 }
 
 /**
@@ -795,6 +876,7 @@ export function resetPreloadReceiveAuthority(): void {
   showLoader(false, undefined, PRELOAD_RECEIVE_LOADER_ID);
   _awaitedPreloadIdentity = null;
   _activePlayPreloadedQueueItemId = undefined;
+  _missingPreloadTarget = null;
   latestPreloadSessionId = 0;
   lastPreloadUiSessionId = 0;
   lastPreloadUiPercent = -1;
@@ -808,9 +890,7 @@ export function resetPreloadReceiveAuthority(): void {
   }
   preloadReorderBuffer.clear();
 
-  cancelInFlightBackgroundTransfer();
-  _preloadScope?.dispose();
-  _preloadScope = null;
+  _backgroundTransfers.forEach(cancelBackgroundTransfer);
   _activePreloadUnicasts.forEach((entry) => entry.scope.dispose());
   _activePreloadUnicasts.clear();
   _preloadPeerOwners.clear();
@@ -987,10 +1067,84 @@ function beginProRoomFilePreload(
   return owner.promise;
 }
 
+/** The file that plays after `currentIndex`, or -1. */
+function findNextFileIndex(
+  playlist: readonly PlaylistItem[],
+  currentIndex: number,
+  shuffleNextQueueItemId: QueueItemId | null,
+): number {
+  const repeatMode = getState('playlist.repeatMode');
+
+  // Repeat-one replays the already-decoded current owner in place. Staging
+  // that same queue occurrence again would mint a new transfer session and,
+  // for R2 participants, download a duplicate Blob that can never be used.
+  // setRepeatMode()/track transitions already cancel any prior next-track
+  // work before scheduling this pass, so there is intentionally no target.
+  if (repeatMode === 2) return -1;
+
+  // Shuffle keeps its own permutation that we don't second-guess. No next item
+  // means that the non-repeating shuffle pass is complete.
+  if (getState('playlist.isShuffle')) {
+    const hinted = playlist.findIndex((item) => item.queueItemId === shuffleNextQueueItemId);
+    return hinted !== currentIndex && playlist[hinted]?.type !== 'youtube' ? hinted : -1;
+  }
+
+  // Scan-forward through consecutive YouTube entries to find the next
+  // preloadable local file. Without this, hybrid playlists like
+  // local→YT→local→YT got zero preload benefit: every next index that landed
+  // on a YouTube track aborted, even though a local file was just one
+  // slot further. Repeat-all wraps to 0 and ends before the current track, so
+  // an all-YouTube playlist finds nothing.
+  for (let step = 1; step < playlist.length; step++) {
+    const index = currentIndex + step;
+    if (index >= playlist.length && repeatMode !== 1) return -1;
+    if (playlist[index % playlist.length].type !== 'youtube') return index % playlist.length;
+  }
+  return -1;
+}
+
+/** Whether the file that is prepared, or in a PRO room on its way, still plays next. */
+export function isPreloadStillNext(shuffleNextQueueItemId: QueueItemId | null): boolean {
+  const playlist = getState('playlist.items');
+  const currentQueueItemId = getState('playlist.currentQueueItemId');
+  const currentIndex = playlist.findIndex((item) => item.queueItemId === currentQueueItemId);
+  const next = playlist[findNextFileIndex(playlist, currentIndex, shuffleNextQueueItemId)];
+  if (!next) return false;
+  if (getState('room.context').kind === 'pro') {
+    return (
+      getState('preload.nextQueueItemId') === next.queueItemId &&
+      getState('preload.activeTarget')?.queueItemId === next.queueItemId &&
+      hasProRoomPlaylistFilePreload(next.queueItemId)
+    );
+  }
+  const ready = getState('preload.ready');
+  return ready?.queueItemId === next.queueItemId && ready.blob === next.file;
+}
+
+/**
+ * Whether the prepared next file stays the next one now that a YouTube track is
+ * selected. Its transfers and copies then remain; older transfers end.
+ */
+export function keepPreloadForYouTube(shuffleNextQueueItemId: QueueItemId | null): boolean {
+  const ready = getState('preload.ready');
+  if (!ready || !isPreloadStillNext(shuffleNextQueueItemId)) return false;
+
+  _preloadGeneration++;
+  cancelPreloadLanes(
+    (lane) =>
+      lane.queueItemId === ready.queueItemId &&
+      lane.sessionId === ready.sessionId &&
+      lane.sourceId === preloadSourceId(ready.blob),
+  );
+  return true;
+}
+
 /**
  * Preload the next track for a standard host or independently for a PRO participant.
  *
- * Await the prior background transfer before publishing the next preload.
+ * Await a prior speculative transfer before publishing the next preload. A
+ * transfer that has become the current file goes on beside it: each receiver
+ * finishes that one first (canPreloadSend), so a slow one delays no other.
  * A generation snapshot prevents a schedule or cancellation that occurs
  * during that wait from starting stale work afterward.
  */
@@ -1005,6 +1159,12 @@ async function preloadNextTrack(): Promise<void> {
     return;
   }
 
+  // The host has left these tracks. Their slower receivers need them no more.
+  for (const background of _backgroundTransfers) {
+    if (!isResidentPreloadTransfer(backgroundTuple(background)))
+      cancelBackgroundTransfer(background);
+  }
+
   const playlist = getState('playlist.items');
   if (playlist.length <= 1) {
     clearPreloadCacheState();
@@ -1017,41 +1177,15 @@ async function preloadNextTrack(): Promise<void> {
   const repeatMode = getState('playlist.repeatMode');
   const isShuffle = getState('playlist.isShuffle');
 
-  // Repeat-one replays the already-decoded current owner in place. Staging
-  // that same queue occurrence again would mint a new transfer session and,
-  // for R2 participants, download a duplicate Blob that can never be used.
-  // setRepeatMode()/track transitions already cancel any prior next-track
-  // work before scheduling this pass, so there is intentionally no target.
-  if (repeatMode === 2) {
-    clearPreloadCacheState();
-    return;
-  }
-
-  // Determine next index
-  let nextIdx: number;
-  if (isShuffle && playlist.length > 1) {
-    // Ask playlist.ts for the next slot in its Fisher-Yates permutation so
-    // the preload matches exactly what playNextTrack will pick.
-    //
-    // -1 means the non-repeating shuffle pass is complete, so there is no
-    // legitimate preload target.
+  // Ask playlist.ts for the next slot in its Fisher-Yates permutation so
+  // the preload matches exactly what playNextTrack will pick.
+  let shuffleNextQueueItemId: QueueItemId | null = null;
+  if (isShuffle && repeatMode !== 2) {
     try {
       const mod = await import('../player/playlist.ts');
-      const hintedQueueItemId = mod.getShuffleNextQueueItemId();
-      const hinted = playlist.findIndex((item) => item.queueItemId === hintedQueueItemId);
-      if (hinted >= 0 && hinted !== currentTrackIndex) {
-        nextIdx = hinted;
-      } else {
-        nextIdx = -1;
-      }
+      shuffleNextQueueItemId = mod.getShuffleNextQueueItemId();
     } catch {
-      nextIdx = -1;
-    }
-  } else {
-    nextIdx = currentTrackIndex + 1;
-    if (nextIdx >= playlist.length) {
-      if (repeatMode === 1) nextIdx = 0;
-      else nextIdx = -1;
+      shuffleNextQueueItemId = null;
     }
   }
 
@@ -1060,59 +1194,9 @@ async function preloadNextTrack(): Promise<void> {
   // Invalid-target early exit: clear stale preload state and bail out
   // (this runs BEFORE the serialization await so there's no window
   // where inconsistent state could be observed by the host fast path).
-  if (nextIdx < 0 || nextIdx >= playlist.length) {
-    clearPreloadCacheState();
-    return;
-  }
-
-  // Scan-forward through consecutive YouTube entries to find the next
-  // preloadable local file. Without this, hybrid playlists like
-  // local→YT→local→YT got zero preload benefit: every nextIdx that landed
-  // on a YouTube track aborted, even though a local file was just one
-  // slot further. The scan respects the same wrap/end semantics as the
-  // initial nextIdx pick — repeatMode=1 wraps to 0, repeatMode=0 stops
-  // at the playlist end. The currentTrackIndex check prevents an infinite
-  // wrap on an all-YouTube playlist (or a repeat-all list with only one
-  // local track that we'd otherwise re-pick as our own preload target).
-  // Shuffle keeps its own permutation that we don't second-guess.
-  if (!isShuffle) {
-    let scanCount = 0;
-    while (
-      scanCount < playlist.length &&
-      playlist[nextIdx] &&
-      playlist[nextIdx].type === 'youtube'
-    ) {
-      nextIdx = nextIdx + 1;
-      if (nextIdx >= playlist.length) {
-        if (repeatMode === 1) {
-          nextIdx = 0;
-        } else {
-          nextIdx = -1;
-          break;
-        }
-      }
-      if (nextIdx === currentTrackIndex) {
-        // Wrapped a full lap without finding a local file.
-        nextIdx = -1;
-        break;
-      }
-      scanCount++;
-    }
-
-    if (nextIdx < 0 || nextIdx >= playlist.length) {
-      clearPreloadCacheState();
-      return;
-    }
-  }
-
+  const nextIdx = findNextFileIndex(playlist, currentTrackIndex, shuffleNextQueueItemId);
   const item = playlist[nextIdx];
-  if (!item) return;
-
-  // Still possible to land on a YouTube item: shuffle's next occurrence can
-  // return one.
-  // Either way, clear stale preload state so the host's fast path in
-  // playTrack doesn't match a no-longer-valid cached file.
-  if (item.type === 'youtube') {
+  if (!item) {
     clearPreloadCacheState();
     return;
   }
@@ -1165,14 +1249,12 @@ async function preloadNextTrack(): Promise<void> {
   // ready resident while activeTarget still describes the prior session would
   // create a half-updated cache that the host's fast path could consume.
   // Both fields are written only after the await as one coherent snapshot.
-  const prevTransfer = _inFlightBackgroundTransfer;
-  if (prevTransfer) {
+  const speculative = [..._backgroundTransfers].filter(
+    (background) => !isCurrentPreloadTransfer(backgroundTuple(background)),
+  );
+  if (speculative.length > 0) {
     log.debug('[Preload] Serializing: awaiting prior backgroundTransfer');
-    try {
-      await prevTransfer;
-    } catch {
-      /* prior may have been cancelled */
-    }
+    await Promise.all(speculative.map((background) => background.settled));
   }
 
   // Re-check generation: a newer schedulePreload or cancelPreloadTransfer
@@ -1221,20 +1303,15 @@ async function preloadNextTrack(): Promise<void> {
 
   // Warm direct-local peers and R2-routed peers in parallel. Both lanes own
   // the exact same queue/session tuple, so promotion never has to restart at
-  // zero when this occurrence becomes current.
-  const transferPromise = Promise.all([
-    backgroundTransfer(file, queueItemId, currentSession),
-    preloadRemoteFileIfNeeded(file, currentSession, queueItemId),
-  ]).then(() => undefined);
-  _inFlightBackgroundTransfer = transferPromise;
+  // zero when this occurrence becomes current. Neither waits for the other.
+  preloadRemoteFileIfNeeded(file, currentSession, queueItemId).catch((error: unknown) =>
+    log.warn('[Preload] Remote preload upload failed:', error),
+  );
   try {
-    await transferPromise;
+    await backgroundTransfer(file, queueItemId, currentSession);
   } catch (e) {
     log.warn('[Preload] backgroundTransfer failed:', e);
   } finally {
-    if (_inFlightBackgroundTransfer === transferPromise) {
-      _inFlightBackgroundTransfer = null;
-    }
     if (getState('preload.sessionId') === currentSession) {
       setState('preload.isPreloading', false);
     }
@@ -1272,6 +1349,10 @@ async function backgroundTransfer(
   // that can never reach them. Receiver-safe: a guest that never sees the
   // header simply has no sessionState entry for this sid.
   const eligibleTargets = filterEligiblePeers(sessionId).filter(isBulkTransferWritablePeer);
+  for (const peer of getState('network.connectedPeers')) {
+    if (!peer.conn || !isAwayDirectReceiver(peer, sessionId)) continue;
+    rememberMissedPreload(peer.conn, { sourceId: preloadSourceId(file), queueItemId, sessionId });
+  }
 
   if (eligibleTargets.length === 0) return;
 
@@ -1299,6 +1380,7 @@ async function backgroundTransfer(
     scope.dispose();
     return;
   }
+  let settle: () => void = () => undefined;
   const owner: BackgroundTransferOwner = {
     queueItemId,
     sessionId,
@@ -1308,13 +1390,15 @@ async function backgroundTransfer(
     peerOwners,
     abortedPeerIds: new Set(),
     completedPeerIds: new Set(),
+    settled: new Promise<void>((resolve) => {
+      settle = resolve;
+    }),
     terminal: 'streaming',
   };
-  _preloadScope = scope;
-  _inFlightBackgroundOwner = owner;
+  _backgroundTransfers.add(owner);
 
   const canContinue = (): boolean =>
-    _inFlightBackgroundOwner === owner && owner.terminal === 'streaming' && !scope.aborted;
+    _backgroundTransfers.has(owner) && owner.terminal === 'streaming' && !scope.aborted;
   const completePeer = (peer: ConnectedPeer): void => {
     const peerOwner = peerOwners.get(peer.id);
     if (
@@ -1408,7 +1492,13 @@ async function backgroundTransfer(
       stallTimeoutMs: PRELOAD_BROADCAST_BACKPRESSURE_TIMEOUT,
       isWritable: (peer) => {
         const peerOwner = peerOwners.get(peer.id);
-        return !!peerOwner && ownsPreloadPeer(peerOwner) && isBulkTransferWritablePeer(peer);
+        return (
+          !!peerOwner &&
+          ownsPreloadPeer(peerOwner) &&
+          isBulkTransferWritablePeer(peer) &&
+          // One stream per tuple: a file request for the same track replaces this lane.
+          !isMainLanePreparingOrActive(peerOwner.conn, queueItemId, sessionId)
+        );
       },
       shouldContinue: canContinue,
       beforeChunk: preparePeer,
@@ -1430,7 +1520,7 @@ async function backgroundTransfer(
     // and preloadNextTrack's finally owns preload.isPreloading.
     if (
       status === 'stopped' ||
-      _inFlightBackgroundOwner !== owner ||
+      !_backgroundTransfers.has(owner) ||
       owner.terminal !== 'streaming'
     ) {
       return;
@@ -1443,7 +1533,7 @@ async function backgroundTransfer(
   } catch (error) {
     // A source read failure after PRELOAD_START must terminate the exact
     // receivers immediately instead of leaving them to a 30-second watchdog.
-    if (_inFlightBackgroundOwner === owner && owner.terminal === 'streaming') {
+    if (_backgroundTransfers.has(owner) && owner.terminal === 'streaming') {
       owner.terminal = 'cancelled';
       owner.targets.forEach((peer) => abortBackgroundPeer(owner, peer));
     }
@@ -1452,9 +1542,9 @@ async function backgroundTransfer(
     for (const peerOwner of peerOwners.values()) {
       if (peerOwner.status === 'active') releasePreloadPeer(peerOwner);
     }
-    if (_inFlightBackgroundOwner === owner) _inFlightBackgroundOwner = null;
-    if (_preloadScope === scope) _preloadScope = null;
+    _backgroundTransfers.delete(owner);
     scope.dispose();
+    settle();
   }
 }
 
@@ -1515,11 +1605,11 @@ export async function unicastPreload(
       Number(current.sessionId) === sessionId
     );
   };
-  // C5-12 (P4-D10 A): a resumed lane stops for good once the main file lane
+  // C5-12 (P4-D10 A): this lane stops for good once the main file lane
   // prepares or streams its exact tuple, and owes the receiver the abort.
   let yielded = false;
   const yieldsToMainLane = (): boolean => {
-    if (restart && !yielded) yielded = isMainLanePreparingOrActive(conn, queueItemId, sessionId);
+    if (!yielded) yielded = isMainLanePreparingOrActive(conn, queueItemId, sessionId);
     return yielded;
   };
   const canContinue = (): boolean =>
@@ -1646,7 +1736,7 @@ export async function unicastPreload(
     // invocation still owns it. A stale failure must not detach its successor.
     releaseScope();
     if (peerOwner?.status === 'active') releasePreloadPeer(peerOwner);
-    if (yielded) yieldPreloadToMainLane({ conn, queueItemId, sessionId });
+    if (yielded) yieldPreloadToMainLane({ conn, queueItemId, sessionId }, restart);
   }
 }
 
@@ -1720,15 +1810,12 @@ export const isActiveHostPreloadChunkForRateLimitForTests = isActiveHostPreloadC
 function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection): void {
   if (!isHostBroadcast(conn)) return;
 
-  // Remote guests receive preloads through the authenticated whole-object path.
+  // The host keeps the route it froze for a session, so its direct START counts
+  // even when this guest's own label already says remote or is unknown again.
   const routeQueueItemId =
     typeof data.queueItemId === 'string' ? (data.queueItemId as QueueItemId) : null;
-  const incomingSessionId = Number(data.sessionId);
-  if (
-    (isRemoteGuest() && !isGuestDirectFileDelivery(routeQueueItemId, incomingSessionId)) ||
-    isGuestR2FileDelivery(routeQueueItemId, incomingSessionId)
-  ) {
-    log.info('[Preload] Skipped direct preload for remote guest');
+  if (isGuestR2FileDelivery(routeQueueItemId, Number(data.sessionId))) {
+    log.info('[Preload] Skipped direct preload of a remote share session');
     return;
   }
 
@@ -1778,8 +1865,6 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
     }
   }
   recordGuestFileDelivery(incomingQueueItemId, sid, 'direct-local');
-
-  clearManagedTimer('prepareWatchdog');
 
   // Clean up buffers from previous sessions when a new one starts
   if (latestPreloadSessionId && latestPreloadSessionId !== sid) {
@@ -1854,8 +1939,14 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
     `[Preload] Start: ${data.name} (queueItemId: ${incomingQueueItemId}, total: ${data.total})`,
   );
 
+  const missingTarget =
+    _missingPreloadTarget?.queueItemId === incomingQueueItemId &&
+    isMissingPreloadTargetCurrent(_missingPreloadTarget)
+      ? _missingPreloadTarget
+      : null;
+
   // A new background holder must not cover a selected track's finishing loader.
-  if (canShowBackgroundPreload()) {
+  if (!missingTarget && canShowBackgroundPreload()) {
     showLoader(
       true,
       t('toast.preparing_next', { name: getFileDisplayName(data.name as string) }),
@@ -1923,6 +2014,24 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
     },
     PRELOAD_RECEIVE_DEADLINE_MS.loaderAfterStart,
   );
+
+  if (missingTarget) awaitMissingPreload(missingTarget, incomingIdentity);
+}
+
+/** The selected track's own preload arrived: wait for it instead of asking. */
+function awaitMissingPreload(target: MissingPreloadTarget, identity: PreloadIdentity): void {
+  _missingPreloadTarget = null;
+  clearManagedTimer('preload-recovery-jitter');
+  _awaitedPreloadIdentity = identity;
+  transition({
+    type: 'PLAY_PRELOADED',
+    variant: 'blob-waiting',
+    queueItemId: identity.queueItemId,
+    name: target.name,
+  });
+  showPreloadProgress(0, true);
+  // Arms the stall watchdog that asks for the file if this preload stops.
+  bus.emit('storage:use-preloaded', identity.queueItemId, target.name, identity.sessionId);
 }
 
 function drainPreloadReorderBuffer(sessionId: number): void {
@@ -2218,15 +2327,10 @@ function handlePreloadAck(data: Record<string, unknown>, conn: DataConnection): 
   const p = connectedPeers.find((x) => x.id === conn.peer);
   const queueItemId = typeof data.queueItemId === 'string' ? data.queueItemId : '';
   const sessionId = Number(data.sessionId);
+  if (!p || !queueItemId || !Number.isSafeInteger(sessionId) || sessionId <= 0) return;
+  completeHeldFileTransfer(conn, queueItemId, sessionId);
   const ready = getState('preload.ready');
-  if (
-    p &&
-    queueItemId &&
-    Number.isSafeInteger(sessionId) &&
-    sessionId > 0 &&
-    ready?.queueItemId === queueItemId &&
-    ready.sessionId === sessionId
-  ) {
+  if (ready?.queueItemId === queueItemId && ready.sessionId === sessionId) {
     const preloadedQueueItemIds = p.preloadedQueueItemIds as Set<string>;
     if (preloadedQueueItemIds) {
       if (preloadedQueueItemIds.has(queueItemId)) return;
@@ -2271,6 +2375,10 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
   }
 
   _activePlayPreloadedQueueItemId = queueItemId;
+  _missingPreloadTarget = null;
+  // Only a new FILE_PREPARE waits for main-lane bytes again.
+  clearManagedTimer('prepareWatchdog');
+  supersedeEarlierMainTransfers(queueItemId);
   bus.emit('player:stop-all-media');
   setState('playlist.currentQueueItemId', queueItemId);
 
@@ -2342,27 +2450,16 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
   // configured the incoming descriptor self-heals the detour, but without it
   // the loader spun forever. Mirror handlePlayMsg's remote branch instead;
   // prepareRemoteShareWait owns the lifecycle transition.
-  if (isRemoteGuest() || isGuestR2FileDelivery(queueItemId)) {
+  const isR2Delivery = isGuestR2FileDelivery(queueItemId);
+  // A link that has just recovered has no route label for a moment. The host
+  // sends no shared file to a guest it still serves directly, so wait for the
+  // label as PLAY does. A shared file that is already coming needs no label.
+  const isRouteUnknown = !isR2Delivery && getState('network.connectionType') === 'unknown';
+  const isSharedPreloadComing = (): boolean =>
+    shouldWaitForRemoteShare() && promoteRemotePreloadWait(queueItemId, name);
+  if (isRouteUnknown ? isSharedPreloadComing() : isR2Delivery || isRemoteGuest()) {
     _activePlayPreloadedQueueItemId = undefined;
-    if (shouldWaitForRemoteShare()) {
-      if (promoteRemotePreloadWait(queueItemId, name)) {
-        log.info('[Guest] Promoted in-flight remote preload without restarting');
-        return;
-      }
-      setPendingRecoveryTarget({ queueItemId, indexHint, name });
-      const localSid = Number(getState('transfer.localSessionId')) || 0;
-      const currentSid = Number(getState('transfer.currentSessionId')) || 0;
-      prepareRemoteShareWait(
-        queueItemId,
-        name || ((playlist[indexHint]?.name as string) ?? ''),
-        localSid > 0 ? localSid : currentSid,
-      );
-      log.info('[Guest] Remote guest: waiting for remote share descriptor (play-preloaded)');
-      return;
-    }
-    showLoader(false);
-    showToast(t('share.remote.unavailable'));
-    log.info('[Guest] Remote guest: remote share unavailable (play-preloaded)');
+    if (!isRouteUnknown) waitForRemotePlayPreloaded(queueItemId, name);
     return;
   }
 
@@ -2376,52 +2473,102 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
   _activePlayPreloadedQueueItemId = undefined;
 
   setPendingRecoveryTarget({ queueItemId, indexHint, name });
-  showLoader(true, t('transfer.file_requesting'));
 
   const hostConn = getState('network.hostConn');
-  const trackName = name || playlist[indexHint]?.name || '';
-
-  if (hostConn?.open) {
-    // Short jitter to avoid thundering herd, but not too long to cause stale track
-    const jitter = Math.random() * 300 + 50;
-    const recoverySessionId = getState('transfer.localSessionId');
-    setManagedTimer(
-      'preload-recovery-jitter',
-      () => {
-        // The delayed intent belongs to this exact host and receive owner.
-        // Check before a late cache hit or any successor loading UI is touched.
-        if (
-          getState('network.hostConn') !== hostConn ||
-          getState('playlist.currentQueueItemId') !== queueItemId ||
-          getState('transfer.localSessionId') !== recoverySessionId
-        ) {
-          return;
-        }
-        // Double-check: did preload arrive during wait?
-        const nowReady = getState('preload.ready');
-        const nowIdentity = identityFromMeta(nowReady);
-        if (nowReady && nowIdentity?.queueItemId === queueItemId) {
-          _awaitedPreloadIdentity = nowIdentity;
-          log.debug('[Guest] Preload arrived during jitter wait! Using it.');
-          bus.emit('storage:use-preloaded', queueItemId, trackName, nowIdentity.sessionId);
-          return;
-        }
-
-        if (!hostConn.open) return;
-        const owner = beginFileRequest(hostConn, queueItemId);
-        if (
-          sendFileRequest(owner, {
-            type: MSG.REQUEST_DATA_RECOVERY,
-            nextChunk: 0,
-            fileName: trackName,
-          })
-        ) {
-          log.debug('[Guest] Requested file recovery from Host for:', trackName);
-        }
-      },
-      jitter,
-    );
+  if (!hostConn) return;
+  const target: MissingPreloadTarget = {
+    hostConn,
+    queueItemId,
+    name: name || playlist[indexHint]?.name || '',
+    receiveSessionId: getState('transfer.localSessionId'),
+  };
+  _missingPreloadTarget = target;
+  if (!isRouteUnknown) {
+    requestMissingPreload(target);
+    return;
   }
+  requestMissingPreloadOnceRouted(target).catch((error: unknown) => {
+    log.warn('[Preload] The route check of the selected track failed', error);
+  });
+}
+
+function waitForRemotePlayPreloaded(queueItemId: string, name: string): void {
+  if (shouldWaitForRemoteShare()) {
+    if (promoteRemotePreloadWait(queueItemId, name)) {
+      log.info('[Guest] Promoted in-flight remote preload without restarting');
+      return;
+    }
+    const playlist = getState('playlist.items') || [];
+    const indexHint = playlist.findIndex((item) => item.queueItemId === queueItemId);
+    setPendingRecoveryTarget({ queueItemId, indexHint, name });
+    const localSid = Number(getState('transfer.localSessionId')) || 0;
+    const currentSid = Number(getState('transfer.currentSessionId')) || 0;
+    prepareRemoteShareWait(
+      queueItemId,
+      name || ((playlist[indexHint]?.name as string) ?? ''),
+      localSid > 0 ? localSid : currentSid,
+    );
+    log.info('[Guest] Remote guest: waiting for remote share descriptor (play-preloaded)');
+    return;
+  }
+  showLoader(false);
+  showToast(t('share.remote.unavailable'));
+  log.info('[Guest] Remote guest: remote share unavailable (play-preloaded)');
+}
+
+async function requestMissingPreloadOnceRouted(target: MissingPreloadTarget): Promise<void> {
+  const loaderId = `preload-route-check-${target.queueItemId}`;
+  showLoader(true, t('transfer.check_conn_type'), loaderId);
+  const awaited = await waitForGuestConnectionType(GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS);
+  showLoader(false, undefined, loaderId);
+  if (!isMissingPreloadTargetCurrent(target)) return;
+  // The wait answers remote at its deadline; a label that came since wins.
+  const label = getState('network.connectionType');
+  if ((label === 'unknown' ? awaited : label) === 'remote') {
+    _missingPreloadTarget = null;
+    waitForRemotePlayPreloaded(target.queueItemId, target.name);
+    return;
+  }
+  requestMissingPreload(target);
+}
+
+function requestMissingPreload(target: MissingPreloadTarget): void {
+  const { hostConn, queueItemId, name } = target;
+  showLoader(true, t('transfer.file_requesting'));
+  // Short jitter to avoid thundering herd, but not too long to cause stale track
+  const jitter = Math.random() * 300 + 50;
+  setManagedTimer(
+    'preload-recovery-jitter',
+    () => {
+      // The delayed intent belongs to this exact host and receive owner.
+      // Check before a late cache hit or any successor loading UI is touched.
+      if (!isMissingPreloadTargetCurrent(target)) return;
+      // A preload received before the selection can publish its Blob only now.
+      const nowReady = getState('preload.ready');
+      const nowIdentity = identityFromMeta(nowReady);
+      if (nowReady && nowIdentity?.queueItemId === queueItemId) {
+        _missingPreloadTarget = null;
+        _awaitedPreloadIdentity = nowIdentity;
+        log.debug('[Guest] Preload arrived during jitter wait! Using it.');
+        transition({ type: 'PLAY_PRELOADED', variant: 'blob-ready', queueItemId, name });
+        bus.emit('storage:use-preloaded', queueItemId, name, nowIdentity.sessionId);
+        return;
+      }
+
+      if (!hostConn.open) return;
+      const owner = beginFileRequest(hostConn, queueItemId);
+      if (
+        sendFileRequest(owner, {
+          type: MSG.REQUEST_DATA_RECOVERY,
+          nextChunk: 0,
+          fileName: name,
+        })
+      ) {
+        log.debug('[Guest] Requested file recovery from Host for:', name);
+      }
+    },
+    jitter,
+  );
 }
 
 // ─── Debug: Memory Stats ────────────────────────────────────────────
@@ -2471,7 +2618,9 @@ export function initPreload(): void {
 
   bus.on('network:peer-disconnected', releaseBulkLanes);
   bus.on('network:peer-connection-replaced', releaseBulkLanes);
-  bus.on('network:peer-ice-recovered', resumeSuspendedPreloadLane);
+  bus.on('network:peer-ice-recovered', resumeBulkLanes);
+  bus.on('orchestrator:peer-evaluated', startMissedBulkLanes);
+  bus.on('state:playback.mode', startHeldFileTransfers);
 
   // Handle preload file ready from storage (bridged from storage:file-ready via playback.ts)
   bus.on(

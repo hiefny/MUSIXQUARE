@@ -200,7 +200,8 @@ const uk: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Завантаження...',
   'playlist.track_fallback': 'Трек {{idx}}',
   'playlist.deferred_load_hint': 'Почніть відтворення, щоб завантажити весь список треків',
-  'playlist.host_update_required': 'Оновіть пристрій, який керує цією кімнатою',
+  'playlist.host_answer_pending':
+    'Очікуємо відповіді пристрою хоста\nЗапит може виконатися пізніше',
   'playlist.queue_full': 'Плейліст заповнений',
   'playlist.mutation_retry': 'Плейліст змінився\nСпробуйте ще раз',
   'transfer.host_busy': 'Хост обробляє інший файл\nСпробуйте трохи пізніше',
@@ -470,8 +471,23 @@ const uk: Record<I18nKey, string> = {
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT доступний лише в кімнатах PRO',
   'chat.bot_processing': 'BOT обробляє запит...',
+  'chat.bot_busy': 'Надішліть ще раз, коли завершиться поточний запит',
   'chat.bot_completed': 'BOT виконав запит',
   'chat.bot_failed': 'BOT не зміг виконати запит',
+  'chat.bot_no_results': 'Відповідний трек не знайдено. Вкажіть назву разом із виконавцем',
+  'chat.bot_not_run':
+    'Цей запит не виконано. Спробуйте, наприклад, "додай два джазові треки" або "увімкни наступний трек"',
+  'chat.bot_remove_by_number':
+    'Щоб видалити лише деякі треки, вкажіть їхні номери, наприклад "remove track 3"',
+  'chat.bot_clear_hint': 'Щоб видалити всі, напишіть "clear the playlist"',
+  'chat.bot_track_missing': 'У плейлісті немає треку з таким номером',
+  'chat.bot_playlist_missing': 'Цей плейліст недоступний',
+  'chat.bot_cleared': 'Плейліст очищено. Видалено треків: {{count}}',
+  'chat.bot_list_empty': 'Плейліст уже порожній',
+  'chat.bot_playing': 'Вмикаю відтворення',
+  'chat.bot_playing_track': 'Вмикаю трек {{number}}',
+  'chat.bot_paused': 'Відтворення на паузі',
+  'chat.bot_next': 'Переходжу до наступного треку',
   'chat.bot_added_tracks': 'BOT додав треків: {{count}}',
   'chat.bot_added_and_playing': 'BOT додав треків: {{count}}. Відтворення розпочато',
   'chat.bot_rate_limited':
@@ -508,6 +524,9 @@ const uk: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Приват для {{name}}',
   'chat.cmd_target_not_found': 'Пристрій не знайдено: {{target}}',
   'chat.cmd_no_permission': 'У вас немає дозволу',
+  'chat.cmd_self_refused': 'Цю команду не можна застосувати до себе',
+  'chat.cmd_kick_protected': 'Хоста й адміністраторів не можна вилучити',
+  'chat.cmd_kick_protected_pro': 'Власника кімнати й адміністраторів не можна вилучити',
   'chat.cmd_nick_changed': 'Псевдонім змінено на {{name}}',
   'chat.cmd_already_op': '{{name}} уже має права адміністратора',
   'chat.cmd_not_op': '{{name}} не має прав адміністратора',
@@ -634,6 +653,8 @@ const uk: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Хост зараз показує огляд\nСпробуйте ще раз, коли він закінчиться',
   'toast.host_unresponsive_chat': 'Не вдалося надіслати повідомлення\nПристрій хоста не відповідає',
   'toast.host_unresponsive_blocked': 'Не вдалося надіслати запит\nПристрій хоста не відповідає',
+  'toast.host_audio_stopped':
+    'Звук на пристрої хоста зупинено\nВідтворення почнеться, коли хост відновить звук',
   'toast.announcement_available': 'Нове оголошення\nПерегляньте панель чату',
 
   // ─── Статичні сповіщення ─────────────────────────────────────────
@@ -921,24 +942,26 @@ const uk: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Якщо продовжити тут, попереднє з’єднання буде завершено.',
   'pro.active_tab_replaced': 'Цю кімнату PRO вже відкрито в іншій вкладці',
   'pro.use_this_tab': 'Продовжити тут',
-  'pro.upload.retry_unavailable': 'Це надсилання більше неможливо завершити. Виберіть файл знову.',
+  'pro.upload.retry_unavailable': 'Надсилання більше неможливо завершити. Почніть нове надсилання.',
   'pro.upload.failed_retryable': 'Не вдалося завершити надсилання. Спробуйте ще раз.',
   'pro.upload.empty_file': 'Неможливо надіслати порожній файл.',
-  'pro.upload.file_too_large': 'Цей файл перевищує ліміт у 200 МБ на один файл.',
-  'pro.upload.quota_exceeded': 'Ця кімната PRO досягла ліміту сховища в 1 ГБ.',
-  'pro.upload.playlist_full': 'Плейліст заповнений.',
+  'pro.upload.file_too_large': 'Перевищено ліміт у 200 МБ на один файл.',
+  'pro.upload.quota_exceeded':
+    'У цій кімнаті PRO недостатньо місця. Видаліть кілька треків і повторіть надсилання.',
+  'pro.upload.playlist_full': 'Плейліст заповнений. Видаліть кілька треків і повторіть надсилання.',
   'pro.upload.room_capacity': 'До цієї кімнати PRO більше не можна додати треки.',
   'pro.upload.room_state_limit':
-    'Ця кімната PRO зараз не може прийняти більше змін. Виберіть файл знову трохи згодом.',
+    'Ця кімната PRO зараз не може прийняти більше змін. Почніть нове надсилання трохи згодом.',
   'pro.upload.pending_limit':
     'У цій кімнаті PRO забагато незавершених надсилань. Спробуйте ще раз трохи згодом.',
   'pro.upload.playlist_switched':
-    'Перед додаванням цього треку активним став інший плейліст. Виберіть файл знову.',
+    'До завершення надсилання активним став інший плейліст. Почніть нове надсилання.',
   'pro.upload.permission_required': 'Потрібен дозвіл на керування медіа.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Завершення надсилання: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Надсилання треків: {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Деякі треки не вдалося надіслати',
+  'pro.upload.all_failed_title': 'Не вдалося надіслати',
   'pro.upload.batch_failed_message':
     'Не вдалося надіслати {{failed}} із {{total}} запитаних треків.',
   'pro.upload.cancel_file': 'Скасувати надсилання {{name}}',

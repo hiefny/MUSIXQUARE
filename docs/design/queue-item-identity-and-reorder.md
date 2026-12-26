@@ -108,6 +108,7 @@ before the release is declared healthy.
   ownership by ID.
 - Re-evaluate the speculative next-track target after commit. If the intended occurrence is still
   the same, retain its resident Blob and transfer session; if it changed, preload the new target.
+  A repeat or shuffle change follows the same rule; repeat one drops the target.
 - Broadcast one post-commit snapshot.
 
 Preload reuse depends on current file residency, not a history of successful transfers:
@@ -134,6 +135,9 @@ Preload reuse depends on current file residency, not a history of successful tra
 - Cancel or invalidate work owned by that ID.
 - If the current item is removed, choose a successor from the post-removal queue and give playback
   ownership to that successor's ID.
+- Removal is no Play command. A playing room, or one whose start is on its way, goes on with the
+  successor. A paused room, or one that never played, gets it loaded and paused at its start. When
+  that successor cannot be decoded or its video is unavailable, the row after it waits the same way.
 - Removing an earlier item must not invalidate caches for later items.
 
 ### Metadata update
@@ -167,7 +171,8 @@ dialog:
   snapshot, and loads at most one surviving successor.
 - If the current item is selected, sequential playback chooses the first survivor after the entire
   removed set, falling back to the nearest prior survivor. Shuffle follows the prior shuffle order
-  and wraps only under repeat-all.
+  and wraps only under repeat-all; the last track of a shuffled pass has no successor, so removing
+  it ends the playlist.
 - Selection is view-local, is pruned by stable ID after any authoritative rerender, and is cleared
   when host authority or the playlist surface is left. Guests never receive removal controls.
 - Reorder is suspended while removal selection is active, avoiding two simultaneous queue-editing

@@ -1542,6 +1542,36 @@ describe('PRO room cookie session API', () => {
     );
   });
 
+  it('keeps waiting for a BOT answer while the Worker may still be working', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn<typeof fetch>();
+    const client = new ProRoomApiClient({ fetch: fetchMock });
+    await establishPresence(client, fetchMock);
+    const answer = { ok: true, summary: 'Hello.', addedCount: 0, playbackChanged: false };
+    const answerAfter = (delayMs: number) =>
+      fetchMock.mockImplementationOnce(
+        (_input, init) =>
+          new Promise<Response>((resolve, reject) => {
+            setTimeout(() => resolve(jsonResponse(answer)), delayMs);
+            init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), {
+              once: true,
+            });
+          }),
+      );
+    const run = () =>
+      client.runBotCommand({ code: ROOM_CODE, prompt: 'hello', requestId: IDEMPOTENCY_KEY });
+
+    answerAfter(35_500);
+    const late = expect(run()).resolves.toEqual(answer);
+    await vi.advanceTimersByTimeAsync(35_500);
+    await late;
+
+    answerAfter(60_000);
+    const never = expect(run()).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    await vi.advanceTimersByTimeAsync(40_000);
+    await never;
+  });
+
   it('rejects invalid-room or malformed BOT commands before fetch', async () => {
     const fetchMock = vi.fn<typeof fetch>();
     const client = new ProRoomApiClient({ fetch: fetchMock });
@@ -3106,6 +3136,24 @@ describe('the App build on PRO requests (forced update)', () => {
     for (const [, init] of fetchMock.mock.calls) {
       expect(new Headers(init?.headers).get('X-MXQR-App-Build')).toBe('785');
     }
+  });
+
+  it('reports the platform that an iPad hides in its user agent', async () => {
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',
+      platform: 'MacIntel',
+      maxTouchPoints: 5,
+    });
+    const api = await loadApi();
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ error: 'ROOM_NOT_FOUND' }, { status: 404 }));
+    const client = new api.ProRoomApiClient({ fetch: fetchMock });
+
+    await expect(client.enterPresence(ROOM_CODE)).rejects.toMatchObject({ code: 'ROOM_NOT_FOUND' });
+
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get('X-MXQR-Device-Platform')).toBe('ios');
   });
 
   it('sends no build header from a build without a cache epoch', async () => {

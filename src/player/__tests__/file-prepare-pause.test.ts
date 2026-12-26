@@ -1,9 +1,9 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHUNK_SIZE, MSG, PLAYBACK_STATE } from '../../core/constants.ts';
+import { CHUNK_SIZE, MSG, PLAYBACK_STATE, TRANSFER_STATE } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
-import { clearAllManagedTimers } from '../../core/timers.ts';
+import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { handleData, resetInboundRateLimit } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import { CloudflareDataConnection } from '../../network/transport/cloudflare-signaling.ts';
@@ -818,6 +818,104 @@ it('preserves the latest pause through same-session PREPARE recovery with a live
   await completeDecode();
   expect(getState('player.pausedAt')).toBe(23);
   expect(hasOutput()).toBe(false);
+});
+
+describe('the end of the playlist while the last track is still on its way', () => {
+  const endPlaylist = (conn: DataConnection) =>
+    handleData(
+      {
+        type: MSG.PAUSE,
+        queueItemId: null,
+        time: 0,
+        endOfPlaylist: true,
+        reason: 'end-of-playlist',
+      },
+      conn,
+    );
+  const headerIsLoading = (): boolean =>
+    document.getElementById('main-header')!.classList.contains('loading');
+
+  beforeEach(() => {
+    document.body.innerHTML = '<div id="main-header"><div id="header-loading-text"></div></div>';
+  });
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('drops the transfer and its header text on a participant that is receiving it', async () => {
+    const wire = await setupDirectWire();
+    wire.receiver.control.deliver(wire.prepare);
+    await pump();
+    wire.receiver.bulk.deliver(wire.start);
+    await pump();
+    wire.receiver.bulk.deliver(wire.bulk[0]!);
+    await pump();
+    expect(getState('transfer.state')).toBe(TRANSFER_STATE.RECEIVING);
+    expect(headerIsLoading()).toBe(true);
+
+    const requestRest = vi.fn();
+    bus.on('storage:request-recovery', requestRest);
+
+    await endPlaylist(wire.receiver.conn);
+
+    expect.soft(getState('playlist.currentQueueItemId')).toBeNull();
+    expect.soft(getState('transfer.state')).toBe(TRANSFER_STATE.IDLE);
+    expect.soft(headerIsLoading()).toBe(false);
+    // The host sends no more of the file, so nothing here may wait for the rest.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect.soft(requestRest).not.toHaveBeenCalled();
+    expect.soft(headerIsLoading()).toBe(false);
+  });
+
+  it.each(['chunk', 'start'] as const)(
+    'stays at the end when a %s that was already on its way arrives after it',
+    async (late) => {
+      const wire = await setupDirectWire();
+      wire.receiver.control.deliver(wire.prepare);
+      await pump();
+      const frames = [wire.start, ...wire.bulk];
+      const arrived = late === 'chunk' ? 2 : 0;
+      for (const frame of frames.slice(0, arrived)) {
+        wire.receiver.bulk.deliver(frame);
+        await pump();
+      }
+
+      await endPlaylist(wire.receiver.conn);
+      for (const frame of frames.slice(arrived)) {
+        wire.receiver.bulk.deliver(frame);
+        await pump();
+      }
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect.soft(getState('playlist.currentQueueItemId')).toBeNull();
+      expect.soft(getState('transfer.state')).toBe(TRANSFER_STATE.IDLE);
+      expect.soft(headerIsLoading()).toBe(false);
+      expect.soft(h.pending).toHaveLength(0);
+    },
+  );
+
+  it('ends the wait of a participant on another network', async () => {
+    const wire = await setupDirectWire();
+    const configured = vi.spyOn(r2, 'isRemoteShareConfigured').mockReturnValue(true);
+    try {
+      setState('network.connectionType', 'remote');
+      await handleData(
+        { ...JSON.parse(wire.prepare as string), delivery: 'r2' },
+        wire.receiver.conn,
+      );
+      expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
+      expect(getManagedTimer('remote-share-wait-timeout')).not.toBeNull();
+      expect(headerIsLoading()).toBe(true);
+
+      await endPlaylist(wire.receiver.conn);
+
+      expect.soft(headerIsLoading()).toBe(false);
+      expect.soft(getManagedTimer('remote-share-wait-timeout')).toBeNull();
+    } finally {
+      configured.mockRestore();
+      cancelRemoteShareWait('qa-cleanup');
+    }
+  });
 });
 
 it.each([

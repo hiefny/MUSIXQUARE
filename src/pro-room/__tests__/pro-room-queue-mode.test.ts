@@ -11,6 +11,7 @@ import {
   shuffledQueueItemIds,
   shuffleOrderStartingAt,
   shuffleOrderWithAdded,
+  successorAfterRemoval,
   type QueueModePlaylistItem,
   type RoomWithQueueMode,
   type StoredQueueMode,
@@ -313,5 +314,30 @@ describe('PRO queue shuffle', () => {
       expect(count).toBeGreaterThan(850);
       expect(count).toBeLessThan(1_150);
     }
+  });
+});
+
+describe('the row after a removed one', () => {
+  const mode = (repeatMode: 0 | 1 | 2, shuffleOrder: string[] = []) => ({
+    repeatMode,
+    shuffleEnabled: shuffleOrder.length > 0,
+    shuffleOrder,
+  });
+
+  it.each([
+    ['is the next one', 0, [], A, [A], B],
+    ['skips rows that go with it', 0, [], A, [A, B], C],
+    ['is the nearest earlier one at the end', 0, [], C, [C], B],
+    ['does not wrap at the end under repeat-all', 1, [], C, [C], B],
+    ['follows the shuffled order', 0, [C, A, B], C, [C], A],
+    ['ends a shuffled pass', 0, [C, A, B], B, [B], null],
+    ['ends a shuffled pass under repeat-one', 2, [C, A, B], B, [B], null],
+    ['wraps a shuffled pass under repeat-all', 1, [C, A, B], B, [B, C], A],
+    ['uses the list when the shuffled order lacks the row', 0, [C, B], A, [A], B],
+    ['is none when nothing is left', 1, [], A, [A, B, C], null],
+  ] as const)('%s', (_name, repeatMode, order, current, removed, expected) => {
+    expect(
+      successorAfterRemoval(PLAYLIST, mode(repeatMode, [...order]), current, new Set(removed)),
+    ).toBe(expected);
   });
 });

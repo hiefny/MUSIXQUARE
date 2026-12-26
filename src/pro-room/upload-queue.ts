@@ -89,6 +89,36 @@ function defaultUploadId(): string {
   return globalThis.crypto.randomUUID();
 }
 
+const UPLOAD_SIZE_INVALID = 'PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID';
+
+function isProRoomUploadSizeAllowed(size: number): boolean {
+  return Number.isSafeInteger(size) && size > 0 && size <= PRO_ROOM_MAX_ASSET_BYTES;
+}
+
+/**
+ * Take the files that no turn could upload (empty, or over the size limit) out
+ * of a selection, so they are explained at once instead of after the batch.
+ */
+export function splitProRoomUploadSizes(files: readonly File[]): {
+  allowed: File[];
+  refused: Array<Omit<ProRoomUploadFailure, 'id'>>;
+} {
+  const allowed: File[] = [];
+  const refused: Array<Omit<ProRoomUploadFailure, 'id'>> = [];
+  for (const file of files) {
+    if (isProRoomUploadSizeAllowed(file.size)) allowed.push(file);
+    else {
+      refused.push({
+        name: file.name,
+        size: file.size,
+        code: UPLOAD_SIZE_INVALID,
+        retryable: false,
+      });
+    }
+  }
+  return { allowed, refused };
+}
+
 function clampPercent(fraction: number): number {
   if (!Number.isFinite(fraction)) return 0;
   return Math.max(0, Math.min(100, Math.floor(fraction * 100)));
@@ -115,17 +145,25 @@ function uploadFailure(task: ProRoomUploadTask, error: unknown): ProRoomUploadFa
     size: task.size,
     code,
     // A retained retry stays pinned to the playlist slot its upload started
-    // in, so a playlist switch fails the same way on every retry. A room
-    // that cannot hold more files does not free room before the user removes
-    // some and server cleanup runs. A full receipt ledger frees within
+    // in, so a playlist switch fails the same way on every retry. A room or a
+    // playlist that is full needs tracks removed first, which nobody can do
+    // behind the dialog, and a missing permission has to be given first. A full receipt ledger frees within
     // minutes (RO-53), but the same code also reports a full room core, so
     // the dialog asks for the file again later instead of offering Retry.
     retryable:
-      code !== 'PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID' &&
+      code !== UPLOAD_SIZE_INVALID &&
       code !== 'PRO_ROOM_MEDIA_UPLOAD_RETRY_MISMATCH' &&
       code !== 'PRO_ROOM_MEDIA_COMPLETE_MISMATCH' &&
       code !== 'PRO_ROOM_PLAYLIST_QUEUE_ITEM_COLLISION' &&
       code !== 'PRO_ROOM_PLAYLIST_SWITCHED' &&
+      code !== 'ROOM_QUOTA_EXCEEDED' &&
+      code !== 'PRO_ROOM_PLAYLIST_LIMIT_REACHED' &&
+      code !== 'PLAYLIST_CAPACITY_EXCEEDED' &&
+      code !== 'REQUEST_TOO_LARGE' &&
+      code !== 'PERMISSION_REQUIRED' &&
+      code !== 'CAPABILITY_REQUIRED' &&
+      code !== 'ADMINISTRATOR_REQUIRED' &&
+      code !== 'RESERVATION_OWNER_REQUIRED' &&
       code !== 'ROOM_STATE_CAPACITY_EXCEEDED' &&
       code !== 'ASSET_CAPACITY_EXCEEDED' &&
       code !== 'ASSET_NOT_FOUND' &&
@@ -154,6 +192,7 @@ export class ProRoomUploadQueue {
   #pumpPromise: Promise<void> | null = null;
   #nextBatchSequence = 0;
   #disposed = false;
+  #held = false;
 
   constructor(options: ProRoomUploadQueueOptions) {
     this.#run = options.run;
@@ -307,6 +346,32 @@ export class ProRoomUploadQueue {
     return true;
   }
 
+  /**
+   * Stop sending without dropping anything: the file going up returns to the
+   * waiting files and starts again on release. The owner calls this while it
+   * cannot tell yet whether the same person keeps the right to upload.
+   */
+  hold(): void {
+    if (this.#disposed || this.#held) return;
+    this.#held = true;
+    let changed = false;
+    for (const task of this.#tasks) {
+      if (task.phase !== 'uploading' && task.phase !== 'confirming') continue;
+      task.controller?.abort(new DOMException('PRO upload held', 'AbortError'));
+      task.controller = null;
+      task.phase = 'waiting';
+      task.progressPercent = 0;
+      changed = true;
+    }
+    if (changed) this.#notify();
+  }
+
+  release(): void {
+    if (this.#disposed || !this.#held) return;
+    this.#held = false;
+    this.#ensurePump();
+  }
+
   reset(): void {
     if (this.#disposed && this.#tasks.length === 0) return;
     this.#disposed = true;
@@ -328,17 +393,15 @@ export class ProRoomUploadQueue {
   };
 
   #ensurePump(): void {
-    if (this.#pumpPromise || this.#disposed) return;
+    if (this.#pumpPromise || this.#disposed || this.#held) return;
     this.#pumpPromise = this.#pump().finally(() => {
       this.#pumpPromise = null;
-      if (!this.#disposed && this.#tasks.some((task) => task.phase === 'waiting')) {
-        this.#ensurePump();
-      }
+      if (this.#tasks.some((task) => task.phase === 'waiting')) this.#ensurePump();
     });
   }
 
   async #pump(): Promise<void> {
-    while (!this.#disposed) {
+    while (!this.#disposed && !this.#held) {
       const task = this.#tasks.find((candidate) => candidate.phase === 'waiting');
       if (!task) return;
       task.attempt += 1;
@@ -368,14 +431,8 @@ export class ProRoomUploadQueue {
         controller.abort(this.#lifetimeSignal?.reason ?? new DOMException('Aborted', 'AbortError'));
       this.#lifetimeSignal?.addEventListener('abort', abortFromLifetime, { once: true });
       try {
-        if (
-          !Number.isSafeInteger(task.size) ||
-          task.size <= 0 ||
-          task.size > PRO_ROOM_MAX_ASSET_BYTES
-        ) {
-          throw Object.assign(new Error('PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID'), {
-            code: 'PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID',
-          });
+        if (!isProRoomUploadSizeAllowed(task.size)) {
+          throw Object.assign(new Error(UPLOAD_SIZE_INVALID), { code: UPLOAD_SIZE_INVALID });
         }
         await this.#run(
           { id: task.id, file: task.file, retryState: task.retryState },
@@ -468,7 +525,8 @@ export class ProRoomUploadQueue {
       this.#finishBatchTask(task, 'completed');
       return;
     }
-    if (!batch.settled || !batch.failedIds.delete(task.id)) return;
+    // A failed file that is in the playlist after all has gone up.
+    if (!batch.failedIds.delete(task.id) || !batch.settled) return;
     if (batch.failedIds.size === 0) this.#batches.delete(batch.id);
   }
 

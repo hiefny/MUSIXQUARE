@@ -20,13 +20,14 @@ import { showDialog } from '../../ui/dialog.ts';
 import { isAnyOverlayShown } from '../../ui/dom.ts';
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
+import { beginFileRequest, isFileRequestOpen } from '../../network/file-request-authority.ts';
 import {
   STANDARD_ROOM_FULL_PERMISSIONS,
   STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES,
   standardRoomCapabilities,
 } from '../../network/standard-room-authority.ts';
 import { getCurrentAudioBuffer, setCurrentAudioBuffer } from '../../player/_state.ts';
-import { takeInterruptedGuestFile } from '../../player/guest-file-pause.ts';
+import { rememberGuestFilePause } from '../../player/guest-file-pause.ts';
 import type { LargeAudioTrack } from '../../player/file-playback-resource.ts';
 import {
   setPlaybackFilePaused,
@@ -63,6 +64,8 @@ const mocks = vi.hoisted(() => ({
   showLoader: vi.fn(),
   showToast: vi.fn(),
   updateLoader: vi.fn(),
+  getSystemAudioReplacedPlayback:
+    vi.fn<typeof import('../../audio/system-capture.ts').getSystemAudioReplacedPlayback>(),
 }));
 
 vi.mock('../../player/transport.ts', () => ({
@@ -103,6 +106,10 @@ vi.mock('../../audio/effects.ts', async (importOriginal) => {
     syncRoomEffectsUI: vi.fn(actual.syncRoomEffectsUI),
   };
 });
+
+vi.mock('../../audio/system-capture.ts', () => ({
+  getSystemAudioReplacedPlayback: mocks.getSystemAudioReplacedPlayback,
+}));
 
 vi.mock('../../ui/dialog.ts', () => ({
   showDialog: vi.fn(),
@@ -2889,7 +2896,6 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       await runGuestDemo(null);
       await flush(20_000);
       expect(late).not.toHaveBeenCalled();
-      expect(takeInterruptedGuestFile(fileId)).toBe(true);
 
       await handleData({ type: MSG.DEMO_EXIT }, getState('network.hostConn')!);
       await flush(50);
@@ -2898,6 +2904,21 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       expect(getState('player.currentTrackMeta')).toEqual(fileItem);
       expect(getState('playback.mode')).toBeNull();
       expect(states.at(-1)).toBe(false);
+    });
+
+    it.each([
+      { name: 'was arriving', lifecycle: 'DOWNLOADING' as const },
+      { name: 'was asked for and had not answered yet', lifecycle: 'IDLE' as const },
+    ])('lets a guest ask again after the demo for a file that $name', async ({ lifecycle }) => {
+      const hostConn = { open: true, peer: 'host-1' } as DataConnection;
+      setState('playlist.items', [fileItem]);
+      setState('playlist.currentQueueItemId', fileId);
+      setState('playback.lifecycle', lifecycle);
+      beginFileRequest(hostConn, fileId);
+
+      await runGuestDemo(null);
+
+      expect(isFileRequestOpen(hostConn, fileId)).toBe(false);
     });
 
     it.each([
@@ -2925,25 +2946,134 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       },
     );
 
-    it('is unavailable after a demo that replaced system audio', async () => {
-      const restore = watchRoomRestore();
-      startHost();
-      setState('playlist.items', [youtubeItem]);
-      setState('playlist.currentQueueItemId', youtubeId);
+    /** This device shares its system audio over the media that is loaded now. */
+    function shareSystemAudio(positionSeconds: number): void {
+      mocks.getSystemAudioReplacedPlayback.mockReturnValue({
+        room: { kind: 'standard', roomId: null, epoch: 0, standardPeerId: null },
+        playback: {
+          mode: getState('playback.mode'),
+          activity: getState('playback.activity'),
+        },
+        positionSeconds,
+        currentTrackMeta: getState('player.currentTrackMeta'),
+        claimedSystemAudioTrackMeta: null,
+        queueItemId: getState('playlist.currentQueueItemId'),
+        subIndex: getState('youtube.currentSubIndex'),
+      });
+      bus.on('system-audio:force-stop', () => {
+        mocks.getSystemAudioReplacedPlayback.mockReturnValue(null);
+      });
+      setState('player.pausedAt', 0);
+      setState('youtube.currentSubIndex', -1);
+      setPlaybackTrackMeta(null);
       setState('playback.mode', 'system-audio');
       setState('playback.activity', 'playing');
-      bus.emit('ui:play-btn-state', true);
+      mocks.getTrackPosition.mockReturnValue(0);
+    }
+
+    it('is available with the file a share had replaced, paused where it was', async () => {
+      startHost();
+      loadHostFile();
+      const buffer = getCurrentAudioBuffer();
+      shareSystemAudio(73);
+      await runHostDemo();
+      mocks.broadcast.mockClear();
+
+      bus.emit('demo:request-exit');
+      await flush(50);
+
+      expect(getState('playback.mode')).toBe('file');
+      expect(getState('playback.activity')).toBe('paused');
+      expect(getState('player.pausedAt')).toBe(73);
+      expect(getState('player.currentTrackMeta')).toEqual(fileItem);
+      expect(getState('files.current')?.queueItemId).toBe(fileId);
+      expect(getCurrentAudioBuffer()).toBe(buffer);
+      expect(mocks.broadcast).toHaveBeenCalledWith({
+        type: MSG.PAUSE,
+        time: 73,
+        queueItemId: fileId,
+        reason: 'seek',
+      });
+      expect(states.at(-1)).toBe(true);
+    });
+
+    it('is available with the video a share had replaced, asked back paused', async () => {
+      const restore = watchRoomRestore();
+      startHost();
+      loadHostVideo('playing');
+      shareSystemAudio(73);
       await runHostDemo();
 
       bus.emit('demo:request-exit');
       await flush(50);
 
-      expect(getState('playback.mode')).toBeNull();
-      expect(getState('playlist.currentQueueItemId')).toBe(youtubeId);
-      expect(getState('player.currentTrackMeta')).toBeNull();
-      expect(restore).not.toHaveBeenCalled();
-      expect(states.at(-1)).toBe(false);
+      expect(restore).toHaveBeenCalledOnce();
+      expect(restore).toHaveBeenCalledWith(
+        expect.objectContaining({
+          queueItemId: youtubeId,
+          autoplay: false,
+          positionSeconds: 73,
+          subIndex: 6,
+        }),
+      );
+      expect(getState('playback.mode')).toBe('youtube');
+      expect(states.at(-1)).toBe(true);
     });
+
+    it.each([
+      { name: 'as it listened to the share', mode: 'system-audio' as const, hostPause: null },
+      { name: 'after the share had ended', mode: null, hostPause: null },
+      { name: 'after the host said where it paused', mode: null, hostPause: 73 },
+    ])(
+      'brings back the file a guest held when the demo began $name',
+      async ({ mode, hostPause }) => {
+        loadHostFile();
+        const buffer = getCurrentAudioBuffer();
+        setState('player.pausedAt', 0);
+        setState('playback.mode', mode);
+        setState('playback.activity', mode ? 'playing' : 'idle');
+        const hostConn = await runGuestDemo(null);
+        const coverPage = holdExitCurtain();
+
+        await handleData({ type: MSG.DEMO_EXIT }, hostConn);
+        if (hostPause !== null) rememberGuestFilePause(fileId, hostPause);
+        await coverPage();
+
+        expect(getState('playback.mode')).toBe('file');
+        expect(getState('playback.activity')).toBe('paused');
+        expect(getState('player.pausedAt')).toBe(hostPause ?? 0);
+        expect(getState('player.currentTrackMeta')).toEqual(fileItem);
+        expect(getState('files.current')?.queueItemId).toBe(fileId);
+        expect(getCurrentAudioBuffer()).toBe(buffer);
+        expect(mocks.broadcast).not.toHaveBeenCalledWith(
+          expect.objectContaining({ type: MSG.PAUSE }),
+        );
+      },
+    );
+
+    it.each([
+      { name: 'available with a track selected', items: [youtubeItem], available: true },
+      { name: 'unavailable with an empty playlist', items: [], available: false },
+    ])(
+      'is $name after a demo ended a share with nothing loaded before it',
+      async ({ items, available }) => {
+        const restore = watchRoomRestore();
+        startHost();
+        setState('playlist.items', items);
+        setState('playlist.currentQueueItemId', items[0]?.queueItemId ?? null);
+        shareSystemAudio(0);
+        await runHostDemo();
+
+        bus.emit('demo:request-exit');
+        await flush(50);
+
+        expect(getState('playback.mode')).toBeNull();
+        expect(getState('playlist.currentQueueItemId')).toBe(items[0]?.queueItemId ?? null);
+        expect(getState('player.currentTrackMeta')).toBeNull();
+        expect(restore).not.toHaveBeenCalled();
+        expect(states.at(-1)).toBe(available);
+      },
+    );
 
     it.each(['playing', 'paused'] as const)(
       'is available with the video that was %s before the demo, asked back paused',

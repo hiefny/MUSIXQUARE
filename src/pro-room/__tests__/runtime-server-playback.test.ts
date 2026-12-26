@@ -3099,6 +3099,50 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
   });
 
   it.each([false, true])(
+    'answers a failed chat kick only in the room it was typed in (left=%s)',
+    async (left) => {
+      requestProRoomLeave();
+      await vi.waitFor(() => expect(getState('room.context').kind).toBe('standard'));
+      const withTarget = snapshot();
+      withTarget.presence.participants.push({
+        participantId: 'participant_target_0001',
+        memberId: 'member_target_0001',
+        memberDisplayNumber: 1,
+        isAuthenticated: false,
+        displayName: 'Target',
+        devicePlatform: 'other',
+        role: 'member',
+        capabilities: [],
+        joinedAtMs: 2,
+      });
+      vi.mocked(ProRoomApiClient.prototype.createSession).mockResolvedValue(withTarget);
+      await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
+      let rejectKick!: (reason: unknown) => void;
+      const kick = vi.spyOn(ProRoomApiClient.prototype, 'kickMember').mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectKick = reject;
+          }),
+      );
+      restoreSpies.push(kick);
+      const lines: string[] = [];
+      const off = bus.on('chat:system-message', (text) => lines.push(text));
+      bus.emit('pro-room:kick-member', 'member_target_0001');
+      await vi.waitFor(() => expect(kick).toHaveBeenCalledOnce());
+      if (left) {
+        requestProRoomLeave();
+        await vi.waitFor(() => expect(getState('room.context').kind).toBe('standard'));
+      }
+
+      rejectKick(new ProRoomApiError('REQUEST_FAILED', 500));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(lines).toEqual(left ? [] : [t('error.network_generic')]);
+      off();
+    },
+  );
+
+  it.each([false, true])(
     'recovers a terminal chat kick only while its session remains current (rejoined=%s)',
     async (rejoined) => {
       requestProRoomLeave();
@@ -4619,6 +4663,51 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
       ]);
     },
   );
+
+  it('follows the named start of a Next on the way when the outgoing track is removed', async () => {
+    acceptProRoomRealtimeFrameForTests(
+      serverFrame(commitEvent(null, 1) as unknown as Record<string, unknown>),
+    );
+    await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+    const prepare = (transitionId: string, basePlaybackRevision: number) =>
+      acceptProRoomRealtimeFrameForTests(
+        serverFrame(
+          prepareEvent(transitionId, basePlaybackRevision) as unknown as Record<string, unknown>,
+        ),
+      );
+    prepare(TRANSITION_READY, 1);
+    executeCommand.mockClear();
+    let refuse!: (error: unknown) => void;
+    executeCommand.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          refuse = reject;
+        }),
+    );
+    routeProPlaybackCommand({ kind: 'next', queueItemId: QUEUE_ITEM_ID, positionSeconds: 0 });
+    await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledOnce());
+
+    // The room commits an idle revision and prepares the same track on it.
+    acceptProRoomRealtimeFrameForTests(
+      serverFrame({
+        ...commitEvent(null, 2),
+        playback: playback(2, {
+          state: 'idle',
+          queueItemId: null,
+          youtubeVideoId: null,
+          youtubeSubIndex: null,
+        }),
+      } as unknown as Record<string, unknown>),
+    );
+    prepare(TRANSITION_FAILED, 2);
+    refuse(new ProRoomApiError('PLAYBACK_REVISION_CONFLICT', 409));
+    await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledTimes(2));
+    expect(executeCommand.mock.calls[1]?.[0].command).toEqual({
+      type: 'next',
+      baseRevision: 2,
+      pendingTransitionId: TRANSITION_FAILED,
+    });
+  });
 
   it('runs a Next pressed right after a selection only when the server took the selection', async () => {
     acceptProRoomRealtimeFrameForTests(

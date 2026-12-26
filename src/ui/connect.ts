@@ -1144,6 +1144,24 @@ let _permissionDialogRoomBoundary: {
   epoch: number;
 } | null = null;
 
+/**
+ * A new administrator adds a row above the device list, which moves another
+ * person's crown under the finger that just pressed one. Crowns ignore presses
+ * for this long after such a move, so a double press makes one administrator.
+ */
+const GRANT_MOVE_GUARD_MS = 500;
+/** Members whose crown was pressed here and who have no administrator row yet. */
+const _grantedMemberKeys = new Set<string>();
+let _grantGuardUntilMs = 0;
+
+function guardCrownsAfterGrant(administratorIds: ReadonlySet<string>): void {
+  for (const key of _grantedMemberKeys) {
+    if (!administratorIds.has(key)) continue;
+    _grantedMemberKeys.delete(key);
+    _grantGuardUntilMs = Date.now() + GRANT_MOVE_GUARD_MS;
+  }
+}
+
 function memberAuthorityKey(member: ConnectedRoomMember): string {
   return member.memberId || `peer:${member.deviceIds[0] || member.key}`;
 }
@@ -2063,6 +2081,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
   const content = memberListContent(devices, administrators);
   const focusedPlace = captureMemberListFocus();
   renderAdministratorLists(administrators, content);
+  guardCrownsAfterGrant(administratorIds);
 
   const containers = [
     getUiElement('connect-device-list'),
@@ -2142,9 +2161,12 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
           opBtn.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
+            if (Date.now() < _grantGuardUntilMs) return;
             playUiTouchSoundForPress(event);
+            _grantedMemberKeys.add(authorityKey);
             runMemberAction(`grant:${authorityKey}`, () => grantAdministrator(member)).catch(
               (error) => {
+                _grantedMemberKeys.delete(authorityKey);
                 log.warn('[Connect] Could not grant administrator', error);
                 showToast(t('error.network_generic'));
               },

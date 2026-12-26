@@ -87,6 +87,7 @@ vi.mock('../storage.ts', () => ({
 }));
 
 vi.mock('../transfer.ts', () => ({
+  abandonMainReceive: vi.fn(),
   sendFileDeliveryUnavailable: vi.fn(),
   unicastFile: vi.fn(async () => {}),
 }));
@@ -187,14 +188,13 @@ describe('sendRecoveryRequest', () => {
   });
 
   it('gives up when max retries exceeded', async () => {
-    const { clearManagedTimer } = await import('../../core/timers.ts');
+    const { abandonMainReceive } = await import('../transfer.ts');
     const sendRecoveryRequest = await getSendRecoveryRequest();
 
     setState('recovery.retryCount', 3); // MAX_RECOVERY_RETRIES = 3
     sendRecoveryRequest();
-    expect(getState('transfer.state')).toBe('IDLE');
     expect(getState('recovery.retryCount')).toBe(0);
-    expect(clearManagedTimer).toHaveBeenCalledWith('chunkWatchdog');
+    expect(abandonMainReceive).toHaveBeenCalledOnce();
   });
 
   it('does nothing without a healthy connection', async () => {

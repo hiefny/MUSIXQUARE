@@ -83,6 +83,23 @@ host device is not responding, and the host is back.
 toasts for refused and held commands and the 60 s dialog are unchanged
 ([train report](app-9-0-852-train-2026-12-02.md#36-방장-상태를-알리는-채팅-줄-화면-바뀜)).
 
+Later change (2026-12-26): a queue request that the host has not answered in
+2.5 s is shown as waiting, not as failed: "방장 기기의 응답을 기다리고 있어요 /
+요청이 늦게 적용될 수 있어요". The channel still delivers it, so a host that
+wakes up applies it. Until the host has settled it, also while it still looks up
+the tracks of a YouTube playlist, the same request made again goes out under the
+same request number and is applied once. A move within the list or a playlist
+switch goes out as a new request, because the last one counts. Uploads keep the
+text above.
+
+Later change (2026-12-26): two more cases of a visible host that cannot start
+playback are told to the administrator who asked, over the existing
+`operator-toast` message. When the host device's audio is stopped (a call,
+another app), only a tap on that device can restore it: "방장 기기의 오디오가
+멈춰 있어요 / 방장이 오디오를 다시 켜면 재생돼요". While the host still
+prepares the track: "아직 준비 중이에요 / 잠시 후 다시 시도해주세요". A start
+that something newer replaced stays silent.
+
 Everyone:
 
 - First-media dialog, for visitors with no app-use record at boot: shown once

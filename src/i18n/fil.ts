@@ -470,7 +470,7 @@ const fil: Record<I18nKey, string> = {
   'chat.placeholder': "Mensahe o '/' para sa mga command...",
   'chat.input_label': 'Mensahe sa chat',
   'chat.send': 'Ipadala ang mensahe',
-  'chat.start': 'Magpadala ng mensahe para magsimula!',
+  'chat.start': 'Magpadala ng unang mensahe!',
 
   // ─── Mga Command sa Chat ─────────────────────────────────────────
   'chat.muted_placeholder': 'Pinaghihigpitan ang chat mo',

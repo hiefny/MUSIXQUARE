@@ -449,7 +449,7 @@ const tr: Record<I18nKey, string> = {
   'chat.placeholder': 'Mesaj veya komutlar için /...',
   'chat.input_label': 'Sohbet mesajı',
   'chat.send': 'Gönder',
-  'chat.start': 'Sohbeti başlatmak için bir şeyler yaz!',
+  'chat.start': 'Sohbet için bir şeyler yaz!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Bu sohbette mesaj gönderemezsin',

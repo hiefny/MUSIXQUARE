@@ -132,7 +132,7 @@ const ro: Record<I18nKey, string> = {
 
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Nu se redă niciun conținut media',
-  'player.select_file_hint': 'Selectează un fișier sau verifică lista de redare',
+  'player.select_file_hint': 'Selectează un fișier sau vezi lista de redare',
   'player.wait_for_media_hint': 'Conținutul pornit se va reda sincronizat',
   'player.visualizer': 'Vizualizator audio',
   'player.seek': 'Poziția redării',

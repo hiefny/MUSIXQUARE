@@ -224,7 +224,7 @@ const ja: Record<I18nKey, string> = {
 
   // Player
   'player.no_media': '再生中のメディアはありません',
-  'player.select_file_hint': 'ファイルを選択するか再生リストを確認してください',
+  'player.select_file_hint': 'ファイルを選ぶか再生リストを確認してください',
   'player.wait_for_media_hint': '再生が始まると、ここでも一緒に再生されます',
   'player.visualizer': 'オーディオビジュアライザー',
   'player.seek': '再生位置',

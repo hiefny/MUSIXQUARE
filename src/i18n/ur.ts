@@ -451,7 +451,7 @@ const ur: Record<I18nKey, string> = {
   'chat.placeholder': 'پیغام یا کمانڈ کے لیے "/"...',
   'chat.input_label': 'چیٹ پیغام',
   'chat.send': 'پیغام بھیجیں',
-  'chat.start': 'چیٹ شروع کرنے کے لیے پہلا پیغام بھیجیں!',
+  'chat.start': 'پہلا پیغام بھیجیں!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'آپ کی چیٹ محدود ہے',

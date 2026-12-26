@@ -20,6 +20,11 @@ interface ExpectedStableState {
   token: number;
   activity: YouTubeStableActivity;
   expiresAt: number;
+  /**
+   * The app paused the video, and no press inside it has played it since. One
+   * that gets ready or is cued rests by itself: nobody paused it.
+   */
+  pausedByApp: boolean;
 }
 
 interface PlayerInstrumentation {
@@ -111,6 +116,7 @@ function armExpectedState(
   instrumentation: PlayerInstrumentation,
   activity: YouTubeStableActivity,
   alwaysExpect = false,
+  pausedByApp = false,
 ): number | null {
   pruneExpected(instrumentation);
   // The player answers late: until it has reported the opposite command before
@@ -123,6 +129,7 @@ function armExpectedState(
     token,
     activity,
     expiresAt: Date.now() + EXPECTED_STATE_TTL_MS,
+    pausedByApp,
   });
   return token;
 }
@@ -162,6 +169,7 @@ function installStableMethod(
       instrumentation,
       spec.activity,
       spec.alwaysExpect === true,
+      spec.name === 'pauseVideo',
     );
     try {
       return Reflect.apply(current, player, args);
@@ -376,7 +384,17 @@ export function isYouTubePauseUnreported(player: YouTubePlayerInstance): boolean
   const instrumentation = instrumentationByPlayer.get(player);
   if (!instrumentation) return false;
   pruneExpected(instrumentation);
-  return instrumentation.expected[instrumentation.expected.length - 1]?.activity === 'paused';
+  return instrumentation.expected[instrumentation.expected.length - 1]?.pausedByApp === true;
+}
+
+/**
+ * A press inside the video plays it in spite of the app's last pause, which no
+ * longer counts then. Its record stays: a report that still comes is the app's.
+ */
+export function forgetUnreportedYouTubePause(player: YouTubePlayerInstance): void {
+  for (const entry of instrumentationByPlayer.get(player)?.expected ?? []) {
+    entry.pausedByApp = false;
+  }
 }
 
 /** Arm the initial state expected from a newly-ready iframe instance. */

@@ -5,7 +5,9 @@ import {
   classifyYouTubeStableStateOrigin,
   consumeYouTubeStartOwnedState,
   expectYouTubeStableActivity,
+  forgetUnreportedYouTubePause,
   instrumentYouTubeStableControls,
+  isYouTubePauseUnreported,
   observeYouTubeProgrammaticSeekState,
 } from '../native-control-origin.ts';
 
@@ -152,6 +154,37 @@ describe('YouTube stable-control origin tracking', () => {
     expect(() => player.playVideo()).toThrow('iframe unavailable');
     player.state = 1;
     expect(classifyYouTubeStableStateOrigin(player, 'playing')).toBe('native');
+  });
+
+  it.each(['gets ready', 'is cued'])(
+    'takes no video that %s for one the app has paused',
+    (rest) => {
+      const player = createPlayer(-1);
+      expect(instrumentYouTubeStableControls(player)).toBe(true);
+      if (rest === 'is cued') player.cueVideoById?.('video');
+      else expectYouTubeStableActivity(player, 'paused');
+
+      player.state = 1; // Somebody pressed the video itself.
+      expect(isYouTubePauseUnreported(player)).toBe(false);
+    },
+  );
+
+  it('counts a pause until the video reports it or a press inside the video plays it', () => {
+    const player = createPlayer(1);
+    // The iframe answers late: until its report the player reads as playing.
+    Object.assign(player, { pauseVideo: () => undefined });
+    expect(instrumentYouTubeStableControls(player)).toBe(true);
+
+    player.pauseVideo();
+    expect(isYouTubePauseUnreported(player)).toBe(true);
+    expect(classifyYouTubeStableStateOrigin(player, 'paused')).toBe('programmatic');
+    expect(isYouTubePauseUnreported(player)).toBe(false);
+
+    player.pauseVideo();
+    forgetUnreportedYouTubePause(player);
+    expect(isYouTubePauseUnreported(player)).toBe(false);
+    // A report that still comes is the app's all the same.
+    expect(classifyYouTubeStableStateOrigin(player, 'paused')).toBe('programmatic');
   });
 
   it.each([

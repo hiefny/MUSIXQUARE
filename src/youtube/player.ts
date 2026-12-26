@@ -2461,20 +2461,25 @@ export function initYouTube(): void {
       clearManagedTimer('yt-seek-play');
       setLocalYouTubePaused(false);
       setYtAutoplayIntent(true);
-      bus.emit('ui:seek-reset');
 
       const residentPlayer = getZeroStartPlayer();
       let residentVideoData: ReturnType<NonNullable<YouTubePlayerInstance['getVideoData']>> | null =
         null;
       let isSameResidentVideo = false;
+      let livePresent: number | undefined;
       try {
         residentVideoData = getYouTubePlayer()?.getVideoData?.() ?? null;
         isSameResidentVideo = Boolean(
           residentPlayer && (residentVideoData?.video_id ?? '') === videoId,
         );
+        if (residentPlayer && isYouTubeLive(residentPlayer, videoId)) {
+          livePresent = readYouTubeLiveTimeline(residentPlayer)?.head;
+        }
       } catch {
         /* a not-yet-ready iframe is handled by the replacement path below */
       }
+      // The live already here starts at its present, where its bar waits for it.
+      bus.emit('ui:seek-reset', livePresent);
 
       const item = getQueueItemById(queueItemId as QueueItemId);
       if (item?.type === 'youtube') {

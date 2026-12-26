@@ -346,6 +346,8 @@ export const KOREAN_ENGLISH_COPY_RULES: Readonly<Record<string, string>> = {
     'the video title on a link card breaks its lines like the messages around it',
   'html:lang(ko) .chat-pinned-notice-text':
     'the pinned notice breaks its lines like the full notice and its message',
+  'html:lang(ko) .sub-track-item.error':
+    'the failure row of an opened YouTube playlist keeps Korean words whole like the other notices',
 };
 
 /** A :lang() range matches its tag and every tag that extends it; '*' matches every tag. */

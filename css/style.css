@@ -3666,6 +3666,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-selected);
   }
 
+  /* Two sentences on two lines of about the same length. */
+  .sub-track-item.error {
+    text-wrap: balance;
+  }
+
+  html:lang(ko) .sub-track-item.error {
+    word-break: keep-all;
+  }
+
   .sub-track-item.loading {
     font-style: italic;
     font-size: 11px;
@@ -10084,7 +10093,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .chat-cmd-ghost-hint {
+    min-width: 0;
+    overflow: hidden;
     color: var(--text-muted);
+    text-overflow: ellipsis;
     white-space: pre;
   }
 
@@ -13559,6 +13571,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* YouTube preview text rows */
+  /* A title and its channel keep the order of their own scripts, but both
+     stand on the side where the page starts (css/rtl.css), as in the list. */
+  :is(.yt-preview-title, .yt-preview-channel, .yt-search-title, .yt-search-channel) {
+    text-align: left;
+  }
+
   .yt-preview-title {
     font-size: 13px;
     font-weight: var(--font-weight-title);

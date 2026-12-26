@@ -29,6 +29,7 @@ import {
   updatePlaybackTrackTitle,
 } from '../player/ownership.ts';
 import { getCurrentQueueItemId, getQueueItemById } from '../player/queue-model.ts';
+import { forgetTrackLoadFailureNotice } from '../player/track-load-notice.ts';
 import { broadcast } from '../network/peer.ts';
 import { registerHandlers } from '../network/protocol.ts';
 import {
@@ -1818,6 +1819,8 @@ function didGuestRendezvousStart(result: GuestRendezvousResult): boolean {
 }
 
 export function guestRendezvousSync(opts: GuestRendezvousOptions = {}): GuestRendezvousResult {
+  // The person asked for this video, so a player that still refuses it says so again.
+  if (opts.releaseLocalPause) forgetTrackLoadFailureNotice();
   if (!opts.releaseLocalPause || !isLocalYouTubePaused()) return startGuestRendezvous(opts);
   setLocalYouTubePaused(false);
   const result = startGuestRendezvous(opts);

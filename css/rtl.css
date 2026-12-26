@@ -117,7 +117,9 @@
   }
 
   html[dir='rtl'] .track-name-text,
-  html[dir='rtl'] .sub-name {
+  html[dir='rtl'] .sub-name,
+  html[dir='rtl']
+    :is(.yt-preview-title, .yt-preview-channel, .yt-search-title, .yt-search-channel) {
     text-align: right;
   }
 

@@ -1098,6 +1098,35 @@ describe('connect i18n refresh', () => {
     expect(document.querySelector('.qr-svg')).not.toBe(drawn);
   });
 
+  it('draws both invite QRs when only the first encoder load fails', async () => {
+    // Fresh modules: an earlier test may have loaded the encoder.
+    vi.resetModules();
+    let attempts = 0;
+    vi.doMock('qrcode', () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('chunk unavailable');
+      return { default: { toString: async () => '<svg><path d="M0 0h1v1z"/></svg>' } };
+    });
+    try {
+      const state = await import('../../core/state.ts');
+      const connect = await import('../connect.ts');
+      state.setState('network.appRole', 'host');
+      state.setState('network.sessionCode', '123456');
+      state.setState('setup.sessionStarted', true);
+      connect.initConnect();
+
+      await vi.waitFor(() =>
+        expect(document.querySelector('#desktop-qr-container .qr-svg')).not.toBeNull(),
+      );
+      expect(document.querySelector('#qr-container .qr-svg')).not.toBeNull();
+      expect(document.querySelectorAll('.qr-placeholder')).toHaveLength(0);
+      expect(attempts).toBe(2);
+    } finally {
+      vi.doUnmock('qrcode');
+      vi.resetModules();
+    }
+  });
+
   it('keeps generated QR placeholders translatable', () => {
     initConnect();
 

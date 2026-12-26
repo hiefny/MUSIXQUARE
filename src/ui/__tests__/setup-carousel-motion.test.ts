@@ -1012,6 +1012,47 @@ describe('setup recovery accessibility', () => {
     expect(line.textContent).toBe('setup.connect_devices ');
   });
 
+  it('keeps the height of the asking line, so the QR below stays when a device joins', () => {
+    document.body.innerHTML = `
+      <p id="setup-host-devices" data-i18n="setup.connect_devices"></p>
+      <p id="setup-host-code-status" role="status"></p>`;
+    const line = document.getElementById('setup-host-devices')!;
+    // The asking line wraps to two lines in English and to three in German.
+    let askingHeight = 48;
+    Object.defineProperty(line, 'offsetHeight', {
+      configurable: true,
+      get: () =>
+        Math.max(
+          parseFloat(line.style.minHeight) || 0,
+          line.textContent?.startsWith('setup.connect_devices') ? askingHeight : 24,
+        ),
+    });
+    const controller = new AbortController();
+    onTestFinished(() => {
+      controller.abort();
+      setState('network.connectedPeers', []);
+    });
+    const peer = (id: string) => ({ id, status: 'connected' }) as unknown as ConnectedPeer;
+    initObCarousel(controller.signal);
+    expect(line.style.minHeight).toBe('');
+
+    setState('network.connectedPeers', [peer('a')]);
+    expect(line.textContent).toBe('connect.device_list');
+    expect(line.offsetHeight).toBe(48);
+    setState('network.connectedPeers', [peer('a'), peer('b')]);
+    expect(line.offsetHeight).toBe(48);
+
+    askingHeight = 72;
+    bus.emit('i18n:changed', 'de');
+    expect(line.offsetHeight).toBe(72);
+    askingHeight = 24;
+    bus.emit('i18n:changed', 'ko');
+    expect(line.offsetHeight).toBe(24);
+
+    setState('network.connectedPeers', []);
+    expect(line.style.minHeight).toBe('');
+  });
+
   it('centers the invite-link failure panel in the desktop setup layout', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
     const desktopSetupStart = stylesheet.indexOf('/* Content areas: center vertically */');

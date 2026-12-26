@@ -5,7 +5,7 @@ const importQrEncoder = () => import('qrcode');
 
 let qrEncoderLoad: ReturnType<typeof importQrEncoder> | null = null;
 
-// One shared load; a failed one is forgotten so the next drawing retries it.
+// One shared load; a failed one is forgotten so the next attempt loads again.
 function loadQrEncoder(): ReturnType<typeof importQrEncoder> {
   qrEncoderLoad ??= importQrEncoder().catch((error: unknown) => {
     qrEncoderLoad = null;
@@ -21,14 +21,12 @@ export function preloadInviteQrEncoder(): void {
   });
 }
 
-// A drawing that joins an earlier load still gets its own attempt when that
-// load fails.
+// Every drawing tries once more after a failed load. Drawings that failed
+// together share the second load.
 async function loadQrEncoderForDrawing(): ReturnType<typeof importQrEncoder> {
-  const joinedEarlierLoad = qrEncoderLoad !== null;
   try {
     return await loadQrEncoder();
-  } catch (error) {
-    if (!joinedEarlierLoad) throw error;
+  } catch {
     return loadQrEncoder();
   }
 }

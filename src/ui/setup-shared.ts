@@ -412,11 +412,19 @@ let _hostDeviceCount = 1;
 function refreshHostDevices(): void {
   const count =
     1 + getState('network.connectedPeers').filter((peer) => peer.status === 'connected').length;
-  const text = count > 1 ? t('connect.device_list', { count }) : t('setup.connect_devices');
+  const askingText = t('setup.connect_devices');
+  const text = count > 1 ? t('connect.device_list', { count }) : askingText;
   // The wide layout's left panel shows a copy of the line.
-  document.querySelectorAll('[id="setup-host-devices"]').forEach((el) => {
-    if (count > 1) el.removeAttribute('data-i18n');
-    else el.setAttribute('data-i18n', 'setup.connect_devices');
+  document.querySelectorAll<HTMLElement>('[id="setup-host-devices"]').forEach((el) => {
+    el.style.minHeight = '';
+    el.setAttribute('data-i18n', 'setup.connect_devices');
+    el.textContent = askingText;
+    if (count <= 1) return;
+    // The count is often a line shorter. Keep the height of the asking line,
+    // so the QR below does not move while someone scans it.
+    const askingHeight = el.offsetHeight;
+    if (askingHeight > 0) el.style.minHeight = `${askingHeight}px`;
+    el.removeAttribute('data-i18n');
     el.textContent = text;
   });
   if (count === _hostDeviceCount) return;

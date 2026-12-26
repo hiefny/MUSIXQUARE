@@ -161,9 +161,11 @@ function renderLiveTimeline(
   // A drag, or keys still moving the bar, keep the ends they began with.
   if (!slider || getState('player.isSeeking')) return;
   // The range counts its steps from its left end, so a whole second there keeps
-  // every value at the tenths that snapSeekValue writes.
-  const min = String(Math.min(Math.ceil(live.start), Math.floor(live.head)));
-  const max = String(Math.floor(live.head * 10) / 10);
+  // every value at the tenths that snapSeekValue writes. A live that does not
+  // rewind still needs a left end before the present, or its full bar is empty.
+  const head = Math.floor(live.head * 10) / 10;
+  const min = String(Math.min(Math.ceil(live.start), Math.ceil(head) - 1));
+  const max = String(head);
   if (slider.min === min && slider.max === max) return;
   slider.min = min;
   setSeekSliderMax(slider, max);

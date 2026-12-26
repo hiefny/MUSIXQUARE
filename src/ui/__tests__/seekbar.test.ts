@@ -1416,10 +1416,21 @@ describe('initSeekBar playback mode gates', () => {
       expect(filled()).toBe('0%');
     });
 
+    it('stays full for a live that does not rewind', () => {
+      for (const position of [HEAD + 0.72, HEAD + 1.04, HEAD + 2]) {
+        tick(position, position, position);
+        expect(filled()).toBe('100%');
+        expect(slider().value).toBe(slider().max);
+      }
+    });
+
     it('shows its word in the place of the total time until something else plays', () => {
       expect(word().hidden).toBe(true);
       tick(HEAD);
       expect([word().hidden, total().hidden]).toEqual([false, true]);
+      // A room command shows its position without a length, before the next tick.
+      bus.emit('ui:time-update', 'fmt:9', '0:00', HEAD - 9, 0);
+      expect([word().hidden, total().hidden, slider().min]).toEqual([false, true, String(START)]);
 
       bus.emit('ui:time-update', '1:23', '4:56', 83, 296);
       expect([word().hidden, total().hidden]).toEqual([true, false]);

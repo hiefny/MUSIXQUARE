@@ -57,9 +57,12 @@ export async function submitYouTubeSource(page: Page, url: string): Promise<void
   if ((await readState(page, 'playlist.currentQueueItemId')) !== added.queueItemId) {
     await navigateToTab(page, 'playlist');
     await page.locator(`.track-item[data-queue-item-id="${added.queueItemId}"]`).click();
+    // The playlist stays open under the track it started, and the scenarios go
+    // on from the player.
+    await navigateToTab(page, 'play');
   }
-  // Submitting closes the source popup, and picking the row returns to the
-  // player tab: both cross-fade. Return once input reaches the page again.
+  // Submitting closes the source popup in a cross-fade. Return once input
+  // reaches the page again.
   await waitForViewTransitionEnd(page);
 }
 

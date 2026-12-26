@@ -24,9 +24,8 @@ async function openFiveTrackPlaylist(page: Page, phone: boolean): Promise<void> 
   await uploadFixtures(page, FIXTURES);
   await waitForPlaylistCount(page, FIXTURES.length);
   // Every upload closes the media source popup in a view transition (even a
-  // closed popup), and the autoplay switch to the player tab joins it. The
-  // list renders inside it, so the count arrives before the cross-fade ends,
-  // and until then a raw press below would land on <html>.
+  // closed popup). The list renders inside it, so the count arrives before the
+  // cross-fade ends, and until then a raw press below would land on <html>.
   await waitForViewTransitionEnd(page);
   if (phone) await navigateToTab(page, 'playlist');
   // Let the list's entrance motion settle before measuring.
@@ -131,8 +130,7 @@ async function neutralTapLanding(page: Page): Promise<NeutralTapLanding | undefi
  *
  * A touch covers an area, and Chromium moves a tap onto a control near it
  * (touch adjustment). The gap between two playlist rows is 8px: on Windows a
- * tap there lands on the next row and plays it, and the switch to the player
- * tab that follows cross-fades under the parked mouse. So the tap goes to the
+ * tap there lands on the next row and plays it. So the tap goes to the
  * header's middle, where none of nine sample points (the middle and 24px left
  * and right, each also 12px up and down) is in a control. The touch
  * pointerdown and the click the tap makes must both land in the header. Two

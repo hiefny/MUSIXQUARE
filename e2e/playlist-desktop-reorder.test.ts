@@ -155,8 +155,6 @@ test.describe('Playlist desktop reorder', () => {
     const start = { x: titleBox.x + titleBox.width / 2, y: titleBox.y + titleBox.height / 2 };
     const firstSelect = page.locator('#playlist-ui .btn-playlist-select').nth(0);
     await page.mouse.move(start.x, start.y);
-    // Step 3 returned to the player tab; the press must not land in the
-    // playlist tab's cross-fade back.
     await waitUntilPressReaches(title, start);
     await page.mouse.down();
     await page.waitForTimeout(LONG_PRESS_MS + 300);

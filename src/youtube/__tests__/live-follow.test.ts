@@ -225,7 +225,15 @@ describe.each(LENGTHS)('a host whose iframe names %s plays past it', (_length, o
     if (sentToPresent) bus.emit('youtube:seek-to', present);
     await current.advanceTo(90_000);
     expect(fake.__state).toBe(2);
+    const barHeldAt = vi.fn();
+    bus.on('ui:seek-reset', barHeldAt);
     bus.emit('youtube:toggle-play');
+    // A shared start takes a moment. The bar waits for it at the present, not at its left end.
+    const startsTogether = sentToPresent && withGuest;
+    expect(barHeldAt).toHaveBeenCalledTimes(startsTogether ? 1 : 0);
+    if (startsTogether) {
+      expect(live.head() - barHeldAt.mock.lastCall![0]).toBeLessThan(AT_PRESENT_SEC);
+    }
     await current.advanceTo(100_000);
 
     expect(fake.__state).toBe(1);

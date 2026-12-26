@@ -123,9 +123,12 @@ function sanitizeDraft(raw: string): string {
   const whole = unsigned.match(/^\d*/u)![0];
   const point = unsigned.charAt(whole.length);
   const fraction = unsigned.slice(whole.length + 1).replace(/\D/g, '');
+  // More digits would run into the clear button and change no millisecond. A
+  // comma after up to three digits may group thousands, which takes three.
+  const places = point === ',' && whole.length <= 3 ? 3 : 2;
   // Preserve one overflow digit so commit clamps instead of silently turning
   // an out-of-range value into a different in-range value.
-  return `${sign}${whole.slice(0, String(MANUAL_SYNC_OFFSET_LIMIT_MS).length + 1)}${point}${fraction.slice(0, 4)}`;
+  return `${sign}${whole.slice(0, String(MANUAL_SYNC_OFFSET_LIMIT_MS).length + 1)}${point}${fraction.slice(0, places)}`;
 }
 
 /** A draft's whole milliseconds, or null when it holds no number. */

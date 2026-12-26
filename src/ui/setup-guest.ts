@@ -411,8 +411,22 @@ function proceedToGuestCode(mode: number): void {
               : reason === 'network-unavailable'
                 ? 'error.network_issue'
                 : 'setup.camera_unavailable';
-      // Every camera message has a second line with what to do instead.
-      showToast(t(messageKey), reason === 'network-unavailable' ? {} : { durationMs: 6000 });
+      if (reason === 'network-unavailable') {
+        showToast(t(messageKey));
+        return;
+      }
+      // Every camera message has a second line that sends the person to the
+      // code field, so it leaves the field free and goes once they are there.
+      const field = input?.closest('.setup-code-area-bottom');
+      const fieldAndLabel = document.createRange();
+      if (field) fieldAndLabel.selectNodeContents(field);
+      const fieldFocused = new AbortController();
+      input?.addEventListener('focus', () => fieldFocused.abort(), { once: true });
+      showToast(t(messageKey), {
+        durationMs: 6000,
+        above: fieldAndLabel,
+        signal: fieldFocused.signal,
+      });
     },
   });
 

@@ -263,6 +263,21 @@ function terminateGuestJoin(epoch: number): boolean {
   return true;
 }
 
+/**
+ * End a join whose data channel is not open yet, once the failure of its
+ * transport was told to the person: its own timeout would replace that reason.
+ */
+export function endFailedGuestJoin(): void {
+  if (getState('network.hostConn')) return;
+  const conn = _pendingGuestInbound?.conn;
+  terminateGuestJoin(_guestJoinEpoch);
+  try {
+    conn?.close('transport-error');
+  } catch {
+    /* noop */
+  }
+}
+
 // ─── Guest: Join Session ────────────────────────────────────────────
 
 /**

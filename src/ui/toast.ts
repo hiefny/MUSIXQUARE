@@ -4,6 +4,7 @@ import { fitToMessageLength } from '../chat/message-length.ts';
 import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { log } from '../core/log.ts';
 import { createBusScope } from '../core/events.ts';
+import { viewportLengthToBodyCssPixels } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
@@ -1054,6 +1055,11 @@ interface ToastOptions {
    */
   clearOf?: HTMLElement | null;
   /**
+   * What the message asks the person to use, on the page itself. Where the
+   * toast would lie over it, it stands above it instead.
+   */
+  above?: Pick<Element, 'getBoundingClientRect'> | null;
+  /**
    * Shows the toast without having it read aloud: for a change that another
    * live region on the page already reads out in the same words.
    */
@@ -1101,6 +1107,18 @@ const TOAST_PANEL_GAP_PX = 8;
 /** Offsets leave out the entrance motion of both, so this is where they come to rest. */
 function wouldCover(toast: HTMLElement, panel: HTMLElement): boolean {
   return toast.offsetTop < panel.offsetTop + panel.offsetHeight + TOAST_PANEL_GAP_PX;
+}
+
+/** A margin is in none of the toast's transitions, so it moves before it shows. */
+function placeToastAbove(toast: HTMLElement, target: ToastOptions['above']): void {
+  toast.style.marginBottom = '';
+  if (!target) return;
+  const { top, bottom } = target.getBoundingClientRect();
+  const targetTop = viewportLengthToBodyCssPixels(top);
+  const toastBottom = toast.offsetTop + toast.offsetHeight;
+  if (toastBottom <= targetTop || toast.offsetTop >= viewportLengthToBodyCssPixels(bottom)) return;
+  const lift = Math.min(toastBottom - targetTop + TOAST_PANEL_GAP_PX, toast.offsetTop);
+  toast.style.marginBottom = `${Math.ceil(lift)}px`;
 }
 
 /** `fullText` is the tooltip of a message shown shortened. */
@@ -1169,6 +1187,7 @@ export function showToast(msg: unknown, options: ToastOptions = {}): number {
     else msgEl.removeAttribute('aria-hidden');
     writeToastText(msgEl, displayText, displayText === text ? '' : text);
     applyUserTextFontFallback(msgEl, displayText);
+    placeToastAbove(t, options.above);
     // If `.show` is already on (back-to-back toasts), briefly remove it and
     // force a reflow so the entrance animation replays — otherwise the new
     // text swaps in mid-display without any visual cue.

@@ -747,7 +747,7 @@ const ko = {
   'error.session_handshake_failed':
     '세션 연결을 완료하지 못했어요. 두 기기를 새로고침한 뒤 다시 시도해 주세요.',
   'error.host_unreachable':
-    '방장 기기에 연결하지 못했어요\n다른 네트워크를 쓰거나 방장에게 앱을 열어 달라고 해 보세요',
+    '방장 기기에 연결하지 못했어요\n네트워크를 바꾸거나 방장에게 앱을 열어 달라고 해 보세요',
   'error.host_disconnected': '방장과 연결이 끊어졌어요',
   'error.host_conn_error': '방장과 연결 중 오류가 발생했어요',
   'error.connect_failed': '연결에 실패했어요',

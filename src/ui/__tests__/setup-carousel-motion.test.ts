@@ -763,9 +763,13 @@ describe('onboarding carousel motion preference', () => {
     welcome.after(invite);
     invite.append(document.getElementById('ob-slider-area')!);
     const error = document.getElementById('setup-auto-join-error')!;
-    // The message takes 60px of the 300px, and a wider text gives back 20px.
+    // The message takes 60px of the 300px, a wider text gives back 20px and no
+    // text 100px. Then only the dots have no room, which the first screen allows.
     const end = () =>
-      260 + (error.hidden ? 0 : 60) - (invite.classList.contains('is-wide') ? 20 : 0);
+      260 +
+      (error.hidden ? 0 : 60) -
+      (invite.classList.contains('is-wide') ? 20 : 0) -
+      (invite.classList.contains('has-no-text-room') ? 100 : 0);
     Object.defineProperty(invite, 'clientHeight', { configurable: true, value: 300 });
     invite.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
     document.getElementById('ob-slider-viewport')!.getBoundingClientRect = () =>
@@ -779,7 +783,7 @@ describe('onboarding carousel motion preference', () => {
     onTestFinished(() => controller.abort());
     initObCarousel(controller.signal);
     setupSetGuestJoinError('Could not join', true);
-    expect([...invite.classList]).toEqual(['is-wide', 'is-tight']);
+    expect([...invite.classList]).toEqual(['has-no-text-room']);
     expect(welcome.classList).toHaveLength(0);
     setupSetGuestJoinError(null, true);
     expect(invite.classList).toHaveLength(0);

@@ -79,6 +79,19 @@ describe('phone start screen language button', () => {
     expect(rule?.[2]).toMatch(/^\s*margin-top: -16px;\s*padding-top: 16px;\s*$/u);
   });
 
+  it('keeps the globe behind the last word of a title that wraps', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const html = await readFile('index.html', 'utf8');
+    const room = px(ruleBody(css, '.can-wrap .setup-greeting-text'), 'padding-inline-end');
+    const globe = ruleBody(css, '.can-wrap > .setup-language-button svg');
+    const size = px(ruleBody(css, '.setup-language-button svg'), 'width');
+    // The text holds the gap and the globe's width, and the globe takes no
+    // width of its own: with a space between them it could still wrap alone.
+    expect(room).toBe(px(ruleBody(css, '.setup-language-button'), 'gap') + size);
+    expect(globe).toContain(`margin-inline-start: -${size}px;`);
+    expect(html).toMatch(/id="setup-invite-greeting-text"[^>]*>Welcome<\/span\s*><svg/u);
+  });
+
   it("covers the button's reach above the title, with its focus outline, with room to spare", async () => {
     const css = await readFile('css/style.css', 'utf8');
     const button = ruleBody(css, '.setup-language-button');

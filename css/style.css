@@ -1659,6 +1659,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .can-wrap > .setup-language-button {
+    display: inline-block;
     min-height: 0;
     padding-block: max(0px, (44px - 1.2em) / 2);
     margin-block: min(0px, (1.2em - 44px) / 2);
@@ -1666,8 +1667,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: normal;
   }
 
+  /* The globe follows the last word instead of standing at the far end of a
+     wrapped title. The text keeps its 8px gap and 20px free behind that word
+     and the globe reaches back into them, so it never takes a line alone. */
+  .can-wrap .setup-greeting-text {
+    padding-inline-end: 28px;
+  }
+
   .can-wrap > .setup-language-button svg {
-    flex: none;
+    margin-block-start: calc((1.2em - 20px) / 2);
+    margin-inline-start: -20px;
+    vertical-align: top;
   }
 
   .setup-language-button svg {
@@ -9312,6 +9322,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The shared line rule (Line under a text field) styles this line. */
   .setup-inline-error {
     width: 100%;
+    text-wrap: pretty;
   }
 
   .setup-auto-join-area .setup-inline-error {
@@ -14946,6 +14957,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-bottom: 24px;
     }
 
+    #setup-auto-join-area:has(> [role='alert']:not([hidden])) > .ob-slider-block {
+      padding-top: 8px;
+    }
+
     #setup-auto-join-area::before,
     #setup-welcome-area::before {
       flex: 0 0.5714 56px;
@@ -14963,6 +14978,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      and everything closer. Where that is not enough it leaves the text out:
      the picture and the title stand alone, and a screen reader still reads
      it. */
+  #setup-auto-join-area > .setup-header-text,
   #setup-auto-join-area > .ob-slider-block,
   #setup-welcome-area > .ob-slider-block,
   #setup-auto-join-area .ob-nav-row,
@@ -15003,6 +15019,26 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  /* The narrowest phones leave a setup button 86px beside Back. A label that
+     needs more takes it from the sides of the actions, which stay centred and
+     never pass the step's own 56px sides; with a shorter one nothing moves. */
+  @media (max-width: 359.98px) {
+    #setup-overlay .setup-mobile-view > #setup-actions {
+      align-self: center;
+      width: auto;
+      min-width: calc(100% - 56px);
+      padding-inline: 56px;
+    }
+
+    #setup-actions > :is(.btn-ob-primary, .btn-ob-secondary) {
+      padding-inline: 10px;
+    }
+
+    /* One word, a letter too long for this width. */
+    html:lang(ta) .setup-greeting-heading.can-wrap {
+      font-size: 22px;
+    }
   }
   /* A small phone held sideways keeps the one-column screens but has no height
      to spare: they give their empty margins to what the person came for. */

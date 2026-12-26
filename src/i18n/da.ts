@@ -12,7 +12,9 @@ const da: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Forvandl telefoner, tablets og computere til ét synkroniseret trådløst lydsystem. Afspil musik, YouTube-indhold og systemlyd sammen direkte i browseren – helt uden installation.',
-  'app.start_failed': 'Appen kunne ikke starte.',
+  'app.start_failed': 'Appen kunne ikke starte',
+  'app.start_failed_hint': 'Kontrollér din internetforbindelse, og prøv igen.',
+  'app.javascript_title': 'Slå JavaScript til',
   'app.javascript_required':
     'MUSIXQUARE kræver JavaScript. Slå JavaScript til i browserens indstillinger, og prøv igen.',
 
@@ -638,8 +640,6 @@ const da: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Indtast et YouTube-link',
   'youtube.tap_to_play': 'TRYK FOR AT AFSPILLE',
   'youtube.added_to_playlist': 'Føjet til afspilningslisten',
-  'youtube.loading_large_playlist': 'Indlæser en stor afspilningsliste…',
-  'youtube.indexing_playlist': 'Analyserer elementerne i afspilningslisten…',
   'youtube.search_button': 'Søg',
   'youtube.search_prompt': 'Tryk på Enter eller Søg for at finde videoer',
   'youtube.search_prompt_long': 'Tryk på Enter eller Søg for at søge med de første 120 tegn',

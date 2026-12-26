@@ -97,14 +97,6 @@ const ROLE_CLASSES: Readonly<
     reason: 'The desktop settings section tabs, a row of four under the panel title.',
   },
 };
-// Unclassed action buttons in the CTA role, named by the container that styles
-// them. Their rule resets the native button font and then reads every CTA
-// token: size, weight, line height and tracking.
-const CTA_CONTAINERS: Readonly<Record<string, string>> = {
-  '.bootstrap-failure':
-    'The startup failure Retry is an action button outside the app shell, so it takes ' +
-    'the CTA role like every action button.',
-};
 // Unclassed demo tour controls, named by the container that styles them. They
 // keep their own responsive sizes and share the tracking; both are selection
 // groups, and `selected` names the state the app toggles on the chosen one.
@@ -124,10 +116,7 @@ const SHARED_WEIGHT_CONTAINERS: Readonly<Record<string, { selected: string; reas
       'desktop tour); the chosen role is the selected one.',
   },
 };
-const CONTAINER_BUTTONS = [
-  ...Object.keys(CTA_CONTAINERS),
-  ...Object.keys(SHARED_WEIGHT_CONTAINERS),
-];
+const CONTAINER_BUTTONS = Object.keys(SHARED_WEIGHT_CONTAINERS);
 // Text in the CTA role inside a button that is not an action, with its own
 // line height and the reason.
 const CTA_TEXT: Readonly<Record<string, { lineHeight: string; reason: string }>> = {
@@ -400,7 +389,6 @@ function styledButton(selector: string): StyledLabel | null {
   }
   for (const container of CONTAINER_BUTTONS) {
     if (new RegExp(`${escapeRegExp(container)}(?![\\w-])[^,]*\\bbutton\\b`, 'u').test(positive)) {
-      if (container in CTA_CONTAINERS) return { name: container, role: 'cta' };
       return { name: container, role: null, selection: true };
     }
   }
@@ -2160,25 +2148,6 @@ describe('action button label contract', () => {
         LABEL_TOKENS['letter-spacing'],
       ]);
       expect(ruleValues(appCss, selector, 'line-height'), selector).toEqual([lineHeight]);
-    }
-    // The startup failure Retry reads every CTA token after its font reset.
-    for (const container of Object.keys(CTA_CONTAINERS)) {
-      const selector = `${container} button`;
-      for (const [property, token] of Object.entries(LABEL_TOKENS)) {
-        expect(ruleValues(appCss, selector, property), `${selector} ${property}`).toEqual([token]);
-      }
-      const font: string[] = [];
-      appCss.walkRules((rule) => {
-        if (!rule.selectors.map((entry) => entry.trim()).includes(selector)) return;
-        rule.walkDecls((declaration) => {
-          if (FONT_PROPERTIES.includes(declaration.prop)) font.push(declaration.prop);
-        });
-      });
-      // After any font shorthand, so the shorthand does not reset them.
-      const shorthand = font.lastIndexOf('font');
-      for (const property of Object.keys(LABEL_TOKENS)) {
-        expect(font.indexOf(property), `${selector} ${property}`).toBeGreaterThan(shorthand);
-      }
     }
     // The demo tour controls read the unselected weight and share the
     // tracking.

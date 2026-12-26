@@ -69,8 +69,8 @@ export const DRIFT_SEEK_THRESHOLD_SEC = 3;
  *  correction quiet until the player has settled post-playVideo. */
 export const POST_SCHEDULED_ACTION_COOLDOWN_MS = 1500;
 
-/** Fallback drift-suppress window used for short-wait / immediate /
- *  videoId-mismatch paths that don't have a precise wait computation. */
+/** Fallback drift-suppress window used for the immediate and videoId-mismatch
+ *  paths that don't have a precise wait computation. */
 export const IMMEDIATE_ACTION_COOLDOWN_MS = 3000;
 
 /** Drift suppression after loadVideoById/loadPlaylist in iframe.ts — long
@@ -78,12 +78,8 @@ export const IMMEDIATE_ACTION_COOLDOWN_MS = 3000;
  *  into playing from position 0 before YOUTUBE_STATE arrives. */
 export const LOAD_DRIFT_SUPPRESS_MS = 5000;
 
-/** Longest wait (ms) for which handleYouTubeState holds a non-playing
- *  state until hostPlayAt; a longer one executes immediately. */
-export const SHORT_WAIT_THRESHOLD_MS = 300;
-
-/** Upper cap for handleYouTubeState's scheduled play. Above this, the
- *  rendezvous has already expired and we fall through to executeImmediate. */
+/** Upper cap for handleYouTubeState's scheduled play. A longer wait is not a
+ *  believable shared start, so executeImmediate runs instead. */
 export const AUTO_SYNC_MAX_WAIT_MS = 3000;
 
 /** Guest-side fallback after "pause-seek" in executeImmediate — play fires
@@ -339,27 +335,25 @@ export const HOST_AD_STALE_DIFF_SEC = 1.0;
 
 // ─── Iframe Health & iOS ─────────────────────────────────────────────
 
-/** iOS watchdog — if the player stays UNSTARTED this long, show the tap-to-play
- *  overlay so the user can satisfy the iOS gesture requirement. */
+/** iOS watchdog — if the player stays UNSTARTED or CUED this long although
+ *  playback is intended, show the tap-to-play overlay so the user can satisfy
+ *  the iOS gesture requirement. */
 export const IOS_WATCHDOG_MS = 3000;
 
 /**
- * Optional owner-controlled silent video used to "audible-prime" the iOS
- * YouTube iframe. Leave empty to run creation-only prime mode until a stable
- * unlisted silent video ID is available.
+ * Owner-controlled silent video used to "audible-prime" the iOS YouTube iframe:
+ * the unmuted bounce inside the user's gesture plays it, and a retained player
+ * is parked on it.
  */
 export const YOUTUBE_PRIME_VIDEO_ID = 'r7M_P0FAOtw';
-
-/** C = create the persistent iframe only. B = unmuted silent-video bounce. */
-export const YOUTUBE_PRIME_MODE: 'B' | 'C' = YOUTUBE_PRIME_VIDEO_ID ? 'B' : 'C';
 
 /** Clears the prime-bounce pause guard if iOS never reports PLAYING. */
 export const YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS = 1500;
 
 /** Unavailable-video heuristic — if the host's player sits in a non-playing
  *  state (UNSTARTED / CUED / BUFFERING) for this long without recovering AND
- *  none of the legitimate-stall exceptions apply (iOS gate, tab hidden,
- *  playlist scraping), treat the video as unplayable and auto-skip. Covers
+ *  none of the legitimate-stall exceptions apply (iOS gate, tab hidden),
+ *  treat the video as unplayable and auto-skip. Covers
  *  the region-lock / age-gate cases where YouTube renders an error UI inside
  *  the iframe but never fires onError through the API.
  *  Chosen conservatively (18s) so slow networks and preroll-ad buffering
@@ -390,18 +384,6 @@ export const GUEST_ENDED_FALLBACK_MS = 5000;
  *  billion empty slots and OOM-crash the tab. */
 export const MAX_PLAYLIST_SUB_ITEMS = 5000;
 
-/** Delay after player-ready before snapshotting the iframe's internal
- *  queue. YouTube populates getPlaylist() lazily; too-early snapshots
- *  return [] or a single-element "current video" array. */
-export const PLAYLIST_SNAPSHOT_DELAY_MS = 3500;
-
-/** Aggressive first-track fisher interval — catches the first video_id
- *  from an RD (Mix) playlist the moment it's available. */
-export const FIRST_TRACK_FISHER_INTERVAL_MS = 100;
-
-/** Max fisher polls before giving up (2s ceiling at FIRST_TRACK_FISHER_INTERVAL_MS). */
-export const FIRST_TRACK_FISHER_MAX_POLLS = 20;
-
 /** getVideoData() cross-iframe poll frequency: every Nth UI tick.
  *  Calling it on every tick is a major memory-pressure contributor on
  *  weaker devices, so we batch it — N × UI_LOOP_INTERVAL_MS = ~5s
@@ -412,7 +394,7 @@ export const VIDEO_DATA_POLL_EVERY_NTH_TICK = 10;
  *  on a stable video; ignore deltas smaller than this to reduce state churn. */
 export const DURATION_CACHE_EPSILON = 0.05;
 
-/** Threshold (seconds) for try-prev-internal: below it, restart current
+/** Threshold (seconds) for try-prev-internal: past it, restart the current
  *  video instead of navigating to the previous sub-video (standard music-
  *  player UX: "back" means "restart" if > 3s into the track). */
 export const PREV_TRACK_RESTART_THRESHOLD_SEC = 3;

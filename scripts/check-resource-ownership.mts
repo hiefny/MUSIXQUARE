@@ -850,11 +850,7 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
     { count: 13, reason: "guest prepare and receive of the current track's file" },
   ],
   ['src/ui/setup.ts', { count: 6, reason: 'clears a stale one when a guest join fails' }],
-  [
-    'src/youtube/iframe.ts',
-    { count: 12, reason: 'playlist indexing; clears a file load when YouTube takes over' },
-  ],
-  ['src/youtube/player.ts', { count: 1, reason: 'clears it when YouTube mode stops' }],
+  ['src/youtube/iframe.ts', { count: 7, reason: 'clears a file load when YouTube takes over' }],
 ]);
 
 // ── CHECK 9 baselines: system-audio receive slot writers (RO-04) ─────────
@@ -1098,7 +1094,7 @@ const IFRAME_AUDIO_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
 // covers; every counted call names one, so the baselines stay 11 and 9 (per
 // name, T1's tree had 20 reads and 10 clears: the seven-name list in
 // hasProtectedTransitionOwner counted 7). On every tree since T1 each timer
-// call in src/youtube/ resolves its name (the five templates name per-peer
+// call in src/youtube/ resolves its name (the three templates name per-peer
 // timers that cannot spell a start timer), no file renames or passes on a
 // timer function, and each start timer is set only by its listed files, so
 // the fail-closed findings have no allowance.
@@ -1157,8 +1153,7 @@ const START_TIMER_READ_BASELINE: Baseline = new Map<string, Allowance>([
       count: 1,
       reason:
         'the PRO coordinator nudge in onYouTubePlayerStateChange (stays); the auxiliary ' +
-        "YOUTUBE_STATE hold and the sub-video advance check ask the 'yt-auto-sync' owner " +
-        'query since Phase 6 6A-1',
+        "YOUTUBE_STATE hold asks the 'yt-auto-sync' owner query since Phase 6 6A-1",
     },
   ],
   [

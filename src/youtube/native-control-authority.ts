@@ -26,7 +26,6 @@ import {
   getYouTubePlayer,
   getCurrentSessionId,
   getYtAutoplayIntent,
-  isYtIndexing,
   isYtLoadInProgress,
   isYtPrimeBouncePending,
   isYtPriming,
@@ -45,6 +44,7 @@ import {
   classifyYouTubeStableStateOrigin,
   clearYouTubeStableControlExpectations,
   expectYouTubeStableActivity,
+  forgetUnreportedYouTubePause,
   instrumentYouTubeStableControls,
   canObserveYouTubeNativeSeek,
   getYouTubeControlRevision,
@@ -311,7 +311,6 @@ function hasProtectedTransitionOwner(alignmentWaitEnds = false): boolean {
   return (
     isYtLoadInProgress() ||
     isYouTubeLoadStatePending() ||
-    isYtIndexing() ||
     isYtPriming() ||
     isYtPrimeBouncePending() ||
     isStandardHostYouTubeLocalStartPending() ||
@@ -382,6 +381,8 @@ export function preserveNativeControllerPlayBeforeAutoplayGuard(
   if (!queueItemId || !playerMatchesCurrentOccurrence(player, queueItemId)) return false;
   if (classifyYouTubeStableStateOrigin(player, 'playing') !== 'native') return false;
 
+  // The app may have paused it just before, as a start that gives up does.
+  forgetUnreportedYouTubePause(player);
   setYtAutoplayIntent(true);
   log.info('[YouTube Native Control] Preserved native controller PLAY through autoplay guard');
   return true;
@@ -391,6 +392,7 @@ export function observeYouTubeNativeControlState(
   player: YouTubePlayerInstance,
   state: number,
 ): void {
+  if (state === 2) forgetUnreportedYouTubePause(player);
   // The app's own pause of a video that never got to play changes no activity,
   // so nothing else would use its record up, and the next real pause would.
   if (state === 2 && getState('playback.activity') === 'paused') {
@@ -705,9 +707,7 @@ export function initYouTubeNativeControlAuthority(): void {
   previousActivity = getState('playback.activity');
   recentNativeAction = null;
   pendingLocalRejoin = null;
-  positionSample = null;
-  nativeSeek = null;
-  seekFeedback = null;
+  resetNativeSeekObservation();
   hostAdActive = false;
   forgetBrowserStop();
   returnStopHanded = false;
@@ -727,9 +727,7 @@ export function initYouTubeNativeControlAuthority(): void {
     forgetBrowserStop();
   });
   scope.on('state:playback.mode', () => {
-    positionSample = null;
-    nativeSeek = null;
-    seekFeedback = null;
+    resetNativeSeekObservation();
     const player = getYouTubePlayer();
     if (getState('playback.mode') !== 'youtube') {
       clearYouTubeStableControlExpectations(player);
@@ -745,9 +743,7 @@ export function initYouTubeNativeControlAuthority(): void {
     previousActivity = getState('playback.activity');
   });
   scope.on('state:playlist.currentQueueItemId', () => {
-    positionSample = null;
-    nativeSeek = null;
-    seekFeedback = null;
+    resetNativeSeekObservation();
     clearYouTubeStableControlExpectations(getYouTubePlayer());
   });
   scope.on('state:sync.youtubeLocalOffset', () => {

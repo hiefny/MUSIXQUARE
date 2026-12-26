@@ -314,19 +314,15 @@ describe('zero-start sender edges inside the receiver bounds (protocol.ts, wire 
   it.each(['other', 'android'] as const)(
     'sends ARMED leads up to the ±600 ms sender clamp from a real %s guest; the receiver takes the clamp and drops 1 ms past it',
     async (platform) => {
-      const clampMs = getYouTubeZeroStartRelativeLead('other', 'other', 10_000).totalLeadMs;
+      const clampMs = getYouTubeZeroStartRelativeLead('other', 10_000).totalLeadMs;
       expect(clampMs).toBe(600);
-      expect(getYouTubeZeroStartRelativeLead('other', 'other', -10_000).totalLeadMs).toBe(-clampMs);
+      expect(getYouTubeZeroStartRelativeLead('other', -10_000).totalLeadMs).toBe(-clampMs);
       const prepare = hostPrepare();
 
       for (const learnedTimelineLeadMs of [10_000, -10_000]) {
         const guest = armedGuest(prepare, { platform, learnedTimelineLeadMs });
         const armed = lastFrame(guest, MSG.YOUTUBE_ZERO_START_ARMED);
-        const lead = getYouTubeZeroStartRelativeLead(
-          platform,
-          prepare.hostPlatform,
-          learnedTimelineLeadMs,
-        );
+        const lead = getYouTubeZeroStartRelativeLead(platform, learnedTimelineLeadMs);
         expect(armed).toMatchObject({
           platform,
           startLeadMs: lead.totalLeadMs,

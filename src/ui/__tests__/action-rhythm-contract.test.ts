@@ -97,6 +97,12 @@ const SHORT_SCREEN_COMPRESSIONS: ReadonlyArray<{
     reason: 'Shared dialogs: copy and actions, or both choices, usually fit without scrolling.',
   },
   {
+    condition: '@media (max-height: 480px)',
+    element: ':is(.bootstrap-failure, .noscript-fallback) .dialog-actions > button',
+    declaration: 'min-height: 48px',
+    reason: "Start failure and script-off notice: the shared dialogs' pills.",
+  },
+  {
     condition: SHORT_SCREEN,
     element: '#signaling-recovery-overlay .dialog-actions',
     declaration: 'gap: 6px',
@@ -143,6 +149,12 @@ const SHORT_SCREEN_COMPRESSIONS: ReadonlyArray<{
     element: '.administrator-permissions-dialog .dialog-actions > button',
     declaration: 'min-height: 44px',
     reason: "Administrator permissions: the account dialog's pills.",
+  },
+  {
+    condition: '@media (max-height: 480px)',
+    element: '#manual-sync-overlay .sync-bottom-row > button',
+    declaration: 'min-height: 48px',
+    reason: "Manual sync pair: the shared dialogs' pills.",
   },
   {
     condition: SHORT_SCREEN,
@@ -305,7 +317,7 @@ function manualSyncPanel() {
   const pair = overlay.querySelector('.sync-bottom-row')!;
   return {
     panel: overlay.querySelector('.sync-glass-panel')!,
-    display: overlay.querySelector('.sync-manual-display')!,
+    field: overlay.querySelector('.sync-manual-input-wrapper')!,
     pair,
     pills: [...pair.querySelectorAll(':scope > button')],
   };
@@ -650,26 +662,19 @@ describe('action pill rhythm contract', () => {
   it('trims only the manual sync panel spacing at 360px and below', () => {
     // Owner option C (2026-10-28), first step: the panel keeps 12px from the
     // screen edges and pulls in its own spacing, so the nudge row and the pair
-    // stay on the first screen. Pill size and type keep the shared values.
-    const { panel, display, pair, pills } = manualSyncPanel();
-    expect(
-      appliedValues(
-        panel,
-        ['max-height', 'padding', 'padding-block', 'padding-top', 'padding-bottom'],
-        SHORT_PANEL,
-      ),
-    ).toEqual([
+    // stay on the first screen. The 12px comes with the shared dialogs' spacing
+    // at 480px. Pill size and type keep the values of that step.
+    const { panel, field, pair, pills } = manualSyncPanel();
+    const panelBox = ['max-height', 'padding', 'padding-block', 'padding-top', 'padding-bottom'];
+    expect(appliedValues(panel, panelBox, '@media (max-height: 480px)')).toEqual([
       'max-height: calc(100vh - 24px)',
       'max-height: calc(100dvh - 24px)',
-      'padding-block: 12px',
+      'padding-block: 22px',
     ]);
+    expect(appliedValues(panel, panelBox, SHORT_PANEL)).toEqual(['padding-block: 12px']);
     expect(
-      appliedValues(
-        display,
-        ['margin', 'margin-block', 'margin-top', 'margin-bottom'],
-        SHORT_PANEL,
-      ),
-    ).toEqual(['margin-block: 4px 12px']);
+      appliedValues(field, ['margin', 'margin-block', 'margin-top', 'margin-bottom'], SHORT_PANEL),
+    ).toEqual(['margin-block: 0 12px']);
     expect(appliedValues(pair, ['margin', 'margin-block', 'margin-top'], SHORT_PANEL)).toEqual([
       'margin-top: 12px',
     ]);
@@ -767,7 +772,7 @@ describe('action pill rhythm contract', () => {
     let margin = Number.NaN;
     let rowGap = Number.NaN;
     // Each step applies on top of the wider ones before it.
-    for (const condition of [null, SHORT_PANEL, SHORT_SCREEN]) {
+    for (const condition of [null, '@media (max-height: 480px)', SHORT_PANEL, SHORT_SCREEN]) {
       const margins = appliedValues(pair, ['margin-top'], condition);
       const { down } = gapAxes(appliedValues(pair, ['gap', 'row-gap', 'column-gap'], condition));
       expect(margins.length, String(condition)).toBeLessThanOrEqual(1);
@@ -778,16 +783,22 @@ describe('action pill rhythm contract', () => {
       expect(margin, String(condition)).toBeGreaterThanOrEqual(rowGap);
     }
     expect(steps).toEqual([
-      { condition: null, margin: 16, rowGap: Number.parseFloat(ACTION_GAP_DOWN) },
+      { condition: null, margin: 24, rowGap: Number.parseFloat(ACTION_GAP_DOWN) },
+      {
+        condition: '@media (max-height: 480px)',
+        margin: 16,
+        rowGap: Number.parseFloat(ACTION_GAP_DOWN),
+      },
       { condition: SHORT_PANEL, margin: 12, rowGap: Number.parseFloat(ACTION_GAP_DOWN) },
       { condition: SHORT_SCREEN, margin: 8, rowGap: 6 },
     ]);
-    // The 350px step must follow the 360px one to win where both apply.
+    // Each step must follow the taller one to win where both apply.
     const pairRuleLine = (condition: string) =>
       rulesUnder(condition).find(
         (rule) => rule.selector === '.sync-bottom-row.adaptive-action-group',
       )?.source?.start?.line ?? -1;
-    expect(pairRuleLine(SHORT_PANEL)).toBeGreaterThan(0);
+    expect(pairRuleLine('@media (max-height: 480px)')).toBeGreaterThan(0);
+    expect(pairRuleLine(SHORT_PANEL)).toBeGreaterThan(pairRuleLine('@media (max-height: 480px)'));
     expect(pairRuleLine(SHORT_SCREEN)).toBeGreaterThan(pairRuleLine(SHORT_PANEL));
   });
 
@@ -818,20 +829,20 @@ describe('action pill rhythm contract', () => {
     expect(heightThresholds.has('300')).toBe(false);
   });
 
-  it('shows the same dialog rhythm on the design-system page and the sign-in completion card', () => {
+  it('shows the same dialog rhythm on the design-system page and the lone windows', () => {
     const designCss = parseCss(read('public/editorial-design.css'));
-    const completionCss = parseCss(read('public/account-complete.css'));
+    const noticeCss = parseCss(read('public/notice-window.css'));
 
     expect({
       designGap: baseValue(designCss, '.dialog-actions', 'gap'),
       designPrimary: baseValue(designCss, '.dialog-primary', 'min-height'),
       designSecondary: baseValue(designCss, '.dialog-secondary', 'min-height'),
-      completionPill: baseValue(completionCss, 'button', 'min-height'),
+      noticePill: baseValue(noticeCss, '.notice-action', 'min-height'),
     }).toEqual({
       designGap: ACTION_GAP,
       designPrimary: PILL_HEIGHT,
       designSecondary: PILL_HEIGHT,
-      completionPill: PILL_HEIGHT,
+      noticePill: PILL_HEIGHT,
     });
   });
 });

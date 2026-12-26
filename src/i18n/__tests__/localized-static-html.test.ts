@@ -107,11 +107,13 @@ describe('localized static HTML materialization', () => {
     for (const code of ['en', 'ko', 'ar'] as const) {
       const page = documentFor(materializedApp(code));
       const text = (selector: string) => page.querySelector(selector)?.textContent?.trim();
-      expect(text('#bootstrap-failure p'), code).toBe(APP_DICTIONARIES[code]['app.start_failed']);
-      expect(text('#bootstrap-retry'), code).toBe(APP_DICTIONARIES[code]['common.retry']);
-      expect(text('.noscript-fallback'), code).toBe(
-        APP_DICTIONARIES[code]['app.javascript_required'],
-      );
+      const words = APP_DICTIONARIES[code];
+      expect(text('#bootstrap-failure-title'), code).toBe(words['app.start_failed']);
+      expect(text('#bootstrap-failure p'), code).toBe(words['app.start_failed_hint']);
+      expect(text('#bootstrap-retry'), code).toBe(words['common.retry']);
+      expect(text('.noscript-fallback .dialog-title'), code).toBe(words['app.javascript_title']);
+      expect(text('.noscript-fallback p'), code).toBe(words['app.javascript_required']);
+      expect(text('.noscript-fallback button'), code).toBe(words['common.retry']);
     }
   });
 

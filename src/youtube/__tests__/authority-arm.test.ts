@@ -76,12 +76,8 @@ function makeHarness(options?: {
   };
 }
 
-async function prepareReady(
-  controller: YouTubeAuthorityArmController,
-  strategy: 'resident',
-  targetSeconds = 12,
-) {
-  const resultPromise = controller.prepare({ ...identity, strategy, targetSeconds });
+async function prepareReady(controller: YouTubeAuthorityArmController, targetSeconds = 12) {
+  const resultPromise = controller.prepare({ ...identity, targetSeconds });
   await vi.runAllTimersAsync();
   const result = await resultPromise;
   expect(result.status).toBe('ready');
@@ -105,13 +101,12 @@ describe('YouTubeAuthorityArmController', () => {
   it('warms and settles resident media without issuing a physical load', async () => {
     const { controller, player } = makeHarness();
 
-    const result = await prepareReady(controller, 'resident', 19.5);
+    const result = await prepareReady(controller, 19.5);
 
     expect(result).toMatchObject({
       status: 'ready',
       prepared: {
         ...identity,
-        strategy: 'resident',
         targetSeconds: 19.5,
       },
     });
@@ -127,7 +122,7 @@ describe('YouTubeAuthorityArmController', () => {
     const { controller, player } = makeHarness();
     player.__currentTime = 140;
 
-    const pending = controller.prepare({ ...identity, strategy: 'resident', targetSeconds: 42 });
+    const pending = controller.prepare({ ...identity, targetSeconds: 42 });
     await vi.advanceTimersByTimeAsync(0);
 
     // A paused iframe can report a settled target before that region is
@@ -150,7 +145,6 @@ describe('YouTubeAuthorityArmController', () => {
 
     const pending = controller.prepare({
       ...identity,
-      strategy: 'resident',
       targetSeconds: 3,
       desiredMuted: false,
       desiredVolume: 64,
@@ -166,7 +160,6 @@ describe('YouTubeAuthorityArmController', () => {
     const { controller, player } = makeHarness({ muted: false, volume: 31 });
     const pending = controller.prepare({
       ...identity,
-      strategy: 'resident',
       targetSeconds: 3,
       desiredMuted: false,
       desiredVolume: 31,
@@ -209,7 +202,7 @@ describe('YouTubeAuthorityArmController', () => {
       },
     });
     const { controller, player } = harness;
-    const pending = controller.prepare({ ...identity, strategy: 'resident', targetSeconds: 4 });
+    const pending = controller.prepare({ ...identity, targetSeconds: 4 });
     await vi.runAllTimersAsync();
 
     await expect(pending).resolves.toMatchObject({ status: 'ready' });
@@ -251,7 +244,6 @@ describe('YouTubeAuthorityArmController', () => {
     });
     const pending = harness.controller.prepare({
       ...identity,
-      strategy: 'resident',
       targetSeconds: 4,
     });
     await vi.runAllTimersAsync();
@@ -276,12 +268,10 @@ describe('YouTubeAuthorityArmController', () => {
     };
     const startedAt = Date.now();
     let settledAt: number | null = null;
-    const pending = controller
-      .prepare({ ...identity, strategy: 'resident', targetSeconds: 4 })
-      .then((result) => {
-        settledAt = Date.now();
-        return result;
-      });
+    const pending = controller.prepare({ ...identity, targetSeconds: 4 }).then((result) => {
+      settledAt = Date.now();
+      return result;
+    });
 
     await vi.advanceTimersByTimeAsync(2_500);
 
@@ -297,7 +287,7 @@ describe('YouTubeAuthorityArmController', () => {
 
   it('commits an on-time prepared occurrence without a second seek', async () => {
     const { controller, player } = makeHarness();
-    await prepareReady(controller, 'resident', 22);
+    await prepareReady(controller, 22);
     const seeksBeforeCommit = count(player, 'seekTo');
     const playsBeforeCommit = count(player, 'playVideo');
     const committed = controller.commit({
@@ -322,7 +312,7 @@ describe('YouTubeAuthorityArmController', () => {
 
   it('supersedes a prepared occurrence when the iframe instance is replaced', async () => {
     const { controller, player, setPlayer } = makeHarness();
-    await prepareReady(controller, 'resident', 22);
+    await prepareReady(controller, 22);
     const oldPlayerPlays = count(player, 'playVideo');
     const replacement = makeFakeYtPlayer({
       __videoId: VIDEO_ID,
@@ -354,7 +344,7 @@ describe('YouTubeAuthorityArmController', () => {
       unmuteAttempts += 1;
       if (unmuteAttempts >= 3) player.__muted = false;
     };
-    const pending = controller.prepare({ ...identity, strategy: 'resident', targetSeconds: 4 });
+    const pending = controller.prepare({ ...identity, targetSeconds: 4 });
     await vi.advanceTimersByTimeAsync(1);
     expect(controller.phase).toBe('warming');
     expect(player.__muted).toBe(true);
@@ -380,7 +370,7 @@ describe('YouTubeAuthorityArmController', () => {
       player.__muted = false;
     };
 
-    const pending = controller.prepare({ ...identity, strategy: 'resident', targetSeconds: 4 });
+    const pending = controller.prepare({ ...identity, targetSeconds: 4 });
     await vi.advanceTimersByTimeAsync(1);
     expect(controller.phase).toBe('warming');
     expect(player.__muted).toBe(true);
@@ -411,7 +401,7 @@ describe('YouTubeAuthorityArmController', () => {
       if (unmuteAttempts >= 3) player.__muted = false;
     };
 
-    const pending = controller.prepare({ ...identity, strategy: 'resident', targetSeconds: 4 });
+    const pending = controller.prepare({ ...identity, targetSeconds: 4 });
     await vi.advanceTimersByTimeAsync(2_300);
 
     await expect(pending).resolves.toEqual({ status: 'failed', reason: 'warm-timeout' });
@@ -434,7 +424,7 @@ describe('YouTubeAuthorityArmController', () => {
       // Simulate WebKit ignoring every restore while this media is torn down.
     };
 
-    const pending = controller.prepare({ ...identity, strategy: 'resident', targetSeconds: 4 });
+    const pending = controller.prepare({ ...identity, targetSeconds: 4 });
     await vi.advanceTimersByTimeAsync(2_300);
     await expect(pending).resolves.toEqual({ status: 'failed', reason: 'warm-timeout' });
     expect(unmuteAttempts).toBe(1);
@@ -456,7 +446,7 @@ describe('YouTubeAuthorityArmController', () => {
         player.__log.push({ op: 'playVideo', at: Date.now() });
         // The iframe accepts the command but never exposes PLAYING.
       };
-      const failed = controller.prepare({ ...identity, strategy: 'resident', targetSeconds: 4 });
+      const failed = controller.prepare({ ...identity, targetSeconds: 4 });
       await vi.advanceTimersByTimeAsync(2_295);
       // The detached restore's first unMute (+2300) is ignored, so it would retry at +2420.
       player.__unMuteIgnoreCount = 1;
@@ -475,7 +465,7 @@ describe('YouTubeAuthorityArmController', () => {
       player.__muted = false;
       player.__volume = 23;
       player.__log.length = 0;
-      const next = controller.prepare({ ...identity, strategy: 'resident', targetSeconds: 4 });
+      const next = controller.prepare({ ...identity, targetSeconds: 4 });
       await vi.advanceTimersByTimeAsync(0);
       expect(player.__log.find((call) => call.op === 'setVolume')?.args).toEqual([23]);
       await vi.advanceTimersByTimeAsync(2_300);
@@ -488,7 +478,7 @@ describe('YouTubeAuthorityArmController', () => {
 
   it('retries captured audio restoration after a release acknowledgement timeout', async () => {
     const { controller, player } = makeHarness({ muted: false, volume: 53 });
-    await prepareReady(controller, 'resident', 8);
+    await prepareReady(controller, 8);
     let unmuteAttempts = 0;
     player.__muted = true;
     player.playVideo = () => {
@@ -522,7 +512,7 @@ describe('YouTubeAuthorityArmController', () => {
     expect(getYouTubeAuthorityPlatformLeadMsForTests('other')).toBe(0);
 
     const { controller, player } = makeHarness({ platform: 'ios' });
-    await prepareReady(controller, 'resident', 10);
+    await prepareReady(controller, 10);
     const playsBeforeCommit = count(player, 'playVideo');
     const committed = controller.commit({
       ...identity,
@@ -544,7 +534,7 @@ describe('YouTubeAuthorityArmController', () => {
 
   it('preserves Android audible-output lead for a true zero-start', async () => {
     const { controller, player } = makeHarness({ platform: 'android' });
-    await prepareReady(controller, 'resident', 10);
+    await prepareReady(controller, 10);
     const playsBeforeCommit = count(player, 'playVideo');
     const committed = controller.commit({
       ...identity,
@@ -566,7 +556,7 @@ describe('YouTubeAuthorityArmController', () => {
 
   it('adds a bounded learned timeline lead only to a later true zero-start', async () => {
     const { controller, player } = makeHarness({ platform: 'android' });
-    await prepareReady(controller, 'resident', 10);
+    await prepareReady(controller, 10);
     const playsBeforeCommit = count(player, 'playVideo');
     const committed = controller.commit({
       ...identity,
@@ -592,7 +582,7 @@ describe('YouTubeAuthorityArmController', () => {
     'applies only fixed output lead to a $platform scheduled control and catches up a late target',
     async (platform) => {
       const { controller, player } = makeHarness({ platform });
-      await prepareReady(controller, 'resident', 10);
+      await prepareReady(controller, 10);
       const seekCount = count(player, 'seekTo');
       const playsBeforeCommit = count(player, 'playVideo');
       const committed = controller.commit({
@@ -633,7 +623,7 @@ describe('YouTubeAuthorityArmController', () => {
     'supplies only unscheduled fixed output by position ($timingMode/$delay/$hold/$learned)',
     async ({ timingMode, delay, hold, learned, advance, wait }) => {
       const { controller, player } = makeHarness({ platform: 'android' });
-      await prepareReady(controller, 'resident', 10);
+      await prepareReady(controller, 10);
       const seeks = count(player, 'seekTo');
       const plays = count(player, 'playVideo');
       const startedAt = Date.now();
@@ -664,7 +654,7 @@ describe('YouTubeAuthorityArmController', () => {
         'seeks only when the missing fixed output advance of %ims exceeds 40ms',
         async (missingMs) => {
           const { controller, player } = makeHarness({ platform: 'android' });
-          await prepareReady(controller, 'resident', 10);
+          await prepareReady(controller, 10);
           const seeks = count(player, 'seekTo');
           const plays = count(player, 'playVideo');
           const committed = controller.commit({
@@ -706,7 +696,7 @@ describe('YouTubeAuthorityArmController', () => {
     'combines actual corrections into at most one seek without readding ignored fixed lead ($missingMs/$targetAdvanceMs/$callbackMs)',
     async ({ missingMs, targetAdvanceMs, callbackMs, expectedMs }) => {
       const { controller, player } = makeHarness({ platform: 'android' });
-      await prepareReady(controller, 'resident', 10);
+      await prepareReady(controller, 10);
       const seeks = count(player, 'seekTo');
       const committed = controller.commit({
         ...identity,
@@ -737,7 +727,7 @@ describe('YouTubeAuthorityArmController', () => {
       const { controller, player } = makeHarness({ platform: 'android' });
       player.getDuration = () => 10;
       const target = 9.95 - remainingMs / 1000;
-      await prepareReady(controller, 'resident', target);
+      await prepareReady(controller, target);
       const seeks = count(player, 'seekTo');
       const committed = controller.commit({
         ...identity,
@@ -762,7 +752,7 @@ describe('YouTubeAuthorityArmController', () => {
   it('does not let fixed output compensation seek across the media end', async () => {
     const { controller, player } = makeHarness({ platform: 'android' });
     player.getDuration = () => 10;
-    await prepareReady(controller, 'resident', 9.9);
+    await prepareReady(controller, 9.9);
     const committed = controller.commit({
       ...identity,
       executeDelayMs: 0,
@@ -779,7 +769,7 @@ describe('YouTubeAuthorityArmController', () => {
 
   it('runs a late iOS zero-start immediately without inventing platform lead', async () => {
     const { controller, player } = makeHarness({ platform: 'ios' });
-    await prepareReady(controller, 'resident', 10);
+    await prepareReady(controller, 10);
     const seekCount = count(player, 'seekTo');
 
     const committed = controller.commit({
@@ -800,7 +790,7 @@ describe('YouTubeAuthorityArmController', () => {
 
   it('runs an already-late scheduled control immediately without platform lead', async () => {
     const { controller, player } = makeHarness({ platform: 'ios' });
-    await prepareReady(controller, 'resident', 10);
+    await prepareReady(controller, 10);
     const playsBeforeCommit = count(player, 'playVideo');
 
     const committed = controller.commit({
@@ -829,7 +819,7 @@ describe('YouTubeAuthorityArmController', () => {
     'preserves a negative manual offset using a local wait ($platform/$timingMode/$localStartDelayMs)',
     async ({ platform, timingMode, localStartDelayMs, lead }) => {
       const { controller, player } = makeHarness({ platform });
-      await prepareReady(controller, 'resident', 0);
+      await prepareReady(controller, 0);
       const playsBefore = count(player, 'playVideo');
       const seeksBefore = count(player, 'seekTo');
       const startedAt = Date.now();
@@ -865,7 +855,7 @@ describe('YouTubeAuthorityArmController', () => {
     'uses only the remaining negative-offset wait after a late COMMIT ($localStartDelayMs ms)',
     async ({ targetSeconds, localStartDelayMs, expectedDelayMs }) => {
       const { controller, player } = makeHarness();
-      await prepareReady(controller, 'resident', 0);
+      await prepareReady(controller, 0);
       const playsBefore = count(player, 'playVideo');
       const committed = controller.commit({
         ...identity,
@@ -893,7 +883,7 @@ describe('YouTubeAuthorityArmController', () => {
     { supplied: 50_000, normalized: 9_999 },
   ])('bounds participant-only wait $supplied to $normalized', async ({ supplied, normalized }) => {
     const { controller } = makeHarness();
-    await prepareReady(controller, 'resident', 0);
+    await prepareReady(controller, 0);
     const committed = controller.commit({
       ...identity,
       executeDelayMs: 0,
@@ -909,7 +899,7 @@ describe('YouTubeAuthorityArmController', () => {
 
   it('cancels a long negative-offset wait before a pause or room teardown can be undone', async () => {
     const { controller, player } = makeHarness();
-    await prepareReady(controller, 'resident', 0);
+    await prepareReady(controller, 0);
     const playsBefore = count(player, 'playVideo');
     const committed = controller.commit({
       ...identity,
@@ -927,7 +917,7 @@ describe('YouTubeAuthorityArmController', () => {
 
   it('replaces a long negative-offset wait with the next exact occurrence', async () => {
     const { controller, player } = makeHarness();
-    await prepareReady(controller, 'resident', 0);
+    await prepareReady(controller, 0);
     const first = controller.commit({
       ...identity,
       executeDelayMs: PRE_V2_ZERO_START_LEAD_MS,
@@ -942,7 +932,6 @@ describe('YouTubeAuthorityArmController', () => {
     const callsBeforeNext = player.__log.length;
     const preparing = controller.prepare({
       ...nextIdentity,
-      strategy: 'resident',
       targetSeconds: 3,
     });
     await vi.runAllTimersAsync();
@@ -978,7 +967,7 @@ describe('YouTubeAuthorityArmController', () => {
     'catches up only callback lateness while retaining $platform hold=$hold and learned=$learned',
     async ({ platform, target, hold, learned }) => {
       const { controller, player } = makeHarness({ platform });
-      await prepareReady(controller, 'resident', target);
+      await prepareReady(controller, target);
       const baseLead = getYouTubeAuthorityPlatformLeadMsForTests(platform);
       const committed = controller.commit({
         ...identity,
@@ -1008,7 +997,7 @@ describe('YouTubeAuthorityArmController', () => {
   it('bounds delayed catch-up at the media end without changing the canonical wait', async () => {
     const { controller, player } = makeHarness();
     player.__duration = 3;
-    await prepareReady(controller, 'resident', 2.5);
+    await prepareReady(controller, 2.5);
     const committed = controller.commit({
       ...identity,
       executeDelayMs: PRE_V2_ZERO_START_LEAD_MS,
@@ -1033,7 +1022,7 @@ describe('YouTubeAuthorityArmController', () => {
 
   it('keeps ordinary callback jitter within the existing no-seek tolerance', async () => {
     const { controller, player } = makeHarness();
-    await prepareReady(controller, 'resident', 0);
+    await prepareReady(controller, 0);
     const seeks = count(player, 'seekTo');
     const committed = controller.commit({
       ...identity,
@@ -1070,7 +1059,6 @@ describe('YouTubeAuthorityArmController', () => {
       };
       const pending = harness.controller.prepare({
         ...identity,
-        strategy: 'resident',
         targetSeconds,
         roomStart: roomStart && { ...roomStart, basePlaybackRevision: 3 },
       });
@@ -1146,7 +1134,7 @@ describe('YouTubeAuthorityArmController', () => {
     };
     const targetSeconds = 29 * HOUR + 4;
 
-    await prepareReady(controller, 'resident', targetSeconds);
+    await prepareReady(controller, targetSeconds);
     const committed = controller.commit({
       ...identity,
       executeDelayMs: 0,
@@ -1177,7 +1165,7 @@ describe('YouTubeAuthorityArmController', () => {
     // row that pins the arm's release acknowledgement through the real arm.
     it('(b) pauses an unacknowledged release after exactly 1.8 s without re-muting it', async () => {
       const { controller, player } = makeHarness();
-      await prepareReady(controller, 'resident', 0);
+      await prepareReady(controller, 0);
       player.playVideo = () => {
         player.__log.push({ op: 'playVideo', at: Date.now() });
         player.__setState(3);
@@ -1232,7 +1220,7 @@ describe('YouTubeAuthorityArmController', () => {
       '(d) releases a commit $lateMs ms past its prepared 0:00 target with $seeks seek',
       async ({ lateMs, seeks, startsAt }) => {
         const { controller, player } = makeHarness();
-        await prepareReady(controller, 'resident', 0);
+        await prepareReady(controller, 0);
         const seeksBefore = count(player, 'seekTo');
         const committed = controller.commit({
           ...identity,
@@ -1264,7 +1252,7 @@ describe('YouTubeAuthorityArmController', () => {
       const roomSeconds =
         (LATE_YOUTUBE_COMMIT_LEAD_MS - 300 - PRO_ROOM_PLAYBACK_COMMIT_LEAD_MS) / 1_000;
       const { controller, player } = makeHarness();
-      await prepareReady(controller, 'resident', settledSeconds);
+      await prepareReady(controller, settledSeconds);
       const seeksBefore = count(player, 'seekTo');
       const committed = controller.commit({
         ...identity,

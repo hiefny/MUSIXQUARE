@@ -837,7 +837,7 @@ describe('app UX markup contract', () => {
     );
   });
 
-  it('keeps Korean words whole in Help, the chat, a full notice and the sync hint', () => {
+  it('keeps Korean words whole in Help, the chat and a full notice', () => {
     for (const selector of [
       '.help-desc',
       '.chat-bubble',
@@ -845,7 +845,6 @@ describe('app UX markup contract', () => {
       '.chat-yt-title',
       '.chat-pinned-notice-text',
       '#dialog-overlay.dialog-reading .dialog-message',
-      '.sync-direction-hint',
     ]) {
       expect(declarationsForSelector(`html:lang(ko) ${selector}`).join('\n'), selector).toContain(
         'word-break: keep-all;',
@@ -1063,18 +1062,46 @@ describe('app UX markup contract', () => {
     expect(appDocument.getElementById('manual-sync-range-hint')?.hidden).toBe(true);
     expect(editor?.classList.contains('chat-input')).toBe(true);
     expect(editor?.parentElement?.classList.contains('chat-input-wrapper')).toBe(true);
-    expect(appStylesheet).toMatch(
-      // Owner decision (2026-11-03): the label sits 8px above the field, as on
-      // the start screen (was 6px). Read inside the one rule, so a later
-      // rule's gap cannot satisfy it.
-      /\.sync-manual-display\s*\{[^}]*align-items:\s*center;[^}]*gap:\s*8px;/u,
+    expect(declarationsForSelector('.sync-manual-input-wrapper').join('\n')).toMatch(
+      /margin-bottom:\s*20px;\s*padding-bottom:\s*0;/u,
     );
-    expect(appStylesheet).toMatch(
-      /\.sync-manual-display\s*\{[\s\S]*?margin:\s*12px 0 20px;[\s\S]*?padding:\s*0;/u,
-    );
-    expect(appStylesheet).toMatch(/\.sync-manual-input-wrapper\s*\{[\s\S]*?padding-bottom:\s*0;/u);
     expect(appStylesheet).toMatch(/\.sync-manual-input\s*\{[\s\S]*?text-align:\s*center;/u);
     expect(appStylesheet).toMatch(/\.sync-manual-input\s*\{[\s\S]*?padding-block:\s*8px;/u);
+  });
+
+  it('draws the manual sync window as a shared dialog with its title and message', () => {
+    const panel = appDocument.querySelector('#manual-sync-overlay > [role="dialog"]')!;
+    const title = appDocument.getElementById('manual-sync-title')!;
+    const hint = appDocument.getElementById('manual-sync-direction-hint')!;
+    const field = panel.querySelector('.sync-manual-input-wrapper')!;
+
+    expect([...panel.classList]).toEqual(['dialog', 'sync-glass-panel']);
+    // The visible title names the window.
+    expect(panel.getAttribute('aria-labelledby')).toBe(title.id);
+    expect(panel.hasAttribute('aria-label')).toBe(false);
+    expect(title.className).toBe('dialog-title');
+    expect(title.getAttribute('data-i18n')).toBe('player.manual_sync_label');
+    expect(title.parentElement?.className).toBe('dialog-header');
+    // The message stands between the title and the field, and keeps its own
+    // line breaks (pre-wrap), so the markup must not add any.
+    expect(title.parentElement?.nextElementSibling).toBe(hint);
+    expect(hint.nextElementSibling).toBe(field);
+    expect([...hint.classList]).toEqual(['dialog-message', 'sync-direction-hint']);
+    expect(hint.textContent).toBe(hint.textContent?.trim());
+    // Type, colour and side stay the shared dialog's.
+    for (const selector of ['.sync-direction-hint', '.sync-scroll-body > .dialog-header']) {
+      expect(declarationsForSelector(selector).join('\n'), selector).not.toMatch(
+        /font|color|line-height|text-align|align-items|justify-content/u,
+      );
+    }
+    // The panel has its own entrance: .dialog's would play on top of it and
+    // hold the closing panel visible.
+    const own = declarationsForSelector('.sync-glass-panel')[0];
+    expect(own).toContain('animation: none;');
+    expect(appStylesheet.search(/^ {2}\.sync-glass-panel \{/mu)).toBeGreaterThan(
+      appStylesheet.search(/^ {2}\.dialog \{/mu),
+    );
+    expect(own).not.toMatch(/background|border|width|overflow/u);
   });
 
   it('names what Enter does on the phone keyboard', () => {
@@ -1091,6 +1118,11 @@ describe('app UX markup contract', () => {
     expect(youtubeField?.getAttribute('contenteditable')).toBe('true');
     expect(youtubeField?.getAttribute('dir')).toBe('auto');
     expect(youtubeField?.getAttribute('aria-describedby')).toBe('youtube-preview-status');
+    // The line under the box announces search progress and failure by itself.
+    const youtubeStatus = appDocument.getElementById('youtube-preview-status');
+    expect(youtubeStatus?.getAttribute('role')).toBe('status');
+    expect(youtubeStatus?.getAttribute('aria-live')).toBe('polite');
+    expect(youtubeStatus?.getAttribute('aria-atomic')).toBe('true');
     // A phone keyboard neither rewrites a name nor hides that Enter searches.
     expect(youtubeField?.getAttribute('autocorrect')).toBe('off');
     expect(youtubeField?.getAttribute('autocapitalize')).toBe('off');

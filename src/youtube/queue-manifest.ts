@@ -30,7 +30,7 @@ export function getPlaylistSubItems(item: PlaylistItem | null | undefined):
   }
   // The title cache is bounded and may evict an inactive row. Its immutable
   // manifest still lives on the projected item, so eviction cannot change
-  // navigation or force a fresh, potentially changed native playlist scrape.
+  // navigation or force a fresh, potentially changed read of the list.
   const source = subMap[item.playlistId];
   const titlesById = new Map(source?.ids.map((id, index) => [id, source.titles[index] || '']));
   return { ids, titles: ids.map((id) => titlesById.get(id) || ''), manifestComplete: true };

@@ -11,7 +11,9 @@ const he: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'הפכו טלפונים, טאבלטים ומחשבים למערכת שמע אלחוטית ומסונכרנת אחת. נגנו יחד מוזיקה, תוכן מ-YouTube ושמע המערכת ישירות בדפדפן, ללא צורך בהתקנה.',
-  'app.start_failed': 'לא הצלחנו להפעיל את האפליקציה.',
+  'app.start_failed': 'לא הצלחנו להפעיל את האפליקציה',
+  'app.start_failed_hint': 'יש לבדוק את החיבור לאינטרנט ולנסות שוב.',
+  'app.javascript_title': 'יש להפעיל את JavaScript',
   'app.javascript_required':
     'כדי להשתמש ב-MUSIXQUARE נדרש JavaScript. הפעילו את JavaScript בהגדרות הדפדפן ונסו שוב.',
 
@@ -609,8 +611,6 @@ const he: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'יש להזין קישור YouTube',
   'youtube.tap_to_play': 'לחצו להפעלה',
   'youtube.added_to_playlist': 'נוסף לרשימת ההשמעה',
-  'youtube.loading_large_playlist': 'רשימת השמעה גדולה נטענת...',
-  'youtube.indexing_playlist': 'פריטי רשימת ההשמעה מנותחים...',
   'youtube.search_button': 'חיפוש',
   'youtube.search_prompt': 'לחצו על Enter או על חיפוש כדי למצוא סרטונים',
   'youtube.search_prompt_long': 'לחצו על Enter או על חיפוש כדי לחפש לפי 120 התווים הראשונים',

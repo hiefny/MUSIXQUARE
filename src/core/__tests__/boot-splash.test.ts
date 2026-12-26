@@ -688,7 +688,7 @@ describe('boot splash', () => {
     );
     // Above every app surface, below the reloadable failure surface.
     expect(Number(declaration(SPLASH_CSS, '      .boot-splash {', 'z-index'))).toBeLessThan(
-      Number(declaration(STYLE, '  .bootstrap-failure {', 'z-index')),
+      Number(declaration(STYLE, '  .bootstrap-failure,\n  .noscript-fallback {', 'z-index')),
     );
 
     // Setup may restore setup-boot-block before its overlay is ever shown; it
@@ -941,9 +941,11 @@ describe('boot splash', () => {
     expect(SPLASH_CSS).not.toMatch(
       /(?:^|[\s;{])(?:inset|gap|inset-inline|inset-block|margin-inline|margin-block|padding-inline|padding-block)\s*:/u,
     );
+    // Without scripts the page shows its notice alone, so not the splash either.
     expect(readFileSync('public/noscript.css', 'utf8')).toMatch(
-      /\.boot-splash \{\s*display: none !important;\s*\}/u,
+      /body > :not\(noscript\) \{\s*display: none !important;\s*\}/u,
     );
+    expect(readFileSync('index.html', 'utf8')).toMatch(/\n {4}<div[^>]*\bclass="boot-splash"/u);
   });
 });
 

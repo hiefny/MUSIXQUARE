@@ -58,10 +58,10 @@ export function createRendezvousCalibration(
   const plannedPlayAtMs = planned.monotonicMs + plannedHostPlayAtMs - planned.hostMs;
   let scheduled: RendezvousClockReading | null = null;
   let released: RendezvousClockReading | null = null;
+  // This path seeks once during preparation and never seeks forward at release,
+  // so the whole lateness stays uncorrected. Do not import the PRO arm's
+  // release-time catch-up or count its correction here.
   let releaseLatenessMs = 0;
-  // This path seeks once during preparation and never seeks forward at release.
-  // Do not import the PRO arm's release-time catch-up or count its correction here.
-  const appliedCatchUpMs = 0;
   const base = {
     operationId,
     plannedPlayAtMs,
@@ -106,16 +106,14 @@ export function createRendezvousCalibration(
       sampled.monotonicMs >= released.monotonicMs &&
       released.monotonicMs >= scheduled.monotonicMs &&
       scheduled.monotonicMs >= planned.monotonicMs;
-    const uncorrectedLatenessMs = Math.max(0, releaseLatenessMs - appliedCatchUpMs);
-    const learningDriftMs =
-      driftMs === null ? null : driftMs - audibleLeadMs + uncorrectedLatenessMs;
+    const learningDriftMs = driftMs === null ? null : driftMs - audibleLeadMs + releaseLatenessMs;
     let verdict = reason;
     if (verdict === 'eligible' && !clockStable) verdict = 'clock-changed';
     if (
       verdict === 'eligible' &&
       (driftMs === null ||
         current === null ||
-        ![driftMs, learningDriftMs, current, uncorrectedLatenessMs].every(Number.isFinite))
+        ![driftMs, learningDriftMs, current, releaseLatenessMs].every(Number.isFinite))
     ) {
       verdict = 'invalid-sample';
     }
@@ -156,8 +154,6 @@ export function createRendezvousCalibration(
       wallToleranceMs: WALL_MONOTONIC_TOLERANCE_MS,
       clockStable,
       releaseLatenessMs,
-      appliedCatchUpMs,
-      uncorrectedLatenessMs,
       sampleLatenessMs: released
         ? Math.max(0, sampled.monotonicMs - released.monotonicMs - RENDEZVOUS_CALIBRATE_DELAY_MS)
         : null,
@@ -189,8 +185,6 @@ export function createRendezvousCalibration(
         releaseClockOffsetMs: released.offsetMs,
         releaseClockCalibrated: released.calibrated,
         releaseLatenessMs,
-        appliedCatchUpMs,
-        uncorrectedLatenessMs: Math.max(0, releaseLatenessMs - appliedCatchUpMs),
       });
     },
     learn(driftMs: number, current: number): number | null {

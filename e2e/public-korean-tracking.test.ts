@@ -11,10 +11,10 @@
  *
  * Every registered public page is read in a Korean browser: About from its
  * Korean copy, the events page as it is (Korean only), the other pages with
- * whatever Korean they show there, and the sign-in completion page in
- * Korean. Text not shown yet (the events steps and the nickname dialog) is
- * read through its computed style. The static list of every negative
- * tracking is src/i18n/__tests__/public-korean-tracking.test.ts.
+ * whatever Korean they show there, and the sign-in window and the missing
+ * page in Korean. Text not shown yet (the events steps and the nickname
+ * dialog) is read through its computed style. The static list of every
+ * negative tracking is src/i18n/__tests__/public-korean-tracking.test.ts.
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
@@ -44,6 +44,7 @@ const KOREAN_PAGES: readonly KoreanPage[] = [
     korean: true,
     ready: ':root[data-mxqr-fonts]',
   },
+  { name: '404.html (ko)', path: '/404.html', korean: true, ready: ':root[data-mxqr-fonts]' },
 ];
 
 /** Text without Hangul on About that keeps its own tracking in every language. */

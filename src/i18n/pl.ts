@@ -11,7 +11,9 @@ const pl: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Połącz telefony, tablety i komputery w jeden zsynchronizowany bezprzewodowy system audio. Odtwarzaj wspólnie muzykę, treści z YouTube i dźwięk systemowy w przeglądarce, bez instalacji.',
-  'app.start_failed': 'Nie udało się uruchomić aplikacji.',
+  'app.start_failed': 'Nie udało się uruchomić aplikacji',
+  'app.start_failed_hint': 'Sprawdź połączenie internetowe i spróbuj ponownie.',
+  'app.javascript_title': 'Włącz JavaScript',
   'app.javascript_required':
     'MUSIXQUARE wymaga JavaScriptu. Włącz JavaScript w ustawieniach przeglądarki i spróbuj ponownie.',
 
@@ -643,8 +645,6 @@ const pl: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Wklej link z YouTube',
   'youtube.tap_to_play': 'DOTKNIJ, ABY ODTWORZYĆ',
   'youtube.added_to_playlist': 'Dodano do playlisty',
-  'youtube.loading_large_playlist': 'Wczytywanie dużej playlisty…',
-  'youtube.indexing_playlist': 'Analiza playlisty w toku…',
   'youtube.search_button': 'Szukaj',
   'youtube.search_prompt': 'Naciśnij Enter lub Szukaj, aby znaleźć wideo',
   'youtube.search_prompt_long':

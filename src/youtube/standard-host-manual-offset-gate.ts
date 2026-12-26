@@ -143,7 +143,7 @@ function currentPendingUserInput(): PendingUserInput | null {
   return pending;
 }
 
-function clearPendingUserInput(restoreRequested = false): boolean {
+function clearPendingUserInput(restoreRequested = false): void {
   const pending = pendingUserInput;
   pendingUserInput = null;
   clearManagedTimer(USER_INPUT_TIMER);
@@ -154,7 +154,6 @@ function clearPendingUserInput(restoreRequested = false): boolean {
     );
     bus.emit('sync:display-update');
   }
-  return pending !== null;
 }
 
 function schedulePendingUserInput(): void {
@@ -488,32 +487,18 @@ export function deferPastStandardHostManualOffset(
  * once. The window only outlasts that command's own iframe callback: until it
  * ends, no alignment and no press inside the video reaches the room.
  */
-function retireActiveEdit(): boolean {
+function retireActiveEdit(): void {
   const reservation = activeReservation;
-  const hadPending = clearPendingUserInput();
-  if (!reservation && !hadPending) return false;
+  clearPendingUserInput();
   activeReservation = null;
   generation += 1;
   reservation?.hooks?.cancelForMediaTransition();
-  if (reservation)
-    setManagedTimer(
-      PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER,
-      clearProCoordinatorYouTubeNudgeAnchor,
-      STATE_BROADCAST_DEDUP_MS,
-    );
+  setManagedTimer(
+    PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER,
+    clearProCoordinatorYouTubeNudgeAnchor,
+    STATE_BROADCAST_DEDUP_MS,
+  );
   bus.emit('sync:display-update');
-  return true;
-}
-
-/**
- * Hard media transitions must synchronously invalidate a deferred command. The
- * setting stays: the start of the next media applies it.
- */
-export function cancelStandardHostManualOffsetTransaction(): boolean {
-  if (!retireActiveEdit()) return false;
-  settlementEpoch += 1;
-  settlementListeners = [];
-  return true;
 }
 
 /** Restore a verifier whose page-wide managed timer was cleared mid-flight. */

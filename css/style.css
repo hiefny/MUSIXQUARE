@@ -7573,11 +7573,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     #dialog-overlay .dialog-header,
-    #signaling-recovery-overlay .dialog-header {
+    #signaling-recovery-overlay .dialog-header,
+    .bootstrap-failure .dialog-header,
+    .noscript-fallback .dialog-header {
       padding-block-start: 22px;
     }
 
-    #dialog-overlay .dialog-message {
+    #dialog-overlay .dialog-message,
+    .bootstrap-failure .dialog-message,
+    .noscript-fallback .dialog-message {
       padding-block-end: 16px;
     }
 
@@ -7596,12 +7600,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     #dialog-overlay .dialog-actions,
-    #signaling-recovery-overlay .dialog-actions {
+    #signaling-recovery-overlay .dialog-actions,
+    .bootstrap-failure .dialog-actions,
+    .noscript-fallback .dialog-actions {
       padding-block-end: 22px;
     }
 
     #dialog-overlay .dialog-actions > button,
-    #signaling-recovery-overlay .dialog-actions > button {
+    #signaling-recovery-overlay .dialog-actions > button,
+    .bootstrap-failure .dialog-actions > button,
+    .noscript-fallback .dialog-actions > button {
       min-height: 48px;
     }
 
@@ -10986,7 +10994,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* ── Nudge Sync Overlay ─────────────────────────────────────── */
   .manual-sync-overlay {
-    --sync-panel-width: min(320px, calc(100vw - 48px));
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.6);
@@ -10994,9 +11001,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     align-items: center;
     justify-content: center;
-    /* The panel centres in what the keyboard leaves (src/core/platform.ts). */
-    padding-top: var(--keyboard-view-top, 0px);
-    padding-bottom: var(--keyboard-overlap, 0px);
+    /* The panel centres in what the keyboard leaves (src/core/platform.ts).
+       The sides keep the distance of .dialog-overlay. */
+    padding: var(--keyboard-view-top, 0px) max(24px, var(--safe-physical-right))
+      var(--keyboard-overlap, 0px) max(24px, var(--safe-physical-left));
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -11014,20 +11022,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       visibility 0s linear 0s;
   }
 
+  /* The shared .dialog draws the box, and the title and the hint are the
+     shared dialog title and message. The panel holds the 30px / 32px inset
+     itself, because its body scrolls between the title and the pair. It moves
+     with the overlay's transition, so .dialog's entrance animation, which would
+     also hold the panel visible while it closes, stays off. */
   .sync-glass-panel {
     --sync-panel-edges: 48px;
     position: relative;
-    width: var(--sync-panel-width);
     max-height: calc(100vh - 48px);
     max-height: calc(100dvh - 48px);
-    overflow: hidden;
-    background: var(--surface-1);
-    border: none;
-    border-radius: var(--radius-l);
-    padding: 16px 24px 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
+    padding: 30px 32px;
+    animation: none;
     opacity: 0;
     transform: translateY(20px);
     transition:
@@ -11068,12 +11074,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex-shrink: 0;
   }
 
+  /* The scrollbar's room comes out of the panel's side inset, so the text keeps
+     its lines and stays in line with the pair below. */
   .sync-scroll-body.has-scroll-overflow {
     padding-inline: 12px;
+    margin-inline: -12px;
   }
 
   .sync-scroll-frame > .cscroll-track-contained {
-    right: -4px;
+    right: -12px;
   }
 
   .manual-sync-overlay.show .sync-glass-panel {
@@ -11092,17 +11101,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  .sync-manual-display {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    margin: 12px 0 20px;
-    padding: 0;
+  .sync-scroll-body > .dialog-header {
+    padding: 0 0 8px;
   }
 
   .sync-manual-input-wrapper {
-    width: 100%;
+    margin-bottom: 20px;
     padding-bottom: 0;
   }
 
@@ -11110,14 +11114,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      follow .chat-input-wrapper:focus-within to win over the focus blue. */
   .sync-manual-input-wrapper:has([aria-invalid='true']) {
     border-bottom-color: var(--danger-foreground);
-  }
-
-  /* A field label: 13 / 600 --text-sub at normal tracking. */
-  .sync-col-label {
-    font-size: 13px;
-    font-weight: var(--font-weight-label);
-    color: var(--text-sub);
-    letter-spacing: normal;
   }
 
   /* The manual sync value is a display value, typed like chat input: the
@@ -11141,17 +11137,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     word-break: normal;
   }
 
-  /* Which way + and - move the sound: help text under the field. */
+  /* Which way + and - move the sound: the dialog message above the field. */
   .sync-direction-hint {
-    font-size: 13px;
-    font-weight: var(--font-weight-body);
-    line-height: 1.45;
-    color: var(--text-sub);
-    text-align: center;
-  }
-
-  html:lang(ko) .sync-direction-hint {
-    word-break: keep-all;
+    padding: 8px 0 12px;
   }
 
   .sync-nudge-row {
@@ -11203,7 +11191,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      decision 2026-10-29). */
   .sync-bottom-row {
     width: 100%;
-    margin-top: 16px;
+    margin-top: 24px;
   }
 
   .sync-reset-btn,
@@ -11248,12 +11236,65 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--primary-filled-press);
   }
 
+  /* A phone's keyboard leaves a small phone about the height of the 420px step
+     below, which hides the hint: while the value is typed there, the title, the
+     field and the nudges share what is left. These two steps come before the
+     ones for short screens, which win over them: where the hint is hidden
+     anyway, a keyboard still never moves the field. */
+  @media (max-height: 720px) {
+    :where(html.keyboard-open) .sync-direction-hint {
+      display: none;
+    }
+
+    :where(html.keyboard-open) .sync-manual-input-wrapper {
+      margin-top: 8px;
+    }
+  }
+
+  /* The smallest phones, like the dialogs with a field: the space around the
+     title and the pair goes first. */
+  @media (max-height: 600px) {
+    :where(html.keyboard-open) .sync-glass-panel {
+      padding-block: 18px;
+    }
+
+    :where(html.keyboard-open) .sync-bottom-row {
+      margin-top: 16px;
+    }
+  }
+
+  /* Short screens take the shared dialogs' short-height spacing: 12px from the
+     screen edges, 22px above and below the content, 16px over the actions and
+     48px pills. */
+  @media (max-height: 480px) {
+    .sync-glass-panel {
+      --sync-panel-edges: 24px;
+      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - 24px);
+      padding-block: 22px;
+    }
+
+    .sync-bottom-row.adaptive-action-group {
+      margin-top: 16px;
+    }
+
+    .sync-bottom-row.adaptive-action-group > .sync-reset-btn,
+    .sync-bottom-row.adaptive-action-group > .sync-done-btn {
+      min-height: 48px;
+    }
+  }
+
   /* At 420px or less a wrapped pair and a two-line direction hint no longer
      fit together without scrolling the nudges away. The hidden hint still
-     describes the field and the nudges. */
+     describes the field and the nudges, and the field takes over its 16px
+     distance from the title. */
   @media (max-height: 420px) {
     .sync-direction-hint {
       display: none;
+    }
+
+    .sync-manual-input-wrapper {
+      margin-top: 8px;
     }
   }
 
@@ -11265,14 +11306,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      while it is being edited. */
   @media (max-height: 360px) {
     .sync-glass-panel {
-      --sync-panel-edges: 24px;
-      max-height: calc(100vh - 24px);
-      max-height: calc(100dvh - 24px);
       padding-block: 12px;
     }
 
-    .sync-manual-display {
-      margin-block: 4px 12px;
+    .sync-manual-input-wrapper {
+      margin-block: 0 12px;
     }
 
     .sync-bottom-row.adaptive-action-group {
@@ -13221,19 +13259,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
    document is controlled by an older service worker/cache generation. Normal
    setup removes setup-boot-block and cancels both delayed zero-motion changes. */
 
-  .bootstrap-failure {
+  .bootstrap-failure,
+  .noscript-fallback {
     position: fixed;
     inset: 0;
     z-index: 12000;
     display: none;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
     padding: calc(24px + var(--safe-top)) calc(24px + var(--safe-physical-right))
       calc(24px + var(--safe-bottom)) calc(24px + var(--safe-physical-left));
-    color: var(--text-main);
-    text-align: center;
     background: var(--bg);
   }
 
@@ -13251,43 +13286,24 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     pointer-events: auto;
   }
 
-  .bootstrap-failure strong {
-    font-size: 22px;
-    font-weight: var(--font-weight-title);
+  /* The browser reads the notice inside <noscript> only while scripts are off. */
+  .noscript-fallback {
+    display: flex;
   }
 
-  .bootstrap-failure p {
-    margin: 0;
-    color: var(--text-sub);
-    line-height: 1.6;
+  /* Both notices are the app's own dialog (owner decision 2026-12-27) and show
+     in place: they replace a page that never came, not one people were using.
+     The page's text keeps the line breaks of its source out of the message. */
+  .bootstrap-failure .dialog,
+  .noscript-fallback .dialog {
+    max-height: 100%;
+    overflow-y: auto;
+    animation: none;
   }
 
-  /* Retry is an action button, so it takes the CTA label role of the owner's
-     role table (2026-10-28). The role tokens follow the font reset so the
-     reset cannot undo them. */
-  .bootstrap-failure button {
-    min-width: 160px;
-    min-height: 48px;
-    padding: 0 24px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    color: #fff;
-    font: inherit;
-    font-size: var(--button-label-size);
-    font-weight: var(--font-weight-label);
-    line-height: var(--button-label-line-height);
-    letter-spacing: var(--button-label-letter-spacing);
-    background: var(--primary-filled);
-    cursor: pointer;
-  }
-  :where(html[data-hover-pointer])
-    .bootstrap-failure
-    button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
-    background: var(--primary-filled-hover);
-  }
-  .bootstrap-failure
-    button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    background: var(--primary-filled-press);
+  .bootstrap-failure .dialog-message,
+  .noscript-fallback .dialog-message {
+    white-space: normal;
   }
 
   /* ─── Viewport-safe height clamps ──────────────────────────────
@@ -13296,19 +13312,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
    JS instead. */
 
   /* Generic overlays (setup / media / YouTube URL) */
-
-  /* ─── noscript fallback ──────────────────────────────────────── */
-  .noscript-fallback {
-    padding: 16px;
-    background: #111;
-    color: #fff;
-    font-family:
-      system-ui,
-      -apple-system,
-      Segoe UI,
-      Roboto,
-      sans-serif;
-  }
 
   /* ─── CSP-safe utility classes ─────────────────────────────────
    Named classes keep static presentation out of style attributes. The
@@ -14694,7 +14697,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
         .playlist-reorder-ghost,
         .playlist-reorder-settle,
         .playlist-selection-bar,
-        .sync-glass-panel,
         .chat-preview-btn,
         .file-select-btn
       ) {
@@ -16076,15 +16078,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The manual sync overlay's padding leaves out what the keyboard covers.
-     Sideways the panel no longer fits there: its body keeps the label and the
-     field, and the panel scrolls. */
+     The panel keeps 12px from both ends there, like the dialogs above.
+     Sideways it no longer fits: its body keeps the title and the field, and
+     the panel scrolls. */
   html.keyboard-open .sync-glass-panel {
+    --sync-panel-edges: 24px;
     max-height: calc(100% - var(--sync-panel-edges));
     overflow-y: auto;
   }
 
   html.keyboard-open .sync-scroll-frame {
     min-height: 92px;
+  }
+
+  /* The longest titles take two lines on the narrowest phones, where the pair
+     stacks as well: the field still stays whole below them. */
+  @media (max-width: 360px) {
+    html.keyboard-open .sync-scroll-frame {
+      min-height: 118px;
+    }
   }
 
   /* The card fills its screen, so it ends above the keyboard. Both layouts
@@ -16651,10 +16663,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .dialog {
     border: 1px solid CanvasText;
     clip-path: none;
-  }
-
-  .sync-glass-panel {
-    border: 1px solid CanvasText;
   }
 
   .toast > span {

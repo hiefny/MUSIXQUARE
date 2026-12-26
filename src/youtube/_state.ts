@@ -110,37 +110,6 @@ let _ytIOSWatchdog: number | null = null;
 let _ytScope: SessionScope | null = null;
 let _ytLoadInProgress = false;
 
-/**
- * In-flight playlist-indexing session.
- *
- * Threat model: indexing is an async takeover of the iframe (cuePlaylist →
- * CUED → getPlaylist() poll chain) whose completion callback mutates the
- * queue and broadcasts playlist info to the room. Represented as pre-armed
- * bare globals (boolean + callback) it could survive mid-index teardown:
- * the stale callback then fired with the WRONG playlist's IDs, and the
- * stale flag flipped the next YouTube add into the auto-play takeover
- * branch. As a session OBJECT, identity answers "whose poll/callback is
- * this": every clear point drops the object, and stale poll closures
- * compare identity before touching anything.
- *
- * Invariant: indexing-session identity implies ytScope identity. The scope
- * is replaced only inside loadYouTubeVideo, which always clears (and
- * optionally re-arms) the session in the same call (clear-then-arm), and
- * nulled only by stopYouTubeMode, which always clears the session. A
- * session therefore never outlives the SessionScope it was armed under,
- * so 'yt-indexing-poll' timers registered through getYtScope() die with
- * the scope that owns the session.
- */
-export interface YtIndexingSession {
-  /** Playlist being indexed — consumed by onYouTubePlayerReady's re-cue. */
-  playlistId: string | null;
-  /** YouTube load session this indexing run was armed under (trace aid). */
-  sessionId: number;
-  /** Fires once with the stabilized getPlaylist() IDs. */
-  onComplete: (ids: string[]) => void;
-}
-
-let _ytIndexingSession: YtIndexingSession | null = null;
 let _localYouTubePaused = false;
 let _ytPrimed = false;
 let _ytPriming = false;
@@ -152,7 +121,8 @@ let _ytPrimeBouncePending = false;
  * When false, the PLAYING state handler will immediately pause the video.
  * This handles the case where loadPlaylist() is async and pauseVideo()
  * on an UNSTARTED player is a no-op.
- * Reset to true after the pause-back fires (so subsequent user plays work).
+ * The pause-back leaves it false: whoever starts playback next sets it to true
+ * first.
  */
 let _ytAutoplayIntent = true;
 /** Counts the requests to play, so that one made after a pause can be told from the paused one. */
@@ -161,9 +131,10 @@ let _ytPlayRequest = 0;
 let _pressedRowQueueItemId: QueueItemId | null = null;
 
 /**
- * Duration cache — locks after first valid read.
- * Reset only on explicit video change (load, stop, playlist index change).
- * Prevents YouTube API's getDuration() float jitter from flickering the UI.
+ * Duration cache — the UI loop compares it with getDuration() on every tick and
+ * replaces it only when the two differ by more than DURATION_CACHE_EPSILON, so
+ * the API's float jitter does not flicker the UI. A video change (load, stop,
+ * playlist index change) resets it to 0.
  */
 let _cachedYtDuration = 0;
 let _cachedYtPlaylistIdx = -1;
@@ -223,15 +194,6 @@ export function getCachedYtDuration(): number {
 
 export function getCachedYtPlaylistIdx(): number {
   return _cachedYtPlaylistIdx;
-}
-
-/** Shim over the session object — keeps the mode/gate readers mechanical. */
-export function isYtIndexing(): boolean {
-  return _ytIndexingSession !== null;
-}
-
-export function getYtIndexingSession(): YtIndexingSession | null {
-  return _ytIndexingSession;
 }
 
 export function isYtPrimed(): boolean {
@@ -318,14 +280,6 @@ export function setCachedYtPlaylistIdx(idx: number): void {
   _cachedYtPlaylistIdx = idx;
 }
 
-export function beginYtIndexingSession(session: YtIndexingSession): void {
-  _ytIndexingSession = session;
-}
-
-export function clearYtIndexingSession(): void {
-  _ytIndexingSession = null;
-}
-
 export function setYtPrimed(primed: boolean): void {
   _ytPrimed = primed;
 }
@@ -356,13 +310,11 @@ export function setYouTubeSubIndex(index: number): void {
 /** Reset the _state.ts module-level slots. TEST-ONLY: the only callers
  *  are unit-test beforeEach hooks — the LIVE mode-exit teardown is
  *  stopYouTubeMode (player.ts). Note this covers _state.ts slots ONLY: the
- *  sync module (youtube/sync.ts) keeps its own module state (e.g.
- *  _localYouTubePaused, rendezvous/drift runtime) behind its own
- *  resetYouTubeSyncState, which stopYouTubeMode also runs. If a future
+ *  sync module (youtube/sync.ts) keeps its own module state (the
+ *  rendezvous/drift runtime) behind its own resetYouTubeSyncState, which
+ *  stopYouTubeMode also runs and which ends a local pause as well. If a future
  *  in-page "full app reset" wires this function up, it MUST pair it with
- *  resetYouTubeSyncState (and stopYouTubeMode's managed-timer clears) or a
- *  locally-paused guest would re-enter YouTube mode still suppressing host
- *  sync. */
+ *  resetYouTubeSyncState (and stopYouTubeMode's managed-timer clears). */
 export function resetYouTubeModuleState(): void {
   _youtubePlayer = null;
   _ytPlayerEpoch += 1;
@@ -381,7 +333,7 @@ export function resetYouTubeModuleState(): void {
   _ytPrimeBouncePending = false;
   _cachedYtDuration = 0;
   _cachedYtPlaylistIdx = -1;
-  _ytIndexingSession = null;
+  _localYouTubePaused = false;
   _refusedTitleVideoIds.clear();
   _serverAnsweredPlaylistIds.clear();
 }
@@ -524,26 +476,6 @@ export function updateSubItemIds(
   setState('youtube.subItemsMap', _pruneSubMap(_touchSubMapEntry(subMap, playlistId, nextEntry)));
 }
 
-/** Update a single sub-item title by index (shallow copy — avoids deep triple spread). */
-export function updateSubItemTitle(playlistId: string, subIdx: number, title: string): void {
-  const subMap = _getSubMap();
-  const entry = subMap[playlistId];
-  if (!entry) return;
-  // Cap the index so a hostile/buggy YOUTUBE_SUB_TITLE_UPDATE can't pad the
-  // titles array to billions of empty slots (OOM). Sibling sinks (setEQ) guard
-  // their own array index the same way; the validator also caps subIdx < 5000.
-  if (subIdx >= MAX_PLAYLIST_SUB_ITEMS) return;
-  // Only setState if title actually changed
-  if (entry.titles[subIdx] === title) return;
-  const newTitles = [...entry.titles];
-  while (newTitles.length <= subIdx) newTitles.push('');
-  newTitles[subIdx] = title;
-  setState(
-    'youtube.subItemsMap',
-    _pruneSubMap(_touchSubMapEntry(subMap, playlistId, { ...entry, titles: newTitles })),
-  );
-}
-
 /**
  * Set full sub-item data (IDs + titles) for a playlist. A message can end before
  * the last title, and this device then keeps the ones it has for the rest.
@@ -593,7 +525,9 @@ export function updateSubItemTitlesBulk(
   let changed = false;
 
   for (const update of updates) {
-    // Same OOM cap as updateSubItemTitle — skip out-of-range indices.
+    // Cap the index so a hostile/buggy YOUTUBE_SUB_TITLE_UPDATE can't pad the
+    // titles array to billions of empty slots (OOM). Sibling sinks (setEQ) guard
+    // their own array index the same way; the validator also caps the index < 5000.
     if (update.index < 0 || update.index >= MAX_PLAYLIST_SUB_ITEMS) continue;
     while (newTitles.length <= update.index) newTitles.push('');
     if (newTitles[update.index] !== update.title) {

@@ -335,8 +335,6 @@ export const KOREAN_ENGLISH_COPY_RULES: Readonly<Record<string, string>> = {
     "the app's own short notices, which wrap on phones: only the Korean UI breaks between any two syllables there, so its words are kept whole like the header status; a file or person's name longer than the line still wraps anywhere",
   'html:lang(ko) .help-desc':
     "the help and service texts, the app's longest translated copy: Korean words are kept whole like the settings descriptions",
-  'html:lang(ko) .sync-direction-hint':
-    'the translated hint under the manual sync value: Korean words are kept whole like the settings descriptions',
   'html:lang(ko) #dialog-overlay.dialog-reading .dialog-message':
     "the upload failure list and a full notice: Korean words are kept whole like every other dialog's copy",
   'html:lang(ko) .chat-bubble':

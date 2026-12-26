@@ -21,7 +21,7 @@ import {
   resetYouTubeModuleState,
   takePressedRow,
   updateSubItemIds,
-  updateSubItemTitle,
+  updateSubItemTitlesBulk,
 } from '../../youtube/_state.ts';
 import { ProRoomUploadQueue } from '../../pro-room/upload-queue.ts';
 import {
@@ -209,7 +209,9 @@ it('renders and patches titles for each saved PRO manifest independently, includ
     const selector = `.sub-playlist[data-queue-item-id="${queueItemId}"]`;
     const rows = document.querySelectorAll<HTMLElement>(`${selector} [data-video-id]`);
     expect(Array.from(rows, (element) => element.dataset.videoId)).toEqual(ids);
-    updateSubItemTitle(proYouTubeSubItemsKey(queueItemId), 1, `${queueItemId} title`);
+    updateSubItemTitlesBulk(proYouTubeSubItemsKey(queueItemId), [
+      { index: 1, title: `${queueItemId} title` },
+    ]);
     expect(document.querySelector(`${selector} [data-sub-index="1"] .sub-name`)?.textContent).toBe(
       `${queueItemId} title`,
     );
@@ -321,7 +323,9 @@ describe('playlist title marquee markup', () => {
     });
     initPlaylistView();
 
-    updateSubItemTitle('PL_TEST', 0, 'Resolved without rebuilding the row');
+    updateSubItemTitlesBulk('PL_TEST', [
+      { index: 0, title: 'Resolved without rebuilding the row' },
+    ]);
 
     const sub = document.querySelector<HTMLElement>('.sub-track-item .sub-name');
     expect(sub?.children).toHaveLength(1);
@@ -352,7 +356,7 @@ describe('playlist title marquee markup', () => {
       updatePlaylistUI();
       expect(subTitles()).toEqual(['One', '영상 2']);
 
-      updateSubItemTitle('PL_TEST', 1, 'Two');
+      updateSubItemTitlesBulk('PL_TEST', [{ index: 1, title: 'Two' }]);
       expect(subTitles()).toEqual(['One', 'Two']);
     });
 
@@ -420,7 +424,7 @@ describe('playlist title marquee markup', () => {
     await vi.waitFor(() => expect(playlistTitleMarqueeMocks.schedule).toHaveBeenCalled());
     playlistTitleMarqueeMocks.schedule.mockClear();
 
-    updateSubItemTitle('PL_TEST', 137, 'Resolved title 137');
+    updateSubItemTitlesBulk('PL_TEST', [{ index: 137, title: 'Resolved title 137' }]);
 
     await vi.waitFor(() => {
       const batches = playlistTitleMarqueeMocks.schedule.mock.calls
@@ -1717,7 +1721,7 @@ describe('playlist queue identity rendering and actions', () => {
     expect(leading.classList).toContain('is-current-loading');
     expect(leading.classList).not.toContain('is-current-paused');
 
-    updateSubItemTitle('PL_TEST', 1, 'Resolved title');
+    updateSubItemTitlesBulk('PL_TEST', [{ index: 1, title: 'Resolved title' }]);
     expect(active.textContent).toContain('Resolved title');
     expect(active.textContent).toContain('2');
   });
@@ -2005,7 +2009,7 @@ describe('playlist queue identity rendering and actions', () => {
       const row = list.querySelector('[data-sub-index="0"]')!;
       expect(list.querySelector('.loading')?.textContent).toBe(t('playlist.deferred_load_hint'));
 
-      updateSubItemTitle('PL_TEST', 0, 'Resolved title');
+      updateSubItemTitlesBulk('PL_TEST', [{ index: 0, title: 'Resolved title' }]);
       expect(list.querySelectorAll('.loading')).toHaveLength(1);
       updateSubItemIds('PL_TEST', ['video-a'], { manifestComplete: true });
       await nextAnimationFrame();
@@ -2266,8 +2270,8 @@ describe('playlist queue identity rendering and actions', () => {
     const replaceChildren = vi.spyOn(list, 'replaceChildren');
     expect(document.querySelectorAll('.sub-track-item[data-sub-index]')).toHaveLength(240);
 
-    updateSubItemTitle('PL_TEST', 10, 'Resolved title');
-    updateSubItemTitle('PL_TEST', 900, 'Late resolved title');
+    updateSubItemTitlesBulk('PL_TEST', [{ index: 10, title: 'Resolved title' }]);
+    updateSubItemTitlesBulk('PL_TEST', [{ index: 900, title: 'Late resolved title' }]);
     expect(
       document.querySelector<HTMLElement>('.sub-track-item[data-sub-index="10"] .sub-name')
         ?.textContent,

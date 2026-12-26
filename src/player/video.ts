@@ -106,8 +106,42 @@ export function exitYouTubeFullscreen(
  * postMessage API, so the retained player and the iOS prime flow are
  * unaffected.
  */
-export function setYouTubeWrapperParked(wrapper: HTMLElement, parked: boolean): void {
+function setYouTubeWrapperParked(wrapper: HTMLElement, parked: boolean): void {
   setControlsInert(wrapper, parked);
+}
+
+/**
+ * Hide a kept YouTube iframe offscreen without unloading it. The mode listener
+ * below calls this on leaving YouTube; the player that iOS creates ahead of
+ * time is parked directly, before playback has any mode.
+ */
+export function parkYouTubeContainer(container: HTMLElement): void {
+  const wrapper = container.closest('.video-wrapper') as HTMLElement | null;
+  if (wrapper) {
+    wrapper.style.display = 'flex';
+    wrapper.style.position = 'fixed';
+    wrapper.style.left = '-9999px';
+    wrapper.style.top = '0';
+    wrapper.style.width = '1px';
+    wrapper.style.height = '1px';
+    wrapper.style.maxWidth = 'none';
+    wrapper.style.margin = '0';
+    wrapper.style.opacity = '0';
+    wrapper.style.visibility = 'visible';
+    wrapper.style.pointerEvents = 'none';
+    wrapper.style.overflow = 'hidden';
+    setYouTubeWrapperParked(wrapper, true);
+  }
+
+  container.style.display = 'block';
+  container.style.opacity = '0';
+  container.style.pointerEvents = 'none';
+  container.style.position = 'relative';
+  container.style.left = '';
+  container.style.top = '';
+  container.style.width = '1px';
+  container.style.height = '1px';
+  container.style.overflow = 'hidden';
 }
 
 function setControlsInert(element: HTMLElement, inert: boolean): void {
@@ -181,29 +215,7 @@ function updateBodyModeClass(mode: PlaybackModeValue): void {
       ytContainer.style.overflow = '';
     } else {
       if (hasIframe) {
-        if (ytWrapper) {
-          ytWrapper.style.display = 'flex';
-          ytWrapper.style.position = 'fixed';
-          ytWrapper.style.left = '-9999px';
-          ytWrapper.style.top = '0';
-          ytWrapper.style.width = '1px';
-          ytWrapper.style.height = '1px';
-          ytWrapper.style.maxWidth = 'none';
-          ytWrapper.style.margin = '0';
-          ytWrapper.style.opacity = '0';
-          ytWrapper.style.visibility = 'visible';
-          ytWrapper.style.pointerEvents = 'none';
-          ytWrapper.style.overflow = 'hidden';
-        }
-        ytContainer.style.display = 'block';
-        ytContainer.style.opacity = '0';
-        ytContainer.style.pointerEvents = 'none';
-        ytContainer.style.position = 'relative';
-        ytContainer.style.left = '';
-        ytContainer.style.top = '';
-        ytContainer.style.width = '1px';
-        ytContainer.style.height = '1px';
-        ytContainer.style.overflow = 'hidden';
+        parkYouTubeContainer(ytContainer);
       } else {
         if (ytWrapper) {
           ytWrapper.style.display = 'none';

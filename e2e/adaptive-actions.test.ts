@@ -131,17 +131,20 @@ const LOCALIZED_ACTIONS = Object.entries(LOCALES).map(([code, dictionary]) => ({
 }));
 
 // The manual sync panel's Reset / Done pair and value label in every locale.
-const SYNC_PAIR_LABELS: Record<string, { reset: string; done: string; label: string }> =
-  Object.fromEntries(
-    Object.entries(LOCALES).map(([code, dictionary]) => [
-      code,
-      {
-        reset: (dictionary as Record<string, string>)['common.reset']!,
-        done: (dictionary as Record<string, string>)['common.done']!,
-        label: (dictionary as Record<string, string>)['player.manual_sync_label']!,
-      },
-    ]),
-  );
+const SYNC_PAIR_LABELS: Record<
+  string,
+  { reset: string; done: string; title: string; hint: string }
+> = Object.fromEntries(
+  Object.entries(LOCALES).map(([code, dictionary]) => [
+    code,
+    {
+      reset: (dictionary as Record<string, string>)['common.reset']!,
+      done: (dictionary as Record<string, string>)['common.done']!,
+      title: (dictionary as Record<string, string>)['player.manual_sync_label']!,
+      hint: (dictionary as Record<string, string>)['player.manual_sync_hint']!,
+    },
+  ]),
+);
 
 // The PRO room registration dialog's [Cancel | Register] labels in every locale.
 const PRO_REGISTER_LABELS: Record<string, { cancel: string; register: string }> =
@@ -158,8 +161,10 @@ const PRO_REGISTER_LABELS: Record<string, { cancel: string; register: string }> 
 // Owner decision (2026-10-28, option C): at 360px tall and below the manual
 // sync panel keeps 12px from the screen edges and trims its own spacing; at
 // 350px and below its Reset / Done pair takes the account dialog's 44px pills,
-// 6px apart. 667x375 and 640x361 keep the shared values.
-const SYNC_SHORT_VIEWPORTS = [
+// 6px apart. Between 361 and 480px it takes the shared dialogs' short-height
+// spacing, without the hint up to 420px. The smallest upright phones keep the
+// full window.
+const SYNC_VIEWPORTS = [
   { width: 568, height: 320, step: 'pills' },
   { width: 640, height: 300, step: 'pills' },
   { width: 640, height: 350, step: 'pills' },
@@ -167,29 +172,48 @@ const SYNC_SHORT_VIEWPORTS = [
   { width: 640, height: 351, step: 'spacing' },
   { width: 640, height: 360, step: 'spacing' },
   { width: 740, height: 360, step: 'spacing' },
-  { width: 640, height: 361, step: 'shared' },
-  { width: 667, height: 375, step: 'shared' },
+  { width: 640, height: 361, step: 'short' },
+  { width: 667, height: 375, step: 'short' },
+  { width: 844, height: 390, step: 'short' },
+  { width: 844, height: 421, step: 'hint' },
+  { width: 320, height: 480, step: 'hint' },
+  { width: 320, height: 568, step: 'full' },
+  { width: 360, height: 640, step: 'full' },
 ] as const;
 
 const SYNC_STEP_GEOMETRY = {
   pills: {
     padding: ['12px', '12px'],
-    display: ['4px', '12px'],
+    field: ['0px', '12px'],
     pairMargin: '8px',
     gaps: ['6px', '6px'],
     pill: 44,
   },
   spacing: {
     padding: ['12px', '12px'],
-    display: ['4px', '12px'],
+    field: ['0px', '12px'],
     pairMargin: '12px',
     gaps: ['12px', '10px'],
-    pill: 56,
+    pill: 48,
   },
-  shared: {
-    padding: ['16px', '20px'],
-    display: ['12px', '20px'],
+  short: {
+    padding: ['22px', '22px'],
+    field: ['8px', '20px'],
     pairMargin: '16px',
+    gaps: ['12px', '10px'],
+    pill: 48,
+  },
+  hint: {
+    padding: ['22px', '22px'],
+    field: ['0px', '20px'],
+    pairMargin: '16px',
+    gaps: ['12px', '10px'],
+    pill: 48,
+  },
+  full: {
+    padding: ['30px', '30px'],
+    field: ['0px', '20px'],
+    pairMargin: '24px',
     gaps: ['12px', '10px'],
     pill: 56,
   },
@@ -904,7 +928,7 @@ test.describe('content-based adaptive action groups', () => {
             probe.style.fontFamily = locale.fontFamily;
             probe.style.position = 'relative';
             probe.style.inset = 'auto';
-            probe.style.padding = '8px 0';
+            probe.style.padding = '8px 24px';
             const reset = probe.querySelector<HTMLElement>('.sync-reset-btn')!;
             const done = probe.querySelector<HTMLElement>('.sync-done-btn')!;
             reset.textContent = labels[locale.code]!.reset;
@@ -1086,11 +1110,11 @@ test.describe('content-based adaptive action groups', () => {
     });
   });
 
-  test('keeps the whole manual sync panel on the first screen of short landscape phones', async ({
+  test('keeps the whole manual sync panel on the first screen of short and narrow phones', async ({
     page,
   }, testInfo) => {
     // One authored panel, opened, takes each locale's labels and font in turn
-    // at each size of SYNC_SHORT_VIEWPORTS.
+    // at each size of SYNC_VIEWPORTS.
     await installLayoutProbe(page, '', { viewportWidth: 640, viewportHeight: 360 });
     const localesWithFonts = await localizedActionsWithFonts(page);
     await page.evaluate((markup) => {
@@ -1102,12 +1126,8 @@ test.describe('content-based adaptive action groups', () => {
       document.body.appendChild(overlay);
     }, APP_MARKUP);
 
-    const recorded: Array<{
-      size: string;
-      twoRowLocales: string[];
-      nudgeVisible: Record<string, number>;
-    }> = [];
-    for (const viewport of SYNC_SHORT_VIEWPORTS) {
+    const recorded: Array<{ size: string; twoRowLocales: string[] }> = [];
+    for (const viewport of SYNC_VIEWPORTS) {
       const size = `${viewport.width}x${viewport.height}`;
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await page.waitForFunction(
@@ -1119,8 +1139,9 @@ test.describe('content-based adaptive action groups', () => {
           const overlay = document.querySelector<HTMLElement>('.manual-sync-overlay')!;
           const panel = overlay.querySelector<HTMLElement>('.sync-glass-panel')!;
           const body = overlay.querySelector<HTMLElement>('.sync-scroll-body')!;
-          const display = overlay.querySelector<HTMLElement>('.sync-manual-display')!;
-          const label = overlay.querySelector<HTMLElement>('.sync-col-label')!;
+          const title = overlay.querySelector<HTMLElement>('.dialog-title')!;
+          const hint = overlay.querySelector<HTMLElement>('.sync-direction-hint')!;
+          const field = overlay.querySelector<HTMLElement>('.sync-manual-input-wrapper')!;
           const value = overlay.querySelector<HTMLElement>('#manual-sync-value')!;
           const nudge = overlay.querySelector<HTMLElement>('.sync-nudge-row')!;
           const pair = overlay.querySelector<HTMLElement>('.sync-bottom-row')!;
@@ -1136,14 +1157,15 @@ test.describe('content-based adaptive action groups', () => {
             overlay.lang = locale.htmlLang;
             overlay.style.setProperty('--font-sans', locale.fontFamily);
             overlay.style.fontFamily = locale.fontFamily;
-            label.textContent = labels[locale.code]!.label;
+            title.textContent = labels[locale.code]!.title;
+            hint.textContent = labels[locale.code]!.hint;
             reset.textContent = labels[locale.code]!.reset;
             done.textContent = labels[locale.code]!.done;
             // Flush styles before awaiting the locale's glyph requests.
             panel.getBoundingClientRect();
             await document.fonts.ready;
             const panelStyle = getComputedStyle(panel);
-            const displayStyle = getComputedStyle(display);
+            const fieldStyle = getComputedStyle(field);
             const pairStyle = getComputedStyle(pair);
             const settled = positions();
             // A raised keyboard must not move the field or the pair.
@@ -1159,7 +1181,9 @@ test.describe('content-based adaptive action groups', () => {
                 scrollHeight: body.scrollHeight,
                 clientHeight: body.clientHeight,
               },
-              display: [displayStyle.marginTop, displayStyle.marginBottom],
+              field: [fieldStyle.marginTop, fieldStyle.marginBottom],
+              hintShown: hint.getClientRects().length > 0,
+              hintOverflow: hint.scrollWidth - hint.clientWidth,
               nudge: box(nudge),
               pair: box(pair),
               pairMargin: pairStyle.marginTop,
@@ -1184,20 +1208,19 @@ test.describe('content-based adaptive action groups', () => {
 
       const geometry = SYNC_STEP_GEOMETRY[viewport.step];
       const twoRowLocales: string[] = [];
-      const nudgeVisible: Record<string, number> = {};
       for (const result of panels) {
         const where = `${result.code} ${size}`;
         expect(
           {
             padding: result.padding,
-            display: result.display,
+            field: result.field,
             pairMargin: result.pairMargin,
             gaps: result.gaps,
           },
           where,
         ).toEqual({
           padding: geometry.padding,
-          display: geometry.display,
+          field: geometry.field,
           pairMargin: geometry.pairMargin,
           gaps: geometry.gaps,
         });
@@ -1211,26 +1234,32 @@ test.describe('content-based adaptive action groups', () => {
             pill.clientHeight,
           );
         }
-        expect(result.keyboardOpen, `${where} keyboard-open`).toEqual(result.settled);
+        const hintStep = viewport.step === 'hint' || viewport.step === 'full';
+        expect(result.hintShown, `${where} hint`).toBe(hintStep);
+        expect(result.hintOverflow, `${where} hint overflow`).toBeLessThanOrEqual(0);
+        // Where the hint shows, the keyboard hides it to make room.
+        if (!hintStep) {
+          expect(result.keyboardOpen, `${where} keyboard-open`).toEqual(result.settled);
+        }
         const [first, second] = [...result.pills].sort((a, b) => a.top - b.top);
         const twoRows = second!.top - first!.top >= 0.5;
         if (twoRows) twoRowLocales.push(result.code);
-        if (viewport.step === 'shared') {
-          // Recorded only: how much of the nudge row the first screen shows.
-          if (twoRows) {
-            nudgeVisible[result.code] =
-              Math.min(result.nudge.bottom, result.body.bottom) - result.nudge.top;
-          }
-          continue;
-        }
-        // 360px and below: the body does not scroll, so the nudge row is on
-        // the first screen, and the panel keeps 12px from the screen edges.
+        // The body does not scroll, so the nudge row is on the first screen,
+        // and the panel keeps its distance from the screen edges.
+        const edge = viewport.step === 'full' ? 24 : 12;
         expect(result.body.scrollHeight, `${where} body scrolls`).toBeLessThanOrEqual(
           result.body.clientHeight + 1,
         );
-        expect(result.panel.top, `${where} panel top`).toBeGreaterThanOrEqual(12 - 0.5);
+        expect(result.nudge.bottom, `${where} nudges`).toBeLessThanOrEqual(
+          result.body.bottom + 0.5,
+        );
+        expect(result.panel.top, `${where} panel top`).toBeGreaterThanOrEqual(edge - 0.5);
         expect(result.panel.bottom, `${where} panel bottom`).toBeLessThanOrEqual(
-          viewport.height - 12 + 0.5,
+          viewport.height - edge + 0.5,
+        );
+        expect(result.panel.left, `${where} panel left`).toBeGreaterThanOrEqual(24 - 0.5);
+        expect(result.panel.right, `${where} panel right`).toBeLessThanOrEqual(
+          viewport.width - 24 + 0.5,
         );
         expect(result.pair.top, `${where} pair`).toBeGreaterThanOrEqual(result.panel.top);
         expect(result.pair.bottom, `${where} pair`).toBeLessThanOrEqual(
@@ -1243,7 +1272,7 @@ test.describe('content-based adaptive action groups', () => {
           );
         }
       }
-      recorded.push({ size, twoRowLocales, nudgeVisible });
+      recorded.push({ size, twoRowLocales });
     }
     await testInfo.attach('manual sync short-screen rows', {
       body: JSON.stringify(recorded, null, 2),

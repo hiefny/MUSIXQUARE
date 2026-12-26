@@ -8,7 +8,7 @@ import { showToast } from '../../ui/toast.ts';
 import { setPlaybackYouTubePaused, setPlaybackYouTubePlaying } from '../../player/ownership.ts';
 import type { YouTubePlayerInstance } from '../_state.ts';
 import {
-  cancelStandardHostManualOffsetTransaction,
+  deferPastStandardHostManualOffset,
   isStandardHostManualOffsetTransactionPending,
   prepareStandardHostManualOffsetRuntimeForTests,
   repairStandardHostManualOffsetTransaction,
@@ -461,8 +461,8 @@ describe.each([0, 250])('Standard-host local scheduled rendezvous (output %ims)'
     expect(getManagedTimer(PLAY_TIMER)).toBeNull();
   });
 
-  it.each(['queue', 'player', 'session', 'cancel'] as const)(
-    'retires the scheduled resume after %s replacement/cancellation',
+  it.each(['queue', 'player', 'session', 'pause'] as const)(
+    'retires the scheduled resume after a %s replacement or command',
     async (change) => {
       const fixture = makePlayer();
       await installPlayer(fixture);
@@ -472,7 +472,7 @@ describe.each([0, 250])('Standard-host local scheduled rendezvous (output %ims)'
       if (change === 'queue') setState('playlist.currentQueueItemId', 'replacement-queue');
       if (change === 'player') await installPlayer(makePlayer());
       if (change === 'session') setState('network.sessionCode', '654321');
-      if (change === 'cancel') cancelStandardHostManualOffsetTransaction();
+      if (change === 'pause') deferPastStandardHostManualOffset(() => undefined, 'pause');
       vi.advanceTimersByTime(3_000);
       expect(fixture.player.playVideo).not.toHaveBeenCalled();
       expect(getManagedTimer(PLAY_TIMER)).toBeNull();

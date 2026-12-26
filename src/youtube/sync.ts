@@ -37,8 +37,6 @@ import {
   getYouTubePlayer,
   getCurrentSessionId,
   setYouTubeSubIndex,
-  updateSubItemIds,
-  updateSubItemTitle,
   updateSubItemTitlesBulk,
   setSubItemsData,
   setYtAutoplayIntent,
@@ -46,6 +44,7 @@ import {
   setLocalYouTubePaused,
 } from './_state.ts';
 import type { YouTubePlayerInstance } from './_state.ts';
+import { isYouTubePauseUnreported } from './native-control-origin.ts';
 import {
   prepareYouTubeMediaReplacementFromSync,
   expectYouTubeMetadataVideoIdFromSync,
@@ -90,7 +89,6 @@ import {
   POST_SCHEDULED_ACTION_COOLDOWN_MS,
   IMMEDIATE_ACTION_COOLDOWN_MS,
   LOAD_DRIFT_SUPPRESS_MS,
-  SHORT_WAIT_THRESHOLD_MS,
   AUTO_SYNC_MAX_WAIT_MS,
   SEEK_PLAY_GAP_MS,
   RENDEZVOUS_MARGIN_SEC,
@@ -126,7 +124,6 @@ import {
   recordAutomaticRealignObservation,
   resetAutomaticRealignObservations,
 } from './automatic-realign-observations.ts';
-import { isYouTubePauseUnreported } from './native-control-origin.ts';
 import { isYouTubeStartSyncOwned, isYouTubeStartTimelineHeld } from './start-ownership.ts';
 import {
   cancelPendingYouTubeStartFromSync,
@@ -134,7 +131,6 @@ import {
   isYouTubeLoadStatePending,
 } from './player-runtime-bridge.ts';
 import {
-  cancelStandardHostManualOffsetTransaction,
   isStandardHostManualOffsetTransactionPending,
   repairStandardHostManualOffsetTransaction,
   requestStandardHostManualOffsetTransaction,
@@ -142,7 +138,7 @@ import {
   resetStandardHostManualOffsetTransaction,
 } from './standard-host-manual-offset-gate.ts';
 
-export { cancelStandardHostManualOffsetTransaction, isStandardHostManualOffsetTransactionPending };
+export { isStandardHostManualOffsetTransactionPending };
 
 // ─── Broadcast YouTube Sync (Host) ────────────────────────────────
 
@@ -466,10 +462,19 @@ export function broadcastYouTubeSync(isManual = false, stateOverride?: number): 
     }
     // Prefer caller-supplied INTENT state when provided. scheduleYtAutoSync's
     // Stage 2 callback uses this so a transient BUFFERING (3) state on slow
-    // networks doesn't poison guests' lastHostSnapshot.hostState and trip
-    // guestRendezvousSync's "host paused" branch. Periodic heartbeats (no
-    // override) read the live iframe state because they describe actual
-    // ongoing playback, not a freshly issued action.
+    // networks doesn't poison guests' lastHostSnapshot.hostState, which would
+    // make guestRendezvousSync answer busy and wait for another host snapshot.
+    // Periodic heartbeats (no override) read the live iframe state because they
+    // describe actual ongoing playback, not a freshly issued action. Only a pause
+    // the iframe has not reported yet counts already: the room was told, and is
+    // not told again when the report comes.
+    const liveState = player.getPlayerState ? player.getPlayerState() : -1;
+    const roomState =
+      (liveState === 1 || liveState === 3) &&
+      isYouTubePauseUnreported(player) &&
+      !isYouTubeAutoSyncPending()
+        ? 2
+        : liveState;
     // A speaker-local start or tail hold does not pause the room timeline.
     // Preserve PLAYING while that owned hold runs; explicit pause wins.
     const state =
@@ -477,59 +482,7 @@ export function broadcastYouTubeSync(isManual = false, stateOverride?: number): 
         ? 2
         : isStandardHostYouTubeEndHoldActive() || isStandardHostYouTubeLocalStartPending()
           ? 1
-          : (stateOverride ?? (player.getPlayerState ? player.getPlayerState() : -1));
-
-    // Sub-index tracking for playlists
-    if (player.getPlaylistIndex) {
-      const sIdx = player.getPlaylistIndex();
-      const currentYouTubeSubIndex = getState('youtube.currentSubIndex') ?? -1;
-
-      // Only trust the IFrame's index if it's NOT -1 (single video mode).
-      // When we use loadVideoById, the iframe loses its playlist context and
-      // returns -1 or undefined. Overwriting our managed index with undefined would break navigation.
-      if (typeof sIdx === 'number' && sIdx !== -1 && sIdx !== currentYouTubeSubIndex) {
-        setYouTubeSubIndex(sIdx);
-
-        const currentItem = getQueueItemById(queueItemId);
-
-        if (currentItem?.playlistId) {
-          const pid = currentItem.playlistId as string;
-
-          // Only update IDs if the player returns a substantial list (> 1).
-          // Prevents the "1-item list poison" when in single-video mode.
-          if (player.getPlaylist) {
-            try {
-              const ids = player.getPlaylist();
-              if (Array.isArray(ids) && ids.length > 1) {
-                const subMap = getState('youtube.subItemsMap') || {};
-                if (!subMap[pid] || subMap[pid].ids.length !== ids.length) {
-                  updateSubItemIds(pid, ids);
-                }
-              }
-            } catch {
-              /* noop */
-            }
-          }
-
-          // Get current video title
-          if (player.getVideoData) {
-            const vData = player.getVideoData();
-            if (vData?.title) {
-              const subMap = getState('youtube.subItemsMap') || {};
-              const existingTitle = subMap[pid]?.titles?.[sIdx];
-              if (existingTitle !== vData.title) {
-                updateSubItemTitle(pid, sIdx, vData.title);
-                broadcast({
-                  type: MSG.YOUTUBE_SUB_TITLE_UPDATE,
-                  playlistId: pid,
-                  updates: [{ index: sIdx, title: vData.title }],
-                });
-              }
-            }
-          }
-        }
-      }
-    }
+          : (stateOverride ?? roomState);
 
     // Include current video ID for Mix playlist sync
     const videoId = player.getVideoData?.()?.video_id || '';
@@ -2872,48 +2825,15 @@ function handleYouTubeState(data: Record<string, unknown>, conn?: DataConnection
         return;
       }
 
-      if (waitMs > 0 && waitMs <= SHORT_WAIT_THRESHOLD_MS) {
-        // Short wait (≤SHORT_WAIT_THRESHOLD_MS) for a non-playing state (a
-        // playing one was scheduled above) — apply it at the deadline. Clamp
-        // to [0, duration] to avoid seeking past the end, which triggers a
-        // premature ENDED event and track-advance on the guest.
-        const rawCompensated = time + getYouTubeManualOffsetSec();
-        const compensatedTime =
-          duration > 0 ? Math.max(0, Math.min(rawCompensated, duration)) : rawCompensated;
-        if (compensatedTime >= 0 && duration >= 0) {
-          bus.emit(
-            'ui:time-update',
-            fmtTime(compensatedTime),
-            fmtTime(duration),
-            compensatedTime,
-            duration,
-          );
-        }
-        _rt.autoSyncUntil = performance.now() + IMMEDIATE_ACTION_COOLDOWN_MS;
-        setStateActionTimer(
-          'yt-clock-action',
-          action,
-          (p) => {
-            if (state === 2 && p.pauseVideo) {
-              p.pauseVideo();
-              settleSilentYouTubePause(p);
-              if (!isCurrentStateAction(action)) return;
-              if (p.seekTo) p.seekTo(compensatedTime, true);
-            }
-          },
-          waitMs,
-        );
-      } else {
-        // No wait or out of range — execute immediately at the host's present
-        // position.
-        executeImmediate(
-          player,
-          state,
-          time + (state === 1 ? Math.max(0, getHostNow() - hostClock) / 1000 : 0),
-          duration,
-          action,
-        );
-      }
+      // Not a play to wait for, or out of range — execute immediately at the
+      // host's present position.
+      executeImmediate(
+        player,
+        state,
+        time + (state === 1 ? Math.max(0, getHostNow() - hostClock) / 1000 : 0),
+        duration,
+        action,
+      );
     } else {
       // No hostPlayAt, or clock uncalibrated (late-join, no pongs yet) — execute immediately.
       // An uncalibrated clock means getHostNow() returns raw Date.now() with zero offset,

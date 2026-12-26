@@ -439,7 +439,7 @@ const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
-const ADMIN_ASSET_VERSION = '9.0.885';
+const ADMIN_ASSET_VERSION = '9.0.886';
 const SORO_RSS_MAX_BYTES = 20 * 1024 * 1024;
 const SORO_RSS_FETCH_TIMEOUT_MS = 2500;
 const SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000;
@@ -12898,8 +12898,8 @@ function renderAdminPage(request: Request, env: AppEnv) {
             </div>
             <div class="service-status-preview">
               <span>MAINTENANCE</span>
-              <strong>MUSIXQUARE is temporarily unavailable.</strong>
-              <p>Shown in English and the visitor’s system language.</p>
+              <strong>Service check in progress</strong>
+              <p>Shown in the visitor’s system language.</p>
             </div>
           </section>
         </div>

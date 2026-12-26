@@ -881,14 +881,31 @@ describe('Dialog System', () => {
         expect(press(behind, 1_180, 210, 412, 2)).toBe(false);
         expect(press(behind, 1_390, 200, 400)).toBe(false);
         expect(pressed).not.toHaveBeenCalled();
-        // Another place, the keyboard and a later press work at once.
-        press(behind, 1_190, 200, 460);
+        // The keyboard and a later press work at once.
         press(behind, 1_200, 200, 400, 0);
         press(behind, 1_400, 200, 400);
-        expect(pressed).toHaveBeenCalledTimes(3);
+        expect(pressed).toHaveBeenCalledTimes(2);
         vi.advanceTimersByTime(10);
       },
     );
+
+    it('is over once a press lands elsewhere', async () => {
+      const { showDialog } = await import('../dialog.ts');
+      const behind = document.createElement('button');
+      const pressed = vi.fn();
+      behind.addEventListener('click', pressed);
+      document.body.append(behind);
+      const promise = showDialog({ message: 'Remove?' });
+
+      press(document.getElementById('btn-dialog-ok')!, 1_000, 200, 400);
+      await promise;
+
+      // Another place works at once, and so does the first place after it.
+      press(behind, 1_100, 200, 460);
+      press(behind, 1_200, 200, 400);
+      expect(pressed).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(10);
+    });
 
     it('leaves the page alone after a dialog closed without a press', async () => {
       const { showDialog, closeDialog } = await import('../dialog.ts');

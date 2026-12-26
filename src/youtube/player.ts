@@ -4,10 +4,12 @@
  * Module coordinator: stopYouTubeMode, initYouTube (bus event wiring),
  * and re-exports from sub-modules.
  *
- * Sub-modules:
+ * The rest of the player lives next to this file. Good places to start:
  *   _state.ts    — Shared module state (getters/setters)
  *   iframe.ts    — IFrame API loading, player creation, UI loop
  *   handlers.ts  — Protocol message handlers
+ *   sync.ts      — Guest alignment and the host's heartbeats
+ *   zero-start.ts — Shared start from the beginning of a video
  */
 
 import { log } from '../core/log.ts';
@@ -98,6 +100,7 @@ import {
 } from './iframe-audio.ts';
 import {
   instrumentYouTubeStableControls,
+  isYouTubeBufferingForRestingSeek,
   isYouTubePauseUnreported,
 } from './native-control-origin.ts';
 import {
@@ -110,11 +113,13 @@ const PENDING_AUTO_SYNC_POLL_MS = 50;
 
 // YouTube rendezvous-autoplay intent: set by any caller that loaded a track
 // with autoplay=false but wants playback to start once the player (or its
-// async load) is ready. Consumed by two paths:
-//   1. 'youtube:player-ready' (new player instance just initialized)
-//   2. iframe.ts onStateChange PLAYING branch (existing player, async
-//      loadPlaylist/loadVideoById completed)
-// Both route through 'youtube:auto-play' → scheduleYtAutoSync so host and
+// async load) is ready. Consumed by whichever comes first:
+//   - 'youtube:player-ready' (new player instance just initialized)
+//   - iframe.ts onStateChange CUED or PLAYING branch (existing player, async
+//     loadPlaylist/loadVideoById completed)
+//   - iframe.ts same-video hand-off (the video is already loaded)
+//   - this module's own readiness poll (the iframe reported no change)
+// All route through 'youtube:auto-play' → scheduleYtAutoSync so host and
 // guests use the same two-stage rendezvous instead of independent autoplay.
 let _pendingAutoSyncOnReady = false;
 let _pendingAutoSyncOptions: PendingAutoSyncOptions | null = null;
@@ -124,7 +129,7 @@ let _pendingAutoSyncOwner: {
   youtubeSessionId: number;
 } | null = null;
 let _pendingAutoSyncGeneration = 0;
-let _proPlaylistResolutionSequence = 0;
+let _playlistResolutionSequence = 0;
 let _explicitYouTubeStopPending = false;
 
 function youtubeZeroStartOwnsHardMute(): boolean {
@@ -358,6 +363,11 @@ function isCompatIdle(): boolean {
   return isPlaybackIdleCompat();
 }
 
+/**
+ * The transport buttons route a PRO press before 'youtube:toggle-play' is sent.
+ * This keeps any other sender of that event from changing one device's playback
+ * on its own in a PRO room.
+ */
 function routeProYouTubeToggleIntent(): boolean {
   const queueItemId = getCurrentQueueItemId();
   const player = getYouTubePlayer();
@@ -375,18 +385,16 @@ function routeProYouTubeToggleIntent(): boolean {
 }
 
 /**
- * Hand native YouTube-playlist traversal to the PRO room authority.
+ * Hand a step to the next video of a playlist to the PRO room authority.
  *
- * The iframe can expose the boundary twice: once through the 0.8s pre-empt
- * path and again after its native playlist engine changes index. Both calls
- * are stamped with the same locally committed revision by the playback seam,
- * so the room server's existing CAS accepts at most one `next` transition.
+ * The playback seam stamps it with the locally committed revision, so the room
+ * server's existing CAS accepts at most one `next` transition of it.
  */
 function routeProYouTubeSubVideoAdvance(): boolean {
   const queueItemId = getCurrentQueueItemId();
-  // A PRO room must never fall back to local iframe traversal. If its local
-  // projection is temporarily incomplete, consume the native boundary and
-  // let the next canonical server snapshot repair it.
+  // A PRO room must never fall back to local traversal. If its local
+  // projection is temporarily incomplete, consume the step and let the
+  // next canonical server snapshot repair it.
   if (!queueItemId) return getRoomContext().kind === 'pro';
   const player = getYouTubePlayer();
   let positionSeconds = 0;
@@ -469,8 +477,6 @@ import {
   setYouTubeSubIndex,
   setSubItemsLoadError,
   updateSubItemIds,
-  isYtIndexing,
-  clearYtIndexingSession,
   isYtPrimed,
   setYtPrimed,
   setYtPriming,
@@ -484,7 +490,6 @@ import {
   resetPersistedTitleAttempts,
   refreshYouTubeDisplay,
   markYtStateBroadcast,
-  clearSnapshotRetries,
   clearYouTubeCallbackSelection,
   hideYouTubeTapToPlayGate,
   ensureRetainedYouTubePlayerHardMuted,
@@ -521,7 +526,6 @@ import {
 } from './sync.ts';
 import {
   adoptPendingManualOffsetInput,
-  cancelStandardHostManualOffsetTransaction,
   deferPastStandardHostManualOffset,
   isStandardHostManualOffsetTransactionPending,
 } from './standard-host-manual-offset-gate.ts';
@@ -1079,7 +1083,7 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
 
   // 2. Stage 1: rough state broadcast — guests do executeImmediate to
   // catch up to roughly the right place while Stage 2's wait elapses.
-  markYtStateBroadcast();
+  markYtStateBroadcast(targetState);
   broadcast({
     type: MSG.YOUTUBE_STATE,
     queueItemId,
@@ -1131,8 +1135,8 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
       // Pass targetState as the intent state. Even after the 2s wait, the
       // iframe can briefly land in BUFFERING (3) on slow networks; without
       // the override, broadcastYouTubeSync would read getPlayerState()=3
-      // and guests' lastHostSnapshot.hostState would trip
-      // guestRendezvousSync's "host paused" branch.
+      // and guests' lastHostSnapshot.hostState would make
+      // guestRendezvousSync answer busy and wait for another host snapshot.
       broadcastYouTubeSync(true, targetState);
       log.debug(`[YouTube] Sync: Mandatory precision rendezvous sent after ${waitMs}ms`);
     },
@@ -1870,6 +1874,8 @@ function scheduleLateJoinRendezvousSync(
       try {
         const liveState = player.getPlayerState?.() ?? 1;
         if (liveState === 2 || liveState === 0 || liveState === -1) return;
+        // The pause has already reached this device; aligning it now would start it again.
+        if (isYouTubeRoomPauseUnreported()) return;
         const currentSubIndex = getState('youtube.currentSubIndex');
 
         safeSend(conn, {
@@ -1918,23 +1924,8 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
   setCachedYtDuration(0); // Reset duration cache
   const wasInYouTube = isPlaybackModeYouTube();
   // Preservation: do not reset sub-index to -1 if we are or will be in YouTube mode.
-  // This prevents clobbering the sub-index 0 set during the indexing callback.
-  if (!wasInYouTube && !isCompatIdle() && !isYtIndexing() && !isYtLoadInProgress()) {
+  if (!wasInYouTube && !isCompatIdle()) {
     setYouTubeSubIndex(-1);
-  }
-  // Unconditionally clear any in-flight indexing session. stopYouTubeMode is
-  // the teardown owner for indexing: every real mode exit (stop button, track
-  // switch, load timeout, API-script failure) routes through here, and the
-  // arming load re-arms its own session AFTER its transient stop
-  // (clear-then-arm inside loadYouTubeVideo), so there is no session this
-  // could legitimately spare. Placed after the sub-index preservation check
-  // above so that check's isYtIndexing() term keeps its read-before-clear
-  // semantics within this function.
-  if (isYtIndexing()) {
-    clearYtIndexingSession();
-    // Hide the loader the cleared session showed; gated on an actual clear so
-    // a plain track switch can't stomp the incoming flow's loader.
-    showLoader(false);
   }
   setPendingAutoSyncOnReady(false); // Clear pending URL-input sync if any
 
@@ -1954,8 +1945,6 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
 
   clearManagedTimer('youtubeUILoop');
   clearManagedTimer('youtubeSyncLoop');
-  clearManagedTimer('yt-first-track-fisher');
-  clearManagedTimer('yt-playlist-snapshot');
   // Teardown immediately parks or destroys this exact player below. Transfer
   // its hard-mute state instead of scheduling a detached audio restore that
   // could unmute the offscreen occurrence after parking.
@@ -1976,11 +1965,6 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
   setYtPriming(false);
   setYtPrimeBouncePending(false);
   setYtAutoplayIntent(false);
-  // Scope disposal at the top owns the namespaced indexing poll. Clear the
-  // page-global scrape timers separately.
-  clearManagedTimer('yt-scrape-poll');
-  clearManagedTimer('yt-scrape-safety');
-  clearSnapshotRetries();
 
   // Full reset of guest-side sync module state (rendezvous flag, host
   // snapshot, drift-correction cooldown, ad detection, rendezvous timers).
@@ -2185,13 +2169,21 @@ type YouTubeFallbackAudioIntent = { muted: boolean; volume: number };
 
 /**
  * A buffering iframe can still represent a playing room. A paused one also
- * buffers for a moment after a seek, so the room's own state decides. A pause
+ * buffers for a moment after a seek, so the room's own state decides, except for
+ * a video that waits for its first Play and already shows as playing. A pause
  * counts before the iframe reports it, unless a shared start only passes through it.
  */
 function isYouTubeRoomPlaying(playerState: number): boolean {
+  if (isYouTubeRoomPauseUnreported()) return false;
+  if (playerState !== 3) return playerState === 1;
   const player = getYouTubePlayer();
-  if (player && isYouTubePauseUnreported(player) && !isYouTubeAutoSyncPendingOwned()) return false;
-  return playerState === 1 || (playerState === 3 && isPlaybackPlayingYouTube());
+  return isPlaybackPlayingYouTube() && !(player && isYouTubeBufferingForRestingSeek(player));
+}
+
+/** The room was paused, but the host's iframe does not say so yet. */
+function isYouTubeRoomPauseUnreported(): boolean {
+  const player = getYouTubePlayer();
+  return !!player && isYouTubePauseUnreported(player) && !isYouTubeAutoSyncPendingOwned();
 }
 
 function seekYouTubeFromApp(player: YouTubePlayerInstance, requestedSeconds: number): void {
@@ -2219,8 +2211,7 @@ function seekYouTubeFromApp(player: YouTubePlayerInstance, requestedSeconds: num
       isYouTubeStartSyncOwned() ||
       isStandardHostYouTubeLocalStartPending() ||
       isStandardHostYouTubeEndHoldActive() ||
-      !!getManagedTimer('yt-auto-sync') ||
-      isStandardHostManualOffsetTransactionPending();
+      !!getManagedTimer('yt-auto-sync');
     if (isYouTubeRoomPlaying(state) || midSync) {
       // A bare seek would leave the old Stage-2 PLAY rendezvous armed.
       // Rescheduling clears it before setting up the new rendezvous.
@@ -3240,15 +3231,7 @@ export function initYouTube(): void {
     // A parked player can take the load later. Until then the sub-index must
     // already name the video this restore is about.
     setYouTubeSubIndex(subIndex);
-    bus.emit(
-      'youtube:load',
-      videoId || payload.videoId || null,
-      playlistId,
-      queueItemId,
-      false,
-      subIndex,
-      true,
-    );
+    bus.emit('youtube:load', videoId, playlistId, queueItemId, false, subIndex, true);
     // Every load reports playing, and a video that stays cued never reports
     // PAUSED. A load that failed at once has already left YouTube mode.
     if (!autoplay && isPlaybackModeYouTube()) setPlaybackYouTubePaused();
@@ -3256,7 +3239,7 @@ export function initYouTube(): void {
       isTrackTransition: false,
       targetTime: positionSeconds,
       subIndex,
-      videoId: videoId || payload.videoId || undefined,
+      videoId: videoId || undefined,
       skipSeek: positionSeconds === 0,
       state: autoplay ? 1 : 2,
     });
@@ -3318,13 +3301,8 @@ export function initYouTube(): void {
       return;
     }
 
-    loadYouTubeVideo(
-      videoId as string,
-      playlistIdStr,
-      autoplay as boolean,
-      subIndex ?? 0,
-      loadOptions,
-    );
+    // A PRO row can lack its list. Its own video still loads alone.
+    loadYouTubeVideo(videoId, null, autoplay as boolean, subIndex ?? 0, loadOptions);
     populateSubItemsForQueueItem(queueItemId);
   });
 
@@ -3398,9 +3376,9 @@ export function initYouTube(): void {
         }
         // PAUSE: immediate, no delay
         cancelYtAutoSync();
-        markYtStateBroadcast();
         const queueItemId = getCurrentQueueItemId();
         if (queueItemId) {
+          markYtStateBroadcast(2);
           broadcast({
             type: MSG.YOUTUBE_STATE,
             queueItemId,
@@ -3499,13 +3477,9 @@ export function initYouTube(): void {
 
     if (isTrackTransition) {
       // Block-to-block YT-to-YT track switch (system-playlist navigation
-      // between distinct YouTube entries). autoplay=true bypassed the
-      // pause-back guard in iframe.ts onStateChange, so without this branch
-      // _pendingAutoSyncOnReady would never be consumed and the rendezvous
-      // would be skipped entirely — guests would drift relative to the
-      // host. Pause + 4s TRACK_TRANSITION mirrors youtube:sub-video-advanced
-      // so cross-block transitions match the rendezvous UX users already
-      // expect from sub-video transitions inside a single playlist.
+      // between distinct YouTube entries). The new video was loaded without
+      // autoplay, so this start is the rendezvous itself: without this branch
+      // guests would drift relative to the host.
       const currentTime = options.targetTime ?? readCanonicalYouTubeTime(player);
       try {
         player.pauseVideo?.();
@@ -3546,112 +3520,6 @@ export function initYouTube(): void {
       rendezvousDelayMs: options.rendezvousDelayMs ?? STAGE2_RENDEZVOUS_BROADCAST_MS,
       state: targetState,
       freshStart,
-    });
-  });
-
-  // YouTube sub-video auto-advance inside a playlist: iframe.ts's
-  // updateYouTubeUI detects the sub-index transition and emits this event
-  // (ENDED does not fire for intra-playlist boundaries, so the normal
-  // playlist:next-track path is bypassed). Re-apply the transition rendezvous
-  // here so guests stay aligned across the sub-video boundary.
-  bus.on('youtube:sub-video-advanced', () => {
-    if (routeProYouTubeSubVideoAdvance()) return;
-
-    const player = getYouTubePlayer();
-    if (!player?.playVideo) return;
-
-    // Native auto-advance has already entered a different video's timeline.
-    // The previous video's settling anchor/applied boundary cannot describe
-    // this new video; start from the raw new-video position and re-resolve the
-    // participant's requested local offset below.
-    if (isCanonicalYouTubeManualOffsetEndpoint()) {
-      cancelStandardHostManualOffsetTransaction();
-      clearProCoordinatorYouTubeNudgeAnchor();
-      setState('sync.youtubeCoordinatorAppliedOffset', 0);
-    }
-
-    // Force-pause the host regardless of current state. At the moment of
-    // detection the player may be in BUFFERING or PLAYING; we want it
-    // paused so the transition rendezvous has a deterministic starting point.
-    // pauseVideo on a non-playing player is a safe no-op per YT IFrame API.
-    try {
-      player.pauseVideo?.();
-    } catch {
-      /* noop */
-    }
-
-    // Capture the position the new sub-video has reached so guests seek
-    // to the same spot instead of jumping back to 0. getCurrentTime on a
-    // just-advanced sub-video is usually a very small value but not always
-    // exactly 0 (YouTube may have buffered a few frames ahead).
-    const currentTime = (() => {
-      try {
-        const rawTime = player.getCurrentTime?.() || 0;
-        return Number.isFinite(rawTime) && rawTime >= 0 ? rawTime : 0;
-      } catch {
-        return 0;
-      }
-    })();
-
-    // Explicitly extract the new videoId from the playlist array instead of
-    // relying on player.getVideoData() inside scheduleYtAutoSync. The IFrame API
-    // updates getPlaylistIndex() slightly before getVideoData(), causing the host
-    // to accidentally broadcast the OLD video's ID with the NEW subIndex. Guests
-    // receiving the old ID interpret it as a mismatch, explicitly load the OLD
-    // video via loadVideoById(), and wait through a rendezvous on the wrong track.
-    let nextIdx = -1;
-    let nextVideoId: string | undefined;
-    try {
-      nextIdx = player.getPlaylistIndex?.() ?? -1;
-      const pList = player.getPlaylist?.() || [];
-      if (nextIdx >= 0 && nextIdx < pList.length) {
-        nextVideoId = pList[nextIdx];
-      }
-    } catch {
-      /* noop */
-    }
-
-    // Fallback: the native IFrame API occasionally returns an empty list
-    // from getPlaylist() when idle. Pull the cached IDs from our scraped map.
-    if (!nextVideoId && nextIdx > 0) {
-      const currentTrack = getQueueItemById(getCurrentQueueItemId());
-      const pid = currentTrack?.playlistId;
-      if (pid) {
-        nextVideoId = getPlaylistSubItems(currentTrack)?.ids?.[nextIdx];
-        log.debug(`[YouTube] Auto-advance cache fallback for index ${nextIdx} -> ${nextVideoId}`);
-      }
-    }
-
-    // Hijack native auto-advance into single-video mode, send Stage 1
-    // immediately, then follow with the usual precision rendezvous.
-    if (nextVideoId && nextIdx > 0) {
-      log.debug('[YouTube] Hijacking native auto-advance');
-      setYouTubeSubIndex(nextIdx); // update highlight immediately
-      if (tryBeginYouTubeZeroStart(nextVideoId, nextIdx)) return;
-      player.loadVideoById?.(nextVideoId);
-
-      // Reapply the requested local nudge against this new
-      // video's boundaries; Stage 1 still broadcasts without a delay.
-      scheduleYtAutoSync(currentTime, {
-        subIndex: nextIdx,
-        videoId: nextVideoId,
-        rendezvousDelayMs: TRACK_TRANSITION_RENDEZVOUS_MS,
-        freshStart: true,
-      });
-      return;
-    }
-
-    setYtAutoplayIntent(true); // avoid pause-back guard firing post-sync
-    // skipSeek:true — host is already at currentTime after the force-pause,
-    // re-seeking would only introduce an extra BUFFERING round-trip.
-    // Track transitions use the longer rendezvous allowance so guests can load
-    // the new video via loadVideoById before precision synchronization.
-    scheduleYtAutoSync(currentTime, {
-      subIndex: nextIdx !== -1 ? nextIdx : undefined,
-      videoId: nextVideoId,
-      skipSeek: true,
-      rendezvousDelayMs: TRACK_TRANSITION_RENDEZVOUS_MS,
-      freshStart: true,
     });
   });
 
@@ -4021,7 +3889,7 @@ export function initYouTube(): void {
    * without it, this device adds the entry itself.
    */
   function _addYouTubeToPlaylist(
-    videoId: string | null,
+    videoId: string,
     playlistId: string | null,
     title: string,
     url: string,
@@ -4037,34 +3905,17 @@ export function initYouTube(): void {
     targetSlot = activePlaylistSlot(),
   ): QueueItemId {
     const playlist = getState('playlist.items') || [];
-    const manifestSelectedIndex =
-      videoId && completeManifestVideoIds ? completeManifestVideoIds.indexOf(videoId) : -1;
+    const manifestSelectedIndex = completeManifestVideoIds
+      ? completeManifestVideoIds.indexOf(videoId)
+      : -1;
     const initialSubIndex = manifestSelectedIndex >= 0 ? manifestSelectedIndex : 0;
 
-    // Safety: If this is a playlist load but we have a videoId (resolved from indexing),
-    // force single-video mode so the iframe's native playlist engine never runs.
-    const finalVideoId = videoId;
-    let finalPlaylistId = playlistId;
-    if (finalVideoId && finalPlaylistId) {
-      finalPlaylistId = null;
-      log.debug(
-        `[YouTube Index-Add] Forcing single-video mode for playlist ${playlistId} starting with ${videoId}`,
-      );
-    }
-
-    // Only auto-expand the row when sub-items are actually indexed (length > 1).
-    // The deferred-add path pre-populates subMap with a single-item placeholder
-    // [entryVideoId]; before this guard, those rows auto-expanded into a
-    // sub-list of 1 row with no title, which renders as "불러오는 중..." via
-    // playlist-view's video_fallback string. Guests don't auto-expand at all
-    // (PLAYLIST_UPDATE doesn't carry isExpanded), so the result was a visible
-    // host/guest mismatch where the host showed a "loading…" sub-item and the
-    // guest showed just the playlist row title. Holding the row collapsed
-    // until indexing actually populates the full list keeps both sides in sync.
+    // Auto-expand only a list of two videos or more: a list of one has nothing
+    // to choose from.
     const subMapForExpand = getState('youtube.subItemsMap') || {};
     const hasIndexedSubItems = !!playlistId && (subMapForExpand[playlistId]?.ids?.length || 0) > 1;
     const playlistWasEmpty = playlist.length === 0;
-    const isIdle = (isCompatIdle() && playlistWasEmpty) || isYtIndexing();
+    const isIdle = isCompatIdle() && playlistWasEmpty;
     const queueItemId = createQueueItemId();
     // The first link starts by itself, like a pressed row.
     if (isIdle && operatorName === undefined) notePressedRow(queueItemId);
@@ -4073,10 +3924,9 @@ export function initYouTube(): void {
       type: 'youtube',
       name: title,
       title: title,
-      videoId: finalVideoId || null,
-      // Preserve original playlistId in state so the playlist UI can still
-      // show the sub-item list even when single-video mode is enforced for
-      // iframe load. finalPlaylistId (null) is used only for broadcast/load.
+      videoId,
+      // The row keeps its playlistId so the playlist UI can show the sub-item
+      // list. The iframe, here and on every guest, gets the one video alone.
       playlistId: playlistId || null,
       isExpanded: hasIndexedSubItems,
     };
@@ -4086,7 +3936,7 @@ export function initYouTube(): void {
       const existingIds = subMap[playlistId]?.ids || [];
       // Preserve already-indexed source data while an async PRO mutation
       // publishes the projected playlist row.
-      if (videoId && existingIds.length <= 1) {
+      if (existingIds.length <= 1) {
         updateSubItemIds(playlistId, [videoId]);
       }
     }
@@ -4143,9 +3993,8 @@ export function initYouTube(): void {
         return queueItemId;
       }
 
-      // A playlist-only link added while another track is active may not yet
-      // have a concrete entry video. Never leak that row into the ephemeral
-      // legacy queue: it would disappear on refresh and diverge from peers.
+      // Never leak a row the PRO room did not take into the ephemeral legacy
+      // queue: it would disappear on refresh and diverge from peers.
       showToast(t('youtube.fetch_failed'));
       return queueItemId;
     }
@@ -4178,14 +4027,13 @@ export function initYouTube(): void {
     // condition misfired when the user had already loaded local tracks but
     // hadn't pressed play yet, so
     // adding a YouTube link jumped playback to it instead of queuing.
-    // isYtIndexing keeps its original behavior (mid-index re-add path).
     if (isIdle) {
       setState('player.isFirstTrackLoad', false);
       setPlaybackTrackMeta(getPlaybackSelectionTrackMeta(newTrack));
       setYouTubeSubIndex(initialSubIndex); // Initialize only a newly active track.
 
       // Load YouTube with autoplay=FALSE for sync coordination.
-      loadYouTubeVideo(finalVideoId, finalPlaylistId, false, initialSubIndex);
+      loadYouTubeVideo(videoId, null, false, initialSubIndex);
       // Adding a YT entry while IDLE = fresh other-to-yt scenario: host and
       // guests both go through iframe init + first BUFFERING/CUED together,
       // so STAGE2 (2s) is enough. Mark explicitly so we don't fall into the
@@ -4195,7 +4043,7 @@ export function initYouTube(): void {
         zeroStart: true,
         targetTime: 0,
         subIndex: initialSubIndex,
-        videoId: finalVideoId || undefined,
+        videoId,
         skipSeek: true,
       });
       selectQueueItemById(queueItemId);
@@ -4220,12 +4068,8 @@ export function initYouTube(): void {
       if (isIdle) {
         broadcast({
           type: MSG.YOUTUBE_PLAY,
-          // Use the single-video-mode-forced IDs so guests receive the same
-          // playlist intent host is operating under. handlers.ts reapplies
-          // the safeguard, but broadcasting the authoritative pair keeps
-          // the payload self-consistent for debugging and future fanout paths.
-          videoId: finalVideoId,
-          playlistId: finalPlaylistId,
+          videoId,
+          playlistId: null,
           queueItemId,
           // autoplay=false: guest also loads without iframe auto-start and
           // waits for host's hostPlayAt broadcast from scheduleYtAutoSync.
@@ -4288,7 +4132,7 @@ export function initYouTube(): void {
     const scope = createStandardPlaylistScope();
     if (scope.aborted) return;
     resolvingStandardPlaylists.set(attemptKey, scope);
-    const loaderId = `youtube-standard-playlist:${++_proPlaylistResolutionSequence}`;
+    const loaderId = `youtube-standard-playlist:${++_playlistResolutionSequence}`;
     showLoader(true, () => t('youtube.fetching_info'), loaderId);
     scope.own(() => {
       if (resolvingStandardPlaylists.get(attemptKey) === scope) {
@@ -4350,7 +4194,7 @@ export function initYouTube(): void {
     }
 
     const abort = new AbortController();
-    const loaderId = `youtube-playlist-entry:${++_proPlaylistResolutionSequence}`;
+    const loaderId = `youtube-playlist-entry:${++_playlistResolutionSequence}`;
     const attempt: ProPlaylistResolutionAttempt = {
       session,
       roomId: context.roomId,
@@ -4607,8 +4451,7 @@ export function initYouTube(): void {
       }
     }
 
-    // A persistent PRO playlist needs one concrete entry video. Resolve it
-    // without borrowing the hidden iframe indexer, which stops active media.
+    // A persistent PRO playlist needs one concrete entry video.
     if (playlistId && _resolveAndAddProPlaylist(playlistId, titleText, sourceUrl, videoId)) {
       return;
     }
@@ -4617,7 +4460,8 @@ export function initYouTube(): void {
       resolveAndAddStandardPlaylist(playlistId, titleText, sourceUrl, videoId);
       return;
     }
-    _addYouTubeToPlaylist(videoId, null, titleText, sourceUrl);
+    // Without a list, the link checked above names a video.
+    _addYouTubeToPlaylist(videoId!, null, titleText, sourceUrl);
   });
 
   // YouTube refresh display (from tab switch)
@@ -4772,7 +4616,7 @@ export function initYouTube(): void {
       return;
     }
 
-    // 3. Trigger background title fetcher (All roles; a guest defers to the host)
+    // Trigger background title fetcher (All roles; a guest defers to the host)
     const currentSubMap = getState('youtube.subItemsMap') || {};
     if (currentSubMap[playlistId]?.ids?.length > 0) {
       fetchPlaylistSubTitles(playlistId, currentSubMap[playlistId].ids).catch((error) => {
@@ -4780,7 +4624,7 @@ export function initYouTube(): void {
       });
     }
 
-    // 4. Guest: Request info from Host if sub-item data is missing
+    // Guest: Request info from Host if sub-item data is missing
     const hostConn = getState('network.hostConn');
     if (hostConn) {
       if (
@@ -4829,7 +4673,8 @@ export function initYouTube(): void {
       resolveAndAddStandardPlaylist(playlistId, title, url, videoId);
       return;
     }
-    _addYouTubeToPlaylist(videoId, null, title, url);
+    // Without a list, the link checked above names a video.
+    _addYouTubeToPlaylist(videoId!, null, title, url);
   }
   bus.on('youtube:load-from-chat', (url, title) => addYouTubeLink(url, true, title));
   bus.on('youtube:queue-video', (videoId) =>
@@ -4962,12 +4807,13 @@ export function initYouTube(): void {
         });
         scheduleLateJoinRendezvousSync(conn, item.queueItemId, subIdx, currentVideoId);
       } else {
-        // Host paused — simple sync frame is fine
+        // Host paused — simple sync frame is fine. The room is not told again
+        // when the iframe reports the pause, so say paused before it does.
         safeSend(conn, {
           type: MSG.YOUTUBE_SYNC,
           queueItemId: item.queueItemId,
           time: ytTime,
-          state: ytState,
+          state: isYouTubeRoomPauseUnreported() ? 2 : ytState,
           subIndex: subIdx,
           videoId: currentVideoId,
           hostClock: getHostNow(),

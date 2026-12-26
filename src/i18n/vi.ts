@@ -13,7 +13,9 @@ const vi: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Biến điện thoại, máy tính bảng và máy tính thành một hệ thống âm thanh không dây đồng bộ. Cùng phát nhạc, YouTube và âm thanh hệ thống ngay trong trình duyệt mà không cần cài đặt.',
-  'app.start_failed': 'Không thể khởi động ứng dụng.',
+  'app.start_failed': 'Không thể khởi động ứng dụng',
+  'app.start_failed_hint': 'Vui lòng kiểm tra kết nối internet rồi thử lại.',
+  'app.javascript_title': 'Hãy bật JavaScript',
   'app.javascript_required':
     'MUSIXQUARE cần JavaScript. Hãy bật JavaScript trong cài đặt trình duyệt rồi thử lại.',
   // Common
@@ -479,8 +481,6 @@ const vi: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Vui lòng nhập liên kết YouTube',
   'youtube.tap_to_play': 'CHẠM ĐỂ PHÁT',
   'youtube.added_to_playlist': 'Đã thêm vào danh sách phát',
-  'youtube.loading_large_playlist': 'Đang tải danh sách phát lớn...',
-  'youtube.indexing_playlist': 'Đang phân tích các mục trong danh sách phát...',
   'youtube.search_button': 'Tìm kiếm',
   'youtube.search_prompt': 'Nhấn Enter hoặc Tìm kiếm để tìm video',
   'youtube.search_prompt_long': 'Nhấn Enter hoặc Tìm kiếm để tìm bằng 120 ký tự đầu tiên',

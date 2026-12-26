@@ -18,7 +18,7 @@ import { broadcastSystemMessage } from '../chat/protocol.ts';
 import { isDesktopLayout } from '../core/layout-breakpoints.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { fmtTime } from '../player/transport.ts';
-import { setEngineMode, setYouTubeWrapperParked } from '../player/video.ts';
+import { parkYouTubeContainer, setEngineMode } from '../player/video.ts';
 import {
   commitPlaylistItems,
   getCurrentQueueItemId,
@@ -57,14 +57,9 @@ import {
   getYtIOSWatchdog,
   setYtIOSWatchdog,
   replaceYtScope,
-  getYtScope,
   isYtLoadInProgress,
   setYtLoadInProgress,
   isLocalYouTubePaused,
-  isYtIndexing,
-  getYtIndexingSession,
-  beginYtIndexingSession,
-  clearYtIndexingSession,
   isYtPrimed,
   setYtPrimed,
   isYtPriming,
@@ -82,10 +77,8 @@ import {
   getCachedYtPlaylistIdx,
   setCachedYtPlaylistIdx,
   setYouTubeSubIndex,
-  updateSubItemIds,
 } from './_state.ts';
 import { showToast, showLoader } from '../ui/toast.ts';
-import { fetchPlaylistSubTitles } from './search.ts';
 import { getPlaylistSubItems } from './queue-manifest.ts';
 import { forgetRefusedVideos, isEveryTrackRefused, noteRefusedVideo } from './refused-videos.ts';
 import { configureYouTubeIframeRuntimeHooks } from './iframe-runtime-bridge.ts';
@@ -167,11 +160,7 @@ import {
   REFRESH_DISPLAY_DELAY_MS,
   GUEST_ENDED_FALLBACK_MS,
   YOUTUBE_PRIME_VIDEO_ID,
-  YOUTUBE_PRIME_MODE,
   YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS,
-  PLAYLIST_SNAPSHOT_DELAY_MS,
-  FIRST_TRACK_FISHER_INTERVAL_MS,
-  FIRST_TRACK_FISHER_MAX_POLLS,
   VIDEO_DATA_POLL_EVERY_NTH_TICK,
   DURATION_CACHE_EPSILON,
   PRO_YOUTUBE_BARRIERED_PREPARE_TIMEOUT_MS,
@@ -179,12 +168,7 @@ import {
 } from './constants.ts';
 
 import type { PlaylistItem, QueueItemId } from '../types/index.ts';
-import type {
-  YouTubePlayerInstance,
-  YTNamespace,
-  YTPlayerConfig,
-  YtIndexingSession,
-} from './_state.ts';
+import type { YouTubePlayerInstance, YTNamespace, YTPlayerConfig } from './_state.ts';
 import type { YouTubeStartClaimKind } from './start-ownership.ts';
 declare const YT: YTNamespace;
 declare global {
@@ -452,11 +436,6 @@ let pendingSameVideoOccurrenceRestart: {
   handoffRequested: boolean;
   handoffDeadlineAt: number;
 } | null = null;
-let preparedSameVideoOccurrenceRestart: {
-  player: YouTubePlayerInstance;
-  queueItemId: QueueItemId;
-  videoId: string;
-} | null = null;
 
 /**
  * The controller owns every retained-player phase, generation, and confirmation
@@ -488,14 +467,6 @@ const retainedPlayerController = new RetainedYouTubePlayerController({
 
 function sanitizeRetainedPlaylistIndex(subIndex: number): number {
   return retainedPlayerController.sanitizePlaylistIndex(subIndex);
-}
-
-function resolveRetainedCommandPlaylistId(
-  videoId: string | null,
-  playlistId: string | null,
-  indexingRequested: boolean,
-): string | null {
-  return retainedPlayerController.resolveCommandPlaylistId(videoId, playlistId, indexingRequested);
 }
 
 function armRetainedPlayerHandoff(
@@ -539,13 +510,6 @@ export function isRetainedYouTubePlayerParked(player: YouTubePlayerInstance | nu
 
 function isRetainedPlayerTargetHandoffPending(player: YouTubePlayerInstance | null): boolean {
   return retainedPlayerController.isTargetHandoffPending(player);
-}
-
-function rebindRetainedPlayerActiveTargetToVideo(
-  player: YouTubePlayerInstance,
-  videoId: string,
-): void {
-  retainedPlayerController.rebindActiveTargetToVideo(player, videoId);
 }
 
 /**
@@ -1143,48 +1107,6 @@ function ensureYouTubePlayerContainer(): HTMLElement | null {
   return container;
 }
 
-function hideYouTubeContainerResident(container: HTMLElement): void {
-  const wrapper = container.closest('.video-wrapper') as HTMLElement | null;
-  if (wrapper) {
-    wrapper.style.display = 'flex';
-    wrapper.style.position = 'fixed';
-    wrapper.style.left = '-9999px';
-    wrapper.style.top = '0';
-    wrapper.style.width = '1px';
-    wrapper.style.height = '1px';
-    wrapper.style.maxWidth = 'none';
-    wrapper.style.margin = '0';
-    wrapper.style.opacity = '0';
-    wrapper.style.visibility = 'visible';
-    wrapper.style.pointerEvents = 'none';
-    wrapper.style.overflow = 'hidden';
-    // The iOS pre-created player parks here while playback.mode is still
-    // null, before the mode listener in player/video.ts can run.
-    setYouTubeWrapperParked(wrapper, true);
-  }
-
-  container.style.display = 'block';
-  container.style.opacity = '0';
-  container.style.pointerEvents = 'none';
-  container.style.position = 'relative';
-  container.style.left = '';
-  container.style.top = '';
-  container.style.width = '1px';
-  container.style.height = '1px';
-  container.style.overflow = 'hidden';
-}
-
-/**
- * Keep the timers and side effects required by an ACTIVE YouTube player in
- * one place. A freshly-created iframe reaches this through onPlayerReady,
- * while the persistent iOS iframe reaches it immediately after a successful
- * loadVideoById/loadPlaylist call (onPlayerReady does not fire again when an
- * existing YT.Player instance is reused).
- *
- * stopYouTubeMode is the matching deactivation owner: it clears both loops.
- * This symmetry is important for persistent players because the player
- * instance can outlive several playback modes and even room sessions.
- */
 function startYouTubeHostHeartbeat(): void {
   if (getState('room.context').kind === 'pro') {
     clearManagedTimer('youtubeSyncLoop');
@@ -1221,6 +1143,17 @@ export function paceYouTubeUILoop(idle = false): void {
   }
 }
 
+/**
+ * Keep the timers and side effects required by an ACTIVE YouTube player in
+ * one place. A freshly-created iframe reaches this through onPlayerReady,
+ * while the persistent iOS iframe reaches it immediately after a successful
+ * loadVideoById/loadPlaylist call (onPlayerReady does not fire again when an
+ * existing YT.Player instance is reused).
+ *
+ * stopYouTubeMode is the matching deactivation owner: it clears both loops.
+ * This symmetry is important for persistent players because the player
+ * instance can outlive several playback modes and even room sessions.
+ */
 function ensureYouTubePlaybackRuntime(): void {
   if (!isPlaybackModeYouTube()) return;
 
@@ -1265,14 +1198,12 @@ function healYouTubeHostHeartbeat(): void {
 // stateful fields the UI loop and onStateChange handlers touch.
 
 interface IframeRuntime {
-  /** Tracks the last known YouTube video title to detect changes. */
-  lastVideoTitle: string;
   /**
    * The videoId the duration cache is currently valid for. Needed because
    * player.getDuration() can return the OLD video's duration briefly after
-   * loadVideoById — the "lock on first valid read" pattern would otherwise
-   * cache the stale value and never update for subsequent videos. Cleared
-   * on loadYouTubeVideo / stopYouTubeMode so the next poll refreshes.
+   * loadVideoById — a changed videoId drops that value and starts the live
+   * detection over. Cleared on loadYouTubeVideo / stopYouTubeMode so the next
+   * poll refreshes.
    */
   lastDurationVideoId: string;
   /** Rolling counter 0..VIDEO_DATA_POLL_EVERY_NTH_TICK-1; getVideoData()
@@ -1285,21 +1216,9 @@ interface IframeRuntime {
   lastStateBroadcast: number;
   /** Last broadcast player state (for state-aware dedup). */
   lastBroadcastState: number;
-  /** Last playlist index that was preempted for auto-advance. Prevents infinite looping within 0.8s */
-  lastPreemptIdx: number;
-  /** True if we are intercepting a native playlist load via cuePlaylist purely to scrape IDs. */
-  isScrapingPlaylist: boolean;
-  /** Requested starting index for the active scrape/load session. */
-  scrapeStartSubIndex: number | null;
-  /** Monotonic load-supersession token for the scrape poll chain. Bumped by
-   *  every createYouTubePlayer entry; a poll step whose captured token no
-   *  longer matches must die (mirror of YtIndexingSession identity). The
-   *  YT→YT reuse path skips stopYouTubeMode (the timer-clear owner), so
-   *  without this a stale chain would _finishScrape against the new track. */
-  scrapeSession: number;
   /** Timestamp when the player first entered a "stuck" (non-playing) state.
    *  Null while the player is PLAYING/PAUSED, or when one of the legitimate-
-   *  stall guards applies (iOS gate, tab hidden, scraping). See the
+   *  stall guards applies (iOS gate, tab hidden). See the
    *  unavailable-video heuristic in updateYouTubeUI. */
   unavailableStuckSince: number | null;
   /** Playback has been asked for since this load and since the last pause.
@@ -1316,16 +1235,11 @@ interface IframeRuntime {
 }
 
 const _ifr: IframeRuntime = {
-  lastVideoTitle: '',
   lastDurationVideoId: '',
   videoDataPollCount: 0,
   expectedMetadataVideoId: null,
   lastStateBroadcast: 0,
   lastBroadcastState: -1,
-  lastPreemptIdx: -1,
-  isScrapingPlaylist: false,
-  scrapeStartSubIndex: null,
-  scrapeSession: 0,
   unavailableStuckSince: null,
   playbackWanted: false,
   pausedPlayRequest: -1,
@@ -1334,8 +1248,16 @@ const _ifr: IframeRuntime = {
   liveVideoId: '',
 };
 
-export function markYtStateBroadcast(): void {
+/**
+ * Note that the app told the room something, so that the iframe's own report of
+ * the same change is not sent as well. `sentState` is the state that was sent:
+ * a pause is what the iframe reports next, and a play ends that expectation, so
+ * a real pause right after it still goes out.
+ */
+export function markYtStateBroadcast(sentState?: number): void {
   _ifr.lastStateBroadcast = Date.now();
+  if (sentState === 2) _ifr.lastBroadcastState = 2;
+  else if (sentState === 1 && _ifr.lastBroadcastState === 2) _ifr.lastBroadcastState = -1;
 }
 
 /**
@@ -1445,9 +1367,6 @@ let primePreparationFailed = false;
  */
 export function precreateYouTubePlayer(): void {
   if (!IS_IOS) return;
-  // B-mode only. C (no silent video) cannot durably unlock audible playback,
-  // so there is nothing worth pre-creating for it.
-  if (YOUTUBE_PRIME_MODE !== 'B' || !YOUTUBE_PRIME_VIDEO_ID) return;
   if (isYtPrimed() || isYtPriming() || isYtPrimeReady()) return;
   primePreparationFailed = false;
 
@@ -1479,7 +1398,9 @@ export function precreateYouTubePlayer(): void {
   if (!container) return;
 
   resetYouTubePlayerHost(container);
-  hideYouTubeContainerResident(container);
+  // playback.mode can still be null here, before the mode listener in
+  // player/video.ts has run once, so park this player directly.
+  parkYouTubeContainer(container);
   setYtPriming(true);
   setYtAutoplayIntent(false);
 
@@ -1499,14 +1420,7 @@ export function precreateYouTubePlayer(): void {
 
 /** Whether setup can offer a gesture to an already prepared iOS prime player. */
 export function isYouTubePrimeReadyForGesture(): boolean {
-  return (
-    !IS_IOS ||
-    YOUTUBE_PRIME_MODE !== 'B' ||
-    !YOUTUBE_PRIME_VIDEO_ID ||
-    isYtPrimed() ||
-    isYtPrimeReady() ||
-    isYtPrimeBouncePending()
-  );
+  return !IS_IOS || isYtPrimed() || isYtPrimeReady() || isYtPrimeBouncePending();
 }
 
 /**
@@ -1543,6 +1457,16 @@ export function waitForYouTubePrimeReady(signal?: AbortSignal, timeoutMs = 5000)
   });
 }
 
+let primeBounceAttempt = 0;
+
+function verifyRetainedPlayerBeforePrimeBounce(player: YouTubePlayerInstance): boolean {
+  return retainedPlayerController.verifyBeforePrimeBounce(player);
+}
+
+function recoverPrimeBounceForRetry(player: YouTubePlayerInstance | null): void {
+  retainedPlayerController.recoverPrimeBounceForRetry(player);
+}
+
 /**
  * Phase 2 — gesture-bound bounce (synchronous).
  *
@@ -1556,16 +1480,6 @@ export function waitForYouTubePrimeReady(signal?: AbortSignal, timeoutMs = 5000)
  * A rejected/timed-out bounce is retryable for the same reason; no retry ever
  * starts from a timer or another asynchronous callback.
  */
-let primeBounceAttempt = 0;
-
-function verifyRetainedPlayerBeforePrimeBounce(player: YouTubePlayerInstance): boolean {
-  return retainedPlayerController.verifyBeforePrimeBounce(player);
-}
-
-function recoverPrimeBounceForRetry(player: YouTubePlayerInstance | null): void {
-  retainedPlayerController.recoverPrimeBounceForRetry(player);
-}
-
 export function primeYouTubePlayer(options: { retryPending?: boolean } = {}): boolean {
   if (!IS_IOS || isYtPrimed()) return false;
   const alreadyPending = isYtPrimeBouncePending();
@@ -1627,38 +1541,26 @@ export async function waitForPendingYouTubePrimeBounce(timeoutMs = 600): Promise
 }
 
 type LoadYouTubeVideoOptions = {
-  /**
-   * Arm a playlist-indexing session for this load: the callback fires once
-   * with the stabilized getPlaylist() IDs (CUED → _pollIndexingPlaylist).
-   * Armed INSIDE the load — after the transient stop and scope replacement —
-   * so the session can never predate, and thus never survive, the teardown
-   * of the load it belongs to (see YtIndexingSession in _state.ts).
-   */
-  indexingCallback?: (ids: string[]) => void;
   /** The app puts a video back that an interruption had stopped. */
   restored?: boolean;
 };
 
 /**
- * Mark a queue-occurrence transition before youtube:load enters the persistent
- * iframe. This lets an already-resolved playlist row use the same safe
- * single-video restart as a plain watch URL instead of waking YouTube's native
- * playlist engine merely because playlistId is present.
+ * Before youtube:load: whether the persistent iframe already holds the video of
+ * this new queue occurrence, so that the load restarts it in place and
+ * playlist.ts hands the restart off (handoffSameVideoOccurrenceRestart).
  */
 export function prepareSameVideoOccurrenceRestart(
   queueItemId: QueueItemId,
   videoId: string,
 ): boolean {
-  preparedSameVideoOccurrenceRestart = null;
   const player = getYouTubePlayer();
   if (!player || !isPlaybackModeYouTube() || getCurrentQueueItemId() !== queueItemId) return false;
   try {
-    if (player.getVideoData?.()?.video_id !== videoId) return false;
+    return player.getVideoData?.()?.video_id === videoId;
   } catch {
     return false;
   }
-  preparedSameVideoOccurrenceRestart = { player, queueItemId, videoId };
-  return true;
 }
 
 /**
@@ -1835,10 +1737,11 @@ export function loadYouTubeVideo(
   opts: LoadYouTubeVideoOptions = {},
 ): void {
   subIndex = sanitizeRetainedPlaylistIndex(subIndex);
+  // A video always loads alone, so YouTube's own playlist engine stays asleep.
+  // Only a guest whose host named a list and no video still starts a list.
+  if (videoId) playlistId = null;
   clearStandardHostAutomaticEnd();
   clearYouTubeCallbackSelection();
-  const preparedSameVideoRestart = preparedSameVideoOccurrenceRestart;
-  preparedSameVideoOccurrenceRestart = null;
   // A newer load always supersedes an unclaimed same-video handoff.
   clearSameVideoOccurrenceRestart();
   setYtPriming(false);
@@ -1855,12 +1758,6 @@ export function loadYouTubeVideo(
   _ifr.playRequestBeforeLoad = getYtPlayRequest();
   _ifr.hasPlayed = false;
 
-  // Reset pre-empt guard on every new load. The guard compares against
-  // the iframe's current playlistIdx; if the value is stale from a prior
-  // playlist (e.g. lastPreemptIdx=9 then switching to a new playlist
-  // that happens to land on index 9), pre-empt would incorrectly block.
-  _ifr.lastPreemptIdx = -1;
-
   const player = getYouTubePlayer();
 
   // YouTube-to-YouTube transition: reuse the existing player instance
@@ -1868,33 +1765,13 @@ export function loadYouTubeVideo(
   // the iframe resets the user gesture — requiring a tap to play again.
   // loadVideoById/loadPlaylist on the same player preserves the gesture.
   const isYouTubeToYouTube = player?.loadVideoById && isPlaybackModeYouTube();
-  let isSameVideoReuse = false;
   let outgoingVideoId = '';
   try {
     outgoingVideoId = player?.getVideoData?.()?.video_id || '';
   } catch {
     /* A rebuilding facade cannot prove an incoming target. */
   }
-  if (isYouTubeToYouTube && videoId) {
-    try {
-      const preparedRestartMatches =
-        !opts.indexingCallback &&
-        preparedSameVideoRestart?.player === player &&
-        preparedSameVideoRestart.queueItemId === getCurrentQueueItemId() &&
-        preparedSameVideoRestart.videoId === videoId;
-      // Guests always receive a resolved videoId from the coordinator and
-      // force playlistId away below; the host can do the same only when
-      // playlist.ts explicitly proved this is a new occurrence of the
-      // already-resident resolved video. Deferred indexing keeps its native
-      // playlist load until the IDs have actually been discovered.
-      const resolvedSingleVideoLoad =
-        !playlistId || preparedRestartMatches || Boolean(getState('network.hostConn'));
-      isSameVideoReuse = resolvedSingleVideoLoad && player.getVideoData?.()?.video_id === videoId;
-      if (isSameVideoReuse && playlistId && !opts.indexingCallback) playlistId = null;
-    } catch {
-      isSameVideoReuse = false;
-    }
-  }
+  let isSameVideoReuse = Boolean(isYouTubeToYouTube && videoId && outgoingVideoId === videoId);
 
   if (isYouTubeToYouTube) {
     log.debug('[YouTube] YouTube-to-YouTube transition. Reusing player, skipping stop-all-media');
@@ -1930,14 +1807,8 @@ export function loadYouTubeVideo(
   const sessionId = incrementSessionId();
   consumedStandardHostRepeatOneEnd = null;
   cancelGuestEndedFallback();
-  const commandPlaylistId = resolveRetainedCommandPlaylistId(
-    videoId,
-    playlistId,
-    Boolean(opts.indexingCallback),
-  );
-  const targetVideoId = commandPlaylistId
-    ? getPlaylistSubItems(getQueueItemById(getCurrentQueueItemId()))?.ids[subIndex] ||
-      (subIndex === 0 ? videoId : null)
+  const targetVideoId = playlistId
+    ? getPlaylistSubItems(getQueueItemById(getCurrentQueueItemId()))?.ids[subIndex] || null
     : videoId;
   reusedCallbackSelection =
     isYouTubeToYouTube && isYtPlayerReady()
@@ -1946,7 +1817,7 @@ export function loadYouTubeVideo(
           sessionId,
           queueItemId: getCurrentQueueItemId(),
           videoId: targetVideoId,
-          playlistId: commandPlaylistId,
+          playlistId,
           subIndex,
           needsProgress: outgoingVideoId === targetVideoId || !targetVideoId,
           pending: true,
@@ -1954,7 +1825,7 @@ export function loadYouTubeVideo(
       : null;
   // Fence metadata before a retained PRIME handoff can defer the physical
   // load. The outgoing iframe remains readable during that window.
-  expectYouTubeMetadataVideoId(videoId && !commandPlaylistId ? videoId : null);
+  expectYouTubeMetadataVideoId(videoId);
   // The non-YT -> YT branch synchronously runs stop-all-media, whose parking
   // step replaces the outgoing record. Arm only after that teardown has
   // settled, and re-read the exact player because a parking failure may have
@@ -1962,7 +1833,6 @@ export function loadYouTubeVideo(
   const retainedHandoffArmed = armRetainedPlayerHandoff(getYouTubePlayer(), {
     videoId,
     playlistId,
-    commandPlaylistId,
     autoplay,
     subIndex,
     sessionId,
@@ -2034,25 +1904,6 @@ export function loadYouTubeVideo(
   if (!container) {
     setYtLoadInProgress(false);
     return;
-  }
-
-  // Clear-then-arm: any indexing session still armed here belongs to a
-  // previous load. On the fresh-create path stopYouTubeMode (reached via the
-  // player:stop-all-media emit above) already cleared it, but the YT-to-YT
-  // reuse branch never reaches stopYouTubeMode — without this clear, a
-  // concurrent non-indexing add mid-index would carry the stale session
-  // into createYouTubePlayer, bypassing the single-video-mode enforcement
-  // and mis-routing the new load into cuePlaylist.
-  const staleIndexing = getYtIndexingSession();
-  if (staleIndexing) {
-    clearYtIndexingSession();
-    // Hide the stale session's loader — unless this same call arms a
-    // replacement below, whose own showLoader(true) must not be stomped.
-    if (!opts.indexingCallback) showLoader(false);
-  }
-  if (opts.indexingCallback) {
-    beginYtIndexingSession({ playlistId, sessionId, onComplete: opts.indexingCallback });
-    showLoader(true, t('youtube.indexing_playlist'));
   }
 
   // A facade is not readiness. Arm before construction (which can throw),
@@ -2321,7 +2172,6 @@ export async function prepareYouTubeAuthorityOccurrence(
             videoId: request.videoId,
             subIndex: request.subIndex,
             targetSeconds: target.localTime,
-            strategy: 'resident',
             timeoutMs: remainingMs,
             desiredMuted: appAudio.muted || isYouTubePauseGateHeld(),
             desiredVolume: appAudio.volume,
@@ -2503,7 +2353,6 @@ function createYouTubePlayer(
   subIndex = 0,
   options: CreateYouTubePlayerOptions = {},
 ): void {
-  const indexing = isYtIndexing();
   const prime = options.prime === true;
   const inheritedPreReadyPrime = !prime && isYtPriming();
   if (!prime) {
@@ -2517,72 +2366,24 @@ function createYouTubePlayer(
     setYtPrimeBouncePending(false);
     clearManagedTimer('yt-prime-bounce-timeout');
   }
-  if (!isPlaybackModeYouTube() && !indexing && !prime) {
-    // No stale-indexing cleanup needed here: `indexing` is false by the gate
-    // above, and indexing-session teardown ownership lives in stopYouTubeMode
-    // plus loadYouTubeVideo's clear-then-arm step.
+  if (!isPlaybackModeYouTube() && !prime) {
     log.warn('[YouTube] createYouTubePlayer aborted - not in YouTube playback mode');
     setYtLoadInProgress(false);
     return;
   }
-
-  // Supersede the PREVIOUS load's scrape/snapshot machinery. The YT→YT reuse
-  // path deliberately skips stopYouTubeMode (the usual owner of these clears,
-  // player.ts), so without this a stale scrape poll would _finishScrape
-  // against the new track (force-(re)load from 0:00 / spurious fetch_failed),
-  // and a stale playlist snapshot / first-track fisher would write the NEW
-  // player's list under the OLD pid and broadcast it (cross-device
-  // subItemsMap poisoning). Session bump kills the poll chain even if a step
-  // is already queued; the timer clears are the cheap belt.
-  _ifr.scrapeSession += 1;
-  clearManagedTimer('yt-scrape-poll');
-  clearManagedTimer('yt-scrape-safety');
-  clearManagedTimer('yt-playlist-snapshot');
-  clearManagedTimer('yt-first-track-fisher');
-  clearSnapshotRetries();
 
   // Set autoplay intent BEFORE any player API call — onStateChange
   // checks this flag to pause-back if autoplay was not requested.
   // Fixes: loadPlaylist() is async, so pauseVideo() on UNSTARTED is a no-op.
   setYtAutoplayIntent(prime ? false : autoplay);
 
-  // Reset sub-index cache so the sub-video auto-advance detector (in
-  // updateYouTubeUI) doesn't mistake the initial index of a freshly loaded
-  // track for a mid-playlist transition. The cache is populated on the
-  // first updateYouTubeUI tick after the player becomes ready.
+  // Reset sub-index cache so updateYouTubeUI doesn't mistake the initial index
+  // of a list that a guest has just loaded for a mid-playlist transition. The
+  // cache is populated on the first updateYouTubeUI tick after the player
+  // becomes ready.
   setCachedYtPlaylistIdx(-1);
-  _ifr.lastPreemptIdx = -1;
 
-  const hostConn = getState('network.hostConn');
-  const needsScrape = !hostConn && playlistId !== null;
-
-  // Defense-in-depth against large-playlist memory exhaustion. Single-video
-  // mode is enforced at network ingress (handlers.ts) and the add-to-playlist
-  // path, but internal re-entry points still pass both IDs from saved meta:
-  // the youtube:load bus listener in player.ts is fed raw item.videoId +
-  // item.playlistId from playlist.ts.
-  // Re-asserting here forces loadVideoById on the reuse path
-  // and consistently drops `list` from the fresh-create playerVars, so the
-  // YT playlist engine cannot wake up unless we're explicitly scraping or
-  // indexing (the only legitimate users of cuePlaylist).
-  if (videoId && playlistId && !needsScrape && !indexing) {
-    playlistId = null;
-  }
-  expectYouTubeMetadataVideoId(videoId && !playlistId ? videoId : null);
-
-  if (needsScrape) {
-    _ifr.isScrapingPlaylist = true;
-    // Bind the requested start position to this scrape session. Repeated uses
-    // of the same playlistId must not inherit the previous queue item's last
-    // observed sub-index while getPlaylist() is still being scraped.
-    _ifr.scrapeStartSubIndex = subIndex;
-    setYouTubeSubIndex(subIndex);
-    setYtLoadInProgress(true);
-    showToast(t('youtube.loading_large_playlist'));
-  } else {
-    _ifr.isScrapingPlaylist = false;
-    _ifr.scrapeStartSubIndex = null;
-  }
+  expectYouTubeMetadataVideoId(videoId);
 
   let existingPlayer = getYouTubePlayer();
   if (existingPlayer && inheritedPreReadyPrime && !isYtPlayerReady()) {
@@ -2631,17 +2432,10 @@ function createYouTubePlayer(
               videoId,
               playlistId,
               subIndex,
-              !needsScrape && !sameVideoRestart,
+              !sameVideoRestart,
             )
           : false;
-      if ((needsScrape || indexing) && playlistId) {
-        existingPlayer.cuePlaylist({
-          list: playlistId,
-          listType: 'playlist',
-          index: subIndex,
-          startSeconds: 0,
-        });
-      } else if (playlistId) {
+      if (playlistId) {
         const playlistArgs = {
           list: playlistId,
           listType: 'playlist',
@@ -2702,39 +2496,12 @@ function createYouTubePlayer(
       }
       // onStateChange handles pausing through the _ytAutoplayIntent flag.
       // loadPlaylist() is async; pauseVideo() on UNSTARTED player is a no-op.
-      if (!needsScrape) {
-        setYouTubeSubIndex(subIndex);
-        // Keep the ordinary readiness poll closed until the new queue
-        // occurrence has observed PAUSED (or its short bounded timeout).
-        // Otherwise player.ts can consume the pending intent from the old
-        // occurrence's PLAYING state before our identity-aware handoff.
-        if (!sameVideoRestart && !retainedTargetProofPending) setYtLoadInProgress(false);
-      } else {
-        // Safety net: the reuse-path scrape relies on onStateChange(CUED) →
-        // _pollScrapePlaylist → _finishScrape to clear isScrapingPlaylist +
-        // ytLoadInProgress. If CUED never fires (cued-listener race, iframe
-        // resumed playback directly without re-entering CUED, etc.) the
-        // flags would stay pinned and a youtube:toggle-play would only
-        // change the pending start that nothing consumes. Force-clear
-        // after the maximum scrape window (15 polls × 300ms ≈ 4.5s, plus
-        // generous slack). _finishScrape clears this timer on the happy
-        // path so we don't double-clear.
-        setManagedTimer(
-          'yt-scrape-safety',
-          () => {
-            if (_ifr.isScrapingPlaylist) {
-              log.warn(
-                '[YouTube] Scrape safety timer fired. Forcing isScrapingPlaylist + ytLoadInProgress cleanup',
-              );
-              _ifr.isScrapingPlaylist = false;
-              _ifr.scrapeStartSubIndex = null;
-              setYtLoadInProgress(false);
-              showLoader(false);
-            }
-          },
-          7000,
-        );
-      }
+      setYouTubeSubIndex(subIndex);
+      // Keep the ordinary readiness poll closed until the new queue
+      // occurrence has observed PAUSED (or its short bounded timeout).
+      // Otherwise player.ts can consume the pending intent from the old
+      // occurrence's PLAYING state before our identity-aware handoff.
+      if (!sameVideoRestart && !retainedTargetProofPending) setYtLoadInProgress(false);
 
       // Suppress heartbeat state-sync for 5s after loading a new video.
       // Without this, the host's heartbeat (state:1 from the PREVIOUS video)
@@ -2778,7 +2545,6 @@ function createYouTubePlayer(
     playerVars.listType = 'playlist';
     playerVars.list = playlistId;
     playerVars.index = subIndex;
-    if (needsScrape || indexing) playerVars.autoplay = 0;
   }
 
   const playerOptions: YTPlayerConfig = {
@@ -2840,8 +2606,7 @@ function onYouTubePlayerReady(event: { target: YouTubePlayerInstance }): void {
   clearManagedTimer('yt-load-timeout');
   log.debug('[YouTube] Player ready');
 
-  const indexing = isYtIndexing();
-  if (isYtPriming() && !isPlaybackModeYouTube() && !indexing) {
+  if (isYtPriming() && !isPlaybackModeYouTube()) {
     // Phase 1 complete: the silent video is cued and the player is ready. Mark
     // it ready for the gesture-bound bounce (primeYouTubePlayer) — do NOT play
     // here. This onReady is async (outside any user gesture), so a playVideo()
@@ -2859,86 +2624,12 @@ function onYouTubePlayerReady(event: { target: YouTubePlayerInstance }): void {
     return;
   }
 
-  if (!isPlaybackModeYouTube() && !indexing) {
+  if (!isPlaybackModeYouTube()) {
     log.debug('[YouTube] onPlayerReady skipped - mode changed');
     return;
   }
 
-  if (isPlaybackModeYouTube()) {
-    applyYouTubeCaptionPolicy(event.target, getCurrentSessionId());
-  }
-
-  const player = getYouTubePlayer();
-  const indexingSession = getYtIndexingSession();
-  if (indexingSession?.playlistId && player?.cuePlaylist) {
-    const subIndex = getState('youtube.currentSubIndex') ?? 0;
-    player.cuePlaylist({
-      list: indexingSession.playlistId,
-      listType: 'playlist',
-      index: subIndex,
-      startSeconds: 0,
-    });
-    // Don't start loops or sync yet
-    return;
-  }
-
-  const currentTrack = getState('player.currentTrackMeta');
-  const pid = currentTrack?.playlistId as string;
-
-  // ── Playlist Snapshot & Sync (Host Only) ──
-  const hostConn = getState('network.hostConn');
-  if (!hostConn && pid && !getQueueItemById(getCurrentQueueItemId())?.youtubeVideoIds) {
-    if (_ifr.isScrapingPlaylist && player?.cuePlaylist) {
-      log.debug('[YouTube] Cueing playlist for backend scrape...', pid);
-      const subIndex = getState('youtube.currentSubIndex') ?? 0;
-      player.cuePlaylist({ list: pid, listType: 'playlist', index: subIndex, startSeconds: 0 });
-    }
-
-    if (player?.getPlaylist) {
-      log.debug('[YouTube] Scheduling host-side playlist snapshot:', pid);
-      setManagedTimer(
-        'yt-playlist-snapshot',
-        () => _triggerPlaylistSnapshot(pid),
-        PLAYLIST_SNAPSHOT_DELAY_MS,
-      );
-
-      // Aggressive First-Track Fisher: Poll fast to catch the first video ID.
-      // Makes the 1st track highlight appear almost instantly even without a v= parameter.
-      let fisherCount = 0;
-      setManagedTimer(
-        'yt-first-track-fisher',
-        () => {
-          // Same fire-time identity check as _triggerPlaylistSnapshot: the
-          // fisher may outlive its arming track — never write another
-          // track's video id under the captured pid.
-          if ((getState('player.currentTrackMeta')?.playlistId as string | undefined) !== pid) {
-            clearManagedTimer('yt-first-track-fisher');
-            return;
-          }
-          try {
-            const p = getYouTubePlayer();
-            const vid = p?.getVideoData?.()?.video_id;
-            if (vid) {
-              const subMap = getState('youtube.subItemsMap') || {};
-              const existing = subMap[pid]?.ids || [];
-              // Only update if we don't have IDs yet, or if it's currently a single-track list
-              if (existing.length <= 1) {
-                updateSubItemIds(pid, [vid]);
-              }
-              clearManagedTimer('yt-first-track-fisher');
-            }
-          } catch {
-            /* ignore */
-          }
-          if (++fisherCount > FIRST_TRACK_FISHER_MAX_POLLS)
-            clearManagedTimer('yt-first-track-fisher');
-        },
-        FIRST_TRACK_FISHER_INTERVAL_MS,
-        { interval: true },
-      );
-    }
-  }
-
+  applyYouTubeCaptionPolicy(event.target, getCurrentSessionId());
   ensureYouTubePlaybackRuntime();
 
   // Notify anyone waiting for the player to become usable, including the URL
@@ -2946,162 +2637,10 @@ function onYouTubePlayerReady(event: { target: YouTubePlayerInstance }): void {
   bus.emit('youtube:player-ready');
 }
 
-/**
- * Poll player.getPlaylist() until the returned ID count stabilizes, then
- * fire the indexing callback with the final list. Used instead of reading
- * getPlaylist() exactly once at CUED, because YouTube populates the list
- * lazily on large playlists.
- */
-const INDEXING_POLL_INTERVAL_MS = 300;
-const INDEXING_POLL_MAX_ATTEMPTS = 15; // ~4.5s ceiling
-
-function _pollIndexingPlaylist(
-  session: YtIndexingSession,
-  prevCount: number,
-  attempts: number,
-): void {
-  // Identity guard covers the WHOLE poll body: if the session was cleared or
-  // replaced since this step was scheduled (mode exit, concurrent load's
-  // clear-then-arm), a stale closure must not touch the player, fire its
-  // callback, or clear someone else's session.
-  if (getYtIndexingSession() !== session) return;
-  const player = getYouTubePlayer();
-  if (!player?.getPlaylist) {
-    // Player gone — abandon indexing without invoking the callback
-    clearYtIndexingSession();
-    showLoader(false);
-    return;
-  }
-  const ids = player.getPlaylist() || [];
-  const stabilized = ids.length > 0 && ids.length === prevCount;
-  const giveUp = attempts >= INDEXING_POLL_MAX_ATTEMPTS;
-  if (stabilized || giveUp) {
-    log.debug(`[YouTube] Indexing settled at ${ids.length} items after ${attempts} polls`);
-    // Clear AFTER the callback runs: _addYouTubeToPlaylist's isIdle check
-    // (player.ts `|| isYtIndexing()`) is evaluated synchronously inside the
-    // callback and implements the index-then-autoplay contract — clearing
-    // first would silently queue the indexed playlist instead of playing it.
-    // The callback's own loadYouTubeVideo clears (and may re-arm) the session
-    // via clear-then-arm, hence the identity check before the final clear so
-    // we never clobber a session armed during the callback.
-    session.onComplete(ids);
-    if (getYtIndexingSession() === session) clearYtIndexingSession();
-    return;
-  }
-  // Reschedule through the live scope so scope disposal also kills the chain.
-  // Safe because indexing-session identity implies ytScope identity (see
-  // YtIndexingSession in _state.ts) — a null scope here means the session
-  // was already cleared and the top-of-body identity guard ends the chain.
-  getYtScope()?.timer(
-    'yt-indexing-poll',
-    () => _pollIndexingPlaylist(session, ids.length, attempts + 1),
-    INDEXING_POLL_INTERVAL_MS,
-  );
-}
-
-// ─── Scrape polling (mirrors the indexing poll above) ────────────────
-// Same lazy-population problem as indexing: the iframe's cuePlaylist call
-// returns CUED before YouTube has finished filling getPlaylist(), and seeking
-// from a single-video-mode reuse path leaves stale single-item state for a
-// few hundred ms. Reading once at CUED captures empty/stale data; polling
-// waits for the count to stabilize.
-const SCRAPE_POLL_INTERVAL_MS = 300;
-const SCRAPE_POLL_MAX_ATTEMPTS = 15; // ~4.5s ceiling
-
-function _pollScrapePlaylist(session: number, prevCount: number, attempts: number): void {
-  // Identity guard (mirror of _pollIndexingPlaylist): if the load this chain
-  // belongs to was superseded since this step was scheduled (any new
-  // createYouTubePlayer bumps scrapeSession — including the YT→YT reuse path
-  // that skips stopYouTubeMode's timer clears), a stale closure must not read
-  // the new player or run _finishScrape against the new track.
-  if (session !== _ifr.scrapeSession) return;
-  const player = getYouTubePlayer();
-  if (!player?.getPlaylist) {
-    _finishScrape(null);
-    return;
-  }
-  const ids = player.getPlaylist() || [];
-  const stabilized = ids.length > 0 && ids.length === prevCount;
-  if (stabilized) {
-    log.debug(`[YouTube] Scrape settled at ${ids.length} items after ${attempts} polls`);
-    _finishScrape(ids);
-    return;
-  }
-  if (attempts >= SCRAPE_POLL_MAX_ATTEMPTS) {
-    log.warn(`[YouTube] Scrape gave up after ${attempts} polls (last count: ${ids.length})`);
-    _finishScrape(ids.length > 0 ? ids : null);
-    return;
-  }
-  setManagedTimer(
-    'yt-scrape-poll',
-    () => _pollScrapePlaylist(session, ids.length, attempts + 1),
-    SCRAPE_POLL_INTERVAL_MS,
-  );
-}
-
-/**
- * Apply scrape results: update subItemsMap, switch the iframe to single-video
- * mode, dismiss the loader/toast that was shown when scraping started.
- *
- * On null/empty results we fall back to the entry-point videoId rather than
- * leaving the iframe stranded in CUED — the previous one-shot path silently
- * returned to native playback, but with autoplay=false it would just sit
- * there forever, which is exactly the "infinite loading" symptom on the
- * deferred-playlist navigation flow.
- */
-function _finishScrape(ids: string[] | null): void {
-  // Happy-path completion — cancel the safety net armed in createYouTubePlayer's
-  // reuse-needsScrape branch. No-op when scrape was started fresh (no timer).
-  clearManagedTimer('yt-scrape-safety');
-  _ifr.isScrapingPlaylist = false;
-  setYtLoadInProgress(false);
-  showLoader(false);
-
-  const requestedSubIdxRaw = _ifr.scrapeStartSubIndex ?? getState('youtube.currentSubIndex') ?? 0;
-  const requestedSubIdx = Number.isFinite(requestedSubIdxRaw) ? requestedSubIdxRaw : 0;
-  _ifr.scrapeStartSubIndex = null;
-
-  const player = getYouTubePlayer();
-  if (!player) return;
-
-  const currentTrack = getQueueItemById(getState('playlist.currentQueueItemId'));
-  const pid = currentTrack?.playlistId as string | undefined;
-
-  if (ids && ids.length > 0) {
-    const subIdx = Math.max(0, Math.min(requestedSubIdx, ids.length - 1));
-    if (pid) updateSubItemIds(pid, ids);
-    log.debug('[YouTube] Scrape captured IDs. Switching to single-video mode');
-    setYouTubeSubIndex(subIdx);
-    const targetVideoId = ids[subIdx] || ids[0];
-    rebindRetainedPlayerActiveTargetToVideo(player, targetVideoId);
-    if (!getYtAutoplayIntent() && player.cueVideoById) {
-      player.cueVideoById(targetVideoId, 0);
-    } else {
-      player.loadVideoById?.(targetVideoId, 0);
-      if (getYtAutoplayIntent() && player.playVideo) player.playVideo();
-    }
-    return;
-  }
-
-  log.warn('[YouTube] Scrape returned no IDs. Falling back to entry-point video');
-  showToast(t('youtube.fetch_failed'));
-  const entryVideoId = currentTrack?.videoId as string | undefined;
-  if (entryVideoId) {
-    setYouTubeSubIndex(0);
-    rebindRetainedPlayerActiveTargetToVideo(player, entryVideoId);
-    if (!getYtAutoplayIntent() && player.cueVideoById) {
-      player.cueVideoById(entryVideoId, 0);
-    } else {
-      player.loadVideoById?.(entryVideoId, 0);
-      if (getYtAutoplayIntent() && player.playVideo) player.playVideo();
-    }
-  }
-}
-
 function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstance }): void {
   // A destroyed/superseded iframe can still deliver queued API callbacks.
   // Fence by the event's official player identity before touching any shared
-  // load, indexing, prime, UI, or playlist state owned by its replacement.
+  // load, prime, UI, or playlist state owned by its replacement.
   if (event.target !== getYouTubePlayer()) return;
   const code = event.data;
 
@@ -3137,23 +2676,12 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
   setYtLoadInProgress(false);
   showLoader(false);
 
-  // Indexing in progress when the player errors out (e.g. invalid playlistId,
-  // error 150): drop the session so a subsequent Add-playlist attempt for a
-  // different ID doesn't fire the stale callback and corrupt the cached
-  // sub-items. The loader is already hidden unconditionally above.
-  const wasIndexing = isYtIndexing();
-  if (wasIndexing) {
-    clearYtIndexingSession();
-  }
-
   // Mode gate — mirror of onYouTubePlayerStateChange below. stopYouTubeMode
   // RETAINS the player on iOS (gesture preservation), so a late embed-check
   // error from an abandoned video can arrive AFTER the room left YouTube
   // mode; toasting or advancing the file/system-audio world here would skip
-  // the track the user just chose, room-wide. Indexing errors still pass —
-  // the add-playlist flow needs its failure feedback below (but never the
-  // playlist advance; see the wasIndexing return in the unavailable branch).
-  if (!isPlaybackModeYouTube() && !wasIndexing) return;
+  // the track the user just chose, room-wide.
+  if (!isPlaybackModeYouTube()) return;
 
   // Unavailable video (100 = removed/private, 101 & 150 = embed disabled):
   // there is no recovery path on this track — advance past it so the user
@@ -3205,17 +2733,10 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
       (intendedSubIds[intendedSubIdx] as string | undefined) ||
       (intendedTrack?.videoId as string | undefined) ||
       '';
-    if (!wasIndexing && erroredVid && intendedVid && erroredVid !== intendedVid) {
+    if (erroredVid && intendedVid && erroredVid !== intendedVid) {
       log.debug(
         `[YouTube] Ignoring stale unavailable error ${code} (vid=${erroredVid}, intended=${intendedVid})`,
       );
-      return;
-    }
-    // Add-flow failure (indexing an invalid/unavailable playlist): the error
-    // belongs to the ADD attempt, not the room's current track — feedback
-    // only, never advance the playing queue.
-    if (wasIndexing) {
-      showToast(t('youtube.video_unplayable'));
       return;
     }
     // A guest and a PRO device speak for themselves only: the room may well go
@@ -3237,23 +2758,22 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
   // can submit an unavailable observation. The player itself did load, so the
   // words must not send anybody to their network; only the Standard host, who
   // has the room's next track to choose, is told to go on.
-  if (wasIndexing) showToast(t('youtube.device_unavailable'));
-  else if (getState('room.context').kind === 'pro' || getState('network.hostConn')) {
+  if (getState('room.context').kind === 'pro' || getState('network.hostConn')) {
     showVideoRefusal('youtube.device_unavailable');
   } else showVideoRefusal('youtube.device_unavailable_next');
 }
 
 /**
- * Browser autoplay policy is not a media failure. Playlist indexing is
- * asynchronous, so iOS can legitimately lose the user-gesture window before
- * the resolved first video reaches playVideo(). Keep the selected occurrence
+ * Browser autoplay policy is not a media failure. A track is loaded
+ * asynchronously, so iOS can legitimately lose the user-gesture window before
+ * its video reaches playVideo(). Keep the selected occurrence
  * in place and ask for one explicit tap instead of letting the unavailable
  * watchdog advance to the second item.
  */
 function onYouTubeAutoplayBlocked(event: { target: YouTubePlayerInstance }): void {
   if (event.target !== getYouTubePlayer()) return;
   if (shouldIgnoreRetainedPlayerCallback(event.target)) return;
-  if (!isPlaybackModeYouTube() || isYtIndexing() || isYtPriming()) return;
+  if (!isPlaybackModeYouTube() || isYtPriming()) return;
   if (!getCurrentQueueItemId() || !getYtAutoplayIntent()) return;
 
   log.info('[YouTube] Scripted playback was blocked; waiting for an explicit user tap');
@@ -3332,7 +2852,6 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
   if (event.target !== getYouTubePlayer()) return;
   paceYouTubeUILoop();
   if (event.target === resettingResidentPlayer) return;
-  const indexing = isYtIndexing();
   const player = getYouTubePlayer();
   if (!player) return; // Player destroyed during async state transition
   const state = event.data;
@@ -3352,7 +2871,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
 
   if (
     state === YT.PlayerState.PLAYING &&
-    (isYtPrimeBouncePending() || (isYtPrimeReady() && !isPlaybackModeYouTube() && !indexing))
+    (isYtPrimeBouncePending() || (isYtPrimeReady() && !isPlaybackModeYouTube()))
   ) {
     setYtPrimeBouncePending(false);
     setYtPrimeReady(false);
@@ -3389,7 +2908,6 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     '';
   if (
     isPlaybackModeYouTube() &&
-    YOUTUBE_PRIME_VIDEO_ID &&
     stateVideoId === YOUTUBE_PRIME_VIDEO_ID &&
     intendedVideoId !== YOUTUBE_PRIME_VIDEO_ID
   ) {
@@ -3414,7 +2932,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     return;
   }
 
-  if (!isPlaybackModeYouTube() && !indexing) return;
+  if (!isPlaybackModeYouTube()) return;
   if (staleReusedFeedback) return;
 
   observeYouTubeNativeControlState(player, state);
@@ -3434,10 +2952,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     }
   }
 
-  if (
-    isPlaybackModeYouTube() &&
-    (state === YT.PlayerState.PLAYING || state === YT.PlayerState.CUED)
-  ) {
+  if (state === YT.PlayerState.PLAYING || state === YT.PlayerState.CUED) {
     applyYouTubeCaptionPolicy(player, getCurrentSessionId());
   }
 
@@ -3451,18 +2966,6 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     }
     // The pressed row plays, so a later prompt does not belong to that press.
     takePressedRow(getCurrentQueueItemId());
-
-    // Host: If playlist sub-item data is still missing, attempt immediate snapshot.
-    // This allows immediate Next/Prev navigation and highlights as soon as playback starts.
-    const hostConn = getState('network.hostConn');
-    if (!hostConn) {
-      const currentTrack = getQueueItemById(getState('playlist.currentQueueItemId'));
-      const pid = currentTrack?.playlistId;
-      if (pid && !getPlaylistSubItems(currentTrack)?.ids.length) {
-        log.debug('[YouTube] Playback started. Triggering immediate playlist snapshot');
-        _triggerPlaylistSnapshot(pid);
-      }
-    }
 
     // A controller's iframe/OS/headset PLAY reaches the iframe before
     // MUSIXQUARE playback state. Preserve only a proven native PLAY so
@@ -3486,9 +2989,8 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
       return; // Don't broadcast or update UI yet
     }
 
-    // Block-to-block YT-to-YT track transition: playTrack armed
-    // _pendingAutoSyncOnReady but issued the load with autoplay=true,
-    // so we passed straight through the pause-back guard above. Without
+    // A video that plays although autoplay is already intended passed straight
+    // through the pause-back guard above with its start still pending. Without
     // consuming the flag here the rendezvous would never fire (only
     // sub-video transitions had a path) and guests would drift after
     // every block switch. Pass isTrackTransition=true so the handler
@@ -3520,31 +3022,6 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     setPlaybackYouTubePaused();
     bus.emit('ui:update-play-state', false);
   } else if (state === YT.PlayerState.CUED) {
-    // Read the live session (not the `indexing` boolean captured at handler
-    // entry) so the poll chain is keyed to the exact session this CUED
-    // belongs to. The handler is synchronous, so no session can change
-    // between entry and here — this is about passing identity, not freshness.
-    const indexingSession = getYtIndexingSession();
-    if (indexingSession) {
-      log.debug('[YouTube] CUED during indexing. Polling for full list');
-      // YouTube populates getPlaylist() lazily for large playlists — a
-      // 100-track list commonly returns ~10 items on the first read after
-      // CUED. Firing the callback immediately would cache a truncated list
-      // and the playlist would "end" at sub-video 10. Poll until the count
-      // stabilizes (same count twice in a row) or a safety ceiling.
-      _pollIndexingPlaylist(indexingSession, -1, 0);
-      return;
-    }
-
-    const hostConn = getState('network.hostConn');
-    if (!hostConn && _ifr.isScrapingPlaylist) {
-      log.debug('[YouTube] CUED during scrape. Polling getPlaylist() for stable list');
-      // _ifr.isScrapingPlaylist stays true until _finishScrape runs so a
-      // second CUED transition during the poll doesn't double-trigger.
-      _pollScrapePlaylist(_ifr.scrapeSession, -1, 0);
-      return;
-    }
-
     // Persistent-player transitions now cue the incoming video before any
     // shared start. A reused iframe does not emit onReady again, so CUED is
     // the deterministic hand-off point for the pending zero-start/legacy
@@ -3711,8 +3188,8 @@ function updateYouTubeUI(): void {
   // While zero-start is preparing/armed/scheduled/starting, the controller
   // is the sole owner of the iframe timeline. The legacy UI loop must not
   // heal a heartbeat, project the warm-up position, or mistake a transient
-  // CUED/BUFFERING state for unavailable/native auto-advance. The real
-  // release PLAYING closes `inFlight` synchronously in the state handler,
+  // CUED/BUFFERING state for an unavailable video. The real release PLAYING
+  // closes `inFlight` synchronously in the state handler,
   // after which the ordinary loop resumes without a second code path.
   if (isYouTubeStartArmBusy()) return;
 
@@ -3789,10 +3266,10 @@ function updateYouTubeUI(): void {
         appliedHostOffset,
       )
     ) {
-      // Standard rooms still derive natural end and native playlist advance
-      // from the host iframe. Bring the physical and canonical clocks back
-      // together before either reaches that boundary; the offset remains
-      // participant-local everywhere else in the track.
+      // Standard rooms still derive the natural end from the host iframe. Bring
+      // the physical and canonical clocks back together before either reaches
+      // that boundary; the offset remains participant-local everywhere else in
+      // the track.
       bus.emit('youtube:set-coordinator-manual-offset', 0);
       return;
     }
@@ -3817,12 +3294,7 @@ function updateYouTubeUI(): void {
     const liveVideoId = isYouTubeLive({ getVideoData: readVideoData })
       ? readVideoData()?.video_id
       : '';
-    if (
-      state === 1 &&
-      liveVideoId &&
-      liveVideoId !== _ifr.liveVideoId &&
-      !_ifr.isScrapingPlaylist
-    ) {
+    if (state === 1 && liveVideoId && liveVideoId !== _ifr.liveVideoId) {
       _ifr.liveVideoId = liveVideoId;
       // The first YouTube track also opens the keep-open window.
       showToast(t('youtube.live_sync_warning'), { afterWindow: () => true });
@@ -3878,7 +3350,6 @@ function updateYouTubeUI(): void {
     // Excluded cases (each is a legitimate stall, not "unavailable"):
     //   - iOS gate overlay visible — user hasn't tapped yet
     //   - document.hidden — browser may throttle the iframe
-    //   - isScrapingPlaylist — CUED is intentional while indexing IDs
     //   - PLAYING/PAUSED — video is fine (ads live here too)
     //   - no network on this device — no video can load, so none is to blame
     const isHost = !getState('network.hostConn');
@@ -3916,8 +3387,7 @@ function updateYouTubeUI(): void {
       !isYouTubeLoadPaused() &&
       !iosOverlayVisible &&
       !document.hidden &&
-      !isBrowserReportedOffline() &&
-      !_ifr.isScrapingPlaylist;
+      !isBrowserReportedOffline();
     if (stuckEligible) {
       if (!_ifr.unavailableStuckSince) _ifr.unavailableStuckSince = Date.now();
       if (Date.now() - _ifr.unavailableStuckSince > UNAVAILABLE_STUCK_THRESHOLD_MS) {
@@ -3930,30 +3400,6 @@ function updateYouTubeUI(): void {
       _ifr.unavailableStuckSince = null;
     }
 
-    // Pre-empt slow native auto-advance. When the iframe's native playlist
-    // engine is active (playlistIdx !== -1), its automatic transition to
-    // the next video can stall for several seconds on large playlists.
-    // Intercepting 0.5~0.8s before the track ends lets us swap to
-    // single-video mode ourselves and keep guests in sync.
-    const hostConn = getState('network.hostConn');
-    if (!hostConn && playlistIdx !== -1 && state === 1 && _ifr.lastPreemptIdx !== playlistIdx) {
-      const timeRemaining = length - canonicalTime;
-      if (length > 0 && timeRemaining <= 0.8 && timeRemaining > 0) {
-        log.debug(
-          `[YouTube] Pre-empting native auto-advance (remaining: ${timeRemaining.toFixed(2)}s)`,
-        );
-        _ifr.lastPreemptIdx = playlistIdx;
-        // Route a PRO playlist boundary through the authority seam rather than
-        // exposing a public `next` command. An authorized controller reports
-        // the current video's near-end observation; an ordinary listener is
-        // consumed locally without mutating the room. Standard rooms retain
-        // the legacy internal-navigation fallback below.
-        if (routeCurrentProYouTubeObservation('ended')) return;
-        bus.emit('youtube:try-next-internal', () => {});
-        return;
-      }
-    }
-
     // Reset cache when playlist sub-index changes (= different video)
     let subIndexJustChanged = false;
     if (playlistIdx !== getCachedYtPlaylistIdx()) {
@@ -3961,7 +3407,6 @@ function updateYouTubeUI(): void {
       const prevIdx = getCachedYtPlaylistIdx();
       setCachedYtPlaylistIdx(playlistIdx);
       setCachedYtDuration(0);
-      _ifr.lastVideoTitle = '';
       _ifr.lastDurationVideoId = ''; // Force videoId re-read on next getVideoData poll
 
       // This tick deliberately skips getVideoData while subItemsMap supplies
@@ -3972,6 +3417,7 @@ function updateYouTubeUI(): void {
       const hostConn = getState('network.hostConn');
 
       // ── Guest-side: suppress independent auto-advance ──────────────
+      // Only a list that the host named without a video plays here natively.
       // YouTube iframe auto-advances to the next video in a playlist
       // independently on each device. In a Mix (RD...) playlist, the order
       // is personalized per device, so the guest's "next" video is likely
@@ -4005,25 +3451,11 @@ function updateYouTubeUI(): void {
         updatePlaybackTrackDetails({ artist: null }, currentTrack ?? null);
       }
 
-      // ── Host-side: sub-video auto-advance detection ────────────────
-      // YouTube IFrame auto-advances between sub-videos in a playlist
-      // WITHOUT firing an ENDED event, so our ENDED → playlist:next-track
-      // path never runs and guests diverge until drift correction catches up.
-      // Detect the transition here and start the track-transition rendezvous.
-      if (!hostConn && prevIdx !== -1 && playlistIdx >= 0 && !isYouTubeAutoSyncPending()) {
-        setYouTubeSubIndex(playlistIdx);
-        log.debug(
-          `[YouTube] Sub-video auto-advance detected: ${prevIdx} → ${playlistIdx} (state=${state}), applying 1-sec sync`,
-        );
-        bus.emit('youtube:sub-video-advanced');
-      }
-
       // Pre-emptive title update from subItemsMap (if available) for instant feedback
       if (currentTrack?.playlistId && playlistIdx >= 0) {
         const cachedTitle = getPlaylistSubItems(currentTrack)?.titles?.[playlistIdx];
         if (cachedTitle) {
           updatePlaybackTrackTitle(cachedTitle, currentTrack);
-          _ifr.lastVideoTitle = cachedTitle;
         }
       }
     }
@@ -4047,21 +3479,12 @@ function updateYouTubeUI(): void {
         playlistIdx,
       );
       if (vData?.title && videoDataMatchesSelection) {
-        const titleChanged = vData.title !== _ifr.lastVideoTitle;
-        _ifr.lastVideoTitle = vData.title;
-        // In a room with a host, the host is the sole authority for track title.
-        // The guest receives authoritative title via YOUTUBE_STATE/YOUTUBE_SYNC broadcasts.
-        // Overwriting title from guest's local iframe causes title flip-flop when
+        // A device without a host already took title and channel from this
+        // same read above. A guest takes only the channel: the host is the sole
+        // authority for the title and sends it in YOUTUBE_STATE/YOUTUBE_SYNC.
+        // Overwriting it from the guest's own iframe causes title flip-flop when
         // YouTube serves localized titles (e.g. Host Korean vs Guest English).
-        if (!getState('network.hostConn')) {
-          updatePlaybackTrackDetails({
-            title: vData.title,
-            ...(typeof vData.author === 'string' ? { artist: vData.author } : {}),
-          });
-          if (titleChanged) {
-            persistResolvedYouTubeTitle(getCurrentQueueItemId(), vData.video_id || '', vData.title);
-          }
-        } else if (typeof vData.author === 'string') {
+        if (getState('network.hostConn') && typeof vData.author === 'string') {
           updatePlaybackTrackDetails({
             artist: vData.author,
           });
@@ -4138,8 +3561,8 @@ function updateYouTubeUI(): void {
 // ─── iOS Play-Gate Overlay ─────────────────────────────────────────
 // iOS WebKit blocks iframe-embedded YouTube from autoplaying without a
 // direct tap inside the iframe region. This overlay detects when the
-// player has been stuck at UNSTARTED(-1) for >3s (see updateYouTubeUI)
-// and prompts the user to tap — the tap satisfies iOS gesture, unlocks
+// player has been stuck at UNSTARTED(-1) or CUED(5) for >3s although playback
+// is intended (see updateYouTubeUI) and prompts the user to tap — the tap satisfies iOS gesture, unlocks
 // the video element, and (for guests) immediately triggers a one-shot
 // rendezvous sync so playback starts aligned with the host instead of
 // starting from position 0 and relying on coarse drift correction.
@@ -4332,119 +3755,6 @@ export function refreshYouTubeDisplay(): void {
   }
 
   window.dispatchEvent(new Event('resize'));
-}
-
-/**
- * Snapshot the resolved videoId list from the YouTube player's internal queue.
- * This is the ONLY way to get the correct list for RD (Mixes), and lets us
- * drive navigation via loadVideoById so the iframe's native playlist engine
- * stays dormant for PL-type lists.
- *
- * Retry counts are tracked per-playlistId so concurrent snapshots of
- * different playlists don't share/clobber each other's attempt state.
- */
-const SNAPSHOT_MAX_RETRIES = 20;
-const _snapshotRetryCounts = new Map<string, number>();
-
-/**
- * Clear any pending playlist-snapshot retry timers + counter map. Called by
- * `stopYouTubeMode()` — without this, the 20-retry cap keeps firing against
- * a destroyed player (the early-return at `getYouTubePlayer()` makes each
- * call a no-op, but the timers pollute the registry and the Map leaks pids
- * across sessions).
- */
-export function clearSnapshotRetries(): void {
-  for (const pid of _snapshotRetryCounts.keys()) {
-    clearManagedTimer(`yt-snapshot-retry-${pid}`);
-  }
-  _snapshotRetryCounts.clear();
-}
-
-function _triggerPlaylistSnapshot(pid: string, isRetry = false): void {
-  if (
-    getQueueItemById(getCurrentQueueItemId())?.youtubeVideoIds ||
-    getState('youtube.subItemsMap')[pid]?.manifestComplete === true
-  ) {
-    _snapshotRetryCounts.delete(pid);
-    return;
-  }
-  // Fire-time identity check: this timer (and its 1s retry chain) can outlive
-  // the track that armed it — the YT→YT reuse path keeps the player and skips
-  // stopYouTubeMode's clears. A pid mismatch means getPlaylist() now describes
-  // a DIFFERENT track's list; writing it under the captured pid would poison
-  // subItemsMap on every device via the broadcast below.
-  const livePid = getState('player.currentTrackMeta')?.playlistId as string | undefined;
-  if (livePid !== pid) {
-    _snapshotRetryCounts.delete(pid);
-    return;
-  }
-
-  if (!isRetry) _snapshotRetryCounts.set(pid, 0);
-
-  try {
-    const player = getYouTubePlayer();
-    if (!player?.getPlaylist) return;
-
-    const subMap = getState('youtube.subItemsMap') || {};
-    const existingIds = subMap[pid]?.ids || [];
-
-    const ids = player.getPlaylist() || [];
-
-    // YouTube's player sometimes returns a placeholder single-item list
-    // before the real playlist has fully resolved. If we don't already
-    // have a full list cached, retry until we get 2+ items (or give up).
-    if (!Array.isArray(ids) || ids.length === 0 || (ids.length === 1 && existingIds.length <= 1)) {
-      const attempts = _snapshotRetryCounts.get(pid) ?? 0;
-      if (attempts < SNAPSHOT_MAX_RETRIES) {
-        _snapshotRetryCounts.set(pid, attempts + 1);
-        log.debug(
-          `[YouTube Snapshot] Empty/single list for ${pid}, retrying (${attempts + 1}/${SNAPSHOT_MAX_RETRIES})`,
-        );
-        setManagedTimer(
-          `yt-snapshot-retry-${pid}`,
-          () => _triggerPlaylistSnapshot(pid, true),
-          1000,
-        );
-      } else {
-        log.warn(`[YouTube Snapshot] Gave up on ${pid} after ${SNAPSHOT_MAX_RETRIES} retries`);
-        _snapshotRetryCounts.delete(pid);
-      }
-      return;
-    }
-
-    // CRITICAL: If the player is in single-video mode (loadVideoById), getPlaylist()
-    // often returns an array of length 1. Do not overwrite our full list with this.
-    if (existingIds.length > 1 && ids.length <= 1) {
-      log.debug('[YouTube Snapshot] Ignoring skewed snapshot (single-video mode):', pid);
-      _snapshotRetryCounts.delete(pid);
-      return;
-    }
-
-    _snapshotRetryCounts.delete(pid);
-    log.info(`[YouTube Snapshot] Captured ${ids.length} items:`, pid);
-
-    // Preserve fetched titles by video identity when the playlist has changed.
-    updateSubItemIds(pid, ids);
-    const titles = getState('youtube.subItemsMap')[pid]?.titles || [];
-
-    // Broadcast to guests so they use this static list for sub-navigation
-    broadcast({
-      type: MSG.YOUTUBE_PLAYLIST_INFO,
-      playlistId: pid,
-      ids,
-      titles,
-    });
-
-    // Start fetching titles in the background
-    fetchPlaylistSubTitles(pid, ids).catch((error) => {
-      log.warn(`[YouTube Snapshot] Background title fetch failed for ${pid}`, error);
-    });
-
-    // Clear any pending snapshot timers as we just finished it
-    clearManagedTimer('yt-playlist-snapshot');
-  } catch (e) {
-    log.warn('[YouTube Snapshot] Error:', e);
-  }
 }
 
 export const updateYouTubeUIForTests = updateYouTubeUI;

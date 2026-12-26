@@ -494,6 +494,97 @@ const localizedDescriptions = Object.freeze({
 
 type MaintenanceLanguage = keyof typeof localizedDescriptions;
 
+const localizedTitles: Readonly<Record<MaintenanceLanguage, string>> = Object.freeze({
+  ar: 'الخدمة قيد الصيانة',
+  bg: 'Профилактика на услугата',
+  bn: 'পরিষেবার রক্ষণাবেক্ষণ চলছে',
+  cs: 'Probíhá údržba',
+  de: 'Wartungsarbeiten',
+  da: 'Vedligeholdelse i gang',
+  el: 'Εργασίες συντήρησης',
+  en: 'Service check in progress',
+  es: 'Servicio en mantenimiento',
+  fa: 'سرویس در حال تعمیر و نگهداری است',
+  fi: 'Huolto käynnissä',
+  fil: 'Nasa maintenance ang serbisyo',
+  fr: 'Service en maintenance',
+  he: 'השירות בתחזוקה',
+  hi: 'सेवा का रखरखाव चल रहा है',
+  hu: 'Karbantartás alatt',
+  id: 'Sedang dalam pemeliharaan',
+  it: 'Manutenzione in corso',
+  ja: 'メンテナンス中です',
+  ko: '서비스를 점검하고 있어요',
+  gu: 'સેવાની જાળવણી ચાલી રહી છે',
+  kn: 'ಸೇವೆಯ ನಿರ್ವಹಣೆ ನಡೆಯುತ್ತಿದೆ',
+  ms: 'Sedang diselenggara',
+  ml: 'അറ്റകുറ്റപ്പണി നടക്കുന്നു',
+  mr: 'सेवेची देखभाल सुरू आहे',
+  nb: 'Vedlikehold pågår',
+  nl: 'Service in onderhoud',
+  pl: 'Przerwa techniczna',
+  pa: 'ਸੇਵਾ ਦੀ ਸਾਂਭ-ਸੰਭਾਲ ਚੱਲ ਰਹੀ ਹੈ',
+  'pt-br': 'Serviço em manutenção',
+  ru: 'Технические работы',
+  ro: 'Lucrări de mentenanță',
+  ta: 'சேவைப் பராமரிப்பு நடைபெறுகிறது',
+  sv: 'Underhåll pågår',
+  te: 'సేవా నిర్వహణ జరుగుతోంది',
+  th: 'ปิดปรับปรุงชั่วคราว',
+  tr: 'Bakım çalışması',
+  uk: 'Технічні роботи',
+  ur: 'سروس کی دیکھ بھال جاری ہے',
+  vi: 'Dịch vụ đang bảo trì',
+  'zh-hans': '正在进行维护',
+  'zh-hant': '服務維護中',
+});
+
+/** The app's own word for it (common.retry in src/i18n). */
+const localizedRetryLabels: Readonly<Record<MaintenanceLanguage, string>> = Object.freeze({
+  ar: 'إعادة المحاولة',
+  bg: 'Нов опит',
+  bn: 'আবার চেষ্টা করুন',
+  cs: 'Zkusit znovu',
+  de: 'Wiederholen',
+  da: 'Prøv igen',
+  el: 'Επανάληψη',
+  en: 'Retry',
+  es: 'Reintentar',
+  fa: 'تلاش دوباره',
+  fi: 'Yritä taas',
+  fil: 'Subukan muli',
+  fr: 'Réessayer',
+  he: 'ניסיון חוזר',
+  hi: 'फिर कोशिश करें',
+  hu: 'Újra',
+  id: 'Coba lagi',
+  it: 'Riprova',
+  ja: '再試行',
+  ko: '다시 시도',
+  gu: 'ફરી પ્રયાસ કરો',
+  kn: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  ms: 'Cuba lagi',
+  ml: 'വീണ്ടും ശ്രമിക്കുക',
+  mr: 'पुन्हा प्रयत्न करा',
+  nb: 'Prøv igjen',
+  nl: 'Opnieuw',
+  pl: 'Ponów próbę',
+  pa: 'ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
+  'pt-br': 'Tentar de novo',
+  ru: 'Повторить',
+  ro: 'Reîncearcă',
+  ta: 'மீண்டும் முயல்க',
+  sv: 'Försök igen',
+  te: 'మళ్లీ ప్రయత్నించు',
+  th: 'ลองอีกครั้ง',
+  tr: 'Tekrar dene',
+  uk: 'Повторити',
+  ur: 'دوبارہ کوشش کریں',
+  vi: 'Thử lại',
+  'zh-hans': '重试',
+  'zh-hant': '重試',
+});
+
 function isMaintenanceLanguage(value: string): value is MaintenanceLanguage {
   return Object.hasOwn(localizedDescriptions, value);
 }
@@ -2491,6 +2582,13 @@ function maintenanceHeaders(
   };
 }
 
+/**
+ * One notice in the look of the app's own dialog, like the other lone windows
+ * outside the app. The page may load nothing while the service is checked, so
+ * it carries the rules of public/notice-window.css itself, with the theme and
+ * contrast of the device; src/ui/__tests__/notice-window.test.ts holds the
+ * copy. Without scripts or forms, a link to the same address tries again.
+ */
 function maintenanceHtml(language: MaintenanceLanguage): string {
   const description = localizedDescriptions[language];
   const metadataDescription = description
@@ -2524,29 +2622,150 @@ function maintenanceHtml(language: MaintenanceLanguage): string {
   <meta name="twitter:image" content="https://musixquare.com/og-maintenance.png">
   <meta name="twitter:image:alt" content="Maintenance · MUSIXQUARE">
   <style>
-    :root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#e4e4e1;color:#171717;font-family:Inter,Pretendard,system-ui,-apple-system,sans-serif;padding:clamp(28px,7vw,88px)}main{width:min(960px,100%)}h1{margin:0}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}.headline{display:block;font-size:clamp(34px,4.3vw,52px);font-weight:560;line-height:1.08;letter-spacing:-.04em;text-wrap:balance}.headline-lead{white-space:nowrap}.wordmark{display:inline-block;width:6em;max-width:calc(100% - 2em);height:auto;margin-right:clamp(8px,.2em,11px);color:#171717;vertical-align:middle}p{max-width:38rem;margin:clamp(26px,4vw,38px) 0 0;color:#5f5f5b;font-size:clamp(16px,2.5vw,19px);line-height:1.65;word-break:keep-all}@media(max-width:520px){.headline{font-size:clamp(34px,9vw,40px)}}@media(orientation:landscape) and (max-height:520px){body{padding:24px clamp(32px,8vw,72px)}.headline{font-size:clamp(32px,4.8vw,40px)}p{margin-top:20px;font-size:16px;line-height:1.5}}
+    :root {
+      --bg: #121212; --surface-1: #1a1a1a; --text-main: #eeeeee; --text-sub: #a1a1aa;
+      --primary: #3b82f6; --primary-filled: #3b82f6; --primary-filled-hover: #458bff;
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #fafafb; --surface-1: #ffffff; --text-main: #303540; --text-sub: #585f66;
+        --primary-filled-hover: #3178eb;
+        color-scheme: light;
+      }
+    }
+    @media (prefers-contrast: more) {
+      :root {
+        --bg: #000000; --surface-1: #0a0a0a; --text-main: #ffffff; --text-sub: #f2f2f2;
+        --primary: #8ab4ff; --primary-filled: #0047a8; --primary-filled-hover: #0e50b2;
+      }
+    }
+    @media (prefers-contrast: more) and (prefers-color-scheme: light) {
+      :root {
+        --bg: #f2f2f2; --surface-1: #ffffff; --text-main: #000000; --text-sub: #111111;
+        --primary: #0047a8; --primary-filled-hover: #003f99;
+      }
+    }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 24px;
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      background: var(--bg);
+    }
+    .notice {
+      --dialog-squircle-corner: 34px;
+      width: 100%;
+      max-width: 380px;
+      border-radius: 32px;
+      background: var(--surface-1);
+      clip-path: polygon(
+        0 var(--dialog-squircle-corner), 0.2px 29px, 0.8px 24.5px, 1.8px 20.5px, 3.1px 17px,
+        4.9px 14px, 7px 10.8px, 9.5px 8.5px, 12.4px 6.4px, 15.6px 4.6px, 19.2px 3px, 23px 1.7px,
+        26.8px 0.8px, 30.5px 0.2px, var(--dialog-squircle-corner) 0,
+        calc(100% - var(--dialog-squircle-corner)) 0, calc(100% - 30.5px) 0.2px,
+        calc(100% - 26.8px) 0.8px, calc(100% - 23px) 1.7px, calc(100% - 19.2px) 3px,
+        calc(100% - 15.6px) 4.6px, calc(100% - 12.4px) 6.4px, calc(100% - 9.5px) 8.5px,
+        calc(100% - 7px) 10.8px, calc(100% - 4.9px) 14px, calc(100% - 3.1px) 17px,
+        calc(100% - 1.8px) 20.5px, calc(100% - 0.8px) 24.5px, calc(100% - 0.2px) 29px,
+        100% var(--dialog-squircle-corner), 100% calc(100% - var(--dialog-squircle-corner)),
+        calc(100% - 0.2px) calc(100% - 29px), calc(100% - 0.8px) calc(100% - 24.5px),
+        calc(100% - 1.8px) calc(100% - 20.5px), calc(100% - 3.1px) calc(100% - 17px),
+        calc(100% - 4.9px) calc(100% - 14px), calc(100% - 7px) calc(100% - 10.8px),
+        calc(100% - 9.5px) calc(100% - 8.5px), calc(100% - 12.4px) calc(100% - 6.4px),
+        calc(100% - 15.6px) calc(100% - 4.6px), calc(100% - 19.2px) calc(100% - 3px),
+        calc(100% - 23px) calc(100% - 1.7px), calc(100% - 26.8px) calc(100% - 0.8px),
+        calc(100% - 30.5px) calc(100% - 0.2px), calc(100% - var(--dialog-squircle-corner)) 100%,
+        var(--dialog-squircle-corner) 100%, 30.5px calc(100% - 0.2px), 26.8px calc(100% - 0.8px),
+        23px calc(100% - 1.7px), 19.2px calc(100% - 3px), 15.6px calc(100% - 4.6px),
+        12.4px calc(100% - 6.4px), 9.5px calc(100% - 8.5px), 7px calc(100% - 10.8px),
+        4.9px calc(100% - 14px), 3.1px calc(100% - 17px), 1.8px calc(100% - 20.5px),
+        0.8px calc(100% - 24.5px), 0.2px calc(100% - 29px),
+        0 calc(100% - var(--dialog-squircle-corner))
+      );
+    }
+    .notice-title, .notice-message {
+      margin: 0;
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+    }
+    .notice-title { padding: 30px 32px 8px; font-size: 20px; font-weight: 700; line-height: 1.3; }
+    .notice-message {
+      padding: 8px 32px 24px;
+      color: var(--text-sub);
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1.58;
+      white-space: pre-line;
+    }
+    :root:lang(ja) .notice-title, :root:lang(ja) .notice-message,
+    :root:lang(zh) .notice-title, :root:lang(zh) .notice-message {
+      word-break: normal;
+      line-break: strict;
+    }
+    :root:lang(ja) .notice-title, :root:lang(ja) .notice-message {
+      word-break: auto-phrase;
+      text-wrap: pretty;
+    }
+    .notice-actions { display: flex; margin: 0; padding: 0 32px 30px; }
+    .notice-action {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 56px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 28px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--primary-filled);
+      color: #fff;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.25;
+      text-align: center;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+      cursor: pointer;
+      transition: background-color 0.18s ease, transform 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .notice-action:active { background: var(--primary-filled-hover); transform: scale(0.98); }
+    .notice-action:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    @media (max-width: 360px) { .notice-action { padding: 0 24px; } }
+    @media (max-height: 480px) {
+      .notice-title { padding-top: 22px; }
+      .notice-message { padding-bottom: 16px; }
+      .notice-actions { padding-bottom: 22px; }
+      .notice-action { min-height: 48px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .notice-action { transition: none; } }
+    @media (forced-colors: active) {
+      .notice { border: 1px solid CanvasText; clip-path: none; }
+      .notice-action { border: 1px solid ButtonText; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1 lang="en" dir="ltr">
-      <span class="sr-only">MUSIXQUARE is temporarily unavailable.</span>
-      <span class="headline" aria-hidden="true"><span class="headline-lead"><svg class="wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="43 12 214 26" fill="currentColor" focusable="false">
-      <polygon points="45.4679049 17.3182774 45.4732381 35.3182767 49.9732379 35.3169433 49.9679047 17.3169441 54.4679045 17.3156108 54.4732377 35.31561 58.9732375 35.3142767 58.9679043 17.3142775 63.4679041 17.3129442 63.4732373 35.3129434 67.9732371 35.3116101 67.9679039 17.3116109 67.9665706 12.8116111 45.4665715 12.8182776 45.4679049 17.3182774"></polygon>
-      <polygon points="85.971903 30.806277 76.9719034 30.8089436 76.9665702 12.8089444 72.4665704 12.8102778 72.4719036 30.810277 72.4732369 35.3102768 90.4732361 35.3049435 90.4719028 30.8049437 90.4665696 12.8049445 85.9665698 12.8062778 85.971903 30.806277"></polygon>
-      <polygon points="94.9679027 17.303611 94.969236 21.8036108 94.9705693 26.3036106 108.4705687 26.2996106 108.471902 30.7996104 94.9719026 30.8036104 94.9732359 35.3036102 112.9732352 35.2982769 112.9719018 30.7982771 112.9705685 26.2982773 112.9692352 21.7982775 99.4692358 21.8022775 99.4679025 17.3022777 112.9679019 17.2982777 112.9665686 12.7982779 94.9665694 12.8036112 94.9679027 17.303611"></polygon>
-      <rect x="117.4699016" y="12.7962774" width="4.5" height="22.5"></rect>
-      <polygon points="139.316543 12.7904706 134.5936888 19.9509279 129.8665923 12.7932706 124.4665681 12.7948706 131.8948278 24.0426701 124.4732347 35.2948696 129.8732588 35.2932696 134.596113 28.1328123 139.3232096 35.2904696 144.7232338 35.2888696 137.294974 24.0410701 144.7165672 12.7888706 139.316543 12.7904706"></polygon>
-      <path d="M147.2179004,17.2881297l.0039999,13.4999994.0013333,4.4999998,6.7499997-.002.0008,2.7000121,4.4999998-.0013333-.0008-2.7000121,6.7499997-.002-.0013333-4.4999998-.0039999-13.4999994-.0013333-4.4999998-17.9999992.0053333.0013333,4.4999998ZM160.7178998,17.2841298l.0039999,13.4999994-2.2499999.0006667-.0006667-2.2499999-4.4999998.0013333.0006667,2.2499999-2.2499999.0006667-.0039999-13.4999994,8.9999996-.0026666Z"></path>
-      <polygon points="183.2218988 30.7774626 174.2218992 30.7801292 174.2165659 12.78013 169.7165661 12.7814633 169.7218994 30.7814625 169.7232327 35.2814623 187.7232319 35.2761291 187.7218986 30.7761293 187.7165653 12.7761301 183.2165655 12.7774634 183.2218988 30.7774626"></polygon>
-      <path d="M192.2178984,17.2747966l.0053333,17.9999992,4.4999998-.0013333-.0026666-8.9999996,8.9999996-.0026666.0026666,8.9999996,4.4999998-.0013333-.0053333-17.9999992-.0013333-4.4999998-17.9999992.0053333.0013333,4.4999998ZM205.7178978,17.2707966l.0013333,4.4999998-8.9999996.0026666-.0013333-4.4999998,8.9999996-.0026666Z"></path>
-      <path d="M232.7205633,26.2627963l-.0039999-13.4999994-17.9999992.0053333.0039999,13.4999994.0026666,8.9999996,4.4999998-.0013333-.0026666-8.9999996,4.6248777-.0013703,5.8306272,10.0920839,3.89655-2.2511546-4.5310104-7.8424689,3.6789549-.00109ZM219.2178972,17.2667967l8.9999996-.0026666.0013333,4.4999998-8.9999996.0026666-.0013333-4.4999998Z"></path>
-      <rect x="237.2284599" y="12.7587935" width="18" height="4.5"></rect>
-      <rect x="237.2311266" y="21.7594598" width="13.5" height="4.5"></rect>
-      <rect x="237.2337931" y="30.7587928" width="18" height="4.5"></rect>
-      </svg><span>is</span></span> temporarily unavailable.</span>
-    </h1>
-    <p>${description}</p>
+  <main class="notice">
+    <h1 class="notice-title">${localizedTitles[language]}</h1>
+    <p class="notice-message">${description}</p>
+    <div class="notice-actions">
+      <a class="notice-action" href="">${localizedRetryLabels[language]}</a>
+    </div>
   </main>
 </body>
 </html>`;

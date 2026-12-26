@@ -418,7 +418,7 @@ describe('system capture restoration across a local manual-offset transaction', 
     expect(gate.isStandardHostManualOffsetTransactionPending()).toBe(false);
   });
 
-  it.each(['player', 'session', 'room', 'queue', 'subindex', 'mode', 'cancel', 'reset'] as const)(
+  it.each(['player', 'session', 'room', 'queue', 'subindex', 'mode', 'pause', 'reset'] as const)(
     'does not expose a retired transaction intent after %s changes',
     async (part) => {
       const h = await startB();
@@ -432,7 +432,7 @@ describe('system capture restoration across a local manual-offset transaction', 
       if (part === 'queue') setState('playlist.currentQueueItemId', A);
       if (part === 'subindex') setState('youtube.currentSubIndex', 1);
       if (part === 'mode') setState('playback.mode', 'file');
-      if (part === 'cancel') gate.cancelStandardHostManualOffsetTransaction();
+      if (part === 'pause') gate.deferPastStandardHostManualOffset(() => undefined, 'pause');
       if (part === 'reset') gate.resetStandardHostManualOffsetTransaction();
       expect(gate.getStandardHostManualOffsetPlaybackIntent()).toBeNull();
     },

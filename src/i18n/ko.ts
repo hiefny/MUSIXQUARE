@@ -10,9 +10,11 @@ const ko = {
   'app.search_title': 'MUSIXQUARE 뮤직스퀘어',
   'app.search_description':
     '스마트폰, 태블릿, PC를 연결해 하나의 동기화된 무선 오디오 시스템을 만들어 보세요. 음악·YouTube·시스템 오디오를 설치 없이 브라우저에서 함께 재생할 수 있습니다.',
-  'app.start_failed': '앱을 시작하지 못했어요.',
+  'app.start_failed': '앱을 시작하지 못했어요',
+  'app.start_failed_hint': '인터넷 연결을 확인하고 다시 시도해 주세요.',
+  'app.javascript_title': '자바스크립트를 켜 주세요',
   'app.javascript_required':
-    'MUSIXQUARE를 쓰려면 자바스크립트가 필요해요. 브라우저 설정에서 자바스크립트를 켜고 다시 시도해 주세요.',
+    'MUSIXQUARE를 쓰려면 자바스크립트가 필요해요. 브라우저 설정에서 켜고 다시 시도해 주세요.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': '확인',
@@ -615,8 +617,6 @@ const ko = {
   'youtube.enter_link_toast': 'YouTube 링크를 입력하세요',
   'youtube.tap_to_play': '탭하여 재생',
   'youtube.added_to_playlist': '재생목록에 추가됐어요',
-  'youtube.loading_large_playlist': '대형 플레이리스트를 불러오고 있어요',
-  'youtube.indexing_playlist': '플레이리스트 목록 분석 중...',
   'youtube.search_button': '검색',
   'youtube.search_prompt': 'Enter 또는 검색을 눌러 영상을 찾아보세요',
   'youtube.search_prompt_long': 'Enter 또는 검색을 누르면 앞의 120자로 찾아요',

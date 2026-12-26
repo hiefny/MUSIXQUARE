@@ -95,7 +95,9 @@ const APP_SHELL = [
   './index.html',
   './account-complete.html',
   './account-complete.js',
-  './account-complete.css',
+  './notice-window.css',
+  './notice-page.js',
+  './events/theme.js',
   BOOTSTRAP_CACHE_KEY,
   './fouc-cleanup.js',
   './noscript.css',
@@ -112,6 +114,34 @@ const APP_SHELL = [
   './favicon.svg?v=8427697ea030',
   ...BUILD_ENTRY_ASSETS,
 ];
+
+// What a page shows that neither the network nor a cache can answer: the lone
+// notice of a missing page (public/404.html) with its own words. Its sheet and
+// scripts are in APP_SHELL; browser/classic-runtime/notice-page.ts puts the
+// text in the visitor's language. Retry opens the same address again.
+const OFFLINE_PAGE = `<!doctype html>
+<html lang="en" data-notice="offline">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#121212" />
+    <title>You're offline · MUSIXQUARE</title>
+    <script src="/events/theme.js"></script>
+    <link rel="stylesheet" href="/notice-window.css" />
+    <script src="/notice-page.js" defer></script>
+  </head>
+  <body>
+    <main class="notice">
+      <h1 id="notice-title" class="notice-title">You're offline</h1>
+      <p id="notice-message" class="notice-message">Check your internet connection and try again.</p>
+      <div class="notice-actions">
+        <a id="notice-action" class="notice-action" href="">Retry</a>
+      </div>
+    </main>
+  </body>
+</html>
+`;
 
 // Every app language has one app entry (`/<code>/`) on the App Worker. A unit
 // row pins this list to LANGUAGE_OPTIONS. Each language's install metadata
@@ -1152,10 +1182,19 @@ async function matchVisitedPublicDocument(request: Request): Promise<Response | 
   }
 }
 
+function offlinePageResponse(): Response {
+  return new Response(OFFLINE_PAGE, {
+    status: 503,
+    statusText: 'Service Unavailable',
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
 // A public document loads like an uncontrolled page: no navigation deadline and
 // no shell substitution. Only a failed network falls back to the page's own
-// visited copy; without one the load fails offline. The worker's own copy for
-// the cache keeps the navigation deadline, so its work still ends in time.
+// visited copy; without one the page says that there is no internet. The
+// worker's own copy for the cache keeps the navigation deadline, so its work
+// still ends in time.
 function respondWithPublicDocument(event: FetchEvent, request: Request): void {
   const networkResponse = fetch(request);
   const visitedCopy = matchVisitedPublicDocument(request);
@@ -1189,9 +1228,7 @@ function respondWithPublicDocument(event: FetchEvent, request: Request): void {
         return await networkResponse;
       } catch (_) {
         const fallback = await visitedCopy;
-        return fallback
-          ? markCachedNavigationResponse(fallback)
-          : new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+        return fallback ? markCachedNavigationResponse(fallback) : offlinePageResponse();
       }
     })(),
   );
@@ -1281,9 +1318,7 @@ serviceWorker.addEventListener('fetch', (event) => {
           return await networkResponse;
         } catch (_) {
           const fallback = await cachedShell;
-          return fallback
-            ? markCachedNavigationResponse(fallback)
-            : new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+          return fallback ? markCachedNavigationResponse(fallback) : offlinePageResponse();
         }
       })(),
     );

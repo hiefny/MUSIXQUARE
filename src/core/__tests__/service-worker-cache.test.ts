@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { JSDOM } from 'jsdom';
 import type { Mock } from 'vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -44,6 +45,11 @@ const APP_SHELL_SOURCE = /\bconst\s+APP_SHELL\s*=\s*\[([\s\S]*?)\]\s*;/u.exec(
 if (!APP_SHELL_SOURCE) {
   throw new Error('Unable to resolve the service worker app shell');
 }
+// The compiler writes a closing script tag inside a string as <\/script>.
+const OFFLINE_PAGE = /\bconst OFFLINE_PAGE = `([\s\S]*?)`;/u
+  .exec(SERVICE_WORKER_SOURCE)?.[1]
+  ?.replaceAll('<\\/', '</');
+if (!OFFLINE_PAGE) throw new Error('Unable to resolve the page without internet');
 const RETIRED_CACHE_VERSION = 'v194';
 // Same-origin documents that are not the installed app: the App Worker serves
 // each as its own page, so the service worker must never answer with the room
@@ -141,7 +147,17 @@ describe('service worker cache policy', () => {
   it('precaches the queryless account-completion document and its stable assets', () => {
     expect(APP_SHELL_SOURCE).toContain('./account-complete.html');
     expect(APP_SHELL_SOURCE).toContain('./account-complete.js');
-    expect(APP_SHELL_SOURCE).toContain('./account-complete.css');
+    expect(APP_SHELL_SOURCE).toContain('./notice-window.css');
+    expect(APP_SHELL_SOURCE).toContain('./events/theme.js');
+  });
+
+  it('precaches everything the page without internet links', () => {
+    const { document } = new JSDOM(OFFLINE_PAGE).window;
+    const files = [...document.querySelectorAll('script, link')].map(
+      (element) => element.getAttribute('src') ?? element.getAttribute('href') ?? '',
+    );
+    expect(files).toEqual(['/events/theme.js', '/notice-window.css', '/notice-page.js']);
+    for (const file of files) expect(APP_SHELL_SOURCE, file).toContain(`".${file}"`);
   });
 
   it('precaches no font sheet or font file at install', () => {
@@ -1657,7 +1673,9 @@ describe('service worker cache policy', () => {
         new Request(`https://musixquare.com${pathname}`, { headers: { accept: 'text/html' } }),
       );
       expect(response.status).toBe(503);
-      expect(await response.text()).toBe('Offline');
+      expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.text()).toBe(OFFLINE_PAGE);
       expect(cacheMatch).not.toHaveBeenCalledWith('./index.html', expect.anything());
       expect(cachePut).not.toHaveBeenCalled();
     },

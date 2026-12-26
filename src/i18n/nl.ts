@@ -15,7 +15,9 @@ const nl: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Maak van telefoons, tablets en computers één gesynchroniseerd draadloos audiosysteem. Speel muziek, YouTube en systeemaudio samen af in je browser, zonder iets te installeren.',
-  'app.start_failed': 'De app kon niet worden gestart.',
+  'app.start_failed': 'De app kon niet worden gestart',
+  'app.start_failed_hint': 'Controleer je internetverbinding en probeer het opnieuw.',
+  'app.javascript_title': 'Schakel JavaScript in',
   'app.javascript_required':
     'MUSIXQUARE heeft JavaScript nodig. Schakel JavaScript in via de instellingen van je browser en probeer het opnieuw.',
   // Common
@@ -654,8 +656,6 @@ const nl: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Voer een YouTube-link in',
   'youtube.tap_to_play': 'TIK OM AF TE SPELEN',
   'youtube.added_to_playlist': 'Toegevoegd aan afspeellijst',
-  'youtube.loading_large_playlist': 'Grote afspeellijst laden...',
-  'youtube.indexing_playlist': 'Items in de afspeellijst analyseren...',
   'youtube.search_button': 'Zoeken',
   'youtube.search_prompt': "Druk op Enter of Zoeken om video's te vinden",
   'youtube.search_prompt_long': 'Druk op Enter of Zoeken om met de eerste 120 tekens te zoeken',

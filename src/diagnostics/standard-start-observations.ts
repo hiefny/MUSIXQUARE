@@ -62,8 +62,6 @@ const METRIC_FIELDS = [
   'releaseClockOffsetMs',
   'sampleClockOffsetMs',
   'releaseLatenessMs',
-  'appliedCatchUpMs',
-  'uncorrectedLatenessMs',
   'timelineDriftMs',
   'learningDriftMs',
   'clockOffsetDeltaMs',

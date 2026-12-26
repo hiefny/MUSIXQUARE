@@ -11,6 +11,8 @@ const th: Record<I18nKey, string> = {
   'app.search_description':
     'เปลี่ยนโทรศัพท์ แท็บเล็ต และคอมพิวเตอร์ให้เป็นระบบเสียงไร้สายหนึ่งเดียวที่ซิงก์กัน เล่นเพลง YouTube และเสียงระบบร่วมกันได้ในเบราว์เซอร์โดยไม่ต้องติดตั้ง',
   'app.start_failed': 'เริ่มแอปไม่ได้',
+  'app.start_failed_hint': 'ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง',
+  'app.javascript_title': 'โปรดเปิดใช้ JavaScript',
   'app.javascript_required':
     'MUSIXQUARE ต้องใช้ JavaScript โปรดเปิดใช้ JavaScript ในการตั้งค่าเบราว์เซอร์แล้วลองอีกครั้ง',
 
@@ -593,8 +595,6 @@ const th: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'ใส่ลิงก์ YouTube',
   'youtube.tap_to_play': 'แตะเพื่อเล่น',
   'youtube.added_to_playlist': 'เพิ่มลงเพลย์ลิสต์แล้ว',
-  'youtube.loading_large_playlist': 'กำลังโหลดเพลย์ลิสต์ขนาดใหญ่...',
-  'youtube.indexing_playlist': 'กำลังวิเคราะห์รายการในเพลย์ลิสต์...',
   'youtube.search_button': 'ค้นหา',
   'youtube.search_prompt': 'กด Enter หรือปุ่มค้นหาเพื่อหาวิดีโอ',
   'youtube.search_prompt_long': 'กด Enter หรือปุ่มค้นหาเพื่อค้นหาด้วย 120 อักขระแรก',

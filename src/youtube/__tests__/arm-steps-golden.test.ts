@@ -631,7 +631,6 @@ async function runProArm(script: Script): Promise<string[]> {
       videoId: TARGET,
       subIndex: 0,
       targetSeconds: 0,
-      strategy: 'resident',
       desiredMuted: false,
       desiredVolume: 80,
     })

@@ -12,7 +12,9 @@ const te: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ఫోన్‌లు, టాబ్లెట్‌లు, కంప్యూటర్‌లను ఒకే సింక్ చేసిన వైర్‌లెస్ ఆడియో సిస్టమ్‌గా మార్చండి. ఇన్‌స్టాలేషన్ అవసరం లేకుండా బ్రౌజర్‌లో సంగీతం, YouTube, సిస్టమ్ ఆడియోను కలిసి ప్లే చేయండి.',
-  'app.start_failed': 'యాప్‌ను ప్రారంభించలేకపోయాం.',
+  'app.start_failed': 'యాప్‌ను ప్రారంభించలేకపోయాం',
+  'app.start_failed_hint': 'మీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేసి, మళ్లీ ప్రయత్నించండి.',
+  'app.javascript_title': 'JavaScriptను ఆన్ చేయండి',
   'app.javascript_required':
     'MUSIXQUARE కోసం JavaScript అవసరం. మీ బ్రౌజర్ సెట్టింగ్‌లలో JavaScriptను ఆన్ చేసి, మళ్లీ ప్రయత్నించండి.',
 
@@ -606,8 +608,6 @@ const te: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'YouTube లింక్‌ను నమోదు చేయండి',
   'youtube.tap_to_play': 'ప్లే చేయడానికి ట్యాప్ చేయండి',
   'youtube.added_to_playlist': 'ప్లేలిస్ట్‌కు జోడించబడింది',
-  'youtube.loading_large_playlist': 'పెద్ద ప్లేలిస్ట్ లోడ్ అవుతోంది...',
-  'youtube.indexing_playlist': 'ప్లేలిస్ట్ అంశాలు విశ్లేషించబడుతున్నాయి...',
   'youtube.search_button': 'సెర్చ్',
   'youtube.search_prompt': 'వీడియోల కోసం Enter లేదా సెర్చ్ నొక్కండి',
   'youtube.search_prompt_long': 'మొదటి 120 అక్షరాలతో వెతకడానికి Enter లేదా సెర్చ్ నొక్కండి',

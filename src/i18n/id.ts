@@ -13,7 +13,9 @@ const id: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Ubah ponsel, tablet, dan komputer menjadi satu sistem audio nirkabel yang tersinkron. Putar musik, YouTube, dan audio sistem bersama langsung di browser tanpa instalasi.',
-  'app.start_failed': 'Aplikasi tidak dapat dimulai.',
+  'app.start_failed': 'Aplikasi tidak dapat dimulai',
+  'app.start_failed_hint': 'Periksa koneksi internet Anda, lalu coba lagi.',
+  'app.javascript_title': 'Aktifkan JavaScript',
   'app.javascript_required':
     'MUSIXQUARE memerlukan JavaScript. Aktifkan JavaScript di pengaturan browser Anda, lalu coba lagi.',
   // Common
@@ -490,8 +492,6 @@ const id: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Masukkan tautan YouTube',
   'youtube.tap_to_play': 'KETUK UNTUK MEMUTAR',
   'youtube.added_to_playlist': 'Ditambahkan ke daftar putar',
-  'youtube.loading_large_playlist': 'Memuat daftar putar besar...',
-  'youtube.indexing_playlist': 'Menganalisis item daftar putar...',
   'youtube.search_button': 'Cari',
   'youtube.search_prompt': 'Tekan Enter atau Cari untuk menemukan video',
   'youtube.search_prompt_long': 'Tekan Enter atau Cari untuk mencari dengan 120 karakter pertama',

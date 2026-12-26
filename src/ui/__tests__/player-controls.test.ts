@@ -36,6 +36,7 @@ import {
   clearYouTubeInputState,
   fetchYouTubePreview,
   getSelectedYouTubeSearchResult,
+  getYouTubeInputIntent,
   searchYouTubeFromInput,
 } from '../../youtube/search.ts';
 import { showToast } from '../toast.ts';
@@ -1961,6 +1962,14 @@ describe('PRO room media-source capabilities', () => {
     expect(input.classList).toContain('user-text-font-ja');
   });
 
+  /** The preview owns the magnifier (youtube/search.ts); these tests need only that part of it. */
+  function setMagnifierFromPreview(): void {
+    bus.on('youtube:preview', (text) => {
+      (document.getElementById('youtube-search-btn') as HTMLButtonElement).disabled =
+        getYouTubeInputIntent(text).kind !== 'search-query';
+    });
+  }
+
   it('uses the inline magnifier for queries while preserving direct URL submission on Enter', () => {
     document.body.innerHTML = `
       <div id="youtube-url-input" contenteditable="true"></div>
@@ -1974,6 +1983,7 @@ describe('PRO room media-source capabilities', () => {
     const load = vi.fn();
     bus.on('youtube:search-from-input', search);
     bus.on('youtube:load-from-input', load);
+    setMagnifierFromPreview();
 
     initPlayerControls();
     input.textContent = 'city pop live';
@@ -2014,6 +2024,7 @@ describe('PRO room media-source capabilities', () => {
       });
       const search = vi.fn();
       bus.on('youtube:search-from-input', search);
+      setMagnifierFromPreview();
       initPlayerControls();
       return { input, search };
     }

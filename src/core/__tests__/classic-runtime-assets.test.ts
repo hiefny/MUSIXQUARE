@@ -147,6 +147,7 @@ describe('strict TypeScript classic browser runtimes', () => {
       {
         sourcePath: 'browser/classic-runtime/events/theme.ts',
         outputPath: 'events/theme.js',
+        target: 'es2018',
       },
       {
         sourcePath: 'browser/classic-runtime/fouc-cleanup.ts',
@@ -173,6 +174,13 @@ describe('strict TypeScript classic browser runtimes', () => {
       {
         sourcePath: 'browser/classic-runtime/landing-i18n.ts',
         outputPath: 'landing-i18n.js',
+      },
+      {
+        // The missing page's text waits for this script, so it ships minified.
+        sourcePath: 'browser/classic-runtime/notice-page.ts',
+        outputPath: 'notice-page.js',
+        minify: true,
+        target: 'es2018',
       },
       {
         sourcePath: 'browser/classic-runtime/policy-accordion.ts',
@@ -259,6 +267,7 @@ describe('strict TypeScript classic browser runtimes', () => {
       'hover-pointer.js': 'data-hover-pointer',
       'landing-bootstrap.js': 'applyInitialLandingPreferences',
       'landing-i18n.js': '__landingT',
+      'notice-page.js': 'data-notice',
       'policy-accordion.js': 'details.policy-accordion',
       'static-language.js': 'MXQRStaticLang',
       'status-page.js': 'installStatusPage',
@@ -1777,6 +1786,7 @@ describe('strict TypeScript classic browser runtimes', () => {
       landingHtml,
       faqHtml,
       accountHtml,
+      notFoundHtml,
       blogHtml,
       designSystemHtml,
       loadingPreviewHtml,
@@ -1788,6 +1798,7 @@ describe('strict TypeScript classic browser runtimes', () => {
       readFile(resolve(REPO_ROOT, '.workshop/landing/landing.html'), 'utf8'),
       readFile(resolve(REPO_ROOT, '.workshop/faq/faq.html'), 'utf8'),
       readFile(resolve(REPO_ROOT, 'public/account-complete.html'), 'utf8'),
+      readFile(resolve(REPO_ROOT, 'public/404.html'), 'utf8'),
       readFile(resolve(REPO_ROOT, 'public/blog/index.html'), 'utf8'),
       readFile(resolve(REPO_ROOT, 'public/designsystem/index.html'), 'utf8'),
       readFile(resolve(REPO_ROOT, 'public/designsystem/loading.html'), 'utf8'),
@@ -1811,6 +1822,7 @@ describe('strict TypeScript classic browser runtimes', () => {
     expect(faqHtml).toContain('<script defer src="/policy-accordion.js"></script>');
     expect(faqHtml).toContain('<script defer src="/analytics-bootstrap.js"></script>');
     expect(accountHtml).toContain('<script src="/account-complete.js" defer></script>');
+    expect(notFoundHtml).toContain('<script src="/notice-page.js" defer></script>');
     expect(blogHtml).toContain('<script src="/editorial-pages.js"></script>');
     expect(blogHtml).toContain('<script src="/blog-pagination.js" defer></script>');
     expect(designSystemHtml).toContain('<script src="/boot-splash-loop.js" defer></script>');
@@ -1832,6 +1844,7 @@ describe('strict TypeScript classic browser runtimes', () => {
     expect(blogHtml).not.toContain('type="module" src="/editorial-pages.js"');
     expect(blogHtml).not.toContain('type="module" src="/blog-pagination.js"');
     expect(serviceWorker).toContain('./account-complete.js');
+    expect(serviceWorker).toContain('./notice-page.js');
     expect(serviceWorker).toContain('./fouc-cleanup.js');
     expect(serviceWorker).toContain('./wordmark-anim.js');
     expect(serviceWorker).toContain(

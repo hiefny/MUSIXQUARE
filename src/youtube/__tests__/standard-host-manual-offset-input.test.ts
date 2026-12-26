@@ -11,7 +11,6 @@ import {
 } from '../_state.ts';
 import {
   afterStandardHostManualOffsetTransaction,
-  cancelStandardHostManualOffsetTransaction,
   isStandardHostManualOffsetTransactionPending,
   prepareStandardHostManualOffsetRuntimeForTests,
   requestStandardHostManualOffsetTransaction,
@@ -212,18 +211,14 @@ describe.each(['standard', 'pro'] as const)('%s local manual-offset user input',
     expect(runtime.begin).toHaveBeenCalledOnce();
   });
 
-  it.each(['cancel', 'reset'] as const)(
-    'clears debounce-only work on %s without starting a lease',
-    (action) => {
-      requestUserStandardHostManualOffsetTransaction(player, 0.5, 'debounced');
-      if (action === 'cancel') expect(cancelStandardHostManualOffsetTransaction()).toBe(true);
-      else resetStandardHostManualOffsetTransaction();
-      expect(isStandardHostManualOffsetTransactionPending()).toBe(false);
-      expect(getManagedTimer('yt-pro-coordinator-local-nudge')).toBeNull();
-      vi.advanceTimersByTime(2_000);
-      expect(runtime.begin).not.toHaveBeenCalled();
-    },
-  );
+  it('clears debounce-only work on reset without starting a lease', () => {
+    requestUserStandardHostManualOffsetTransaction(player, 0.5, 'debounced');
+    resetStandardHostManualOffsetTransaction();
+    expect(isStandardHostManualOffsetTransactionPending()).toBe(false);
+    expect(getManagedTimer('yt-pro-coordinator-local-nudge')).toBeNull();
+    vi.advanceTimersByTime(2_000);
+    expect(runtime.begin).not.toHaveBeenCalled();
+  });
 
   it.each(['player', 'session', 'room', 'queue', 'subindex', 'mode'] as const)(
     'drops delayed input after the %s identity changes',
@@ -253,7 +248,7 @@ describe.each(['standard', 'pro'] as const)('%s local manual-offset user input',
     afterStandardHostManualOffsetTransaction(settled);
     requestUserStandardHostManualOffsetTransaction(player, 0.2, 'committed');
     finish(first, 0.1);
-    cancelStandardHostManualOffsetTransaction();
+    resetStandardHostManualOffsetTransaction();
     await Promise.resolve();
     expect(runtime.begin).toHaveBeenCalledOnce();
     expect(settled).not.toHaveBeenCalled();

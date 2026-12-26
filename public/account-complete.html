@@ -19,16 +19,18 @@
     <meta name="robots" content="noindex, nofollow" />
     <title>MUSIXQUARE</title>
     <script src="/events/theme.js"></script>
-    <link rel="stylesheet" href="/account-complete.css" />
+    <link rel="stylesheet" href="/notice-window.css" />
     <script src="/account-complete.js" defer></script>
   </head>
   <body>
-    <main>
-      <strong class="brand">MUSIXQUARE</strong>
-      <p id="account-complete-message" aria-live="polite">
-        Sign-in complete. You may close this window.
-      </p>
-      <button id="account-complete-close" type="button">Close</button>
+    <main class="notice">
+      <div aria-live="polite">
+        <h1 id="account-complete-title" class="notice-title">Sign-in</h1>
+        <p id="account-complete-message" class="notice-message">You may close this window.</p>
+      </div>
+      <div class="notice-actions">
+        <button id="account-complete-close" class="notice-action" type="button">Close</button>
+      </div>
     </main>
   </body>
 </html>

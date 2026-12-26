@@ -11,7 +11,9 @@ const cs: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Proměňte telefony, tablety a počítače v jeden synchronizovaný bezdrátový audiosystém. Přehrávejte společně hudbu, obsah z YouTube a systémový zvuk přímo v prohlížeči. Není nutná instalace.',
-  'app.start_failed': 'Aplikaci se nepodařilo spustit.',
+  'app.start_failed': 'Aplikaci se nepodařilo spustit',
+  'app.start_failed_hint': 'Zkontrolujte připojení k internetu a zkuste to znovu.',
+  'app.javascript_title': 'Povolte JavaScript',
   'app.javascript_required':
     'MUSIXQUARE vyžaduje JavaScript. Povolte JavaScript v nastavení prohlížeče a zkuste to znovu.',
 
@@ -634,8 +636,6 @@ const cs: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Zadejte odkaz YouTube',
   'youtube.tap_to_play': 'KLEPNUTÍM PŘEHRAJETE',
   'youtube.added_to_playlist': 'Přidáno do seznamu skladeb',
-  'youtube.loading_large_playlist': 'Načítá se rozsáhlý seznam videí...',
-  'youtube.indexing_playlist': 'Analyzují se položky seznamu videí...',
   'youtube.search_button': 'Hledat',
   'youtube.search_prompt': 'Videa vyhledáte stisknutím Enter nebo tlačítka Hledat',
   'youtube.search_prompt_long':

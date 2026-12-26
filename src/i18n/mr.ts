@@ -12,7 +12,9 @@ const mr: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'फोन, टॅबलेट आणि संगणकांना एका सिंक केलेल्या वायरलेस ऑडिओ सिस्टममध्ये बदला. काहीही इन्स्टॉल न करता ब्राउझरमध्ये संगीत, YouTube आणि सिस्टम ऑडिओ एकत्र प्ले करा.',
-  'app.start_failed': 'अ‍ॅप सुरू करता आले नाही.',
+  'app.start_failed': 'अ‍ॅप सुरू करता आले नाही',
+  'app.start_failed_hint': 'तुमचे इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.',
+  'app.javascript_title': 'JavaScript सुरू करा',
   'app.javascript_required':
     'MUSIXQUARE साठी JavaScript आवश्यक आहे. तुमच्या ब्राउझरच्या सेटिंग्जमध्ये JavaScript सुरू करा आणि पुन्हा प्रयत्न करा.',
 
@@ -608,8 +610,6 @@ const mr: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'कृपया YouTube लिंक प्रविष्ट करा',
   'youtube.tap_to_play': 'प्ले करण्यासाठी टॅप करा',
   'youtube.added_to_playlist': 'प्लेलिस्टमध्ये जोडले',
-  'youtube.loading_large_playlist': 'मोठी प्लेलिस्ट लोड होत आहे...',
-  'youtube.indexing_playlist': 'प्लेलिस्टमधील घटकांचे विश्लेषण होत आहे...',
   'youtube.search_button': 'शोधा',
   'youtube.search_prompt': 'व्हिडिओ शोधण्यासाठी Enter दाबा किंवा शोधा निवडा',
   'youtube.search_prompt_long': 'पहिल्या 120 अक्षरांनी शोधण्यासाठी Enter दाबा किंवा शोधा निवडा',

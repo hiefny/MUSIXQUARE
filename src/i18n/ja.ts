@@ -14,7 +14,9 @@ const ja: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE ミュージックスクエア',
   'app.search_description':
     'スマートフォン、タブレット、パソコンをつないで、同期再生する1つのワイヤレスオーディオシステムに。音楽、YouTube、システムオーディオを、インストール不要でブラウザから一緒に再生できます。',
-  'app.start_failed': 'アプリを起動できませんでした。',
+  'app.start_failed': 'アプリを起動できませんでした',
+  'app.start_failed_hint': 'インターネット接続を確認して、もう一度お試しください。',
+  'app.javascript_title': 'JavaScriptを有効にしてください',
   'app.javascript_required':
     'MUSIXQUAREを使うにはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にして、もう一度お試しください。',
   // Common
@@ -485,8 +487,6 @@ const ja: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'YouTubeリンクを入力してください',
   'youtube.tap_to_play': 'タップして再生',
   'youtube.added_to_playlist': '再生リストに追加しました',
-  'youtube.loading_large_playlist': '大きな再生リストを読み込み中...',
-  'youtube.indexing_playlist': '再生リスト項目を解析中...',
   'youtube.search_button': '検索',
   'youtube.search_prompt': 'Enterまたは検索を押して動画を探してください',
   'youtube.search_prompt_long': 'Enterまたは検索を押すと、最初の120文字で検索します',

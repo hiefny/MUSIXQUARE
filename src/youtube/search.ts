@@ -447,11 +447,9 @@ function setStatus(key: I18nKey, tone: 'rest' | 'error' = 'rest'): void {
   const status = getStatusText();
   if (!status) return;
   // Search completion and failure are asynchronous, so visual text alone is
-  // not enough for screen-reader users. Keep one atomic, polite live region
-  // rather than announcing every result row as it is mounted.
-  status.setAttribute('role', 'status');
-  status.setAttribute('aria-live', 'polite');
-  status.setAttribute('aria-atomic', 'true');
+  // not enough for screen-reader users. index.html keeps this line as one
+  // atomic, polite live region rather than announcing every result row as it
+  // is mounted.
   status.hidden = false;
   status.setAttribute('data-i18n', key);
   const text = t(key);

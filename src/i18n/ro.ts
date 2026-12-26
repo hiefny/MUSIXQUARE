@@ -12,7 +12,9 @@ const ro: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Transformă telefoanele, tabletele și computerele într-un singur sistem audio wireless sincronizat. Redă împreună muzică, conținut YouTube și sunetul sistemului direct în browser, fără instalare.',
-  'app.start_failed': 'Aplicația nu a putut fi pornită.',
+  'app.start_failed': 'Aplicația nu a putut fi pornită',
+  'app.start_failed_hint': 'Verifică conexiunea la internet și încearcă din nou.',
+  'app.javascript_title': 'Activează JavaScript',
   'app.javascript_required':
     'MUSIXQUARE necesită JavaScript. Activează JavaScript din setările browserului și încearcă din nou.',
 
@@ -647,8 +649,6 @@ const ro: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Introdu un link YouTube',
   'youtube.tap_to_play': 'APASĂ PENTRU REDARE',
   'youtube.added_to_playlist': 'Adăugat în lista de redare',
-  'youtube.loading_large_playlist': 'Se încarcă lista de redare mare...',
-  'youtube.indexing_playlist': 'Se analizează elementele listei de redare...',
   'youtube.search_button': 'Caută',
   'youtube.search_prompt': 'Apasă Enter sau Caută pentru a găsi videoclipuri',
   'youtube.search_prompt_long':

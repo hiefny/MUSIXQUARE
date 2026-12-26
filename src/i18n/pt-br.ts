@@ -14,7 +14,9 @@ const ptBr: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Transforme celulares, tablets e computadores em um único sistema de áudio sem fio e sincronizado. Reproduza música, YouTube e o áudio do sistema em conjunto no navegador, sem precisar instalar nada.',
-  'app.start_failed': 'Não foi possível iniciar o app.',
+  'app.start_failed': 'Não foi possível iniciar o app',
+  'app.start_failed_hint': 'Verifique sua conexão com a internet e tente novamente.',
+  'app.javascript_title': 'Ative o JavaScript',
   'app.javascript_required':
     'O MUSIXQUARE precisa de JavaScript. Ative o JavaScript nas configurações do navegador e tente de novo.',
   // Common
@@ -495,8 +497,6 @@ const ptBr: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Digite um link do YouTube',
   'youtube.tap_to_play': 'TOQUE PARA REPRODUZIR',
   'youtube.added_to_playlist': 'Adicionado à playlist',
-  'youtube.loading_large_playlist': 'Carregando playlist grande...',
-  'youtube.indexing_playlist': 'Analisando itens da playlist...',
   'youtube.search_button': 'Buscar',
   'youtube.search_prompt': 'Pressione Enter ou “Buscar” para encontrar vídeos',
   'youtube.search_prompt_long':

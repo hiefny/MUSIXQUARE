@@ -12,7 +12,9 @@ const ta: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'தொலைபேசிகள், டேப்லெட்டுகள், கணினிகளை ஒரே ஒத்திசைக்கப்பட்ட வயர்லெஸ் ஆடியோ சிஸ்டமாக மாற்றுங்கள். நிறுவல் தேவையின்றி உலாவியில் இசை, YouTube, சிஸ்டம் ஆடியோவை ஒன்றாக இயக்குங்கள்.',
-  'app.start_failed': 'செயலியைத் தொடங்க முடியவில்லை.',
+  'app.start_failed': 'செயலியைத் தொடங்க முடியவில்லை',
+  'app.start_failed_hint': 'இணைய இணைப்பைச் சரிபார்த்து, மீண்டும் முயலவும்.',
+  'app.javascript_title': 'JavaScript-ஐ இயக்கவும்',
   'app.javascript_required':
     'MUSIXQUARE-க்கு JavaScript தேவை. உங்கள் உலாவியின் அமைப்புகளில் JavaScript-ஐ இயக்கி, மீண்டும் முயலவும்.',
 
@@ -620,8 +622,6 @@ const ta: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'YouTube இணைப்பை உள்ளிடவும்',
   'youtube.tap_to_play': 'இயக்கத் தட்டவும்',
   'youtube.added_to_playlist': 'பிளேலிஸ்ட்டில் சேர்க்கப்பட்டது',
-  'youtube.loading_large_playlist': 'பெரிய பிளேலிஸ்ட் ஏற்றப்படுகிறது...',
-  'youtube.indexing_playlist': 'பிளேலிஸ்ட் உருப்படிகள் பகுப்பாய்வு செய்யப்படுகின்றன...',
   'youtube.search_button': 'தேடு',
   'youtube.search_prompt': 'வீடியோக்களைக் கண்டறிய Enter அல்லது தேடு என்பதை அழுத்தவும்',
   'youtube.search_prompt_long': 'முதல் 120 எழுத்துகளைக் கொண்டு தேட Enter அல்லது தேடு என்பதை அழுத்தவும்',

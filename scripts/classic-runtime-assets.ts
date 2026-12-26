@@ -12,7 +12,7 @@ export interface ClassicRuntimeAsset {
   readonly outputPath: string;
   /**
    * Compact a runtime whose bytes something waits for: an early synchronous
-   * one, or the sign-in completion script, whose message waits for it.
+   * one, or the script of a lone notice, whose text waits for it.
    */
   readonly minify?: boolean;
   /** Preserve an older execution floor when the historic runtime requires it. */
@@ -25,11 +25,15 @@ export interface CompiledClassicRuntimeAsset extends ClassicRuntimeAsset {
   readonly code: string;
 }
 
-/** Copy of the start-failure screen by html[lang]; the authored HTML holds the English. */
+/** Title, hint and Retry label of the start failure by html[lang]; the authored HTML holds the English. */
 const START_FAILURE_COPY = Object.fromEntries(
   LANGUAGE_OPTIONS.filter(({ code }) => code !== 'en').map(({ code, htmlLang }) => [
     htmlLang,
-    [APP_DICTIONARIES[code]['app.start_failed'], APP_DICTIONARIES[code]['common.retry']],
+    [
+      APP_DICTIONARIES[code]['app.start_failed'],
+      APP_DICTIONARIES[code]['app.start_failed_hint'],
+      APP_DICTIONARIES[code]['common.retry'],
+    ],
   ]),
 );
 
@@ -81,6 +85,7 @@ export const CLASSIC_RUNTIME_ASSETS = [
   {
     sourcePath: 'browser/classic-runtime/events/theme.ts',
     outputPath: 'events/theme.js',
+    target: 'es2018',
   },
   {
     sourcePath: 'browser/classic-runtime/fouc-cleanup.ts',
@@ -106,6 +111,12 @@ export const CLASSIC_RUNTIME_ASSETS = [
   {
     sourcePath: 'browser/classic-runtime/landing-i18n.ts',
     outputPath: 'landing-i18n.js',
+  },
+  {
+    sourcePath: 'browser/classic-runtime/notice-page.ts',
+    outputPath: 'notice-page.js',
+    minify: true,
+    target: 'es2018',
   },
   {
     sourcePath: 'browser/classic-runtime/policy-accordion.ts',

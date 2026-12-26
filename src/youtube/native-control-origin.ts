@@ -8,6 +8,7 @@
  */
 
 import type { YouTubePlayerInstance } from './_state.ts';
+import { YOUTUBE_PAUSE_REPORT_MS } from './constants.ts';
 
 export type YouTubeStableActivity = 'playing' | 'paused';
 type YouTubeStableStateOrigin = 'programmatic' | 'native' | 'unsupported';
@@ -19,7 +20,14 @@ type PlayerMethod = (...args: unknown[]) => unknown;
 interface ExpectedStableState {
   token: number;
   activity: YouTubeStableActivity;
+  armedAt: number;
   expiresAt: number;
+  /**
+   * The app paused the video, which has not reported it, and no press inside it
+   * has played it since. A video that gets ready or is cued rests by itself:
+   * nobody paused it.
+   */
+  pausedByApp: boolean;
 }
 
 interface PlayerInstrumentation {
@@ -111,6 +119,7 @@ function armExpectedState(
   instrumentation: PlayerInstrumentation,
   activity: YouTubeStableActivity,
   alwaysExpect = false,
+  pausedByApp = false,
 ): number | null {
   pruneExpected(instrumentation);
   // The player answers late: until it has reported the opposite command before
@@ -119,10 +128,13 @@ function armExpectedState(
   const reversesUnreported = newest !== undefined && newest.activity !== activity;
   if (!alwaysExpect && !reversesUnreported && !shouldArmExpectation(player, activity)) return null;
   const token = ++expectedStateSequence;
+  const armedAt = Date.now();
   instrumentation.expected.push({
     token,
     activity,
-    expiresAt: Date.now() + EXPECTED_STATE_TTL_MS,
+    armedAt,
+    expiresAt: armedAt + EXPECTED_STATE_TTL_MS,
+    pausedByApp,
   });
   return token;
 }
@@ -162,6 +174,7 @@ function installStableMethod(
       instrumentation,
       spec.activity,
       spec.alwaysExpect === true,
+      spec.name === 'pauseVideo',
     );
     try {
       return Reflect.apply(current, player, args);
@@ -370,13 +383,36 @@ export function observeYouTubeProgrammaticSeekState(
 
 /**
  * Whether the app's newest command is a pause the video has not reported yet.
- * Until it does, getPlayerState still answers with the state before it.
+ * Until it does, getPlayerState still answers with the state before it. A video
+ * that plays on for longer than that was started again by a press inside it.
  */
 export function isYouTubePauseUnreported(player: YouTubePlayerInstance): boolean {
   const instrumentation = instrumentationByPlayer.get(player);
   if (!instrumentation) return false;
   pruneExpected(instrumentation);
-  return instrumentation.expected[instrumentation.expected.length - 1]?.activity === 'paused';
+  const newest = instrumentation.expected[instrumentation.expected.length - 1];
+  if (newest?.pausedByApp !== true) return false;
+  return Date.now() - newest.armedAt <= YOUTUBE_PAUSE_REPORT_MS || player.getPlayerState?.() !== 1;
+}
+
+/**
+ * The video reported PAUSED, or a press inside it plays it in spite of the app's
+ * last pause, which counts no longer then. Its record stays: a report that still
+ * comes is the app's.
+ */
+export function forgetUnreportedYouTubePause(player: YouTubePlayerInstance): void {
+  for (const entry of instrumentationByPlayer.get(player)?.expected ?? []) {
+    entry.pausedByApp = false;
+  }
+}
+
+/**
+ * A video that has not played yet buffers because the app moved it. Nobody has
+ * asked for its start.
+ */
+export function isYouTubeBufferingForRestingSeek(player: YouTubePlayerInstance): boolean {
+  const seek = instrumentationByPlayer.get(player)?.seek;
+  return !!seek && seek.fromCue && seek.state !== 1;
 }
 
 /** Arm the initial state expected from a newly-ready iframe instance. */
@@ -425,6 +461,7 @@ export function classifyYouTubeStableStateOrigin(
  */
 export function consumeYouTubeStartOwnedState(player: YouTubePlayerInstance, state: number): void {
   const activity = state === 1 ? 'playing' : state === 2 ? 'paused' : null;
+  if (activity === 'paused') forgetUnreportedYouTubePause(player);
   const instrumentation = instrumentationByPlayer.get(player);
   if (instrumentation) instrumentation.startOwned = true;
   if (!activity || !instrumentation) return;

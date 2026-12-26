@@ -9,7 +9,7 @@ const BLOCKED_REASONS = new Set([
   'uncertainty',
   'clock-changed',
 ]);
-const RECOVERY_REASONS = new Set(['recovery', 'clock-changed', 'late-release']);
+const RECOVERY_REASONS = new Set(['clock-changed', 'late-release']);
 
 interface AutomaticRealignObservation {
   /** Internal dedupe only; never passed to the recorder. */

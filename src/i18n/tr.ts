@@ -10,7 +10,9 @@ const tr: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Telefonları, tabletleri ve bilgisayarları tek bir senkronize kablosuz ses sistemine dönüştürün. Müzik, YouTube ve sistem sesini kurulum gerektirmeden tarayıcınızda birlikte oynatın.',
-  'app.start_failed': 'Uygulama başlatılamadı.',
+  'app.start_failed': 'Uygulama başlatılamadı',
+  'app.start_failed_hint': 'İnternet bağlantını kontrol edip tekrar dene.',
+  'app.javascript_title': 'JavaScript’i etkinleştir',
   'app.javascript_required':
     'MUSIXQUARE için JavaScript gerekir. Tarayıcı ayarlarından JavaScript’i etkinleştirip tekrar dene.',
 
@@ -619,8 +621,6 @@ const tr: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'YouTube bağlantısı gir',
   'youtube.tap_to_play': 'OYNATMAK İÇİN DOKUN',
   'youtube.added_to_playlist': 'Çalma listesine eklendi',
-  'youtube.loading_large_playlist': 'Büyük çalma listesi yükleniyor...',
-  'youtube.indexing_playlist': 'Çalma listesi analiz ediliyor...',
   'youtube.search_button': 'Ara',
   'youtube.search_prompt': "Video bulmak için Enter'a veya 'Ara'ya bas",
   'youtube.search_prompt_long': "İlk 120 karakterle aramak için Enter'a veya 'Ara'ya bas",

@@ -69,13 +69,10 @@ describe('PRO YouTube per-device lead learner', () => {
       updated: true,
       reason: 'updated',
       stableTimelineDriftMs: -90,
-      estimatedTimelineErrorMs: -90,
-      appliedTimelineDeltaMs: 22.5,
       state: {
         audibleBaseLeadMs: 0,
         timelineLeadMs: 22.5,
         totalLeadMs: 23,
-        acceptedRounds: 1,
       },
     });
   });
@@ -86,8 +83,6 @@ describe('PRO YouTube per-device lead learner', () => {
       accepted: true,
       updated: true,
       stableTimelineDriftMs: 200,
-      estimatedTimelineErrorMs: -50,
-      appliedTimelineDeltaMs: 17.5,
       state: {
         audibleBaseLeadMs: 250,
         timelineLeadMs: 17.5,
@@ -99,7 +94,7 @@ describe('PRO YouTube per-device lead learner', () => {
     expect(rejected).toMatchObject({
       accepted: false,
       reason: 'unstable-samples',
-      state: { audibleBaseLeadMs: 250, timelineLeadMs: 0, acceptedRounds: 0 },
+      state: { audibleBaseLeadMs: 250, timelineLeadMs: 0 },
     });
   });
 
@@ -111,8 +106,6 @@ describe('PRO YouTube per-device lead learner', () => {
       updated: false,
       reason: 'deadband',
       stableTimelineDriftMs: 259,
-      estimatedTimelineErrorMs: 9,
-      appliedTimelineDeltaMs: 0,
       state: { audibleBaseLeadMs: 250, timelineLeadMs: 0, totalLeadMs: 250 },
     });
   });
@@ -124,7 +117,7 @@ describe('PRO YouTube per-device lead learner', () => {
       accepted: false,
       updated: false,
       reason: 'unstable-samples',
-      state: { timelineLeadMs: 0, acceptedRounds: 0 },
+      state: { timelineLeadMs: 0 },
     });
   });
 
@@ -141,7 +134,7 @@ describe('PRO YouTube per-device lead learner', () => {
       accepted: false,
       updated: false,
       reason: 'ineligible-sample',
-      state: { timelineLeadMs: 0, acceptedRounds: 0 },
+      state: { timelineLeadMs: 0 },
     });
   });
 
@@ -172,7 +165,7 @@ describe('PRO YouTube per-device lead learner', () => {
     expect(result).toMatchObject({
       accepted: false,
       reason: 'invalid-sample',
-      state: { timelineLeadMs: 0, acceptedRounds: 0 },
+      state: { timelineLeadMs: 0 },
     });
   });
 
@@ -186,7 +179,7 @@ describe('PRO YouTube per-device lead learner', () => {
     );
     expect(result).toMatchObject({
       accepted: true,
-      state: { timelineLeadMs: 25, acceptedRounds: 1 },
+      state: { timelineLeadMs: 25 },
     });
   });
 
@@ -196,7 +189,6 @@ describe('PRO YouTube per-device lead learner', () => {
     const first = session.learn('other', round(-1_000, -1_000));
     expect(first).toMatchObject({
       accepted: true,
-      appliedTimelineDeltaMs: 50,
       state: { timelineLeadMs: 50, totalLeadMs: 50 },
     });
 
@@ -209,7 +201,6 @@ describe('PRO YouTube per-device lead learner', () => {
     expect(capped).toMatchObject({
       accepted: true,
       updated: false,
-      appliedTimelineDeltaMs: 0,
       state: { timelineLeadMs: 300 },
     });
   });
@@ -231,7 +222,6 @@ describe('PRO YouTube per-device lead learner', () => {
       audibleBaseLeadMs: 250,
       timelineLeadMs: 0,
       totalLeadMs: 250,
-      acceptedRounds: 0,
     });
   });
 });

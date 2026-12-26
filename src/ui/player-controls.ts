@@ -61,7 +61,6 @@ import {
   clearPreviewDebounce,
   clearYouTubeInputState,
   getSelectedYouTubeSearchResult,
-  getYouTubeInputIntent,
   setYouTubePrimaryButton,
 } from '../youtube/search.ts';
 import { retryGuestYouTubeLoad } from '../youtube/handlers.ts';
@@ -1923,11 +1922,7 @@ export function initPlayerControls(): void {
         normalizeEmptyContentEditable(ytInput, e);
         const inputText = ytInput.textContent || '';
         applyUserTextFontFallback(ytInput, inputText);
-        const searchButton = getUiElement('youtube-search-btn') as HTMLButtonElement | null;
-        if (searchButton) {
-          searchButton.disabled = getYouTubeInputIntent(inputText).kind !== 'search-query';
-          searchButton.removeAttribute('aria-busy');
-        }
+        // The preview also sets the magnifier next to the box.
         bus.emit('youtube:preview', inputText);
       },
       { signal: domSignal },

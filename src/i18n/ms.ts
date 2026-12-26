@@ -11,7 +11,9 @@ const ms: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Jadikan telefon, tablet dan komputer sebagai satu sistem audio tanpa wayar yang disegerakkan. Mainkan muzik, YouTube dan audio sistem bersama-sama dalam pelayar tanpa pemasangan.',
-  'app.start_failed': 'Aplikasi tidak dapat dimulakan.',
+  'app.start_failed': 'Aplikasi tidak dapat dimulakan',
+  'app.start_failed_hint': 'Sila periksa sambungan internet anda dan cuba lagi.',
+  'app.javascript_title': 'Dayakan JavaScript',
   'app.javascript_required':
     'MUSIXQUARE memerlukan JavaScript. Dayakan JavaScript dalam tetapan pelayar anda dan cuba lagi.',
 
@@ -642,8 +644,6 @@ const ms: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Sila masukkan pautan YouTube',
   'youtube.tap_to_play': 'KETIK UNTUK MAIN',
   'youtube.added_to_playlist': 'Ditambahkan pada senarai main',
-  'youtube.loading_large_playlist': 'Memuatkan senarai main yang besar...',
-  'youtube.indexing_playlist': 'Menganalisis item senarai main...',
   'youtube.search_button': 'Cari',
   'youtube.search_prompt': 'Tekan Enter atau Cari untuk mencari video',
   'youtube.search_prompt_long': 'Tekan Enter atau Cari untuk mencari dengan 120 aksara pertama',

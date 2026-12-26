@@ -413,8 +413,9 @@ const leaveConfirmation = (target: 'cancel' | 'leave') =>
 const ROWS: readonly Row[] = [
   {
     family: 'Startup failure Retry',
-    markup: `<div class="bootstrap-failure"><button id="bootstrap-retry" data-target>Retry</button></div>`,
-    checks: [step(BLUE, 'var(--primary-filled-hover)')],
+    markup: `<div class="bootstrap-failure"><div class="dialog"><form class="dialog-actions adaptive-action-group">
+      <button type="submit" class="dialog-primary" id="bootstrap-retry" data-target>Retry</button></form></div></div>`,
+    checks: dialogPill(BLUE),
   },
   {
     family: 'Diagnostics Close',
@@ -1274,7 +1275,7 @@ describe('Windows contrast themes', () => {
     document.body.innerHTML = `
       <div class="dialog-overlay"><div class="dialog account-dialog">
         <a class="account-google-button" href="#"></a></div></div>
-      <div class="sync-glass-panel"></div>
+      <div class="dialog sync-glass-panel"></div>
       <div class="toast"><span>Add media</span></div>`;
     for (const panel of ['.dialog', '.sync-glass-panel']) {
       expect(value(panel, 'border'), panel).toBe('1px solid CanvasText');
@@ -1801,8 +1802,8 @@ describe('button shadows', () => {
 
   it('keeps unavailable buttons flat without flattening their container', () => {
     document.body.innerHTML =
-      '<div class="sync-glass-panel"><button class="file-select-btn">Media</button></div>';
-    const panel = document.querySelector('.sync-glass-panel')!;
+      '<div class="playlist-selection-bar"><button class="file-select-btn">Media</button></div>';
+    const panel = document.querySelector('.playlist-selection-bar')!;
     const button = panel.querySelector('button')!;
     for (const attr of ['disabled', 'aria-disabled', 'aria-busy']) {
       button.setAttribute(attr, 'true');

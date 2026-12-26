@@ -7,8 +7,8 @@
  * request 2026-11-06: only the Korean copy changes).
  *
  * Every negative letter-spacing of the public pages' sheets and inline
- * styles, the App Worker pages' sheets and the sign-in completion page's
- * sheet is listed here, one of two ways:
+ * styles, the App Worker pages' sheets and the sheet of the lone windows
+ * (public/notice-window.css) is listed here, one of two ways:
  * - text that never holds Hangul (digits, Latin names, the English-only
  *   pages) keeps its tracking in every language, Korean included, so the
  *   same text looks the same on the Korean and the English page;
@@ -87,8 +87,6 @@ const KEPT_IN_EVERY_LANGUAGE: Readonly<Record<string, string>> = {
   'public/editorial-design.css .palette-text strong, .palette-text code':
     'token names and hex values',
   'public/editorial-design.css .palette-band strong': 'token names',
-  'public/404.html <style> .headline': 'the not-found headline: an English-only page',
-  'public/account-complete.css .brand': 'the MUSIXQUARE wordmark: the Latin brand',
 };
 
 /**

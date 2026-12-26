@@ -11,7 +11,9 @@ const ru: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Превратите телефоны, планшеты и компьютеры в единую синхронизированную беспроводную аудиосистему. Вместе воспроизводите музыку, видео с YouTube и системный звук прямо в браузере, без установки.',
-  'app.start_failed': 'Не удалось запустить приложение.',
+  'app.start_failed': 'Не удалось запустить приложение',
+  'app.start_failed_hint': 'Проверьте подключение к интернету и попробуйте ещё раз.',
+  'app.javascript_title': 'Включите JavaScript',
   'app.javascript_required':
     'Для работы MUSIXQUARE нужен JavaScript. Включите JavaScript в настройках браузера и повторите попытку.',
 
@@ -639,8 +641,6 @@ const ru: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Вставьте ссылку на YouTube',
   'youtube.tap_to_play': 'НАЖМИТЕ, ЧТОБЫ ВОСПРОИЗВЕСТИ',
   'youtube.added_to_playlist': 'Добавлено в плейлист',
-  'youtube.loading_large_playlist': 'Загрузка большого плейлиста...',
-  'youtube.indexing_playlist': 'Анализ плейлиста...',
   'youtube.search_button': 'Поиск',
   'youtube.search_prompt': 'Нажмите Enter или «Поиск», чтобы найти видео',
   'youtube.search_prompt_long': 'Нажмите Enter или «Поиск», чтобы искать по первым 120 символам',

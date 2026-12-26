@@ -12,7 +12,9 @@ const fi: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Muuta puhelimet, tabletit ja tietokoneet yhdeksi synkronoiduksi langattomaksi äänentoistojärjestelmäksi. Toista musiikkia, YouTube-sisältöä ja järjestelmän ääntä yhdessä suoraan selaimessa – ilman asennusta.',
-  'app.start_failed': 'Sovellusta ei voitu käynnistää.',
+  'app.start_failed': 'Sovellusta ei voitu käynnistää',
+  'app.start_failed_hint': 'Tarkista internetyhteys ja yritä uudelleen.',
+  'app.javascript_title': 'Ota JavaScript käyttöön',
   'app.javascript_required':
     'MUSIXQUARE vaatii JavaScriptin. Ota JavaScript käyttöön selaimen asetuksissa ja yritä uudelleen.',
 
@@ -632,8 +634,6 @@ const fi: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Anna YouTube-linkki',
   'youtube.tap_to_play': 'TOISTA NAPAUTTAMALLA',
   'youtube.added_to_playlist': 'Lisätty soittolistalle',
-  'youtube.loading_large_playlist': 'Ladataan suurta soittolistaa…',
-  'youtube.indexing_playlist': 'Analysoidaan soittolistan kohteita…',
   'youtube.search_button': 'Hae',
   'youtube.search_prompt': 'Etsi videoita painamalla Enter tai Hae',
   'youtube.search_prompt_long': 'Hae 120 ensimmäisellä merkillä painamalla Enter tai Hae',

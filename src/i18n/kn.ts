@@ -12,7 +12,9 @@ const kn: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ಫೋನ್‌ಗಳು, ಟ್ಯಾಬ್ಲೆಟ್‌ಗಳು ಮತ್ತು ಕಂಪ್ಯೂಟರ್‌ಗಳನ್ನು ಒಂದೇ ಸಿಂಕ್ ಮಾಡಿದ ವೈರ್‌ಲೆಸ್ ಆಡಿಯೊ ಸಿಸ್ಟಮ್ ಆಗಿ ಪರಿವರ್ತಿಸಿ. ಏನನ್ನೂ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡದೆ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸಂಗೀತ, YouTube ಮತ್ತು ಸಿಸ್ಟಮ್ ಆಡಿಯೊವನ್ನು ಒಟ್ಟಿಗೆ ಪ್ಲೇ ಮಾಡಿ.',
-  'app.start_failed': 'ಆ್ಯಪ್ ಪ್ರಾರಂಭಿಸಲಾಗಲಿಲ್ಲ.',
+  'app.start_failed': 'ಆ್ಯಪ್ ಪ್ರಾರಂಭಿಸಲಾಗಲಿಲ್ಲ',
+  'app.start_failed_hint': 'ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  'app.javascript_title': 'JavaScript ಆನ್ ಮಾಡಿ',
   'app.javascript_required':
     'MUSIXQUARE ಬಳಸಲು JavaScript ಅಗತ್ಯವಿದೆ. ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ JavaScript ಆನ್ ಮಾಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
 
@@ -611,8 +613,6 @@ const kn: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'ದಯವಿಟ್ಟು YouTube ಲಿಂಕ್ ನಮೂದಿಸಿ',
   'youtube.tap_to_play': 'ಪ್ಲೇ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
   'youtube.added_to_playlist': 'ಪ್ಲೇಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ',
-  'youtube.loading_large_playlist': 'ದೊಡ್ಡ ಪ್ಲೇಲಿಸ್ಟ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
-  'youtube.indexing_playlist': 'ಪ್ಲೇಲಿಸ್ಟ್ ಐಟಂಗಳನ್ನು ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...',
   'youtube.search_button': 'ಹುಡುಕಿ',
   'youtube.search_prompt': 'ವೀಡಿಯೊ ಹುಡುಕಲು Enter ಅಥವಾ “ಹುಡುಕಿ” ಒತ್ತಿರಿ',
   'youtube.search_prompt_long': 'ಮೊದಲ 120 ಅಕ್ಷರಗಳಿಂದ ಹುಡುಕಲು Enter ಒತ್ತಿರಿ ಅಥವಾ ಹುಡುಕಿ ಆಯ್ಕೆಮಾಡಿ',

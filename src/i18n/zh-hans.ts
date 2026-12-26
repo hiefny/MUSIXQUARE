@@ -13,7 +13,9 @@ const zhHans: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     '将手机、平板电脑和电脑连接成一套同步的无线音响系统。无需安装，即可在浏览器中一起播放音乐、YouTube 和系统音频。',
-  'app.start_failed': '无法启动应用。',
+  'app.start_failed': '无法启动应用',
+  'app.start_failed_hint': '请检查互联网连接，然后重试。',
+  'app.javascript_title': '请启用 JavaScript',
   'app.javascript_required':
     'MUSIXQUARE 需要 JavaScript。请在浏览器设置中启用 JavaScript，然后重试。',
   // Common
@@ -458,8 +460,6 @@ const zhHans: Record<I18nKey, string> = {
   'youtube.enter_link_toast': '请输入 YouTube 链接',
   'youtube.tap_to_play': '点按播放',
   'youtube.added_to_playlist': '已添加到播放列表',
-  'youtube.loading_large_playlist': '正在加载大型播放列表...',
-  'youtube.indexing_playlist': '正在分析播放列表条目...',
   'youtube.search_button': '搜索',
   'youtube.search_prompt': '按 Enter 或点击“搜索”查找视频',
   'youtube.search_prompt_long': '按 Enter 或点击“搜索”，将用前 120 个字符搜索',

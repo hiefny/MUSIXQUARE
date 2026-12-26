@@ -11,7 +11,9 @@ const hu: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Alakítsd a telefonokat, táblagépeket és számítógépeket egyetlen szinkronizált vezeték nélküli hangrendszerré. Játssz le együtt zenét, YouTube-videókat és rendszerhangot közvetlenül a böngészőben, telepítés nélkül.',
-  'app.start_failed': 'Az alkalmazást nem sikerült elindítani.',
+  'app.start_failed': 'Az alkalmazást nem sikerült elindítani',
+  'app.start_failed_hint': 'Ellenőrizd az internetkapcsolatot, majd próbáld újra.',
+  'app.javascript_title': 'Engedélyezd a JavaScriptet',
   'app.javascript_required':
     'A MUSIXQUARE használatához JavaScript szükséges. Engedélyezd a JavaScriptet a böngésző beállításaiban, majd próbáld újra.',
 
@@ -641,8 +643,6 @@ const hu: Record<I18nKey, string> = {
   'youtube.enter_link_toast': 'Adj meg egy YouTube-hivatkozást',
   'youtube.tap_to_play': 'KOPPINTS A LEJÁTSZÁSHOZ',
   'youtube.added_to_playlist': 'Hozzáadva a lejátszási listához',
-  'youtube.loading_large_playlist': 'Nagy lejátszási lista betöltése...',
-  'youtube.indexing_playlist': 'Lejátszásilista-elemek elemzése...',
   'youtube.search_button': 'Keresés',
   'youtube.search_prompt': 'Videók kereséséhez nyomd meg az Entert vagy a Keresés gombot',
   'youtube.search_prompt_long':

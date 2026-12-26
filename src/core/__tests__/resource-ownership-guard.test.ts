@@ -1182,7 +1182,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       expect(report.findings.join('\n')).toMatch(
         /UNSANCTIONED header loader default holder write \(RO-47\): src\/ui\/background-sync\.ts has 3/u,
       );
-      expect(report.defaultLoaderWrites).toBe(74 + 3);
+      expect(report.defaultLoaderWrites).toBe(68 + 3);
     });
 
     it('counts a holder ID that a branch or a name can leave undefined', () => {
@@ -1214,13 +1214,15 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       expect(report.findings.join('\n')).toMatch(
         /UNSANCTIONED header loader default holder write \(RO-47\): src\/ui\/background-sync\.ts has 4/u,
       );
-      expect(report.defaultLoaderWrites).toBe(74 + 4);
+      expect(report.defaultLoaderWrites).toBe(68 + 4);
     });
 
     it('fails a raised count in an allowlisted file and a writer that disappears', () => {
       const findings = findingsOf(
         withSources((sources) => {
-          replaceIn(sources, 'src/youtube/player.ts', '    showLoader(false);', '    void 0;');
+          for (let write = 0; write < 2; write += 1) {
+            replaceIn(sources, 'src/storage/storage.ts', 'showLoader(false);', 'void 0;');
+          }
           replaceIn(
             sources,
             'src/storage/recovery.ts',
@@ -1230,7 +1232,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
         }),
       );
       expect(findings).toMatch(
-        /STALE BASELINE header loader default holder write \(RO-47\): src\/youtube\/player\.ts has 0 - remove its entry/u,
+        /STALE BASELINE header loader default holder write \(RO-47\): src\/storage\/storage\.ts has 0 - remove its entry/u,
       );
       expect(findings).toMatch(
         /RATCHET REGRESSION header loader default holder write \(RO-47\): src\/storage\/recovery\.ts has 3, baseline 2/u,
@@ -1950,7 +1952,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
             "import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';\n" +
               'export function reset(peerId: string, run: () => void): boolean {\n' +
               "  clearManagedTimer('yt-guest-ended-fallback');\n" +
-              '  setManagedTimer(`yt-snapshot-retry-${peerId}`, run, 10);\n' +
+              '  setManagedTimer(`yt-late-join-rendezvous-${peerId}`, run, 10);\n' +
               "  clearManagedTimer('yt-late-join-rendezvous-' + peerId);\n" +
               "  // getManagedTimer('yt-auto-sync') in a comment does not count.\n" +
               "  return getManagedTimer('youtubeSyncLoop') !== null;\n" +
@@ -2415,7 +2417,8 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
               sources,
               'src/youtube/iframe.ts',
               "  isYouTubeStartRoomStateHeld,\n} from './start-ownership.ts';\n",
-              "  isYouTubeStartRoomStateHeld,\n  isYouTubeStartSyncOwned,\n} from './start-ownership.ts';\n",
+              "  isYouTubeStartRoomStateHeld,\n  isYouTubeStartSyncOwned,\n} from './start-ownership.ts';\n" +
+                "import { isYouTubeAutoSyncPending } from './player-runtime-bridge.ts';\n",
             );
             replaceIn(
               sources,
@@ -2463,7 +2466,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       });
 
       it("keeps the seek's mid-sync check the one allowed composite, through either of the legacy claim's queries", () => {
-        const midSyncTimer = "      !!getManagedTimer('yt-auto-sync') ||\n";
+        const midSyncTimer = " ||\n      !!getManagedTimer('yt-auto-sync');\n";
         // player.ts's own claim queries count as the claims' public ones do.
         const elsewhere = findingsOf(
           withSources((sources) =>
@@ -2494,14 +2497,19 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
           /^RATCHET REGRESSION ledger composite \(RO-02\): src\/youtube\/player\.ts :: seekYouTubeFromApp has 2, baseline 1 - /u,
         );
         const dropped = findingsOf(
-          withSources((sources) => replaceIn(sources, player, midSyncTimer, '')),
+          withSources((sources) => replaceIn(sources, player, midSyncTimer, ';\n')),
         );
         expect(dropped).toMatch(
           /^STALE BASELINE ledger composite \(RO-02\): src\/youtube\/player\.ts :: seekYouTubeFromApp has 0 - remove its entry in this change$/u,
         );
         const throughQuery = findingsOf(
           withSources((sources) =>
-            replaceIn(sources, player, midSyncTimer, '      isYouTubeAutoSyncPendingOwned() ||\n'),
+            replaceIn(
+              sources,
+              player,
+              midSyncTimer,
+              ' ||\n      isYouTubeAutoSyncPendingOwned();\n',
+            ),
           ),
         );
         expect(throughQuery).toBe('');
@@ -2509,7 +2517,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
 
       it("pins the claims the seek's mid-sync composite asks, so its entry takes no other claim", () => {
         const midSyncOwned = '      isYouTubeStartSyncOwned() ||\n';
-        const midSyncTimer = "      !!getManagedTimer('yt-auto-sync') ||\n";
+        const midSyncTimer = " ||\n      !!getManagedTimer('yt-auto-sync');\n";
         const otherClaims = (calls: string, asked: string): RegExp =>
           new RegExp(
             '^LEDGER COMPOSITE \\(RO-02\\): src/youtube/player\\.ts:\\d+ ' +
@@ -2559,7 +2567,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
               sources,
               player,
               midSyncTimer,
-              '      proYouTubeAuthorityOwnsHardMute() ||\n',
+              ' ||\n      proYouTubeAuthorityOwnsHardMute();\n',
             ),
           ),
         );
@@ -2578,7 +2586,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
               sources,
               player,
               midSyncTimer,
-              `${midSyncTimer}      isYouTubeAutoSyncPendingOwned() ||\n`,
+              ` ||\n      isYouTubeAutoSyncPendingOwned()${midSyncTimer}`,
             ),
           ),
         );

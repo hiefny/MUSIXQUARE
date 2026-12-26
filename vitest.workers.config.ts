@@ -17,6 +17,8 @@ export default defineConfig({
       'src/core/__tests__/account-cookie-ordering.test.ts',
       // The page that the sign-in Worker answers with when a sign-in stops.
       'src/ui/__tests__/account-complete.test.ts',
+      // The maintenance page that every Worker answers with.
+      'src/ui/__tests__/notice-window.test.ts',
       'src/core/__tests__/screensaver-security.test.ts',
       'src/core/__tests__/announcement-expiry.test.ts',
       'src/core/__tests__/cloudflare-signaling-http-bridge.test.ts',

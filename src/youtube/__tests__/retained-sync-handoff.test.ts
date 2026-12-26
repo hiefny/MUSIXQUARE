@@ -166,8 +166,7 @@ function establishTargetA() {
   const sessionId = incrementSessionId();
   controller.armHandoff(harness.player, {
     videoId: TARGET_VIDEO_ID,
-    playlistId: 'PL_AUDIT',
-    commandPlaylistId: null,
+    playlistId: null,
     autoplay: false,
     subIndex: 0,
     sessionId,
@@ -276,7 +275,6 @@ it.each([MSG.YOUTUBE_STATE, MSG.YOUTUBE_SYNC])(
     controller.armHandoff(harness.player, {
       videoId: SECOND_TARGET_VIDEO_ID,
       playlistId: null,
-      commandPlaylistId: null,
       autoplay: false,
       subIndex: 1,
       sessionId: getCurrentSessionId(),

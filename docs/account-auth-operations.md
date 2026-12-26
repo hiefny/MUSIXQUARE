@@ -388,7 +388,8 @@ account; an existing edge may still refresh at that limit, but a new
 account-to-incarnation edge is rejected. This bounds both inline and background
 cleanup work.
 
-A PRO room cookie does not carry account authority for its full 30-day life.
+A PRO room cookie, which lasts until 30 days after the last use of the room,
+does not carry account authority for its full life.
 Each physical room session instead holds a 120-second account-identity lease,
 re-proved through the App Worker every 60 seconds. Renewal can extend only an
 already-linked session for the same verified account and does not rewrite the

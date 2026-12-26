@@ -32,6 +32,12 @@ import {
   registerSystemCaptureListeners,
   startSystemAudioCapture,
 } from '../../audio/system-capture.ts';
+import { registerSystemAudioGuestListeners } from '../../network/system-audio-guest.ts';
+import {
+  beginTrustedSystemAudioReception,
+  endTrustedSystemAudioReception,
+  hasTrustedSystemAudioReception,
+} from '../../network/system-audio-receive-slot.ts';
 import { initYouTube } from '../../youtube/player.ts';
 import {
   getYouTubePlayer,
@@ -286,6 +292,7 @@ describe('PRO canonical commits while native preparation is superseded', () => {
             liveExpiresAt: null,
             publication: null,
           }),
+          confirmClaim: async () => {},
           releaseIfCurrent: async () => null,
         }),
         publish: async () => {
@@ -449,6 +456,62 @@ describe('PRO canonical commits while native preparation is superseded', () => {
         expect(getCurrentAudioBuffer()).toBeNull();
         expect(getState('playback.failedTrackKeys').size).toBe(0);
       }
+    },
+  );
+
+  it.each(['is receiving', 'still waits for the audio of'] as const)(
+    'prepares a new selection in time on a device that %s another device share',
+    async (reception) => {
+      vi.spyOn(audioContext, 'getAudioContext').mockReturnValue({
+        state: 'running',
+        sampleRate: 48_000,
+        currentTime: 10,
+        decodeAudioData: vi.fn().mockResolvedValue({ duration: 120 } as AudioBuffer),
+      } as unknown as AudioContext);
+      registerSystemAudioGuestListeners();
+      setPlaybackTrackMeta({ type: 'file', name: 'before.flac', videoId: null, playlistId: null });
+      const canonical = playback(null, 0);
+      const getSnapshot = () =>
+        ({
+          roomCode: ROOM,
+          playback: canonical,
+          presence: { coordinatorEpoch: 1 },
+        }) as ProRoomSnapshot;
+      const reportReady = vi.fn().mockResolvedValue('waiting');
+      controller = new ProRoomPlaybackController({
+        isActive: () => true,
+        getCanonicalSnapshot: getSnapshot,
+        getPlaylistSnapshot: getSnapshot,
+        capturePlaylistLease: () => ({ generation: 1, roomCode: ROOM }),
+        isPlaylistLeaseCurrent: () => true,
+        getRoomAbortSignal: () => undefined,
+        subscribePlaylistProjection: () => () => undefined,
+        runHeartbeat: vi.fn().mockResolvedValue(undefined),
+        reportPlaybackTransitionReady: reportReady,
+        executePlaybackCommand: vi.fn(),
+        recoverTerminalSession: vi.fn().mockResolvedValue(undefined),
+      });
+      controller.startLifecycle();
+      expect(beginTrustedSystemAudioReception('display', { deadline: 'route' })).toBe(true);
+      if (reception === 'is receiving') setState('systemAudio.isReceiving', true);
+
+      controller.acceptPrepare({
+        type: 'pro-playback-prepare',
+        transitionId: 'native_1',
+        serverTimeMs: serverNow,
+        deadlineAtMs: serverNow + BARRIER_MS,
+        basePlaybackRevision: 0,
+        target: playback(B, 1),
+      });
+      await vi.waitFor(() => expect(reportReady).toHaveBeenCalledOnce());
+      expect(reportReady).toHaveBeenCalledWith(
+        expect.objectContaining({ transitionId: 'native_1', status: 'ready' }),
+      );
+      expect(hasTrustedSystemAudioReception()).toBe(false);
+      // The end of the share finds no reception and keeps the new title.
+      endTrustedSystemAudioReception();
+      expect(getState('player.currentTrackMeta')?.queueItemId).toBe(B);
+      expect(getState('playback.mode')).toBe('file');
     },
   );
 

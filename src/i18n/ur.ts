@@ -197,7 +197,8 @@ const ur: Record<I18nKey, string> = {
   'playlist.video_fallback': 'لوڈ ہو رہا ہے...',
   'playlist.track_fallback': 'ٹریک {{idx}}',
   'playlist.deferred_load_hint': 'مکمل ٹریک لسٹ لوڈ کرنے کے لیے چلائیں',
-  'playlist.host_update_required': 'اس کمرے کو چلانے والا آلہ اپ ڈیٹ کریں',
+  'playlist.host_answer_pending':
+    'میزبان کے آلے کے جواب کا انتظار ہے\nآپ کی درخواست دیر سے لاگو ہو سکتی ہے',
   'playlist.queue_full': 'پلے لسٹ بھر گئی ہے',
   'playlist.mutation_retry': 'پلے لسٹ تبدیل ہو گئی ہے\nدوبارہ کوشش کریں',
   'transfer.host_busy': 'میزبان دوسری فائل پر کام کر رہا ہے\nکچھ دیر بعد کوشش کریں',
@@ -460,8 +461,23 @@ const ur: Record<I18nKey, string> = {
   'chat.system_sender': 'سسٹم',
   'chat.bot_unavailable': 'BOT صرف PRO کمروں میں دستیاب ہے',
   'chat.bot_processing': 'BOT درخواست پر کام کر رہا ہے...',
+  'chat.bot_busy': 'موجودہ درخواست مکمل ہونے کے بعد دوبارہ بھیجیں',
   'chat.bot_completed': 'BOT نے درخواست مکمل کر دی',
   'chat.bot_failed': 'BOT درخواست مکمل نہیں کر سکا',
+  'chat.bot_no_results': 'مطابق ٹریک نہیں ملا۔ عنوان اور فنکار کا نام ساتھ لکھیں',
+  'chat.bot_not_run':
+    'یہ درخواست نہیں چلائی گئی۔ "دو جاز ٹریک شامل کرو" یا "اگلا ٹریک چلاؤ" جیسا کچھ لکھیں',
+  'chat.bot_remove_by_number':
+    'صرف کچھ ٹریک حذف کرنے کے لیے ان کے نمبر لکھیں، مثلاً "remove track 3"',
+  'chat.bot_clear_hint': 'سب حذف کرنے کے لیے "clear the playlist" لکھیں',
+  'chat.bot_track_missing': 'پلے لسٹ میں اس نمبر کا ٹریک نہیں ہے',
+  'chat.bot_playlist_missing': 'وہ پلے لسٹ دستیاب نہیں ہے',
+  'chat.bot_cleared': 'پلے لسٹ خالی کر دی گئی۔ حذف شدہ ٹریک: {{count}}',
+  'chat.bot_list_empty': 'پلے لسٹ پہلے ہی خالی ہے',
+  'chat.bot_playing': 'چلانا شروع کر رہا ہوں',
+  'chat.bot_playing_track': 'ٹریک {{number}} چلا رہا ہوں',
+  'chat.bot_paused': 'روک دیا گیا ہے',
+  'chat.bot_next': 'اگلے ٹریک پر جا رہا ہوں',
   'chat.bot_added_tracks': 'BOT کے شامل کردہ ٹریک: {{count}}',
   'chat.bot_added_and_playing': 'BOT کے شامل کردہ ٹریک: {{count}}۔ پلے بیک شروع ہو گیا',
   'chat.bot_rate_limited':
@@ -498,6 +514,9 @@ const ur: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'نجی · {{name}} کو',
   'chat.cmd_target_not_found': 'آلہ نہیں ملا: {{target}}',
   'chat.cmd_no_permission': 'آپ کے پاس اجازت نہیں',
+  'chat.cmd_self_refused': 'آپ یہ کمانڈ خود پر استعمال نہیں کر سکتے',
+  'chat.cmd_kick_protected': 'میزبان اور منتظمین کو نکالا نہیں جا سکتا',
+  'chat.cmd_kick_protected_pro': 'کمرے کے مالک اور منتظمین کو نکالا نہیں جا سکتا',
   'chat.cmd_nick_changed': 'عرفی نام بدل کر {{name}} کر دیا گیا',
   'chat.cmd_already_op': '{{name}} پہلے ہی منتظم ہیں',
   'chat.cmd_not_op': '{{name}} منتظم نہیں ہیں',
@@ -622,6 +641,8 @@ const ur: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'میزبان ابھی جائزہ چلا رہا ہے\nجائزہ ختم ہونے کے بعد دوبارہ کوشش کریں',
   'toast.host_unresponsive_chat': 'پیغام نہیں بھیجا جا سکا\nمیزبان کا آلہ جواب نہیں دے رہا',
   'toast.host_unresponsive_blocked': 'درخواست نہیں بھیجی جا سکی\nمیزبان کا آلہ جواب نہیں دے رہا',
+  'toast.host_audio_stopped':
+    'میزبان کے آلے پر آڈیو رکی ہوئی ہے\nمیزبان آڈیو بحال کرے تو پلے شروع ہوگا',
   'toast.announcement_available': 'نئی اطلاع موجود ہے\nچیٹ پینل دیکھیں',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -910,24 +931,26 @@ const ur: Record<I18nKey, string> = {
   'pro.active_tab_message': 'یہاں جاری رکھنے سے پچھلا کنکشن منقطع ہو جائے گا۔',
   'pro.active_tab_replaced': 'یہ PRO کمرہ پہلے ہی دوسرے ٹیب میں کھلا ہے',
   'pro.use_this_tab': 'یہیں جاری رکھیں',
-  'pro.upload.retry_unavailable': 'یہ اپ لوڈ اب مکمل نہیں کیا جا سکتا۔ فائل دوبارہ منتخب کریں۔',
+  'pro.upload.retry_unavailable': 'اپ لوڈ اب مکمل نہیں کیا جا سکتا۔ نیا اپ لوڈ شروع کریں۔',
   'pro.upload.failed_retryable': 'اپ لوڈ مکمل نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
   'pro.upload.empty_file': 'خالی فائل اپ لوڈ نہیں کی جا سکتی۔',
-  'pro.upload.file_too_large': 'یہ فائل فی فائل 200 MB کی حد سے بڑی ہے۔',
-  'pro.upload.quota_exceeded': 'اس PRO کمرے کی 1 GB اسٹوریج حد پوری ہو گئی ہے۔',
-  'pro.upload.playlist_full': 'پلے لسٹ بھر گئی ہے۔',
+  'pro.upload.file_too_large': 'فی فائل 200 MB کی حد سے تجاوز ہو گیا ہے۔',
+  'pro.upload.quota_exceeded':
+    'اس PRO کمرے میں کافی جگہ نہیں ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ اپ لوڈ کریں۔',
+  'pro.upload.playlist_full': 'پلے لسٹ بھر گئی ہے۔ کچھ ٹریک حذف کریں، پھر دوبارہ اپ لوڈ کریں۔',
   'pro.upload.room_capacity': 'اس PRO کمرے میں مزید ٹریک شامل نہیں کیے جا سکتے۔',
   'pro.upload.room_state_limit':
-    'اس PRO کمرے میں ابھی مزید تبدیلیاں نہیں کی جا سکتیں۔ تھوڑی دیر بعد فائل دوبارہ منتخب کریں۔',
+    'اس PRO کمرے میں ابھی مزید تبدیلیاں نہیں کی جا سکتیں۔ تھوڑی دیر بعد نیا اپ لوڈ شروع کریں۔',
   'pro.upload.pending_limit':
     'اس PRO کمرے میں نامکمل اپ لوڈ بہت زیادہ ہیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
   'pro.upload.playlist_switched':
-    'یہ ٹریک شامل ہونے سے پہلے دوسری پلے لسٹ فعال ہو گئی۔ فائل دوبارہ منتخب کریں۔',
+    'اپ لوڈ مکمل ہونے سے پہلے دوسری پلے لسٹ فعال ہو گئی۔ نیا اپ لوڈ شروع کریں۔',
   'pro.upload.permission_required': 'میڈیا کے انتظام کی اجازت درکار ہے۔',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'اپ لوڈ مکمل ہو رہا ہے {{current}}/{{total}}',
   'pro.upload.batch_progress': 'ٹریک اپ لوڈ ہو رہے ہیں {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'کچھ ٹریک اپ لوڈ نہیں ہو سکے',
+  'pro.upload.all_failed_title': 'اپ لوڈ نہیں ہو سکا',
   'pro.upload.batch_failed_message':
     'آپ کے منتخب {{total}} ٹریک میں سے {{failed}} اپ لوڈ نہیں ہو سکے۔',
   'pro.upload.cancel_file': '{{name}} کا اپ لوڈ منسوخ کریں',

@@ -77,8 +77,8 @@ its epoch), playback, and any pending transition unchanged, so signaling
 closes no socket. It purges session-create receipts (a kept device's retry
 converges through deterministic recovery) and clears the in-memory admission
 throttle only after its commit succeeds. People it keeps stay signed in on
-that device, without the PIN, until they leave, are removed, or their
-30-day session expires; this is what lets a reload or a `PRESENCE_EXPIRED`
+that device, without the PIN, until they leave, are removed, or have not used
+the room for 30 days; this is what lets a reload or a `PRESENCE_EXPIRED`
 recovery work after "keep".
 
 ### Removal reasons

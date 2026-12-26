@@ -30,6 +30,7 @@ import {
   createJoinBootstrapId,
   isJoinBootstrapPayloadFrame,
 } from './join-bootstrap.ts';
+import { getRoomVisitKey } from './room-visit.ts';
 import { showToast } from '../ui/toast.ts';
 import {
   getRoomContext,
@@ -381,9 +382,10 @@ export function joinSession(
 
   let conn: DataConnection;
   try {
+    const visitKey = getRoomVisitKey(hostId);
     conn = peer.connect(hostId, {
       reliable: true,
-      metadata: { devicePlatform: getDevicePlatform() },
+      metadata: { devicePlatform: getDevicePlatform(), ...(visitKey ? { visitKey } : {}) },
       roomPassword,
     });
   } catch (e) {
@@ -865,6 +867,7 @@ function handleDeviceListUpdateMsg(data: Record<string, unknown>, conn?: DataCon
     if (typeof amIStillConnected.joinOrder === 'number') {
       setState('network.myJoinOrder', amIStillConnected.joinOrder);
     }
+    setState('network.myMemberDisplayNumber', amIStillConnected.memberDisplayNumber ?? null);
     acceptStandardRoomHostIdentityProjection(hostConn, amIStillConnected);
     // Trust host's connectionType over local ICE detection (host sees both sides)
     const hostConnType = asConnectionType(amIStillConnected.connectionType);

@@ -181,12 +181,19 @@ test('PRO mixed upload explains size rejection and retries completion without se
   try {
     const { calls, releaseCompletion } = await uploadFixture(page);
     await page.locator('#file-input').setInputFiles([oversized, valid]);
-    await expect.poll(() => calls.complete.length).toBe(1);
-    await expect(page.locator('#main-header')).toContainText(/Finishing upload|업로드 마무리 중/);
-    releaseCompletion();
+    // The refused file is named at once, while the other one still uploads.
     await expect(page.locator('#dialog-overlay.show')).toBeVisible();
     await expect(page.locator('#dialog-message')).toContainText(/200\s?MB/);
     await expect(page.locator('#dialog-message')).toContainText('oversized.wav');
+    await expect(page.locator('#dialog-message')).not.toContainText('valid.wav');
+    await expect(page.locator('#btn-dialog-ok')).toHaveText(/Close|닫기/);
+    await expect.poll(() => calls.complete.length).toBe(1);
+    await expect(page.locator('#main-header')).toContainText(/Finishing upload|업로드 마무리 중/);
+    await page.locator('#btn-dialog-ok').click();
+    await expect(page.locator('#dialog-overlay.show')).not.toBeVisible();
+    releaseCompletion();
+    await expect(page.locator('#dialog-overlay.show')).toBeVisible();
+    await expect(page.locator('#dialog-message')).toContainText('valid.wav');
     await expect(page.locator('#btn-dialog-ok')).toHaveText(/Retry|다시 시도/);
     await page.screenshot({
       path: testInfo.outputPath('mixed-upload-reasons.png'),
@@ -275,7 +282,7 @@ test('PRO expired upload checkpoint asks for file selection instead of retrying 
   await expect.poll(() => calls.complete.length).toBe(1);
   releaseCompletion();
   await expect(page.locator('#dialog-message')).toContainText(
-    /Select the file again|파일을 다시 선택/,
+    /Start a new upload|파일을 다시 선택/,
   );
   await expect(page.locator('#btn-dialog-secondary')).not.toBeVisible();
   await expect(page.locator('#btn-dialog-ok')).toHaveText(/Close|닫기/);

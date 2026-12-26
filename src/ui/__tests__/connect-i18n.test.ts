@@ -1305,6 +1305,178 @@ describe('connect i18n refresh', () => {
     );
   });
 
+  describe('a double press on a crown', () => {
+    const member = (id: string, number: number, isOp = false) => ({
+      id: `${id}-device`,
+      label: id,
+      joinOrder: number,
+      status: 'connected',
+      isHost: false,
+      isOp,
+      memberId: `member-${id}`,
+      memberDisplayNumber: number,
+      isAuthenticated: true,
+    });
+    const publish = (...list: ReturnType<typeof member>[]) => {
+      setState('network.lastKnownDeviceList', list);
+      bus.emit('network:device-list-update', list);
+    };
+    const crownOf = (id: string) =>
+      document.querySelector<HTMLButtonElement>(
+        `#connect-device-list .device-entry[data-member-id="member-${id}"] .d-op-btn`,
+      )!;
+
+    let startMs = Date.UTC(2020, 0, 1);
+
+    beforeEach(() => {
+      // Each test starts after the guard of the one before it has ended.
+      startMs += 60_000;
+      vi.useFakeTimers({ toFake: ['Date'], now: startMs });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('makes only the pressed person an administrator in a Standard room', () => {
+      setState('network.appRole', 'host');
+      initConnect();
+      const grants: string[] = [];
+      bus.on('network:grant-standard-room-administrator', ({ memberId }) => {
+        grants.push(memberId);
+        // The host answers inside the press and the list moves down a row.
+        const administrators = new Map(getState('network.standardRoomAdministrators'));
+        administrators.set(memberId, {
+          memberId,
+          memberDisplayNumber: 2,
+          displayName: 'below',
+          isAuthenticated: true,
+          permissions: {
+            'media.add': true,
+            'playback.control': true,
+            'members.kick': true,
+            'chat.notice': true,
+          },
+        });
+        setState('network.standardRoomAdministrators', administrators);
+        publish(member('above', 1), member('below', 2, true));
+      });
+      publish(member('above', 1), member('below', 2));
+
+      crownOf('below').click();
+      crownOf('above').click();
+      vi.setSystemTime(Date.now() + 499);
+      crownOf('above').click();
+      expect(grants).toEqual(['member-below']);
+
+      vi.setSystemTime(Date.now() + 1);
+      crownOf('above').click();
+      expect(grants).toEqual(['member-below', 'member-above']);
+    });
+
+    it('counts from the moment the PRO list moves, not from the press', async () => {
+      setState('network.appRole', 'guest');
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: null,
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['members.manage', 'room.configure'],
+      });
+      mockedUpdateActiveProRoomAdministrator.mockResolvedValue([]);
+      initConnect();
+      publish(member('above', 1), member('below', 2));
+      crownOf('below').click();
+      await vi.waitFor(() =>
+        expect(mockedUpdateActiveProRoomAdministrator).toHaveBeenCalledTimes(1),
+      );
+
+      vi.setSystemTime(Date.now() + 2_000);
+      bus.emit('pro-room:administrators-updated', [
+        {
+          memberId: 'member-below',
+          memberDisplayNumber: 2,
+          displayName: 'below',
+          isAuthenticated: true,
+          role: 'controller',
+          permissions: {
+            'media.add': true,
+            'playback.control': true,
+            'members.kick': true,
+            'chat.notice': true,
+          },
+          inheritedPermissions: [],
+          onlineDeviceCount: 1,
+        },
+      ]);
+      crownOf('above').click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mockedUpdateActiveProRoomAdministrator).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(Date.now() + 500);
+      crownOf('above').click();
+      await vi.waitFor(() =>
+        expect(mockedUpdateActiveProRoomAdministrator).toHaveBeenCalledTimes(2),
+      );
+    });
+
+    it('frees the crown and guards nothing after the PRO room refused', async () => {
+      setState('network.appRole', 'guest');
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: null,
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['members.manage', 'room.configure'],
+      });
+      let refuse!: (reason: unknown) => void;
+      mockedUpdateActiveProRoomAdministrator.mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            refuse = reject;
+          }),
+      );
+      initConnect();
+      publish(member('upper', 1), member('lower', 2));
+      crownOf('lower').click();
+      await vi.waitFor(() =>
+        expect(mockedUpdateActiveProRoomAdministrator).toHaveBeenCalledTimes(1),
+      );
+      publish(member('upper', 1), member('lower', 2));
+      expect(crownOf('lower').disabled).toBe(true);
+      refuse(new Error('refused'));
+      await vi.waitFor(() => expect(crownOf('lower').disabled).toBe(false));
+
+      // Another device makes that person an administrator a moment later.
+      bus.emit('pro-room:administrators-updated', [
+        {
+          memberId: 'member-lower',
+          memberDisplayNumber: 2,
+          displayName: 'lower',
+          isAuthenticated: true,
+          role: 'controller',
+          permissions: {
+            'media.add': true,
+            'playback.control': true,
+            'members.kick': true,
+            'chat.notice': true,
+          },
+          inheritedPermissions: [],
+          onlineDeviceCount: 1,
+        },
+      ]);
+      mockedUpdateActiveProRoomAdministrator.mockResolvedValue([]);
+      crownOf('upper').click();
+      await vi.waitFor(() =>
+        expect(mockedUpdateActiveProRoomAdministrator).toHaveBeenCalledTimes(2),
+      );
+    });
+  });
+
   it('lets a capable PRO member request another member kick through the room server', async () => {
     setState('network.appRole', 'guest');
     setState('network.myId', 'controller-device');

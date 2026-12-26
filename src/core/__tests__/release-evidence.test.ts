@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  requireMainCi,
   selectLatestArtifactAttempt,
   selectLatestSuccessfulRun,
   waitForArtifact,
@@ -77,6 +78,7 @@ function waitForCandidate(timeoutMs = 1_000): Promise<void> {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   for (const key of ENVIRONMENT_KEYS) {
     const value = originalEnvironment[key];
     if (value === undefined) delete process.env[key];
@@ -450,7 +452,7 @@ describe('production candidate selection', () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     process.env.GITHUB_REPOSITORY = 'owner/repository';
-    fetchMock.mockResolvedValueOnce(githubResponse({}, 503));
+    fetchMock.mockResolvedValueOnce(githubResponse({}, 403));
     await expect(
       waitForArtifact({
         workflow: 'ci.yml',
@@ -459,7 +461,57 @@ describe('production candidate selection', () => {
         outputPrefix: '',
         timeoutMs: 1_000,
       }),
-    ).rejects.toThrow('GitHub API request failed with HTTP 503');
+    ).rejects.toThrow('GitHub API request failed with HTTP 403');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fetchMock.mockResolvedValueOnce(new Response('<html>'));
+    await expect(waitForCandidate()).rejects.toThrow(SyntaxError);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['a GitHub 503', () => Promise.resolve(githubResponse({}, 503))],
+    ['a lost connection', () => Promise.reject(new TypeError('fetch failed'))],
+    ['a request timeout', () => Promise.reject(new DOMException('timed out', 'TimeoutError'))],
+  ])('asks again at the next poll after %s', async (_case, failure) => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const output = configureEvidenceEnvironment();
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockImplementationOnce(failure)
+      .mockResolvedValueOnce(githubResponse({ workflow_runs: [successfulRun(1)] }))
+      // The artifact list of the same poll can fail as well.
+      .mockImplementationOnce(failure)
+      .mockResolvedValueOnce(githubResponse({ workflow_runs: [successfulRun(1)] }))
+      .mockResolvedValueOnce(githubResponse({ total_count: 1, artifacts: [CANDIDATE] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const waiting = waitForCandidate(60_000);
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(10_001);
+    await waiting;
+
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(readFileSync(output, 'utf8')).toContain('run_id=10\n');
+    // A request without a limit of its own could outlast the whole wait.
+    for (const [, init] of fetchMock.mock.calls) expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('stops at its time limit when GitHub keeps failing, and names the last failure', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    configureEvidenceEnvironment();
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(githubResponse({}, 502));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const timedOut = expect(waitForCandidate(25_000)).rejects.toThrow(
+      `Timed out waiting for ci.yml on exact commit ${SHA}. GitHub API request failed with HTTP 502.`,
+    );
+    await vi.advanceTimersByTimeAsync(30_000);
+    await timedOut;
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it.each([
@@ -584,7 +636,9 @@ describe('production candidate selection', () => {
       .mockResolvedValueOnce(githubResponse({ workflow_runs: [failedRun] }));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(waitForCandidate()).rejects.toThrow('The exact main commit did not pass ci.yml.');
+    await expect(waitForCandidate()).rejects.toThrow(
+      'The exact main commit did not pass ci.yml: https://github.test/owner/repository/actions/runs/10',
+    );
     // No artifact is listed for a run that did not succeed.
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(existsSync(output)).toBe(false);
@@ -618,6 +672,35 @@ describe('production candidate selection', () => {
         '',
       ].join('\n'),
     );
+  });
+
+  it('accepts only a CI run that has already succeeded when it does not wait', async () => {
+    configureEvidenceEnvironment();
+    delete process.env.GITHUB_OUTPUT;
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+
+    fetchMock.mockResolvedValueOnce(githubResponse({ workflow_runs: [successfulRun(1)] }));
+    await expect(requireMainCi()).resolves.toBeUndefined();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      `/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=${SHA}`,
+    );
+
+    const refusals: [Record<string, unknown>[], string][] = [
+      [[{ ...successfulRun(1), status: 'in_progress', conclusion: null }], 'has not finished'],
+      [
+        [{ ...successfulRun(1), conclusion: 'failure' }],
+        'did not pass ci.yml: https://github.test/owner/repository/actions/runs/10',
+      ],
+      [[{ ...successfulRun(1), head_sha: 'b'.repeat(40) }], 'has no push run'],
+      [[], 'has no push run'],
+    ];
+    for (const [runs, message] of refusals) {
+      fetchMock.mockResolvedValueOnce(githubResponse({ workflow_runs: runs }));
+      await expect(requireMainCi()).rejects.toThrow(message);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1 + refusals.length);
   });
 
   it('times out when the exact-commit run never finishes, and writes no output', async () => {

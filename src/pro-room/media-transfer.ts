@@ -65,6 +65,8 @@ export interface ProRoomMediaUploadRetryState {
     readonly expectedSource: ProRoomR2Source;
     result?: ProRoomMediaUploadResult;
   };
+  /** The failed attempt's reservation, until the room confirms its release. */
+  unreleasedAssetId?: string;
 }
 
 interface DownloadProRoomMediaInput {
@@ -477,6 +479,18 @@ export class ProRoomMediaTransfer {
       return this.#completeUpload(checkpoint, input.signal);
     }
 
+    if (retryState.unreleasedAssetId !== undefined) {
+      // The release usually fails with the upload it follows (no network, a
+      // lapsed presence). The file must not count twice against the quota.
+      await this.#releaseReservation(
+        input.code,
+        retryState.unreleasedAssetId,
+        retryState,
+        input.signal,
+      );
+      throwIfAborted(input.signal);
+    }
+
     const mime = effectiveMime(input.file.name, input.file.type);
     const reservation = await this.#api.createMediaReservation(
       {
@@ -530,13 +544,7 @@ export class ProRoomMediaTransfer {
     } catch (error) {
       // A failed PUT cannot have a trusted completed asset. Ask the server to
       // release the reservation, without delaying the caller's cancellation.
-      void this.#api
-        .deleteMedia({
-          code: input.code,
-          assetId: reservation.assetId,
-          idempotencyKey: this.#createIdempotencyKey(),
-        })
-        .catch(() => undefined);
+      this.#releaseReservation(input.code, reservation.assetId, retryState).catch(() => undefined);
       throw error;
     } finally {
       metadataScope.abort();
@@ -569,6 +577,23 @@ export class ProRoomMediaTransfer {
     retryState.completion = checkpoint;
     report(1);
     return this.#completeUpload(checkpoint, input.signal);
+  }
+
+  async #releaseReservation(
+    code: string,
+    assetId: string,
+    retryState: ProRoomMediaUploadRetryState,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    retryState.unreleasedAssetId = assetId;
+    try {
+      const input = { code, assetId, idempotencyKey: this.#createIdempotencyKey() };
+      await (signal ? this.#api.deleteMedia(input, signal) : this.#api.deleteMedia(input));
+    } catch (error) {
+      const failure = error as { code?: unknown } | null;
+      if (failure?.code !== 'ASSET_NOT_FOUND') return;
+    }
+    if (retryState.unreleasedAssetId === assetId) delete retryState.unreleasedAssetId;
   }
 
   async #completeUpload(

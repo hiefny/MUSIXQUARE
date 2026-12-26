@@ -37,6 +37,10 @@
   track can sit in several playlists). Move then removes the tracks from the active playlist through
   the existing removal path (so moving the current track behaves like deleting it). A target that
   would exceed `MAX_QUEUE_ITEMS` refuses the whole transfer.
+- A YouTube link belongs to the playlist that was active when it was added. When another playlist
+  opens during the lookup, a standard host appends the track to the original playlist without
+  starting it. A PRO room can only append to its active playlist, so the add stops and the person
+  is asked to try again, as for an upload.
 
 ## Standard rooms (host-authoritative)
 

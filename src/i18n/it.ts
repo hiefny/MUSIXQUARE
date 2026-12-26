@@ -202,7 +202,8 @@ const it: Record<I18nKey, string> = {
   'playlist.track_fallback': 'Traccia {{idx}}',
   'playlist.deferred_load_hint':
     'Avvia la riproduzione per caricare le informazioni di tutte le tracce',
-  'playlist.host_update_required': 'Aggiorna il dispositivo che gestisce questa stanza',
+  'playlist.host_answer_pending':
+    'In attesa di risposta dal dispositivo dell’host\nLa richiesta potrebbe essere applicata più tardi',
   'playlist.queue_full': 'La playlist è piena',
   'playlist.mutation_retry': 'La playlist è cambiata\nRiprova',
   'transfer.host_busy': 'L’host sta elaborando un altro file\nRiprova tra poco',
@@ -478,8 +479,23 @@ const it: Record<I18nKey, string> = {
   'chat.system_sender': 'SISTEMA',
   'chat.bot_unavailable': 'Il BOT è disponibile solo nelle stanze PRO',
   'chat.bot_processing': 'Il BOT sta elaborando la richiesta...',
+  'chat.bot_busy': 'Invialo di nuovo quando la richiesta in corso è terminata',
   'chat.bot_completed': 'Richiesta BOT completata',
   'chat.bot_failed': 'Il BOT non ha potuto completare la richiesta',
+  'chat.bot_no_results': 'Nessuna traccia corrispondente. Scrivi il titolo insieme all’artista',
+  'chat.bot_not_run':
+    'Non ho eseguito l’azione. Prova per esempio con "aggiungi due brani jazz" o "metti la prossima traccia"',
+  'chat.bot_remove_by_number':
+    'Per eliminare solo alcune tracce, indica i loro numeri, per esempio "remove track 3"',
+  'chat.bot_clear_hint': 'Per eliminarle tutte, scrivi "clear the playlist"',
+  'chat.bot_track_missing': 'Nella playlist non c’è una traccia con quel numero',
+  'chat.bot_playlist_missing': 'Quella playlist non è disponibile',
+  'chat.bot_cleared': 'Playlist svuotata. Tracce eliminate: {{count}}',
+  'chat.bot_list_empty': 'La playlist è già vuota',
+  'chat.bot_playing': 'Avvio la riproduzione',
+  'chat.bot_playing_track': 'Riproduco la traccia {{number}}',
+  'chat.bot_paused': 'Riproduzione in pausa',
+  'chat.bot_next': 'Passo alla traccia successiva',
   'chat.bot_added_tracks': 'Tracce aggiunte dal BOT: {{count}}',
   'chat.bot_added_and_playing': 'Tracce aggiunte dal BOT: {{count}}. Riproduzione avviata',
   'chat.bot_rate_limited': 'Limite di richieste BOT raggiunto. Riprova tra {{duration}}',
@@ -517,6 +533,10 @@ const it: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privato per {{name}}',
   'chat.cmd_target_not_found': 'Dispositivo non trovato: {{target}}',
   'chat.cmd_no_permission': 'Non hai i permessi necessari per usare questo comando',
+  'chat.cmd_self_refused': 'Non puoi usare questo comando su di te',
+  'chat.cmd_kick_protected': 'L’host e gli amministratori non possono essere rimossi',
+  'chat.cmd_kick_protected_pro':
+    'Il proprietario della stanza e gli amministratori non possono essere rimossi',
   'chat.cmd_nick_changed': 'Nickname cambiato in {{name}}',
   'chat.cmd_already_op': '{{name}} è già un amministratore',
   'chat.cmd_not_op': '{{name}} non è un amministratore',
@@ -648,6 +668,8 @@ const it: Record<I18nKey, string> = {
     'Impossibile inviare il messaggio\nIl dispositivo dell’host non risponde',
   'toast.host_unresponsive_blocked':
     'Impossibile inviare la richiesta\nIl dispositivo dell’host non risponde',
+  'toast.host_audio_stopped':
+    'L’audio è fermo sul dispositivo dell’host\nLa riproduzione partirà quando l’host riattiverà l’audio',
   'toast.announcement_available': 'Nuovo avviso\nControlla la chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -943,24 +965,27 @@ const it: Record<I18nKey, string> = {
   'pro.active_tab_replaced': 'Questa stanza PRO è già aperta in un’altra scheda',
   'pro.use_this_tab': 'Continua qui',
   'pro.upload.retry_unavailable':
-    'Questo caricamento non può più essere completato. Seleziona di nuovo il file.',
+    'Il caricamento non può più essere completato. Avvia un nuovo caricamento.',
   'pro.upload.failed_retryable': 'Impossibile completare il caricamento. Riprova.',
   'pro.upload.empty_file': 'Non è possibile caricare un file vuoto.',
-  'pro.upload.file_too_large': 'Questo file supera il limite di 200 MB per file.',
-  'pro.upload.quota_exceeded': 'Questa stanza PRO ha raggiunto il limite di archiviazione di 1 GB.',
-  'pro.upload.playlist_full': 'La playlist è piena.',
+  'pro.upload.file_too_large': 'È stato superato il limite di 200 MB per file.',
+  'pro.upload.quota_exceeded':
+    'Questa stanza PRO non ha spazio sufficiente. Elimina alcune tracce, poi ripeti il caricamento.',
+  'pro.upload.playlist_full':
+    'La playlist è piena. Elimina alcune tracce, poi ripeti il caricamento.',
   'pro.upload.room_capacity': 'Questa stanza PRO non può contenere altre tracce.',
   'pro.upload.room_state_limit':
-    'Questa stanza PRO al momento non può accettare altre modifiche. Seleziona di nuovo il file tra poco.',
+    'Questa stanza PRO al momento non può accettare altre modifiche. Avvia un nuovo caricamento tra poco.',
   'pro.upload.pending_limit':
     'In questa stanza PRO ci sono troppi caricamenti non completati. Riprova tra poco.',
   'pro.upload.playlist_switched':
-    'Un’altra playlist è diventata attiva prima che questa traccia venisse aggiunta. Seleziona di nuovo il file.',
+    'Un’altra playlist è diventata attiva prima che il caricamento terminasse. Avvia un nuovo caricamento.',
   'pro.upload.permission_required': 'È richiesto il permesso per gestire i contenuti.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Completamento del caricamento {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Caricamento tracce {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Impossibile caricare alcune tracce',
+  'pro.upload.all_failed_title': 'Caricamento non riuscito',
   'pro.upload.batch_failed_message':
     'Impossibile caricare {{failed}} delle {{total}} tracce richieste.',
   'pro.upload.cancel_file': 'Annulla il caricamento di {{name}}',

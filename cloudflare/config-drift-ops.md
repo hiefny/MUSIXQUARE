@@ -49,7 +49,7 @@ The checked-in source-to-live mapping is
 all three R2 CORS policies, the exact remote-share lifecycle, the PRO short-delete
 guard, all six Workers' exact secret-name inventories, non-secret bindings,
 custom domains (including their production environment), workers.dev/Preview
-URL exposure, cron schedules, and the effective `main` branch rules. Each Worker surface points
+URL exposure, cron schedules, log settings, and the effective `main` branch rules. Each Worker surface points
 to its production Wrangler TOML, which is the exact binding source. The binding
 audit reads the first deployment returned by Cloudflare, requires its active
 traffic split to contain one or two unique non-zero versions totaling 100%, and
@@ -63,6 +63,11 @@ Each Worker's live cron schedules must equal `[triggers].crons` in its Wrangler
 TOML, so a lost six-hour cleanup shows up here although nothing else fails. When
 Cloudflare refuses only that read (403), its row is `MANUAL` instead of an error:
 compare the Worker's cron triggers in the dashboard with that file.
+The [log and trace settings](#worker-url-observability) of each live Worker must
+equal the `[observability]` tables of that file. A refused read of them is an error.
+From 30 days before the `Expires` date in `public/.well-known/security.txt` it
+fails until that file has a later date, less than a year ahead. The new date goes
+live with the next App release.
 It also reads the App build floor's public status (`/api/app-build-floor`, with
 no credential) and reports drift when the stored floor is above the live App
 build the App reports, or when a floor is on but the App's minute report is
@@ -83,8 +88,8 @@ edits a Worker secret, or edits a GitHub ruleset. The workflow runs only for
 `Workers R2 Storage Read` and `Workers Scripts Read` permissions for the
 production account. The latter is required by Cloudflare's
 `GET /accounts/{account_id}/workers/scripts/{script_name}/secrets` endpoint and
-also covers the read-only deployment, version-detail, subdomain, schedule, and
-custom-domain queries.
+also covers the read-only deployment, version-detail, subdomain, schedule,
+script-settings, and custom-domain queries.
 A missing narrow credential fails closed; the audit workflow never receives or
 falls back to the production deployment token. GitHub follows the optional
 `GITHUB_DRIFT_AUDIT_TOKEN` then built-in `github.token` order. Source CORS
@@ -128,9 +133,9 @@ not queried and must never be interpreted as passing.
 
 ## Worker URL observability
 
-All six production Wrangler configs keep custom Worker logs enabled. Signaling
-uses `observability.logs.head_sampling_rate = 1` for error-only diagnostics;
-the other five Workers retain `0.1`. All set
+All six production Wrangler configs keep custom Worker logs enabled. The App,
+the PRO room Worker and Signaling use `observability.logs.head_sampling_rate = 1`;
+the other three Workers retain `0.1`. All set
 `observability.logs.invocation_logs = false` and disable
 automatic traces. This is the default credential-minimization boundary: the App
 OAuth callback receives one-use `code` and `state` query values, while PRO
@@ -179,8 +184,10 @@ do not label normal client disconnections as uncaught failures. Export only
 the safe schema for investigation and record any reproduction separately.
 Logs have provider-controlled retention and limits, so inspect within the
 account's retention window. Never enable URL-bearing invocation logs or traces
-to compensate for a missing event. After deploying, read back the live log
-settings: Operations Drift Audit does not compare observability settings.
+to compensate for a missing event. The daily Operations Drift Audit
+compares the live log and trace settings with the Wrangler files, and reports a
+setting turned on in the dashboard as drift. After deploying, read them back at
+once or dispatch that audit.
 
 ## Worker Secret Inventory
 

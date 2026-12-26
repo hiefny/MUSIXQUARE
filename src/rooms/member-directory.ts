@@ -40,6 +40,45 @@ function memberKey(device: Readonly<DeviceInfo>): { key: string; memberId: strin
 }
 
 /**
+ * The number of a chat command target such as `#3`, or null. A nickname may
+ * start with `#` and digits (`#2pac`), but never be only that.
+ */
+export function parseMemberNumber(target: string): number | null {
+  return /^#\d+$/.test(target) ? Number(target.slice(1)) : null;
+}
+
+type MemberTargetDevice = Pick<
+  DeviceInfo,
+  'label' | 'status' | 'joinOrder' | 'memberDisplayNumber'
+>;
+
+/**
+ * The device a chat command names by its visible number (`#3`) or by nickname.
+ * Several devices of one account share a number, so a connected one stands for
+ * the person. A list without person numbers falls back to the join order.
+ */
+export function findRoomMemberDevice<T extends MemberTargetDevice>(
+  devices: readonly T[],
+  target: string,
+): T | null {
+  const firstConnected = (candidates: readonly T[]): T | null =>
+    candidates.find((device) => device.status === 'connected') ?? candidates[0] ?? null;
+  const number = parseMemberNumber(target);
+  if (number === null) {
+    const nickname = target.toLowerCase();
+    return devices.find((device) => device.label.toLowerCase() === nickname) ?? null;
+  }
+  return (
+    firstConnected(devices.filter((device) => device.memberDisplayNumber === number)) ??
+    firstConnected(
+      devices.filter(
+        (device) => device.memberDisplayNumber === undefined && device.joinOrder === number,
+      ),
+    )
+  );
+}
+
+/**
  * Convert physical room connections into the person-level rows shown by the
  * connection UI. Display text is never an identity key: two accounts may use
  * the same nickname, while several devices from one account share a memberId.

@@ -20,7 +20,7 @@ import { nextSessionId } from '../core/session.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { ensureNamedFile } from './storage.ts';
 import { ramContiguousCount } from './ramstore.ts';
-import { sendFileDeliveryUnavailable, unicastFile } from './transfer.ts';
+import { abandonMainReceive, sendFileDeliveryUnavailable, unicastFile } from './transfer.ts';
 import { isPeerConnectionCurrent } from './chunk-pump.ts';
 import { registerHandlers } from '../network/protocol.ts';
 import {
@@ -101,8 +101,7 @@ export function sendRecoveryRequest(forceChunk: number | null = null): void {
   const retryCount = getState('recovery.retryCount');
   if (retryCount >= MAX_RECOVERY_RETRIES) {
     log.error(`[Recovery] Max retries (${MAX_RECOVERY_RETRIES}) exceeded. Giving up.`);
-    clearManagedTimer('chunkWatchdog');
-    setPlaybackTransferState(TRANSFER_STATE.IDLE);
+    abandonMainReceive();
     setState('recovery.pending', false);
     setState('recovery.retryCount', 0);
     showLoader(false);

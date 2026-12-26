@@ -12,6 +12,10 @@
  * - guests treat {@link HOST_SILENCE_MS} without any host frame as an
  *   unresponsive host (they ping every second, so a live host always answers).
  *
+ * A visible host that cannot start playback yet tells the administrator who
+ * asked ({@link notifyRequester}): its audio is stopped, or it is still
+ * preparing the track.
+ *
  * While the host is unresponsive, guests hold room commands with a toast
  * instead of sending them into silence. PRO rooms are server-authoritative and
  * unaffected.
@@ -24,6 +28,7 @@ import { MSG } from '../core/constants.ts';
 import type { MsgType } from '../core/constants.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { t } from '../i18n/index.ts';
+import type { I18nKey } from '../i18n/index.ts';
 import {
   isActiveStandardRoomCoordinator,
   isStandardRoomMember,
@@ -248,6 +253,20 @@ export function refuseHostCommand(
 
 // ─── Host ───────────────────────────────────────────────────────────
 
+/** Tell the administrator whose playback request the host is working on why nothing plays yet. */
+export function notifyRequester(conn: DataConnection | undefined, i18nKey: I18nKey): void {
+  if (!conn || !verifyPeerCapability(conn, 'playback.control')) return;
+  sendAnswer(conn, { type: MSG.OPERATOR_TOAST, i18nKey });
+}
+
+function sendAnswer(conn: DataConnection, answer: Readonly<Record<string, unknown>>): void {
+  try {
+    if (conn.open) conn.send(answer);
+  } catch (error) {
+    log.debug('[HostPresence] Answer send failed', error);
+  }
+}
+
 /** The ping-reply field that tells guests this Standard host tab is hidden. */
 export function syncPongHostPresence(): { hostHidden?: true } {
   return isPageHidden() && isActiveStandardRoomCoordinator() ? { hostHidden: true } : {};
@@ -306,13 +325,7 @@ export function refuseWhileHostHidden(
   // others for playback control.
   const capability = type === MSG.REQUEST_DEMO_ENTER ? 'room.configure' : 'playback.control';
   if (!verifyPeerCapability(conn, capability)) return false;
-  try {
-    if (conn.open) {
-      conn.send({ type: MSG.HOST_COMMAND_REJECTED, reason: 'host-hidden', command: type });
-    }
-  } catch (error) {
-    log.debug('[HostPresence] Rejection send failed', error);
-  }
+  sendAnswer(conn, { type: MSG.HOST_COMMAND_REJECTED, reason: 'host-hidden', command: type });
   log.info(`[HostPresence] Refused ${type} while the host tab is hidden`);
   return true;
 }
@@ -345,13 +358,7 @@ export function refuseDuringHostDemo(type: string, conn: DataConnection): boolea
   if (!getState('demo.active') || !isActiveStandardRoomCoordinator()) return false;
   if (!ROOM_PLAYBACK_COMMAND_TYPES.has(type)) return false;
   if (!verifyPeerCapability(conn, 'playback.control')) return false;
-  try {
-    if (conn.open) {
-      conn.send({ type: MSG.HOST_COMMAND_REJECTED, reason: 'demo-active', command: type });
-    }
-  } catch (error) {
-    log.debug('[HostPresence] Rejection send failed', error);
-  }
+  sendAnswer(conn, { type: MSG.HOST_COMMAND_REJECTED, reason: 'demo-active', command: type });
   log.info(`[HostPresence] Refused ${type} during the demo`);
   return true;
 }

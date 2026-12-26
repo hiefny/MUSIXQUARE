@@ -549,6 +549,123 @@ describe('PRO queue projection during persistent media preparation', { concurren
     });
   });
 
+  describe('removing the row that plays', () => {
+    /** The server removes A and answers with what playback goes on with. */
+    async function removeA(
+      playback: Partial<ProRoomSnapshot['playback']>,
+      events: Array<Record<string, unknown> & { type: string }>,
+      order: 'events first' | 'answer first',
+    ): Promise<void> {
+      vi.mocked(ProRoomApiClient.prototype.updateCompactSnapshot).mockImplementationOnce(
+        async (input) => {
+          expect(input).toMatchObject({ playlistOrder: [B, C], currentQueueItemId: null });
+          canonical = recountProPlaylist({
+            ...canonical,
+            revision: canonical.revision + 1,
+            playlistRevision: canonical.playlistRevision + 1,
+            playlist: canonical.playlist.filter((item) => item.queueItemId !== A),
+            currentQueueItemId: playback.queueItemId ?? null,
+            playback: { ...canonical.playback, revision: 2, positionSeconds: 0, ...playback },
+          });
+          if (order === 'events first') {
+            deliver({
+              type: 'pro-playback-commit',
+              transitionId: null,
+              serverTimeMs: 10_000,
+              executeAtMs: 10_000,
+              playback: canonical.playback,
+            });
+            for (const event of events) deliver(event);
+          }
+          return canonical;
+        },
+      );
+      expect(handleProRoomTrackRemoval([A])).toBe(true);
+      await vi.waitFor(() =>
+        expect(getState('playlist.items').map((item) => item.queueItemId)).toEqual([B, C]),
+      );
+      if (order === 'answer first') {
+        deliver({
+          type: 'pro-playback-commit',
+          transitionId: null,
+          serverTimeMs: 10_000,
+          executeAtMs: 10_000,
+          playback: canonical.playback,
+        });
+        for (const event of events) deliver(event);
+      }
+    }
+
+    it.each(['events first', 'answer first'] as const)(
+      'goes on with B when it was playing (%s)',
+      async (order) => {
+        await joinProRoom({ code: ROOM, pin: '12345678' });
+        await vi.waitFor(() => expect(getState('playback.activity')).toBe('playing'));
+        clearManagedTimer('preloadScheduleTimer');
+        await removeA(
+          { state: 'idle', queueItemId: null },
+          [
+            {
+              type: 'pro-playback-prepare',
+              transitionId: TRANSITION,
+              serverTimeMs: 10_000,
+              deadlineAtMs: 10_000 + BARRIER_MS,
+              basePlaybackRevision: 2,
+              timingMode: 'zero-start',
+              target: {
+                ...canonical.playback,
+                state: 'playing',
+                revision: 3,
+                queueItemId: B,
+                positionSeconds: 0,
+              },
+            },
+          ],
+          order,
+        );
+        await vi.waitFor(() => expect(fetchMedia).toHaveBeenCalledOnce());
+        expect(getState('playlist.currentQueueItemId')).toBe(B);
+        await finishPreparingB();
+
+        canonical = {
+          ...canonical,
+          revision: canonical.revision + 1,
+          currentQueueItemId: B,
+          playback: { ...canonical.playback, state: 'playing', revision: 3, queueItemId: B },
+        };
+        deliver({
+          type: 'pro-playback-commit',
+          transitionId: TRANSITION,
+          serverTimeMs: 10_000,
+          executeAtMs: 10_000,
+          timingMode: 'zero-start',
+          playback: canonical.playback,
+        });
+        await vi.waitFor(() => expect(getState('playback.activity')).toBe('playing'));
+        expect(getState('files.current')?.queueItemId).toBe(B);
+      },
+    );
+
+    it.each(['events first', 'answer first'] as const)(
+      'loads B without starting it when it was paused (%s)',
+      async (order) => {
+        canonical = { ...canonical, playback: { ...canonical.playback, state: 'paused' } };
+        await joinProRoom({ code: ROOM, pin: '12345678' });
+        await vi.waitFor(() => expect(getState('files.current')?.queueItemId).toBe(A));
+        await vi.waitFor(() => expect(getState('playback.activity')).toBe('paused'));
+        clearManagedTimer('preloadScheduleTimer');
+        await removeA({ state: 'paused', queueItemId: B }, [], order);
+        await vi.waitFor(() => expect(fetchMedia).toHaveBeenCalledOnce());
+        body.enqueue(new Uint8Array([3, 4]));
+        body.close();
+
+        await vi.waitFor(() => expect(getState('files.current')?.queueItemId).toBe(B));
+        await vi.waitFor(() => expect(getState('playback.activity')).toBe('paused'));
+        expect(getState('playlist.currentQueueItemId')).toBe(B);
+      },
+    );
+  });
+
   describe('the room stops with nothing left to play', () => {
     /** The room goes idle after A, and its next snapshot holds `playlist`. */
     async function stopAfterA(

@@ -80,8 +80,6 @@ const KEPT_IN_EVERY_LANGUAGE: Readonly<Record<string, string>> = {
   'public/editorial-about.css .lp-chat-yt__label': "the chat's YouTube label: the brand",
   '.workshop/sitemap/sitemap.css .hero h1': 'the sitemap title: an English-only page',
   '.workshop/sitemap/sitemap.css .sitemap-shell h2': 'the sitemap groups: an English-only page',
-  'public/blog/index.html <style> .blog-hero-line strong':
-    "the blog's hero lines: an English-only page",
   'public/editorial-history.css .history-stat-value': 'the history figures: an English-only page',
   'public/editorial-history.css .log .lead': 'the history headlines: an English-only page',
   'public/editorial-design.css .theme-palette-title':

@@ -293,7 +293,8 @@ const ja: Record<I18nKey, string> = {
   'playlist.video_fallback': '読み込み中...',
   'playlist.track_fallback': 'トラック{{idx}}',
   'playlist.deferred_load_hint': '再生すると全トラック情報を読み込みます',
-  'playlist.host_update_required': 'このルームを管理しているデバイスを更新してください',
+  'playlist.host_answer_pending':
+    'ホストデバイスの応答を待っています\nリクエストは遅れて反映されることがあります',
   'playlist.queue_full': '再生リストがいっぱいです',
   'playlist.mutation_retry': '再生リストが変更されました\nもう一度お試しください',
   'transfer.host_busy':
@@ -587,6 +588,8 @@ const ja: Record<I18nKey, string> = {
     'メッセージを送信できませんでした\nホストデバイスが応答していません',
   'toast.host_unresponsive_blocked':
     'リクエストを送信できませんでした\nホストデバイスが応答していません',
+  'toast.host_audio_stopped':
+    'ホストデバイスのオーディオが止まっています\nホストがオーディオを復旧すると再生されます',
   'toast.announcement_available': '新しいお知らせがあります\nチャット欄を確認してください',
   'toast.copy_failed': 'コピーできませんでした',
   'toast.email_copied': 'メールアドレスをコピーしました！',
@@ -837,24 +840,27 @@ const ja: Record<I18nKey, string> = {
   'pro.active_tab_replaced': 'このPROルームは別のタブで開いています',
   'pro.use_this_tab': 'ここで続ける',
   'pro.upload.retry_unavailable':
-    'このアップロードは完了できなくなりました。ファイルをもう一度選択してください。',
+    'アップロードは完了できなくなりました。ファイルをもう一度選択してください。',
   'pro.upload.failed_retryable': 'アップロードを完了できませんでした。もう一度お試しください。',
   'pro.upload.empty_file': '空のファイルはアップロードできません。',
-  'pro.upload.file_too_large': 'このファイルは1ファイルあたり200MBの上限を超えています。',
-  'pro.upload.quota_exceeded': 'このPROルームは1GBの保存上限に達しました。',
-  'pro.upload.playlist_full': '再生リストがいっぱいです。',
+  'pro.upload.file_too_large': '1ファイルあたり200MBの上限を超えています。',
+  'pro.upload.quota_exceeded':
+    'このPROルームの空き容量が足りません。トラックを削除してから、ファイルをもう一度選択してください。',
+  'pro.upload.playlist_full':
+    '再生リストがいっぱいです。トラックを削除してから、ファイルをもう一度選択してください。',
   'pro.upload.room_capacity': 'このPROルームにはこれ以上トラックを追加できません。',
   'pro.upload.room_state_limit':
     'このPROルームは現在これ以上の変更を受け付けられません。しばらくしてからファイルをもう一度選択してください。',
   'pro.upload.pending_limit':
     'このPROルームには完了していないアップロードが多すぎます。しばらくしてからもう一度お試しください。',
   'pro.upload.playlist_switched':
-    'このトラックを追加する前に、別の再生リストに切り替えられました。ファイルをもう一度選択してください。',
+    'トラックを追加する前に、別の再生リストに切り替えられました。ファイルをもう一度選択してください。',
   'pro.upload.permission_required': 'メディア管理権限が必要です。',
   'pro.upload.failed_file': '{{name}}：{{reason}}',
   'pro.upload.confirming': 'アップロードを完了しています：{{current}}/{{total}}',
   'pro.upload.batch_progress': 'トラックをアップロード中：{{current}}/{{total}}',
   'pro.upload.batch_failed_title': '一部のトラックをアップロードできませんでした',
+  'pro.upload.all_failed_title': 'アップロードできませんでした',
   'pro.upload.batch_failed_message':
     'リクエストされた{{total}}件のトラックのうち{{failed}}件をアップロードできませんでした。',
   'pro.upload.cancel_file': '{{name}}のアップロードをキャンセル',
@@ -890,8 +896,24 @@ const ja: Record<I18nKey, string> = {
   'chat.system_sender': 'システム',
   'chat.bot_unavailable': 'BOTはPROルームでのみ利用できます',
   'chat.bot_processing': 'BOTがリクエストを処理しています…',
+  'chat.bot_busy': '前のリクエストが終わってから、もう一度送ってください',
   'chat.bot_completed': 'BOTのリクエストが完了しました',
   'chat.bot_failed': 'BOTはリクエストを完了できませんでした',
+  'chat.bot_no_results':
+    '合うトラックが見つかりませんでした。タイトルとアーティスト名を一緒に書いてください',
+  'chat.bot_not_run':
+    'リクエストを実行しませんでした。「ジャズを2曲追加して」や「次の曲を再生して」のように話しかけてみてください',
+  'chat.bot_remove_by_number':
+    '一部のトラックだけを削除するには番号で教えてください。例: 「remove track 3」',
+  'chat.bot_clear_hint': 'すべて削除するには「clear the playlist」と書いてください',
+  'chat.bot_track_missing': 'その番号のトラックは再生リストにありません',
+  'chat.bot_playlist_missing': 'その再生リストは見つかりません',
+  'chat.bot_cleared': '再生リストを空にしました（{{count}}件削除）',
+  'chat.bot_list_empty': '再生リストはすでに空です',
+  'chat.bot_playing': '再生します',
+  'chat.bot_playing_track': 'トラック{{number}}を再生します',
+  'chat.bot_paused': '一時停止しました',
+  'chat.bot_next': '次のトラックに進みます',
   'chat.bot_added_tracks': 'BOTがトラックを{{count}}件追加しました',
   'chat.bot_added_and_playing': 'BOTがトラックを{{count}}件追加して再生を開始しました',
   'chat.bot_rate_limited':
@@ -928,6 +950,9 @@ const ja: Record<I18nKey, string> = {
   'chat.preview_whisper_to': '個別 · {{name}}へ',
   'chat.cmd_target_not_found': '対象が見つかりません: {{target}}',
   'chat.cmd_no_permission': 'このコマンドを実行する権限がありません',
+  'chat.cmd_self_refused': 'このコマンドは自分自身には使えません',
+  'chat.cmd_kick_protected': 'ホストと管理者は退出させられません',
+  'chat.cmd_kick_protected_pro': 'ルームのオーナーと管理者は退出させられません',
   'chat.cmd_nick_changed': 'ニックネームを{{name}}に変更しました',
   'chat.cmd_already_op': '{{name}}はすでに管理者です',
   'chat.cmd_not_op': '{{name}}は管理者ではありません',

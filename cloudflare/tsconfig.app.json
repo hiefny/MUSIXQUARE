@@ -9,6 +9,8 @@
     "pro-room-claims.ts",
     "pro-room-grants.ts",
     "pro-bot.ts",
+    "pro-bot-answers.ts",
+    "pro-bot-control-words.ts",
     "service-maintenance.ts",
     "github-actions-oidc.ts",
     "status-contract.ts",

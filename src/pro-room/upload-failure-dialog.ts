@@ -16,7 +16,8 @@ type Translate = (key: I18nKey, params?: Readonly<Record<string, string>>) => st
 
 /**
  * Dialog sentences for the codes the PRO client and Worker produce. Toast
- * copy is not reused here: the dialog lists one sentence per file.
+ * copy is not reused here: the dialog gives one sentence per reason. It stands
+ * beside one file name or above several, so it never speaks of "this file".
  */
 function failureReasonKey(failure: ProRoomUploadFailureDescription): I18nKey {
   switch (failure.code) {
@@ -57,19 +58,33 @@ function failureReasonKey(failure: ProRoomUploadFailureDescription): I18nKey {
 }
 
 /**
- * One dialog line per failed file: its name and the reason it failed. The name
- * is composed (NFC) like the file's upload row.
+ * The dialog lines below `intro`. A file whose reason nobody shares gets one
+ * line with its name and reason. Files with the same reason follow as a block:
+ * the reason once, then every name. A name is composed (NFC) for display.
  */
 export function describeProRoomUploadFailures(
   failures: readonly ProRoomUploadFailureDescription[],
   translate: Translate,
+  intro: readonly string[] = [],
 ): string[] {
-  return failures.map((failure) =>
-    translate('pro.upload.failed_file', {
-      name: getFileDisplayName(failure.name),
-      reason: translate(failureReasonKey(failure)),
-    }),
-  );
+  const namesByReason = new Map<I18nKey, string[]>();
+  for (const failure of failures) {
+    const reason = failureReasonKey(failure);
+    const names = namesByReason.get(reason) ?? [];
+    names.push(getFileDisplayName(failure.name));
+    namesByReason.set(reason, names);
+  }
+  const lines = [...intro];
+  for (const [reason, names] of namesByReason) {
+    if (names.length > 1) continue;
+    lines.push(translate('pro.upload.failed_file', { name: names[0]!, reason: translate(reason) }));
+  }
+  for (const [reason, names] of namesByReason) {
+    if (names.length === 1) continue;
+    if (lines.length > 0) lines.push('');
+    lines.push(translate(reason), ...names);
+  }
+  return lines;
 }
 
 interface ProRoomUploadFailureDialogOptions {

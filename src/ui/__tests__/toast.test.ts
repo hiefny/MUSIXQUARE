@@ -559,10 +559,10 @@ describe('standard operator file uplink feedback', () => {
 });
 
 describe('standard queue mutation feedback', () => {
-  it('distinguishes legacy hosts, queue conflicts, and capacity', () => {
+  it('distinguishes a late host, queue conflicts, and capacity', () => {
     bus.emit('standard-room:queue-mutation-failed', 'accept-timeout', null);
     expect(document.getElementById('toast-msg')!.innerText).toBe(
-      'Please update the device managing this room',
+      'Waiting for the host device to respond\nYour request may take effect later',
     );
 
     bus.emit('standard-room:queue-mutation-failed', 'rejected', 'invalid-target');
@@ -600,6 +600,19 @@ describe('showToast', () => {
     const msg = document.getElementById('toast-msg')!;
     expect(toast.classList.contains('show')).toBe(true);
     expect(msg.innerText).toBe('Hello!');
+  });
+
+  it('keeps a notice on screen when a yielding one follows it', () => {
+    const msg = document.getElementById('toast-msg')!;
+    showToast('Deleted');
+    vi.advanceTimersByTime(1500);
+    expect(showToast('Preparing', { yields: true })).toBe(0);
+    expect(msg.innerText).toBe('Deleted');
+
+    vi.advanceTimersByTime(500);
+    expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);
+    showToast('Preparing', { yields: true });
+    expect(msg.innerText).toBe('Preparing');
   });
 
   it('auto-hides toast after 2000ms', () => {

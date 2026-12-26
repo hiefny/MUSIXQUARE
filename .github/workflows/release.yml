@@ -224,7 +224,9 @@ jobs:
         timeout-minutes: 5
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npm run --silent wrangler -- whoami
+        run: |
+          npm run --silent wrangler -- whoami
+          node scripts/check-cloudflare-token-expiry.mts
 
       - name: Verify release-critical Worker secret inventory
         timeout-minutes: 5
@@ -467,6 +469,7 @@ jobs:
             | node scripts/capture-wrangler-d1-json.mts "$verify_file"
           jq -e '.[0].results[0] | .table_count == 3 and .proposal_columns == 17 and .approval_column == 1 and .vote_key_columns == 2 and .account_cascades == 2 and .proposal_cascades == 2 and .approval_index == 1 and .approval_key_columns == 3 and .vote_triggers == 2' "$verify_file" >/dev/null || {
             echo '::error::The production translation community schema contract is incomplete.'
+            jq '.[0].results[0]' "$verify_file"
             exit 1
           }
 
@@ -493,6 +496,7 @@ jobs:
             | node scripts/capture-wrangler-d1-json.mts "$verify_file"
           jq -e '.[0].results[0] | (.table_count | tonumber) == 1 and (.column_count | tonumber) == 3 and (.primary_key_count | tonumber) == 1' "$verify_file" >/dev/null || {
             echo '::error::The production Soro article visibility schema contract is incomplete.'
+            jq '.[0].results[0]' "$verify_file"
             exit 1
           }
 
@@ -539,6 +543,7 @@ jobs:
             | node scripts/capture-wrangler-d1-json.mts "$verify_file"
           jq -e '.[0].results[0] | (.table_count | tonumber) == 1 and (.column_count | tonumber) == 5 and (.required_column_count | tonumber) == 5 and (.row_count | tonumber) == 1 and (.valid_row_count | tonumber) == 1' "$verify_file" >/dev/null || {
             echo '::error::The production PRO retirement cursor schema or singleton is incomplete.'
+            jq '.[0].results[0]' "$verify_file"
             exit 1
           }
 
@@ -657,6 +662,7 @@ jobs:
             | node scripts/capture-wrangler-d1-json.mts "$verify_file"
           jq -e '.[0].results[0] | (.table_count | tonumber) == 1 and (.column_count | tonumber) == 7 and (.primary_key_count | tonumber) == 2 and (.required_column_count | tonumber) == 7' "$verify_file" >/dev/null || {
             echo '::error::The production status checks schema is incomplete.'
+            jq '.[0].results[0]' "$verify_file"
             exit 1
           }
 
@@ -785,6 +791,7 @@ jobs:
             | node scripts/capture-wrangler-d1-json.mts "$verify_file"
           jq -e '.[0].results[0] | (.table_count | tonumber) == 1 and (.index_count | tonumber) == 1 and (.primary_key_columns | tonumber) == 3 and (.foreign_key_columns | tonumber) == 3' "$verify_file" >/dev/null || {
             echo '::error::The production owner-transfer intent admission schema contract is incomplete.'
+            jq '.[0].results[0]' "$verify_file"
             exit 1
           }
 

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   assertOpsDriftContract,
@@ -19,6 +19,7 @@ import {
   runOpsDriftAudit,
   shortDeleteLifecycleRules,
   workerSurfaceFromToml,
+  assessSecurityTxtExpiry,
 } from '../../../scripts/audit-ops-drift.mts';
 
 function jsonResponse(value: unknown, status = 200): Response {
@@ -255,6 +256,30 @@ async function matchingLiveResponse(
       },
     });
   }
+  if (workerSurface !== undefined && url.endsWith('/script-settings')) {
+    return jsonResponse({
+      success: true,
+      result: {
+        logpush: false,
+        observability: {
+          enabled: true,
+          head_sampling_rate: 1,
+          logs: {
+            enabled: true,
+            head_sampling_rate: Number(
+              tomlTables(readFileSync(workerSurface.source, 'utf8'))
+                .get('observability.logs')?.[0]
+                ?.get('head_sampling_rate'),
+            ),
+            invocation_logs: false,
+            persist: true,
+          },
+          traces: { enabled: false, persist: true, head_sampling_rate: 1 },
+        },
+        tail_consumers: null,
+      },
+    });
+  }
   if (workerSurface !== undefined && url.includes('/workers/domains')) {
     return jsonResponse({
       success: true,
@@ -321,7 +346,14 @@ async function matchingLiveResponse(
   return jsonResponse([{ type: 'non_fast_forward' }, { type: 'deletion' }]);
 }
 
+// A run without its own date must not start to fail as the checked-in
+// security.txt approaches its expiry.
+beforeEach(() => {
+  vi.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -669,9 +701,9 @@ describe('operations drift audit', () => {
       report.checks.filter((check) => check.status === 'drift' || check.status === 'error'),
     ).toEqual([]);
     expect(report.status).toBe('automated-checks-passed');
-    expect(report.checks.filter((check) => check.status === 'pass')).toHaveLength(39);
+    expect(report.checks.filter((check) => check.status === 'pass')).toHaveLength(46);
     expect(report.checks.filter((check) => check.status === 'manual-only')).toHaveLength(4);
-    expect(fetcher).toHaveBeenCalledTimes(45);
+    expect(fetcher).toHaveBeenCalledTimes(51);
     expect(fetcher).toHaveBeenCalledWith(
       expect.stringContaining('/rules/branches/main?per_page=100'),
       expect.any(Object),
@@ -737,6 +769,86 @@ describe('operations drift audit', () => {
     expect(report.checks.filter((check) => check.id.startsWith('worker-schedules:'))).toMatchObject(
       Array.from({ length: 6 }, () => ({ status: 'manual-only' })),
     );
+  });
+
+  it('reports live log settings that differ from the Wrangler file and names each one', async () => {
+    const contract = loadOpsDriftContract();
+    const audit = async (answer: Response) => {
+      const report = await runOpsDriftAudit({
+        contract,
+        env: AUDIT_ENV,
+        fetcher: async (url: string) =>
+          url.endsWith('/musixquare-app/script-settings')
+            ? answer
+            : matchingLiveResponse(contract, url),
+      });
+      const row = (worker: string) =>
+        report.checks.find((check) => check.id === `worker-observability:${worker}`);
+      expect(report.status).toBe('attention-required');
+      expect(row('musixquare-signaling')).toMatchObject({ status: 'pass' });
+      return row('musixquare-app');
+    };
+    const live = (observability: unknown) =>
+      jsonResponse({ success: true, result: { observability } });
+
+    expect(
+      await audit(
+        live({
+          enabled: true,
+          logs: { enabled: true, invocation_logs: true, head_sampling_rate: 1 },
+          traces: { enabled: true },
+        }),
+      ),
+    ).toMatchObject({
+      status: 'drift',
+      detail:
+        'observability.logs.invocation_logs is true, not false; ' +
+        'observability.traces.enabled is true, not false. ' +
+        'Runbook: cloudflare/config-drift-ops.md',
+    });
+    // Cloudflare records invocations unless the setting says otherwise.
+    expect(await audit(live({ enabled: true }))).toMatchObject({
+      status: 'drift',
+      detail: expect.stringContaining('observability.logs.invocation_logs is true, not false'),
+    });
+    expect(await audit(live({ enabled: false }))).toMatchObject({
+      status: 'drift',
+      detail: expect.stringContaining('observability.enabled is false, not true'),
+    });
+
+    for (const unreadable of [
+      jsonResponse({ success: true, result: {} }),
+      live({ enabled: true, logs: { invocation_logs: 'false' } }),
+      jsonResponse({ success: false }, 403),
+    ]) {
+      expect(await audit(unreadable)).toMatchObject({ status: 'error' });
+    }
+  });
+
+  it('asks for a new security.txt date from 30 days before the current one', async () => {
+    const source = 'Contact: mailto:contact@example.test\nExpires: 2027-05-16T00:00:00.000Z\n';
+    const status = (now: string, text = source) =>
+      assessSecurityTxtExpiry(text, new Date(now)).status;
+    expect(status('2027-04-15T00:00:00.000Z')).toBe('pass');
+    expect(status('2027-04-16T00:00:00.000Z')).toBe('drift');
+    expect(status('2027-06-01T00:00:00.000Z')).toBe('drift');
+    for (const broken of ['Contact: x\n', 'Expires: soon\n', source + source]) {
+      expect(status('2026-12-01T00:00:00.000Z', broken)).toBe('error');
+    }
+
+    const contract = loadOpsDriftContract();
+    const checkedIn = readFileSync('public/.well-known/security.txt', 'utf8');
+    const expires = Date.parse(/^Expires: (.+)$/mu.exec(checkedIn)?.[1] ?? '');
+    const report = await runOpsDriftAudit({
+      contract,
+      env: AUDIT_ENV,
+      fetcher: (url: string) => matchingLiveResponse(contract, url),
+      now: new Date(expires - 10 * 86_400_000),
+    });
+    expect(report.status).toBe('attention-required');
+    expect(report.checks.filter((check) => check.status === 'drift')).toMatchObject([
+      { id: 'security-txt-expiry', detail: expect.stringContaining('in 10 days') },
+    ]);
   });
 
   it('fails closed for missing and unexpected Worker secret names without retaining values', async () => {
@@ -1467,7 +1579,7 @@ service = "fixture-upstream"
 
     const noCredentials = await runOpsDriftAudit({ contract, fetcher, env: {} });
     expect(noCredentials.status).toBe('attention-required');
-    expect(noCredentials.checks.filter((check) => check.status === 'error')).toHaveLength(37);
+    expect(noCredentials.checks.filter((check) => check.status === 'error')).toHaveLength(43);
 
     const broadTokenOnly = await runOpsDriftAudit({
       contract,
@@ -1499,10 +1611,11 @@ service = "fixture-upstream"
           (check.id.startsWith('worker-bindings:') ||
             check.id.startsWith('worker-subdomain:') ||
             check.id.startsWith('worker-schedules:') ||
+            check.id.startsWith('worker-observability:') ||
             check.id.startsWith('worker-domains:')) &&
           check.status === 'error',
       ),
-    ).toHaveLength(24);
+    ).toHaveLength(30);
     expect(
       broadTokenOnly.checks.find((check) => check.id === 'worker-domain-inventory'),
     ).toMatchObject({ status: 'error' });

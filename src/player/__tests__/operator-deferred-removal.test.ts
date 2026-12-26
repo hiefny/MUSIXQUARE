@@ -24,7 +24,7 @@ import { initPlaylist } from '../playlist.ts';
 vi.mock('../../core/log.ts', () => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
-vi.mock('../../ui/toast.ts', () => ({ showToast: vi.fn() }));
+vi.mock('../../ui/toast.ts', () => ({ showLoader: vi.fn(), showToast: vi.fn() }));
 // Decoding is downstream of the selection and FILE_PREPARE under test. The
 // asynchronous boundary exercised here is the real iframe seek verifier.
 vi.mock('../decode.ts', async (importOriginal) => ({

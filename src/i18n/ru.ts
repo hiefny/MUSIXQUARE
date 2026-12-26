@@ -199,7 +199,7 @@ const ru: Record<I18nKey, string> = {
   'playlist.track_fallback': 'Материал {{idx}}',
   'playlist.deferred_load_hint':
     'Запустите воспроизведение для загрузки информации обо всех материалах',
-  'playlist.host_update_required': 'Обновите устройство, управляющее этой комнатой',
+  'playlist.host_answer_pending': 'Ожидаем ответа устройства хоста\nЗапрос может выполниться позже',
   'playlist.queue_full': 'Плейлист заполнен',
   'playlist.mutation_retry': 'Плейлист изменился\nПовторите попытку',
   'transfer.host_busy': 'Хост обрабатывает другой файл\nПовторите попытку чуть позже',
@@ -472,8 +472,23 @@ const ru: Record<I18nKey, string> = {
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT доступен только в PRO-комнатах',
   'chat.bot_processing': 'BOT обрабатывает запрос...',
+  'chat.bot_busy': 'Отправьте ещё раз, когда завершится текущий запрос',
   'chat.bot_completed': 'Запрос BOT выполнен',
   'chat.bot_failed': 'BOT не смог выполнить запрос',
+  'chat.bot_no_results': 'Подходящий материал не найден. Укажите название вместе с исполнителем',
+  'chat.bot_not_run':
+    'Этот запрос не выполнен. Попробуйте, например, "добавь два джазовых трека" или "включи следующий трек"',
+  'chat.bot_remove_by_number':
+    'Чтобы удалить только часть материалов, укажите их номера, например "remove track 3"',
+  'chat.bot_clear_hint': 'Чтобы удалить все, напишите "clear the playlist"',
+  'chat.bot_track_missing': 'В плейлисте нет материала с таким номером',
+  'chat.bot_playlist_missing': 'Этот плейлист недоступен',
+  'chat.bot_cleared': 'Плейлист очищен. Удалено материалов: {{count}}',
+  'chat.bot_list_empty': 'Плейлист уже пуст',
+  'chat.bot_playing': 'Включаю воспроизведение',
+  'chat.bot_playing_track': 'Включаю материал {{number}}',
+  'chat.bot_paused': 'Воспроизведение на паузе',
+  'chat.bot_next': 'Перехожу к следующему материалу',
   'chat.bot_added_tracks': 'Материалы, добавленные BOT: {{count}}',
   'chat.bot_added_and_playing': 'Материалы, добавленные BOT: {{count}}. Воспроизведение запущено',
   'chat.bot_rate_limited': 'Достигнут лимит запросов BOT. Повторите попытку через {{duration}}',
@@ -511,6 +526,9 @@ const ru: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Лично для {{name}}',
   'chat.cmd_target_not_found': 'Устройство не найдено: {{target}}',
   'chat.cmd_no_permission': 'У вас нет прав для использования этой команды',
+  'chat.cmd_self_refused': 'Эту команду нельзя применить к себе',
+  'chat.cmd_kick_protected': 'Хоста и администраторов исключить нельзя',
+  'chat.cmd_kick_protected_pro': 'Владельца комнаты и администраторов исключить нельзя',
   'chat.cmd_nick_changed': 'Псевдоним изменён на {{name}}',
   'chat.cmd_already_op': '{{name}} уже администратор',
   'chat.cmd_not_op': '{{name}} не является администратором',
@@ -638,6 +656,8 @@ const ru: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Хост сейчас проводит тур\nПовторите попытку, когда он закончится',
   'toast.host_unresponsive_chat': 'Не удалось отправить сообщение\nУстройство хоста не отвечает',
   'toast.host_unresponsive_blocked': 'Не удалось отправить запрос\nУстройство хоста не отвечает',
+  'toast.host_audio_stopped':
+    'Звук на устройстве хоста остановлен\nВоспроизведение начнётся, когда хост включит звук',
   'toast.announcement_available': 'Есть новое объявление\nПроверьте чат',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -930,24 +950,27 @@ const ru: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Если продолжить здесь, предыдущее подключение будет завершено.',
   'pro.active_tab_replaced': 'Эта PRO-комната уже открыта в другой вкладке',
   'pro.use_this_tab': 'Продолжить тут',
-  'pro.upload.retry_unavailable': 'Эту загрузку больше нельзя завершить. Выберите файл заново.',
+  'pro.upload.retry_unavailable': 'Загрузку больше нельзя завершить. Начните новую загрузку.',
   'pro.upload.failed_retryable': 'Не удалось завершить загрузку. Попробуйте ещё раз.',
   'pro.upload.empty_file': 'Нельзя загрузить пустой файл.',
-  'pro.upload.file_too_large': 'Этот файл превышает лимит 200 МБ на файл.',
-  'pro.upload.quota_exceeded': 'В PRO-комнате исчерпан лимит хранилища 1 ГБ.',
-  'pro.upload.playlist_full': 'Плейлист заполнен.',
+  'pro.upload.file_too_large': 'Превышен лимит 200 МБ на файл.',
+  'pro.upload.quota_exceeded':
+    'В PRO-комнате недостаточно места. Удалите несколько материалов и повторите загрузку.',
+  'pro.upload.playlist_full':
+    'Плейлист заполнен. Удалите несколько материалов и повторите загрузку.',
   'pro.upload.room_capacity': 'В эту PRO-комнату больше нельзя добавить материалы.',
   'pro.upload.room_state_limit':
-    'Эта PRO-комната сейчас не может принять больше изменений. Выберите файл заново чуть позже.',
+    'Эта PRO-комната сейчас не может принять больше изменений. Начните новую загрузку чуть позже.',
   'pro.upload.pending_limit':
     'В этой PRO-комнате слишком много незавершённых загрузок. Повторите попытку чуть позже.',
   'pro.upload.playlist_switched':
-    'До добавления этого материала активным стал другой плейлист. Выберите файл заново.',
+    'До завершения загрузки активным стал другой плейлист. Начните новую загрузку.',
   'pro.upload.permission_required': 'Требуется право на управление медиа.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Завершение загрузки {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Загрузка материалов {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Некоторые материалы не удалось загрузить',
+  'pro.upload.all_failed_title': 'Загрузка не удалась',
   'pro.upload.batch_failed_message':
     'Не удалось загрузить {{failed}} из {{total}} выбранных материалов.',
   'pro.upload.cancel_file': 'Отменить загрузку {{name}}',

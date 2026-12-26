@@ -88,6 +88,7 @@ import {
   adjustSync,
   applyProPlaybackFileCommit,
   getTrackPosition,
+  isFilePlayStarting,
   isLocalFileStartPending,
   pause,
   play,
@@ -649,6 +650,8 @@ describe('bounded file transport preparation', () => {
     skipTime(10);
     skipTime(10);
     expect(getTrackPosition()).toBeCloseTo(620);
+    // A removal in this window goes on with the next track.
+    expect(isFilePlayStarting()).toBe(true);
     await advance();
     expect(pending[0]!.signal?.aborted).toBe(true);
     pending.at(-1)!.resolve();
@@ -672,6 +675,7 @@ describe('bounded file transport preparation', () => {
     pause();
     // A further move of the now paused file must not bring the Play back.
     seekTo(700);
+    expect(isFilePlayStarting()).toBe(false);
     pending.forEach((entry) => entry.resolve());
     await advance(100);
 

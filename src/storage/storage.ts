@@ -301,6 +301,8 @@ export function rebindResidentStoredFileAdmission(options: {
     storedFileAdmissions.delete(newKey);
   }
   storedFileAdmissions.delete(oldKey);
+  // The Blob owns the bytes, and no later cleanup would name the old session.
+  if (entry.source === 'ram') ramResetSession(entry.sessionId, entry.isPreload);
   entry.queueItemId = queueItemId;
   entry.filename = filename;
   entry.isPreload = isPreload;

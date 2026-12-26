@@ -50,12 +50,30 @@ export function assertProMediaCorsPreflight(response: ProMediaCorsPreflightRespo
   }
 }
 
+// The policy reaches the R2 data plane later than its control-plane read-back.
+// Until then the host answers 403; that, a lost request and a 5xx share the one
+// window. An answer with a wrong policy is final and is judged by the caller.
+function mayRecover(status: number): boolean {
+  return status === 403 || (status >= 500 && status <= 599);
+}
+
+function describeRequestFailure(error: unknown): string {
+  const cause = error instanceof Error ? error.cause : undefined;
+  const code =
+    cause !== null && typeof cause === 'object' && 'code' in cause && typeof cause.code === 'string'
+      ? cause.code
+      : '';
+  const name = error instanceof Error ? error.name : 'unknown error';
+  return `request failed: ${code || name}`;
+}
+
 async function readProMediaCorsPreflight(): Promise<Response> {
   const deadline = Date.now() + PROPAGATION_TIMEOUT_MS;
   for (;;) {
-    let response: Response;
+    let failure: string;
+    let final = false;
     try {
-      response = await fetch(PRO_MEDIA_CORS_PROBE_URL, {
+      const response = await fetch(PRO_MEDIA_CORS_PROBE_URL, {
         method: 'OPTIONS',
         headers: {
           Origin: APP_ORIGIN,
@@ -65,15 +83,17 @@ async function readProMediaCorsPreflight(): Promise<Response> {
         redirect: 'error',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
-    } catch {
-      throw new Error('PRO media R2 CORS preflight request failed');
-    }
-    if (response.ok) return response;
-    if (response.status !== 403 || Date.now() >= deadline) {
+      if (response.ok) return response;
       await discard(response);
-      throw new Error(`PRO media R2 CORS preflight HTTP ${response.status}`);
+      failure = `HTTP ${response.status}`;
+      final = !mayRecover(response.status);
+    } catch (error) {
+      failure = describeRequestFailure(error);
     }
-    await discard(response);
+    if (final || Date.now() >= deadline) {
+      throw new Error(`PRO media R2 CORS preflight ${failure}`);
+    }
+    console.warn(`PRO media R2 CORS preflight ${failure}; asking again`);
     await new Promise((resolve) =>
       setTimeout(resolve, Math.min(RETRY_INTERVAL_MS, Math.max(0, deadline - Date.now()))),
     );

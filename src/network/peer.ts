@@ -41,6 +41,7 @@ import { clearCurrentAccountLoginReturn } from '../account/login-return.ts';
 import {
   acceptStandardRoomAccountAuthorityIdentity,
   getRoomContext,
+  isCoordinator,
   isStandardRoomOpenHere,
   isStandardRoomMember,
 } from '../rooms/authority.ts';
@@ -969,7 +970,9 @@ function setupPeerEvents(peer: PeerInstance): void {
     if (getPeer() !== peer || getRoomContext().kind === 'pro') return;
     batchSetState({
       'network.myMemberId': identity?.memberId ?? null,
-      'network.myMemberDisplayNumber': identity?.memberDisplayNumber ?? null,
+      // The host numbers the people of its room and is number zero itself. A
+      // guest reads its number from the host's device list.
+      ...(isCoordinator() ? { 'network.myMemberDisplayNumber': identity ? 0 : null } : {}),
       'network.myMemberAuthenticated': identity?.isAuthenticated === true,
       ...(identity?.nickname
         ? { 'network.myDeviceLabel': identity.nickname }

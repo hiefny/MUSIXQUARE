@@ -1013,12 +1013,14 @@ function createProRoomUploadSpinner(): HTMLSpanElement {
  * uploading, or the upload being confirmed) first, then the files waiting their
  * turn in queue order. A retried file waits ahead of a later batch in the
  * queue, so queue order alone could put it above the file going up, and their
- * provisional numbers would swap when that file lands.
+ * provisional numbers would swap when that file lands. An administrator's file
+ * in a Standard room can be a track here before the host's answer ends its upload.
  */
-function proRoomUploadRowsInDisplayOrder(): ProRoomUploadRow[] {
+function proRoomUploadRowsInDisplayOrder(committedIds: ReadonlySet<string>): ProRoomUploadRow[] {
   const going: ProRoomUploadRow[] = [];
   const waiting: ProRoomUploadRow[] = [];
   for (const upload of getProRoomUploadRows()) {
+    if (committedIds.has(upload.id)) continue;
     if (upload.phase === 'waiting') waiting.push(upload);
     else if (upload.phase === 'uploading' || upload.phase === 'confirming') going.push(upload);
   }
@@ -1195,8 +1197,9 @@ function syncRenderedPlaylist(): boolean {
   ) {
     return false;
   }
-  acknowledgeCommittedProRoomUploads(new Set(canonicalPlaylist.map((item) => item.queueItemId)));
-  const uploads = proRoomUploadRowsInDisplayOrder();
+  const committedIds = new Set(canonicalPlaylist.map((item) => item.queueItemId));
+  acknowledgeCommittedProRoomUploads(committedIds);
+  const uploads = proRoomUploadRowsInDisplayOrder(committedIds);
   if (playlist.length === 0 && uploads.length === 0) return false;
   if (!patchRenderedSubPlaylistTitles(list)) return false;
 
@@ -1237,7 +1240,7 @@ export function updatePlaylistUI(): void {
   // that ambiguous failure and owns the row, so retire the matching temporary
   // task instead of rendering a stale failed duplicate.
   acknowledgeCommittedProRoomUploads(committedIds);
-  const uploads = proRoomUploadRowsInDisplayOrder();
+  const uploads = proRoomUploadRowsInDisplayOrder(committedIds);
 
   pruneExpansionOverrides(canonicalPlaylist);
   // Rows awaiting a remote removal are not part of the rendered list, so
@@ -1450,12 +1453,12 @@ function installDomDelegation(list: HTMLElement): void {
         const id = queueItemIdFromElement(subItem);
         if (!id) return;
         playUiTouchSoundForPress(event);
-        seekSubItem(id, Number(subItem.dataset.subIndex));
+        seekSubItem(id, Number(subItem.dataset.subIndex), true);
         return;
       }
       const row = target.closest<HTMLElement>('.track-item[data-queue-item-id]');
       const id = queueItemIdFromElement(row);
-      if (row && id) playQueueItem(id);
+      if (row && id) playQueueItem(id, true);
     },
     { signal },
   );
@@ -1487,7 +1490,7 @@ function installDomDelegation(list: HTMLElement): void {
       const id = queueItemIdFromElement(subItem);
       if (!id) return;
       playUiTouchSoundForPress(event);
-      seekSubItem(id, Number(subItem.dataset.subIndex));
+      seekSubItem(id, Number(subItem.dataset.subIndex), true);
     },
     { signal },
   );
@@ -1878,8 +1881,8 @@ export function initPlaylistView(): void {
         _removalController?.notifyPlaylistHidden(destination ?? null);
       } else {
         // The wide dashboard keeps the playlist on screen, but moving to
-        // another tab still ends deletion mode. Sequential playback opts out
-        // of tab switches, so this only follows a real navigation.
+        // another tab still ends deletion mode. Only a tap on a row switches
+        // tabs for a track start, so this follows a real navigation.
         _removalController?.cancel();
       }
     }

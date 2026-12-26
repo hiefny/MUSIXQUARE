@@ -8,15 +8,24 @@
 
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
-import { t } from '../i18n/index.ts';
-import { getState, setState } from '../core/state.ts';
+import { getState } from '../core/state.ts';
 import { MSG, MAX_MSG_LENGTH, MAX_SENDER_LABEL_LENGTH } from '../core/constants.ts';
 import type { DataConnection } from '../types/index.ts';
 import { registerHandlers } from './protocol.ts';
-import { broadcast } from './peer-state.ts';
-import { isNoticeOff, rememberPinnedNotice, sendSystemMessage } from '../chat/protocol.ts';
-import { playAnnouncementSound } from '../audio/ui-sounds.ts';
+import { isNoticeOff, sendSystemMessage } from '../chat/protocol.ts';
+import {
+  clearRoomChat,
+  filterRoomChat,
+  freezeRoomChat,
+  muteRoomPeer,
+  parseOnOff,
+  parseSlowmodeSeconds,
+  publishRoomNotice,
+  slowRoomChat,
+  takeRoomNoticeDown,
+} from '../chat/moderation.ts';
 import { getRoomContext, isCoordinator, verifyPeerCapability } from '../rooms/authority.ts';
+import { findRoomMemberDevice, parseMemberNumber } from '../rooms/member-directory.ts';
 
 export type RequestedKickScope = 'member' | 'physical';
 type KickTargetResolver = (
@@ -112,7 +121,10 @@ export function resolveRoomControlKickTarget(
   return targetPeerId;
 }
 
-function resolveChatTargetForHost(arg: string): { peerId: string; label: string } | null {
+function resolveChatTargetForHost(
+  arg: string,
+): { peerId: string; label: string; memberId?: string } | null {
+  if (parseMemberNumber(arg) === 0) return null;
   const activeConnections = getState('network.activeHostConnByPeerId');
   const peers = getState('network.connectedPeers').filter(
     (peer) =>
@@ -120,23 +132,8 @@ function resolveChatTargetForHost(arg: string): { peerId: string; label: string 
       peer.conn?.open &&
       activeConnections.get(peer.id) === peer.conn,
   );
-  if (arg.startsWith('#')) {
-    const order = parseInt(arg.slice(1), 10);
-    if (!Number.isNaN(order) && order !== 0) {
-      const peer =
-        peers.find((candidate) => candidate.memberDisplayNumber === order) ??
-        peers.find(
-          (candidate) =>
-            candidate.memberDisplayNumber === undefined && candidate.joinOrder === order,
-        );
-      if (peer) return { peerId: peer.id, label: peer.label };
-    }
-    return null;
-  }
-
-  const lower = arg.toLowerCase();
-  const peer = peers.find((candidate) => candidate.label.toLowerCase() === lower);
-  return peer ? { peerId: peer.id, label: peer.label } : null;
+  const peer = findRoomMemberDevice(peers, arg);
+  return peer ? { peerId: peer.id, label: peer.label, memberId: peer.memberId } : null;
 }
 
 function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConnection): void {
@@ -152,90 +149,64 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
 
   const command = data.command as string;
   const args = (data.args as string[]) || [];
+  // The asking device shows nothing by itself, so a refusal has to reach it.
   if (getRoomContext().kind === 'standard') {
     const capability = command === 'notice' ? 'chat.notice' : 'room.configure';
-    if (!verifyPeerCapability(conn, capability)) return;
+    if (!verifyPeerCapability(conn, capability)) {
+      sendSystemMessage(conn, 'chat.cmd_no_permission');
+      return;
+    }
   } else if (!peer.isOp) {
     return;
   }
 
+  // The asking device checks the arguments before it sends them, so a value
+  // that is wrong here did not come from the command line and gets no answer.
   switch (command) {
     case 'freeze': {
-      const flag = args[0]?.toLowerCase();
-      if (flag !== 'on' && flag !== 'off') return;
-      const on = flag === 'on';
-      setState('network.chatFrozen', on);
-      broadcast({ type: on ? MSG.CHAT_FREEZE : MSG.CHAT_UNFREEZE });
-      bus.emit('chat:system-message', on ? t('chat.cmd_frozen') : t('chat.cmd_unfrozen'));
+      const on = parseOnOff(args[0]);
+      if (on !== null) freezeRoomChat(on);
       break;
     }
-    case 'mute': {
-      const targetArg = args[0];
-      if (!targetArg) return;
-      const target = resolveChatTargetForHost(targetArg);
-      if (!target) return;
-      const current = getState('network.mutedPeers');
-      setState('network.mutedPeers', new Set([...current, target.peerId]));
-      broadcast({ type: MSG.CHAT_MUTE, targetId: target.peerId, targetLabel: target.label });
-      bus.emit('chat:system-message', t('chat.cmd_muted', { name: target.label }));
-      break;
-    }
+    case 'mute':
     case 'unmute': {
       const targetArg = args[0];
       if (!targetArg) return;
       const target = resolveChatTargetForHost(targetArg);
-      if (!target) return;
-      const current = getState('network.mutedPeers');
-      const next = new Set([...current]);
-      next.delete(target.peerId);
-      setState('network.mutedPeers', next);
-      broadcast({ type: MSG.CHAT_UNMUTE, targetId: target.peerId, targetLabel: target.label });
-      bus.emit('chat:system-message', t('chat.cmd_unmuted', { name: target.label }));
+      if (!target) {
+        sendSystemMessage(conn, 'chat.cmd_target_not_found', { target: targetArg });
+        return;
+      }
+      const isOwnMember = !!peer.memberId && peer.memberId === target.memberId;
+      if (command === 'mute' && (target.peerId === peer.id || isOwnMember)) {
+        sendSystemMessage(conn, 'chat.cmd_self_refused');
+        return;
+      }
+      muteRoomPeer(target, command === 'mute');
       break;
     }
     case 'clear':
-      broadcast({ type: MSG.CHAT_CLEAR });
-      bus.emit('chat:clear-all');
+      clearRoomChat();
       break;
     case 'slowmode': {
-      const seconds = parseInt(args[0] || '0', 10);
-      if (Number.isNaN(seconds) || seconds < 0 || seconds > 60) return;
-      setState('network.slowmodeSeconds', seconds);
-      broadcast({ type: MSG.CHAT_SLOWMODE, seconds });
-      bus.emit(
-        'chat:system-message',
-        seconds > 0 ? t('chat.cmd_slowmode_on', { sec: seconds }) : t('chat.cmd_slowmode_off'),
-      );
+      const seconds = parseSlowmodeSeconds(args[0]);
+      if (seconds !== null) slowRoomChat(seconds);
       break;
     }
     case 'filter': {
-      const on = args[0]?.toLowerCase() === 'on';
-      setState('network.filterEnabled', on);
-      broadcast({ type: MSG.CHAT_FILTER, on });
-      bus.emit('chat:system-message', on ? t('chat.cmd_filter_on') : t('chat.cmd_filter_off'));
+      const on = parseOnOff(args[0]);
+      if (on !== null) filterRoomChat(on);
       break;
     }
     case 'notice': {
       const text = args.join(' ').trim().slice(0, MAX_MSG_LENGTH);
       if (!text) return;
       if (isNoticeOff(text)) {
-        broadcast({ type: MSG.CHAT_NOTICE_CLEAR });
-        bus.emit('chat:room-notice-withdrawn');
+        takeRoomNoticeDown();
         sendSystemMessage(conn, 'chat.cmd_notice_off');
         break;
       }
-      const peerLabel = (peer.label || 'OP').substring(0, MAX_SENDER_LABEL_LENGTH);
-      const noticePayload = {
-        type: MSG.CHAT_NOTICE,
-        senderLabel: peerLabel,
-        text,
-        ts: Date.now(),
-        attention: true,
-      };
-      rememberPinnedNotice(noticePayload);
-      broadcast(noticePayload);
-      bus.emit('chat:notice-message', peerLabel, text, noticePayload.ts);
-      playAnnouncementSound();
+      publishRoomNotice((peer.label || 'OP').substring(0, MAX_SENDER_LABEL_LENGTH), text);
       break;
     }
     default:

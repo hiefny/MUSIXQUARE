@@ -287,6 +287,55 @@ describe('ordered chat text and YouTube bubbles', () => {
   });
 });
 
+/** The rows of the log with the dates between them. */
+function rowsAndDates(): Array<string | null | undefined> {
+  return [...document.querySelectorAll('#chat-messages > *')].map((row) =>
+    row.classList.contains('chat-date') ? 'date' : row.querySelector('.chat-text')?.textContent,
+  );
+}
+
+describe('uploaded files of one person', () => {
+  const texts = () => bubbles().map((bubble) => bubble.textContent);
+  function added(name: string, title: string): void {
+    addSystemChatMessage(`${name} added ${title}`, { addition: { name, count: 1, title } });
+  }
+
+  it('counts files that finish minutes apart in one row', () => {
+    addChatMessage('Peer', 'Hello', false);
+    for (let index = 1; index <= 8; index += 1) {
+      added('A', `Track ${index}`);
+      vi.advanceTimersByTime(3 * 60_000);
+    }
+    expect(texts()).toEqual(['Hello', 'chat.tracks_added_named 8']);
+    expect(document.querySelectorAll('.chat-group.system .chat-time')).toHaveLength(1);
+  });
+
+  it('starts a new row for another person, after a message and after a long pause', () => {
+    added('A', 'One');
+    added('B', 'Two');
+    addChatMessage('Peer', 'Hello', false);
+    added('B', 'Three');
+    vi.advanceTimersByTime(11 * 60_000);
+    added('B', 'Four');
+    expect(texts()).toEqual([
+      'A added One',
+      'B added Two',
+      'Hello',
+      'B added Three',
+      'B added Four',
+    ]);
+  });
+
+  it('starts a row of its own below the date when the files finish across midnight', () => {
+    vi.setSystemTime(new Date(2026, 11, 26, 23, 58));
+    added('A', 'One');
+    added('A', 'Two');
+    vi.advanceTimersByTime(3 * 60_000);
+    added('A', 'Three');
+    expect(rowsAndDates()).toEqual(['chat.tracks_added_named 2', 'date', 'A added Three']);
+  });
+});
+
 describe('join and leave notices of a crowd', () => {
   const texts = () => bubbles().map((bubble) => bubble.textContent);
   function notice(kind: 'joined' | 'left', name: string): void {
@@ -332,10 +381,7 @@ describe('join and leave notices of a crowd', () => {
     for (const name of ['A', 'B', 'C', 'D']) notice('joined', name);
     vi.advanceTimersByTime(3_000);
     notice('joined', 'E');
-    const rows = [...document.querySelectorAll('#chat-messages > *')].map((row) =>
-      row.classList.contains('chat-date') ? 'date' : row.querySelector('.chat-text')?.textContent,
-    );
-    expect(rows).toEqual(['chat.peers_connected 4', 'date', 'E joined']);
+    expect(rowsAndDates()).toEqual(['chat.peers_connected 4', 'date', 'E joined']);
   });
 
   it('starts anew after another message or a pause', () => {

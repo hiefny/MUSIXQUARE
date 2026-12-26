@@ -872,6 +872,64 @@ describe('PRO system-audio service orchestration', () => {
     expect(getManagedTimer('pro-system-audio-lease-heartbeat')).toBeNull();
   });
 
+  describe('a claim after the share window returned', () => {
+    const claim = (generation: number, letter: string) => ({
+      systemAudio: preparing(generation),
+      leaseId: letter.repeat(43),
+    });
+
+    async function press() {
+      vi.useFakeTimers();
+      await observeState(idle());
+      api.acquireSystemAudioLease.mockResolvedValueOnce(claim(1, 'L'));
+      const attempt = beginLocalProSystemAudioLeaseAttempt();
+      await attempt.result;
+      return attempt;
+    }
+
+    it('goes on unchanged while it is fresh', async () => {
+      const attempt = await press();
+      await vi.advanceTimersByTimeAsync(20_000);
+      await attempt.confirmClaim();
+      expect(api.acquireSystemAudioLease).toHaveBeenCalledOnce();
+      expect(api.releaseSystemAudioLease).not.toHaveBeenCalled();
+    });
+
+    it.each(['ran out', 'is about to run out'])('is taken again when it %s', async (end) => {
+      const attempt = await press();
+      await vi.advanceTimersByTimeAsync(40_000);
+      if (end === 'ran out') await observeState(idle(1));
+      else api.releaseSystemAudioLease.mockResolvedValueOnce(idle(1));
+      api.acquireSystemAudioLease.mockResolvedValueOnce(claim(2, 'N'));
+      await attempt.confirmClaim();
+      expect(api.releaseSystemAudioLease).toHaveBeenCalledTimes(end === 'ran out' ? 0 : 1);
+
+      // The share publishes on the new claim, and the attempt's own rollback
+      // releases that one.
+      api.commitSystemAudioPublication.mockResolvedValueOnce(localLive(2));
+      await publishLocalProSystemAudio({} as MediaStreamTrack);
+      expect(api.commitSystemAudioPublication.mock.calls[0]?.[0]).toMatchObject({
+        generation: 2,
+        leaseId: 'N'.repeat(43),
+      });
+      api.releaseSystemAudioLease.mockResolvedValueOnce(idle(2));
+      await attempt.releaseIfCurrent();
+      expect(api.releaseSystemAudioLease.mock.calls.at(-1)?.[0]).toMatchObject({
+        generation: 2,
+        leaseId: 'N'.repeat(43),
+      });
+    });
+
+    it('is refused while another device holds the share', async () => {
+      const attempt = await press();
+      await observeState({ ...preparing(2), ownerParticipantId: REMOTE_ID });
+      await expect(attempt.confirmClaim()).rejects.toThrow('OWNED_BY_ANOTHER_PARTICIPANT');
+      expect(api.acquireSystemAudioLease).toHaveBeenCalledOnce();
+      await attempt.releaseIfCurrent();
+      expect(api.releaseSystemAudioLease).not.toHaveBeenCalled();
+    });
+  });
+
   it('makes an old-session attempt release side-effect-free after a new session is live', async () => {
     api.getSystemAudioState.mockResolvedValueOnce(idle()).mockResolvedValueOnce(idle(1));
     api.acquireSystemAudioLease
@@ -3001,6 +3059,65 @@ describe('PRO system-audio service orchestration', () => {
 
     expect(reasons).toEqual(['reset']);
     expect(mocks.publish).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['the recovery fails', 'a Stop during the re-acquire', 'a Stop during the publish'])(
+    'restores the owner of a share that was live once when it ends by %s',
+    async (ending) => {
+      vi.useFakeTimers();
+      const reacquire = deferred<{ systemAudio: ProRoomSystemAudioState; leaseId: string }>();
+      const republish = deferred<never>();
+      const stop = () => {
+        restoreProPlaybackAfterSystemAudioRelease(() => true);
+        return releaseLocalProSystemAudioLease();
+      };
+      // What capture does when its share is lost.
+      bus.on('pro-system-audio:lease-lost', () => {
+        stop().catch(() => {});
+      });
+      await startLocalShare();
+      api.releaseSystemAudioLease.mockResolvedValueOnce(idle(1)).mockResolvedValueOnce(idle(2));
+      api.acquireSystemAudioLease.mockReturnValueOnce(reacquire.promise);
+      mocks.publish.mockReturnValueOnce(republish.promise);
+      mocks.sfuListener?.({ type: 'publisher-state', state: 'failed' });
+      await vi.advanceTimersByTimeAsync(2_500);
+      // The recovery's own idle view is no end of the share.
+      expect(api.acquireSystemAudioLease).toHaveBeenCalledTimes(2);
+      expect(mocks.restorePlayback).not.toHaveBeenCalled();
+
+      if (ending === 'a Stop during the re-acquire') await stop();
+      reacquire.resolve({ systemAudio: preparing(2), leaseId: 'N'.repeat(43) });
+      await vi.advanceTimersByTimeAsync(0);
+      if (ending === 'a Stop during the publish') await stop();
+      if (ending === 'the recovery fails') republish.reject(new Error('publisher unavailable'));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(getProSystemAudioViewState()).toMatchObject({ phase: 'idle', generation: 2 });
+      expect(mocks.restorePlayback).toHaveBeenCalledOnce();
+      await observeState(idle(2));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(mocks.restorePlayback).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('leaves a recovery lost to another live share to the listener restore', async () => {
+    vi.useFakeTimers();
+    bus.on('pro-system-audio:lease-lost', () => {
+      restoreProPlaybackAfterSystemAudioRelease(() => true);
+      releaseLocalProSystemAudioLease().catch(() => {});
+    });
+    await startLocalShare();
+    api.releaseSystemAudioLease.mockResolvedValueOnce(live(2));
+    mocks.sfuListener?.({ type: 'publisher-state', state: 'failed' });
+    await vi.advanceTimersByTimeAsync(2_500);
+    expect(mocks.restorePlayback).not.toHaveBeenCalled();
+    await observeState(idle(3));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.restorePlayback).toHaveBeenCalledOnce();
+    await observeState({ ...preparing(4), ownerParticipantId: REMOTE_ID });
+    await observeState(idle(5));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.restorePlayback).toHaveBeenCalledOnce();
   });
 
   it('cleans local recovery state when release observes a remote owner', async () => {

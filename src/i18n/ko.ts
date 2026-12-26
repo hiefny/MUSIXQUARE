@@ -195,7 +195,8 @@ const ko = {
   'playlist.video_fallback': '불러오는 중...',
   'playlist.track_fallback': '트랙 {{idx}}',
   'playlist.deferred_load_hint': '재생하면 전체 트랙 정보를 불러올게요',
-  'playlist.host_update_required': '방을 관리 중인 기기를 업데이트해 주세요',
+  'playlist.host_answer_pending':
+    '방장 기기의 응답을 기다리고 있어요\n요청이 늦게 적용될 수 있어요',
   'playlist.queue_full': '재생목록이 가득 찼어요',
   'playlist.mutation_retry': '재생목록이 변경됐어요\n다시 시도해 주세요',
   'transfer.host_busy': '방장이 다른 파일을 처리 중이에요\n잠시 후 다시 시도해 주세요',
@@ -458,8 +459,23 @@ const ko = {
   'chat.system_sender': '시스템',
   'chat.bot_unavailable': 'BOT은 PRO 방에서만 사용할 수 있어요',
   'chat.bot_processing': 'BOT이 요청을 처리하고 있어요...',
+  'chat.bot_busy': '앞 요청이 끝난 뒤 다시 보내 주세요',
   'chat.bot_completed': 'BOT 요청을 완료했어요',
   'chat.bot_failed': 'BOT 요청을 처리하지 못했어요',
+  'chat.bot_no_results': '맞는 트랙을 찾지 못했어요. 제목과 가수를 함께 적어 주세요',
+  'chat.bot_not_run':
+    '요청을 실행하지 않았어요. "재즈 두 트랙 추가해줘"나 "다음 트랙 틀어줘"처럼 말해 보세요',
+  'chat.bot_remove_by_number':
+    '일부 트랙만 지우려면 번호로 알려 주세요. "3번 트랙 지워줘"처럼 말하면 돼요',
+  'chat.bot_clear_hint': '모두 지우려면 "재생목록 비워줘"라고 말해 주세요',
+  'chat.bot_track_missing': '재생목록에 해당 순번의 트랙이 없어요',
+  'chat.bot_playlist_missing': '해당 재생목록을 찾을 수 없어요',
+  'chat.bot_cleared': '트랙 {{count}}개를 삭제해 재생목록을 비웠어요',
+  'chat.bot_list_empty': '재생목록이 이미 비어 있어요',
+  'chat.bot_playing': '재생할게요',
+  'chat.bot_playing_track': '{{number}}번 트랙을 재생할게요',
+  'chat.bot_paused': '일시정지했어요',
+  'chat.bot_next': '다음 트랙으로 넘길게요',
   'chat.bot_added_tracks': 'BOT이 트랙 {{count}}개를 추가했어요',
   'chat.bot_added_and_playing': 'BOT이 트랙 {{count}}개를 추가하고 재생을 시작했어요',
   'chat.bot_rate_limited': 'BOT 요청 한도에 도달했어요. {{duration}} 후 다시 시도해 주세요',
@@ -491,6 +507,9 @@ const ko = {
   'chat.preview_whisper_to': '{{name}} 님에게 귓속말',
   'chat.cmd_target_not_found': '대상을 찾을 수 없어요: {{target}}',
   'chat.cmd_no_permission': '이 명령어를 사용할 권한이 없어요',
+  'chat.cmd_self_refused': '나에게는 사용할 수 없는 명령어예요',
+  'chat.cmd_kick_protected': '방장과 관리자는 내보낼 수 없어요',
+  'chat.cmd_kick_protected_pro': '방 소유자와 관리자는 내보낼 수 없어요',
   'chat.cmd_nick_changed': '{{name}} 님으로 바꿨어요',
   'chat.cmd_already_op': '{{name}} 님은 이미 관리자예요',
   'chat.cmd_not_op': '{{name}} 님은 관리자가 아니에요',
@@ -613,6 +632,8 @@ const ko = {
   'toast.host_demo_blocked': '방장이 앱 체험을 진행하고 있어요\n체험이 끝난 뒤 다시 시도해 주세요',
   'toast.host_unresponsive_chat': '메시지를 보내지 못했어요\n방장 기기가 응답하지 않아요',
   'toast.host_unresponsive_blocked': '요청을 보내지 못했어요\n방장 기기가 응답하지 않아요',
+  'toast.host_audio_stopped':
+    '방장 기기의 오디오가 멈춰 있어요\n방장이 오디오를 다시 켜면 재생돼요',
   'toast.announcement_available': '새로운 공지가 있어요\n채팅창을 확인해 주세요',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -885,12 +906,13 @@ const ko = {
   'pro.active_tab_message': '여기서 계속하면 기존 연결이 종료돼요.',
   'pro.active_tab_replaced': '이 PRO 방이 다른 탭에서 열려 있어요',
   'pro.use_this_tab': '여기서 계속',
-  'pro.upload.retry_unavailable': '이 업로드를 이어서 완료할 수 없어요. 파일을 다시 선택해 주세요.',
+  'pro.upload.retry_unavailable': '업로드를 이어서 완료할 수 없어요. 파일을 다시 선택해 주세요.',
   'pro.upload.failed_retryable': '업로드를 완료하지 못했어요. 다시 시도해 주세요.',
   'pro.upload.empty_file': '빈 파일은 업로드할 수 없어요.',
-  'pro.upload.file_too_large': '이 파일은 파일당 200MB 제한을 넘어요.',
-  'pro.upload.quota_exceeded': 'PRO 방의 1GB 저장 공간을 모두 사용했어요.',
-  'pro.upload.playlist_full': '재생목록이 가득 찼어요.',
+  'pro.upload.file_too_large': '파일당 200MB 제한을 넘어요.',
+  'pro.upload.quota_exceeded':
+    'PRO 방에 저장 공간이 부족해요. 트랙을 삭제한 뒤 파일을 다시 선택해 주세요.',
+  'pro.upload.playlist_full': '재생목록이 가득 찼어요. 트랙을 삭제한 뒤 파일을 다시 선택해 주세요.',
   'pro.upload.room_capacity': 'PRO 방에 트랙을 더 담을 수 없어요.',
   'pro.upload.room_state_limit':
     '지금은 PRO 방에 변경 사항을 더 반영할 수 없어요. 잠시 후 파일을 다시 선택해 주세요.',
@@ -903,6 +925,7 @@ const ko = {
   'pro.upload.confirming': '업로드 마무리 중 {{current}}/{{total}}',
   'pro.upload.batch_progress': '트랙 업로드 중 {{current}}/{{total}}',
   'pro.upload.batch_failed_title': '일부 트랙을 업로드하지 못했어요',
+  'pro.upload.all_failed_title': '트랙을 업로드하지 못했어요',
   'pro.upload.batch_failed_message':
     '요청하신 {{total}}개 트랙 중 {{failed}}개를 업로드하지 못했어요.',
   'pro.upload.cancel_file': '{{name}} 업로드 취소',

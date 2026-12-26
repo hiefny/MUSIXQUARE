@@ -68,6 +68,14 @@ export function getCurrentFileRequestOwnerForTests(): FileRequestOwner | null {
   return currentOwner;
 }
 
+/** This device asked its host for the occurrence and has no answer yet. */
+export function isFileRequestOpen(
+  hostConn: DataConnection | null,
+  queueItemId: QueueItemId,
+): boolean {
+  return currentOwner?.hostConn === hostConn && currentOwner.queueItemId === queueItemId;
+}
+
 /** Object identity prevents an old timer from clearing its successor. */
 export function isCurrentFileRequestOwner(owner: FileRequestOwner): boolean {
   return currentOwner === owner;

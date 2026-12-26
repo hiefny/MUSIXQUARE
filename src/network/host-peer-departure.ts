@@ -1,6 +1,7 @@
 import { getState, setState } from '../core/state.ts';
 import { clearManagedTimer } from '../core/timers.ts';
 import type { ConnectedPeer, DataConnection } from '../types/index.ts';
+import { holdDepartedMemberNumber } from './member-numbers.ts';
 import { releasePeerSlot } from './peer-state.ts';
 import { removeDepartedAnonymousAdministrator } from './standard-room-authority.ts';
 
@@ -56,6 +57,9 @@ export function detachHostPeerConnection(
   if (!options.preserveSlot && !hasSameIdSuccessor) {
     releasePeerSlot(peerId);
   }
+  // A device that never got in was not visible to anybody. One that is being
+  // replaced was, and its replacement can still fail.
+  if (departedPeer.status === 'connected') holdDepartedMemberNumber(departedPeer);
 
   const labels = getState('network.peerLabels');
   const label = labels?.[peerId] || departedPeer.label;

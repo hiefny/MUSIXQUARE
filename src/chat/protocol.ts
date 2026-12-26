@@ -34,6 +34,7 @@ import {
   upsertBotChatMessage,
 } from '../ui/chat-render.ts';
 import type { DataConnection, DeviceInfo, SystemChatMessageOptions } from '../types/index.ts';
+import { localizeBotAnswer } from './bot-answer-text.ts';
 import { formatBotRetryDuration } from './bot-rate-limit.ts';
 import { extractBotPrompt } from './bot-syntax.ts';
 import { playAnnouncementSound, playChatSystemEventSound } from '../audio/ui-sounds.ts';
@@ -121,7 +122,7 @@ const STANDARD_ROOM_MEMBER_ID_RE = /^member_[A-Za-z0-9_-]{22}$/;
 export type BotChatResult =
   | { kind: 'answer'; text: string }
   | { kind: 'added'; count: number; playbackChanged: boolean }
-  | { kind: 'failed' }
+  | { kind: 'failed'; offline?: true }
   | { kind: 'rate_limited'; retryAfterSeconds: number };
 
 type BotChatRequest = {
@@ -230,7 +231,7 @@ function normalizeBotChatResult(result: BotChatResult): BotChatResult | null {
 function localizeBotChatResult(result: BotChatResult): string {
   switch (result.kind) {
     case 'answer':
-      return result.text;
+      return localizeBotAnswer(result.text);
     case 'added':
       return t(result.playbackChanged ? 'chat.bot_added_and_playing' : 'chat.bot_added_tracks', {
         count: result.count,
@@ -244,7 +245,12 @@ function localizeBotChatResult(result: BotChatResult): string {
   }
 }
 
-function completeBotChatRequest(requestId: string, result: BotChatResult, roomId: string): boolean {
+function completeBotChatRequest(
+  requestId: string,
+  result: BotChatResult,
+  roomId: string,
+  text = localizeBotChatResult(result),
+): boolean {
   const now = Date.now();
   cleanupBotChatRequests(now);
   const request = _botChatRequests.get(requestId);
@@ -259,7 +265,7 @@ function completeBotChatRequest(requestId: string, result: BotChatResult, roomId
   request.state = 'complete';
   request.expiresAt = now + BOT_REQUEST_TTL_MS;
   clearManagedTimer(BOT_REQUEST_TIMER_PREFIX + requestId);
-  upsertBotChatMessage(requestId, 'complete', localizeBotChatResult(result));
+  upsertBotChatMessage(requestId, 'complete', text);
   return true;
 }
 
@@ -286,7 +292,12 @@ export function publishBotChatResult(
   const request = _botChatRequests.get(requestId);
   if (!normalized || !request || request.ownerId !== myId || request.roomId !== roomId)
     return false;
-  if (!completeBotChatRequest(requestId, normalized, roomId)) return false;
+  // Being offline is about this device: the others only hear that it failed.
+  const text =
+    result.kind === 'failed' && result.offline
+      ? t('error.network_issue')
+      : localizeBotChatResult(normalized);
+  if (!completeBotChatRequest(requestId, normalized, roomId, text)) return false;
 
   const frame = {
     type: MSG.CHAT_BOT_RESULT,
@@ -1081,9 +1092,10 @@ export function broadcastSystemMessage(
 export function announceSystemMessageLocally(
   i18nKey: I18nKey,
   params?: Record<string, string | number>,
+  options = systemNoticeOptions(i18nKey, params),
 ): void {
   const fallbackText = t(i18nKey, params);
-  bus.emit('chat:system-message', fallbackText, systemNoticeOptions(i18nKey, params));
+  bus.emit('chat:system-message', fallbackText, options);
   playChatSystemEventSound(i18nKey, params);
 }
 

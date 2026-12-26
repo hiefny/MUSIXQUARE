@@ -1,6 +1,8 @@
 import { MAX_SENDER_LABEL_LENGTH } from '../core/constants.ts';
 import { getState } from '../core/state.ts';
 import { t } from '../i18n/index.ts';
+import { stripRecognizedAudioFileExtension } from '../media/audio-file.ts';
+import { getFileDisplayName } from '../player/track-display.ts';
 import type { DataConnection } from '../types/index.ts';
 import { announceSystemMessageLocally, broadcastSystemMessage } from './protocol.ts';
 
@@ -100,11 +102,32 @@ export function broadcastTracksAdded(
   return publishTracksAdded(broadcastSystemMessage, actorName, count, firstTitle);
 }
 
-/** A PRO server event already reaches every member; render it without a second fanout. */
+/**
+ * A PRO server event already reaches every member; render it without a second
+ * fanout. The room commits an upload file by file and names it by its file
+ * name, so files of one person in a row are counted in one chat row.
+ */
 export function announceTracksAddedLocally(
   actorName: unknown,
   count: number,
   firstTitle?: unknown,
 ): boolean {
-  return publishTracksAdded(announceSystemMessageLocally, actorName, count, firstTitle);
+  const fileName = typeof firstTitle === 'string' ? firstTitle.trim() : '';
+  const fileTitle = stripRecognizedAudioFileExtension(fileName);
+  if (fileTitle === fileName) {
+    return publishTracksAdded(announceSystemMessageLocally, actorName, count, firstTitle);
+  }
+  return publishTracksAdded(
+    (i18nKey, params) =>
+      announceSystemMessageLocally(
+        i18nKey,
+        params,
+        typeof params?.title === 'string'
+          ? { addition: { name: String(params.name), count, title: params.title } }
+          : undefined,
+      ),
+    actorName,
+    count,
+    getFileDisplayName(fileTitle),
+  );
 }

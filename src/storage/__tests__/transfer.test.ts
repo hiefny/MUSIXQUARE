@@ -479,7 +479,7 @@ describe('host outgoing transfer routing', () => {
       publishHostFile(fileB, Q1, 2);
       const b = broadcastFile(fileB, Q1, 2);
       // Advance past both broadcasts' waits on the slow peer.
-      await vi.advanceTimersByTimeAsync(12_000);
+      await vi.advanceTimersByTimeAsync(35_000);
       await a;
       await b;
 
@@ -614,6 +614,27 @@ describe('host unicast source liveness', () => {
     await pending;
 
     expect(conn.send).not.toHaveBeenCalled();
+  });
+
+  it('waits for no timer between chunks while the page is in the background', async () => {
+    vi.useFakeTimers();
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    try {
+      const { unicastFile } = await import('../transfer.ts');
+      const conn = installUnicastPeer();
+      const file = new File([new Uint8Array(CHUNK_SIZE + 1)], 'a.mp3', { type: 'audio/mpeg' });
+      publishHostFile(file, Q0, 1);
+      const sending = unicastFile(conn, file, 0, 1, { queueItemId: Q0, purpose: 'bootstrap' });
+      await vi.advanceTimersByTimeAsync(100); // the pause after FILE_START
+      await sending;
+      expect(
+        vi.mocked(conn.send).mock.calls.map(([frame]) => (frame as { type: string }).type),
+      ).toEqual([MSG.FILE_START, MSG.FILE_CHUNK, MSG.FILE_CHUNK, MSG.FILE_END]);
+    } finally {
+      hidden.mockRestore();
+      clearAllManagedTimers();
+      vi.useRealTimers();
+    }
   });
 
   it('revalidates an exact same-queue-item Blob replacement before FILE_START', async () => {
@@ -1264,6 +1285,76 @@ describe('debounced broadcast cancellation', () => {
       expect(otherTypes.filter((type) => type === MSG.FILE_START)).toHaveLength(1);
       expect(otherTypes.filter((type) => type === MSG.FILE_CHUNK)).toHaveLength(1);
       expect(otherTypes.filter((type) => type === MSG.FILE_END)).toHaveLength(1);
+    } finally {
+      clearAllManagedTimers();
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends nothing to a receiver that already holds the file, until that one asks for it', async () => {
+    vi.useFakeTimers();
+    try {
+      const transfer = await import('../transfer.ts');
+      const { isFileHeldByEveryPeer } = await import('../transfer-send.ts');
+      const { initPreload } = await import('../preload.ts');
+      const { handleData } = await import('../../network/protocol.ts');
+      transfer.cancelOutgoingFileTransfers();
+      initPreload();
+      const holderSend = installHealthyPeer('peer-holder');
+      const holder = getState('network.connectedPeers')[0]!.conn as DataConnection;
+      const otherSend = installHealthyPeer('peer-other');
+      const other = getState('network.connectedPeers')[0]!.conn as DataConnection;
+      setState('network.connectedPeers', [
+        connectedPeer(holder.peer, holder),
+        connectedPeer(other.peer, other, { joinOrder: 2 }),
+      ]);
+      setState(
+        'network.activeHostConnByPeerId',
+        new Map([
+          [holder.peer, holder],
+          [other.peer, other],
+        ]),
+      );
+      const file = new File(['held'], 'held.mp3', { type: 'audio/mpeg' });
+      const prepare = {
+        type: MSG.FILE_PREPARE,
+        name: file.name,
+        queueItemId: Q0,
+        sessionId: 51,
+        mime: file.type,
+        size: file.size,
+      } as const;
+      setState('playlist.currentQueueItemId', Q0);
+      setState('transfer.currentSessionId', 51);
+      const ack = { type: MSG.PRELOAD_ACK, queueItemId: Q0 };
+      // An answer for another session of the same track proves nothing.
+      await handleData({ ...ack, sessionId: 50 }, other);
+      await handleData({ ...ack, sessionId: 51 }, holder);
+      expect(isFileHeldByEveryPeer(Q0, 51)).toBe(false);
+
+      publishHostFile(file, Q0, 51);
+      transfer.broadcastFileDebounced(file, Q0, 51, prepare);
+      await vi.advanceTimersByTimeAsync(1000);
+      await transfer.unicastFile(holder, file, 0, 51, { queueItemId: Q0, purpose: 'bootstrap' });
+
+      const types = (send: typeof holderSend) =>
+        send.mock.calls.map(([msg]) => (msg as { type: string }).type);
+      expect(types(holderSend)).toEqual([]);
+      expect(types(otherSend)).toEqual([
+        MSG.FILE_PREPARE,
+        MSG.FILE_START,
+        MSG.FILE_CHUNK,
+        MSG.FILE_END,
+      ]);
+      expect(isFileHeldByEveryPeer(Q0, 51)).toBe(true);
+
+      const recovery = transfer.unicastFile(holder, file, 0, 51, {
+        queueItemId: Q0,
+        purpose: 'recovery',
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      await recovery;
+      expect(types(holderSend)).toEqual([MSG.FILE_START, MSG.FILE_CHUNK, MSG.FILE_END]);
     } finally {
       clearAllManagedTimers();
       vi.useRealTimers();

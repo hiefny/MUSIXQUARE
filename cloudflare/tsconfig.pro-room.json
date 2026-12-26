@@ -5,6 +5,7 @@
     "account-assertion.ts",
     "account-nickname.ts",
     "display-name-policy.ts",
+    "pro-bot-answers.ts",
     "pro-room-body.ts",
     "pro-room-media-duration.ts",
     "pro-room-mp4-duration.ts",

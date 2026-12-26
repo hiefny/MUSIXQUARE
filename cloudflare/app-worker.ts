@@ -434,10 +434,18 @@ const ADMIN_ANNOUNCEMENT_HISTORY_LIMIT = 100;
 const ADMIN_ANNOUNCEMENT_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
-const ADMIN_ASSET_VERSION = '9.0.883';
+const ADMIN_ASSET_VERSION = '9.0.884';
 const SORO_RSS_MAX_BYTES = 20 * 1024 * 1024;
 const SORO_RSS_FETCH_TIMEOUT_MS = 2500;
 const SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000;
+// A live feed with fewer articles than the stored one is either a partial
+// answer or a deletion. It counts as a deletion once this many answers in a
+// row, at least this far apart, lack the same articles.
+const SORO_SMALLER_FEED_CONFIRMATIONS = 3;
+const SORO_SMALLER_FEED_CONFIRM_INTERVAL_MS = 3 * 60 * 60 * 1000;
+// An unknown address asks the feed again only this long after the last answer.
+// A new article is reachable by its address at the latest after this time.
+const SORO_MISS_REFRESH_MIN_INTERVAL_MS = 60 * 1000;
 const SORO_BLOG_HTML_HEADERS = Object.freeze({
   'Cache-Control': 'no-store, max-age=0, must-revalidate',
   'CDN-Cache-Control': 'no-store',
@@ -673,6 +681,8 @@ const APP_BUILD_FLOOR_OPS_POLICY: GitHubActionsOidcPolicy = Object.freeze({
 
 let soroBackgroundRefreshPromise: Promise<void> | null = null;
 let soroBackgroundRefreshStartedAt = 0;
+let soroLastLiveAnswer: { at: number; articles: Pick<SoroArticle, 'slug' | 'image'>[] } | null =
+  null;
 
 const SECURITY_HEADERS = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
@@ -732,8 +742,10 @@ function json(body: unknown, status = 200, headers: HeadersInit = {}) {
 function proRoomCookieNames(roomCode: string) {
   return {
     upstreamSession: `__Host-mxqr_pro_session_${roomCode}`,
+    upstreamRenewedSession: `__Host-mxqr_pro_session_renewed_${roomCode}`,
     upstreamOwner: `__Host-mxqr_pro_owner_${roomCode}`,
     facadeSession: `__Secure-mxqr_pro_session_${roomCode}`,
+    facadeRenewedSession: `__Secure-mxqr_pro_session_renewed_${roomCode}`,
     facadeOwner: `__Secure-mxqr_pro_owner_${roomCode}`,
   };
 }
@@ -754,6 +766,8 @@ function forwardedProRoomCookies(rawCookie: string | null, roomCode: string) {
     const value = cookie.slice(separator + 1);
     if (name === names.facadeSession) {
       forwarded.push(`${names.upstreamSession}=${value}`);
+    } else if (name === names.facadeRenewedSession) {
+      forwarded.push(`${names.upstreamRenewedSession}=${value}`);
     } else if (name === names.facadeOwner) {
       forwarded.push(`${names.upstreamOwner}=${value}`);
     }
@@ -814,6 +828,8 @@ function facadeProRoomSetCookie(value: string, roomCode: string) {
   let rewritten = value;
   if (rewritten.startsWith(`${names.upstreamSession}=`)) {
     rewritten = `${names.facadeSession}=${rewritten.slice(names.upstreamSession.length + 1)}`;
+  } else if (rewritten.startsWith(`${names.upstreamRenewedSession}=`)) {
+    rewritten = `${names.facadeRenewedSession}=${rewritten.slice(names.upstreamRenewedSession.length + 1)}`;
   } else if (rewritten.startsWith(`${names.upstreamOwner}=`)) {
     rewritten = `${names.facadeOwner}=${rewritten.slice(names.upstreamOwner.length + 1)}`;
   } else {
@@ -11497,12 +11513,10 @@ function buildAdminArticleRows(feeds: SoroFeeds, hiddenSlugs: Set<string>) {
         description: article.description || '',
         image: article.image || '',
         href: soroArticlePath(article.slug),
-        source,
+        source: existing && existing.source !== source ? 'live+backup' : source,
         hidden: hiddenSlugs.has(article.slug),
       });
-      return;
     }
-    existing.source = existing.source === source ? source : 'live+backup';
   };
 
   for (const article of feeds.backup.articles) addArticle(article, 'backup');
@@ -14666,10 +14680,15 @@ function rewriteInviteMeta(html: string, code: string, origin: string) {
   return rewritten;
 }
 
+function readCdata(value: unknown) {
+  const match = String(value ?? '')
+    .trim()
+    .match(/^<!\[CDATA\[([\s\S]*)\]\]>$/);
+  return match?.[1];
+}
+
 function stripCdata(value: unknown) {
-  const text = String(value ?? '').trim();
-  const match = text.match(/^<!\[CDATA\[([\s\S]*)\]\]>$/);
-  return match?.[1] ?? text;
+  return readCdata(value) ?? String(value ?? '').trim();
 }
 
 /** A numeric character reference, or its own text when it names no character. */
@@ -14680,8 +14699,10 @@ function numericReferenceText(match: string, code: string, radix: 10 | 16) {
 
 function decodeXmlText(value: string | undefined) {
   return stripCdata(value)
-    .replace(/&#(\d+);/g, (match, code: string) => numericReferenceText(match, code, 10))
-    .replace(/&#x([0-9a-f]+);/gi, (match, code: string) => numericReferenceText(match, code, 16))
+    .replace(
+      /&(#\d+|#x[0-9a-f]+);/gi,
+      (match, entity: string) => decodeNumericEntity(entity) || match,
+    )
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
     .replace(/&lt;/g, '<')
@@ -14693,10 +14714,25 @@ function escapeRegExp(value: string) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function readRssTag(xml: string | undefined, tagName: string) {
+function readRssTagSource(xml: string | undefined, tagName: string) {
   const tag = escapeRegExp(tagName);
   const match = String(xml).match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, 'i'));
-  return match ? decodeXmlText(match[1]) : '';
+  return match?.[1] ?? '';
+}
+
+function readRssTag(xml: string | undefined, tagName: string) {
+  return decodeXmlText(readRssTagSource(xml, tagName));
+}
+
+/**
+ * The article HTML of a feed item. CDATA already holds the HTML itself, where
+ * "&lt;" is a character the author wrote: decoding it would turn that text
+ * into a tag. Only a body whose own markup is escaped still needs decoding.
+ */
+function readRssHtml(xml: string | undefined, tagName: string) {
+  const source = readRssTagSource(xml, tagName);
+  const html = readCdata(source);
+  return html === undefined || /^\s*&lt;/.test(html) ? decodeXmlText(source) : html;
 }
 
 function readRssAttr(xml: string | undefined, tagPattern: string, attrName: string) {
@@ -15237,8 +15273,7 @@ function soroArticleIsoDate(pubDate: unknown) {
 function soroArticleExcerpt(article: Pick<SoroArticle, 'description' | 'content'>) {
   return (
     article.description ||
-    String(article.content || '')
-      .replace(/<[^>]*>/g, ' ')
+    decodeHtmlEntities(String(article.content || '').replace(/<[^>]*>/g, ' '))
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 180)
@@ -15674,7 +15709,7 @@ function parseSoroRss(xml: string): SoroArticle[] {
       const description = readRssTag(item, 'description');
       const pubDate = readRssTag(item, 'pubDate');
       const guid = readRssTag(item, 'guid');
-      const content = readRssTag(item, 'content:encoded');
+      const content = readRssHtml(item, 'content:encoded');
       const mediaImage =
         sanitizeUrl(readRssAttr(item, 'media:(?:content|thumbnail)', 'url')) ||
         sanitizeUrl(readRssAttr(item, 'enclosure', 'url'));
@@ -15785,6 +15820,56 @@ function filterVisibleSoroArticles(articles: SoroArticle[], hiddenSlugs: Set<str
   return articles.filter((article) => !hiddenSlugs.has(article.slug));
 }
 
+async function readSoroBackupMetadata(store: AppKvNamespace): Promise<JsonObject> {
+  const text = (await store.get(SORO_RSS_BACKUP_META_KEY)) || '{}';
+  try {
+    const metadata: unknown = JSON.parse(text);
+    return isJsonObject(metadata) ? metadata : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Counts an answer that lacks stored articles; true once enough of them agree. */
+async function confirmSmallerSoroFeed(
+  store: AppKvNamespace,
+  articles: SoroArticle[],
+  previousArticles: SoroArticle[],
+) {
+  const liveSlugs = new Set(articles.map((article) => article.slug));
+  const missing = previousArticles
+    .map((article) => article.slug)
+    .filter((slug) => !liveSlugs.has(slug))
+    .sort()
+    .join(' ');
+  const metadata = await readSoroBackupMetadata(store);
+  const stored = metadata.smallerFeed;
+  const last = isJsonObject(stored) && stored.missing === missing ? stored : null;
+  const now = Date.now();
+  if (last && now - Number(last.countedAt) < SORO_SMALLER_FEED_CONFIRM_INTERVAL_MS) return false;
+  const count = (Number(last?.count) || 0) + 1;
+  if (count >= SORO_SMALLER_FEED_CONFIRMATIONS) return true;
+  try {
+    await store.put(
+      SORO_RSS_BACKUP_META_KEY,
+      JSON.stringify({ ...metadata, smallerFeed: { missing, count, countedAt: now } }),
+    );
+  } catch (error) {
+    // The next answer counts instead; the live answer itself stays usable.
+    console.warn(
+      '[SoroBlog] smaller feed not counted:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+  return false;
+}
+
+async function forgetSmallerSoroFeed(store: AppKvNamespace) {
+  const { smallerFeed, ...metadata } = await readSoroBackupMetadata(store);
+  if (smallerFeed === undefined) return;
+  await store.put(SORO_RSS_BACKUP_META_KEY, JSON.stringify(metadata));
+}
+
 async function writeSoroBackup(
   env: AppEnv,
   text: string,
@@ -15793,9 +15878,18 @@ async function writeSoroBackup(
   previousArticles: SoroArticle[],
 ) {
   if (!env.SORO_RSS_BACKUP) return 'unbound';
-  if (text === previousText) return 'unchanged';
-  if (previousArticles.length && articles.length < previousArticles.length) return 'skip-smaller';
+  if (text === previousText) {
+    await forgetSmallerSoroFeed(env.SORO_RSS_BACKUP);
+    return 'unchanged';
+  }
+  if (
+    articles.length < previousArticles.length &&
+    !(await confirmSmallerSoroFeed(env.SORO_RSS_BACKUP, articles, previousArticles))
+  ) {
+    return 'skip-smaller';
+  }
 
+  // Written anew, so the count of smaller answers starts over.
   const metadata = {
     updatedAt: new Date().toISOString(),
     itemCount: articles.length,
@@ -15852,10 +15946,33 @@ interface SoroFeeds {
   imageStatus?: string;
 }
 
+function noteSoroLiveAnswer(articles: Pick<SoroArticle, 'slug' | 'image'>[]) {
+  soroLastLiveAnswer = {
+    at: Date.now(),
+    articles: articles.map(({ slug, image }) => ({ slug, image })),
+  };
+}
+
+/**
+ * Whether a live request can still find what the stored feed lacks: not when
+ * the feed answered a moment ago without it. A failed request counts too.
+ */
+async function canLiveSoroFeedHold(
+  matches: (article: Pick<SoroArticle, 'slug' | 'image'>) => boolean | Promise<boolean>,
+) {
+  const last = soroLastLiveAnswer;
+  if (!last || Date.now() - last.at >= SORO_MISS_REFRESH_MIN_INTERVAL_MS) return true;
+  for (const article of last.articles) {
+    if (await matches(article)) return true;
+  }
+  return false;
+}
+
 async function loadSoroFeeds(env: AppEnv, options: SoroFeedLoadOptions = {}): Promise<SoroFeeds> {
   const backup = await readSoroBackup(env);
   try {
     const live = await fetchLiveSoroRss(env);
+    noteSoroLiveAnswer(live.articles);
     const backupStatus = await writeSoroBackup(
       env,
       live.text,
@@ -15866,8 +15983,15 @@ async function loadSoroFeeds(env: AppEnv, options: SoroFeedLoadOptions = {}): Pr
     const imageStatus = options.mirrorImages
       ? await mirrorSoroImages(env, live.articles, { fetchMissing: true })
       : 'skipped';
-    return { live, backup, source: 'live', backupStatus, imageStatus };
+    return {
+      live,
+      backup: backupStatus === 'written' ? live : backup,
+      source: 'live',
+      backupStatus,
+      imageStatus,
+    };
   } catch (error) {
+    noteSoroLiveAnswer(soroLastLiveAnswer?.articles ?? []);
     console.warn(
       '[SoroBlog] live RSS unavailable:',
       error instanceof Error ? error.message : error,
@@ -15969,7 +16093,7 @@ function renderSoroArticleBodyHtml(
       </div>
       <header>
         <h1 class="soro-blog-article-title">${esc(article.title)}</h1>
-        ${published ? `<time class="soro-blog-article-date" datetime="${esc(published)}">${esc(article.pubDate)}</time>` : ''}
+        ${published ? `<time class="soro-blog-article-date" datetime="${esc(published)}">${esc(soroArticleDisplayDate(article.pubDate))}</time>` : ''}
       </header>
       <img class="soro-blog-article-image" src="${esc(image)}" alt="${esc(article.title)}">
       <div class="soro-blog-article-content">${safeContent}</div>
@@ -16170,7 +16294,7 @@ function renderSoroArticleHtml(
     .soro-article-title { margin: 0 0 14px; color: var(--text-main); font-size: clamp(38px, 6vw, 72px); line-height: 1.02; letter-spacing: 0; }
     .soro-article-meta { margin: 0 0 32px; color: #9aa3b2; font-size: 14px; font-weight: 700; }
     .soro-article-image { width: 100%; margin: 0 0 38px; display: block; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--surface-2); }
-    .soro-article-content { color: #d7dbe4; font-size: 18px; line-height: 1.78; }
+    .soro-article-content { color: #d7dbe4; font-size: 18px; line-height: 1.78; overflow-wrap: break-word; }
     .soro-article-content p { margin: 0 0 18px; color: #d7dbe4; }
     .soro-article-content h2, .soro-article-content h3 { color: var(--text-main); letter-spacing: 0; }
     .soro-article-content h2 { margin: 44px 0 16px; font-size: 31px; line-height: 1.18; }
@@ -16178,7 +16302,15 @@ function renderSoroArticleHtml(
     .soro-article-content ul, .soro-article-content ol { margin: 0 0 18px; padding-left: 24px; }
     .soro-article-content li { margin-bottom: 8px; }
     .soro-article-content a { color: #86b7ff; text-decoration: underline; text-underline-offset: 3px; }
+    .soro-article-content figure { margin: 24px 0; }
     .soro-article-content img { max-width: 100%; height: auto; border-radius: 8px; }
+    .soro-article-content pre, .soro-article-content code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .soro-article-content code { padding: 2px 6px; border-radius: 6px; font-size: 0.9em; }
+    .soro-article-content pre { max-width: 100%; margin: 24px 0; padding: 16px 18px; overflow-x: auto; border-radius: 8px; background: var(--surface-2); color: var(--text-main); font-size: 0.85em; line-height: 1.6; }
+    .soro-article-content pre code { padding: 0; background: none; font-size: inherit; }
+    .soro-article-content table { display: block; width: max-content; max-width: 100%; margin: 24px 0; overflow-x: auto; border-collapse: collapse; font-size: 0.9em; line-height: 1.5; }
+    .soro-article-content th, .soro-article-content td { padding: 8px 14px; border: 1px solid var(--surface-3); text-align: start; vertical-align: top; }
+    .soro-article-content th { background: var(--surface-2); color: var(--text-main); }
     @media (max-width: 720px) {
       .soro-article-page { padding-top: 118px; }
       .soro-article-content { font-size: 16px; }
@@ -16210,7 +16342,7 @@ function renderSoroArticleHtml(
     <a class="soro-article-back" href="${esc(blogUrl)}"><span class="soro-article-back-arrow" aria-hidden="true">&larr;</span> <span class="soro-article-back-label">All articles</span></a>
     <header>
       <h1 class="soro-article-title">${esc(article.title)}</h1>
-      ${published ? `<time class="soro-article-meta" datetime="${esc(published)}">${esc(article.pubDate)}</time>` : ''}
+      ${published ? `<time class="soro-article-meta" datetime="${esc(published)}">${esc(soroArticleDisplayDate(article.pubDate))}</time>` : ''}
     </header>
     <img class="soro-article-image" src="${esc(image)}" alt="${esc(article.title)}">
     <div class="soro-article-content">${safeContent}</div>
@@ -16248,7 +16380,11 @@ async function serveSoroArticlePage(
   let feeds = initialFeeds;
   if (hiddenSlugs.has(slug)) return null;
   let { article, source } = findSoroArticle(feeds, slug);
-  if (!article && feeds.source === 'backup') {
+  if (
+    !article &&
+    feeds.source === 'backup' &&
+    (await canLiveSoroFeedHold((candidate) => candidate.slug === slug))
+  ) {
     feeds = await loadSoroFeeds(env);
     ({ article, source } = findSoroArticle(feeds, slug));
   }
@@ -16294,16 +16430,18 @@ async function hasSoroArticlePublic(
 }
 
 async function findSoroImageArticleForKey(env: AppEnv, key: string) {
+  const matches = async (article: Pick<SoroArticle, 'slug' | 'image'>) =>
+    legacySoroImageKey(article) === key || (await soroImageKey(article)) === key;
   const findArticle = async (articles: SoroArticle[]) => {
     for (const article of articles) {
-      if (legacySoroImageKey(article) === key || (await soroImageKey(article)) === key)
-        return article;
+      if (await matches(article)) return article;
     }
     return null;
   };
   const backup = await readSoroBackup(env);
   let article = await findArticle(backup.articles);
   if (article) return article;
+  if (!(await canLiveSoroFeedHold(matches))) return null;
 
   try {
     const feeds = await loadSoroFeeds(env);

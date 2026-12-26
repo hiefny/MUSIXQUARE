@@ -447,10 +447,10 @@ prepares it again at the new position; when that media is not the committed one,
 the App names the transition it saw in `pendingTransitionId`, and a name that is
 no longer pending is refused as a revision conflict. A seek without the name
 moves the committed media. Pause cancels the start: it keeps the position of a
-move within the committed media, and leaves a room idle that had not started
-yet. Developer API commands name nothing and always act on the pending start, in
-the order the room receives them; an earlier API command whose start is kept
-ends as `applied`.
+move within the committed media, keeps the row that a room goes on with after a
+removal selected, and leaves a room idle that had not started yet. Developer API
+commands name nothing and always act on the pending start, in the order the room
+receives them; an earlier API command whose start is kept ends as `applied`.
 
 Next and Previous step on from the start that the App names in
 `pendingTransitionId`, so the room moves by as many tracks as one person
@@ -475,9 +475,21 @@ decision. Both values live in the PRO playback timing home
 and `PRO_ROOM_PLAYBACK_COMMIT_LEAD_MS`, resource ownership RO-03). A direct
 COMMIT, which has no transition (for example pause, stop, a paused seek, or a
 start while no realtime presence remains), uses the same lead; a queue edit or
-playlist switch that clears playback commits its idle anchor at once. Normal
-all-ready transitions commit immediately. The PRO room Durable Object persists
-that deadline and installs a one-shot alarm; there is no client deadline-nudge
+playlist switch that clears playback commits its idle anchor at once.
+
+Removing the playing row, or moving it to another playlist, commits that idle
+anchor and then prepares the next row on the new playback revision, so the room
+is silent only while its devices prepare. The next row is the one a Standard
+room picks: the first remaining row after it, else the nearest earlier one;
+with shuffle, the shuffled order, which wraps only under repeat-all and
+otherwise ends playback. A track that was already chosen and is still in the
+playlist is prepared again instead. A paused room only selects the next row,
+paused at its start. Nothing starts by itself while system audio is shared.
+Clearing the queue or a Developer API key's own rows, and switching playlists,
+still stop playback.
+
+Normal all-ready transitions commit immediately. The PRO room Durable Object
+persists the readiness deadline and installs a one-shot alarm; there is no client deadline-nudge
 endpoint and no recurring server timer. If persistence completes after the
 nominal deadline, alarm scheduling uses a next-tick deadline so PREPARE cannot
 remain stranded.
@@ -572,6 +584,8 @@ rebased onto a later canonical revision.
   queue occurrence, media kind, and YouTube sub-item identity are checked before
   the one server reducer can advance. Per-device attribution and quorum policy
   remain a later product decision rather than an implied property of v1.
+- An `unavailable` report keeps a paused room paused: the next item waits at its
+  start, unless a start with sound was already being prepared.
 - Reports from a prior item, prior transition, replaced tab, prior control
   epoch, or already-advanced revision cannot affect playback.
 - While a transition is pending, a report about the outgoing track may only join

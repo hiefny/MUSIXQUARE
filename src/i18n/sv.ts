@@ -201,7 +201,8 @@ const sv: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Läser in…',
   'playlist.track_fallback': 'Spår {{idx}}',
   'playlist.deferred_load_hint': 'Spela upp för att läsa in hela spårlistan',
-  'playlist.host_update_required': 'Uppdatera enheten som hanterar rummet',
+  'playlist.host_answer_pending':
+    'Väntar på svar från värdenheten\nDin begäran kan börja gälla senare',
   'playlist.queue_full': 'Spellistan är full',
   'playlist.mutation_retry': 'Spellistan har ändrats\nFörsök igen',
   'transfer.host_busy': 'Värden bearbetar en annan fil\nFörsök igen snart',
@@ -472,8 +473,23 @@ const sv: Record<I18nKey, string> = {
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT är bara tillgänglig i PRO-rum',
   'chat.bot_processing': 'BOT arbetar med begäran…',
+  'chat.bot_busy': 'Skicka den igen när den aktuella begäran är klar',
   'chat.bot_completed': 'BOT-begäran har slutförts',
   'chat.bot_failed': 'BOT kunde inte slutföra begäran',
+  'chat.bot_no_results': 'Inget matchande spår hittades. Skriv både titel och artist',
+  'chat.bot_not_run':
+    'Jag utförde inte begäran. Prova till exempel "lägg till två jazzlåtar" eller "spela nästa låt"',
+  'chat.bot_remove_by_number':
+    'Om du bara vill radera vissa spår skriver du deras nummer, till exempel "remove track 3"',
+  'chat.bot_clear_hint': 'Om du vill radera alla skriver du "clear the playlist"',
+  'chat.bot_track_missing': 'Det finns inget spår med det numret i spellistan',
+  'chat.bot_playlist_missing': 'Den spellistan är inte tillgänglig',
+  'chat.bot_cleared': 'Spellistan har tömts. Raderade spår: {{count}}',
+  'chat.bot_list_empty': 'Spellistan är redan tom',
+  'chat.bot_playing': 'Startar uppspelningen',
+  'chat.bot_playing_track': 'Spelar spår {{number}}',
+  'chat.bot_paused': 'Uppspelningen är pausad',
+  'chat.bot_next': 'Går till nästa spår',
   'chat.bot_added_tracks': 'Spår tillagda av BOT: {{count}}',
   'chat.bot_added_and_playing': 'Spår tillagda av BOT: {{count}}. Uppspelningen har startat',
   'chat.bot_rate_limited':
@@ -508,6 +524,9 @@ const sv: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Viskning till {{name}}',
   'chat.cmd_target_not_found': 'Enheten hittades inte: {{target}}',
   'chat.cmd_no_permission': 'Du saknar behörighet',
+  'chat.cmd_self_refused': 'Du kan inte använda det här kommandot på dig själv',
+  'chat.cmd_kick_protected': 'Värden och administratörer kan inte tas bort',
+  'chat.cmd_kick_protected_pro': 'Rumsägaren och administratörer kan inte tas bort',
   'chat.cmd_nick_changed': 'Smeknamnet har ändrats till {{name}}',
   'chat.cmd_already_op': '{{name}} är redan administratör',
   'chat.cmd_not_op': '{{name}} är inte administratör',
@@ -634,6 +653,8 @@ const sv: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Värden visar rundturen just nu\nFörsök igen när den är slut',
   'toast.host_unresponsive_chat': 'Det gick inte att skicka meddelandet\nVärdenheten svarar inte',
   'toast.host_unresponsive_blocked': 'Det gick inte att skicka begäran\nVärdenheten svarar inte',
+  'toast.host_audio_stopped':
+    'Ljudet har stoppats på värdenheten\nUppspelningen startar när värden återställer ljudet',
   'toast.announcement_available': 'Nytt anslag\nKontrollera chattpanelen',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -924,24 +945,26 @@ const sv: Record<I18nKey, string> = {
   'pro.active_tab_replaced': 'PRO-rummet är redan öppet i en annan flik',
   'pro.use_this_tab': 'Fortsätt här',
   'pro.upload.retry_unavailable':
-    'Den här uppladdningen kan inte längre slutföras. Välj filen igen.',
+    'Uppladdningen kan inte längre slutföras. Starta en ny uppladdning.',
   'pro.upload.failed_retryable': 'Uppladdningen kunde inte slutföras. Försök igen.',
   'pro.upload.empty_file': 'En tom fil kan inte laddas upp.',
-  'pro.upload.file_too_large': 'Filen är större än gränsen på 200 MB per fil.',
-  'pro.upload.quota_exceeded': 'PRO-rummet har nått lagringsgränsen på 1 GB.',
-  'pro.upload.playlist_full': 'Spellistan är full.',
+  'pro.upload.file_too_large': 'Gränsen på 200 MB per fil har överskridits.',
+  'pro.upload.quota_exceeded':
+    'PRO-rummet har inte tillräckligt med plats. Ta bort några spår och ladda sedan upp igen.',
+  'pro.upload.playlist_full': 'Spellistan är full. Ta bort några spår och ladda sedan upp igen.',
   'pro.upload.room_capacity': 'PRO-rummet har inte plats för fler spår.',
   'pro.upload.room_state_limit':
-    'PRO-rummet kan inte ta emot fler ändringar just nu. Välj filen igen om en liten stund.',
+    'PRO-rummet kan inte ta emot fler ändringar just nu. Starta en ny uppladdning om en liten stund.',
   'pro.upload.pending_limit':
     'PRO-rummet har för många ofärdiga uppladdningar. Försök igen om en liten stund.',
   'pro.upload.playlist_switched':
-    'En annan spellista blev aktiv innan spåret lades till. Välj filen igen.',
+    'En annan spellista blev aktiv innan uppladdningen var klar. Starta en ny uppladdning.',
   'pro.upload.permission_required': 'Behörighet att hantera media krävs.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Slutför uppladdning {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Laddar upp spår {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Vissa spår kunde inte laddas upp',
+  'pro.upload.all_failed_title': 'Uppladdningen misslyckades',
   'pro.upload.batch_failed_message':
     '{{failed}} av de {{total}} begärda spåren kunde inte laddas upp.',
   'pro.upload.cancel_file': 'Avbryt uppladdningen av {{name}}',

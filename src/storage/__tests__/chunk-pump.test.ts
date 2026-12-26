@@ -131,6 +131,31 @@ describe('pumpChunksToPeers — independent peer progress', () => {
     expect(chunkCalls(frozen)).toHaveLength(0);
   });
 
+  it('does not wait for a timer between chunks while the page is in the background', async () => {
+    const { file } = makeFile();
+    const conn = makeConn('guest');
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    try {
+      let settled = false;
+      const pending = pumpChunksToPeers({
+        ...baseOpts,
+        file,
+        peers: [makePeer('guest', conn)],
+      }).then((result) => {
+        settled = true;
+        return result;
+      });
+      // Other tasks still get a turn: microtasks alone do not finish the file.
+      for (let turn = 0; turn < 200; turn++) await Promise.resolve();
+      expect(settled).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+      await expect(pending).resolves.toEqual({ status: 'complete', excluded: new Set() });
+      expectCompleteBytes(conn);
+    } finally {
+      hidden.mockRestore();
+    }
+  });
+
   it('preserves exact chunk order and bytes when a slower peer resumes after the healthy peer finishes', async () => {
     const { file } = makeFile();
     const healthy = makeConn('healthy');
@@ -292,7 +317,7 @@ describe('pumpChunksToPeers — per-peer exclusion', () => {
     expect(result).toEqual({ status: 'complete', excluded: new Set(['closed']) });
     expect(slice).not.toHaveBeenCalled();
     expect(onPeerComplete).not.toHaveBeenCalled();
-    expect(onPeerExcluded).toHaveBeenCalledExactlyOnceWith(peer);
+    expect(onPeerExcluded).toHaveBeenCalledExactlyOnceWith(peer, 0);
   });
 });
 

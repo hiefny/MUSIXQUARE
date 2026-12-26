@@ -11,7 +11,6 @@ import { bus } from '../../core/events.ts';
 import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { markTrackFailed, setCurrentAudioBuffer } from '../_state.ts';
-import { rememberInterruptedGuestFile } from '../guest-file-pause.ts';
 import { initPlayback } from '../playback.ts';
 import { handleData } from '../../network/protocol.ts';
 import { processSyncPong, registerPing, resetClockState } from '../../network/shared-clock.ts';
@@ -135,21 +134,6 @@ describe('remote guest PLAY → remote-share wait escalation (DV-2)', () => {
       type: MSG.REQUEST_CURRENT_FILE,
       queueItemId: QID_C,
       name: 'c.mp3',
-      reason: 'remote_share_wait',
-    });
-  });
-
-  it("waits for and asks for the file a demo interrupted at the host's position after it", async () => {
-    setState('playlist.currentQueueItemId', QID_A);
-    rememberInterruptedGuestFile(QID_A);
-
-    await handleData({ type: MSG.PAUSE, time: 66, queueItemId: QID_A, reason: 'seek' }, hostConn);
-
-    expect(mocks.prepareRemoteShareWait).toHaveBeenCalledWith(QID_A, 'a.mp3', expect.any(Number));
-    expectCorrelatedRequest(mocks.exactHostSend, {
-      type: MSG.REQUEST_CURRENT_FILE,
-      queueItemId: QID_A,
-      name: 'a.mp3',
       reason: 'remote_share_wait',
     });
   });
@@ -305,6 +289,44 @@ describe('remote guest PLAY → remote-share wait escalation (DV-2)', () => {
       name: 'c.mp3',
       reason: 'remote_share_wait',
     });
+  });
+
+  it('waits for the share descriptor of a track the host paused after a share or the demo', async () => {
+    setState('network.connectionType', 'remote');
+    setState('playlist.currentQueueItemId', QID_C);
+
+    await handleData({ type: MSG.PAUSE, time: 6, queueItemId: QID_C, reason: 'seek' }, hostConn);
+
+    expect(mocks.prepareRemoteShareWait).toHaveBeenCalledWith(QID_C, 'c.mp3', expect.any(Number));
+    expectCorrelatedRequest(mocks.exactHostSend, {
+      type: MSG.REQUEST_CURRENT_FILE,
+      queueItemId: QID_C,
+      name: 'c.mp3',
+      reason: 'remote_share_wait',
+    });
+    expect(getState('player.pausedAt')).toBe(6);
+  });
+
+  it('shows only the title of a paused track that its host can never share', async () => {
+    setState('playlist.currentQueueItemId', QID_C);
+    mocks.isRemoteFileRefused.mockImplementation((queueItemId: string) => queueItemId === QID_C);
+
+    await handleData({ type: MSG.PAUSE, time: 6, queueItemId: QID_C, reason: 'seek' }, hostConn);
+
+    expect(mocks.prepareRemoteShareWait).not.toHaveBeenCalled();
+    expect(mocks.exactHostSend).not.toHaveBeenCalled();
+    expect(getState('player.currentTrackMeta')).toMatchObject({ queueItemId: QID_C });
+  });
+
+  it('starts no remote wait for a paused track before the route of a joining device is known', async () => {
+    setState('network.connectionType', 'unknown');
+    setState('playlist.currentQueueItemId', QID_C);
+
+    await handleData({ type: MSG.PAUSE, time: 6, queueItemId: QID_C, reason: 'seek' }, hostConn);
+
+    expect(mocks.prepareRemoteShareWait).not.toHaveBeenCalled();
+    expect(mocks.exactHostSend).not.toHaveBeenCalled();
+    expect(getState('player.pausedAt')).toBe(6);
   });
 
   it('discards a route-waiting PLAY when a later PAUSE supersedes it', async () => {

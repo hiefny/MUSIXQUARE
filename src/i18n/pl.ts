@@ -199,7 +199,8 @@ const pl: Record<I18nKey, string> = {
   'playlist.track_fallback': 'Materiał {{idx}}',
   'playlist.deferred_load_hint':
     'Uruchom odtwarzanie, aby załadować informacje o wszystkich materiałach',
-  'playlist.host_update_required': 'Zaktualizuj urządzenie zarządzające tym pokojem',
+  'playlist.host_answer_pending':
+    'Oczekiwanie na odpowiedź urządzenia hosta\nPolecenie może zadziałać z opóźnieniem',
   'playlist.queue_full': 'Playlista jest pełna',
   'playlist.mutation_retry': 'Playlista uległa zmianie\nSpróbuj ponownie',
   'transfer.host_busy': 'Host przetwarza inny plik\nSpróbuj ponownie za chwilę',
@@ -474,8 +475,23 @@ const pl: Record<I18nKey, string> = {
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT jest dostępny tylko w pokojach PRO',
   'chat.bot_processing': 'BOT wykonuje polecenie…',
+  'chat.bot_busy': 'Wyślij ponownie, gdy bieżące polecenie się zakończy',
   'chat.bot_completed': 'BOT wykonał polecenie',
   'chat.bot_failed': 'BOT nie mógł wykonać polecenia',
+  'chat.bot_no_results': 'Nie znaleziono pasującego materiału. Podaj tytuł razem z wykonawcą',
+  'chat.bot_not_run':
+    'Nie wykonano tego polecenia. Spróbuj na przykład "dodaj dwa utwory jazzowe" albo "włącz następny utwór"',
+  'chat.bot_remove_by_number':
+    'Aby usunąć tylko niektóre materiały, podaj ich numery, na przykład "remove track 3"',
+  'chat.bot_clear_hint': 'Aby usunąć wszystkie, napisz "clear the playlist"',
+  'chat.bot_track_missing': 'Na playliście nie ma materiału o tym numerze',
+  'chat.bot_playlist_missing': 'Ta playlista jest niedostępna',
+  'chat.bot_cleared': 'Playlista wyczyszczona. Usunięte materiały: {{count}}',
+  'chat.bot_list_empty': 'Playlista jest już pusta',
+  'chat.bot_playing': 'Rozpoczynam odtwarzanie',
+  'chat.bot_playing_track': 'Odtwarzam materiał {{number}}',
+  'chat.bot_paused': 'Odtwarzanie wstrzymane',
+  'chat.bot_next': 'Przechodzę do następnego materiału',
   'chat.bot_added_tracks': 'Liczba materiałów dodanych przez BOT-a: {{count}}',
   'chat.bot_added_and_playing':
     'Liczba materiałów dodanych przez BOT-a: {{count}}. Rozpoczęto odtwarzanie',
@@ -513,6 +529,9 @@ const pl: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Prywatne do {{name}}',
   'chat.cmd_target_not_found': 'Nie znaleziono urządzenia: {{target}}',
   'chat.cmd_no_permission': 'Nie masz uprawnień do korzystania z tego polecenia',
+  'chat.cmd_self_refused': 'Nie możesz użyć tego polecenia wobec siebie',
+  'chat.cmd_kick_protected': 'Nie można wyrzucić hosta ani administratorów',
+  'chat.cmd_kick_protected_pro': 'Nie można wyrzucić właściciela pokoju ani administratorów',
   'chat.cmd_nick_changed': 'Pseudonim został zmieniony na {{name}}',
   'chat.cmd_already_op': '{{name}} ma już uprawnienia administratora',
   'chat.cmd_not_op': '{{name}} nie ma uprawnień administratora',
@@ -641,6 +660,8 @@ const pl: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Nie udało się wysłać wiadomości\nUrządzenie hosta nie odpowiada',
   'toast.host_unresponsive_blocked':
     'Nie udało się wysłać polecenia\nUrządzenie hosta nie odpowiada',
+  'toast.host_audio_stopped':
+    'Dźwięk na urządzeniu hosta jest zatrzymany\nOdtwarzanie ruszy, gdy host włączy dźwięk',
   'toast.announcement_available': 'Nowe ogłoszenie\nSprawdź panel czatu',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -695,7 +716,7 @@ const pl: Record<I18nKey, string> = {
     'Plik jest gotowy!\nNiektórzy uczestnicy nie mogą go odebrać, bo ma ponad 200 MB',
   'toast.sync_not_in_system_audio':
     'Synchronizacja niedostępna podczas udostępniania dźwięku systemowego',
-  'toast.sync_not_ready': 'Synchronizacja nie jest jeszcze gotowa\nSpróbuj ponownie za chwilę',
+  'toast.sync_not_ready': 'Jeszcze nie jest gotowe\nSpróbuj ponownie za chwilę',
   'toast.sync_no_media':
     'Brak materiału do synchronizacji\nNajpierw wybierz materiał do odtworzenia',
   'toast.host_ad': 'Host prawdopodobnie ogląda teraz reklamę',
@@ -934,24 +955,26 @@ const pl: Record<I18nKey, string> = {
   'pro.active_tab_replaced': 'Ten pokój PRO jest już otwarty w innej karcie',
   'pro.use_this_tab': 'Kontynuuj tu',
   'pro.upload.retry_unavailable':
-    'Nie można już dokończyć tego przesyłania. Wybierz plik ponownie.',
+    'Nie można już dokończyć przesyłania. Rozpocznij nowe przesyłanie.',
   'pro.upload.failed_retryable': 'Nie udało się dokończyć przesyłania. Spróbuj ponownie.',
   'pro.upload.empty_file': 'Nie można przesłać pustego pliku.',
-  'pro.upload.file_too_large': 'Ten plik przekracza limit 200 MB na plik.',
-  'pro.upload.quota_exceeded': 'Ten pokój PRO osiągnął limit 1 GB miejsca.',
-  'pro.upload.playlist_full': 'Playlista jest pełna.',
+  'pro.upload.file_too_large': 'Przekroczono limit 200 MB na plik.',
+  'pro.upload.quota_exceeded':
+    'W tym pokoju PRO nie ma dość miejsca. Usuń kilka materiałów i ponów przesyłanie.',
+  'pro.upload.playlist_full': 'Playlista jest pełna. Usuń kilka materiałów i ponów przesyłanie.',
   'pro.upload.room_capacity': 'Ten pokój PRO nie pomieści więcej materiałów.',
   'pro.upload.room_state_limit':
-    'Ten pokój PRO nie może teraz przyjąć więcej zmian. Wybierz plik ponownie za chwilę.',
+    'Ten pokój PRO nie może teraz przyjąć więcej zmian. Rozpocznij nowe przesyłanie za chwilę.',
   'pro.upload.pending_limit':
     'W tym pokoju PRO jest zbyt wiele niedokończonych przesyłań. Spróbuj ponownie za chwilę.',
   'pro.upload.playlist_switched':
-    'Zanim ten materiał został dodany, aktywna stała się inna playlista. Wybierz plik ponownie.',
+    'Zanim przesyłanie się zakończyło, aktywna stała się inna playlista. Rozpocznij nowe przesyłanie.',
   'pro.upload.permission_required': 'Wymagane jest uprawnienie do zarządzania multimediami.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Kończenie przesyłania {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Przesyłanie materiałów {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Nie udało się przesłać części materiałów',
+  'pro.upload.all_failed_title': 'Przesyłanie nie powiodło się',
   'pro.upload.batch_failed_message':
     'Nie udało się przesłać {{failed}} z {{total}} wybranych materiałów.',
   'pro.upload.cancel_file': 'Anuluj przesyłanie {{name}}',

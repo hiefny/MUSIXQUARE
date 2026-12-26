@@ -2031,6 +2031,249 @@ describe('Soro bounded response reads', () => {
   });
 });
 
+describe('Blog articles from the feed', () => {
+  const FEED_KEY = 'soro-rss-latest-good.xml';
+
+  function feedItem(slug: string, options: { body?: string; description?: string } = {}) {
+    return `<item><title>Title of ${slug}</title>
+      <link>https://musixquare.com/blog/${slug}</link>
+      <description>${options.description ?? 'Description'}</description>
+      <pubDate>Thu, 18 Jun 2026 12:00:00 GMT</pubDate>
+      <content:encoded>${options.body ?? `<![CDATA[<p>Body of ${slug}</p>]]>`}</content:encoded>
+    </item>`;
+  }
+
+  function feed(...items: string[]) {
+    return `<rss><channel>${items.join('')}</channel></rss>`;
+  }
+
+  function createBlogEnv(storedFeed: string, shell = true) {
+    const store = new Map([[FEED_KEY, storedFeed]]);
+    return {
+      MXQR_ADMIN_PASSWORD: 'admin-password-strong',
+      MXQR_ADMIN_SESSION_SECRET: 'test-admin-session-secret-at-least-32',
+      MUSIXQUARE_ADMIN_DB: createSoroVisibilityDatabase(),
+      SORO_RSS_BACKUP: {
+        get: async (key: string) => store.get(key) ?? null,
+        put: async (key: string, value: string) => void store.set(key, value),
+      },
+      ASSETS: {
+        fetch: async () =>
+          shell
+            ? new Response('<html><head></head><body><div id="soro-blog"></div></body></html>', {
+                headers: { 'Content-Type': 'text/html' },
+              })
+            : new Response('', { headers: { 'Content-Type': 'application/octet-stream' } }),
+      },
+    };
+  }
+
+  async function read(env: Record<string, unknown>, path: string) {
+    const response = await appWorker.fetch(new Request(`https://musixquare.com${path}`), env);
+    return { status: response.status, html: await response.text() };
+  }
+
+  const ARTICLE_WITH_ANGLE_BRACKETS =
+    '<p>A delay &lt; 20 ms or 1 &lt; 2 is fine.</p><p>The &lt;audio&gt; tag and &lt;script&gt; text</p><pre><code>&lt;video src="a.mp4"&gt;&lt;/video&gt;</code></pre><p>The end</p>';
+
+  it.each([
+    ['CDATA', `<![CDATA[${ARTICLE_WITH_ANGLE_BRACKETS}]]>`],
+    ['escaped markup', escapeMarkup(ARTICLE_WITH_ANGLE_BRACKETS)],
+    ['escaped markup inside CDATA', `<![CDATA[${escapeMarkup(ARTICLE_WITH_ANGLE_BRACKETS)}]]>`],
+  ])('keeps the angle brackets an author wrote as text in a body sent as %s', async (_, body) => {
+    const env = createBlogEnv(feed(feedItem('angle-brackets', { body, description: '' })));
+
+    expect((await read(env, '/blog/angle-brackets')).html).toContain(ARTICLE_WITH_ANGLE_BRACKETS);
+    // Without a description the card shows the body's text, not its entities.
+    expect((await read(env, '/blog')).html).toContain(
+      'A delay &lt; 20 ms or 1 &lt; 2 is fine. The &lt;audio&gt; tag and &lt;script&gt; text',
+    );
+  });
+
+  function escapeMarkup(html: string) {
+    return html.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  }
+
+  /** Answers every feed request with the feed `live` returns at that moment. */
+  function stubLiveFeed(live: () => string) {
+    const fetchMock = vi.fn(async () => new Response(live()));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  /** The six-hourly refresh at the given hour of the test. */
+  async function refreshAt(env: Record<string, unknown>, hour: number) {
+    vi.setSystemTime(Date.parse('2026-07-16T00:00:00.000Z') + hour * 60 * 60 * 1000);
+    const pending: Promise<unknown>[] = [];
+    await appWorker.scheduled({ cron: '0 */6 * * *' }, env, {
+      waitUntil: (promise: Promise<unknown>) => void pending.push(promise),
+    });
+    await Promise.allSettled(pending);
+  }
+
+  const threeArticles = feed(feedItem('kept'), feedItem('removed-one'), feedItem('removed-two'));
+
+  it('takes over a feed with fewer articles once several refreshes agree', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const env = createBlogEnv(threeArticles);
+    const edited = feedItem('kept', { body: '<![CDATA[<p>Edited body</p>]]>' });
+    // The provider writes each answer anew, and a new article may join it.
+    let live = feed(edited);
+    stubLiveFeed(() => live);
+
+    await refreshAt(env, 0);
+    await refreshAt(env, 1);
+    await refreshAt(env, 2);
+    live = feed(edited, feedItem('brand-new'));
+    await refreshAt(env, 6);
+    expect((await read(env, '/blog')).html).toContain('/blog/removed-one');
+
+    await refreshAt(env, 12);
+    const list = (await read(env, '/blog')).html;
+    expect(list).toContain('/blog/brand-new');
+    expect(list).not.toContain('/blog/removed-');
+    expect((await read(env, '/blog/kept')).html).toContain('Edited body');
+    expect((await read(env, '/blog/removed-one')).status).toBe(404);
+  });
+
+  it('keeps the stored feed while short answers differ or a full one comes between', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const env = createBlogEnv(threeArticles);
+    let live = '';
+    stubLiveFeed(() => live);
+    const withoutTwo = feed(feedItem('kept'), feedItem('removed-one'));
+    const withoutOne = feed(feedItem('kept'), feedItem('removed-two'));
+
+    const answers = [withoutTwo, withoutTwo, threeArticles, withoutTwo, withoutTwo, withoutOne];
+    for (const [index, answer] of answers.entries()) {
+      live = answer;
+      await refreshAt(env, index * 6);
+    }
+
+    const list = (await read(env, '/blog')).html;
+    for (const slug of ['kept', 'removed-one', 'removed-two']) {
+      expect(list).toContain(`/blog/${slug}`);
+    }
+  });
+
+  it('opens a new article while the count of short answers cannot be stored', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const env = createBlogEnv(threeArticles);
+    env.SORO_RSS_BACKUP.put = async () => {
+      throw new Error('KV PUT failed: 429 Too Many Requests');
+    };
+    stubLiveFeed(() => feed(feedItem('kept'), feedItem('brand-new')));
+
+    expect((await read(env, '/blog/brand-new')).status).toBe(200);
+  });
+
+  // The Worker remembers its last feed answer across tests, so the next two
+  // start later than every earlier one, whatever the real date is.
+  it('asks the feed for unknown addresses once a minute and still opens a new article', async () => {
+    const start = Date.now() + 24 * 60 * 60 * 1000;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(start);
+    const env = {
+      ...createBlogEnv(threeArticles),
+      SORO_IMAGE_BUCKET: { get: async () => null, head: async () => null },
+    };
+    // Shorter than the stored copy, so the new article stays out of that copy.
+    let live = feed(feedItem('kept'), feedItem('brand-new'));
+    const fetchMock = stubLiveFeed(() => live);
+    const statusOf = async (path: string) => (await read(env, path)).status;
+
+    for (const path of ['/blog/unknown-one', '/blog/unknown-two', '/soro-images/featured/a.webp']) {
+      expect(await statusOf(path)).toBe(404);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // The last answer listed this one, so everyone who opens it gets it.
+    expect(await statusOf('/blog/brand-new')).toBe(200);
+    expect(await statusOf('/blog/brand-new')).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    live = feed(feedItem('kept'), feedItem('unknown-one'));
+    expect(await statusOf('/blog/unknown-one')).toBe(404);
+    vi.setSystemTime(start + 60 * 1000);
+    expect(await statusOf('/blog/unknown-one')).toBe(200);
+  });
+
+  it('does not wait again for a feed that has just failed', async () => {
+    const start = Date.now() + 2 * 24 * 60 * 60 * 1000;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(start);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const env = createBlogEnv(threeArticles);
+    const fetchMock = vi.fn(async () => new Response('unavailable', { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect((await read(env, '/blog/unknown-one')).status).toBe(404);
+    expect((await read(env, '/blog/unknown-two')).status).toBe(404);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the admin which articles are live, stored or both', async () => {
+    const env = createBlogEnv(threeArticles);
+    let live = feed(feedItem('kept'), feedItem('brand-new'));
+    stubLiveFeed(() => live);
+    const login = await appWorker.fetch(
+      new Request('https://musixquare.com/api/admin/login', {
+        method: 'POST',
+        headers: adminMutationHeaders({ 'CF-Connecting-IP': '203.0.113.83' }),
+        body: JSON.stringify({ password: 'admin-password-strong' }),
+      }),
+      env,
+    );
+    const cookie = login.headers.get('Set-Cookie')?.split(';')[0] || '';
+    const readSources = async () => {
+      const response = await appWorker.fetch(
+        new Request('https://musixquare.com/api/admin/articles', { headers: { Cookie: cookie } }),
+        env,
+      );
+      const { articles } = (await response.json()) as {
+        articles: Array<{ slug: string; source: string }>;
+      };
+      return Object.fromEntries(articles.map(({ slug, source }) => [slug, source]));
+    };
+
+    expect(await readSources()).toEqual({
+      kept: 'live+backup',
+      'brand-new': 'live',
+      'removed-one': 'backup',
+      'removed-two': 'backup',
+    });
+
+    // This answer replaces the stored copy at once, so both hold its articles.
+    live = feed(feedItem('kept'), feedItem('brand-new'), feedItem('removed-one'));
+    expect(await readSources()).toEqual({
+      kept: 'live+backup',
+      'brand-new': 'live+backup',
+      'removed-one': 'live+backup',
+    });
+  });
+
+  it.each([
+    ['blog shell', true, 'soro-blog-article-date'],
+    ['standalone fallback', false, 'soro-article-meta'],
+  ])('dates an article like its card in the %s', async (_, shell, className) => {
+    const env = createBlogEnv(feed(feedItem('dated')), shell);
+
+    expect((await read(env, '/blog/dated')).html).toContain(
+      `<time class="${className}" datetime="2026-06-18T12:00:00.000Z">Jun 18, 2026</time>`,
+    );
+  });
+
+  it('keeps the blog readable when a feed holds a number that is no character', async () => {
+    const env = createBlogEnv(
+      feed(feedItem('odd-number', { description: 'Up to &#99999999999; and &#x41;' })),
+    );
+
+    const { status, html } = await read(env, '/blog');
+    expect(status).toBe(200);
+    expect(html).toContain('Up to &amp;#99999999999; and A');
+  });
+});
+
 describe('Cloudflare app worker scheduled maintenance', () => {
   const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><item>
@@ -13421,6 +13664,10 @@ describe('Cloudflare app worker PRO room facade', () => {
       );
       headers.append(
         'Set-Cookie',
+        '__Host-mxqr_pro_session_renewed_000001=renewed-token; Path=/; Max-Age=3600; HttpOnly; Secure; SameSite=Strict',
+      );
+      headers.append(
+        'Set-Cookie',
         '__Host-mxqr_pro_owner_000001=owner-token; Path=/; Max-Age=3600; HttpOnly; Secure; SameSite=Strict',
       );
       return new Response(JSON.stringify({ ok: true }), { headers });
@@ -13432,7 +13679,7 @@ describe('Cloudflare app worker PRO room facade', () => {
           Origin: 'https://musixquare.com',
           'Content-Type': 'application/json',
           Cookie:
-            '__Host-mxqr_admin=must-not-leak; __Secure-mxqr_pro_session_000001=facade-session; __Secure-mxqr_pro_owner_000001=facade-owner; __Secure-mxqr_pro_session_000002=other-room',
+            '__Host-mxqr_admin=must-not-leak; __Secure-mxqr_pro_session_000001=facade-session; __Secure-mxqr_pro_session_renewed_000001=facade-renewed; __Secure-mxqr_pro_owner_000001=facade-owner; __Secure-mxqr_pro_session_000002=other-room',
           'CF-Connecting-IP': '203.0.113.10',
           'X-MXQR-Pro-Room-Code': '000999',
           'X-MXQR-Pro-IP-Hash': 'spoofed',
@@ -13451,7 +13698,7 @@ describe('Cloudflare app worker PRO room facade', () => {
     expect(forwarded!.headers.get('X-MXQR-Pro-Room-Code')).toBeNull();
     expect(forwarded!.headers.get('X-MXQR-Pro-IP-Hash')).toBeNull();
     expect(forwarded!.headers.get('Cookie')).toBe(
-      '__Host-mxqr_pro_session_000001=facade-session; __Host-mxqr_pro_owner_000001=facade-owner',
+      '__Host-mxqr_pro_session_000001=facade-session; __Host-mxqr_pro_session_renewed_000001=facade-renewed; __Host-mxqr_pro_owner_000001=facade-owner',
     );
     await expect(forwarded!.json()).resolves.toEqual({
       pin: '00000001',
@@ -13465,6 +13712,9 @@ describe('Cloudflare app worker PRO room facade', () => {
       : [response.headers.get('Set-Cookie') || ''];
     expect(setCookies.join('\n')).toContain(
       '__Secure-mxqr_pro_session_000001=session-token; Path=/api/pro-room/v1/rooms/000001;',
+    );
+    expect(setCookies.join('\n')).toContain(
+      '__Secure-mxqr_pro_session_renewed_000001=renewed-token; Path=/api/pro-room/v1/rooms/000001;',
     );
     expect(setCookies.join('\n')).toContain(
       '__Secure-mxqr_pro_owner_000001=owner-token; Path=/api/pro-room/v1/rooms/000001;',

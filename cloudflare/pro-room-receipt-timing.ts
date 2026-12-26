@@ -15,6 +15,12 @@ export const PRO_ROOM_REQUEST_RECEIPT_TTL_MS = 2 * 60 * 1000;
 // bounds how long the bot-context and bot-execute receipts can be needed.
 export const PRO_ROOM_BOT_REQUEST_LEASE_MS = 45 * 1000;
 
+// One BOT run in the App Worker, from the room preflight to the execute answer.
+// The App waits a little longer for that answer, so that it reports a failure
+// only when the Worker has given up too. Both end inside the lease.
+export const PRO_ROOM_BOT_PIPELINE_TIMEOUT_MS = 35 * 1000;
+export const PRO_ROOM_BOT_CLIENT_TIMEOUT_MS = 40 * 1000;
+
 // The App's playback command: one idempotency key across at most this many
 // attempts, each bounded by its own timeout (src/pro-room/playback-controller.ts).
 export const PRO_ROOM_PLAYBACK_COMMAND_REQUEST_TIMEOUT_MS = 6_000;

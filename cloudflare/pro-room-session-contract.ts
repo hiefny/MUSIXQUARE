@@ -8,6 +8,8 @@ export const proSessionSchema = {
 
 export const PRO_ROOM_FACADE_PREFIX = '/api/pro-room';
 export const PRO_ROOMS_PATH = '/v1/rooms';
+/** Coarse platform of the entering device; an iPad's user agent reads as a Mac. */
+export const DEVICE_PLATFORM_HEADER = 'X-MXQR-Device-Platform';
 export const PRO_ENTRY_POLICY_HEADERS = Object.freeze({ 'X-MXQR-Pro-Entry-Policy': 'optional-v1' });
 
 export function proRoomPath(code: string): string {

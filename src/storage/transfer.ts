@@ -28,10 +28,16 @@ export {
   resumePendingBroadcastSuspension,
   discardPendingBroadcastSuspension,
   cancelPendingBroadcast,
+  holdCurrentFileTransfers,
+  rememberMissedCurrentFile,
   unicastFile,
   cancelOutgoingFileTransfers,
 } from './transfer-send.ts';
-export { cancelIncomingFileTransfer, resetIncomingTransferAuthority } from './transfer-receive.ts';
+export {
+  abandonMainReceive,
+  cancelIncomingFileTransfer,
+  resetIncomingTransferAuthority,
+} from './transfer-receive.ts';
 export { isArrayBuffer } from './transfer-shared.ts';
 
 // ─── Register Handlers ──────────────────────────────────────────────

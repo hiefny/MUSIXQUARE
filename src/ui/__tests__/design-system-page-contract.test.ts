@@ -379,7 +379,7 @@ describe('public design-system page contract', () => {
     expect(rows).toEqual(
       expect.arrayContaining([
         { tag: '16 / 400', sample: 's16', text: en['account.nickname_placeholder'] },
-        { tag: '13 / 600', sample: 'sync-col-label', text: en['setup.enter_code_connect'] },
+        { tag: '13 / 600', sample: 's13', text: en['setup.enter_code_connect'] },
         { tag: '12 / 400', sample: 's12', text: en['account.nickname_hint'] },
       ]),
     );
@@ -1088,7 +1088,7 @@ describe('public design-system page contract', () => {
       '.dialog-hint',
       '.yt-preview-meta',
       '.setup-code-label',
-      '.sync-col-label',
+      '.sync-manual-input-wrapper',
     ]) {
       expect(card.querySelector(appClass), appClass).toBeTruthy();
     }
@@ -1137,17 +1137,13 @@ describe('public design-system page contract', () => {
       ].map((segment) => segment.value),
     ).toEqual(['1234', '5678']);
     expect(text(displayM.querySelector('.dialog-input-split > .dialog-input-separator'))).toBe('-');
-    expect(text(displayM.querySelector('.sync-manual-display > .sync-col-label'))).toBe(
-      en['player.manual_sync_label'],
+    // The window's title names the value in the app, so no label stands above it.
+    const syncValue = displayM.querySelector(
+      '.chat-input-wrapper.sync-manual-input-wrapper > .chat-input.sync-col-value.sync-manual-input',
     );
-    expect(
-      text(
-        displayM.querySelector(
-          '.sync-manual-display > .chat-input-wrapper.sync-manual-input-wrapper > .chat-input.sync-col-value.sync-manual-input',
-        ),
-      ),
-    ).toBe('+40');
-    expect(tags(displayM)).toEqual(['24 / 700 / 32', '13 / 600']);
+    expect(syncValue?.getAttribute('aria-label')).toBe(en['player.manual_sync_label']);
+    expect(text(syncValue)).toBe('+40');
+    expect(tags(displayM)).toEqual(['24 / 700 / 32']);
     expect(text(entry.querySelector('.yt-search-input-wrapper > .yt-intro-text'))).toBe(
       'bach cello suite',
     );

@@ -375,7 +375,7 @@ test('the YouTube and message rows use the entry step and the shared line', asyn
   expectPx((await measure(composer)).height, 48, 'message row');
 });
 
-test('manual sync labels its value at 13px and turns the underline red for a wrong value', async ({
+test('manual sync reads like a dialog from the left and turns the underline red for a wrong value', async ({
   page,
 }) => {
   await injectPeerServer(page);
@@ -403,14 +403,35 @@ test('manual sync labels its value at 13px and turns the underline red for a wro
   await expect(overlay.locator('.sync-glass-panel')).toHaveCSS('opacity', '1');
   await waitForAppFonts(page);
 
-  const label = await measure(overlay.locator('.sync-col-label'));
-  expect(label.fontSize).toBe('13px');
-  expect(label.fontWeight).toBe('600');
-  expect(label.color).toBe(TEXT_SUB_DARK);
+  // The shared dialog's title and message, from the same left edge as the
+  // field, the nudges and the pair.
+  const panel = await measure(overlay.locator('.sync-glass-panel'));
+  const title = await measure(overlay.locator('.dialog-title'));
+  expect(title.fontSize).toBe('20px');
+  expect(title.fontWeight).toBe('700');
+  const hint = await measure(overlay.locator('.sync-direction-hint'));
+  expect(hint.fontSize).toBe('15px');
+  expect(hint.fontWeight).toBe('400');
+  expect(hint.color).toBe(TEXT_SUB_DARK);
   const wrapper = overlay.locator('.sync-manual-input-wrapper');
   const row = await measure(wrapper);
   expectPx(row.height, 50, 'manual sync row');
-  expectPx(row.top - label.bottom, 8, 'label to field');
+  expectPx(title.top - panel.top, 30, 'panel to title');
+  expectPx(hint.top - title.bottom, 8, 'title to the message box');
+  expectPx(row.top - hint.bottom, 0, 'the message box to the field');
+  await expect(overlay.locator('.sync-direction-hint')).toHaveCSS('padding', '8px 0px 12px');
+  // Where the first letter stands, not only its box: neither text is centred.
+  const starts = await overlay
+    .locator('.dialog-title, .sync-direction-hint, .sync-nudge-row, .sync-bottom-row')
+    .evaluateAll((elements) =>
+      elements.map((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return Math.min(...[...range.getClientRects()].map((rect) => rect.left));
+      }),
+    );
+  expect(starts).toHaveLength(4);
+  for (const start of starts) expectPx(start - panel.left, 32, 'the shared left edge');
   const value = await measure(page.locator('#manual-sync-value'));
   expect(value.fontSize).toBe('24px');
   expect(value.lineHeight).toBe('32px');

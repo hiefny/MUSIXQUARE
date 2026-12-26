@@ -953,7 +953,6 @@ const ROLE_SPOT_CHECKS: ReadonlyArray<{
     role: 'title',
     reason: 'The manual sync value is a display value, though it is typed like chat input.',
   },
-  { selector: '.sync-col-label', role: 'label', reason: 'The manual sync field label.' },
   {
     selector: '.chat-preview-text',
     role: 'label',

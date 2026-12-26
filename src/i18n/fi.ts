@@ -12,7 +12,9 @@ const fi: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Muuta puhelimet, tabletit ja tietokoneet yhdeksi synkronoiduksi langattomaksi äänentoistojärjestelmäksi. Toista musiikkia, YouTube-sisältöä ja järjestelmän ääntä yhdessä suoraan selaimessa – ilman asennusta.',
-  'app.start_failed': 'Sovellusta ei voitu käynnistää.',
+  'app.start_failed': 'Sovellusta ei voitu käynnistää',
+  'app.start_failed_hint': 'Tarkista internetyhteys ja yritä uudelleen.',
+  'app.javascript_title': 'Ota JavaScript käyttöön',
   'app.javascript_required':
     'MUSIXQUARE vaatii JavaScriptin. Ota JavaScript käyttöön selaimen asetuksissa ja yritä uudelleen.',
 

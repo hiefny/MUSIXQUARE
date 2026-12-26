@@ -14,7 +14,9 @@ const es: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Convierte teléfonos, tabletas y computadoras en un único sistema de audio inalámbrico y sincronizado. Disfruta junto a otros de música, YouTube y el audio del sistema en el navegador, sin instalar nada.',
-  'app.start_failed': 'No se pudo iniciar la aplicación.',
+  'app.start_failed': 'No se pudo iniciar la aplicación',
+  'app.start_failed_hint': 'Revisa tu conexión a internet e inténtalo de nuevo.',
+  'app.javascript_title': 'Activa JavaScript',
   'app.javascript_required':
     'MUSIXQUARE necesita JavaScript. Actívalo en la configuración del navegador e inténtalo de nuevo.',
   // Common

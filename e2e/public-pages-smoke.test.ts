@@ -9,11 +9,11 @@
  * The page list comes from the registry (scripts/lib/public-font-pages.mts),
  * so a newly registered page is loaded too: every built public page, About
  * in every UI language, a page whose script picks its language once per
- * language it is shown in, the sign-in completion page (the app's, whose
- * script adds the shared sheets once its completion message is out), and
- * the two pages the App Worker renders from its own markup (the admin page
- * and the blog article without a built blog page), rendered by the Worker
- * itself and served at their own paths.
+ * language it is shown in, the sign-in window and the missing page (whose
+ * scripts add the shared sheets themselves), and the two pages the App
+ * Worker renders from its own markup (the admin page and the blog article
+ * without a built blog page), rendered by the Worker itself and served at
+ * their own paths.
  *
  * The local preview serves no API, so responses under /api/ and the console
  * lines Chromium logs for them are not counted.
@@ -105,11 +105,18 @@ const PAGES: readonly SmokePage[] = [
       locale: BROWSER_LOCALE[htmlLang] ?? 'en-US',
     }));
   }),
-  ...['ko', 'en'].map((language) => ({
-    name: `account-complete.html (${language})`,
-    path: '/account-complete.html?accountClient=smoke-0001',
-    locale: BROWSER_LOCALE[language] ?? 'en-US',
-  })),
+  ...['ko', 'en'].flatMap((language) => [
+    {
+      name: `account-complete.html (${language})`,
+      path: '/account-complete.html?accountClient=smoke-0001',
+      locale: BROWSER_LOCALE[language] ?? 'en-US',
+    },
+    {
+      name: `404.html (${language})`,
+      path: '/404.html',
+      locale: BROWSER_LOCALE[language] ?? 'en-US',
+    },
+  ]),
   {
     name: 'the admin page (App Worker)',
     path: '/admin',

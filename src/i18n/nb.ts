@@ -12,7 +12,9 @@ const nb: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Gjør telefoner, nettbrett og datamaskiner om til ett synkronisert trådløst lydsystem. Spill av musikk, YouTube-innhold og systemlyd sammen direkte i nettleseren – uten installasjon.',
-  'app.start_failed': 'Appen kunne ikke starte.',
+  'app.start_failed': 'Appen kunne ikke starte',
+  'app.start_failed_hint': 'Sjekk internettilkoblingen, og prøv igjen.',
+  'app.javascript_title': 'Slå på JavaScript',
   'app.javascript_required':
     'MUSIXQUARE krever JavaScript. Slå på JavaScript i nettleserens innstillinger, og prøv igjen.',
 

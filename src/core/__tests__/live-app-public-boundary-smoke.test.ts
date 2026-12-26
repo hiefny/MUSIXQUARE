@@ -101,7 +101,7 @@ describe('live app public boundary smoke', () => {
         contentType: 'text/html; charset=utf-8',
         cacheControl: 'no-store, max-age=0, must-revalidate',
         robotsTag: 'noindex, nofollow',
-        body: '<h1>Invalid URL.</h1><a aria-label="Go to MUSIXQUARE"></a>',
+        body: '<html data-notice="not-found"><h1>Page not found</h1></html>',
       },
       {
         method: 'HEAD' as const,
@@ -128,7 +128,7 @@ describe('live app public boundary smoke', () => {
           contentType: 'text/html',
           cacheControl: 'no-store',
           robotsTag: 'noindex, nofollow',
-          body: 'Invalid URL. aria-label="Go to MUSIXQUARE"',
+          body: '<html data-notice="not-found"><h1>Page not found</h1></html>',
         },
         {
           method: 'HEAD' as const,
@@ -148,7 +148,7 @@ describe('live app public boundary smoke', () => {
           contentType: 'text/html',
           cacheControl: 'no-store',
           robotsTag: 'noindex, nofollow',
-          body: 'Invalid URL. aria-label="Go to MUSIXQUARE"',
+          body: '<html data-notice="not-found"><h1>Page not found</h1></html>',
         },
       ],
     },
@@ -170,7 +170,7 @@ describe('live app public boundary smoke', () => {
       contentType: 'text/html; charset=utf-8',
       cacheControl: 'no-store',
       robotsTag: 'noindex, nofollow',
-      body: '<h1>Invalid URL.</h1><a aria-label="Go to MUSIXQUARE"></a>',
+      body: '<html data-notice="not-found"><h1>Page not found</h1></html>',
       [field]: value,
     };
     const head = {
@@ -406,7 +406,7 @@ describe('live App public boundary transport', () => {
           first = false;
           if (phase === 'fetch') throw new DOMException('private timeout detail', 'TimeoutError');
         }
-        const html = '<h1>Invalid URL.</h1><a aria-label="Go to MUSIXQUARE"></a>';
+        const html = '<html data-notice="not-found"><h1>Page not found</h1></html>';
         return new Response(interrupted ? brokenBody() : method === 'GET' ? html : null, {
           status: 404,
           headers: {

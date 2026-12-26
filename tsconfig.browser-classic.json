@@ -18,5 +18,9 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": []
   },
-  "include": ["browser/classic-runtime/**/*.ts", "browser/public-page-chrome.ts"]
+  "include": [
+    "browser/classic-runtime/**/*.ts",
+    "browser/notice-window.ts",
+    "browser/public-page-chrome.ts"
+  ]
 }

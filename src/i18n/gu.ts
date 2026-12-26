@@ -12,7 +12,9 @@ const gu: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ફોન, ટૅબ્લેટ અને કમ્પ્યુટરોને એક સિંક થયેલી વાયરલેસ ઑડિયો સિસ્ટમમાં ફેરવો. કંઈ પણ ઇન્સ્ટૉલ કર્યા વગર બ્રાઉઝરમાં સંગીત, YouTube અને સિસ્ટમ ઑડિયો એકસાથે ચલાવો.',
-  'app.start_failed': 'ઍપ શરૂ થઈ શકી નથી.',
+  'app.start_failed': 'ઍપ શરૂ થઈ શકી નથી',
+  'app.start_failed_hint': 'તમારું ઇન્ટરનેટ જોડાણ તપાસો અને ફરી પ્રયાસ કરો.',
+  'app.javascript_title': 'JavaScript ચાલુ કરો',
   'app.javascript_required':
     'MUSIXQUARE માટે JavaScript જરૂરી છે. તમારા બ્રાઉઝરના સેટિંગ્સમાં JavaScript ચાલુ કરો અને ફરી પ્રયાસ કરો.',
 

@@ -12898,8 +12898,8 @@ function renderAdminPage(request: Request, env: AppEnv) {
             </div>
             <div class="service-status-preview">
               <span>MAINTENANCE</span>
-              <strong>MUSIXQUARE is temporarily unavailable.</strong>
-              <p>Shown in English and the visitor’s system language.</p>
+              <strong>Service check in progress</strong>
+              <p>Shown in the visitor’s system language.</p>
             </div>
           </section>
         </div>

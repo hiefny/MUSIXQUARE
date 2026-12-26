@@ -1,0 +1,275 @@
+/**
+ * The notice of a page that cannot be shown, in the visitor's language: an
+ * address that does not exist (public/404.html) and a page the browser cannot
+ * reach without internet (OFFLINE_PAGE in browser/service-worker.ts). The root
+ * says which; the page itself holds the English.
+ */
+
+import { applyNoticeLanguage, loadNoticeFaces } from '../notice-window.ts';
+
+(() => {
+  type NoticeCopy = Readonly<
+    Record<string, readonly [title: string, message: string, action: string]>
+  >;
+
+  const notFound: NoticeCopy = {
+    en: [
+      'Page not found',
+      "The address may have changed, or the page doesn't exist.",
+      'Back to MUSIXQUARE',
+    ],
+    ko: ['페이지를 찾을 수 없어요', '주소가 바뀌었거나 없는 페이지예요.', 'MUSIXQUARE로 돌아가기'],
+    ja: [
+      'ページが見つかりません',
+      'アドレスが変更されたか、ページが存在しない可能性があります。',
+      'MUSIXQUAREに戻る',
+    ],
+    'zh-hans': ['未找到页面', '网址可能已更改，或页面不存在。', '返回 MUSIXQUARE'],
+    'zh-hant': ['找不到頁面', '網址可能已變更，或頁面不存在。', '返回 MUSIXQUARE'],
+    es: [
+      'Página no encontrada',
+      'Es posible que la dirección haya cambiado o que la página no exista.',
+      'Volver a MUSIXQUARE',
+    ],
+    'pt-br': [
+      'Página não encontrada',
+      'O endereço pode ter mudado ou a página não existe.',
+      'Voltar ao MUSIXQUARE',
+    ],
+    fr: [
+      'Page introuvable',
+      'L’adresse a peut-être changé ou la page n’existe pas.',
+      'Retour à MUSIXQUARE',
+    ],
+    de: [
+      'Seite nicht gefunden',
+      'Die Adresse hat sich möglicherweise geändert oder die Seite existiert nicht.',
+      'Zurück zu MUSIXQUARE',
+    ],
+    nl: [
+      'Pagina niet gevonden',
+      'Het adres is misschien gewijzigd of de pagina bestaat niet.',
+      'Terug naar MUSIXQUARE',
+    ],
+    it: [
+      'Pagina non trovata',
+      'L’indirizzo potrebbe essere cambiato o la pagina non esiste.',
+      'Torna a MUSIXQUARE',
+    ],
+    pl: [
+      'Nie znaleziono strony',
+      'Adres mógł się zmienić albo strona nie istnieje.',
+      'Wróć do MUSIXQUARE',
+    ],
+    ru: [
+      'Страница не найдена',
+      'Возможно, адрес изменился или такой страницы нет.',
+      'Вернуться в MUSIXQUARE',
+    ],
+    tr: [
+      'Sayfa bulunamadı',
+      'Adres değişmiş olabilir ya da böyle bir sayfa yok.',
+      'MUSIXQUARE’e dön',
+    ],
+    id: [
+      'Halaman tidak ditemukan',
+      'Alamatnya mungkin sudah berubah atau halamannya tidak ada.',
+      'Kembali ke MUSIXQUARE',
+    ],
+    vi: [
+      'Không tìm thấy trang',
+      'Địa chỉ có thể đã thay đổi hoặc trang không tồn tại.',
+      'Quay lại MUSIXQUARE',
+    ],
+    th: ['ไม่พบหน้านี้', 'ที่อยู่เว็บอาจเปลี่ยนไป หรือหน้านี้ไม่มีอยู่', 'กลับไปที่ MUSIXQUARE'],
+    hi: [
+      'पेज नहीं मिला',
+      'हो सकता है कि पता बदल गया हो या यह पेज मौजूद न हो।',
+      'MUSIXQUARE पर वापस जाएँ',
+    ],
+    bn: ['পেজটি পাওয়া যায়নি', 'ঠিকানাটি হয়তো বদলে গেছে অথবা পেজটি নেই।', 'MUSIXQUARE-এ ফিরে যান'],
+    ta: [
+      'பக்கம் கிடைக்கவில்லை',
+      'முகவரி மாறியிருக்கலாம் அல்லது அந்தப் பக்கம் இல்லாமல் இருக்கலாம்.',
+      'MUSIXQUARE-க்குத் திரும்பு',
+    ],
+    te: ['పేజీ కనబడలేదు', 'చిరునామా మారి ఉండవచ్చు లేదా ఆ పేజీ లేకపోవచ్చు.', 'MUSIXQUAREకి తిరిగి వెళ్లు'],
+    ms: [
+      'Halaman tidak ditemui',
+      'Alamatnya mungkin telah berubah atau halaman ini tidak wujud.',
+      'Kembali ke MUSIXQUARE',
+    ],
+    fil: [
+      'Hindi nakita ang page',
+      'Maaaring nagbago ang address o wala ang page na ito.',
+      'Bumalik sa MUSIXQUARE',
+    ],
+    ar: [
+      'لم يُعثر على الصفحة',
+      'ربما تغيّر العنوان أو أن الصفحة غير موجودة.',
+      'العودة إلى MUSIXQUARE',
+    ],
+    ur: [
+      'صفحہ نہیں ملا',
+      'ہو سکتا ہے پتہ بدل گیا ہو یا یہ صفحہ موجود نہ ہو۔',
+      'MUSIXQUARE پر واپس جائیں',
+    ],
+    he: ['הדף לא נמצא', 'ייתכן שהכתובת השתנתה או שהדף לא קיים.', 'חזרה ל-MUSIXQUARE'],
+    uk: [
+      'Сторінку не знайдено',
+      'Можливо, адреса змінилася або такої сторінки немає.',
+      'Повернутися до MUSIXQUARE',
+    ],
+    ro: [
+      'Pagina nu a fost găsită',
+      'Este posibil ca adresa să se fi schimbat sau ca pagina să nu existe.',
+      'Înapoi la MUSIXQUARE',
+    ],
+    cs: [
+      'Stránka nenalezena',
+      'Adresa se mohla změnit nebo stránka neexistuje.',
+      'Zpět do MUSIXQUARE',
+    ],
+    el: [
+      'Η σελίδα δεν βρέθηκε',
+      'Η διεύθυνση μπορεί να έχει αλλάξει ή η σελίδα να μην υπάρχει.',
+      'Επιστροφή στο MUSIXQUARE',
+    ],
+    fa: [
+      'صفحه پیدا نشد',
+      'شاید نشانی تغییر کرده باشد یا این صفحه وجود نداشته باشد.',
+      'بازگشت به MUSIXQUARE',
+    ],
+    mr: ['पेज सापडले नाही', 'पत्ता बदलला असेल किंवा हे पेज अस्तित्वात नसेल.', 'MUSIXQUARE वर परत जा'],
+    gu: ['પેજ મળ્યું નથી', 'કદાચ સરનામું બદલાયું છે અથવા આ પેજ અસ્તિત્વમાં નથી.', 'MUSIXQUARE પર પાછા જાઓ'],
+    kn: ['ಪುಟ ಕಂಡುಬಂದಿಲ್ಲ', 'ವಿಳಾಸ ಬದಲಾಗಿರಬಹುದು ಅಥವಾ ಈ ಪುಟ ಅಸ್ತಿತ್ವದಲ್ಲಿ ಇಲ್ಲದಿರಬಹುದು.', 'MUSIXQUAREಗೆ ಹಿಂತಿರುಗಿ'],
+    ml: [
+      'പേജ് കണ്ടെത്തിയില്ല',
+      'വിലാസം മാറിയിരിക്കാം, അല്ലെങ്കിൽ ഇങ്ങനെയൊരു പേജ് ഇല്ല.',
+      'MUSIXQUARE-ലേക്ക് മടങ്ങുക',
+    ],
+    pa: [
+      'ਪੰਨਾ ਨਹੀਂ ਮਿਲਿਆ',
+      'ਹੋ ਸਕਦਾ ਹੈ ਕਿ ਪਤਾ ਬਦਲ ਗਿਆ ਹੋਵੇ ਜਾਂ ਇਹ ਪੰਨਾ ਮੌਜੂਦ ਨਾ ਹੋਵੇ।',
+      'MUSIXQUARE ’ਤੇ ਵਾਪਸ ਜਾਓ',
+    ],
+    sv: [
+      'Sidan hittades inte',
+      'Adressen kan ha ändrats, eller så finns inte sidan.',
+      'Tillbaka till MUSIXQUARE',
+    ],
+    da: [
+      'Siden blev ikke fundet',
+      'Adressen kan være ændret, eller siden findes ikke.',
+      'Tilbage til MUSIXQUARE',
+    ],
+    nb: [
+      'Fant ikke siden',
+      'Adressen kan være endret, eller siden finnes ikke.',
+      'Tilbake til MUSIXQUARE',
+    ],
+    fi: [
+      'Sivua ei löytynyt',
+      'Osoite on ehkä muuttunut tai sivua ei ole olemassa.',
+      'Takaisin MUSIXQUAREen',
+    ],
+    hu: [
+      'Az oldal nem található',
+      'Lehet, hogy megváltozott a cím, vagy az oldal nem létezik.',
+      'Vissza a MUSIXQUARE-hez',
+    ],
+    bg: [
+      'Страницата не е намерена',
+      'Адресът може да е променен или страницата да не съществува.',
+      'Обратно към MUSIXQUARE',
+    ],
+  };
+  const offline: NoticeCopy = {
+    en: ["You're offline", 'Check your internet connection and try again.', 'Retry'],
+    ko: ['인터넷에 연결되지 않았어요', '인터넷 연결을 확인하고 다시 시도해 주세요.', '다시 시도'],
+    ja: ['オフラインです', 'インターネット接続を確認して、もう一度お試しください。', '再試行'],
+    'zh-hans': ['未连接到互联网', '请检查互联网连接，然后重试。', '重试'],
+    'zh-hant': ['未連線至網際網路', '請檢查網際網路連線，然後再試一次。', '重試'],
+    es: [
+      'Sin conexión a internet',
+      'Revisa tu conexión a internet e inténtalo de nuevo.',
+      'Reintentar',
+    ],
+    'pt-br': [
+      'Você está offline',
+      'Verifique sua conexão com a internet e tente novamente.',
+      'Tentar de novo',
+    ],
+    fr: ['Vous êtes hors ligne', 'Vérifiez votre connexion Internet, puis réessayez.', 'Réessayer'],
+    de: [
+      'Du bist offline',
+      'Bitte prüfe deine Internetverbindung und versuche es erneut.',
+      'Wiederholen',
+    ],
+    nl: ['Je bent offline', 'Controleer je internetverbinding en probeer het opnieuw.', 'Opnieuw'],
+    it: ['Sei offline', 'Verifica la connessione internet e riprova.', 'Riprova'],
+    pl: ['Jesteś offline', 'Sprawdź połączenie internetowe i spróbuj ponownie.', 'Ponów próbę'],
+    ru: ['Вы не в сети', 'Проверьте подключение к интернету и попробуйте ещё раз.', 'Повторить'],
+    tr: ['Çevrimdışısın', 'İnternet bağlantını kontrol edip tekrar dene.', 'Tekrar dene'],
+    id: ['Anda sedang offline', 'Periksa koneksi internet Anda, lalu coba lagi.', 'Coba lagi'],
+    vi: ['Bạn đang ngoại tuyến', 'Vui lòng kiểm tra kết nối internet rồi thử lại.', 'Thử lại'],
+    th: ['คุณออฟไลน์อยู่', 'ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง', 'ลองอีกครั้ง'],
+    hi: ['आप ऑफ़लाइन हैं', 'कृपया अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।', 'फिर कोशिश करें'],
+    bn: ['আপনি অফলাইনে আছেন', 'আপনার ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।', 'আবার চেষ্টা করুন'],
+    ta: ['இணைய இணைப்பு இல்லை', 'இணைய இணைப்பைச் சரிபார்த்து, மீண்டும் முயலவும்.', 'மீண்டும் முயல்க'],
+    te: ['మీరు ఆఫ్‌లైన్‌లో ఉన్నారు', 'మీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేసి, మళ్లీ ప్రయత్నించండి.', 'మళ్లీ ప్రయత్నించు'],
+    ms: ['Anda di luar talian', 'Sila periksa sambungan internet anda dan cuba lagi.', 'Cuba lagi'],
+    fil: ['Offline ka', 'Suriin ang koneksyon mo sa internet at subukan muli.', 'Subukan muli'],
+    ar: [
+      'أنت غير متصل بالإنترنت',
+      'يرجى التحقق من اتصالك بالإنترنت ثم المحاولة مرة أخرى.',
+      'إعادة المحاولة',
+    ],
+    ur: ['آپ آف لائن ہیں', 'اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔', 'دوبارہ کوشش کریں'],
+    he: ['אין חיבור לאינטרנט', 'יש לבדוק את החיבור לאינטרנט ולנסות שוב.', 'ניסיון חוזר'],
+    uk: ['Ви не в мережі', 'Перевірте інтернет-з’єднання та спробуйте ще раз.', 'Повторити'],
+    ro: ['Ești offline', 'Verifică conexiunea la internet și încearcă din nou.', 'Reîncearcă'],
+    cs: ['Jste offline', 'Zkontrolujte připojení k internetu a zkuste to znovu.', 'Zkusit znovu'],
+    el: [
+      'Είστε εκτός σύνδεσης',
+      'Ελέγξτε τη σύνδεσή σας στο διαδίκτυο και δοκιμάστε ξανά.',
+      'Επανάληψη',
+    ],
+    fa: ['آفلاین هستید', 'اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.', 'تلاش دوباره'],
+    mr: ['तुम्ही ऑफलाइन आहात', 'तुमचे इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.', 'पुन्हा प्रयत्न करा'],
+    gu: ['તમે ઑફલાઇન છો', 'તમારું ઇન્ટરનેટ જોડાણ તપાસો અને ફરી પ્રયાસ કરો.', 'ફરી પ્રયાસ કરો'],
+    kn: ['ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕವಿಲ್ಲ', 'ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ'],
+    ml: ['നിങ്ങൾ ഓഫ്‌ലൈനാണ്', 'ഇന്റർനെറ്റ് ബന്ധം പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.', 'വീണ്ടും ശ്രമിക്കുക'],
+    pa: ['ਤੁਸੀਂ ਔਫ਼ਲਾਈਨ ਹੋ', 'ਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।', 'ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ'],
+    sv: ['Du är offline', 'Kontrollera internetanslutningen och försök igen.', 'Försök igen'],
+    da: ['Du er offline', 'Kontrollér din internetforbindelse, og prøv igen.', 'Prøv igen'],
+    nb: ['Du er frakoblet', 'Sjekk internettilkoblingen, og prøv igjen.', 'Prøv igjen'],
+    fi: ['Olet offline-tilassa', 'Tarkista internetyhteys ja yritä uudelleen.', 'Yritä taas'],
+    hu: [
+      'Nincs internetkapcsolat',
+      'Ellenőrizd az internetkapcsolatot, majd próbáld újra.',
+      'Újra',
+    ],
+    bg: ['Няма интернет връзка', 'Провери интернет връзката си и опитай отново.', 'Нов опит'],
+  };
+
+  const code = applyNoticeLanguage();
+  const isOffline = document.documentElement.getAttribute('data-notice') === 'offline';
+  const copy = (isOffline ? offline : notFound)[code];
+  if (copy) {
+    ['notice-title', 'notice-message', 'notice-action'].forEach((id, index) => {
+      const element = document.getElementById(id);
+      const text = copy[index];
+      if (element && text) element.textContent = text;
+    });
+    document.title = `${copy[0]} · MUSIXQUARE`;
+  }
+  // A link to the same address would drop what follows its "#".
+  if (isOffline) {
+    document.getElementById('notice-action')?.addEventListener('click', (event) => {
+      event.preventDefault();
+      window.location.reload();
+    });
+  }
+  loadNoticeFaces(code);
+})();

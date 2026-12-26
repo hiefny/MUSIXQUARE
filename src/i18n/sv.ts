@@ -12,7 +12,9 @@ const sv: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Förvandla telefoner, surfplattor och datorer till ett synkroniserat trådlöst ljudsystem. Spela upp musik, YouTube-innehåll och systemljud tillsammans direkt i webbläsaren – utan installation.',
-  'app.start_failed': 'Det gick inte att starta appen.',
+  'app.start_failed': 'Det gick inte att starta appen',
+  'app.start_failed_hint': 'Kontrollera internetanslutningen och försök igen.',
+  'app.javascript_title': 'Aktivera JavaScript',
   'app.javascript_required':
     'MUSIXQUARE kräver JavaScript. Aktivera JavaScript i webbläsarens inställningar och försök igen.',
 

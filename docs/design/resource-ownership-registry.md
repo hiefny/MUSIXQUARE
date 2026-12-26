@@ -5466,19 +5466,21 @@ entry needs the owner's acceptance and is not implied by this registry.
 
 ### RO-54 Sign-in completion window text wait
 
-- **Resource:** the text of the sign-in completion window (`public/account-complete.html`): its
-  wordmark's fallback text, message and button label, which wait in no colour until the app's
+- **Resource:** the text of the windows that stand alone, the sign-in completion window
+  (`public/account-complete.html`), the missing page (`public/404.html`) and the service worker's
+  offline page: their title, message and button label, which wait in no colour until the app's
   faces are ready, and the success window's self-close 250 ms after its completion message
   ([public-page font train report](public-page-fonts-2026-11-02.md) §13).
 - **Current owners/flows:** two machines, kept on purpose:
-  - the sheet `public/account-complete.css`: the 600 ms CSS animation
-    `account-complete-text-wait`, which ends by itself (so the text shows without the script) and
-    at once when the root carries `data-mxqr-fonts`;
-  - the script `browser/classic-runtime/account-complete.ts` (`account-complete.js`): it sets that
-    mark (`app` once the shared font sheets have loaded and `document.fonts` is ready, `device` at
-    once if a sheet fails), and in the success window its close flow closes the window 250 ms
-    after the message and sets `device` 200 ms after it, with whatever has loaded. The first mark
-    wins.
+  - the sheet `public/notice-window.css`: the 600 ms CSS animation `notice-text-wait`, which ends
+    by itself (so the text shows without the script) and at once when the root carries
+    `data-mxqr-fonts`;
+  - the script: `loadNoticeFaces` of `browser/notice-window.ts`, bundled into
+    `account-complete.js` and `notice-page.js`, sets that mark (`app` once the shared font sheets
+    have loaded and `document.fonts` is ready, `device` at once if a sheet fails), and in the
+    success window the close flow of `browser/classic-runtime/account-complete.ts` closes the
+    window 250 ms after the message and sets `device` 200 ms after it, with whatever has loaded.
+    The first mark wins.
 - **Target single owner:** none, by design. The sheet's wait has to hold without the script. The
   success window's end of the wait has to run on its close's clock, because a CSS animation's
   clock starts at the first frame that draws it, not at the message: a 200 ms sheet wait under a
@@ -5492,10 +5494,10 @@ entry needs the owner's acceptance and is not implied by this registry.
   the script's one mark writer (`markFonts`).
 - **Lifecycle operations:** mark the root (ends the wait); close the window (the success timer or
   the close button).
-- **Deadline owner:** the sheet (600 ms) for the cancelled and error windows and wherever the script
-  does not run; the success window's close flow (200 ms, then the 250 ms close) for that window.
-- **Timing-constant home:** the sheet's `account-complete-text-wait 600ms`, and the 200 and 250 ms
-  literals of the script, which imports nothing. `src/ui/__tests__/account-complete.test.ts` pins
+- **Deadline owner:** the sheet (600 ms) for every other window and wherever the script does not
+  run; the success window's close flow (200 ms, then the 250 ms close) for that window.
+- **Timing-constant home:** the sheet's `notice-text-wait 600ms`, and the 200 and 250 ms
+  literals of the script, which imports only `browser/notice-window.ts`. `src/ui/__tests__/account-complete.test.ts` pins
   them: "keeps its text invisible until the faces are ready, 600ms at most", and "uses one refresh
   nonce across every successful popup completion channel" for the success window's two timeouts
   and its 200 ms end at least 50 ms before the close.

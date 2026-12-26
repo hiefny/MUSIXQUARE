@@ -11,7 +11,9 @@ const he: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'הפכו טלפונים, טאבלטים ומחשבים למערכת שמע אלחוטית ומסונכרנת אחת. נגנו יחד מוזיקה, תוכן מ-YouTube ושמע המערכת ישירות בדפדפן, ללא צורך בהתקנה.',
-  'app.start_failed': 'לא הצלחנו להפעיל את האפליקציה.',
+  'app.start_failed': 'לא הצלחנו להפעיל את האפליקציה',
+  'app.start_failed_hint': 'יש לבדוק את החיבור לאינטרנט ולנסות שוב.',
+  'app.javascript_title': 'יש להפעיל את JavaScript',
   'app.javascript_required':
     'כדי להשתמש ב-MUSIXQUARE נדרש JavaScript. הפעילו את JavaScript בהגדרות הדפדפן ונסו שוב.',
 

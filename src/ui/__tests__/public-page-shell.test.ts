@@ -108,26 +108,24 @@ describe('the text beside a camera cutout', () => {
 });
 
 describe('the wordmark', () => {
-  it.each([
-    'public/editorial-base.css',
-    'public/legal-pages.css',
-    'public/account-complete.css',
-    'public/admin.css',
-  ])('of %s takes the text colour of a contrast theme', (file) => {
-    const drawn: string[] = [];
-    const forced: string[] = [];
-    parseCss(read(file)).walkRules((rule) => {
-      const media = rule.parent?.type === 'atrule' ? (rule.parent as AtRule).params : '';
-      const text = rule.nodes.map(String).join(';');
-      if (text.includes('logo-wordmark.svg')) drawn.push(rule.selector);
-      if (media.includes('forced-colors') && text.includes('CanvasText')) {
-        expect(text).toContain('forced-color-adjust: none');
-        forced.push(rule.selector);
-      }
-    });
-    expect(drawn).toHaveLength(1);
-    expect(forced).toEqual(drawn);
-  });
+  it.each(['public/editorial-base.css', 'public/legal-pages.css', 'public/admin.css'])(
+    'of %s takes the text colour of a contrast theme',
+    (file) => {
+      const drawn: string[] = [];
+      const forced: string[] = [];
+      parseCss(read(file)).walkRules((rule) => {
+        const media = rule.parent?.type === 'atrule' ? (rule.parent as AtRule).params : '';
+        const text = rule.nodes.map(String).join(';');
+        if (text.includes('logo-wordmark.svg')) drawn.push(rule.selector);
+        if (media.includes('forced-colors') && text.includes('CanvasText')) {
+          expect(text).toContain('forced-color-adjust: none');
+          forced.push(rule.selector);
+        }
+      });
+      expect(drawn).toHaveLength(1);
+      expect(forced).toEqual(drawn);
+    },
+  );
 });
 
 describe('copying where the browser refuses the Clipboard API', () => {

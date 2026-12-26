@@ -14,7 +14,9 @@ const de: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Verwandle Smartphones, Tablets und Computer in ein synchronisiertes kabelloses Audiosystem. Spiele Musik, YouTube und Systemaudio gemeinsam im Browser ab – ganz ohne Installation.',
-  'app.start_failed': 'Die App konnte nicht gestartet werden.',
+  'app.start_failed': 'Die App konnte nicht gestartet werden',
+  'app.start_failed_hint': 'Bitte prüfe deine Internetverbindung und versuche es erneut.',
+  'app.javascript_title': 'JavaScript aktivieren',
   'app.javascript_required':
     'MUSIXQUARE benötigt JavaScript. Aktiviere JavaScript in den Einstellungen deines Browsers und versuche es erneut.',
   // Common

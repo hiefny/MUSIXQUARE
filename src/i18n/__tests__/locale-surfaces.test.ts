@@ -94,6 +94,7 @@ describe('locale surface parity', () => {
       landingI18nSource,
       staticSource,
       accountSource,
+      noticeSource,
       maintenanceSource,
     ] = await Promise.all([
       readFile('src/i18n/index.ts', 'utf8'),
@@ -104,6 +105,7 @@ describe('locale surface parity', () => {
       // Compiled minified, like bootstrap.js, so its registry is read from its source
       // (src/ui/__tests__/account-complete.test.ts renders every copy from the compiled script).
       readFile('browser/classic-runtime/account-complete.ts', 'utf8'),
+      readFile('browser/classic-runtime/notice-page.ts', 'utf8'),
       readFile('cloudflare/service-maintenance.ts', 'utf8'),
     ]);
     const expectedCodes = LANGUAGE_OPTIONS.map(({ code }) => code).sort();
@@ -141,41 +143,37 @@ describe('locale surface parity', () => {
     expect(landingOgLocaleCodes.sort()).toEqual(expectedCodes);
     expect(landingHtmlLanguageCodes.sort()).toEqual(expectedCodes);
 
-    const accountTranslations = unwrapObject(
-      variableInitializer(
-        accountSource,
-        'browser/classic-runtime/account-complete.ts',
-        'translations',
-      ),
-      'translations',
-    );
-    expect(accountTranslations.properties.map(propertyName).sort()).toEqual(expectedCodes);
-    for (const property of accountTranslations.properties) {
-      expect(ts.isPropertyAssignment(property), propertyName(property)).toBe(true);
-      if (
-        !ts.isPropertyAssignment(property) ||
-        !ts.isArrayLiteralExpression(property.initializer)
-      ) {
-        throw new Error(`Account copy for ${propertyName(property)} must be an array literal`);
-      }
-      expect(property.initializer.elements, propertyName(property)).toHaveLength(7);
-      for (const entry of property.initializer.elements) {
-        expect(
-          ts.isStringLiteral(entry) && entry.text.trim().length > 0,
-          propertyName(property),
-        ).toBe(true);
+    // The lone windows: the sign-in window, the missing page and the page
+    // without internet (src/ui/__tests__/notice-window.test.ts reads them).
+    for (const [source, file, name, texts] of [
+      [accountSource, 'browser/classic-runtime/account-complete.ts', 'translations', 8],
+      [noticeSource, 'browser/classic-runtime/notice-page.ts', 'notFound', 3],
+      [noticeSource, 'browser/classic-runtime/notice-page.ts', 'offline', 3],
+    ] as const) {
+      const table = unwrapObject(variableInitializer(source, file, name), name);
+      expect(table.properties.map(propertyName).sort(), name).toEqual(expectedCodes);
+      for (const property of table.properties) {
+        const row = `${name} ${propertyName(property)}`;
+        if (
+          !ts.isPropertyAssignment(property) ||
+          !ts.isArrayLiteralExpression(property.initializer)
+        ) {
+          throw new Error(`${row} must be an array literal`);
+        }
+        expect(property.initializer.elements, row).toHaveLength(texts);
+        for (const entry of property.initializer.elements) {
+          expect(ts.isStringLiteral(entry) && entry.text.trim().length > 0, row).toBe(true);
+        }
       }
     }
 
-    const maintenanceCodes = objectKeys(
-      variableInitializer(
-        maintenanceSource,
-        'cloudflare/service-maintenance.ts',
-        'localizedDescriptions',
-      ),
-      'localizedDescriptions',
-    );
-    expect(maintenanceCodes.sort()).toEqual(expectedCodes);
+    for (const name of ['localizedDescriptions', 'localizedTitles', 'localizedRetryLabels']) {
+      const maintenanceCodes = objectKeys(
+        variableInitializer(maintenanceSource, 'cloudflare/service-maintenance.ts', name),
+        name,
+      );
+      expect(maintenanceCodes.sort(), name).toEqual(expectedCodes);
+    }
 
     const staticOptions = variableInitializer(staticSource, 'static-language.js', 'OPTIONS');
     if (!ts.isArrayLiteralExpression(staticOptions)) throw new Error('OPTIONS must be an array');
@@ -203,7 +201,7 @@ describe('locale surface parity', () => {
     ['landing-bootstrap.ts', 'normalizeFallback'],
     ['landing-i18n.ts', 'normalizeLocale'],
     ['editorial-pages.ts', 'normalizeEditorialLanguage'],
-    ['account-complete.ts', 'matchLanguage'],
+    ['../notice-window.ts', 'matchLanguage'],
   ])('matches a language tag in %s as the app does', async (file, name) => {
     const source = await readFile(`browser/classic-runtime/${file}`, 'utf8');
     const copy = new RegExp(
@@ -221,7 +219,7 @@ describe('locale surface parity', () => {
       landingWindow: {},
       isLocaleCode: (code: unknown) => codes.has(code),
       EDITORIAL_LANGUAGE_CODES: codes,
-      translations: byCode,
+      hasLanguage: (code: unknown) => codes.has(code),
     };
     const { outputText } = ts.transpileModule(copy!, {
       compilerOptions: { target: ts.ScriptTarget.ES2022 },

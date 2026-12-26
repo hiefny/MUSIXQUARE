@@ -8,8 +8,7 @@
  * 9.0.33, and every page outside the app in the public-page font train. The
  * checks look only where a text loads or names a font, so text that credits
  * Pretendard stays. What stays on purpose: the Hangul faces' source file,
- * the share-image files and their licence, the maintenance page's font names
- * (its module ships with every Worker), and a frozen ad record.
+ * the share-image files and their licence, and a frozen ad record.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,10 +31,7 @@ const ROOT = resolve('.');
 describe('retired fonts', () => {
   it('loads and names Pretendard as a font nowhere a page, the app or a Worker ships, but the recorded places', () => {
     expect(pretendardMentions(ROOT)).toEqual([]);
-    expect(Object.keys(PRETENDARD_ALLOWLIST).sort()).toEqual([
-      '.workshop/promo/manifest.json',
-      'cloudflare/service-maintenance.ts',
-    ]);
+    expect(Object.keys(PRETENDARD_ALLOWLIST)).toEqual(['.workshop/promo/manifest.json']);
     for (const [file, reason] of Object.entries(PRETENDARD_ALLOWLIST)) {
       expect(reason.length, file).toBeGreaterThan(10);
       // A recorded place that no longer names Pretendard as a font leaves the list.

@@ -13221,19 +13221,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
    document is controlled by an older service worker/cache generation. Normal
    setup removes setup-boot-block and cancels both delayed zero-motion changes. */
 
-  .bootstrap-failure {
+  .bootstrap-failure,
+  .noscript-fallback {
     position: fixed;
     inset: 0;
     z-index: 12000;
     display: none;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
     padding: calc(24px + var(--safe-top)) calc(24px + var(--safe-physical-right))
       calc(24px + var(--safe-bottom)) calc(24px + var(--safe-physical-left));
-    color: var(--text-main);
-    text-align: center;
     background: var(--bg);
   }
 
@@ -13251,43 +13248,24 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     pointer-events: auto;
   }
 
-  .bootstrap-failure strong {
-    font-size: 22px;
-    font-weight: var(--font-weight-title);
+  /* The browser reads the notice inside <noscript> only while scripts are off. */
+  .noscript-fallback {
+    display: flex;
   }
 
-  .bootstrap-failure p {
-    margin: 0;
-    color: var(--text-sub);
-    line-height: 1.6;
+  /* Both notices are the app's own dialog (owner decision 2026-12-27) and show
+     in place: they replace a page that never came, not one people were using.
+     The page's text keeps the line breaks of its source out of the message. */
+  .bootstrap-failure .dialog,
+  .noscript-fallback .dialog {
+    max-height: 100%;
+    overflow-y: auto;
+    animation: none;
   }
 
-  /* Retry is an action button, so it takes the CTA label role of the owner's
-     role table (2026-10-28). The role tokens follow the font reset so the
-     reset cannot undo them. */
-  .bootstrap-failure button {
-    min-width: 160px;
-    min-height: 48px;
-    padding: 0 24px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    color: #fff;
-    font: inherit;
-    font-size: var(--button-label-size);
-    font-weight: var(--font-weight-label);
-    line-height: var(--button-label-line-height);
-    letter-spacing: var(--button-label-letter-spacing);
-    background: var(--primary-filled);
-    cursor: pointer;
-  }
-  :where(html[data-hover-pointer])
-    .bootstrap-failure
-    button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
-    background: var(--primary-filled-hover);
-  }
-  .bootstrap-failure
-    button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    background: var(--primary-filled-press);
+  .bootstrap-failure .dialog-message,
+  .noscript-fallback .dialog-message {
+    white-space: normal;
   }
 
   /* ─── Viewport-safe height clamps ──────────────────────────────
@@ -13296,19 +13274,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
    JS instead. */
 
   /* Generic overlays (setup / media / YouTube URL) */
-
-  /* ─── noscript fallback ──────────────────────────────────────── */
-  .noscript-fallback {
-    padding: 16px;
-    background: #111;
-    color: #fff;
-    font-family:
-      system-ui,
-      -apple-system,
-      Segoe UI,
-      Roboto,
-      sans-serif;
-  }
 
   /* ─── CSP-safe utility classes ─────────────────────────────────
    Named classes keep static presentation out of style attributes. The

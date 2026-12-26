@@ -12,7 +12,9 @@ const kn: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ಫೋನ್‌ಗಳು, ಟ್ಯಾಬ್ಲೆಟ್‌ಗಳು ಮತ್ತು ಕಂಪ್ಯೂಟರ್‌ಗಳನ್ನು ಒಂದೇ ಸಿಂಕ್ ಮಾಡಿದ ವೈರ್‌ಲೆಸ್ ಆಡಿಯೊ ಸಿಸ್ಟಮ್ ಆಗಿ ಪರಿವರ್ತಿಸಿ. ಏನನ್ನೂ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡದೆ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಸಂಗೀತ, YouTube ಮತ್ತು ಸಿಸ್ಟಮ್ ಆಡಿಯೊವನ್ನು ಒಟ್ಟಿಗೆ ಪ್ಲೇ ಮಾಡಿ.',
-  'app.start_failed': 'ಆ್ಯಪ್ ಪ್ರಾರಂಭಿಸಲಾಗಲಿಲ್ಲ.',
+  'app.start_failed': 'ಆ್ಯಪ್ ಪ್ರಾರಂಭಿಸಲಾಗಲಿಲ್ಲ',
+  'app.start_failed_hint': 'ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  'app.javascript_title': 'JavaScript ಆನ್ ಮಾಡಿ',
   'app.javascript_required':
     'MUSIXQUARE ಬಳಸಲು JavaScript ಅಗತ್ಯವಿದೆ. ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ JavaScript ಆನ್ ಮಾಡಿ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
 

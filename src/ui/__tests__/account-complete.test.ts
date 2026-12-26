@@ -16,7 +16,7 @@ import { restFontSheetInHead } from '../../i18n/public-font-contract.ts';
 import { PUBLIC_FONT_SHEET_URLS } from '../../i18n/public-font-urls.ts';
 
 const COMPLETION_HTML = 'public/account-complete.html';
-const COMPLETION_CSS = 'public/account-complete.css';
+const COMPLETION_CSS = 'public/notice-window.css';
 
 /** The longest the text of the window waits, invisible, for the app's faces. */
 const TEXT_WAIT_CAP = '600ms';
@@ -126,48 +126,48 @@ function runTimeouts(dom: CompletionDom, ms: number): void {
 }
 
 const localizedCompletionCopy = [
-  ['en', 'en', 'Sign-in complete. You may close this window.', 'Close'],
-  ['ko', 'ko', '로그인이 완료됐어요. 이 창을 닫아도 돼요.', '닫기'],
-  ['ja', 'ja', 'ログインが完了しました。\nこのウィンドウを閉じても大丈夫です。', '閉じる'],
-  ['zh-hans', 'zh-Hans', '登录已完成。现在可以关闭此窗口。', '关闭'],
-  ['zh-hant', 'zh-Hant', '登入已完成。現在可以關閉此視窗。', '關閉'],
-  ['es', 'es', 'Inicio de sesión completado. Puedes cerrar esta ventana.', 'Cerrar'],
-  ['pt-br', 'pt-BR', 'Login concluído. Você pode fechar esta janela.', 'Fechar'],
-  ['fr', 'fr', 'Connexion réussie. Vous pouvez fermer cette fenêtre.', 'Fermer'],
-  ['de', 'de', 'Anmeldung abgeschlossen. Du kannst dieses Fenster schließen.', 'Schließen'],
-  ['nl', 'nl', 'Inloggen voltooid. Je kunt dit venster sluiten.', 'Sluiten'],
-  ['it', 'it', 'Accesso completato. Puoi chiudere questa finestra.', 'Chiudi'],
-  ['pl', 'pl', 'Logowanie zakończone. Możesz zamknąć to okno.', 'Zamknij'],
-  ['ru', 'ru', 'Вход выполнен. Это окно можно закрыть.', 'Закрыть'],
-  ['tr', 'tr', 'Oturum açma tamamlandı. Bu pencereyi kapatabilirsin.', 'Kapat'],
-  ['id', 'id', 'Berhasil masuk. Anda dapat menutup jendela ini.', 'Tutup'],
-  ['vi', 'vi', 'Đăng nhập hoàn tất. Bạn có thể đóng cửa sổ này.', 'Đóng'],
-  ['th', 'th', 'เข้าสู่ระบบเรียบร้อยแล้ว ปิดหน้าต่างนี้ได้เลย', 'ปิด'],
-  ['hi', 'hi-IN', 'साइन इन पूरा हुआ। अब आप यह विंडो बंद कर सकते हैं।', 'बंद करें'],
-  ['bn', 'bn-BD', 'সাইন-ইন সম্পন্ন হয়েছে। এখন এই উইন্ডোটি বন্ধ করতে পারেন।', 'বন্ধ করুন'],
-  ['ta', 'ta-IN', 'உள்நுழைவு முடிந்தது. இப்போது இந்தச் சாளரத்தை மூடலாம்.', 'மூடு'],
-  ['te', 'te-IN', 'సైన్ ఇన్ పూర్తయింది. ఇప్పుడు ఈ విండోను మూసివేయవచ్చు.', 'మూసివేయి'],
-  ['ms', 'ms-MY', 'Log masuk selesai. Anda boleh menutup tetingkap ini.', 'Tutup'],
-  ['fil', 'fil-PH', 'Tapos na ang pag-sign in. Maaari mo nang isara ang window na ito.', 'Isara'],
-  ['ar', 'ar', 'اكتمل تسجيل الدخول. يمكنك إغلاق هذه النافذة الآن.', 'إغلاق'],
-  ['ur', 'ur-PK', 'سائن اِن مکمل ہو گیا۔ اب آپ یہ ونڈو بند کر سکتے ہیں۔', 'بند کریں'],
-  ['he', 'he-IL', 'ההתחברות הושלמה. אפשר לסגור את החלון הזה.', 'סגירה'],
-  ['uk', 'uk-UA', 'Вхід завершено. Тепер це вікно можна закрити.', 'Закрити'],
-  ['ro', 'ro-RO', 'Autentificarea s-a încheiat. Poți închide această fereastră.', 'Închide'],
-  ['cs', 'cs-CZ', 'Přihlášení je dokončeno. Toto okno můžete zavřít.', 'Zavřít'],
-  ['el', 'el-GR', 'Η σύνδεση ολοκληρώθηκε. Μπορείτε να κλείσετε αυτό το παράθυρο.', 'Κλείσιμο'],
-  ['fa', 'fa-IR', 'ورود انجام شد. اکنون می‌توانید این پنجره را ببندید.', 'بستن'],
-  ['mr', 'mr-IN', 'साइन इन पूर्ण झाले. आता तुम्ही ही विंडो बंद करू शकता.', 'बंद करा'],
-  ['gu', 'gu-IN', 'સાઇન ઇન પૂર્ણ થયું. હવે તમે આ વિન્ડો બંધ કરી શકો છો.', 'બંધ કરો'],
-  ['kn', 'kn-IN', 'ಸೈನ್ ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ. ಈಗ ನೀವು ಈ ವಿಂಡೋವನ್ನು ಮುಚ್ಚಬಹುದು.', 'ಮುಚ್ಚಿ'],
-  ['ml', 'ml-IN', 'സൈൻ ഇൻ പൂർത്തിയായി. ഇനി ഈ വിൻഡോ അടയ്ക്കാം.', 'അടയ്ക്കുക'],
-  ['pa', 'pa-IN', 'ਸਾਈਨ ਇਨ ਪੂਰਾ ਹੋ ਗਿਆ ਹੈ। ਹੁਣ ਤੁਸੀਂ ਇਹ ਵਿੰਡੋ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।', 'ਬੰਦ ਕਰੋ'],
-  ['sv', 'sv-SE', 'Inloggningen är klar. Du kan stänga det här fönstret.', 'Stäng'],
-  ['da', 'da-DK', 'Login er gennemført. Du kan lukke dette vindue.', 'Luk'],
-  ['nb', 'nb-NO', 'Innloggingen er fullført. Du kan lukke dette vinduet.', 'Lukk'],
-  ['fi', 'fi-FI', 'Kirjautuminen onnistui. Voit sulkea tämän ikkunan.', 'Sulje'],
-  ['hu', 'hu-HU', 'A bejelentkezés befejeződött. Bezárhatod ezt az ablakot.', 'Bezárás'],
-  ['bg', 'bg-BG', 'Входът е завършен. Можеш да затвориш този прозорец.', 'Затваряне'],
+  ['en', 'en', 'Sign-in complete', 'You may close this window.', 'Close'],
+  ['ko', 'ko', '로그인 완료', '이 창을 닫아도 돼요.', '닫기'],
+  ['ja', 'ja', 'ログイン完了', 'このウィンドウを閉じても大丈夫です。', '閉じる'],
+  ['zh-hans', 'zh-Hans', '登录完成', '现在可以关闭此窗口。', '关闭'],
+  ['zh-hant', 'zh-Hant', '登入完成', '現在可以關閉此視窗。', '關閉'],
+  ['es', 'es', 'Inicio de sesión completado', 'Puedes cerrar esta ventana.', 'Cerrar'],
+  ['pt-br', 'pt-BR', 'Login concluído', 'Você pode fechar esta janela.', 'Fechar'],
+  ['fr', 'fr', 'Connexion réussie', 'Vous pouvez fermer cette fenêtre.', 'Fermer'],
+  ['de', 'de', 'Anmeldung abgeschlossen', 'Du kannst dieses Fenster schließen.', 'Schließen'],
+  ['nl', 'nl', 'Inloggen voltooid', 'Je kunt dit venster sluiten.', 'Sluiten'],
+  ['it', 'it', 'Accesso completato', 'Puoi chiudere questa finestra.', 'Chiudi'],
+  ['pl', 'pl', 'Logowanie zakończone', 'Możesz zamknąć to okno.', 'Zamknij'],
+  ['ru', 'ru', 'Вход выполнен', 'Это окно можно закрыть.', 'Закрыть'],
+  ['tr', 'tr', 'Oturum açıldı', 'Bu pencereyi kapatabilirsin.', 'Kapat'],
+  ['id', 'id', 'Berhasil masuk', 'Anda dapat menutup jendela ini.', 'Tutup'],
+  ['vi', 'vi', 'Đăng nhập hoàn tất', 'Bạn có thể đóng cửa sổ này.', 'Đóng'],
+  ['th', 'th', 'เข้าสู่ระบบเรียบร้อยแล้ว', 'ปิดหน้าต่างนี้ได้เลย', 'ปิด'],
+  ['hi', 'hi-IN', 'साइन-इन पूरा हुआ', 'अब आप यह विंडो बंद कर सकते हैं।', 'बंद करें'],
+  ['bn', 'bn-BD', 'সাইন-ইন সম্পন্ন হয়েছে', 'এখন এই উইন্ডোটি বন্ধ করতে পারেন।', 'বন্ধ করুন'],
+  ['ta', 'ta-IN', 'உள்நுழைவு முடிந்தது', 'இப்போது இந்தச் சாளரத்தை மூடலாம்.', 'மூடு'],
+  ['te', 'te-IN', 'సైన్-ఇన్ పూర్తయింది', 'ఇప్పుడు ఈ విండోను మూసివేయవచ్చు.', 'మూసివేయి'],
+  ['ms', 'ms-MY', 'Log masuk selesai', 'Anda boleh menutup tetingkap ini.', 'Tutup'],
+  ['fil', 'fil-PH', 'Tapos na ang pag-sign in', 'Maaari mo nang isara ang window na ito.', 'Isara'],
+  ['ar', 'ar', 'اكتمل تسجيل الدخول', 'يمكنك إغلاق هذه النافذة الآن.', 'إغلاق'],
+  ['ur', 'ur-PK', 'سائن ان مکمل ہو گیا', 'اب آپ یہ ونڈو بند کر سکتے ہیں۔', 'بند کریں'],
+  ['he', 'he-IL', 'ההתחברות הושלמה', 'אפשר לסגור את החלון הזה.', 'סגירה'],
+  ['uk', 'uk-UA', 'Вхід завершено', 'Тепер це вікно можна закрити.', 'Закрити'],
+  ['ro', 'ro-RO', 'Autentificare reușită', 'Poți închide această fereastră.', 'Închide'],
+  ['cs', 'cs-CZ', 'Přihlášení dokončeno', 'Toto okno můžete zavřít.', 'Zavřít'],
+  ['el', 'el-GR', 'Η σύνδεση ολοκληρώθηκε', 'Μπορείτε να κλείσετε αυτό το παράθυρο.', 'Κλείσιμο'],
+  ['fa', 'fa-IR', 'ورود انجام شد', 'اکنون می‌توانید این پنجره را ببندید.', 'بستن'],
+  ['mr', 'mr-IN', 'साइन इन पूर्ण झाले', 'आता तुम्ही ही विंडो बंद करू शकता.', 'बंद करा'],
+  ['gu', 'gu-IN', 'સાઇન ઇન પૂર્ણ થયું', 'હવે તમે આ વિન્ડો બંધ કરી શકો છો.', 'બંધ કરો'],
+  ['kn', 'kn-IN', 'ಸೈನ್ ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ', 'ಈಗ ನೀವು ಈ ವಿಂಡೋವನ್ನು ಮುಚ್ಚಬಹುದು.', 'ಮುಚ್ಚಿ'],
+  ['ml', 'ml-IN', 'സൈൻ ഇൻ പൂർത്തിയായി', 'ഇനി ഈ വിൻഡോ അടയ്ക്കാം.', 'അടയ്ക്കുക'],
+  ['pa', 'pa-IN', 'ਸਾਈਨ ਇਨ ਪੂਰਾ ਹੋ ਗਿਆ', 'ਹੁਣ ਤੁਸੀਂ ਇਹ ਵਿੰਡੋ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।', 'ਬੰਦ ਕਰੋ'],
+  ['sv', 'sv-SE', 'Inloggningen är klar', 'Du kan stänga det här fönstret.', 'Stäng'],
+  ['da', 'da-DK', 'Login gennemført', 'Du kan lukke dette vindue.', 'Luk'],
+  ['nb', 'nb-NO', 'Innlogging fullført', 'Du kan lukke dette vinduet.', 'Lukk'],
+  ['fi', 'fi-FI', 'Kirjautuminen onnistui', 'Voit sulkea tämän ikkunan.', 'Sulje'],
+  ['hu', 'hu-HU', 'Sikeres bejelentkezés', 'Bezárhatod ezt az ablakot.', 'Bezárás'],
+  ['bg', 'bg-BG', 'Входът е завършен', 'Можеш да затвориш този прозорец.', 'Затваряне'],
 ] as const;
 
 async function renderCompletion(
@@ -241,6 +241,13 @@ async function renderCompletion(
   });
 }
 
+/** The title, the message and the button label the window shows. */
+function shown(dom: JSDOM): (string | null | undefined)[] {
+  return ['title', 'message', 'close'].map(
+    (part) => dom.window.document.getElementById(`account-complete-${part}`)?.textContent,
+  );
+}
+
 /** The same window as the App Worker draws it for a sign-in step that cannot return to the app. */
 function renderProblem(
   language: string,
@@ -255,20 +262,12 @@ async function completionCopies(code: string): Promise<string[]> {
   const copies: string[] = [];
   for (const marker of ['', '?accountAuth=cancelled', '?accountAuth=error']) {
     const dom = await renderCompletion(code, marker);
-    const { document } = dom.window;
-    copies.push(
-      document.getElementById('account-complete-message')?.textContent ?? '',
-      document.getElementById('account-complete-close')?.textContent ?? '',
-    );
+    copies.push(...shown(dom).map((copy) => copy ?? ''));
     dom.window.close();
   }
   for (const problem of ['expired', 'error'] as const) {
     const dom = await renderProblem(code, problem);
-    const { document } = dom.window;
-    copies.push(
-      document.getElementById('account-complete-message')?.textContent ?? '',
-      document.getElementById('account-complete-close')?.textContent ?? '',
-    );
+    copies.push(...shown(dom).map((copy) => copy ?? ''));
     dom.window.close();
   }
   return copies;
@@ -297,18 +296,18 @@ function declarations(rule: Rule): Record<string, string> {
 }
 
 describe('account completion localization', () => {
-  it('uses the current wordmark card and primary pill treatment', async () => {
-    const [html, stylesheet] = await Promise.all([
-      readFile(COMPLETION_HTML, 'utf8'),
-      readFile(COMPLETION_CSS, 'utf8'),
-    ]);
-
-    expect(html).toMatch(/id="account-complete-message"\s+aria-live="polite"/);
-    expect(stylesheet).toMatch(/--primary:\s*#3b82f6;/);
-    expect(stylesheet).toMatch(/main\s*{[^}]*border-radius:\s*var\(--radius-l\);/s);
-    expect(stylesheet).toContain("url('/designsystem/assets/logo-wordmark.svg')");
-    expect(stylesheet).toMatch(/button\s*{[^}]*min-height:\s*56px;[^}]*border-radius:\s*999px;/s);
-    expect(stylesheet).toMatch(/button:focus-visible\s*{/);
+  it("is one notice with a title, a message and a button, like the app's dialog", async () => {
+    // Its look is notice-window.test.ts.
+    const { document } = new JSDOM(await readFile(COMPLETION_HTML, 'utf8')).window;
+    const notice = document.querySelector('body > main.notice');
+    expect(document.body.children).toHaveLength(1);
+    // A screen reader hears the title and the message when the script says them.
+    const live = notice?.querySelector(':scope > [aria-live="polite"]');
+    expect(live?.querySelector(':scope > h1.notice-title')?.id).toBe('account-complete-title');
+    expect(live?.querySelector(':scope > p.notice-message')?.id).toBe('account-complete-message');
+    expect(notice?.querySelector(':scope > .notice-actions > button.notice-action')?.id).toBe(
+      'account-complete-close',
+    );
   });
 
   it('uses one refresh nonce across every successful popup completion channel', async () => {
@@ -333,18 +332,13 @@ describe('account completion localization', () => {
 
   it.each(localizedCompletionCopy)(
     'uses the saved %s app locale',
-    async (locale, htmlLang, message, closeLabel) => {
+    async (locale, htmlLang, title, message, closeLabel) => {
       const dom = await renderCompletion(locale);
       expect(dom.window.document.documentElement.lang).toBe(htmlLang);
       expect(dom.window.document.documentElement.dir).toBe(
         ['ar', 'fa', 'ur', 'he'].includes(locale) ? 'rtl' : 'ltr',
       );
-      expect(dom.window.document.getElementById('account-complete-message')?.textContent).toBe(
-        message,
-      );
-      expect(dom.window.document.getElementById('account-complete-close')?.textContent).toBe(
-        closeLabel,
-      );
+      expect(shown(dom)).toEqual([title, message, closeLabel]);
       dom.window.close();
     },
   );
@@ -390,9 +384,7 @@ describe('account completion localization', () => {
       'ko',
       '?accountAuth=cancelled&accountClient=tab-12345678',
     );
-    expect(cancelled.window.document.getElementById('account-complete-message')?.textContent).toBe(
-      '로그인이 취소됐어요.',
-    );
+    expect(shown(cancelled)).toEqual(['로그인 취소', '이 창을 닫아도 돼요.', '닫기']);
     const cancelledPulse = JSON.parse(
       cancelled.window.localStorage.getItem('mxqr-account-refresh') || '{}',
     ) as Record<string, unknown>;
@@ -406,9 +398,11 @@ describe('account completion localization', () => {
     cancelled.window.close();
 
     const failed = await renderCompletion('en', '?accountAuth=error&accountClient=tab-12345678');
-    expect(failed.window.document.getElementById('account-complete-message')?.textContent).toBe(
+    expect(shown(failed)).toEqual([
+      'Sign-in error',
       "Couldn't sign in. Please try again.",
-    );
+      'Close',
+    ]);
     const failedPulse = JSON.parse(
       failed.window.localStorage.getItem('mxqr-account-refresh') || '{}',
     ) as Record<string, unknown>;
@@ -425,9 +419,13 @@ describe('account sign-in problem page', () => {
     const resources = (window: JSDOM['window']) =>
       [...window.document.querySelectorAll('script, link')].map((element) => element.outerHTML);
     expect(resources(problem)).toEqual(resources(completion));
-    expect(
-      problem.document.querySelectorAll('main > .brand, #account-complete-message'),
-    ).toHaveLength(2);
+    // Its button is a link of its own form, so it works without the script too.
+    const markup = (window: JSDOM['window']) =>
+      [...window.document.body.querySelectorAll('*')].map(
+        ({ tagName, id, className }) =>
+          `${tagName === 'FORM' ? 'DIV' : tagName}#${id}.${className}`,
+      );
+    expect(markup(problem)).toEqual(markup(completion));
   });
 
   it.each([
@@ -437,10 +435,7 @@ describe('account sign-in problem page', () => {
     const dom = await renderProblem('ko', problem);
     const { document } = dom.window;
     expect(document.documentElement.lang).toBe('ko');
-    expect(document.getElementById('account-complete-message')?.textContent).toBe(message);
-    expect(document.getElementById('account-complete-close')?.textContent).toBe(
-      'MUSIXQUARE로 돌아가기',
-    );
+    expect(shown(dom)).toEqual(['로그인 오류', message, 'MUSIXQUARE로 돌아가기']);
     // It finishes no login: no tab is told, and the page waits for its button.
     expect(dom.openerMessages).toEqual([]);
     expect(dom.broadcastMessages).toEqual([]);
@@ -474,19 +469,21 @@ describe('account completion theme', () => {
       '--text-main': '#303540',
       'color-scheme': 'light',
     });
-    expect(declarations(ruleWithSelectors(stylesheet, ['main'])).filter).toBe(
-      'var(--shadow-dialog)',
-    );
-    // --font-weight-label in css/style.css, which this page does not load.
-    expect(declarations(ruleWithSelectors(stylesheet, ['button']))['font-weight']).toBe('600');
   });
 
   it('gives each Japanese sentence its own line and keeps a closing 。 beside its letter', async () => {
     const stylesheet = await readFile(COMPLETION_CSS, 'utf8');
-    expect(declarations(ruleWithSelectors(stylesheet, [':root:lang(ja) p']))).toEqual({
-      'white-space': 'pre-line',
-      'word-break': 'auto-phrase',
+    expect(declarations(ruleWithSelectors(stylesheet, ['.notice-message']))['white-space']).toBe(
+      'pre-line',
+    );
+    const japanese = [':root:lang(ja) .notice-title', ':root:lang(ja) .notice-message'];
+    const chinese = [':root:lang(zh) .notice-title', ':root:lang(zh) .notice-message'];
+    expect(declarations(ruleWithSelectors(stylesheet, [...japanese, ...chinese]))).toEqual({
+      'word-break': 'normal',
       'line-break': 'strict',
+    });
+    expect(declarations(ruleWithSelectors(stylesheet, japanese))).toEqual({
+      'word-break': 'auto-phrase',
       'text-wrap': 'pretty',
     });
   });
@@ -505,7 +502,7 @@ describe('account completion fonts', () => {
       [...document.querySelectorAll('link[rel~="stylesheet"]')].map((link) =>
         link.getAttribute('href'),
       ),
-    ).toEqual(['/account-complete.css']);
+    ).toEqual(['/notice-window.css']);
     expect(
       [...document.querySelectorAll('script')].map((script) => ({
         src: script.getAttribute('src'),
@@ -524,7 +521,7 @@ describe('account completion fonts', () => {
     // a first load with no service worker and no cache every byte of the two
     // delays it on a slow link. The sheet ships as written (public/), so it
     // carries no comment; the script ships minified, on one line but for the
-    // line break in each of its three Japanese texts of two sentences.
+    // line break in each of its two Japanese texts of two sentences.
     const [stylesheet, script] = await Promise.all([
       readFile(COMPLETION_CSS, 'utf8'),
       completionScript(),
@@ -534,7 +531,7 @@ describe('account completion fonts', () => {
       comments.push(comment.text);
     });
     expect(comments).toEqual([]);
-    expect(script.trimEnd().split('\n')).toHaveLength(4);
+    expect(script.trimEnd().split('\n')).toHaveLength(3);
   });
 
   it("reads the app's stacks over the device's fonts and declares no face", async () => {
@@ -554,25 +551,27 @@ describe('account completion fonts', () => {
     postcss.parse(stylesheet).walkAtRules('keyframes', (atRule) => {
       keyframes.push(atRule);
     });
-    expect(keyframes.map(({ params }) => params)).toEqual(['account-complete-text-wait']);
+    expect(keyframes.map(({ params }) => params)).toEqual(['notice-text-wait']);
     const frames: Record<string, string>[] = [];
     keyframes[0]?.walkRules((frame) => {
       frames.push(declarations(frame));
     });
     expect(frames).toEqual([{ color: 'transparent' }]);
-    // The wordmark's fallback text, the message and the button label wait,
-    // once and for the cap at most: no delay, no fill, no repeat, so the
-    // text shows when it ends even if the script never marks the root.
-    expect(declarations(ruleWithSelectors(stylesheet, ['.brand', 'p', 'button']))).toEqual({
-      animation: `account-complete-text-wait ${TEXT_WAIT_CAP}`,
-    });
+    // The title, the message and the button label wait, once and for the cap
+    // at most: no delay, no fill, no repeat, so the text shows when it ends
+    // even if the script never marks the root.
+    expect(
+      declarations(
+        ruleWithSelectors(stylesheet, ['.notice-title', '.notice-message', '.notice-action']),
+      ),
+    ).toEqual({ animation: `notice-text-wait ${TEXT_WAIT_CAP}` });
     // The script's mark ends the wait at once.
     expect(
       declarations(
         ruleWithSelectors(stylesheet, [
-          `:root[${FONTS_MARK}] .brand`,
-          `:root[${FONTS_MARK}] p`,
-          `:root[${FONTS_MARK}] button`,
+          `:root[${FONTS_MARK}] .notice-title`,
+          `:root[${FONTS_MARK}] .notice-message`,
+          `:root[${FONTS_MARK}] .notice-action`,
         ]),
       ),
     ).toEqual({ animation: 'none' });

@@ -17,7 +17,7 @@ function createAssetEnv() {
         }
         if (pathname === CUSTOM_404_PATH) {
           return new Response(
-            '<!doctype html><h1>Invalid URL.</h1><a aria-label="Go to MUSIXQUARE"></a>',
+            '<!doctype html><html data-notice="not-found"><h1>Page not found</h1></html>',
             {
               status: 200,
               headers: { 'Content-Type': 'text/html' },
@@ -119,7 +119,7 @@ describe('generic PRO campaign event pages', () => {
       expect(response.headers.get('Content-Type')).toBe('text/html; charset=utf-8');
       expect(response.headers.get('Cache-Control')).toBe('no-store, max-age=0, must-revalidate');
       expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
-      expect(await response.text()).toContain('Invalid URL.');
+      expect(await response.text()).toContain('Page not found');
       expect(env.ASSETS.fetch).toHaveBeenCalledTimes(2);
       expect(new URL(env.ASSETS.fetch.mock.calls[0]![0].url).pathname).toBe(path);
       expect(new URL(env.ASSETS.fetch.mock.calls[1]![0].url).pathname).toBe(CUSTOM_404_PATH);

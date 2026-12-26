@@ -2375,7 +2375,7 @@ describe('shared service-maintenance control', () => {
     });
   });
 
-  it('renders one fixed English line plus the weighted supported system language', async () => {
+  it('renders one notice in the weighted supported system language', async () => {
     const request = new Request('https://musixquare.com/000002', {
       headers: {
         Accept: 'text/html',
@@ -2390,18 +2390,16 @@ describe('shared service-maintenance control', () => {
     expect(response.headers.get('Content-Language')).toBe('ko');
     expect(body).toContain('<html lang="ko" dir="ltr">');
     expect(body).toContain('<title lang="en">MUSIXQUARE: Service check</title>');
-    expect(body).toContain('<h1 lang="en" dir="ltr">');
-    expect(body).toContain('<span class="sr-only">MUSIXQUARE is temporarily unavailable.</span>');
-    expect(body).toContain('<span class="headline" aria-hidden="true">');
-    expect(body).toContain('<span class="headline-lead"><svg class="wordmark"');
-    expect(body).toContain('viewBox="43 12 214 26"');
-    expect(body).toContain('focusable="false"');
-    expect(body).toContain('</svg><span>is</span></span> temporarily unavailable.</span>');
-    expect(body.match(/class="wordmark"/gu)).toHaveLength(1);
-    expect(body).not.toContain('role="img" aria-label="MUSIXQUARE"');
-    expect(body).toContain(
+    const { document } = new JSDOM(body).window;
+    // Its look is src/ui/__tests__/notice-window.test.ts.
+    expect([...document.body.children].map((element) => element.outerHTML)).toHaveLength(1);
+    expect(
+      [...document.querySelectorAll('main > *')].map(({ textContent }) => textContent),
+    ).toEqual([
+      '서비스를 점검하고 있어요',
       '안전한 서비스를 위해 점검을 진행 중이에요. 잠시 후 다시 시도해 주세요.',
-    );
+      expect.stringMatching(/^\s*다시 시도\s*$/u),
+    ]);
     expect(body).not.toMatch(/(?:class="[^"]*\b(?:card|dot|pulse)\b|[.#](?:card|dot|pulse)\b)/u);
     expect(body).not.toMatch(/@keyframes|\banimation(?:-name)?\s*:/u);
   });

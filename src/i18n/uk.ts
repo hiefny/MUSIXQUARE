@@ -11,7 +11,9 @@ const uk: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Перетворіть телефони, планшети й комп’ютери на єдину синхронізовану бездротову аудіосистему. Відтворюйте разом музику, відео з YouTube і системне аудіо просто в браузері, без інсталяції.',
-  'app.start_failed': 'Не вдалося запустити застосунок.',
+  'app.start_failed': 'Не вдалося запустити застосунок',
+  'app.start_failed_hint': 'Перевірте інтернет-з’єднання та спробуйте ще раз.',
+  'app.javascript_title': 'Увімкніть JavaScript',
   'app.javascript_required':
     'Для роботи MUSIXQUARE потрібен JavaScript. Увімкніть JavaScript у налаштуваннях браузера й повторіть спробу.',
 

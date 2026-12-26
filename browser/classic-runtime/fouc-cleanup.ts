@@ -16,12 +16,12 @@
  */
 
 /**
- * The failure screen's sentence and Retry label by html[lang], from the App
+ * The failure screen's title, hint and Retry label by html[lang], from the App
  * dictionaries at build time (scripts/classic-runtime-assets.ts). A room link
  * and `/` are served in English, and no dictionary may load when this shows.
  */
 declare const __MXQR_START_FAILURE_COPY__: Readonly<
-  Record<string, readonly [message: string, retry: string]>
+  Record<string, readonly [title: string, hint: string, retry: string]>
 >;
 
 (function installFoucCleanup() {
@@ -32,10 +32,12 @@ declare const __MXQR_START_FAILURE_COPY__: Readonly<
     // bootstrap.js has already resolved the language into html[lang].
     const copy = __MXQR_START_FAILURE_COPY__[document.documentElement.lang];
     if (!copy) return;
-    const message = document.querySelector('#bootstrap-failure p');
+    const title = document.getElementById('bootstrap-failure-title');
+    const hint = document.querySelector('#bootstrap-failure p');
     const retry = document.getElementById('bootstrap-retry');
-    if (message) message.textContent = copy[0];
-    if (retry) retry.textContent = copy[1];
+    if (title) title.textContent = copy[0];
+    if (hint) hint.textContent = copy[1];
+    if (retry) retry.textContent = copy[2];
   }
 
   function failOpenSetupBootGuard(): void {

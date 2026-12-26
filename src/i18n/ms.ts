@@ -11,7 +11,9 @@ const ms: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Jadikan telefon, tablet dan komputer sebagai satu sistem audio tanpa wayar yang disegerakkan. Mainkan muzik, YouTube dan audio sistem bersama-sama dalam pelayar tanpa pemasangan.',
-  'app.start_failed': 'Aplikasi tidak dapat dimulakan.',
+  'app.start_failed': 'Aplikasi tidak dapat dimulakan',
+  'app.start_failed_hint': 'Sila periksa sambungan internet anda dan cuba lagi.',
+  'app.javascript_title': 'Dayakan JavaScript',
   'app.javascript_required':
     'MUSIXQUARE memerlukan JavaScript. Dayakan JavaScript dalam tetapan pelayar anda dan cuba lagi.',
 

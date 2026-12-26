@@ -818,20 +818,20 @@ describe('action pill rhythm contract', () => {
     expect(heightThresholds.has('300')).toBe(false);
   });
 
-  it('shows the same dialog rhythm on the design-system page and the sign-in completion card', () => {
+  it('shows the same dialog rhythm on the design-system page and the lone windows', () => {
     const designCss = parseCss(read('public/editorial-design.css'));
-    const completionCss = parseCss(read('public/account-complete.css'));
+    const noticeCss = parseCss(read('public/notice-window.css'));
 
     expect({
       designGap: baseValue(designCss, '.dialog-actions', 'gap'),
       designPrimary: baseValue(designCss, '.dialog-primary', 'min-height'),
       designSecondary: baseValue(designCss, '.dialog-secondary', 'min-height'),
-      completionPill: baseValue(completionCss, 'button', 'min-height'),
+      noticePill: baseValue(noticeCss, '.notice-action', 'min-height'),
     }).toEqual({
       designGap: ACTION_GAP,
       designPrimary: PILL_HEIGHT,
       designSecondary: PILL_HEIGHT,
-      completionPill: PILL_HEIGHT,
+      noticePill: PILL_HEIGHT,
     });
   });
 });

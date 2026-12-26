@@ -397,9 +397,9 @@ const FAMILIES: readonly Family[] = [
   {
     name: 'Startup failure Retry',
     markup:
-      '<div class="bootstrap-failure" style="position:static;display:block;opacity:1;visibility:visible;transform:none"><button id="bootstrap-retry" data-target>Retry</button></div>',
+      '<div class="bootstrap-failure" style="position:static;display:block;opacity:1;visibility:visible;transform:none"><div class="dialog"><div class="dialog-actions adaptive-action-group"><button class="dialog-primary" id="bootstrap-retry" data-target>Retry</button></div></div></div>',
     surface: [BLUE, 'var(--primary-filled-hover)', 'var(--primary-filled-press)'],
-    shrink: null,
+    shrink: PRESS_SCALE,
   },
   {
     name: 'Diagnostics Close',

@@ -11,7 +11,9 @@ const fil: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Gawing iisang naka-sync na wireless audio system ang mga phone, tablet, at computer. Mag-play ng musika, YouTube, at system audio nang magkakasama sa browser nang walang kailangang i-install.',
-  'app.start_failed': 'Hindi masimulan ang app.',
+  'app.start_failed': 'Hindi masimulan ang app',
+  'app.start_failed_hint': 'Suriin ang koneksyon mo sa internet at subukan muli.',
+  'app.javascript_title': 'I-on ang JavaScript',
   'app.javascript_required':
     'Kailangan ng MUSIXQUARE ang JavaScript. I-on ang JavaScript sa mga setting ng browser mo at subukan muli.',
 

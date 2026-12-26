@@ -11,7 +11,9 @@ const pl: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Połącz telefony, tablety i komputery w jeden zsynchronizowany bezprzewodowy system audio. Odtwarzaj wspólnie muzykę, treści z YouTube i dźwięk systemowy w przeglądarce, bez instalacji.',
-  'app.start_failed': 'Nie udało się uruchomić aplikacji.',
+  'app.start_failed': 'Nie udało się uruchomić aplikacji',
+  'app.start_failed_hint': 'Sprawdź połączenie internetowe i spróbuj ponownie.',
+  'app.javascript_title': 'Włącz JavaScript',
   'app.javascript_required':
     'MUSIXQUARE wymaga JavaScriptu. Włącz JavaScript w ustawieniach przeglądarki i spróbuj ponownie.',
 

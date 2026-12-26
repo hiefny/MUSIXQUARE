@@ -85,8 +85,13 @@ describe('one hover gate on the public pages', () => {
     document.documentElement.removeAttribute('data-hover-pointer');
   });
 
-  it.each([true, false, null])('answers as the app does from any-hover %s', async (anyHover) => {
-    const runtime = compileClassicRuntimeForBrowserTest('hover-pointer.js');
+  // The script of a lone window (browser/notice-window.ts) brings its own copy.
+  it.each(
+    ['hover-pointer.js', 'notice-page.js'].flatMap((script) =>
+      [true, false, null].map((anyHover) => [script, anyHover] as const),
+    ),
+  )('%s answers as the app does from any-hover %s', async (script, anyHover) => {
+    const runtime = compileClassicRuntimeForBrowserTest(script);
     const page = await marks(() => window.eval(runtime) as undefined, anyHover);
     document.documentElement.removeAttribute('data-hover-pointer');
     const app = await marks(async () => {
@@ -112,6 +117,14 @@ describe('one hover gate on the public pages', () => {
     for (const page of PAGES) expect(read(page), page).toContain(SCRIPT);
     // The blog article and the admin page are written by the App Worker.
     expect(read('cloudflare/app-worker.ts').split(SCRIPT)).toHaveLength(3);
+    // The lone windows (public/notice-window.css) load one script each.
+    expect(read('browser/notice-window.ts')).toContain(
+      "import './classic-runtime/hover-pointer.ts';",
+    );
+    for (const window of ['notice-page', 'account-complete']) {
+      const source = read(`browser/classic-runtime/${window}.ts`);
+      expect(source, window).toContain("from '../notice-window.ts';");
+    }
   });
 
   it('puts every :hover rule under the gate and apart from press and focus rules', () => {

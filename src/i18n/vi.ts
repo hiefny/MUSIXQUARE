@@ -13,7 +13,9 @@ const vi: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Biến điện thoại, máy tính bảng và máy tính thành một hệ thống âm thanh không dây đồng bộ. Cùng phát nhạc, YouTube và âm thanh hệ thống ngay trong trình duyệt mà không cần cài đặt.',
-  'app.start_failed': 'Không thể khởi động ứng dụng.',
+  'app.start_failed': 'Không thể khởi động ứng dụng',
+  'app.start_failed_hint': 'Vui lòng kiểm tra kết nối internet rồi thử lại.',
+  'app.javascript_title': 'Hãy bật JavaScript',
   'app.javascript_required':
     'MUSIXQUARE cần JavaScript. Hãy bật JavaScript trong cài đặt trình duyệt rồi thử lại.',
   // Common

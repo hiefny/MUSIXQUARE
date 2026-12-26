@@ -28,16 +28,16 @@ describe('filled UI brand colors', () => {
     expect(combined).not.toContain('lp-try__dot');
     expect(combined).not.toContain('nav-blur-halo');
 
-    const [aboutCss, designCss, eventCss, accountCss, adminCss] = await Promise.all(
+    const [aboutCss, designCss, eventCss, noticeCss, adminCss] = await Promise.all(
       [
         'public/editorial-about.css',
         'public/editorial-design.css',
         'public/events/event.css',
-        'public/account-complete.css',
+        'public/notice-window.css',
         'public/admin.css',
       ].map((path) => readFile(path, 'utf8')),
     );
-    const publicCss = `${aboutCss}\n${designCss}\n${eventCss}\n${accountCss}\n${adminCss}`;
+    const publicCss = `${aboutCss}\n${designCss}\n${eventCss}\n${noticeCss}\n${adminCss}`;
 
     expect(publicCss).not.toMatch(/text-shadow:\s*0\s+0\s+\d+px/u);
     expect(publicCss).not.toMatch(

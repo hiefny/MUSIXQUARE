@@ -15,11 +15,9 @@
  * What stays on purpose: fonts/PretendardVariable.woff2, the recorded source
  * of the MUSIXQUARE Hangul faces (fonts/hangul-faces.json) and the coverage
  * reference of guard:font-assets, which no page loads; the share-image
- * generator's Bold file, its subset and the licence; the maintenance page's
- * font names (cloudflare/service-maintenance.ts ships with every Worker); a
- * frozen ad record. scripts/check-app-font.mts runs these checks over the
- * repository and the build; src/core/__tests__/font-retirement.test.ts pins
- * them.
+ * generator's Bold file, its subset and the licence; a frozen ad record.
+ * scripts/check-app-font.mts runs these checks over the repository and the
+ * build; src/core/__tests__/font-retirement.test.ts pins them.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -67,8 +65,6 @@ export function unshippedFaceFiles(sheet: string, css: string): string[] {
 
 /** Shipped text files that may still load or name Pretendard as a font, with the reason. */
 export const PRETENDARD_ALLOWLIST: Readonly<Record<string, string>> = {
-  'cloudflare/service-maintenance.ts':
-    'the maintenance page names its fonts but loads none; every Worker imports this module, so it changes only when the Workers ship anyway',
   '.workshop/promo/manifest.json':
     'the frozen record of a past ad render, which lists the files it read; no page or Worker reads it',
 };

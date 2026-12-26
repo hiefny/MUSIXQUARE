@@ -11,7 +11,9 @@ const cs: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Proměňte telefony, tablety a počítače v jeden synchronizovaný bezdrátový audiosystém. Přehrávejte společně hudbu, obsah z YouTube a systémový zvuk přímo v prohlížeči. Není nutná instalace.',
-  'app.start_failed': 'Aplikaci se nepodařilo spustit.',
+  'app.start_failed': 'Aplikaci se nepodařilo spustit',
+  'app.start_failed_hint': 'Zkontrolujte připojení k internetu a zkuste to znovu.',
+  'app.javascript_title': 'Povolte JavaScript',
   'app.javascript_required':
     'MUSIXQUARE vyžaduje JavaScript. Povolte JavaScript v nastavení prohlížeče a zkuste to znovu.',
 

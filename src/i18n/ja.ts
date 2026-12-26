@@ -14,7 +14,9 @@ const ja: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE ミュージックスクエア',
   'app.search_description':
     'スマートフォン、タブレット、パソコンをつないで、同期再生する1つのワイヤレスオーディオシステムに。音楽、YouTube、システムオーディオを、インストール不要でブラウザから一緒に再生できます。',
-  'app.start_failed': 'アプリを起動できませんでした。',
+  'app.start_failed': 'アプリを起動できませんでした',
+  'app.start_failed_hint': 'インターネット接続を確認して、もう一度お試しください。',
+  'app.javascript_title': 'JavaScriptを有効にしてください',
   'app.javascript_required':
     'MUSIXQUAREを使うにはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にして、もう一度お試しください。',
   // Common

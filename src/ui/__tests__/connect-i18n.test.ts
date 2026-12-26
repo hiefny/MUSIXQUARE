@@ -1866,6 +1866,51 @@ describe('a member change confirmed after its reason is gone', () => {
     expect(vi.mocked(showToast)).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['one device', ['one-visit'], []],
+    ['another device gone', ['one-visit', 'two-visit'], ['two-visit']],
+  ])('still removes a person who signed out meanwhile with %s', async (_name, before, gone) => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    const signedIn = { memberId: 'signed-in-member', isAuthenticated: true };
+    show(...before.map((id, index) => row(id, index + 1, signedIn)));
+    const confirm = press(KICK);
+    show(row('one-visit', 1), ...gone.map((id) => row(id, 2, { status: 'disconnected' })));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(requestKick).toHaveBeenCalledExactlyOnceWith({ memberId: 'peer:one-visit' }),
+    );
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+  });
+
+  it('still removes a PRO-room person who signed out on the same connection meanwhile', async () => {
+    enterProRoom();
+    show(row('one-visit', 1, { memberId: 'signed-in-member', isAuthenticated: true }));
+    const confirm = press(KICK);
+    show(row('one-visit', 1, { memberId: 'anonymous-member', isAuthenticated: false }));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(mockedKickActiveProRoomMember).toHaveBeenCalledExactlyOnceWith('anonymous-member'),
+    );
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+  });
+
+  it('removes the signed-in person, not a device that signed out meanwhile', async () => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    const signedIn = { memberId: 'signed-in-member', isAuthenticated: true };
+    show(row('one-visit', 1, signedIn), row('two-visit', 2, signedIn));
+    const confirm = press(KICK);
+    show(row('one-visit', 1), row('two-visit', 2, signedIn));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(requestKick).toHaveBeenCalledExactlyOnceWith({ memberId: 'signed-in-member' }),
+    );
+  });
+
   it('says that the right to remove people is gone', async () => {
     enterProRoom();
     show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));

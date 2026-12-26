@@ -2184,14 +2184,18 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                 _lastDeviceList,
                 getState('network.myId') || '',
               );
-              // Signing in gives a new key to a person known only by the connection so far.
+              const stillConnected = latestMembers.filter(({ status }) => status === 'connected');
+              // Signing in or out gives a person a new key while the connection stays.
               // Never look for someone by name or number: another person can have both.
-              const latestMember = latestMembers.find(
-                (candidate) =>
-                  candidate.key === member.key ||
-                  (!member.memberId && candidate.deviceIds.includes(member.deviceIds[0]!)),
-              );
-              if (latestMember?.status !== 'connected') {
+              // Another account on the same connection is another person too.
+              const latestMember =
+                stillConnected.find((candidate) => candidate.key === member.key) ??
+                stillConnected.find(
+                  (candidate) =>
+                    !(member.isAuthenticated && candidate.isAuthenticated) &&
+                    candidate.deviceIds.some((id) => member.deviceIds.includes(id)),
+                );
+              if (!latestMember) {
                 showToast(t('toast.already_left_room'));
                 return;
               }

@@ -294,7 +294,8 @@ test.describe('PRO activation account confirmation', () => {
     expect(state.profileUpdates).toEqual([{ nickname: 'Jisoo' }]);
     expect(state.googleStarts).toEqual([]);
     expect(state.mutations).toEqual([]);
-    await page.locator('#btn-dialog-ok').click();
+    // The key: a second click this soon in the same place would count as a double press.
+    await page.locator('#btn-dialog-ok').press('Enter');
     await expect.poll(() => state.mutations.length).toBe(1);
     expect(state.mutations[0]!.body).toEqual({ claimToken: CLAIM, ownerName: expect.any(String) });
     await expect(page.locator('.dialog-input-segment')).toHaveCount(0);
@@ -331,7 +332,8 @@ test.describe('PRO activation account confirmation', () => {
     expect(state.mutations[0]!.body).not.toHaveProperty('newPin');
     await expect(page.locator('#dialog-message')).toContainText('Jisoo');
     await expect(page.locator('.dialog-input-segment')).toHaveCount(0);
-    await page.locator('#btn-dialog-ok').click();
+    // The key: a second click this soon in the same place would count as a double press.
+    await page.locator('#btn-dialog-ok').press('Enter');
     await expect.poll(() => state.mutations.length).toBe(2);
     expect(state.mutations[1]!.scope).toBe(SECOND_SCOPE);
     expect(state.mutations[1]!.body).toEqual({ claimToken: CLAIM, ownerName: expect.any(String) });

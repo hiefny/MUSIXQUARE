@@ -616,7 +616,7 @@ const en: Record<I18nKey, string> = {
   'network.op_revoked': 'Administrator permissions revoked',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
-  'toast.screensaver_youtube': 'Screensaver is unavailable during YouTube playback',
+  'toast.screensaver_youtube': 'No screensaver during YouTube playback',
   'toast.device_disconnected': '{{name}} disconnected',
   'toast.devices_disconnected': '{{count}} devices disconnected',
   'toast.device_conn_error': '{{name}} connection error',

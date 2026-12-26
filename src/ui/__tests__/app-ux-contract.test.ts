@@ -778,7 +778,9 @@ describe('app UX markup contract', () => {
     expect(list.replace(/\s+/gu, ' ')).toContain(
       '--chat-cmd-room: min( calc( var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) - var(--safe-nav-bottom, 0px) ), calc( var(--app-height, 100dvh) - var(--keyboard-view-top, 0px) - var(--keyboard-overlap, 0px) - 62px - var(--safe-nav-bottom, 0px) ) );',
     );
-    expect(list).toMatch(/max-height:\s*min\(234px, var\(--chat-cmd-room\)\);/u);
+    expect(list).toMatch(
+      /max-height:\s*min\(var\(--chat-cmd-fit, 234px\), var\(--chat-cmd-room\)\);/u,
+    );
     // A list that fills the sheet hides the message text beside its corners.
     expect(list).toContain('clamp(0px, calc(234px - var(--chat-cmd-room)), 5px)');
     for (const [, shadow = ''] of appStylesheet.matchAll(
@@ -788,6 +790,16 @@ describe('app UX markup contract', () => {
     }
     expect(list).toMatch(/bottom:\s*calc\(100% \+ 4px\);/u);
     expect(list).toMatch(/overflow-y:\s*auto;/u);
+  });
+
+  it('puts a command description below its usage when its longest word does not fit beside it', () => {
+    const row = declarationsForSelector('.chat-cmd-item').join('\n');
+    const description = declarationsForSelector('.chat-cmd-desc').join('\n');
+    expect(row).toContain('flex-wrap: wrap');
+    // The zero basis leaves the longest word as the width that decides.
+    expect(description).toContain('flex: 1 1 0');
+    expect(description).toContain('overflow-wrap: break-word');
+    expect(description).not.toContain('min-width');
   });
 
   it('paints the command list over the round button that goes to the newest message', () => {

@@ -316,6 +316,8 @@ interface TextDebugOverlayOptions {
   watchViewport?: boolean;
   /** console: long buffer — scroll the content + close on backdrop tap only. */
   scrollable?: boolean;
+  /** sync: opens at its summary, and follows the end once the reader scrolled there. */
+  opensAtTop?: boolean;
 }
 
 let _activeTextDebugOverlay: { cleanup: () => void } | null = null;
@@ -553,7 +555,10 @@ function openTextDebugOverlay(opts: TextDebugOverlayOptions): void {
   const refresh = (): void => {
     if (inFlight || hasSelectionInside(pre)) return;
     inFlight = true;
-    const stick = !!opts.scrollable && pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40;
+    const stick =
+      !!opts.scrollable &&
+      (!opts.opensAtTop || pre.scrollTop > 0) &&
+      pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40;
     (async () => {
       let text: string;
       try {
@@ -672,6 +677,7 @@ function cmdDebugSync(): void {
     collect: () => collectSyncFlightRecorderText(outputUnderruns, DEBUG_SYNC_SCREEN_ROWS),
     collectWhole: () => collectSyncFlightRecorderText(outputUnderruns),
     scrollable: true,
+    opensAtTop: true,
   });
 }
 

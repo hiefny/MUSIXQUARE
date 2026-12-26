@@ -607,7 +607,7 @@ const ko = {
   'network.op_revoked': '관리자 권한이 해제됐어요',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
-  'toast.screensaver_youtube': 'YouTube 재생 중에는 화면 보호기를 사용할 수 없어요',
+  'toast.screensaver_youtube': 'YouTube 재생 중에는 화면 보호기를 쓸 수 없어요',
   'toast.device_disconnected': '{{name}} 연결이 끊어졌어요',
   'toast.devices_disconnected': '기기 {{count}}대의 연결이 끊겼어요',
   'toast.device_conn_error': '{{name}} 연결 오류',

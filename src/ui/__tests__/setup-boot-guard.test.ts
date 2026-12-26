@@ -254,13 +254,13 @@ describe('first setup paint with a deferred native View Transition', () => {
     expect(startViewTransition).not.toHaveBeenCalled();
   });
 
-  it('reveals the actual invite guest screen together after its existing 200ms route delay', async () => {
+  it('reveals the actual invite guest screen together, right after the rest of the start-up', async () => {
     window.history.replaceState({}, '', '/123456');
     setup.initSetup();
     expect(document.getElementById('setup-overlay')?.classList.contains('active')).toBe(false);
-    vi.advanceTimersByTime(199);
+    await Promise.resolve();
     expect(document.getElementById('setup-overlay')?.classList.contains('active')).toBe(false);
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(0);
 
     expect(document.getElementById('setup-overlay')?.classList.contains('active')).toBe(true);
     expect(document.documentElement.classList.contains('setup-boot-block')).toBe(false);
@@ -280,7 +280,7 @@ describe('first setup paint with a deferred native View Transition', () => {
     vi.mocked(openLanguageDialog).mockClear();
     window.history.replaceState({}, '', '/123456');
     setup.initSetup();
-    vi.advanceTimersByTime(200);
+    vi.advanceTimersByTime(0);
 
     const area = document.getElementById('setup-auto-join-area')!;
     const slider = area.querySelector<HTMLElement>('#ob-slider-area')!;
@@ -309,7 +309,7 @@ describe('first setup paint with a deferred native View Transition', () => {
     vi.mocked(scheduleStandardRoomPrerequisiteWarmup).mockClear();
     window.history.replaceState({}, '', path);
     setup.initSetup();
-    vi.advanceTimersByTime(200);
+    vi.advanceTimersByTime(0);
     expect(scheduleStandardRoomPrerequisiteWarmup).toHaveBeenCalledTimes(times);
   });
 
@@ -421,6 +421,76 @@ describe('first setup paint with a deferred native View Transition', () => {
     input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
     expect(input.value).toBe('12345');
     expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+  });
+
+  it("closes the phone's keyboard once the last digit fills the code", () => {
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    // The step is hidden here, and a hidden field takes no focus.
+    document.documentElement.append(input);
+    onTestFinished(() => input.remove());
+    const type = (value: string, caret = value.length) => {
+      input.focus();
+      input.value = value;
+      input.setSelectionRange(caret, caret);
+      input.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+      return document.activeElement === input;
+    };
+
+    // A computer has no keyboard on the screen: Enter still starts from the field.
+    type('12345');
+    expect(type('123456')).toBe(true);
+
+    document.documentElement.classList.add('keyboard-open');
+    expect(type('12345')).toBe(true);
+    expect(type('123456')).toBe(false);
+    // Opened again to correct the code: a digit put back inside it, and one
+    // written over another, keep the keyboard.
+    expect(type('12456', 2)).toBe(true);
+    expect(type('129456', 3)).toBe(true);
+    expect(type('129457')).toBe(true);
+    // A pasted code is complete too.
+    expect(type('')).toBe(true);
+    pasteCode('123456');
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it('puts the cursor in the code field on a computer only', async () => {
+    const { startGuestFlow } = await import('../setup-guest.ts');
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    const settle = async () => {
+      await Promise.resolve();
+      for (const update of pendingUpdates.splice(0)) update();
+      await Promise.resolve();
+    };
+    // jsdom has no layout, so the visible step alone stands for it here.
+    document.getElementById('setup-join-area')!.removeAttribute('hidden');
+    const focus = vi.spyOn(input, 'focus');
+
+    startGuestFlow();
+    await settle();
+    expect(document.getElementById('setup-join-area')?.style.display).toBe('flex');
+    expect(focus).not.toHaveBeenCalled();
+
+    document.documentElement.toggleAttribute('data-hover-pointer', true);
+    onTestFinished(() => document.documentElement.removeAttribute('data-hover-pointer'));
+    focus.mockImplementation(() => {
+      // The browser ignores a focus on a step that is still hidden.
+      expect(document.getElementById('setup-join-area')?.style.display).toBe('flex');
+    });
+    shared.setupShowJoinArea(false);
+    startGuestFlow();
+    expect(focus).not.toHaveBeenCalled();
+    await settle();
+    expect(focus).toHaveBeenCalledOnce();
+
+    // A step left before it showed takes nothing.
+    focus.mockClear();
+    startGuestFlow();
+    shared.setupRenderActions([], 'row');
+    await settle();
+    expect(focus).not.toHaveBeenCalled();
   });
 
   it('reads the digits of any script once they are composed', () => {

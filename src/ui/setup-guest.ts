@@ -39,6 +39,7 @@ import {
   getSetupOverlayAbort,
 } from './setup-shared.ts';
 import { animateTransition } from './dom.ts';
+import { hasHoverPointer } from './hover-pointer.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
 import { navigateHome } from '../core/navigation.ts';
 import { showDialog } from './dialog.ts';
@@ -51,6 +52,7 @@ import { describeProRoomJoinFailure, enterProRoomFromSetup } from '../pro-room/s
 import { initGuestQrScanner, stopGuestQrScanner } from './setup-qr-scanner.ts';
 import { isStandardRoomRole } from '../rooms/authority.ts';
 import { restoreReturningDeviceSettings } from './returning-device-settings.ts';
+import { createLazyFeatureLoadError } from '../core/lazy-feature-failure.ts';
 
 // ─── Guest Flow ──────────────────────────────────────────────────
 
@@ -340,6 +342,7 @@ async function _handleProRoomJoin(code: string): Promise<void> {
 
 function proceedToGuestCode(mode: number): void {
   setPendingGuestRoleMode(mode);
+  const input = setupEl('setup-join-code') as HTMLInputElement | null;
 
   animateTransition(() => {
     setupShowRoleArea(false);
@@ -364,10 +367,15 @@ function proceedToGuestCode(mode: number): void {
       },
     ],
     'horizontal-with-back',
-    prepareGuestStartControls,
+    () => {
+      prepareGuestStartControls();
+      // Not before: the field takes no focus until its step shows. With a
+      // mouse the code can be typed at once; on a touch screen the keyboard
+      // would cover the QR button.
+      if (hasHoverPointer()) input?.focus({ preventScroll: true });
+    },
   );
 
-  const input = setupEl('setup-join-code') as HTMLInputElement | null;
   initGuestQrScanner({
     isCurrent: () =>
       isStandardRoomRole('guest') &&
@@ -387,6 +395,11 @@ function proceedToGuestCode(mode: number): void {
     },
     onError: (reason) => {
       setupSetGuestJoinError(null);
+      if (reason === 'decoder-reload-required') {
+        const error = createLazyFeatureLoadError('qr-scanner', reason);
+        bus.emit('app:lazy-feature-load-failed', 'qr-scanner', error);
+        return;
+      }
       const messageKey =
         reason === 'permission-denied'
           ? 'setup.camera_permission_denied'
@@ -410,7 +423,6 @@ function proceedToGuestCode(mode: number): void {
     } else {
       input.value = '';
     }
-    input.focus();
   }
 }
 

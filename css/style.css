@@ -9112,6 +9112,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--primary);
   }
 
+  /* The camera is black until its first picture. In the camera's own white:
+     the text colour would be dark on it in the light theme. */
+  .setup-qr-camera-spinner {
+    --material-elastic-size: 42px;
+    position: absolute;
+    inset: 0;
+    margin: auto;
+  }
+
+  .setup-qr-camera:not(.is-camera-starting) > .setup-qr-camera-spinner {
+    display: none;
+  }
+
+  @starting-style {
+    .setup-qr-camera.is-camera-starting > .setup-qr-camera-spinner {
+      opacity: 0;
+    }
+  }
+
   .setup-qr-close {
     position: absolute;
     inset: 0;

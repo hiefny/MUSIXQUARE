@@ -446,7 +446,18 @@ export function initSetup(): void {
   // Setup join code input
   const joinInput = document.getElementById('setup-join-code') as HTMLInputElement | null;
   if (joinInput) {
-    const keepSixDigits = () => keepDigitsInField(joinInput, 6);
+    let keptDigits = 0;
+    const keepSixDigits = () => {
+      const count = keepDigitsInField(joinInput, 6).length;
+      const completed = count === 6 && keptDigits < 6 && joinInput.selectionEnd === 6;
+      keptDigits = count;
+      // The phone's number pad covers the Start button and may have no key
+      // that closes it. A digit put back inside the code keeps it open: that
+      // person is still correcting.
+      if (completed && document.documentElement.classList.contains('keyboard-open')) {
+        joinInput.blur();
+      }
+    };
     joinInput.addEventListener('beforeinput', (e) => {
       if (e.inputType === 'insertText' && e.data && !/\d/.test(toAsciiDigits(e.data))) {
         e.preventDefault();
@@ -844,10 +855,11 @@ export function initSetup(): void {
       setPendingAutoJoinCode(startCode);
 
       // A room's Start screen bypasses initSetupOverlay(), so hide the app surface
-      // immediately instead of letting the 200ms auto-join delay flash it.
+      // immediately instead of letting it flash before that screen opens.
       _applyEntranceClasses();
 
-      // Prepare the complete invite surface in one synchronous first-paint scope.
+      // Prepare the complete invite surface in one synchronous first-paint scope,
+      // in the next task: the rest of the start-up (app.ts) runs first.
       setManagedTimer(
         'auto-join-start',
         () => {
@@ -860,7 +872,7 @@ export function initSetup(): void {
             bindSetupIntro(signal);
           });
         },
-        200,
+        0,
       );
     } else {
       // Normal flow: show setup overlay

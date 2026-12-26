@@ -1727,7 +1727,13 @@ interface BaseEventMap {
   'app:file-picker': [phase: 'open' | 'close'];
   'app:files-selected': [files: FileList | readonly File[] | null];
   'app:lazy-feature-load-failed': [
-    feature: 'announcement' | 'connect' | 'pro-room' | 'room-session' | 'visualizer-spectrum',
+    feature:
+      | 'announcement'
+      | 'connect'
+      | 'pro-room'
+      | 'qr-scanner'
+      | 'room-session'
+      | 'visualizer-spectrum',
     error: unknown,
   ];
 

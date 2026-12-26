@@ -16,6 +16,7 @@ vi.mock('../../core/log.ts', () => ({
 }));
 
 import { initGuestQrScanner, stopGuestQrScanner } from '../setup-qr-scanner.ts';
+import { setGuestQrScanBusy } from '../setup-qr-spinner.ts';
 
 type FrameCallback = (now: number) => void;
 
@@ -897,10 +898,10 @@ describe('guest setup QR scanner', () => {
   });
 });
 
-// Offline room guidance: the QR decoder is not in the install precache, so
-// offline its import can fail although the camera works. That failure names
-// the network; a camera failure, or a decoder failure while the browser
-// reports a network, keeps the camera message.
+// The QR decoder is not in the install precache, so its import can fail
+// although the camera works. That failure names the network, whatever the
+// browser reports; a camera failure, or a failure of the loaded decoder,
+// keeps the camera message.
 describe('a QR decoder that could not load', () => {
   function setOnline(online: boolean): void {
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: online });
@@ -938,17 +939,36 @@ describe('a QR decoder that could not load', () => {
     expect(document.getElementById('setup-qr-camera')?.hidden).toBe(true);
   });
 
-  it('keeps the camera message for a decoder that could not load while the browser reports a network', async () => {
-    const camera = fakeCamera();
+  it('names the network, and from the second failure in a row the refresh, while the browser reports a network', async () => {
     const onError = vi.fn();
     initGuestQrScanner({ isCurrent: () => true, onCode: vi.fn(), onError });
+    const scan = async (reason: string | null) => {
+      onError.mockClear();
+      const camera = fakeCamera();
+      await openScannerWithReadyCamera(camera);
+      if (reason) {
+        await vi.waitFor(() => expect(onError).toHaveBeenCalledExactlyOnceWith(reason));
+        expect(camera.stop).toHaveBeenCalledOnce();
+      } else {
+        await waitForScannerFrame();
+        stopGuestQrScanner();
+      }
+    };
+    await scan(null);
+
     failDecoderImport();
+    await scan('network-unavailable');
+    await scan('decoder-reload-required');
+    // A refresh without a network could lose the page.
+    setOnline(false);
+    await scan('network-unavailable');
+    setOnline(true);
 
-    await openScannerWithReadyCamera(camera);
-
-    await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
-    expect(onError).toHaveBeenCalledWith('camera-unavailable');
-    expect(camera.stop).toHaveBeenCalledOnce();
+    // A decoder that arrives starts the count again.
+    vi.doMock('jsqr', () => ({ default: mocks.decodeQr }));
+    await scan(null);
+    failDecoderImport();
+    await scan('network-unavailable');
   });
 
   it('keeps the camera message offline for a decoder that fails on a frame', async () => {
@@ -997,6 +1017,58 @@ describe('a QR decoder that could not load', () => {
     await flushScannerStart();
 
     expect(onError).toHaveBeenCalledExactlyOnceWith('permission-denied');
+  });
+
+  it('shows the camera as starting until its first picture, and not once it is closed', async () => {
+    const camera = document.getElementById('setup-qr-camera')!;
+    const starting = () => camera.classList.contains('is-camera-starting');
+    initGuestQrScanner({ isCurrent: () => true, onCode: vi.fn(), onError: vi.fn() });
+
+    getUserMedia.mockResolvedValue(fakeCamera().stream);
+    document.getElementById('btn-setup-qr-scan')?.click();
+    expect(starting()).toBe(true);
+    await runLayoutFrame();
+    expect(starting()).toBe(true);
+    document.getElementById('setup-qr-video')?.dispatchEvent(new Event('loadeddata'));
+    await flushScannerStart();
+    expect(starting()).toBe(false);
+
+    stopGuestQrScanner();
+    getUserMedia.mockReturnValue(new Promise(() => {}));
+    document.getElementById('btn-setup-qr-scan')?.click();
+    expect(starting()).toBe(true);
+    document.getElementById('btn-setup-qr-close')?.click();
+    expect(starting()).toBe(false);
+  });
+
+  it('keeps the spinner of a join that runs on while the camera closes', async () => {
+    const button = document.getElementById('btn-setup-qr-scan') as HTMLButtonElement;
+    button.innerHTML = '<span class="setup-qr-join-spinner is-paused"></span>';
+    const spinner = button.querySelector<HTMLElement>('.setup-qr-join-spinner')!;
+    mocks.decodeQr.mockReturnValueOnce({ data: 'https://musixquare.com/654321' });
+    initGuestQrScanner({
+      isCurrent: () => true,
+      // As setupSetGuestJoinBusy does when the join starts.
+      onCode: () => {
+        button.disabled = true;
+        setGuestQrScanBusy(button, true);
+      },
+      onError: vi.fn(),
+    });
+
+    await openScannerWithReadyCamera(fakeCamera());
+    await waitForScannerFrame();
+    runNextFrame(100);
+    expect(spinner.classList.contains('is-paused')).toBe(true);
+    await vi.waitFor(() => expect(button.hidden).toBe(false));
+    expect(document.getElementById('setup-qr-camera')?.hidden).toBe(true);
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(spinner.classList.contains('is-paused')).toBe(false);
+
+    // Another app in front of a running join closes no camera, nor its spinner.
+    setVisibility('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(button.getAttribute('aria-busy')).toBe('true');
   });
 
   it('keeps the guest join spinner paused while the camera scanner opens and closes', async () => {

@@ -324,6 +324,19 @@ describe('guest setup recovery', () => {
     expect(mocks.showToast.mock.calls[0]?.[0]).toBe('error.network_issue');
   });
 
+  it('offers the refresh of the other late features when the decoder keeps failing', () => {
+    startGuestFlow();
+
+    mocks.scannerCallbacks?.onError?.('decoder-reload-required');
+
+    expect(mocks.showToast).not.toHaveBeenCalled();
+    expect(mocks.busEmit).toHaveBeenCalledWith(
+      'app:lazy-feature-load-failed',
+      'qr-scanner',
+      expect.objectContaining({ name: 'LazyFeatureLoadError', feature: 'qr-scanner' }),
+    );
+  });
+
   it.each([
     ['permission-denied', 'setup.camera_permission_denied'],
     ['camera-not-found', 'setup.camera_not_found'],

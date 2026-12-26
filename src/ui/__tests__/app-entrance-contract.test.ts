@@ -209,7 +209,7 @@ describe('app entrance choreography contract', () => {
 
   it('prepares the reveal for direct invite URLs as well as ordinary onboarding', () => {
     expect(setupSource).toMatch(
-      /setPendingAutoJoinCode\(startCode\);[\s\S]*?_applyEntranceClasses\(\);[\s\S]*?setManagedTimer\([\s\S]*?'auto-join-start',[\s\S]*?showSetupOverlay\(\);[\s\S]*?startGuestFlow\(\);/u,
+      /setPendingAutoJoinCode\(startCode\);[\s\S]*?_applyEntranceClasses\(\);[\s\S]*?setManagedTimer\([\s\S]*?'auto-join-start',[\s\S]*?showSetupOverlay\(\);[\s\S]*?startGuestFlow\(\);[\s\S]*?\},\s*0,\s*\);/u,
     );
   });
 });

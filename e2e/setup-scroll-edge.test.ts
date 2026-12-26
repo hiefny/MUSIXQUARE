@@ -377,6 +377,11 @@ test.describe('phone setup scroll area', () => {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
+    // The last digit closes a phone's keyboard; tapping the field opens it again.
+    if (browserName === 'webkit') {
+      await expect(input).not.toBeFocused();
+      await input.focus();
+    }
     await expect(input).toBeFocused();
     await expect(clear).toBeVisible();
     await expect(clear).toHaveCSS('width', '44px');

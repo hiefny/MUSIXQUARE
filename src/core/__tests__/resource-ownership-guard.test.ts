@@ -2414,7 +2414,8 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
               sources,
               'src/youtube/iframe.ts',
               "  isYouTubeStartRoomStateHeld,\n} from './start-ownership.ts';\n",
-              "  isYouTubeStartRoomStateHeld,\n  isYouTubeStartSyncOwned,\n} from './start-ownership.ts';\n",
+              "  isYouTubeStartRoomStateHeld,\n  isYouTubeStartSyncOwned,\n} from './start-ownership.ts';\n" +
+                "import { isYouTubeAutoSyncPending } from './player-runtime-bridge.ts';\n",
             );
             replaceIn(
               sources,

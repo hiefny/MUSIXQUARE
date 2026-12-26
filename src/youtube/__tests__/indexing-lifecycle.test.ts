@@ -566,8 +566,10 @@ describe('YouTube load lifecycle', () => {
     setState('room.context', {
       kind: 'pro',
       roomId: 'pro-list-room',
-      epoch: 1,
       role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
       capabilities: [],
     });
     setState('playlist.items', [

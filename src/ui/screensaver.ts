@@ -80,10 +80,7 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
   frame.src = '/screensaver.html';
   frame.allow = "fullscreen 'self'";
   frame.allowFullscreen = true;
-  frame.setAttribute(
-    'sandbox',
-    'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox',
-  );
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
   Object.assign(frame.style, {
     width: '100%',
     height: '100%',

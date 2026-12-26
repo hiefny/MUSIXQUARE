@@ -298,9 +298,7 @@ describe('screensaver frame bridge', () => {
 
     expect(document.querySelectorAll('#screensaver-overlay')).toHaveLength(1);
     expect(frame.getAttribute('src')).toBe('/screensaver.html');
-    expect(frame.getAttribute('sandbox')).toBe(
-      'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox',
-    );
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');
     // The clock-only child needs no location permission.
     expect(frame.allow).toBe("fullscreen 'self'");
     expect(isAnyOverlayShown()).toBe(true);

@@ -28,6 +28,7 @@ import {
   showRoomCapabilityRequired,
 } from '../rooms/permission-feedback.ts';
 import { t } from '../i18n/index.ts';
+import { YOUTUBE_LIVE_HEAD_TOLERANCE_SEC } from '../youtube/constants.ts';
 import { isYouTubeStartArmBusy } from '../youtube/start-ownership.ts';
 import { isProPlaybackTrackSelectionPending } from '../pro-room/playback-authority-hooks.ts';
 import type { ProPlaybackUiControlPendingEvent, QueueItemId } from '../types/index.ts';
@@ -128,6 +129,16 @@ let _live: { readonly start: number; readonly head: number } | null = null;
 /** A live has no place before how far back it rewinds, and none after the present. */
 function toPlayablePosition(seconds: number): number {
   return _live ? Math.min(_live.head, Math.max(_live.start, seconds)) : seconds;
+}
+
+/**
+ * What the right end of a live's bar asks for: the present, which moved on
+ * during a drag. The host's iframe can know a later one than an
+ * administrator's, and limits what is past its own.
+ */
+function getPresentToAskFor(): number {
+  const margin = getState('network.hostConn') ? YOUTUBE_LIVE_HEAD_TOLERANCE_SEC : 0;
+  return toPlayablePosition(Infinity) + margin;
 }
 
 function showLiveButton(shown: boolean): void {
@@ -364,9 +375,8 @@ function commitSeek(slider: HTMLInputElement, seekTime: number): void {
     beginSeekDraft(slider);
     // PRO command admission emits its pending token synchronously. Release
     // the input draft only after that longer-lived projection can take over.
-    // The right end of a live is the present, which moved on during the drag.
     const atHead = _live !== null && seekTime >= Number(slider.max);
-    seekTo(atHead ? toPlayablePosition(Infinity) : toPlayablePosition(seekTime));
+    seekTo(atHead ? getPresentToAskFor() : toPlayablePosition(seekTime));
   } finally {
     finishSeekDraft(slider);
     endSeekGesture();

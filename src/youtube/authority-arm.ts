@@ -21,7 +21,12 @@ import {
   restoreYouTubeAudioVerified,
   writeYouTubeAudio,
 } from './iframe-audio.ts';
-import { isYouTubeLive, readYouTubeLength, resolveYouTubeLiveStart } from './live-start.ts';
+import {
+  isPastYouTubeLiveHead,
+  isYouTubeLive,
+  readYouTubeLength,
+  resolveYouTubeLiveStart,
+} from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 
 const PLAYER_STATE = Object.freeze({
@@ -618,17 +623,17 @@ export class YouTubeAuthorityArmController {
   }
 
   /**
-   * A live plays only what its broadcast still holds, and 0:00 is not where a
-   * fresh start of one belongs. While the room can still move this start,
-   * the position it should take instead; null when the target stands. An
-   * iframe that rested lands early, before it hears of the newest parts: the
-   * seek after this warm-up reaches the target.
+   * A live plays only what its broadcast still holds, and neither 0:00 nor a
+   * position that is yet to come is where one starts. While the room can still
+   * move this start, the position it should take instead; null when the target
+   * stands. An iframe that rested lands early, before it hears of the newest
+   * parts: the seek after this warm-up reaches the target.
    */
   #liveStartElsewhere(run: ActiveRun): number | null {
     if (!run.live || !run.roomStart) return null;
     const position = run.player.getCurrentTime();
     const start =
-      run.roomStart.kind === 'fresh'
+      run.roomStart.kind === 'fresh' || isPastYouTubeLiveHead(run.player, run.targetSeconds)
         ? (resolveYouTubeLiveStart(run.player, position) ?? position)
         : Math.max(position, run.targetSeconds);
     return Math.abs(start - run.targetSeconds) > YOUTUBE_LIVE_HEAD_TOLERANCE_SEC ? start : null;

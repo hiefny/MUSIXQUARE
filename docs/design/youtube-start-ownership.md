@@ -347,8 +347,12 @@ starts (row H5), or a guest between the host's ABORT and its next command (row G
   not hold the room's part yet, or a live that cannot be rewound, keeps its place instead of
   seeking again with every heartbeat. An iframe that rests, or plays an old part from its buffer,
   hears of no new part for a while, so the live's present moves on with the clock from the newest
-  part it named; a seek to a present it has not heard of lands early, and the start stays
-  unresolved until the iframe loads again and names it.
+  part it named. A seek to a present it has not heard of lands early but makes it hear, so a fresh
+  start goes there too, never to 0:00, and stays unresolved until the iframe names that part. An
+  administrator's right end asks for more than the present their own iframe knows, and the host
+  limits it. In a PRO room, a start past everything broadcast so far moves to the live's present.
+  A PRO room stores a position, so the present chosen while it rests is as far behind at the next
+  PLAY as that rest lasted.
 - No audio, UI or wire change.
 
 ## Module reason

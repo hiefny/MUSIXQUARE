@@ -17,11 +17,12 @@
  *   itself. Near the head its `seekableEnd` is the position the iframe plays,
  *   and `duration` the end of its newest segment. On some devices `duration`
  *   stays an hour too long for as long as the live plays (`keepsWrongLength`).
- * - A paused iframe hears of no new segment, and a seek reaches no further
- *   than the last one it knows. It is up to date again as soon as it plays.
- * - One that plays far behind the head loads all it knows ahead of time. It
- *   hears of newer segments only when it gets near the end of those: in the
- *   browser, a host a minute behind heard of none for a minute (`loadsAhead`).
+ * - A paused iframe hears of no new segment until it is told to seek. That seek
+ *   still reaches no further than the last one it knew.
+ * - Most are up to date again as soon as they play. One that holds all it knows
+ *   ahead of time (`loadsAhead`) goes on from there, and hears of newer
+ *   segments only when it gets near the end of those: in the browser, a host a
+ *   minute behind heard of none for a minute.
  */
 import type { YouTubePlayerInstance } from '../../_state.ts';
 import type { FakeYtPlayer } from './fake-yt-player.ts';
@@ -60,11 +61,9 @@ export function makeIframeLive(
   let playedAt = [1, 2, 3].includes(fake.__state) ? madeAt : null;
   const known = () => playedAt !== null && Date.now() - playedAt >= (options.knownAfterMs ?? 0);
   let heardEnd = 0;
-  const newestEnd = () => {
-    if (!options.loadsAhead || heardEnd - getCurrentTime() < AT_HEAD_SEC)
-      heardEnd = Math.floor(head() / SEGMENT_SEC) * SEGMENT_SEC;
-    return heardEnd;
-  };
+  const hear = () => (heardEnd = Math.floor(head() / SEGMENT_SEC) * SEGMENT_SEC);
+  const newestEnd = () =>
+    !options.loadsAhead || heardEnd - getCurrentTime() < AT_HEAD_SEC ? hear() : heardEnd;
   const oldestStart = () => Math.max(0, newestEnd() - options.rewindSec);
   let sought = false;
   let length = 0;
@@ -82,8 +81,6 @@ export function makeIframeLive(
     set: (next: number) => {
       if (next === state) return;
       if (next === 1 || next === 3) playedAt ??= Date.now();
-      // Going on after a rest loads again.
-      if (state === 2) heardEnd = 0;
       state = next;
       latchLength();
       if (next === 2) postTimes();
@@ -105,10 +102,11 @@ export function makeIframeLive(
   let posted: ProgressState | undefined;
   let postedEnd = 0;
   let wrongLength = 0;
-  const postTimes = () => {
+  const postTimes = (end = newestEnd()) => {
     if (!known()) return;
-    const current = fake.getCurrentTime();
-    postedEnd = newestEnd();
+    openEnd();
+    const current = getCurrentTime();
+    postedEnd = end;
     if (options.keepsWrongLength) wrongLength ||= postedEnd + FIRST_LENGTH_EXTRA_SEC;
     const atHead = state !== 2 && postedEnd - current < AT_HEAD_SEC;
     posted = {
@@ -129,6 +127,7 @@ export function makeIframeLive(
     sought = true;
     const end = state === 2 && posted ? postedEnd : newestEnd();
     seekTo(Math.min(end, Math.max(oldestStart(), target)), allowAhead);
+    if (state === 2) postTimes(hear());
   };
   fake.playVideo = () => {
     openEnd();

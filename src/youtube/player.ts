@@ -578,6 +578,7 @@ import {
   isYouTubeLivePresentUnheard,
   limitYouTubeSeek,
   readYouTubeLength,
+  readYouTubeLiveTimeline,
   resolveYouTubeLiveStart,
   setUnresolvedFreshYouTubeStart,
 } from './live-start.ts';
@@ -1001,15 +1002,22 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
   const videoId = (overrides?.videoId ?? player.getVideoData?.()?.video_id) || '';
   // Pausing a shared start leaves a live where that start would have begun.
   const isFreshStart = overrides?.freshStart === true || pausesSharedStart;
-  const iframeTime = isFreshStart ? (player.getCurrentTime?.() ?? 0) : 0;
-  const liveStart = isFreshStart ? resolveYouTubeLiveStart(player, iframeTime, videoId) : null;
+  const roomTime = isFreshStart ? toCanonicalYouTubeTime(player.getCurrentTime?.() ?? 0) : 0;
+  const liveStart = isFreshStart ? resolveYouTubeLiveStart(player, roomTime, videoId) : null;
   // Any other pause keeps the mark: it chooses no position either.
   if (isFreshStart || targetState !== 2)
     setUnresolvedFreshYouTubeStart(isFreshStart && liveStart === null ? player : null);
-  const skipSeek = liveStart === null ? overrides?.skipSeek : liveStart === iframeTime;
+  // 0:00 of a live is hours back. One whose iframe has not heard of its present
+  // gets as near as it can and hears by that seek; the mark sends the room on.
+  const freshTarget =
+    liveStart ??
+    (isFreshStart && isYouTubeLive(player, videoId)
+      ? (readYouTubeLiveTimeline(player)?.head ?? roomTime)
+      : null);
+  const skipSeek = freshTarget === null ? overrides?.skipSeek : freshTarget === roomTime;
   const resolvedTarget = resolveCoordinatorLocalTarget(
     player,
-    liveStart ?? targetTime,
+    freshTarget ?? targetTime,
     targetState === 1,
   );
   const canonicalTargetTime = resolvedTarget.canonicalTime;

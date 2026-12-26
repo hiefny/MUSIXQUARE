@@ -135,6 +135,8 @@ const gu: Record<I18nKey, string> = {
   'player.visualizer': 'ઑડિયો વિઝ્યુઅલાઇઝર',
   'player.seek': 'પ્લેબૅકનું સ્થાન',
   'player.seek_unavailable_system_audio': 'સિસ્ટમ ઑડિયો શેર થતો હોય ત્યારે પ્લેબૅકનું સ્થાન બદલી શકાતું નથી',
+  'player.live': 'લાઇવ',
+  'player.go_live': 'લાઇવ પર જાઓ',
   'player.volume': 'અવાજનું સ્તર',
   'player.toggle_mute': 'અવાજ બંધ',
   'player.fullscreen': 'પૂર્ણ સ્ક્રીન',

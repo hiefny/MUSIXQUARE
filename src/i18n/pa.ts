@@ -134,6 +134,8 @@ const pa: Record<I18nKey, string> = {
   'player.visualizer': 'ਆਡੀਓ ਵਿਜ਼ੁਅਲਾਈਜ਼ਰ',
   'player.seek': 'ਪਲੇਬੈਕ ਸਥਿਤੀ',
   'player.seek_unavailable_system_audio': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਹੋਣ ਦੌਰਾਨ ਪਲੇਬੈਕ ਸਥਿਤੀ ਨਹੀਂ ਬਦਲੀ ਜਾ ਸਕਦੀ',
+  'player.live': 'ਲਾਈਵ',
+  'player.go_live': 'ਲਾਈਵ ਉੱਤੇ ਜਾਓ',
   'player.volume': 'ਆਵਾਜ਼ ਦਾ ਪੱਧਰ',
   'player.toggle_mute': 'ਆਵਾਜ਼ ਬੰਦ',
   'player.fullscreen': 'ਪੂਰੀ ਸਕ੍ਰੀਨ',

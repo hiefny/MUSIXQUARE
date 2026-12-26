@@ -132,6 +132,8 @@ const tr: Record<I18nKey, string> = {
   'player.visualizer': 'Ses görselleştiricisi',
   'player.seek': 'Oynatma konumu',
   'player.seek_unavailable_system_audio': 'Sistem sesi paylaşılırken oynatma konumu değiştirilemez',
+  'player.live': 'Canlı',
+  'player.go_live': 'Canlı yayına git',
   'player.volume': 'Ses düzeyi',
   'player.toggle_mute': 'Sesi kapat',
   'player.fullscreen': 'Tam ekran',

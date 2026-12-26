@@ -138,6 +138,8 @@ const fi: Record<I18nKey, string> = {
   'player.seek': 'Toistokohta',
   'player.seek_unavailable_system_audio':
     'Toistokohtaa ei voi siirtää, kun järjestelmän ääntä jaetaan',
+  'player.live': 'Suora',
+  'player.go_live': 'Siirry suoraan lähetykseen',
   'player.volume': 'Äänenvoimakkuus',
   'player.toggle_mute': 'Mykistä',
   'player.fullscreen': 'Koko näyttö',

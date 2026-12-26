@@ -135,6 +135,8 @@ const bg: Record<I18nKey, string> = {
   'player.visualizer': 'Визуализация на звука',
   'player.seek': 'Позиция на възпроизвеждане',
   'player.seek_unavailable_system_audio': 'Не можеш да превърташ, докато се споделя системен звук',
+  'player.live': 'На живо',
+  'player.go_live': 'Към предаването на живо',
   'player.volume': 'Сила на звука',
   'player.toggle_mute': 'Без звук',
   'player.fullscreen': 'Цял екран',

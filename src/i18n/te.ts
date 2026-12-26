@@ -134,6 +134,8 @@ const te: Record<I18nKey, string> = {
   'player.visualizer': 'ఆడియో విజువలైజర్',
   'player.seek': 'ప్లేబ్యాక్ స్థానం',
   'player.seek_unavailable_system_audio': 'సిస్టమ్ ఆడియో షేర్ చేస్తున్నప్పుడు ప్లేబ్యాక్ స్థానాన్ని మార్చలేరు',
+  'player.live': 'లైవ్',
+  'player.go_live': 'లైవ్‌కు వెళ్లు',
   'player.volume': 'వాల్యూమ్',
   'player.toggle_mute': 'మ్యూట్',
   'player.fullscreen': 'ఫుల్‌స్క్రీన్',

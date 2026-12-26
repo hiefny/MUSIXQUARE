@@ -229,6 +229,8 @@ const ja: Record<I18nKey, string> = {
   'player.visualizer': 'オーディオビジュアライザー',
   'player.seek': '再生位置',
   'player.seek_unavailable_system_audio': 'システムオーディオの共有中は再生位置を移動できません',
+  'player.live': 'ライブ',
+  'player.go_live': '現在のライブ配信へ移動',
   'player.volume': '音量',
   'player.toggle_mute': 'ミュート',
   'player.fullscreen': '全画面表示',

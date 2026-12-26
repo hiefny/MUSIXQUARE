@@ -132,6 +132,8 @@ const ko = {
   'player.visualizer': '오디오 비주얼라이저',
   'player.seek': '재생 위치',
   'player.seek_unavailable_system_audio': '시스템 오디오 공유 중에는 재생 위치를 이동할 수 없어요',
+  'player.live': '라이브',
+  'player.go_live': '지금 방송으로 이동',
   'player.volume': '볼륨',
   'player.toggle_mute': '음소거',
   'player.fullscreen': '전체 화면',

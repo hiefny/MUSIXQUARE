@@ -136,6 +136,8 @@ const nb: Record<I18nKey, string> = {
   'player.visualizer': 'Lydvisualisering',
   'player.seek': 'Avspillingsposisjon',
   'player.seek_unavailable_system_audio': 'Du kan ikke spole mens systemlyd deles',
+  'player.live': 'Direkte',
+  'player.go_live': 'Gå til direktesendingen',
   'player.volume': 'Volum',
   'player.toggle_mute': 'Demp',
   'player.fullscreen': 'Fullskjerm',

@@ -207,6 +207,11 @@
     direction: ltr;
   }
 
+  /* A live's word stands at the end of the bar, but its dot leads the word. */
+  html[dir='rtl'] .time-live-btn {
+    direction: rtl;
+  }
+
   /* Volume and ordinary setting sliders follow the RTL reading edge. range-drag.ts reads
  * their computed direction so pointer math agrees with native keyboard input. */
   html[dir='rtl'] #volume-slider,

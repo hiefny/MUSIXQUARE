@@ -133,6 +133,8 @@ const he: Record<I18nKey, string> = {
   'player.visualizer': 'תצוגה חזותית של השמע',
   'player.seek': 'מיקום ההפעלה',
   'player.seek_unavailable_system_audio': 'אי אפשר לשנות מיקום בזמן שיתוף שמע המערכת',
+  'player.live': 'שידור חי',
+  'player.go_live': 'מעבר לשידור החי',
   'player.volume': 'עוצמת הקול',
   'player.toggle_mute': 'השתקה',
   'player.fullscreen': 'מסך מלא',

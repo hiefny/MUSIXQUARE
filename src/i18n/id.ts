@@ -231,6 +231,8 @@ const id: Record<I18nKey, string> = {
   'player.seek': 'Posisi pemutaran',
   'player.seek_unavailable_system_audio':
     'Posisi pemutaran tidak dapat diubah saat audio sistem dibagikan',
+  'player.live': 'Live',
+  'player.go_live': 'Ke siaran langsung',
   'player.volume': 'Volume',
   'player.toggle_mute': 'Bisukan',
   'player.fullscreen': 'Layar penuh',

@@ -31,7 +31,7 @@ import { t } from '../i18n/index.ts';
 import { isYouTubeStartArmBusy } from '../youtube/start-ownership.ts';
 import { isProPlaybackTrackSelectionPending } from '../pro-room/playback-authority-hooks.ts';
 import type { ProPlaybackUiControlPendingEvent, QueueItemId } from '../types/index.ts';
-import { setControlUnavailable } from './control-hint.ts';
+import { setControlHint, setControlUnavailable } from './control-hint.ts';
 import {
   awaitsDragDirection,
   cancelRangeDrag,
@@ -100,7 +100,7 @@ export function seekFromTimeLink(seconds: number, label: string): void {
     showToast(t('chat.seek_past_end', { time: label }));
     return;
   }
-  seekTo(seconds);
+  seekTo(toPlayablePosition(seconds));
 }
 
 /**
@@ -118,6 +118,57 @@ function getSeekUnavailableTip(reason: SeekUnavailableReason): string {
 
 const UNAVAILABLE_TIME_TEXT = '-:--';
 
+/**
+ * What the running live on the bar can play now, or null for anything else. Its
+ * bar runs from how far back it rewinds to the present, and the place of the
+ * total time is the button that goes there.
+ */
+let _live: { readonly start: number; readonly head: number } | null = null;
+
+/** A live has no place before how far back it rewinds, and none after the present. */
+function toPlayablePosition(seconds: number): number {
+  return _live ? Math.min(_live.head, Math.max(_live.start, seconds)) : seconds;
+}
+
+function showLiveButton(shown: boolean): void {
+  const total = document.getElementById('time-dur');
+  const button = document.getElementById('time-live');
+  if (total) total.hidden = shown;
+  if (button) button.hidden = !shown;
+}
+
+/** The bar shows something else: it starts at 0 again, and its length is unknown. */
+function leaveLiveTimeline(): void {
+  if (!_live) return;
+  _live = null;
+  showLiveButton(false);
+  const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
+  const total = document.getElementById('time-dur');
+  if (slider) {
+    slider.min = '0';
+    setSeekSliderMax(slider, '0');
+    setSeekSliderValue(slider, '0');
+  }
+  if (total) setTextInPlace(total, UNAVAILABLE_TIME_TEXT);
+}
+
+function renderLiveTimeline(
+  slider: HTMLInputElement | null,
+  live: NonNullable<typeof _live>,
+): void {
+  if (!_live) showLiveButton(true);
+  _live = live;
+  // A drag, or keys still moving the bar, keep the ends they began with.
+  if (!slider || getState('player.isSeeking')) return;
+  // The range counts its steps from its left end, so a whole second there keeps
+  // every value at the tenths that snapSeekValue writes.
+  const min = String(Math.min(Math.ceil(live.start), Math.floor(live.head)));
+  const max = String(Math.floor(live.head * 10) / 10);
+  if (slider.min === min && slider.max === max) return;
+  slider.min = min;
+  setSeekSliderMax(slider, max);
+}
+
 function getTimelineUnavailableReason(): 'no-media' | 'system-audio' | null {
   const mode = getPlaybackModeActivitySnapshot().mode;
   if (mode === 'system-audio') return 'system-audio';
@@ -128,6 +179,7 @@ function getTimelineUnavailableReason(): 'no-media' | 'system-audio' | null {
 function renderUnavailableTimeline(
   reason: 'no-media' | 'system-audio' = getTimelineUnavailableReason() ?? 'no-media',
 ): void {
+  leaveLiveTimeline();
   const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
   const current = document.getElementById('time-curr');
   const total = document.getElementById('time-dur');
@@ -136,9 +188,7 @@ function renderUnavailableTimeline(
     setSeekSliderMax(slider, '0');
     // The control-hint helper owns availability; the seek gate's reason, when
     // there is one, names the blocking state more precisely than the timeline.
-    setControlUnavailable(slider, getSeekUnavailableTip(getSeekUnavailableReason() ?? reason), {
-      describe: true,
-    });
+    renderSeekAvailability(slider, getSeekUnavailableReason() ?? reason);
     // The description says why. The same words as the value would be read twice.
     slider.setAttribute('aria-valuetext', '0:00');
   }
@@ -175,8 +225,8 @@ function setSeekSliderMax(slider: HTMLInputElement, value: string): void {
 // index.html gives the seek range step="0.1". The browser rounds every value
 // to that step, one step lower past a max between steps, so this string is
 // exactly what slider.value reads back.
-function snapSeekValue(seconds: number, max: number): string {
-  return String(Math.min(Math.round(seconds * 10), Math.floor(max * 10)) / 10);
+function snapSeekValue(seconds: number, max: number, min = 0): string {
+  return String(Math.max(min, Math.min(Math.round(seconds * 10), Math.floor(max * 10)) / 10));
 }
 
 const SEEK_DRAFT_RELEASE_TIMER = 'seekbar-draft-release';
@@ -269,8 +319,20 @@ function syncSeekAvailability(
   slider = document.getElementById('seek-slider') as HTMLInputElement | null,
 ): void {
   if (!slider) return;
-  const reason = getSeekUnavailableReason();
-  setControlUnavailable(slider, reason ? getSeekUnavailableTip(reason) : null, { describe: true });
+  renderSeekAvailability(slider, getSeekUnavailableReason());
+}
+
+/** The live button is the bar's right end, so it is unavailable with the bar. */
+function renderSeekAvailability(
+  slider: HTMLInputElement,
+  reason: SeekUnavailableReason | null,
+): void {
+  const tip = reason ? getSeekUnavailableTip(reason) : null;
+  setControlUnavailable(slider, tip, { describe: true });
+  const liveButton = document.getElementById('time-live');
+  if (!liveButton) return;
+  setControlHint(liveButton, t('player.go_live'));
+  setControlUnavailable(liveButton, tip, { describe: true });
 }
 
 function finishSeekDraft(slider?: HTMLInputElement): void {
@@ -300,11 +362,24 @@ function commitSeek(slider: HTMLInputElement, seekTime: number): void {
     beginSeekDraft(slider);
     // PRO command admission emits its pending token synchronously. Release
     // the input draft only after that longer-lived projection can take over.
-    seekTo(seekTime);
+    // The right end of a live is the present, which moved on during the drag.
+    const atHead = _live !== null && seekTime >= Number(slider.max);
+    seekTo(atHead ? toPlayablePosition(Infinity) : toPlayablePosition(seekTime));
   } finally {
     finishSeekDraft(slider);
     endSeekGesture();
   }
+}
+
+/** Finish a drag at the right end of a live, wherever the bar is. */
+function seekToLiveHead(slider: HTMLInputElement): void {
+  dropSeekKeyTarget();
+  beginSeekGesture();
+  _seekKeyGesture = false;
+  _seekDenialFeedbackActive = false;
+  const head = Number(slider.max);
+  if (!getSeekUnavailableReason()) renderSeekPosition(head);
+  commitSeek(slider, head);
 }
 
 function endSeekGesture(): void {
@@ -358,6 +433,9 @@ function initSeekBarInput(signal?: AbortSignal): void {
   const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
   if (!slider) return;
   _lastSeekValue = Number(slider.value);
+  document
+    .getElementById('time-live')
+    ?.addEventListener('click', () => seekToLiveHead(slider), { signal });
 
   let activePointerId: number | null = null;
   const beginPointerDraft = (event: Event, announce = true) => {
@@ -709,6 +787,7 @@ function initSeekBarBusHandlers(): void {
   endSeekGesture();
   clearPendingSeekProjections();
   _proPlaybackTransitionLoading = false;
+  leaveLiveTimeline();
 
   const refreshAvailability = () => {
     const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
@@ -741,6 +820,8 @@ function initSeekBarBusHandlers(): void {
   });
   _busScope.on('state:playlist.currentQueueItemId', cancelSeekGesture);
   _busScope.on('state:youtube.currentSubIndex', cancelSeekGesture);
+  _busScope.on('state:playlist.currentQueueItemId', leaveLiveTimeline);
+  _busScope.on('state:youtube.currentSubIndex', leaveLiveTimeline);
   _busScope.on('state:playback.mode', cancelSeekGesture);
   _busScope.on('state:demo.active', cancelSeekGesture);
   _busScope.on('state:network.hostConn', cancelSeekGesture);
@@ -788,6 +869,7 @@ function initSeekBarBusHandlers(): void {
       renderUnavailableTimeline(timelineReason);
       return;
     }
+    leaveLiveTimeline();
     const slider = document.getElementById('seek-slider') as HTMLInputElement | null;
     const tTotal = document.getElementById('time-dur');
     if (slider) {
@@ -962,6 +1044,7 @@ function initSeekBarBusHandlers(): void {
     if (mode === 'system-audio' || mode === null) {
       renderUnavailableTimeline(mode === 'system-audio' ? 'system-audio' : 'no-media');
     } else if (mode === 'file') {
+      leaveLiveTimeline();
       const buf = getCurrentAudioBuffer();
       if (buf && Number.isFinite(buf.duration) && buf.duration > 0) {
         if (slider) setSeekSliderMax(slider, String(buf.duration));
@@ -980,7 +1063,7 @@ function initSeekBarBusHandlers(): void {
   // values while paused. Seek input, renderSeekPosition, ui:seek-reset and
   // renderUnavailableTimeline also write these nodes, so compare with the live
   // DOM, not a private cache, and write only what differs.
-  _busScope.on('ui:time-update', (currentFormatted, totalFormatted, currentTime, duration) => {
+  _busScope.on('ui:time-update', (currentFormatted, totalFormatted, seconds, duration, live) => {
     const timelineReason = getTimelineUnavailableReason();
     if (timelineReason) {
       renderUnavailableTimeline(timelineReason);
@@ -991,11 +1074,18 @@ function initSeekBarBusHandlers(): void {
     const tt = document.getElementById('time-dur');
     const projected = getState('player.isSeeking') || getPendingSeekProjection() !== null;
 
+    if (live) {
+      renderLiveTimeline(slider, live);
+      if (slider && !projected) {
+        const value = snapSeekValue(seconds, live.head, Number(slider.min));
+        if (slider.value !== value) setSeekSliderValue(slider, value);
+      }
+    } else if (duration > 0) leaveLiveTimeline();
     if (slider && duration > 0) {
       // A new max can move the value, so compare the value after it.
       if (slider.max !== String(duration)) setSeekSliderMax(slider, String(duration));
       if (!projected) {
-        const value = snapSeekValue(currentTime, duration);
+        const value = snapSeekValue(seconds, duration);
         if (slider.value !== value) setSeekSliderValue(slider, value);
       }
     }

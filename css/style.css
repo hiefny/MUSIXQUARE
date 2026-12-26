@@ -13432,6 +13432,43 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
+  /* A live has no total time. Its word stands there and goes to the present,
+     pressed like a slider's default. The times are 14px high in every
+     language, but the word's own face would make the row up to 11px higher. */
+  .time-live-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-main);
+    font-size: inherit;
+    font-weight: var(--font-weight-label);
+    line-height: 14px;
+    white-space: nowrap;
+  }
+
+  .time-live-btn[hidden] {
+    display: none;
+  }
+
+  /* Between the seek bar 8px above and the volume below. */
+  .time-live-btn::before {
+    inset: -8px -8px -14px;
+  }
+
+  .time-live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    color: var(--danger-foreground);
+    background: currentColor;
+  }
+
+  /* Dimmed with the seek bar, whose right end it is. */
+  .time-live-btn[aria-disabled='true'] {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
   /* SVG color utilities used by inline icons */
   .svg-fill-sub-08 {
     fill: var(--text-sub);
@@ -16873,6 +16910,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-color: GrayText;
     color: GrayText !important;
     opacity: 1 !important;
+  }
+
+  /* Only a system colour stays on a surface here. */
+  .time-live-dot {
+    background: ButtonText;
+  }
+
+  .time-live-btn[aria-disabled='true'] .time-live-dot {
+    background: GrayText;
   }
 
   /* Settings sync, YouTube and system audio lock a whole group or list, not

@@ -1364,6 +1364,160 @@ describe('initSeekBar playback mode gates', () => {
     expect(slider.getAttribute('aria-valuetext')).toBe('0:03');
   });
 
+  describe('while a live plays', () => {
+    const START = 4_500_635;
+    const HEAD = 4_543_835;
+    const slider = () => document.getElementById('seek-slider') as HTMLInputElement;
+    const word = () => document.getElementById('time-live') as HTMLButtonElement;
+    const total = () => document.getElementById('time-dur')!;
+    const filled = () => slider().style.getPropertyValue('--range-progress');
+
+    /** One tick of the YouTube loop, as iframe.ts sends it for a live. */
+    function tick(position: number, start = START, head = HEAD): void {
+      bus.emit('ui:time-update', `fmt:${Math.floor(position)}`, 'fmt:0', position, 0, {
+        start,
+        head,
+      });
+    }
+
+    beforeEach(() => {
+      document.body.innerHTML = `
+        <input id="seek-slider" type="range" min="0" max="0" value="0" step="0.1"
+          data-keyboard-step="5" />
+        <span id="time-curr"></span><span id="time-dur">-:--</span>
+        <button id="time-live" hidden><span data-i18n="player.live">Live</span></button>`;
+      setState('playback.mode', 'youtube');
+      setState('playback.activity', 'playing');
+      setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+      initSeekBar();
+      installRangeDragGuard();
+    });
+
+    it('spans what the live can play, and is full at the present', () => {
+      tick(HEAD);
+      expect([slider().min, slider().max, slider().value]).toEqual([
+        String(START),
+        String(HEAD),
+        String(HEAD),
+      ]);
+      expect(filled()).toBe('100%');
+      expect(slider().getAttribute('aria-valuetext')).toBe(`fmt:${HEAD}`);
+
+      tick(START + (HEAD - START) / 4, START, HEAD);
+      expect(filled()).toBe('25%');
+      // A broadcast of 40 minutes, and the iframe's own fractions.
+      tick(2_400.37, 0, 2_400.37);
+      expect([slider().min, slider().max, filled()]).toEqual(['0', '2400.3', '100%']);
+      tick(4_543_835.96, 4_500_635.42, 4_543_835.96);
+      expect([slider().min, slider().value]).toEqual(['4500636', '4543835.9']);
+      expect(filled()).toBe('100%');
+      // Paused for longer than the live rewinds.
+      tick(START - 60);
+      expect(filled()).toBe('0%');
+    });
+
+    it('shows its word in the place of the total time until something else plays', () => {
+      expect(word().hidden).toBe(true);
+      tick(HEAD);
+      expect([word().hidden, total().hidden]).toEqual([false, true]);
+
+      bus.emit('ui:time-update', '1:23', '4:56', 83, 296);
+      expect([word().hidden, total().hidden]).toEqual([true, false]);
+      expect([slider().min, slider().max, slider().value]).toEqual(['0', '296', '83']);
+      expect(total().textContent).toBe('4:56');
+    });
+
+    it.each([
+      [
+        'another track',
+        () =>
+          setState('playlist.currentQueueItemId', '20000000-0000-4000-8000-000000000002' as never),
+      ],
+      ['another video of a YouTube playlist', () => setState('youtube.currentSubIndex', 3)],
+      ['nothing', () => setState('playback.mode', null)],
+      ['a file', () => setState('playback.mode', 'file')],
+      ['system audio', () => setState('playback.mode', 'system-audio')],
+    ])('starts at 0 again, without a length, for %s', (_label, change) => {
+      tick(HEAD);
+      change();
+      expect([slider().min, slider().max, slider().value]).toEqual(['0', '0', '0']);
+      expect([word().hidden, total().hidden]).toEqual([true, false]);
+      expect(total().textContent).toBe('-:--');
+    });
+
+    it('goes to the present by its word, wherever the bar is', () => {
+      tick(START + 100);
+      expect(word().title).toBe(t('player.go_live'));
+      word().click();
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(HEAD);
+      expect(slider().value).toBe(String(HEAD));
+      expect(document.getElementById('time-curr')?.textContent).toBe(`fmt:${HEAD}`);
+      expect(getState('player.isSeeking')).toBe(false);
+    });
+
+    it('explains the word as it explains the bar to somebody who may not move it', () => {
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { open: true } as DataConnection);
+      tick(HEAD - 3_000);
+      vi.mocked(getTrackPosition).mockReturnValue(HEAD - 3_000);
+      expect(word().getAttribute('aria-disabled')).toBe('true');
+      expect(word().title).toBe(slider().title);
+      expect(document.getElementById('time-live-reason')?.textContent).toBe(slider().title);
+
+      slider().value = String(START);
+      slider().dispatchEvent(new Event('change'));
+      const refusal = vi.mocked(showToast).mock.lastCall;
+      vi.mocked(showToast).mockClear();
+      word().click();
+      word().click();
+
+      expect(vi.mocked(showToast).mock.calls).toEqual([refusal, refusal]);
+      expect(seekTo).not.toHaveBeenCalled();
+      expect(slider().value).toBe(String(HEAD - 3_000));
+    });
+
+    it('leaves a drag alone while the live moves on, and its right end is now', () => {
+      tick(HEAD);
+      slider().dispatchEvent(seekPointer('pointerdown', 1));
+      slider().value = String(HEAD - 7_200);
+      slider().dispatchEvent(new Event('input'));
+      tick(HEAD + 20, START + 20, HEAD + 20);
+      expect([slider().min, slider().max]).toEqual([String(START), String(HEAD)]);
+      expect(slider().value).toBe(String(HEAD - 7_200));
+
+      slider().value = slider().max;
+      slider().dispatchEvent(new Event('input'));
+      slider().dispatchEvent(new Event('change'));
+      expect(seekTo).toHaveBeenCalledExactlyOnceWith(HEAD + 20);
+
+      tick(HEAD + 20, START + 20, HEAD + 20);
+      expect([slider().min, slider().max]).toEqual([String(START + 20), String(HEAD + 20)]);
+    });
+
+    it('steps by seconds with the keys, and not past its ends', () => {
+      setState('playback.activity', 'paused');
+      const press = (key: string) => {
+        slider().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        slider().dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+      };
+      tick(START + 12);
+      press('ArrowRight');
+      expect(seekTo).toHaveBeenLastCalledWith(START + 17);
+      for (let i = 0; i < 6; i++) press('ArrowLeft');
+      expect(seekTo).toHaveBeenLastCalledWith(START);
+    });
+
+    it('follows a time link only to a place the live can play', () => {
+      tick(HEAD);
+      seekFromTimeLink(225, '3:45');
+      expect(seekTo).toHaveBeenLastCalledWith(START);
+      seekFromTimeLink(HEAD - 60, 'time');
+      expect(seekTo).toHaveBeenLastCalledWith(HEAD - 60);
+      seekFromTimeLink(HEAD + 600, 'time');
+      expect(seekTo).toHaveBeenLastCalledWith(HEAD);
+    });
+  });
+
   it('atomically replaces a stale media timeline when system audio takes ownership', () => {
     setState('playback.mode', 'youtube');
     setState('playback.activity', 'playing');

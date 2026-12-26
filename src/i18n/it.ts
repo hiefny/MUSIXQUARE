@@ -135,6 +135,8 @@ const it: Record<I18nKey, string> = {
   'player.seek': 'Posizione di riproduzione',
   'player.seek_unavailable_system_audio':
     'Non puoi cambiare posizione durante la condivisione dell’audio di sistema',
+  'player.live': 'In diretta',
+  'player.go_live': 'Vai alla diretta',
   'player.volume': 'Volume',
   'player.toggle_mute': 'Disattiva audio',
   'player.fullscreen': 'Schermo intero',

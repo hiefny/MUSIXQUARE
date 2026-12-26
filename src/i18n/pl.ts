@@ -133,6 +133,8 @@ const pl: Record<I18nKey, string> = {
   'player.seek': 'Pozycja odtwarzania',
   'player.seek_unavailable_system_audio':
     'Podczas udostępniania dźwięku systemowego nie można przewijać',
+  'player.live': 'Na żywo',
+  'player.go_live': 'Przejdź do transmisji na żywo',
   'player.volume': 'Głośność',
   'player.toggle_mute': 'Wycisz',
   'player.fullscreen': 'Pełny ekran',

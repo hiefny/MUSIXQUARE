@@ -134,6 +134,8 @@ const fa: Record<I18nKey, string> = {
   'player.seek': 'موقعیت پخش',
   'player.seek_unavailable_system_audio':
     'هنگام اشتراک‌گذاری صدای سیستم نمی‌توان در پخش جابه‌جا شد',
+  'player.live': 'زنده',
+  'player.go_live': 'رفتن به پخش زنده',
   'player.volume': 'میزان صدا',
   'player.toggle_mute': 'بی‌صدا',
   'player.fullscreen': 'تمام‌صفحه',

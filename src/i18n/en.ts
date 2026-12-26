@@ -135,6 +135,8 @@ const en: Record<I18nKey, string> = {
   'player.visualizer': 'Audio visualizer',
   'player.seek': 'Playback position',
   'player.seek_unavailable_system_audio': "You can't seek while system audio is being shared",
+  'player.live': 'Live',
+  'player.go_live': 'Go to live',
   'player.volume': 'Volume',
   'player.toggle_mute': 'Mute',
   'player.fullscreen': 'Full screen',

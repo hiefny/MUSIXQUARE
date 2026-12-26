@@ -231,6 +231,8 @@ const de: Record<I18nKey, string> = {
   'player.seek': 'Wiedergabeposition',
   'player.seek_unavailable_system_audio':
     'Während der Systemaudio-Freigabe ist Spulen nicht möglich',
+  'player.live': 'Live',
+  'player.go_live': 'Zur Liveübertragung',
   'player.volume': 'Lautstärke',
   'player.toggle_mute': 'Stummschalten',
   'player.fullscreen': 'Vollbild',

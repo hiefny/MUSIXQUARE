@@ -132,6 +132,8 @@ const ar: Record<I18nKey, string> = {
   'player.visualizer': 'العرض المرئي للصوت',
   'player.seek': 'موضع التشغيل',
   'player.seek_unavailable_system_audio': 'لا يمكنك الانتقال داخل المقطع أثناء مشاركة صوت النظام',
+  'player.live': 'مباشر',
+  'player.go_live': 'الانتقال إلى البث المباشر',
   'player.volume': 'مستوى الصوت',
   'player.toggle_mute': 'كتم الصوت',
   'player.fullscreen': 'ملء الشاشة',

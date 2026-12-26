@@ -135,6 +135,8 @@ const bn: Record<I18nKey, string> = {
   'player.seek': 'প্লেব্যাকের অবস্থান',
   'player.seek_unavailable_system_audio':
     'সিস্টেম অডিও শেয়ার করার সময় প্লেব্যাকের অবস্থান বদলানো যায় না',
+  'player.live': 'লাইভ',
+  'player.go_live': 'লাইভে যান',
   'player.volume': 'ভলিউম',
   'player.toggle_mute': 'মিউট',
   'player.fullscreen': 'ফুলস্ক্রিন',

@@ -135,6 +135,8 @@ const hi: Record<I18nKey, string> = {
   'player.visualizer': 'ऑडियो विज़ुअलाइज़र',
   'player.seek': 'प्लेबैक स्थिति',
   'player.seek_unavailable_system_audio': 'सिस्टम ऑडियो साझा करते समय प्लेबैक स्थिति नहीं बदली जा सकती',
+  'player.live': 'लाइव',
+  'player.go_live': 'लाइव पर जाएँ',
   'player.volume': 'वॉल्यूम',
   'player.toggle_mute': 'म्यूट',
   'player.fullscreen': 'फ़ुल स्क्रीन',

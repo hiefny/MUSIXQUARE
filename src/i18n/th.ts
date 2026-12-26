@@ -129,6 +129,8 @@ const th: Record<I18nKey, string> = {
   'player.visualizer': 'ภาพแสดงเสียง',
   'player.seek': 'ตำแหน่งการเล่น',
   'player.seek_unavailable_system_audio': 'เลื่อนตำแหน่งการเล่นไม่ได้ขณะแชร์เสียงระบบ',
+  'player.live': 'สด',
+  'player.go_live': 'ไปที่ช่วงถ่ายทอดสดตอนนี้',
   'player.volume': 'ระดับเสียง',
   'player.toggle_mute': 'ปิดเสียง',
   'player.fullscreen': 'เต็มหน้าจอ',

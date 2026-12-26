@@ -137,6 +137,8 @@ const el: Record<I18nKey, string> = {
   'player.seek': 'Θέση αναπαραγωγής',
   'player.seek_unavailable_system_audio':
     'Δεν μπορείτε να αλλάξετε θέση όσο κοινοποιείται ο ήχος συστήματος',
+  'player.live': 'Ζωντανά',
+  'player.go_live': 'Μετάβαση στη ζωντανή μετάδοση',
   'player.volume': 'Ένταση',
   'player.toggle_mute': 'Σίγαση',
   'player.fullscreen': 'Πλήρης οθόνη',

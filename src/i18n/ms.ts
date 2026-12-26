@@ -138,6 +138,8 @@ const ms: Record<I18nKey, string> = {
   'player.seek': 'Kedudukan main balik',
   'player.seek_unavailable_system_audio':
     'Kedudukan main balik tidak boleh diubah semasa audio sistem dikongsi',
+  'player.live': 'Langsung',
+  'player.go_live': 'Pergi ke siaran langsung',
   'player.volume': 'Kelantangan',
   'player.toggle_mute': 'Bisukan',
   'player.fullscreen': 'Skrin penuh',

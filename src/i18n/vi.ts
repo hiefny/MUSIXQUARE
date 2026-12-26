@@ -226,6 +226,8 @@ const vi: Record<I18nKey, string> = {
   'player.visualizer': 'Hiển thị âm thanh',
   'player.seek': 'Vị trí phát',
   'player.seek_unavailable_system_audio': 'Không thể tua khi đang chia sẻ âm thanh hệ thống',
+  'player.live': 'Trực tiếp',
+  'player.go_live': 'Đến phần đang phát trực tiếp',
   'player.volume': 'Âm lượng',
   'player.toggle_mute': 'Tắt tiếng',
   'player.fullscreen': 'Toàn màn hình',

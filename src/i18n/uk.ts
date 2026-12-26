@@ -135,6 +135,8 @@ const uk: Record<I18nKey, string> = {
   'player.seek': 'Позиція відтворення',
   'player.seek_unavailable_system_audio':
     'Під час трансляції системного аудіо перемотування недоступне',
+  'player.live': 'Наживо',
+  'player.go_live': 'Перейти до прямого ефіру',
   'player.volume': 'Гучність',
   'player.toggle_mute': 'Вимкнути звук',
   'player.fullscreen': 'Повноекранний режим',

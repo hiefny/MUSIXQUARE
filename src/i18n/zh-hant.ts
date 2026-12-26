@@ -216,6 +216,8 @@ const zhHant: Record<I18nKey, string> = {
   'player.visualizer': '音訊視覺化',
   'player.seek': '播放位置',
   'player.seek_unavailable_system_audio': '分享系統音訊時無法調整播放位置',
+  'player.live': '直播',
+  'player.go_live': '跳至目前直播',
   'player.volume': '音量',
   'player.toggle_mute': '靜音',
   'player.fullscreen': '全螢幕',

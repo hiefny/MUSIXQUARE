@@ -561,6 +561,44 @@ test.describe('phone start screen language button', () => {
     });
   }
 
+  // The app's fonts arrive after the slides were first fitted to the device's
+  // own font, and WebKit does not announce them.
+  for (const { language, width, height } of [
+    { language: 'ru', width: 320, height: 568 },
+    { language: 'te', width: 320, height: 568 },
+    { language: 'de', width: 375, height: 553 },
+    { language: 'ml', width: 375, height: 553 },
+  ]) {
+    test(`fits the slides to the app's own font on a first visit at ${width}x${height} in ${language}`, async ({
+      page,
+    }) => {
+      await openSetup(page, { width, height }, `/${language}/`);
+      await page.evaluate(() => document.fonts.ready);
+      const readFit = () =>
+        page.evaluate(async () => {
+          for (let frame = 0; frame < 6; frame++) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+          }
+          const { classList } = document.getElementById('setup-welcome-area')!;
+          return ['is-wide', 'is-tight', 'has-no-text-room'].filter((name) =>
+            classList.contains(name),
+          );
+        });
+      const loaded = await readFit();
+      // Leaving the step and coming back always fits the slides again.
+      await page.evaluate(async () => {
+        const area = document.getElementById('setup-welcome-area')!;
+        const display = area.style.display;
+        area.style.display = 'none';
+        for (let frame = 0; frame < 3; frame++) {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+        area.style.display = display;
+      });
+      expect(loaded).toEqual(await readFit());
+    });
+  }
+
   // Every step clips where the welcome step does (owner decision the same
   // day), so scrolled content leaves the screen at the same line on each.
   for (const viewport of SMALL_PHONE_VIEWPORTS) {

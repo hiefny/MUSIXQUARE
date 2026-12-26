@@ -936,10 +936,23 @@ export function initObCarousel(signal: AbortSignal): void {
 
   // An area takes its size from the window, never from its content. Its first
   // size arrives before the first paint, and so does each later one.
-  const areaResize = typeof ResizeObserver === 'function' ? new ResizeObserver(fitObSlides) : null;
+  const hasResizeObserver = typeof ResizeObserver === 'function';
+  const areaResize = hasResizeObserver ? new ResizeObserver(fitObSlides) : null;
   for (const slideArea of obSlideAreas()) areaResize?.observe(slideArea);
-  // A script's own fonts can arrive later and change the height of the text.
-  document.fonts?.addEventListener('loadingdone', fitObSlides, { signal });
+  // The app's fonts arrive after the first fit and change the size of the
+  // texts. WebKit announces none of them, so watch the sizes themselves: the
+  // titles too, which show a new font while the text below is left out.
+  // Fitting changes these sizes as well, so it waits for the next frame.
+  let refitFrame = 0;
+  const textResize = hasResizeObserver
+    ? new ResizeObserver(() => {
+        cancelAnimationFrame(refitFrame);
+        refitFrame = requestAnimationFrame(fitObSlides);
+      })
+    : null;
+  document
+    .querySelectorAll('#ob-slider-viewport, .ob-title, .setup-greeting-text')
+    .forEach((element) => textResize?.observe(element));
 
   const unsubscribeLanguageChange = bus.on('i18n:changed', () => {
     // A language in the other writing direction moves the track the other
@@ -954,6 +967,8 @@ export function initObCarousel(signal: AbortSignal): void {
   const dispose = () => {
     directionObserver?.disconnect();
     areaResize?.disconnect();
+    textResize?.disconnect();
+    cancelAnimationFrame(refitFrame);
     unsubscribeLanguageChange();
     unsubscribeHostDevices();
     removeReducedMotionListener();

@@ -111,6 +111,7 @@ beforeEach(() => {
 
 afterEach(() => {
   clearAllManagedTimers();
+  setCurrentAudioBuffer(null);
 });
 
 describe('a seek past the end of the track', () => {

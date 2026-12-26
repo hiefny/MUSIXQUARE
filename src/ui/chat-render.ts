@@ -580,6 +580,8 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   const now = new Date();
   const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
 
+  // Before the crowd's row is looked for: a new day starts its own.
+  appendDateWhenDayChanged(container);
   if (options.presence && joinPresenceBurst(container, options.presence, now.getTime(), timeStr)) {
     if (isAtBottom) container.scrollTop = container.scrollHeight;
     return;
@@ -628,7 +630,6 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   row.appendChild(bubble);
   row.appendChild(timeNode);
   group.appendChild(row);
-  appendDateWhenDayChanged(container);
   container.appendChild(group);
   settleChatRows(container, isAtBottom);
   if (isAtBottom) container.scrollTop = container.scrollHeight;

@@ -93,7 +93,9 @@ export function seekFromTimeLink(seconds: number, label: string): void {
     showToast(getSeekUnavailableMessage(reason));
     return;
   }
-  const length = getCurrentTrackLength();
+  // While a selection waits for the PRO server the length is still the old
+  // track's, and seekTo says that the new one is not ready.
+  const length = isProPlaybackTrackSelectionPending() ? 0 : getCurrentTrackLength();
   if (length > 0 && seconds > length && getSeekUnavailableReason() !== 'permission') {
     showToast(t('chat.seek_past_end', { time: label }));
     return;

@@ -741,6 +741,7 @@ async function uploadRemoteFileWithRetries(
 function renewGuestWaits(entry: UploadEntry): void {
   if (entry.preload || Date.now() - entry.announcedAt < REMOTE_WAIT_RENEW_MS) return;
   if (!isHostActiveFile(entry.file, entry.queueItemId) || isExternalOwner()) return;
+  if (getState('demo.active')) return;
   entry.announcedAt = Date.now();
   for (const conn of entry.waitingTargets) {
     if (!conn.open || !shouldConnectionUseR2(conn, entry.sessionId)) continue;

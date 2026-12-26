@@ -114,6 +114,18 @@ describe('chat time links', () => {
     expect(showToast).not.toHaveBeenCalled();
   });
 
+  it('does not measure the track that a selection in a PRO room is about to replace', () => {
+    playFile();
+    vi.mocked(getCurrentTrackLength).mockReturnValue(180);
+    vi.mocked(isProPlaybackTrackSelectionPending).mockReturnValue(true);
+
+    seekFromTimeLink(300, '5:00');
+
+    // seekTo refuses it with the reason.
+    expect(seekTo).toHaveBeenCalledExactlyOnceWith(300);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['no media', (): void => {}, 'player.no_media'],
     [

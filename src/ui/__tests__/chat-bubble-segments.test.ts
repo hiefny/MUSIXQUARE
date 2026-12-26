@@ -327,6 +327,17 @@ describe('join and leave notices of a crowd', () => {
     expect(texts()).toEqual(['chat.peers_connected 4']);
   });
 
+  it('starts a row of its own below the date when the crowd arrives across midnight', () => {
+    vi.setSystemTime(new Date(2026, 11, 26, 23, 59, 58));
+    for (const name of ['A', 'B', 'C', 'D']) notice('joined', name);
+    vi.advanceTimersByTime(3_000);
+    notice('joined', 'E');
+    const rows = [...document.querySelectorAll('#chat-messages > *')].map((row) =>
+      row.classList.contains('chat-date') ? 'date' : row.querySelector('.chat-text')?.textContent,
+    );
+    expect(rows).toEqual(['chat.peers_connected 4', 'date', 'E joined']);
+  });
+
   it('starts anew after another message or a pause', () => {
     for (const name of ['A', 'B', 'C', 'D']) notice('joined', name);
     addChatMessage('Peer', 'Welcome', false);

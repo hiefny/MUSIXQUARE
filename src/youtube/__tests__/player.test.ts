@@ -5330,7 +5330,7 @@ describe('YouTube Player', () => {
           ]);
         });
         // The request named no title; the first video's would pass for the playlist's.
-        expect(announced).toHaveBeenCalledExactlyOnceWith('chat.tracks_added');
+        expect(announced.mock.calls.map(([text]) => text)).toEqual(['chat.tracks_added']);
         expect(search.resolveYouTubePlaylistManifest).toHaveBeenCalledWith(
           'PL_OPERATOR',
           expect.any(AbortSignal),

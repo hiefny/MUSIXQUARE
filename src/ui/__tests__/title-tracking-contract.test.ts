@@ -325,9 +325,10 @@ describe('title tracking contract', () => {
     // Owner decision (2026-10-29, items 13 and 19): Japanese and Chinese
     // titles stop breaking inside a word too (再生するメディアを選|択,
     // 応答があ|りません, 注|册, 帳|號). Japanese breaks between phrases where
-    // the browser can (word-break: auto-phrase, Chromium 119 and later) and
-    // keeps its words whole like Korean elsewhere; Chinese keeps its words
-    // whole and breaks at its spaces. Dialog titles take the Japanese and
+    // the browser can (word-break: auto-phrase, Chromium 119 and later).
+    // Elsewhere keep-all left a closing ！ or ？ alone on the next line at 320
+    // and 344px, so the strict rules hold it and even lines share the words.
+    // Chinese keeps its words whole and breaks at its spaces. Dialog titles take the Japanese and
     // Chinese rules as well; the stepped dialog keeps its own. A title word
     // longer than its line still breaks (overflow-wrap: anywhere) rather than
     // leave its box, as the Tamil host-unresponsive title did at 320px.
@@ -339,10 +340,10 @@ describe('title tracking contract', () => {
     // message below it (실패했|어요 at 360 to 412px).
     expect(values(dialogTitle.rule, 'word-break')).toEqual(['keep-all']);
     const korean = findRule(appRules, 'html:lang(ko) .setup-header-text h2');
-    const japanese = findRule(
-      appRules,
-      'html:lang(ja) .setup-header-text h2, html:lang(ja) .dialog-title',
-    );
+    const [japanese, japaneseElsewhere] = appRules.filter(
+      (rule) =>
+        rule.selector === 'html:lang(ja) .setup-header-text h2, html:lang(ja) .dialog-title',
+    ) as [StyleRule, StyleRule];
     const chinese = findRule(
       appRules,
       [
@@ -357,15 +358,22 @@ describe('title tracking contract', () => {
       expect(rule.context, rule.selector).toBe(title.context);
     }
     expect(values(korean.rule, 'word-break')).toEqual(['keep-all']);
-    // keep-all first: a browser without auto-phrase drops that declaration.
-    expect(values(japanese.rule, 'word-break')).toEqual(['keep-all', 'auto-phrase']);
+    expect(values(japanese.rule, 'word-break')).toEqual(['auto-phrase']);
+    expect(japaneseElsewhere.context).toBe(
+      `${title.context} > @supports not (word-break: auto-phrase)`,
+    );
+    expect(values(japaneseElsewhere.rule, 'word-break')).toEqual(['normal']);
+    expect(values(japaneseElsewhere.rule, 'line-break')).toEqual(['strict']);
+    expect(values(japaneseElsewhere.rule, 'text-wrap')).toEqual(['balance']);
     expect(values(chinese.rule, 'word-break')).toEqual(['keep-all']);
     const breaking = appRules.filter(
       (rule) =>
         rule.selectors.some((selector) => selector.endsWith('.setup-header-text h2')) &&
         values(rule.rule, 'word-break').length > 0,
     );
-    expect(breaking.map(ruleKey)).toEqual([korean, japanese, chinese].map(ruleKey));
+    expect(breaking.map(ruleKey)).toEqual(
+      [korean, japanese, japaneseElsewhere, chinese].map(ruleKey),
+    );
     // The reading dialog's own title rule is now the shared one.
     expect(
       appRules.filter((rule) => rule.selector === '#dialog-overlay.dialog-reading .dialog-title'),

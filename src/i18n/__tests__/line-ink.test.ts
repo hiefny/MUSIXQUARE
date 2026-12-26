@@ -201,7 +201,7 @@ describe('one-line boxes keep the whole letter', () => {
       ['.device-row .d-name-label', 16, 500],
       ['.administrator-row .d-name', 16, 500],
       ['#role-text', 11, 600],
-      ['.account-dialog-title-edit-label', 20, 700],
+      ['.account-dialog-title-edit-label', 20, 700, ownLineHeight('.dialog-title', 20)],
       ['.chat-pinned-notice-label', 11, 600],
       ['.chat-preview-text', 15, 600, 19.5],
       ['.chat-preview-label', 15, 600, 19.5],
@@ -257,6 +257,20 @@ describe('one-line boxes keep the whole letter', () => {
         const limit = script === 'Arabic with vowel marks' ? 3 : 1;
         expect(below + rise, `${selector} hides ${script}`).toBeLessThanOrEqual(limit);
       }
+    }
+  }, 60_000);
+
+  it('shows an account name whole in the title that ends a long one', async () => {
+    const line = {
+      fontSize: 20,
+      weight: 700,
+      lineHeight: ownLineHeight('.dialog-title', 20),
+      ...room('.account-dialog-title-edit-label', 20),
+    };
+    for (const [script, text] of Object.entries(DEEP_SCRIPTS)) {
+      const { above, below } = await cutOf(text, 'ko', line);
+      expect(above, `${script} above`).toBeLessThanOrEqual(TOLERANCE_PX);
+      expect(below, `${script} below`).toBeLessThanOrEqual(TOLERANCE_PX);
     }
   }, 60_000);
 
@@ -317,6 +331,39 @@ describe('one-line copy fits its line', () => {
       for (const word of APP_DICTIONARIES[code]['account.nickname_title'].split(' ')) {
         const measured = await harness.measure(word, { htmlLang, fontSize: 20, weight: 700 });
         if (measured.width > width) wide.push(`${code}: ${measured.width.toFixed(1)}px`);
+      }
+    }
+    expect(wide).toEqual([]);
+  }, 60_000);
+
+  it('breaks no word of the media options on a 320px phone', async () => {
+    const narrow = '(max-width: 359.98px)';
+    const button = declarationsOf('.file-select-btn');
+    const icon = declarationsIn(narrow, '.btn-icon-bg');
+    // .onboarding-card's 28px and .setup-card's 28px sides, the 2px border.
+    const width =
+      320 -
+      2 * 56 -
+      2 * 2 -
+      2 * inPx(button.padding!.split(' ').at(-1), 14) -
+      inPx(icon.width, 14) -
+      inPx(icon['margin-inline-end'], 14) -
+      inPx(button.gap, 14);
+    expect(declarationsIn(narrow, '.file-select-btn .media-source-label-row')).toMatchObject({
+      'padding-inline-end': '0',
+    });
+    const wide: string[] = [];
+    for (const { code, htmlLang } of LANGUAGE_OPTIONS) {
+      for (const key of [
+        'help.load_local',
+        'help.youtube_compat',
+        'system_audio.button',
+      ] as const) {
+        // Japanese breaks after the particle; the rest of its letters are one word.
+        for (const word of APP_DICTIONARIES[code][key].split(/ |(?<=を)/u)) {
+          const measured = await harness.measure(word, { htmlLang, fontSize: 14, weight: 600 });
+          if (measured.width > width) wide.push(`${code} ${key}: ${measured.width.toFixed(0)}px`);
+        }
       }
     }
     expect(wide).toEqual([]);

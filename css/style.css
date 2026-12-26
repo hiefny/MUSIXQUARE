@@ -3419,7 +3419,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .device-row .d-name-label,
   .administrator-row .d-name,
   #role-text,
-  .account-dialog-title-edit-label,
   .chat-pinned-notice-label {
     padding-top: 0.2em;
     margin-top: -0.2em;
@@ -6021,6 +6020,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-bottom: 4px;
   }
 
+  /* Korean words stay whole, as in the settings descriptions; a word longer
+     than the line still wraps. */
+  html:lang(ko) .help-desc {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
   .desktop-help-section {
     display: none;
   }
@@ -6743,6 +6749,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .account-dialog-title-edit-label {
     min-width: 0;
+    /* As in .yt-preview-title: marks and tails of every script stay whole. */
+    padding-block: 0.3em 0.25em;
+    margin-block: -0.3em -0.25em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -7295,10 +7304,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Korean titles break between words, like the message below them. A title
      word longer than the line breaks rather than leave the dialog
      (owner decision 2026-10-29; the Tamil host-unresponsive title ran 2.4px
-     out at 320px). Japanese and Chinese keep their words whole below. */
+     out at 320px). Japanese and Chinese have their own rules below. A wrapped
+     title keeps the same line height in every script (the font's normal one
+     is about 2 for Arabic). */
   .dialog-title {
     font-size: 20px;
     font-weight: var(--font-weight-title);
+    line-height: 1.3;
     color: var(--text-main);
     min-width: 0;
     overflow-wrap: anywhere;
@@ -7345,6 +7357,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-user-select: text;
   }
 
+  /* Korean words stay whole here too; only a longer file name or link breaks. */
+  html:lang(ko) #dialog-overlay.dialog-reading .dialog-message {
+    word-break: keep-all;
+  }
+
   /* A mouse can drag over a dialog's text, a chat message or the current
      track's title to copy part of it (a click on a message still copies all of
      it, src/ui/chat-copy.ts). A touch turns the gate off before a long press
@@ -7359,7 +7376,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Japanese and Chinese have no spaces between words, so keep-all would hold
-     a whole clause on one line and push dialog copy past the dialog edge. */
+     a whole clause on one line and push the copy past its edge. */
   html:lang(ja) .dialog-message,
   html:lang(zh-Hans) .dialog-message,
   html:lang(zh-Hant) .dialog-message,
@@ -7373,8 +7390,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   html:lang(zh-Hans) #dialog-overlay.dialog-stepped .dialog-title,
   html:lang(zh-Hant) #dialog-overlay.dialog-stepped .dialog-title,
   html:lang(ja) .ob-slide .ob-desc,
+  html:lang(zh-Hans) .ob-slide .ob-desc,
+  html:lang(zh-Hant) .ob-slide .ob-desc,
   html:lang(ja) .ob-desc,
+  html:lang(zh-Hans) .ob-desc,
+  html:lang(zh-Hant) .ob-desc,
   html:lang(ja) .setup-header-text p,
+  html:lang(zh-Hans) .setup-header-text p,
+  html:lang(zh-Hant) .setup-header-text p,
   html:lang(ja) .setup-inline-error,
   html:lang(zh-Hans) .setup-inline-error,
   html:lang(zh-Hant) .setup-inline-error,
@@ -7385,7 +7408,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   html:lang(zh-Hans) .yt-preview-meta,
   html:lang(zh-Hant) .yt-preview-meta,
   html:lang(ja) .demo-step-copy p,
-  html:lang(ja) .demo-step-body {
+  html:lang(zh-Hans) .demo-step-copy p,
+  html:lang(zh-Hant) .demo-step-copy p,
+  html:lang(ja) .demo-step-body,
+  html:lang(zh-Hans) .demo-step-body,
+  html:lang(zh-Hant) .demo-step-body {
     word-break: normal;
     overflow-wrap: anywhere;
     line-break: strict;
@@ -7655,11 +7682,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The choice page asks its question in the title: keep Korean words whole
-     and avoid a one-word last line on narrow phones. A wrapped question gets
-     the row labels' line height in every script (the font's normal line
-     height is about 2 for Arabic). */
+     and avoid a one-word last line on narrow phones. */
   #dialog-overlay.dialog-stepped .dialog-title {
-    line-height: 1.3;
     word-break: keep-all;
     overflow-wrap: break-word;
     text-wrap: pretty;
@@ -8683,6 +8707,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-sub);
     line-height: 1.6;
     word-break: keep-all;
+    /* No single word on a last line, for each of the lines the copy sets. */
+    text-wrap: pretty;
   }
 
   .ob-slide .ob-icon-circle {
@@ -8965,10 +8991,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Korean breaks between any two syllables; keep a wrapping title's words
      whole, like the paragraph below it. Japanese and Chinese titles keep
      their words whole too (owner decision 2026-10-29): Japanese breaks
-     between phrases where the browser can (auto-phrase) and elsewhere keeps
-     its words whole like Korean; Chinese keeps its words whole and breaks at
-     its spaces. A word longer than the line still breaks (overflow-wrap
-     above), and the stepped dialog keeps its own rule
+     between phrases where the browser can (auto-phrase); Chinese keeps its
+     words whole and breaks at its spaces. A word longer than the line still
+     breaks (overflow-wrap above), and the stepped dialog keeps its own rule
      (title-tracking-contract.test.ts). */
   html:lang(ko) .setup-header-text h2 {
     word-break: keep-all;
@@ -8976,8 +9001,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   html:lang(ja) .setup-header-text h2,
   html:lang(ja) .dialog-title {
-    word-break: keep-all;
     word-break: auto-phrase;
+  }
+
+  /* Elsewhere (Safari) keep-all would leave a Japanese title only the
+     overflow-wrap breaks, which put a closing ！ or ？ alone on the next line.
+     The strict rules keep it beside its letter, and even lines take the break
+     away from the last word. */
+  @supports not (word-break: auto-phrase) {
+    html:lang(ja) .setup-header-text h2,
+    html:lang(ja) .dialog-title {
+      word-break: normal;
+      line-break: strict;
+      text-wrap: balance;
+    }
   }
 
   html:lang(zh-Hans) .setup-header-text h2,
@@ -9704,6 +9741,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  /* Korean words stay whole in messages, notices and the text being typed; a
+     longer word or link still breaks. */
+  html:lang(ko) .chat-bubble,
+  html:lang(ko) .chat-input,
+  html:lang(ko) .chat-pinned-notice-text {
+    word-break: keep-all;
+  }
+
   .chat-bubble.mine {
     background: var(--primary-filled);
     color: white;
@@ -10208,7 +10253,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     min-height: 1.2em;
     -webkit-user-select: text;
     user-select: text;
-    word-break: break-all;
+    /* As in the bubble: only a word longer than the line breaks inside. */
+    overflow-wrap: anywhere;
   }
 
   /* Typed text sits on a 20px line, as in the dialog and YouTube boxes. The
@@ -10724,7 +10770,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* As in .yt-preview-title. */
     padding-block: 0.2em 0.1em;
     margin-block: -0.2em -0.1em;
-    word-break: break-word;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     line-clamp: 3;
@@ -11282,6 +11328,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: 1.45;
     color: var(--text-sub);
     text-align: center;
+  }
+
+  html:lang(ko) .sync-direction-hint {
+    word-break: keep-all;
   }
 
   .sync-nudge-row[hidden] {
@@ -12864,8 +12914,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: nowrap;
-    gap: 16px;
+    /* Where the label does not fit beside the badge, the badge moves under the
+       words, so they break between words instead of after every few letters. */
+    flex-wrap: wrap;
+    gap: 4px 16px;
     flex: 1;
     min-width: 0;
     width: 100%;
@@ -12936,19 +12988,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .file-select-btn .media-source-beta-badge {
     height: var(--media-source-beta-height);
-    margin-inline-start: auto;
   }
 
   #btn-system-audio.unsupported .media-source-beta-badge {
     display: none;
   }
 
-  /* The preparing label is longer: where it does not fit beside the badge,
-     the badge moves under the words, so they break between words instead of
-     after every few letters. */
+  /* The preparing label is longer, so it also takes the room at the end. */
   #btn-system-audio[aria-busy='true'] .media-source-label-row {
-    flex-wrap: wrap;
-    row-gap: 4px;
     margin-inline-end: -10px;
     padding-block: 4px;
     padding-inline-end: 0;
@@ -12983,6 +13030,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     width: 24px;
     height: 24px;
     fill: currentColor;
+  }
+
+  /* On the smallest phones the icons give up the empty space around them, so
+     that no option breaks a word (line-ink.test.ts). */
+  @media (max-width: 359.98px) {
+    .btn-icon-bg {
+      width: 24px;
+      margin-inline-end: 8px;
+    }
+
+    .file-select-btn .media-source-label-row {
+      padding-inline-end: 0;
+    }
   }
 
   /* Sync/Media colors. Their labels take the CTA role from
@@ -14999,10 +15059,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-bottom: 9px;
     }
   }
-  /* A phone browser with its toolbars open, or a window that low: the slides'
-     text takes the whole width of the step, so long translations need fewer
-     lines. */
-  @media (max-width: 719.98px) and (max-height: 700px) {
+  /* On a phone the slides' text takes the whole width of the step, so the
+     three lines the copy sets wrap less. */
+  @media (max-width: 719.98px) {
     #setup-auto-join-area .ob-slide .ob-desc,
     #setup-welcome-area .ob-slide .ob-desc {
       padding-inline: 0;

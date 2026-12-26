@@ -11200,10 +11200,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: center;
   }
 
-  .sync-nudge-row[hidden] {
-    display: none;
-  }
-
   .sync-nudge-row {
     display: flex;
     gap: 8px;
@@ -11473,7 +11469,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
   }
 
-  body.demo-mobile .demo-visualizer-slot .vinyl-wrapper {
+  body.mode-demo .demo-visualizer-slot .vinyl-wrapper {
     width: 100%;
     height: 100%;
     flex: none;
@@ -11484,7 +11480,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: 8px;
   }
 
-  body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
+  body.mode-demo.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
     aspect-ratio: auto;
   }
 
@@ -16014,7 +16010,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       width: 24px;
     }
 
-    body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
+    body.mode-demo.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
       height: clamp(170px, min(62%, 48vh), 440px);
       /* Centred, so both ends keep clear of the 46px step buttons 18px above
          the stage's end, which a low window would let the spectrum reach. */
@@ -16039,7 +16035,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The tour's two columns on a narrower phone held sideways: the spectrum
      stands in the stage between the track name and the step buttons. */
   @media (min-width: 640px) and (max-width: 719.98px) and (max-height: 480px) {
-    body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
+    body.mode-demo.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
       height: clamp(170px, min(62%, 48vh), 440px);
       max-height: calc(100% - 128px);
       margin: 0;

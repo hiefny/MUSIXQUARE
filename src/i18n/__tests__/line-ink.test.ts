@@ -60,9 +60,10 @@ const inPx = (value: string | undefined, fontSize: number): number =>
 /** The room a box's padding leaves its line above and below. */
 function room(selector: string, fontSize: number) {
   const rule = declarationsOf(selector);
+  const block = rule['padding-block']?.split(' ');
   return {
-    above: inPx(rule['padding-top'] ?? rule['padding-block'], fontSize),
-    below: inPx(rule['padding-bottom'] ?? rule['padding-block'], fontSize),
+    above: inPx(rule['padding-top'] ?? block?.at(0), fontSize),
+    below: inPx(rule['padding-bottom'] ?? block?.at(-1), fontSize),
   };
 }
 
@@ -229,6 +230,7 @@ describe('one-line boxes keep the whole letter', () => {
     Thai: 'ที่นี่ปู่กี้ ญู ฎุ',
     Hindi: 'स्त्री क़ु र्कै ट्रू',
     Bengali: 'ক্ষ্রু র্কৈ ট্রু',
+    'Arabic with vowel marks': 'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ',
   };
 
   it('shows titles and notices of several lines whole, and nothing of the line they hide', async () => {
@@ -247,10 +249,13 @@ describe('one-line boxes keep the whole letter', () => {
         expect(cut.above, `${selector} ${script} above`).toBeLessThanOrEqual(TOLERANCE_PX);
         expect(cut.below, `${selector} ${script} below`).toBeLessThanOrEqual(TOLERANCE_PX);
       }
-      // The hidden line's letters start this far under the last shown one.
-      for (const text of [...Object.values(DEEP_SCRIPTS), '한글 뷁', 'Áldfhk']) {
+      // The hidden line's letters start this far under the last shown one. The
+      // tips of stacked Arabic vowel marks pass even a box without the room below.
+      const hidden = { ...DEEP_SCRIPTS, Korean: '한글 뷁', Latin: 'Áldfhk' };
+      for (const [script, text] of Object.entries(hidden)) {
         const { above: rise } = await cutOf(text, 'ko', line);
-        expect(below + rise, `${selector} hides ${text}`).toBeLessThanOrEqual(1);
+        const limit = script === 'Arabic with vowel marks' ? 3 : 1;
+        expect(below + rise, `${selector} hides ${script}`).toBeLessThanOrEqual(limit);
       }
     }
   }, 60_000);
@@ -295,6 +300,39 @@ describe('one-line copy fits its line', () => {
     // the 20px icon and the 12px gap.
     expect(await tooWide('chat.start', 600, 320 - 2 * 24 - 2 * 20 - 20 - 12)).toEqual([]);
   }, 60_000);
+
+  it("keeps every word of the account title's prompt whole on a 320px phone", async () => {
+    const button = declarationsOf('.account-dialog-title-edit');
+    // .dialog-overlay's 24px and .account-dialog-header's 20px sides.
+    const width =
+      320 -
+      2 * 24 -
+      2 * 20 -
+      inPx(button['padding-inline-start'], 20) -
+      inPx(button['padding-inline-end'], 20) -
+      inPx(button.gap, 20) -
+      inPx(declarationsOf('.account-dialog-title-edit-icon').width, 20);
+    const wide: string[] = [];
+    for (const { code, htmlLang } of LANGUAGE_OPTIONS) {
+      for (const word of APP_DICTIONARIES[code]['account.nickname_title'].split(' ')) {
+        const measured = await harness.measure(word, { htmlLang, fontSize: 20, weight: 700 });
+        if (measured.width > width) wide.push(`${code}: ${measured.width.toFixed(1)}px`);
+      }
+    }
+    expect(wide).toEqual([]);
+  }, 60_000);
+
+  it('narrows a wrapped label to its longest word only in the button it was measured for', () => {
+    // The tour's exit button shares the class, but its short label fits one line.
+    const narrowed: string[] = [];
+    root.walkDecls('width', ({ value, parent }) => {
+      if (value !== 'min-content') return;
+      narrowed.push(...(parent as { selectors: string[] }).selectors);
+    });
+    const labels = narrowed.filter((selector) => selector.includes(':lang('));
+    expect(labels).not.toEqual([]);
+    expect(labels.filter((selector) => !selector.startsWith('#'))).toEqual([]);
+  });
 
   it('names the key that opens the chat commands before the hint is cut', async () => {
     // The composer on one line, beside its send button: 244px at 320px.

@@ -5734,13 +5734,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      end. Where these take two lines, the label is as wide as its longest word,
      so the icon stays beside it. */
   @media (max-width: 419px) {
-    .leave-session-btn > span:lang(ml) {
+    #btn-leave-session > span:lang(ml) {
       width: min-content;
     }
   }
 
   @media (max-width: 379px) {
-    .leave-session-btn > span:lang(ta) {
+    #btn-leave-session > span:lang(ta) {
       width: min-content;
     }
   }
@@ -6711,7 +6711,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     background: transparent;
     color: var(--text-sub);
     font: inherit;
@@ -10721,8 +10721,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
     line-height: 1.5;
     /* As in .yt-preview-title. */
-    padding-bottom: 0.1em;
-    margin-bottom: -0.1em;
+    padding-block: 0.2em 0.1em;
+    margin-block: -0.2em -0.1em;
     word-break: break-word;
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -11028,8 +11028,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: inherit;
     line-height: 1.5;
     /* As in .yt-preview-title. */
-    padding-bottom: 0.1em;
-    margin-bottom: -0.1em;
+    padding-block: 0.2em 0.1em;
+    margin-block: -0.2em -0.1em;
     text-align: start;
     overflow-wrap: anywhere;
     display: -webkit-box;
@@ -13718,11 +13718,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-title);
     color: var(--text-main);
     line-height: 1.5;
-    /* The line height and the room below, which the margin takes back, keep
-       marks and tails whole in every script. More room would show the top of
-       the line the clamp hides. */
-    padding-bottom: 0.1em;
-    margin: 0 0 -0.1em;
+    /* The line height and the room above and below, which the margin takes
+       back, keep marks and tails whole in every script. More room below would
+       show the top of the line the clamp hides. */
+    padding-block: 0.2em 0.1em;
+    margin: -0.2em 0 -0.1em;
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -14106,8 +14106,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-unselected);
     line-height: 1.5;
     /* As in .yt-preview-title. */
-    padding-bottom: 0.1em;
-    margin-bottom: -0.1em;
+    padding-block: 0.2em 0.1em;
+    margin-block: -0.2em -0.1em;
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;

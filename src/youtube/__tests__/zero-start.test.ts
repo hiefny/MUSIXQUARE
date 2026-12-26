@@ -2309,37 +2309,32 @@ describe('YouTubeZeroStartController', () => {
   });
 
   it('keeps fixed audible output delay separate from YouTube timeline bias', () => {
-    expect(getYouTubeZeroStartRelativeLead('android', 'other')).toEqual({
+    expect(getYouTubeZeroStartRelativeLead('android')).toEqual({
       audibleBaseLeadMs: 250,
       timelineLeadMs: 0,
       totalLeadMs: 250,
     });
-    expect(getYouTubeZeroStartRelativeLead('ios', 'other')).toEqual({
+    expect(getYouTubeZeroStartRelativeLead('ios')).toEqual({
       audibleBaseLeadMs: 0,
       timelineLeadMs: 0,
       totalLeadMs: 0,
     });
-    expect(getYouTubeZeroStartRelativeLead('other', 'ios')).toEqual({
+    expect(getYouTubeZeroStartRelativeLead('other')).toEqual({
       audibleBaseLeadMs: 0,
       timelineLeadMs: 0,
       totalLeadMs: 0,
     });
-    expect(getYouTubeZeroStartRelativeLead('ios', 'android')).toEqual({
-      audibleBaseLeadMs: 0,
-      timelineLeadMs: 0,
-      totalLeadMs: 0,
-    });
-    expect(getYouTubeZeroStartRelativeLead('ios', 'other', 85)).toEqual({
+    expect(getYouTubeZeroStartRelativeLead('ios', 85)).toEqual({
       audibleBaseLeadMs: 0,
       timelineLeadMs: 85,
       totalLeadMs: 85,
     });
-    expect(getYouTubeZeroStartRelativeLead('other', 'ios', -85)).toEqual({
+    expect(getYouTubeZeroStartRelativeLead('other', -85)).toEqual({
       audibleBaseLeadMs: 0,
       timelineLeadMs: -85,
       totalLeadMs: -85,
     });
-    expect(getYouTubeZeroStartRelativeLead('ios', 'android', 10_000)).toEqual({
+    expect(getYouTubeZeroStartRelativeLead('ios', 10_000)).toEqual({
       audibleBaseLeadMs: 0,
       timelineLeadMs: 600,
       totalLeadMs: 600,

@@ -2069,7 +2069,7 @@ describe('shuffle inside a YouTube playlist', () => {
     setShuffle(true, false);
     playNextTrack();
     playNextTrack();
-    bus.emit('youtube:sub-seek', list.queueItemId, 4, true);
+    bus.emit('youtube:sub-seek', list.queueItemId, 4);
     expect(video()).toBe(4);
     const heard = walkList();
     expect(heard[0]).toBe(4);

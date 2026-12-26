@@ -43,9 +43,6 @@ interface YouTubeAuthorityArmIdentity {
   subIndex: number | null;
 }
 
-/** The arm warms only an iframe that already holds the occurrence's video. */
-type YouTubeAuthorityArmStrategy = 'resident';
-
 /**
  * A COMMIT's start kind: the PRO playback union that the PRO Worker and the
  * App share (cloudflare/pro-room-playback-timing.ts, through
@@ -53,9 +50,9 @@ type YouTubeAuthorityArmStrategy = 'resident';
  */
 export type YouTubeAuthorityTimingMode = ProPlaybackTimingMode;
 
+/** The arm warms only an iframe that already holds the occurrence's video. */
 interface YouTubeAuthorityArmPrepareRequest extends YouTubeAuthorityArmIdentity {
   targetSeconds: number;
-  strategy: YouTubeAuthorityArmStrategy;
   timeoutMs?: number;
   /** App-level audio intent. IFrame mute can be a transient warm-up state. */
   desiredMuted?: boolean;
@@ -69,7 +66,6 @@ interface YouTubeAuthorityArmPrepareRequest extends YouTubeAuthorityArmIdentity 
 
 interface YouTubeAuthorityArmPreparedRecord extends YouTubeAuthorityArmIdentity {
   targetSeconds: number;
-  strategy: YouTubeAuthorityArmStrategy;
   preparedMs: number;
   warmLatencyMs: number;
 }
@@ -167,7 +163,6 @@ type YouTubeAuthorityArmPhase =
 type ActiveRun = {
   generation: number;
   identity: YouTubeAuthorityArmIdentity;
-  strategy: YouTubeAuthorityArmStrategy;
   player: YouTubeAuthorityArmPlayer;
   targetSeconds: number;
   roomStart: ProPlaybackRoomStart | undefined;
@@ -358,7 +353,6 @@ export class YouTubeAuthorityArmController {
       const run: ActiveRun = {
         generation,
         identity,
-        strategy: request.strategy,
         player,
         targetSeconds: Math.max(0, finiteOr(request.targetSeconds, 0)),
         roomStart: request.roomStart,
@@ -927,7 +921,6 @@ export class YouTubeAuthorityArmController {
     return {
       ...run.identity,
       targetSeconds: run.targetSeconds,
-      strategy: run.strategy,
       preparedMs: run.preparedMs,
       warmLatencyMs: run.warmLatencyMs,
     };

@@ -698,9 +698,7 @@ export function initYouTubeNativeControlAuthority(): void {
   previousActivity = getState('playback.activity');
   recentNativeAction = null;
   pendingLocalRejoin = null;
-  positionSample = null;
-  nativeSeek = null;
-  seekFeedback = null;
+  resetNativeSeekObservation();
   hostAdActive = false;
   forgetBrowserStop();
   returnStopHanded = false;
@@ -720,9 +718,7 @@ export function initYouTubeNativeControlAuthority(): void {
     forgetBrowserStop();
   });
   scope.on('state:playback.mode', () => {
-    positionSample = null;
-    nativeSeek = null;
-    seekFeedback = null;
+    resetNativeSeekObservation();
     const player = getYouTubePlayer();
     if (getState('playback.mode') !== 'youtube') {
       clearYouTubeStableControlExpectations(player);
@@ -738,9 +734,7 @@ export function initYouTubeNativeControlAuthority(): void {
     previousActivity = getState('playback.activity');
   });
   scope.on('state:playlist.currentQueueItemId', () => {
-    positionSample = null;
-    nativeSeek = null;
-    seekFeedback = null;
+    resetNativeSeekObservation();
     clearYouTubeStableControlExpectations(getYouTubePlayer());
   });
   scope.on('state:sync.youtubeLocalOffset', () => {

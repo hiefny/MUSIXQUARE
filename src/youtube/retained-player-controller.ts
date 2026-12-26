@@ -23,7 +23,7 @@ import {
   setYtPriming,
 } from './_state.ts';
 import type { YouTubePlayerInstance, YTNamespace } from './_state.ts';
-import { YOUTUBE_PRIME_MODE, YOUTUBE_PRIME_VIDEO_ID } from './constants.ts';
+import { YOUTUBE_PRIME_VIDEO_ID } from './constants.ts';
 
 declare const YT: YTNamespace;
 
@@ -871,7 +871,7 @@ export class RetainedYouTubePlayerController {
     } catch (error) {
       log.debug('[YouTube] Failed to pause retained player before parking:', error);
     }
-    if (YOUTUBE_PRIME_MODE === 'B' && YOUTUBE_PRIME_VIDEO_ID && player.cueVideoById) {
+    if (player.cueVideoById) {
       try {
         player.cueVideoById(YOUTUBE_PRIME_VIDEO_ID, 0);
         setManagedTimer(

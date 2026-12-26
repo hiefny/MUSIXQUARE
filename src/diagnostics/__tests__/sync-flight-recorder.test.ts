@@ -198,7 +198,6 @@ describe('sync flight recorder', () => {
     recordStandardStartObservation('youtube-rendezvous-release', {
       operationId: 1,
       releaseLatenessMs: 30,
-      appliedCatchUpMs: 0,
       queueItemId: RAW_QUEUE_ID,
     });
     captureSyncFlightRecorderSample();
@@ -215,7 +214,7 @@ describe('sync flight recorder', () => {
     expect(clock).toMatchObject({ kind: 'clock-selection', detail: { selectedSampleId: 3 } });
     expect(playback).toMatchObject({
       kind: 'youtube-rendezvous-release',
-      detail: { operationId: 1, releaseLatenessMs: 30, appliedCatchUpMs: 0 },
+      detail: { operationId: 1, releaseLatenessMs: 30 },
     });
     expect(clockSection).not.toContain('youtube-rendezvous-release');
     expect(playbackSection).not.toContain('clock-selection');

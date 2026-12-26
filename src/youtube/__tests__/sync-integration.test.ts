@@ -3314,8 +3314,6 @@ describe('YouTube Sync — Regression Integration', () => {
             observations.find((entry) => entry.kind === 'youtube-rendezvous-release')?.detail,
           ).toMatchObject({
             releaseLatenessMs: lateness,
-            appliedCatchUpMs: 0,
-            uncorrectedLatenessMs: lateness,
           });
           expect(sample?.detail).toMatchObject({
             eligible: true,
@@ -4719,9 +4717,8 @@ describe('YouTube Sync — Regression Integration', () => {
   });
 
   // 14. handleYouTubeState scheduling boundary values. The branches
-  // (scheduled play / short wait for a non-playing state / immediate) are
-  // selected by waitMs against SHORT_WAIT_THRESHOLD_MS (300, inclusive on the
-  // short side) and AUTO_SYNC_MAX_WAIT_MS (3000, exclusive on the scheduled side).
+  // (scheduled play / immediate) are selected by waitMs against
+  // AUTO_SYNC_MAX_WAIT_MS (3000, exclusive on the scheduled side).
   describe('Standard audible output targets', () => {
     it('broadcasts canonical PLAYING while a negative host nudge waits at media zero', async () => {
       vi.useFakeTimers({ toFake: ['Date', 'performance', 'setTimeout', 'clearTimeout'] });
@@ -5047,29 +5044,24 @@ describe('YouTube Sync — Regression Integration', () => {
   });
 
   describe('handleYouTubeState — scheduling boundary values', () => {
-    it('waitMs exactly at the short-wait threshold (300ms) defers a pause to the deadline', async () => {
+    it('a pause never waits for hostPlayAt', async () => {
       const player = installPlayer({ __state: 1, __currentTime: 10, __duration: 300 });
       const handler = capturedHandlers[MSG.YOUTUBE_STATE];
       setState('network.hostConn', mockHostConn as never);
 
-      // waitMs = 300 → `<= SHORT_WAIT_THRESHOLD_MS` → short-wait path.
       handler(
         { state: 2, time: 10, hostPlayAt: Date.now() + 300, subIndex: 0, videoId: 'FAKE_VIDEO' },
         mockHostConn,
       );
 
-      // Short-wait defers ALL player ops to the scheduled instant.
-      expect(player.__log).toHaveLength(0);
-
-      // At +300ms: pause, then seek to the paused position unshifted.
-      vi.advanceTimersByTime(300);
+      // At once: pause, then seek to the paused position unshifted.
       expect(player.__log.map((c) => c.op)).toEqual(['pauseVideo', 'seekTo']);
       expect(player.__log.find((c) => c.op === 'seekTo')?.args).toEqual([10, true]);
       vi.advanceTimersByTime(1_000);
       expect(player.__log.filter((c) => c.op === 'playVideo')).toHaveLength(0);
     });
 
-    it('a playing state inside the short-wait threshold plays from where the host will be', async () => {
+    it('a playing state 300ms ahead plays from where the host will be', async () => {
       const player = installPlayer({ __state: 2, __currentTime: 0, __duration: 300 });
       const handler = capturedHandlers[MSG.YOUTUBE_STATE];
       setState('network.hostConn', mockHostConn as never);

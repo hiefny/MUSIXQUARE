@@ -290,7 +290,7 @@ describe('browser controls use the same room authority as the playlist', () => {
       expect(
         await runBrowserCommand('playback.playItem', { queueItemId: second, youtubeSubIndex: 0 }),
       ).toMatchObject({ ok: true });
-      expect(sub).toHaveBeenLastCalledWith(second, 0, current === second);
+      expect(sub).toHaveBeenLastCalledWith(second, 0);
     }
   });
 

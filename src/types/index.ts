@@ -1586,7 +1586,7 @@ interface BaseEventMap {
   'youtube:stop-mode': [opts?: { silent?: boolean }];
   'youtube:refresh-display': [];
   'youtube:set-volume': [volumePercent: number];
-  'youtube:sub-seek': [queueItemId: QueueItemId, subIdx: number, isCurrent: boolean];
+  'youtube:sub-seek': [queueItemId: QueueItemId, subIdx: number];
   /** `opened`: a person opened the list, so its titles are worth a server request. */
   'youtube:populate-sub-items': [
     playlistId: string | null,

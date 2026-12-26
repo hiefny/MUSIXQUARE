@@ -40,7 +40,6 @@ export function seekSubItem(queueItemId: QueueItemId, subIndex: number): boolean
       subIdx: subIndex,
     });
   }
-  const isCurrent = queueItemId === getState('playlist.currentQueueItemId');
-  bus.emit('youtube:sub-seek', queueItemId, subIndex, isCurrent);
+  bus.emit('youtube:sub-seek', queueItemId, subIndex);
   return true;
 }

@@ -1086,6 +1086,11 @@ describe('app UX markup contract', () => {
     expect(youtubeField?.getAttribute('contenteditable')).toBe('true');
     expect(youtubeField?.getAttribute('dir')).toBe('auto');
     expect(youtubeField?.getAttribute('aria-describedby')).toBe('youtube-preview-status');
+    // The line under the box announces search progress and failure by itself.
+    const youtubeStatus = appDocument.getElementById('youtube-preview-status');
+    expect(youtubeStatus?.getAttribute('role')).toBe('status');
+    expect(youtubeStatus?.getAttribute('aria-live')).toBe('polite');
+    expect(youtubeStatus?.getAttribute('aria-atomic')).toBe('true');
     // A phone keyboard neither rewrites a name nor hides that Enter searches.
     expect(youtubeField?.getAttribute('autocorrect')).toBe('off');
     expect(youtubeField?.getAttribute('autocapitalize')).toBe('off');

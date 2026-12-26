@@ -45,12 +45,6 @@ const YOUTUBE_ZERO_START_TIMING = Object.freeze({
   timelinePollMs: 250,
   timelineStopAfterMs: 2_500,
   timelineCalibrationMinGapMs: 1_000,
-  // Start iOS from the neutral server/host timeline. The former 270ms seed
-  // now over-advances the first cross-platform run; stable 0.8s/2.0s samples
-  // still learn any real residual for subsequent runs.
-  iosRelativeTimelineLeadMs: 0,
-  androidRelativeTimelineLeadMs: 0,
-  androidAudibleOutputDelayMs: getYouTubeAudibleOutputDelayMs('android'),
   androidTimelineCalibrationRate: 0.35,
   androidTimelineDeadbandMs: 15,
   androidCalibrationStabilityMs: 25,
@@ -230,6 +224,7 @@ interface YouTubeZeroStartDependencies {
   ): number;
   /** Inverse of resolveLocalTargetSec, used to compare canonical timelines. */
   toCanonicalPositionSec?(localPositionSec: number, context: YouTubeZeroStartTargetContext): number;
+  /** A lead to start learning from. The app gives none; the timing tests reach the clamp with it. */
   getLearnedTimelineLeadMs?(
     guestPlatform: YouTubeZeroStartPlatform,
     hostPlatform: YouTubeZeroStartPlatform,
@@ -395,32 +390,19 @@ function runAudioRestoreSteps(run: LocalRun, getPlayer: () => YouTubeZeroStartPl
   };
 }
 
-function getYouTubeZeroStartTimelineBiasMs(platform: YouTubeZeroStartPlatform): number {
-  if (platform === 'ios') return YOUTUBE_ZERO_START_TIMING.iosRelativeTimelineLeadMs;
-  if (platform === 'android') return YOUTUBE_ZERO_START_TIMING.androidRelativeTimelineLeadMs;
-  return 0;
-}
-
-function getYouTubeZeroStartAudibleOutputDelayMs(platform: YouTubeZeroStartPlatform): number {
-  return getYouTubeAudibleOutputDelayMs(platform);
-}
-
 function getYouTubeZeroStartRelativeLead(
   guestPlatform: YouTubeZeroStartPlatform,
-  hostPlatform: YouTubeZeroStartPlatform,
   learnedTimelineLeadMs?: number | null,
 ): { audibleBaseLeadMs: number; timelineLeadMs: number; totalLeadMs: number } {
   // Both endpoints follow the canonical room position. The host removes its
   // own applied output advance before publishing that position, so the guest
   // needs only its own output delay, never a guest-minus-host platform delta.
-  const audibleBaseLeadMs = getYouTubeZeroStartAudibleOutputDelayMs(guestPlatform);
-  const seededTimelineLeadMs =
-    getYouTubeZeroStartTimelineBiasMs(guestPlatform) -
-    getYouTubeZeroStartTimelineBiasMs(hostPlatform);
+  const audibleBaseLeadMs = getYouTubeAudibleOutputDelayMs(guestPlatform);
+  // Every platform starts from the neutral server/host timeline: a seed
+  // over-advanced the first cross-platform run, and the stable 0.8s/2.0s
+  // samples still learn any real residual for subsequent runs.
   const requestedTimelineLeadMs = clamp(
-    Number.isFinite(learnedTimelineLeadMs)
-      ? (learnedTimelineLeadMs as number)
-      : seededTimelineLeadMs,
+    Number.isFinite(learnedTimelineLeadMs) ? (learnedTimelineLeadMs as number) : 0,
     -YOUTUBE_ZERO_START_TIMING.maxRelativeStartLeadMs,
     YOUTUBE_ZERO_START_TIMING.maxRelativeStartLeadMs,
   );
@@ -1041,9 +1023,9 @@ class YouTubeZeroStartController {
       role === 'guest'
         ? this.#relativeLead(localPlatform, message.hostPlatform)
         : {
-            audibleBaseLeadMs: getYouTubeZeroStartAudibleOutputDelayMs(localPlatform),
+            audibleBaseLeadMs: getYouTubeAudibleOutputDelayMs(localPlatform),
             timelineLeadMs: 0,
-            totalLeadMs: getYouTubeZeroStartAudibleOutputDelayMs(localPlatform),
+            totalLeadMs: getYouTubeAudibleOutputDelayMs(localPlatform),
           };
 
     const desiredAudio = this.#deps.getDesiredAudioState?.();
@@ -1853,7 +1835,7 @@ class YouTubeZeroStartController {
         this.#learnedTimelineLeads.set(key, learned);
       }
     }
-    return getYouTubeZeroStartRelativeLead(guestPlatform, hostPlatform, learned);
+    return getYouTubeZeroStartRelativeLead(guestPlatform, learned);
   }
 
   #resolveLocalTarget(canonicalPositionSec: number, run: LocalRun): number {

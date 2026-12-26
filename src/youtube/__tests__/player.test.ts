@@ -2111,7 +2111,7 @@ describe('YouTube Player', () => {
       bus.on('playlist:play-track', selectTrack);
       initYouTube();
 
-      bus.emit('youtube:sub-seek', SECOND_QUEUE_ITEM_ID, 1, false);
+      bus.emit('youtube:sub-seek', SECOND_QUEUE_ITEM_ID, 1);
 
       expect(selectTrack).toHaveBeenCalledWith(SECOND_QUEUE_ITEM_ID, 1, {
         navigateToPlay: true,
@@ -2160,7 +2160,7 @@ describe('YouTube Player', () => {
       bus.on('playlist:play-track', selectTrack);
       initYouTube();
 
-      bus.emit('youtube:sub-seek', QUEUE_ITEM_ID, 1, true);
+      bus.emit('youtube:sub-seek', QUEUE_ITEM_ID, 1);
 
       expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 1, {
         navigateToPlay: false,

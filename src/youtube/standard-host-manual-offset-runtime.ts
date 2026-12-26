@@ -26,6 +26,7 @@ import { getLocalYouTubeAudibleOutputDelayMs } from './play-latency.ts';
 import { cancelPendingYouTubeStartFromSync } from './player-runtime-bridge.ts';
 import {
   beginProCoordinatorYouTubeNudge,
+  boundYouTubeOutputAwareTime,
   clearProCoordinatorYouTubeNudgeAnchor,
   clearStandardHostYouTubeEndHold,
   getYouTubeManualOffsetEndpointIdentity,
@@ -103,11 +104,7 @@ function outputAwareTarget(
 ) {
   const target = resolveProCoordinatorYouTubeTarget(canonical, requestedOffset, duration);
   if (output === 0) return { ...target, automaticOffset: 0 };
-  const ceiling = duration > 0 ? Math.max(target.localTime, duration - 0.05) : Infinity;
-  const localTime = Math.min(
-    Math.max(0, target.canonicalTime + target.requestedOffset + output),
-    ceiling,
-  );
+  const localTime = boundYouTubeOutputAwareTime(target, duration, output);
   return {
     ...target,
     localTime,

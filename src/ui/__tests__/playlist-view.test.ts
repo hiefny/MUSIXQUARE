@@ -2641,7 +2641,7 @@ describe('playlist queue identity rendering and actions', () => {
         .click();
       expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B, true);
       document.querySelector<HTMLElement>('.sub-track-item[data-sub-index="0"]')!.click();
-      expect(subSeek).toHaveBeenCalledWith(YT_B, 0, false);
+      expect(subSeek).toHaveBeenCalledWith(YT_B, 0);
 
       const removeButton = document.querySelector<HTMLButtonElement>(
         `[data-action="select"][data-queue-item-id="${FILE_A}"]`,

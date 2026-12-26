@@ -143,7 +143,7 @@ it('uses its manifest fallback during server-authorized preparation', async () =
 it('sends a sub-row selection with the occurrence video ID', () => {
   const handler = vi.fn();
   registerProPlaybackCommandHandler(handler);
-  bus.emit('youtube:sub-seek', FIRST, 1, false);
+  bus.emit('youtube:sub-seek', FIRST, 1);
   expect(handler).toHaveBeenCalledWith(
     expect.objectContaining({ queueItemId: FIRST, youtubeSubIndex: 1, youtubeVideoId: B }),
   );

@@ -138,16 +138,18 @@ let _ytPrimeBouncePending = false;
  * When false, the PLAYING state handler will immediately pause the video.
  * This handles the case where loadPlaylist() is async and pauseVideo()
  * on an UNSTARTED player is a no-op.
- * Reset to true after the pause-back fires (so subsequent user plays work).
+ * The pause-back leaves it false: whoever starts playback next sets it to true
+ * first.
  */
 let _ytAutoplayIntent = true;
 /** Counts the requests to play, so that one made after a pause can be told from the paused one. */
 let _ytPlayRequest = 0;
 
 /**
- * Duration cache — locks after first valid read.
- * Reset only on explicit video change (load, stop, playlist index change).
- * Prevents YouTube API's getDuration() float jitter from flickering the UI.
+ * Duration cache — the UI loop compares it with getDuration() on every tick and
+ * replaces it only when the two differ by more than DURATION_CACHE_EPSILON, so
+ * the API's float jitter does not flicker the UI. A video change (load, stop,
+ * playlist index change) resets it to 0.
  */
 let _cachedYtDuration = 0;
 let _cachedYtPlaylistIdx = -1;
@@ -329,13 +331,11 @@ export function setYouTubeSubIndex(index: number): void {
 /** Reset the _state.ts module-level slots. TEST-ONLY: the only callers
  *  are unit-test beforeEach hooks — the LIVE mode-exit teardown is
  *  stopYouTubeMode (player.ts). Note this covers _state.ts slots ONLY: the
- *  sync module (youtube/sync.ts) keeps its own module state (e.g.
- *  _localYouTubePaused, rendezvous/drift runtime) behind its own
- *  resetYouTubeSyncState, which stopYouTubeMode also runs. If a future
+ *  sync module (youtube/sync.ts) keeps its own module state (the
+ *  rendezvous/drift runtime) behind its own resetYouTubeSyncState, which
+ *  stopYouTubeMode also runs and which ends a local pause as well. If a future
  *  in-page "full app reset" wires this function up, it MUST pair it with
- *  resetYouTubeSyncState (and stopYouTubeMode's managed-timer clears) or a
- *  locally-paused guest would re-enter YouTube mode still suppressing host
- *  sync. */
+ *  resetYouTubeSyncState (and stopYouTubeMode's managed-timer clears). */
 export function resetYouTubeModuleState(): void {
   _youtubePlayer = null;
   _ytPlayerEpoch += 1;
@@ -354,6 +354,7 @@ export function resetYouTubeModuleState(): void {
   _cachedYtDuration = 0;
   _cachedYtPlaylistIdx = -1;
   _ytIndexingSession = null;
+  _localYouTubePaused = false;
 }
 
 // ─── SubItemsMap Centralized Updaters ─────────────────────────────

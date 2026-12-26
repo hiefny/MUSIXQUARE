@@ -48,7 +48,6 @@ interface ProYouTubeLeadState {
   timelineLeadMs: number;
   /** Rounded scheduling lead for the next eligible zero-start. */
   totalLeadMs: number;
-  acceptedRounds: number;
 }
 
 type ProYouTubeLeadRejectionReason = 'invalid-sample' | 'ineligible-sample' | 'unstable-samples';
@@ -66,8 +65,6 @@ type ProYouTubeLeadLearningResult =
       reason: 'deadband' | 'updated';
       state: ProYouTubeLeadState;
       stableTimelineDriftMs: number;
-      estimatedTimelineErrorMs: number;
-      appliedTimelineDeltaMs: number;
     };
 
 const GENERAL_STABILITY_LIMIT_MS = 60;
@@ -88,7 +85,6 @@ function copyState(state: Readonly<ProYouTubeLeadState>): ProYouTubeLeadState {
     audibleBaseLeadMs: state.audibleBaseLeadMs,
     timelineLeadMs: state.timelineLeadMs,
     totalLeadMs: state.totalLeadMs,
-    acceptedRounds: state.acceptedRounds,
   };
 }
 
@@ -123,7 +119,6 @@ function createProYouTubeLeadState(platform: ProYouTubeLeadPlatform): ProYouTube
     audibleBaseLeadMs,
     timelineLeadMs: 0,
     totalLeadMs: audibleBaseLeadMs,
-    acceptedRounds: 0,
   };
 }
 
@@ -163,7 +158,6 @@ function learnProYouTubeLead(
 
   const stableTimelineDriftMs = (round.early.timelineDriftMs + round.late.timelineDriftMs) / 2;
   const estimatedTimelineErrorMs = stableTimelineDriftMs - audibleBaseLeadMs;
-  state.acceptedRounds += 1;
 
   if (android && Math.abs(estimatedTimelineErrorMs) < ANDROID_ERROR_DEADBAND_MS) {
     return {
@@ -172,8 +166,6 @@ function learnProYouTubeLead(
       reason: 'deadband',
       state,
       stableTimelineDriftMs,
-      estimatedTimelineErrorMs,
-      appliedTimelineDeltaMs: 0,
     };
   }
 
@@ -190,16 +182,13 @@ function learnProYouTubeLead(
     MAX_TIMELINE_LEAD_MS,
   );
   state.totalLeadMs = Math.round(audibleBaseLeadMs + state.timelineLeadMs);
-  const appliedTimelineDeltaMs = state.timelineLeadMs - previousTimelineLeadMs;
 
   return {
     accepted: true,
-    updated: appliedTimelineDeltaMs !== 0,
+    updated: state.timelineLeadMs !== previousTimelineLeadMs,
     reason: 'updated',
     state,
     stableTimelineDriftMs,
-    estimatedTimelineErrorMs,
-    appliedTimelineDeltaMs,
   };
 }
 

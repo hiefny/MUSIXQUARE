@@ -17,7 +17,7 @@ import { broadcast } from '../network/peer.ts';
 import { broadcastSystemMessage } from '../chat/protocol.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { fmtTime } from '../player/transport.ts';
-import { setEngineMode, setYouTubeWrapperParked } from '../player/video.ts';
+import { parkYouTubeContainer, setEngineMode } from '../player/video.ts';
 import {
   commitPlaylistItems,
   getCurrentQueueItemId,
@@ -157,7 +157,6 @@ import {
   REFRESH_DISPLAY_DELAY_MS,
   GUEST_ENDED_FALLBACK_MS,
   YOUTUBE_PRIME_VIDEO_ID,
-  YOUTUBE_PRIME_MODE,
   YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS,
   PLAYLIST_SNAPSHOT_DELAY_MS,
   FIRST_TRACK_FISHER_INTERVAL_MS,
@@ -1133,48 +1132,6 @@ function ensureYouTubePlayerContainer(): HTMLElement | null {
   return container;
 }
 
-function hideYouTubeContainerResident(container: HTMLElement): void {
-  const wrapper = container.closest('.video-wrapper') as HTMLElement | null;
-  if (wrapper) {
-    wrapper.style.display = 'flex';
-    wrapper.style.position = 'fixed';
-    wrapper.style.left = '-9999px';
-    wrapper.style.top = '0';
-    wrapper.style.width = '1px';
-    wrapper.style.height = '1px';
-    wrapper.style.maxWidth = 'none';
-    wrapper.style.margin = '0';
-    wrapper.style.opacity = '0';
-    wrapper.style.visibility = 'visible';
-    wrapper.style.pointerEvents = 'none';
-    wrapper.style.overflow = 'hidden';
-    // The iOS pre-created player parks here while playback.mode is still
-    // null, before the mode listener in player/video.ts can run.
-    setYouTubeWrapperParked(wrapper, true);
-  }
-
-  container.style.display = 'block';
-  container.style.opacity = '0';
-  container.style.pointerEvents = 'none';
-  container.style.position = 'relative';
-  container.style.left = '';
-  container.style.top = '';
-  container.style.width = '1px';
-  container.style.height = '1px';
-  container.style.overflow = 'hidden';
-}
-
-/**
- * Keep the timers and side effects required by an ACTIVE YouTube player in
- * one place. A freshly-created iframe reaches this through onPlayerReady,
- * while the persistent iOS iframe reaches it immediately after a successful
- * loadVideoById/loadPlaylist call (onPlayerReady does not fire again when an
- * existing YT.Player instance is reused).
- *
- * stopYouTubeMode is the matching deactivation owner: it clears both loops.
- * This symmetry is important for persistent players because the player
- * instance can outlive several playback modes and even room sessions.
- */
 function startYouTubeHostHeartbeat(): void {
   if (getState('room.context').kind === 'pro') {
     clearManagedTimer('youtubeSyncLoop');
@@ -1211,6 +1168,17 @@ export function paceYouTubeUILoop(idle = false): void {
   }
 }
 
+/**
+ * Keep the timers and side effects required by an ACTIVE YouTube player in
+ * one place. A freshly-created iframe reaches this through onPlayerReady,
+ * while the persistent iOS iframe reaches it immediately after a successful
+ * loadVideoById/loadPlaylist call (onPlayerReady does not fire again when an
+ * existing YT.Player instance is reused).
+ *
+ * stopYouTubeMode is the matching deactivation owner: it clears both loops.
+ * This symmetry is important for persistent players because the player
+ * instance can outlive several playback modes and even room sessions.
+ */
 function ensureYouTubePlaybackRuntime(): void {
   if (!isPlaybackModeYouTube()) return;
 
@@ -1261,14 +1229,12 @@ const LIVE_SYNC_WARNING_READ_MS = 3000;
 // stateful fields the UI loop and onStateChange handlers touch.
 
 interface IframeRuntime {
-  /** Tracks the last known YouTube video title to detect changes. */
-  lastVideoTitle: string;
   /**
    * The videoId the duration cache is currently valid for. Needed because
    * player.getDuration() can return the OLD video's duration briefly after
-   * loadVideoById — the "lock on first valid read" pattern would otherwise
-   * cache the stale value and never update for subsequent videos. Cleared
-   * on loadYouTubeVideo / stopYouTubeMode so the next poll refreshes.
+   * loadVideoById — a changed videoId drops that value and starts the live
+   * detection over. Cleared on loadYouTubeVideo / stopYouTubeMode so the next
+   * poll refreshes.
    */
   lastDurationVideoId: string;
   /** Rolling counter 0..VIDEO_DATA_POLL_EVERY_NTH_TICK-1; getVideoData()
@@ -1318,7 +1284,6 @@ interface IframeRuntime {
 }
 
 const _ifr: IframeRuntime = {
-  lastVideoTitle: '',
   lastDurationVideoId: '',
   videoDataPollCount: 0,
   expectedMetadataVideoId: null,
@@ -1500,9 +1465,6 @@ let primePreparationFailed = false;
  */
 export function precreateYouTubePlayer(): void {
   if (!IS_IOS) return;
-  // B-mode only. C (no silent video) cannot durably unlock audible playback,
-  // so there is nothing worth pre-creating for it.
-  if (YOUTUBE_PRIME_MODE !== 'B' || !YOUTUBE_PRIME_VIDEO_ID) return;
   if (isYtPrimed() || isYtPriming() || isYtPrimeReady()) return;
   primePreparationFailed = false;
 
@@ -1534,7 +1496,9 @@ export function precreateYouTubePlayer(): void {
   if (!container) return;
 
   resetYouTubePlayerHost(container);
-  hideYouTubeContainerResident(container);
+  // playback.mode can still be null here, before the mode listener in
+  // player/video.ts has run once, so park this player directly.
+  parkYouTubeContainer(container);
   setYtPriming(true);
   setYtAutoplayIntent(false);
 
@@ -1554,14 +1518,7 @@ export function precreateYouTubePlayer(): void {
 
 /** Whether setup can offer a gesture to an already prepared iOS prime player. */
 export function isYouTubePrimeReadyForGesture(): boolean {
-  return (
-    !IS_IOS ||
-    YOUTUBE_PRIME_MODE !== 'B' ||
-    !YOUTUBE_PRIME_VIDEO_ID ||
-    isYtPrimed() ||
-    isYtPrimeReady() ||
-    isYtPrimeBouncePending()
-  );
+  return !IS_IOS || isYtPrimed() || isYtPrimeReady() || isYtPrimeBouncePending();
 }
 
 /**
@@ -1598,6 +1555,16 @@ export function waitForYouTubePrimeReady(signal?: AbortSignal, timeoutMs = 5000)
   });
 }
 
+let primeBounceAttempt = 0;
+
+function verifyRetainedPlayerBeforePrimeBounce(player: YouTubePlayerInstance): boolean {
+  return retainedPlayerController.verifyBeforePrimeBounce(player);
+}
+
+function recoverPrimeBounceForRetry(player: YouTubePlayerInstance | null): void {
+  retainedPlayerController.recoverPrimeBounceForRetry(player);
+}
+
 /**
  * Phase 2 — gesture-bound bounce (synchronous).
  *
@@ -1611,16 +1578,6 @@ export function waitForYouTubePrimeReady(signal?: AbortSignal, timeoutMs = 5000)
  * A rejected/timed-out bounce is retryable for the same reason; no retry ever
  * starts from a timer or another asynchronous callback.
  */
-let primeBounceAttempt = 0;
-
-function verifyRetainedPlayerBeforePrimeBounce(player: YouTubePlayerInstance): boolean {
-  return retainedPlayerController.verifyBeforePrimeBounce(player);
-}
-
-function recoverPrimeBounceForRetry(player: YouTubePlayerInstance | null): void {
-  retainedPlayerController.recoverPrimeBounceForRetry(player);
-}
-
 export function primeYouTubePlayer(options: { retryPending?: boolean } = {}): boolean {
   if (!IS_IOS || isYtPrimed()) return false;
   const alreadyPending = isYtPrimeBouncePending();
@@ -2375,7 +2332,6 @@ export async function prepareYouTubeAuthorityOccurrence(
             videoId: request.videoId,
             subIndex: request.subIndex,
             targetSeconds: target.localTime,
-            strategy: 'resident',
             timeoutMs: remainingMs,
             desiredMuted: appAudio.muted || isYouTubePauseGateHeld(),
             desiredVolume: appAudio.volume,
@@ -3432,7 +3388,6 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     '';
   if (
     isPlaybackModeYouTube() &&
-    YOUTUBE_PRIME_VIDEO_ID &&
     stateVideoId === YOUTUBE_PRIME_VIDEO_ID &&
     intendedVideoId !== YOUTUBE_PRIME_VIDEO_ID
   ) {
@@ -3526,9 +3481,8 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
       return; // Don't broadcast or update UI yet
     }
 
-    // Block-to-block YT-to-YT track transition: playTrack armed
-    // _pendingAutoSyncOnReady but issued the load with autoplay=true,
-    // so we passed straight through the pause-back guard above. Without
+    // A video that plays although autoplay is already intended passed straight
+    // through the pause-back guard above with its start still pending. Without
     // consuming the flag here the rendezvous would never fire (only
     // sub-video transitions had a path) and guests would drift after
     // every block switch. Pass isTrackTransition=true so the handler
@@ -3984,7 +3938,6 @@ function updateYouTubeUI(): void {
       setCachedYtPlaylistIdx(playlistIdx);
       setCachedYtDuration(0);
       resetLiveStreamDetection();
-      _ifr.lastVideoTitle = '';
       _ifr.lastDurationVideoId = ''; // Force videoId re-read on next getVideoData poll
 
       // This tick deliberately skips getVideoData while subItemsMap supplies
@@ -4036,7 +3989,7 @@ function updateYouTubeUI(): void {
       if (!hostConn && prevIdx !== -1 && playlistIdx >= 0 && !isYouTubeAutoSyncPending()) {
         setYouTubeSubIndex(playlistIdx);
         log.debug(
-          `[YouTube] Sub-video auto-advance detected: ${prevIdx} → ${playlistIdx} (state=${state}), applying 1-sec sync`,
+          `[YouTube] Sub-video auto-advance detected: ${prevIdx} → ${playlistIdx} (state=${state}), starting the transition rendezvous`,
         );
         bus.emit('youtube:sub-video-advanced');
       }
@@ -4046,7 +3999,6 @@ function updateYouTubeUI(): void {
         const cachedTitle = getPlaylistSubItems(currentTrack)?.titles?.[playlistIdx];
         if (cachedTitle) {
           updatePlaybackTrackTitle(cachedTitle, currentTrack);
-          _ifr.lastVideoTitle = cachedTitle;
         }
       }
     }
@@ -4070,21 +4022,12 @@ function updateYouTubeUI(): void {
         playlistIdx,
       );
       if (vData?.title && videoDataMatchesSelection) {
-        const titleChanged = vData.title !== _ifr.lastVideoTitle;
-        _ifr.lastVideoTitle = vData.title;
-        // In a room with a host, the host is the sole authority for track title.
-        // The guest receives authoritative title via YOUTUBE_STATE/YOUTUBE_SYNC broadcasts.
-        // Overwriting title from guest's local iframe causes title flip-flop when
+        // A device without a host already took title and channel from this
+        // same read above. A guest takes only the channel: the host is the sole
+        // authority for the title and sends it in YOUTUBE_STATE/YOUTUBE_SYNC.
+        // Overwriting it from the guest's own iframe causes title flip-flop when
         // YouTube serves localized titles (e.g. Host Korean vs Guest English).
-        if (!getState('network.hostConn')) {
-          updatePlaybackTrackDetails({
-            title: vData.title,
-            ...(typeof vData.author === 'string' ? { artist: vData.author } : {}),
-          });
-          if (titleChanged) {
-            persistResolvedYouTubeTitle(getCurrentQueueItemId(), vData.video_id || '', vData.title);
-          }
-        } else if (typeof vData.author === 'string') {
+        if (getState('network.hostConn') && typeof vData.author === 'string') {
           updatePlaybackTrackDetails({
             artist: vData.author,
           });
@@ -4142,8 +4085,8 @@ function updateYouTubeUI(): void {
 // ─── iOS Play-Gate Overlay ─────────────────────────────────────────
 // iOS WebKit blocks iframe-embedded YouTube from autoplaying without a
 // direct tap inside the iframe region. This overlay detects when the
-// player has been stuck at UNSTARTED(-1) for >3s (see updateYouTubeUI)
-// and prompts the user to tap — the tap satisfies iOS gesture, unlocks
+// player has been stuck at UNSTARTED(-1) or CUED(5) for >3s although playback
+// is intended (see updateYouTubeUI) and prompts the user to tap — the tap satisfies iOS gesture, unlocks
 // the video element, and (for guests) immediately triggers a one-shot
 // rendezvous sync so playback starts aligned with the host instead of
 // starting from position 0 and relying on coarse drift correction.

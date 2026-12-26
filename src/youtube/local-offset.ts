@@ -343,6 +343,20 @@ export function resolveYouTubePlaybackStartTarget(
   };
 }
 
+/** Where an iframe plays the manual target with its output lead added, inside the video. */
+export function boundYouTubeOutputAwareTime(
+  manual: ProCoordinatorYouTubeTarget,
+  duration: number,
+  outputSeconds: number,
+): number {
+  // The automatic part alone must never manufacture an exact ENDED seek.
+  const ceiling = duration > 0 ? Math.max(manual.localTime, duration - 0.05) : Infinity;
+  return Math.min(
+    Math.max(0, manual.canonicalTime + manual.requestedOffset + outputSeconds),
+    ceiling,
+  );
+}
+
 /** Compose the bounded user setting with a separate, actually applied output lead. */
 export function resolveYouTubeAudiblePlaybackTarget(
   canonicalTime: number,
@@ -352,9 +366,7 @@ export function resolveYouTubeAudiblePlaybackTarget(
 ): ProCoordinatorYouTubeTarget & { automaticOffset: number; localStartDelayMs: number } {
   const manual = resolveProCoordinatorYouTubeTarget(canonicalTime, requestedOffset, duration);
   const rawTarget = manual.canonicalTime + manual.requestedOffset + outputSeconds;
-  // The automatic part alone must never manufacture an exact ENDED seek.
-  const ceiling = duration > 0 ? Math.max(manual.localTime, duration - 0.05) : Infinity;
-  const localTime = Math.min(Math.max(0, rawTarget), ceiling);
+  const localTime = boundYouTubeOutputAwareTime(manual, duration, outputSeconds);
   const localStartDelayMs = Math.max(0, -rawTarget * 1000);
   const effectiveOffset = localTime - manual.canonicalTime - localStartDelayMs / 1000;
   const manualEffectiveOffset =

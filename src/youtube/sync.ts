@@ -72,7 +72,6 @@ import {
   POST_SCHEDULED_ACTION_COOLDOWN_MS,
   IMMEDIATE_ACTION_COOLDOWN_MS,
   LOAD_DRIFT_SUPPRESS_MS,
-  SHORT_WAIT_THRESHOLD_MS,
   AUTO_SYNC_MAX_WAIT_MS,
   SEEK_PLAY_GAP_MS,
   RENDEZVOUS_MARGIN_SEC,
@@ -439,10 +438,10 @@ export function broadcastYouTubeSync(isManual = false, stateOverride?: number): 
     }
     // Prefer caller-supplied INTENT state when provided. scheduleYtAutoSync's
     // Stage 2 callback uses this so a transient BUFFERING (3) state on slow
-    // networks doesn't poison guests' lastHostSnapshot.hostState and trip
-    // guestRendezvousSync's "host paused" branch. Periodic heartbeats (no
-    // override) read the live iframe state because they describe actual
-    // ongoing playback, not a freshly issued action.
+    // networks doesn't poison guests' lastHostSnapshot.hostState, which would
+    // make guestRendezvousSync answer busy and wait for another host snapshot.
+    // Periodic heartbeats (no override) read the live iframe state because they
+    // describe actual ongoing playback, not a freshly issued action.
     // A speaker-local start or tail hold does not pause the room timeline.
     // Preserve PLAYING while that owned hold runs; explicit pause wins.
     const state =
@@ -2727,47 +2726,15 @@ function handleYouTubeState(data: Record<string, unknown>, conn?: DataConnection
         return;
       }
 
-      if (waitMs > 0 && waitMs <= SHORT_WAIT_THRESHOLD_MS) {
-        // Short wait (≤SHORT_WAIT_THRESHOLD_MS) for a non-playing state (a
-        // playing one was scheduled above) — apply it at the deadline. Clamp
-        // to [0, duration] to avoid seeking past the end, which triggers a
-        // premature ENDED event and track-advance on the guest.
-        const rawCompensated = time + getYouTubeManualOffsetSec();
-        const compensatedTime =
-          duration > 0 ? Math.max(0, Math.min(rawCompensated, duration)) : rawCompensated;
-        if (compensatedTime >= 0 && duration >= 0) {
-          bus.emit(
-            'ui:time-update',
-            fmtTime(compensatedTime),
-            fmtTime(duration),
-            compensatedTime,
-            duration,
-          );
-        }
-        _rt.autoSyncUntil = performance.now() + IMMEDIATE_ACTION_COOLDOWN_MS;
-        setStateActionTimer(
-          'yt-clock-action',
-          action,
-          (p) => {
-            if (state === 2 && p.pauseVideo) {
-              p.pauseVideo();
-              if (!isCurrentStateAction(action)) return;
-              if (p.seekTo) p.seekTo(compensatedTime, true);
-            }
-          },
-          waitMs,
-        );
-      } else {
-        // No wait or out of range — execute immediately at the host's present
-        // position.
-        executeImmediate(
-          player,
-          state,
-          time + (state === 1 ? Math.max(0, getHostNow() - hostClock) / 1000 : 0),
-          duration,
-          action,
-        );
-      }
+      // Not a play to wait for, or out of range — execute immediately at the
+      // host's present position.
+      executeImmediate(
+        player,
+        state,
+        time + (state === 1 ? Math.max(0, getHostNow() - hostClock) / 1000 : 0),
+        duration,
+        action,
+      );
     } else {
       // No hostPlayAt, or clock uncalibrated (late-join, no pongs yet) — execute immediately.
       // An uncalibrated clock means getHostNow() returns raw Date.now() with zero offset,

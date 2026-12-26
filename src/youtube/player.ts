@@ -4,10 +4,12 @@
  * Module coordinator: stopYouTubeMode, initYouTube (bus event wiring),
  * and re-exports from sub-modules.
  *
- * Sub-modules:
+ * The rest of the player lives next to this file. Good places to start:
  *   _state.ts    — Shared module state (getters/setters)
  *   iframe.ts    — IFrame API loading, player creation, UI loop
  *   handlers.ts  — Protocol message handlers
+ *   sync.ts      — Guest alignment and the host's heartbeats
+ *   zero-start.ts — Shared start from the beginning of a video
  */
 
 import { log } from '../core/log.ts';
@@ -110,11 +112,13 @@ const PENDING_AUTO_SYNC_POLL_MS = 50;
 
 // YouTube rendezvous-autoplay intent: set by any caller that loaded a track
 // with autoplay=false but wants playback to start once the player (or its
-// async load) is ready. Consumed by two paths:
-//   1. 'youtube:player-ready' (new player instance just initialized)
-//   2. iframe.ts onStateChange PLAYING branch (existing player, async
-//      loadPlaylist/loadVideoById completed)
-// Both route through 'youtube:auto-play' → scheduleYtAutoSync so host and
+// async load) is ready. Consumed by whichever comes first:
+//   - 'youtube:player-ready' (new player instance just initialized)
+//   - iframe.ts onStateChange CUED or PLAYING branch (existing player, async
+//     loadPlaylist/loadVideoById completed)
+//   - iframe.ts same-video hand-off (the video is already loaded)
+//   - this module's own readiness poll (the iframe reported no change)
+// All route through 'youtube:auto-play' → scheduleYtAutoSync so host and
 // guests use the same two-stage rendezvous instead of independent autoplay.
 let _pendingAutoSyncOnReady = false;
 let _pendingAutoSyncOptions: PendingAutoSyncOptions | null = null;
@@ -124,7 +128,7 @@ let _pendingAutoSyncOwner: {
   youtubeSessionId: number;
 } | null = null;
 let _pendingAutoSyncGeneration = 0;
-let _proPlaylistResolutionSequence = 0;
+let _playlistResolutionSequence = 0;
 let _explicitYouTubeStopPending = false;
 
 function youtubeZeroStartOwnsHardMute(): boolean {
@@ -343,6 +347,11 @@ function isCompatIdle(): boolean {
   return isPlaybackIdleCompat();
 }
 
+/**
+ * The transport buttons route a PRO press before 'youtube:toggle-play' is sent.
+ * This keeps any other sender of that event from changing one device's playback
+ * on its own in a PRO room.
+ */
 function routeProYouTubeToggleIntent(): boolean {
   const queueItemId = getCurrentQueueItemId();
   const player = getYouTubePlayer();
@@ -1092,8 +1101,8 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
       // Pass targetState as the intent state. Even after the 2s wait, the
       // iframe can briefly land in BUFFERING (3) on slow networks; without
       // the override, broadcastYouTubeSync would read getPlayerState()=3
-      // and guests' lastHostSnapshot.hostState would trip
-      // guestRendezvousSync's "host paused" branch.
+      // and guests' lastHostSnapshot.hostState would make
+      // guestRendezvousSync answer busy and wait for another host snapshot.
       broadcastYouTubeSync(true, targetState);
       log.debug(`[YouTube] Sync: Mandatory precision rendezvous sent after ${waitMs}ms`);
     },
@@ -1880,7 +1889,7 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
   const wasInYouTube = isPlaybackModeYouTube();
   // Preservation: do not reset sub-index to -1 if we are or will be in YouTube mode.
   // This prevents clobbering the sub-index 0 set during the indexing callback.
-  if (!wasInYouTube && !isCompatIdle() && !isYtIndexing() && !isYtLoadInProgress()) {
+  if (!wasInYouTube && !isCompatIdle() && !isYtIndexing()) {
     setYouTubeSubIndex(-1);
   }
   // Unconditionally clear any in-flight indexing session. stopYouTubeMode is
@@ -2174,8 +2183,7 @@ function seekYouTubeFromApp(player: YouTubePlayerInstance, seconds: number): voi
       isYouTubeStartSyncOwned() ||
       isStandardHostYouTubeLocalStartPending() ||
       isStandardHostYouTubeEndHoldActive() ||
-      !!getManagedTimer('yt-auto-sync') ||
-      isStandardHostManualOffsetTransactionPending();
+      !!getManagedTimer('yt-auto-sync');
     if (isYouTubeRoomPlaying(state) || midSync) {
       // A bare seek would leave the old Stage-2 PLAY rendezvous armed.
       // Rescheduling clears it before setting up the new rendezvous.
@@ -3188,15 +3196,7 @@ export function initYouTube(): void {
     // A parked player can take the load later. Until then the sub-index must
     // already name the video this restore is about.
     setYouTubeSubIndex(subIndex);
-    bus.emit(
-      'youtube:load',
-      videoId || payload.videoId || null,
-      playlistId,
-      queueItemId,
-      false,
-      subIndex,
-      true,
-    );
+    bus.emit('youtube:load', videoId, playlistId, queueItemId, false, subIndex, true);
     // Every load reports playing, and a video that stays cued never reports
     // PAUSED. A load that failed at once has already left YouTube mode.
     if (!autoplay && isPlaybackModeYouTube()) setPlaybackYouTubePaused();
@@ -3204,7 +3204,7 @@ export function initYouTube(): void {
       isTrackTransition: false,
       targetTime: positionSeconds,
       subIndex,
-      videoId: videoId || payload.videoId || undefined,
+      videoId: videoId || undefined,
       skipSeek: positionSeconds === 0,
       state: autoplay ? 1 : 2,
     });
@@ -3441,13 +3441,12 @@ export function initYouTube(): void {
 
     if (isTrackTransition) {
       // Block-to-block YT-to-YT track switch (system-playlist navigation
-      // between distinct YouTube entries). autoplay=true bypassed the
-      // pause-back guard in iframe.ts onStateChange, so without this branch
-      // _pendingAutoSyncOnReady would never be consumed and the rendezvous
-      // would be skipped entirely — guests would drift relative to the
-      // host. Pause + 4s TRACK_TRANSITION mirrors youtube:sub-video-advanced
-      // so cross-block transitions match the rendezvous UX users already
-      // expect from sub-video transitions inside a single playlist.
+      // between distinct YouTube entries). The new video was loaded without
+      // autoplay, so this start is the rendezvous itself: without this branch
+      // guests would drift relative to the host. Pause + 4s TRACK_TRANSITION
+      // mirrors youtube:sub-video-advanced so cross-block transitions match the
+      // rendezvous UX users already expect from sub-video transitions inside a
+      // single playlist.
       const currentTime = options.targetTime ?? readCanonicalYouTubeTime(player);
       try {
         player.pauseVideo?.();
@@ -4223,7 +4222,7 @@ export function initYouTube(): void {
     if (scope.aborted) return;
     const targetSlot = getActivePlaylistSlot();
     resolvingStandardPlaylists.set(playlistId, scope);
-    const loaderId = `youtube-standard-playlist:${++_proPlaylistResolutionSequence}`;
+    const loaderId = `youtube-standard-playlist:${++_playlistResolutionSequence}`;
     showLoader(true, () => t('youtube.fetching_info'), loaderId);
     scope.own(() => {
       if (resolvingStandardPlaylists.get(playlistId) === scope) {
@@ -4284,7 +4283,7 @@ export function initYouTube(): void {
 
     const targetSlot = getState('playlist.slots')?.activeSlot;
     const abort = new AbortController();
-    const loaderId = `youtube-playlist-entry:${++_proPlaylistResolutionSequence}`;
+    const loaderId = `youtube-playlist-entry:${++_playlistResolutionSequence}`;
     const attempt: ProPlaylistResolutionAttempt = {
       session,
       roomId: context.roomId,
@@ -4610,7 +4609,7 @@ export function initYouTube(): void {
   });
 
   // YouTube sub-item seek (from playlist-view sub-item click)
-  bus.on('youtube:sub-seek', (queueItemId, subIdx, _isCurrent) => {
+  bus.on('youtube:sub-seek', (queueItemId, subIdx) => {
     const requestedTrack = getQueueItemById(queueItemId);
     const requestedVideoId = requestedTrack?.playlistId
       ? (getPlaylistSubItems(requestedTrack)?.ids?.[subIdx] ?? requestedTrack.videoId ?? null)
@@ -4709,7 +4708,7 @@ export function initYouTube(): void {
       return;
     }
 
-    // 3. Trigger background title fetcher (All roles; a guest defers to the host)
+    // Trigger background title fetcher (All roles; a guest defers to the host)
     const currentSubMap = getState('youtube.subItemsMap') || {};
     if (currentSubMap[playlistId]?.ids?.length > 0) {
       fetchPlaylistSubTitles(playlistId, currentSubMap[playlistId].ids).catch((error) => {
@@ -4717,7 +4716,7 @@ export function initYouTube(): void {
       });
     }
 
-    // 4. Guest: Request info from Host if sub-item data is missing
+    // Guest: Request info from Host if sub-item data is missing
     const hostConn = getState('network.hostConn');
     if (hostConn) {
       if (

@@ -29,6 +29,7 @@ import { navigateHome, returnToRoomStart } from '../core/navigation.ts';
 import {
   getRoomContext,
   hasRoomCapability,
+  isStandardRoomOpenHere,
   subscribeRoomAuthorityLifecycle,
 } from '../rooms/authority.ts';
 import { retryPeerSignalingConnection } from '../network/peer.ts';
@@ -281,6 +282,7 @@ let _manualSignalingRecovery: ManualSignalingRecovery | null = null;
 let _signalingRecoveryDialogState: SignalingRecoveryDialogState = 'closed';
 let _signalingRecoveryDialogBoundary: string | null = null;
 let _signalingRecoveryDialogPreviousFocus: HTMLElement | null = null;
+let _signalingExhaustionSeen = false;
 
 function signalingRecoveryBoundary(): string {
   const room = getRoomContext();
@@ -580,8 +582,12 @@ async function beginManualSignalingRecovery(): Promise<void> {
 
 function renderSignalingRecoveryControls(): void {
   const health = getState('network.signalingHealth');
+  const inviteScreen = !getState('setup.sessionStarted') && isStandardRoomOpenHere();
   const visible =
-    getState('setup.sessionStarted') && /^\d{6}$/.test(getState('network.sessionCode'));
+    inviteScreen ||
+    (getState('setup.sessionStarted') && /^\d{6}$/.test(getState('network.sessionCode')));
+  const newlyExhausted = health.status === 'exhausted' && !_signalingExhaustionSeen;
+  _signalingExhaustionSeen = health.status === 'exhausted';
   const boundary = signalingRecoveryBoundary();
   const recovery = _manualSignalingRecovery;
 
@@ -615,6 +621,10 @@ function renderSignalingRecoveryControls(): void {
       (_signalingRecoveryDialogState === 'expired' && health.status !== 'expired'))
   ) {
     closeSignalingRecoveryDialog();
+  } else if (inviteScreen && newlyExhausted) {
+    // The invite screen has no Connect tab, so the failure and its retry come
+    // to the host once. The dialog closes itself when the connection returns.
+    setSignalingRecoveryDialogState('failed', boundary);
   }
 
   syncSignalingInviteButtons();

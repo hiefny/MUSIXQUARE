@@ -174,9 +174,10 @@
                 command text and the current room state to the Google Gemini API, even when the
                 command is not about the playlist. The room state includes the names, titles, and
                 artists of up to 100 tracks in the active playlist or the one the command names,
-                which track is selected, the number of tracks in each playlist, the playback,
-                repeat, and shuffle state, and the room's effect settings. Track names can be the
-                names of uploaded files. When search is needed, a short search summary is also sent.
+                which track is selected, with its name, title, and artist even when it comes after
+                the first 100, the number of tracks in each playlist, the playback, repeat, and
+                shuffle state, and the room's effect settings. Track names can be the names of
+                uploaded files. When search is needed, a short search summary is also sent.
                 The command is also displayed in room chat and can be seen by the other room
                 participants. It does not automatically attach media bytes or stored media URLs, the
                 room's full chat history, room PINs or API keys, or participant lists. Anything

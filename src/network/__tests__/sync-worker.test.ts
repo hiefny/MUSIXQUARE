@@ -5,6 +5,7 @@ import { clearAllManagedTimers } from '../../core/timers.ts';
 import {
   __resetSyncWorkerForTests,
   handleSyncWorkerFailure,
+  hiddenPageTimeouts,
   isSyncWorkerFallbackActive,
   setSyncWorker,
   setSyncWorkerFailureObserver,
@@ -50,6 +51,59 @@ describe('setSyncWorker', () => {
     const w = makeFakeWorker();
     setFakeSyncWorker(w);
     expect(w.onmessage).toBeTypeOf('function');
+  });
+});
+
+describe('hiddenPageTimeouts', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const tick = (w: FakeWorker, id: unknown) =>
+    w.onmessage?.({ data: { type: 'TICK', id } } as MessageEvent);
+
+  it('leaves a visible page to its native timer', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+    const w = makeFakeWorker();
+    setFakeSyncWorker(w);
+    const callback = vi.fn();
+    hiddenPageTimeouts.set(callback, 80);
+    vi.advanceTimersByTime(80);
+    expect(callback).toHaveBeenCalledOnce();
+    expect(w.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('fires once on a hidden page, from whichever timer arrives first', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('document', { visibilityState: 'hidden' });
+    const w = makeFakeWorker();
+    setFakeSyncWorker(w);
+    const otherTicks = vi.fn();
+    bus.on('worker:timer-tick', otherTicks);
+    const callback = vi.fn();
+
+    hiddenPageTimeouts.set(callback, 80);
+    const { id } = w.postMessage.mock.calls[0]![0];
+    expect(w.postMessage).toHaveBeenCalledWith({ command: 'START_TIMER', id, interval: 80 });
+    tick(w, id);
+    tick(w, id);
+    vi.advanceTimersByTime(1_000);
+    expect(callback).toHaveBeenCalledOnce();
+    expect(w.postMessage).toHaveBeenLastCalledWith({ command: 'STOP_TIMER', id });
+
+    // The native timer covers a worker that never answers or fails.
+    hiddenPageTimeouts.set(callback, 80);
+    handleSyncWorkerFailure();
+    vi.advanceTimersByTime(80);
+    expect(callback).toHaveBeenCalledTimes(2);
+
+    setFakeSyncWorker(w);
+    const cancelled = hiddenPageTimeouts.set(callback, 80);
+    const cancelledId = w.postMessage.mock.calls.at(-1)![0].id;
+    hiddenPageTimeouts.clear(cancelled);
+    tick(w, cancelledId);
+    vi.advanceTimersByTime(1_000);
+    expect(callback).toHaveBeenCalledTimes(2);
+    expect(otherTicks).not.toHaveBeenCalled();
   });
 });
 

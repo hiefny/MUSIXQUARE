@@ -83,11 +83,16 @@ const de: Record<I18nKey, string> = {
   'account.nickname_taken': 'Dieser Nickname ist bereits vergeben',
   'account.nickname_saved': 'Nickname in {{name}} geändert',
   'account.action_failed': 'Das Konto konnte nicht aktualisiert werden\nVersuche es später erneut',
+  'account.logout_failed': 'Abmeldung fehlgeschlagen\nVersuche es später erneut',
   'account.delete_confirm_title': 'Konto löschen?',
   'account.delete_confirm_message':
-    'Dein Nickname, deine Anmeldesitzungen und deine kontoverknüpften Raumrechte werden gelöscht. Bereits in einem Raum geteilte Inhalte folgen dessen Aufbewahrungsregeln.',
+    'Dein Nickname, deine Anmeldesitzungen, deine Hörstatistik und deine kontoverknüpften Raumrechte werden gelöscht. Wenn dir ein PRO-Raum gehört, wird er sofort für alle geschlossen und du kannst ihn nicht selbst wieder öffnen. Bereits in einem Raum geteilte Inhalte folgen dessen Aufbewahrungsregeln.',
+  'account.deleting': 'Dein Konto wird gelöscht',
   'account.delete_pending':
     'Dein Konto wird gelöscht\nDie PRO-Berechtigungen werden sicher bereinigt und die Löschung wird automatisch abgeschlossen',
+  'account.deleted': 'Dein Konto wurde gelöscht',
+  'account.delete_failed':
+    'Es ist unklar, ob dein Konto gelöscht wurde\nÖffne das Kontofenster gleich noch einmal und prüfe es',
   'common.previous': 'Zurück',
   'common.next_desc': 'Weiter',
   'common.volume_percent': 'Lautstärke: {{val}}%',
@@ -482,6 +487,8 @@ const de: Record<I18nKey, string> = {
   'share.remote.waiting': 'Warten auf die freigegebene Datei...',
   'share.remote.downloading': 'Freigegebene Datei wird heruntergeladen...',
   'share.remote.upload_failed': 'Netzwerkübergreifende Dateifreigabe fehlgeschlagen: {{msg}}',
+  'share.remote.retry_message':
+    'Teilnehmer aus anderen Netzwerken können diesen Titel nicht hören. Erneut versuchen?',
   'share.remote.download_failed': 'Download der freigegebenen Datei fehlgeschlagen: {{msg}}',
   'share.remote.timeout': 'Zeitüberschreitung bei der netzwerkübergreifenden Dateifreigabe',
   'share.remote.too_large': 'Datei zu groß (max. 200 MB)',
@@ -548,6 +555,7 @@ const de: Record<I18nKey, string> = {
   'toast.screensaver_youtube':
     'Während der YouTube-Wiedergabe ist der Bildschirmschoner nicht verfügbar',
   'toast.device_disconnected': '{{name}} getrennt',
+  'toast.devices_disconnected': '{{count}} Geräte getrennt',
   'toast.device_conn_error': 'Verbindungsfehler bei {{name}}',
   'toast.device_kicked': '{{name}} wurde entfernt',
   'toast.remote_decode_device_wait':
@@ -612,6 +620,8 @@ const de: Record<I18nKey, string> = {
   'toast.stop_sent': 'Stoppanfrage gesendet',
   'toast.hprecision_sync': 'Audio wird vorbereitet…',
   'toast.file_ready': 'Deine Datei ist bereit!\nDrücke auf Wiedergabe',
+  'toast.file_ready_too_large_for_some':
+    'Deine Datei ist bereit!\nEinige Teilnehmer können sie nicht empfangen, weil sie über 200 MB hat',
   'toast.sync_not_in_system_audio': 'Sync ist im Systemaudio-Freigabemodus nicht verfügbar',
   'toast.sync_not_ready': 'Noch nicht bereit\nVersuche es gleich erneut',
   'toast.sync_no_media':
@@ -687,7 +697,7 @@ const de: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Die App war kurz im Hintergrund',
   'dialog.audio_recovery_title': 'Die Audiowiedergabe wurde unerwartet angehalten',
   'dialog.audio_recovery_message':
-    'Die Audiowiedergabe dieses Geräts konnte nach der Rückkehr aus dem Hintergrund nicht wiederhergestellt werden. Die Raumverbindung bleibt bestehen, während MUSIXQUARE den Ton dieses Geräts neu ausrichtet.',
+    'Dieses Gerät gibt keinen Ton aus. Drücke unten auf die Taste, um den Ton wieder zu aktivieren. Die Raumverbindung bleibt bestehen.',
   'dialog.audio_recovery_action': 'Ton aktivieren',
   'dialog.background_resume_message':
     'Wenn die Wiedergabe nicht synchron läuft oder kein Ton zu hören ist, schließe die App vollständig und öffne sie erneut.',
@@ -895,7 +905,9 @@ const de: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Limit für die netzwerkübergreifende Freigabe erreicht.\nLokale Dateien können weiterhin geteilt werden.',
   'chat.remote_upload_failed_system_message':
-    'Upload für die netzwerkübergreifende Freigabe fehlgeschlagen\nTeilnehmer aus anderen Netzwerken sollten es gleich erneut versuchen',
+    'Upload für die netzwerkübergreifende Freigabe fehlgeschlagen\nTeilnehmer aus anderen Netzwerken können mithören, sobald der Host den Titel erneut abspielt',
+  'chat.remote_file_too_large_system_message':
+    'Diese Datei ist größer als 200 MB und kann nicht empfangen werden',
   'chat.host_background_system_message': 'Der Host ist im Hintergrund. Der Raum kann instabil sein',
   'chat.host_unresponsive_system_message':
     'Das Host-Gerät antwortet nicht. Der Raum kann instabil sein',
@@ -955,10 +967,12 @@ const de: Record<I18nKey, string> = {
   'chat.copied': 'Chatnachricht kopiert',
   'chat.copy_hint': 'Drücke die Eingabetaste, um diese Chatnachricht zu kopieren',
   'chat.peer_connected': '{{name}} ist beigetreten',
+  'chat.peers_connected': '{{count}} Personen sind beigetreten',
   'chat.tracks_added': '{{name}} hat {{count}} Titel hinzugefügt',
   'chat.track_added_named': '{{name}} hat 1 Titel hinzugefügt: {{title}}',
   'chat.tracks_added_named': '{{name}} hat {{count}} Titel hinzugefügt, darunter {{title}}',
   'chat.peer_disconnected': '{{name}} hat den Raum verlassen',
+  'chat.peers_disconnected': '{{count}} Personen haben den Raum verlassen',
   'chat.participant_connection_unstable_recovering':
     'Die Verbindung von {{name}} ist instabil. Die Wiederherstellung läuft.',
   'chat.empty_html': 'Noch keine Nachrichten.<br>Sende die erste Nachricht!',
@@ -969,7 +983,7 @@ const de: Record<I18nKey, string> = {
   'help.install_app_html':
     'Gefällt dir MUSIXQUARE? Du kannst es als App installieren.<ul class="help-list"><li><strong>iOS:</strong> Teilen → Zum Home-Bildschirm hinzufügen</li><li><strong>Android:</strong> Menü → App installieren</li><li><strong>Windows:</strong> Installationssymbol in der Adressleiste</li><li><strong>macOS:</strong> Teilen → Zum Dock hinzufügen</li></ul>',
   'help.local_recommended_html':
-    'Audiofreigabe ist im selben Netzwerk am stabilsten.<ul class="help-list"><li>Teilnehmer aus anderen Netzwerken können dieselben Funktionen nutzen.</li><li>Deren Verbindungen laufen über Cloudflare, daher kann je nach Netzwerk die Latenz steigen oder der Empfang fehlschlagen.</li><li>Ein VPN oder ein eingeschränktes Netzwerk kann die Verbindung instabil machen.</li></ul>',
+    'Audiofreigabe ist im selben Netzwerk am stabilsten.<ul class="help-list"><li>Teilnehmer aus anderen Netzwerken können dieselben Funktionen nutzen, aber jede Datei darf höchstens 200 MB groß sein und die Systemaudio-Freigabe endet nach 2 Stunden automatisch.</li><li>Deren Verbindungen laufen über einen Server im Internet, daher kann je nach Netzwerk die Latenz steigen oder der Empfang fehlschlagen.</li><li>Ein VPN oder ein eingeschränktes Netzwerk kann die Verbindung instabil machen.</li></ul>',
   'setup.how_to_connect_html':
     'Gib den <strong>6-stelligen Code</strong> des Hosts ein, um dich zu verbinden.<ul class="help-list"><li><strong>Host:</strong> „Raum erstellen“ → Code ablesen</li><li><strong>Teilnehmer:</strong> „Einem Raum beitreten“ → Code eingeben</li><li>Es können sich bis zu <strong>100 Geräte einschließlich des Hosts</strong> verbinden.</li></ul>',
   'player.play_speakers_html':
@@ -1009,6 +1023,9 @@ export const pluralMessages = {
   'chat.tracks_added_named': {
     one: '{{name}} hat {{count}} Titel hinzugefügt, darunter {{title}}',
   },
+  'chat.peers_connected': { one: '{{count}} Person ist beigetreten' },
+  'chat.peers_disconnected': { one: '{{count}} Person hat den Raum verlassen' },
+  'toast.devices_disconnected': { one: '{{count}} Gerät getrennt' },
   'toast.added_tracks': { one: '{{count}} Titel hinzugefügt' },
   'toast.deleted_tracks': { one: '{{count}} Titel gelöscht' },
   'toast.copied_tracks': { one: '{{count}} Titel kopiert' },

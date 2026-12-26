@@ -23,6 +23,21 @@ export interface RoomWithQueueMode {
   queueMode: StoredQueueMode;
 }
 
+/**
+ * Shuffle inside YouTube playlist rows. It is stored beside queueMode, whose
+ * parsers accept exact keys only. One seed gives every row its order until
+ * shuffle is turned off, so a row can hold 5,000 videos and a later round
+ * repeats the order.
+ */
+export interface PlaylistVideoShuffle {
+  seed: number;
+  /** The selected row, and the video its current pass started with. */
+  queueItemId: string | null;
+  startIndex: number;
+  /** The pass that a prepared transition belongs to; it becomes the current one on COMMIT. */
+  prepared: { transitionId: string; startIndex: number } | null;
+}
+
 export interface PublicQueueMode extends StoredQueueMode {
   schemaVersion: typeof proSessionSchema.queueMode;
   view: 'queue-mode';
@@ -149,16 +164,103 @@ export function developerQueueMode(room: RoomWithQueueMode): DeveloperQueueMode 
   };
 }
 
+function randomIndex(length: number): number {
+  const random = new Uint32Array(1);
+  crypto.getRandomValues(random);
+  return random[0]! % length;
+}
+
 export function shuffledQueueItemIds(playlist: readonly QueueModePlaylistItem[]): string[] {
   const queueItemIds = playlist.map((item) => item.queueItemId);
-  const random = new Uint32Array(1);
   for (let index = queueItemIds.length - 1; index > 0; index -= 1) {
-    crypto.getRandomValues(random);
-    const swapIndex = random[0]! % (index + 1);
+    const swapIndex = randomIndex(index + 1);
     [queueItemIds[index], queueItemIds[swapIndex]] = [
       queueItemIds[swapIndex]!,
       queueItemIds[index]!,
     ];
   }
   return queueItemIds;
+}
+
+/**
+ * Put the selected rows first, so a pass that starts at them plays every other
+ * row of the order once.
+ */
+export function shuffleOrderStartingAt(
+  order: readonly string[],
+  selected: readonly (string | null | undefined)[],
+): string[] {
+  const first = [...new Set(selected)].filter(
+    (queueItemId): queueItemId is string => queueItemId != null && order.includes(queueItemId),
+  );
+  return [...first, ...order.filter((queueItemId) => !first.includes(queueItemId))];
+}
+
+/** Place each added row at random behind the last of the selected rows. */
+export function shuffleOrderWithAdded(
+  order: readonly string[],
+  added: readonly string[],
+  selected: readonly (string | null | undefined)[],
+): string[] {
+  const next = [...order];
+  const firstPosition =
+    Math.max(-1, ...selected.map((queueItemId) => next.indexOf(queueItemId ?? ''))) + 1;
+  for (const queueItemId of added) {
+    const position = firstPosition + randomIndex(next.length - firstPosition + 1);
+    next.splice(position, 0, queueItemId);
+  }
+  return next;
+}
+
+export function newPlaylistVideoShuffle(
+  playback: { queueItemId: string | null; youtubeSubIndex: number | null },
+  prepared: PlaylistVideoShuffle['prepared'],
+): PlaylistVideoShuffle {
+  return {
+    seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
+    queueItemId: playback.queueItemId,
+    startIndex: playback.youtubeSubIndex ?? 0,
+    prepared,
+  };
+}
+
+export function isPlaylistVideoShuffle(value: unknown): value is PlaylistVideoShuffle {
+  return (
+    hasExactKeys(value, ['seed', 'queueItemId', 'startIndex', 'prepared']) &&
+    isSafeNonNegativeInteger(value.seed) &&
+    (value.queueItemId === null || typeof value.queueItemId === 'string') &&
+    isSafeNonNegativeInteger(value.startIndex) &&
+    (value.prepared === null ||
+      (hasExactKeys(value.prepared, ['transitionId', 'startIndex']) &&
+        typeof value.prepared.transitionId === 'string' &&
+        isSafeNonNegativeInteger(value.prepared.startIndex)))
+  );
+}
+
+/** The seed's order of a row's videos, with the video the pass started with first. */
+export function playlistVideoOrder(
+  seed: number,
+  queueItemId: string,
+  videoCount: number,
+  startIndex: number,
+): number[] {
+  let state = seed >>> 0;
+  for (let index = 0; index < queueItemId.length; index += 1) {
+    state = Math.imul(state ^ queueItemId.charCodeAt(index), 0x01000193) >>> 0;
+  }
+  // mulberry32: a room must compute the same order after it wakes up again.
+  const random = () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 0x1_0000_0000;
+  };
+  const order = Array.from({ length: videoCount }, (_, index) => index);
+  for (let index = videoCount - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(random() * (index + 1));
+    [order[index], order[swapIndex]] = [order[swapIndex]!, order[index]!];
+  }
+  return startIndex < videoCount
+    ? [startIndex, ...order.filter((index) => index !== startIndex)]
+    : order;
 }

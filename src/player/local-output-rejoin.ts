@@ -395,7 +395,10 @@ export function initLocalOutputRejoin(): void {
   scope.on('state:demo.currentTrackIndex', releaseDemoIdentity);
 
   scope.on('playback:local-output-rejoin', (request) => {
-    return requestLocalOutputRejoin(captureRequest(request));
+    // A received share is live audio: once it sounds, it is where the room is.
+    const { mode } = request;
+    if (mode === 'system-audio') return;
+    return requestLocalOutputRejoin(captureRequest({ ...request, mode }));
   });
   const retireYouTubeRejoin = (): void => {
     if (getState('playback.mode') !== 'youtube') return;

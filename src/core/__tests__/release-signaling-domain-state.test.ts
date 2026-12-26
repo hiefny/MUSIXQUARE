@@ -404,6 +404,101 @@ describe('release signaling Custom Domain recovery', () => {
     ).toMatchObject({ status: 'failed', mutation: 'none' });
   });
 
+  it('records the deployed candidate, not the stale baseline the deployments list still answers', async () => {
+    const api = createCloudflareApi([
+      domain(PRIMARY_ID, PRIMARY_SIGNALING_DOMAIN),
+      domain(ALTERNATE_ID, ALTERNATE_SIGNALING_DOMAIN),
+    ]);
+    const evidence = directory();
+    await captureSignalingDomainCheckpoint('all', evidence, options(api.fetcher));
+    await authorizeSignalingDomainAttempt('all', evidence, options(api.fetcher));
+    await startSignalingDomainAttempt('all', evidence, options(api.fetcher));
+    const answers = [BASELINE_DEPLOYMENT, BASELINE_DEPLOYMENT, CANDIDATE_DEPLOYMENT];
+    const delays: number[] = [];
+
+    await expect(
+      recordSignalingDomainAttempt(
+        'all',
+        evidence,
+        options(api.fetcher, {
+          querySignalingDeployment: () => answers.shift()!,
+          visibilityRetry: { sleep: (delayMs) => delays.push(delayMs), onRetry: () => {} },
+        }),
+      ),
+    ).resolves.toMatchObject({ status: 'recorded', candidateDeployment: CANDIDATE_DEPLOYMENT });
+    expect(answers).toEqual([]);
+    expect(delays).toEqual([500, 1_000]);
+    await expect(
+      verifySignalingDomainCandidate('all', evidence, options(api.fetcher)),
+    ).resolves.toMatchObject({ status: 'verified' });
+  });
+
+  it('records nothing when the baseline is all the list answers after a successful deploy', async () => {
+    const api = createCloudflareApi([
+      domain(PRIMARY_ID, PRIMARY_SIGNALING_DOMAIN),
+      domain(ALTERNATE_ID, ALTERNATE_SIGNALING_DOMAIN),
+    ]);
+    const evidence = directory();
+    await captureSignalingDomainCheckpoint('all', evidence, options(api.fetcher));
+    await authorizeSignalingDomainAttempt('all', evidence, options(api.fetcher));
+    await startSignalingDomainAttempt('all', evidence, options(api.fetcher));
+    let reads = 0;
+
+    await expect(
+      recordSignalingDomainAttempt(
+        'all',
+        evidence,
+        options(api.fetcher, {
+          querySignalingDeployment: () => {
+            reads += 1;
+            return BASELINE_DEPLOYMENT;
+          },
+          visibilityRetry: { sleep: () => {}, onRetry: () => {} },
+        }),
+      ),
+    ).rejects.toThrow('still answered an earlier deployment after 18 reads');
+    expect(reads).toBe(18);
+    expect(
+      JSON.parse(readFileSync(join(evidence, SIGNALING_DOMAIN_ATTEMPT_FILE), 'utf8')),
+    ).toMatchObject({ status: 'deploy-started', candidateDeployment: null });
+  });
+
+  it('reads past stale answers in both final candidate ownership reads', async () => {
+    const api = createCloudflareApi([
+      domain(PRIMARY_ID, PRIMARY_SIGNALING_DOMAIN),
+      domain(ALTERNATE_ID, ALTERNATE_SIGNALING_DOMAIN),
+    ]);
+    const evidence = directory();
+    const candidate = { ...CANDIDATE_DEPLOYMENT, createdOn: '2026-08-26T00:00:00.000Z' };
+    const older = {
+      deploymentId: '77777777-7777-4777-8777-777777777777',
+      versionId: '88888888-8888-4888-8888-888888888888',
+      message: `git:${'d'.repeat(40)}`,
+      createdOn: '2026-08-24T00:00:00.000Z',
+    };
+    await captureSignalingDomainCheckpoint('all', evidence, options(api.fetcher));
+    await authorizeSignalingDomainAttempt('all', evidence, options(api.fetcher));
+    await startSignalingDomainAttempt('all', evidence, options(api.fetcher));
+    await recordSignalingDomainAttempt(
+      'all',
+      evidence,
+      options(api.fetcher, { querySignalingDeployment: () => candidate }),
+    );
+    const answers = [BASELINE_DEPLOYMENT, candidate, older, candidate];
+
+    await expect(
+      verifySignalingDomainCandidate(
+        'all',
+        evidence,
+        options(api.fetcher, {
+          querySignalingDeployment: () => answers.shift()!,
+          visibilityRetry: { sleep: () => {}, onRetry: () => {} },
+        }),
+      ),
+    ).resolves.toMatchObject({ status: 'verified' });
+    expect(answers).toEqual([]);
+  });
+
   it('fails final candidate verification when active Worker ownership changes between reads', async () => {
     const api = createCloudflareApi([domain(PRIMARY_ID, PRIMARY_SIGNALING_DOMAIN)]);
     const evidence = directory();
@@ -627,7 +722,10 @@ describe('release signaling Custom Domain recovery', () => {
     await authorizeSignalingDomainAttempt('signaling', evidence, baselineOptions);
     await startSignalingDomainAttempt('signaling', evidence, baselineOptions);
     api.domains.push(domain(ALTERNATE_ID, ALTERNATE_SIGNALING_DOMAIN));
-    await recordSignalingDomainAttempt('signaling', evidence, baselineOptions);
+    await recordSignalingDomainAttempt('signaling', evidence, {
+      ...baselineOptions,
+      waitForVisibility: false,
+    });
 
     await expect(
       restoreSignalingDomainBaseline('signaling', evidence, baselineOptions),

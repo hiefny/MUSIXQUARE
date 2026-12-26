@@ -894,6 +894,7 @@ interface ParsedWorkerToml {
   customDomains: string[];
   routes: string[];
   bindings: WorkerBindingReference[];
+  crons: string[];
 }
 
 function parseSimpleToml(source: unknown, label: string): SimpleTomlDocument {
@@ -987,6 +988,25 @@ function assertBindingName(name: unknown, label: string): string {
     throw new Error(`${label} is not a valid Worker binding name.`);
   }
   return name;
+}
+
+function normalizeCrons(value: unknown, label: string): string[] {
+  if (!isStringArray(value) || value.some((cron) => cron.trim() === '')) {
+    throw new Error(`${label} must be an array of cron expressions.`);
+  }
+  const crons = value.map((cron) => cron.trim().replace(/\s+/gu, ' ')).sort();
+  if (new Set(crons).size !== crons.length) throw new Error(`${label} repeats a cron expression.`);
+  return crons;
+}
+
+function tomlCrons(table: SimpleTomlTable, label: string): string[] {
+  let value: unknown;
+  try {
+    value = JSON.parse(table.values.get('crons') ?? '');
+  } catch (error) {
+    throw new Error(`${label}.crons must be a one-line array of basic strings.`, { cause: error });
+  }
+  return normalizeCrons(value, `${label}.crons`);
 }
 
 function parseWorkerToml(source: unknown, label = 'Worker TOML'): ParsedWorkerToml {
@@ -1208,6 +1228,10 @@ function parseWorkerToml(source: unknown, label = 'Worker TOML'): ParsedWorkerTo
   }
   customDomains.sort();
   routes.sort();
+
+  const triggers = tables('triggers');
+  if (triggers.length > 1) throw new Error(`${label} repeats [triggers].`);
+  const crons = triggers[0] === undefined ? [] : tomlCrons(triggers[0], `${label}.triggers`);
   return {
     worker,
     workersDev,
@@ -1216,6 +1240,7 @@ function parseWorkerToml(source: unknown, label = 'Worker TOML'): ParsedWorkerTo
     customDomains,
     routes,
     bindings,
+    crons,
   };
 }
 
@@ -1228,6 +1253,7 @@ export function workerSurfaceFromToml(source: unknown, label = 'Worker TOML') {
     uploadSourceMaps: surface.uploadSourceMaps,
     customDomains: surface.customDomains,
     routes: surface.routes,
+    crons: surface.crons,
     bindings: surface.bindings.map(({ canonical }) => canonical),
   };
 }
@@ -1555,6 +1581,16 @@ export function normalizeWorkerSubdomain(
     throw new Error(`${label} must contain boolean enabled and previews_enabled values.`);
   }
   return { workersDev: value.enabled, previewUrls: value.previews_enabled };
+}
+
+export function normalizeWorkerSchedules(value: unknown, label = 'Worker schedules'): string[] {
+  if (!isJsonObject(value) || !Array.isArray(value.schedules)) {
+    throw new Error(`${label} must contain a schedule array.`);
+  }
+  return normalizeCrons(
+    value.schedules.map((schedule: unknown) => (isJsonObject(schedule) ? schedule.cron : null)),
+    label,
+  );
 }
 
 export function normalizeWorkerRoutes(
@@ -2297,6 +2333,62 @@ export async function runOpsDriftAudit({
           `Worker subdomain ${entry.worker}`,
           'error',
           error instanceof Error ? error.message : String(error),
+        ),
+      );
+    }
+
+    const schedulesId = `worker-schedules:${entry.worker}`;
+    const schedulesLabel = `Worker schedules ${entry.worker}`;
+    try {
+      if (!accountId) throw new Error('Cloudflare account ID is not configured.');
+      const payload = await fetchJson(
+        fetcher,
+        `${CLOUDFLARE_API}/accounts/${encodeURIComponent(accountId)}/workers/scripts/${encodeURIComponent(entry.worker)}/schedules`,
+        env.CLOUDFLARE_DRIFT_AUDIT_TOKEN,
+        schedulesLabel,
+      );
+      if (!isJsonObject(payload) || payload.success !== true) {
+        throw new Error(`${schedulesLabel} returned an invalid API envelope.`);
+      }
+      const actual = normalizeWorkerSchedules(payload.result, `live:${entry.worker} schedules`);
+      const missing = expectedSurface.crons.filter((cron) => !actual.includes(cron));
+      const unexpected = actual.filter((cron) => !expectedSurface.crons.includes(cron));
+      checks.push(
+        missing.length === 0 && unexpected.length === 0
+          ? result(
+              schedulesId,
+              schedulesLabel,
+              'pass',
+              actual.length === 0
+                ? 'No schedule is attached.'
+                : `Live schedules exactly match ${entry.source}: ${actual.join(' | ')}.`,
+            )
+          : result(
+              schedulesId,
+              schedulesLabel,
+              'drift',
+              [
+                missing.length > 0 ? `Missing schedules: ${missing.join(' | ')}.` : '',
+                unexpected.length > 0 ? `Unexpected schedules: ${unexpected.join(' | ')}.` : '',
+              ]
+                .filter(Boolean)
+                .join(' '),
+            ),
+      );
+    } catch (error) {
+      // The other Worker rows of this token fail closed. A token that may read
+      // them but not the schedules leaves this one row for a person to check.
+      const refused = error instanceof OpsDriftHttpStatusError && error.httpStatus === 403;
+      checks.push(
+        result(
+          schedulesId,
+          schedulesLabel,
+          refused ? 'manual-only' : 'error',
+          refused
+            ? `The audit token may not read schedules. Compare the Worker's cron triggers with ${entry.source}. Runbook: ${OPS_DRIFT_RUNBOOK_PATH}`
+            : error instanceof Error
+              ? error.message
+              : String(error),
         ),
       );
     }

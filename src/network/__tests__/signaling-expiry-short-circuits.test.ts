@@ -266,7 +266,7 @@ describe('peer.ts expiry short-circuits', () => {
   it('does not restart an exhausted host on foreground return', async () => {
     const s = await session('host');
     s.peer.fire('disconnected');
-    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(38_000);
     expect(s.peer.reconnect).toHaveBeenCalledTimes(5);
     expect(getState('network.signalingHealth').status).toBe('exhausted');
     expired = true;

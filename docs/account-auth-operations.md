@@ -155,7 +155,9 @@ https://musixquare.com/api/auth/google/callback
 
 The Worker requests only `openid email`. It validates the authorization-code
 PKCE verifier, encrypted state, nonce, Google JWKS signature, issuer, audience,
-expiry, verified email claim, and subject before creating a session.
+expiry, verified email claim, and subject before creating a session. Callback
+parameters that the Worker does not use, such as the `hd` domain that Google
+adds for a Workspace account, are ignored.
 
 Configure the Google OAuth consent-screen branding with the production home
 page and the public `https://musixquare.com/privacy` and
@@ -284,6 +286,12 @@ table. A stale scope returns `409 ACCOUNT_STATS_SCOPE_MISMATCH` before reading
 or writing counters, so activity and reads queued before a browser switches
 accounts cannot be attributed to the new cookie session. GET requests without
 the header remain compatible with older clients; PATCH still requires it.
+The client counts listening time and tracks while this device plays, also while
+its page is hidden. A hidden interval counts only when the device's own output
+clock (the AudioContext, or the YouTube player's position) ran through it, so
+time in which a phone stopped the sound or froze the page is left out. YouTube
+reports its position late, so up to three seconds without a new position still
+count.
 Statistics are deliberately unsuitable for ranking, rewards, billing, or
 authorization because they are user-facing approximate counters rather than
 an event ledger.
@@ -305,13 +313,14 @@ API calls need no new cross-origin CORS permission. Login, reading the session,
 statistics, and normal room startup retain their existing contracts.
 
 Immediately before deletion, the same D1 transaction copies at most 128 session
-digests into `mxqr_account_deleted_sessions` for ten minutes. Those rows can
-mint only a separate Standard-room deletion assertion: they cannot authenticate
-an account or mint an attachment assertion. This lets the deleting browser and
-other signed-in devices revoke a remembered ordinary-room grant without
-reusing live account authority. Sign-out and sign-out-all never create these
-tombstones. Scheduled cleanup removes expired flow, session, and deleted-session
-rows.
+digests into `mxqr_account_deleted_sessions` for at most ten minutes. Those rows
+can mint only a separate Standard-room deletion assertion: they cannot
+authenticate an account or mint an attachment assertion. This lets the deleting
+browser and other signed-in devices revoke a remembered ordinary-room grant
+without reusing live account authority. Sign-out and sign-out-all never create these
+tombstones. The minute cron removes them in the last minute before they expire,
+during service maintenance too. The six-hour cleanup removes expired flow and
+session rows.
 
 D1 Time Travel may retain provider-managed point-in-time recovery data for the
 applicable Cloudflare backup window after a row is deleted. Public copy must
@@ -359,7 +368,14 @@ A cleanup failure before the disable/session-revocation transaction returns
 retried by the user. A failure after that transaction returns
 `202 { ok:true, pending:true }`; the account remains disabled and cannot log in,
 attach, or create new authority while an immediate continuation and the
-one-minute cron retry the exact remaining edges. Each confirmed, idempotent room
+one-minute cron retry the exact remaining edges. A D1 error during these steps
+does not prove which side of the transaction the account is on, so the request
+reads the account back: it withdraws its `mxqr_account_deletions` job in one
+statement only while the account is still active, and answers `202` when the
+account is already disabled or gone. If D1 stays unreachable, the job remains
+and the cron settles it after ten minutes by the same rule: it finishes a
+disabled account and only withdraws the job of an active one, whose user was
+told that the deletion failed. Each confirmed, idempotent room
 purge deletes only its matching reverse edge. The account row is removed after
 no edge remains. The aggregate statistics row follows the same boundary: it may
 remain while a disabled account's durable PRO cleanup is pending, but it cannot

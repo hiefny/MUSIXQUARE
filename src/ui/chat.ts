@@ -2743,8 +2743,8 @@ export function initChat(): void {
   });
 
   // System messages from loader (avoids circular import with toast.ts)
-  _busScope.on('chat:system-message', (text: string) => {
-    addSystemChatMessage(text);
+  _busScope.on('chat:system-message', (text, options) => {
+    addSystemChatMessage(text, options);
   });
 
   // Notice messages (host-side for OP-initiated notices)

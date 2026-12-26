@@ -378,6 +378,16 @@ describe('hidden Standard host', () => {
     expect(guest.send).not.toHaveBeenCalled();
   });
 
+  it('refuses Next from no selection only when shuffle could start a file', () => {
+    const guest = connection('guest-1');
+    startStandardHost(guest);
+    visibility = 'hidden';
+
+    expect(refuseWhileHostHidden(MSG.REQUEST_NEXT_TRACK, { queueItemId: null }, guest)).toBe(false);
+    setState('playlist.isShuffle', true);
+    expect(refuseWhileHostHidden(MSG.REQUEST_NEXT_TRACK, { queueItemId: null }, guest)).toBe(true);
+  });
+
   it('refuses a seek while a local file is playing', () => {
     const guest = connection('guest-1');
     startStandardHost(guest);

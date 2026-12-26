@@ -222,6 +222,10 @@ class FakeAuthDb {
       const account = accountId ? this.accounts.get(accountId) : null;
       return account ? { ...account } : null;
     }
+    if (normalized.startsWith('select status from mxqr_accounts where account_id = ?1')) {
+      const account = this.accounts.get(String(values[0]));
+      return account ? { status: account.status } : null;
+    }
     if (normalized.includes('from mxqr_account_sessions s')) {
       const session = this.sessions.get(String(values[0]));
       const account = session ? this.accounts.get(session.account_id) : null;
@@ -562,6 +566,12 @@ class FakeAuthDb {
       if (normalized.includes('started_at = ?2')) {
         const [accountId, startedAt] = values as [string, number];
         if (this.accountDeletions.get(accountId) !== startedAt) return changed(0);
+        if (
+          normalized.includes("status = 'active'") &&
+          this.accounts.get(accountId)?.status !== 'active'
+        ) {
+          return changed(0);
+        }
         this.accountDeletions.delete(accountId);
         return changed(1);
       }
@@ -1654,6 +1664,106 @@ describe('Google Authorization Code + PKCE account flow', () => {
       expect(db.flows.size).toBe(1);
     }
   });
+
+  async function sendCallback(
+    env: Record<string, unknown>,
+    parameters: ReadonlyArray<readonly [string, string]>,
+  ) {
+    const started = await startLogin(env);
+    const google = stubGoogle(started.location.searchParams.get('nonce')!);
+    const query = new URLSearchParams([
+      ['state', started.location.searchParams.get('state')!],
+      ...parameters.map(([key, value]) => [key, value]),
+    ]);
+    const callback = await handleAccountAuthRequest(
+      new Request(`https://musixquare.com/api/auth/google/callback?${query}`, {
+        headers: { Cookie: started.flowCookie },
+      }),
+      env,
+    );
+    return { started, google, callback: callback! };
+  }
+
+  it.each([
+    ['a personal account', []],
+    ['a Workspace account', [['hd', 'example.edu']]],
+    ['a parameter Google may add later', [['session_state', 'abc..123']]],
+  ] as const)('signs in with the callback Google sends for %s', async (_label, extra) => {
+    const { callback } = await sendCallback(authEnv(), [
+      ['iss', 'https://accounts.google.com'],
+      ['code', 'authorization-code-123'],
+      ['scope', 'email openid https://www.googleapis.com/auth/userinfo.email'],
+      ['authuser', '0'],
+      ...extra,
+      ['prompt', 'none'],
+    ]);
+
+    expect(callback.status).toBe(303);
+    expect(callback.headers.get('Location')).toBe(
+      'https://musixquare.com/000001?panel=connect&accountAuth=success#account',
+    );
+    expect(optionalAccountCookiePair(callback)).not.toBeNull();
+  });
+
+  it('reports a denial as cancelled when Google adds a parameter the app does not read', async () => {
+    const { callback, google } = await sendCallback(authEnv(), [
+      ['iss', 'https://accounts.google.com'],
+      ['error', 'access_denied'],
+      ['authuser', '0'],
+      ['hd', 'example.edu'],
+    ]);
+
+    expect(callback.status).toBe(303);
+    expect(callback.headers.get('Location')).toBe(
+      'https://musixquare.com/000001?panel=connect&accountAuth=cancelled#account',
+    );
+    expect(google.mock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'a repeated code',
+      [
+        ['code', 'authorization-code-123'],
+        ['code', 'authorization-code-456'],
+      ],
+    ],
+    [
+      'a repeated error',
+      [
+        ['error', 'access_denied'],
+        ['error', 'server_error'],
+      ],
+    ],
+    [
+      'a code together with an error',
+      [
+        ['code', 'authorization-code-123'],
+        ['error', 'access_denied'],
+      ],
+    ],
+    ['neither a code nor an error', [['hd', 'example.edu']]],
+  ] as const)(
+    'refuses %s and logs only a fixed reason, never the request values',
+    async (_label, parameters) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { callback, google, started } = await sendCallback(authEnv(), [
+        ['iss', 'https://accounts.google.com'],
+        ...parameters,
+      ]);
+      const logged = [...warn.mock.calls];
+      warn.mockRestore();
+
+      expect(callback.status).toBe(303);
+      expect(callback.headers.get('Location')).toBe(
+        'https://musixquare.com/000001?panel=connect&accountAuth=error#account',
+      );
+      expect(setCookieValues(callback).join('\n')).toContain(`${started.flowCookieName}=;`);
+      expect(optionalAccountCookiePair(callback)).toBeNull();
+      expect(google.mock).not.toHaveBeenCalled();
+      expect(logged).toEqual([['[AccountAuth] Google callback failed', 'response-invalid']]);
+    },
+  );
 
   it.each([
     ['nonce', { nonceOverride: 'wrong-nonce' }],
@@ -2904,7 +3014,7 @@ describe('account session mutations', () => {
     expect(db.accountDeletions.has(accountId)).toBe(false);
   });
 
-  it('keeps the minute sweep off a fresh foreground fence and adopts it only after takeover age', async () => {
+  it('keeps the minute sweep off a fresh foreground fence and withdraws an old one of an active account', async () => {
     vi.useFakeTimers();
     const now = 1_900_000_000_000;
     vi.setSystemTime(now);
@@ -2942,14 +3052,15 @@ describe('account session mutations', () => {
     db.accountDeletions.set(accountId, now - 10 * 60 * 1000);
     await expect(cleanupPendingAccountDeletions(env, integrations)).resolves.toMatchObject({
       processedAccounts: 1,
-      purgedEdges: 1,
+      purgedEdges: 0,
       failedEdges: 0,
-      completedAccounts: 1,
+      completedAccounts: 0,
       pendingAccounts: 0,
     });
-    expect(purgeCalls).toBe(1);
-    expect(db.accounts.has(accountId)).toBe(false);
-    expect(db.sessions.size).toBe(0);
+    expect(purgeCalls).toBe(0);
+    expect(db.accounts.get(accountId)?.status).toBe('active');
+    expect(db.sessions.size).toBe(1);
+    expect(db.proRoomLinks.size).toBe(1);
     expect(db.accountDeletions.has(accountId)).toBe(false);
   });
 

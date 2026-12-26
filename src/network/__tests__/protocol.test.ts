@@ -4,7 +4,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
-import { MSG, CHUNK_SIZE, REMOTE_SHARE_MAX_BYTES } from '../../core/constants.ts';
+import {
+  MSG,
+  CHUNK_SIZE,
+  MAX_EARLY_PRELOAD_CHUNKS,
+  REMOTE_SHARE_MAX_BYTES,
+} from '../../core/constants.ts';
 import {
   validateMessage,
   registerHandlers,
@@ -15,6 +20,7 @@ import {
   initProtocol,
   registerInboundRateLimitExemptionGuard,
 } from '../protocol.ts';
+import { markQueueAuthorityReady } from '../queue-authority.ts';
 import { readSystemAudioStartSurface } from '../system-audio-start.ts';
 import type { MsgType } from '../../core/constants.ts';
 import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
@@ -1212,18 +1218,21 @@ describe('file-transfer frame validation', () => {
     };
     const { size: _size, ...withoutSize } = prepare;
 
-    // A direct transfer carries no delivery marker; an R2 offload carries 'r2'.
+    // A direct transfer carries no delivery marker; an R2 offload carries 'r2',
+    // and `uploading` when the host repeats it during its upload.
     await handleData(prepare, conn);
     await handleData({ ...prepare, delivery: 'r2' }, conn);
+    await handleData({ ...prepare, delivery: 'r2', uploading: true }, conn);
     for (const invalid of [
       withoutSize,
       { ...withoutSize, delivery: 'r2' },
       { ...prepare, size: 0 },
+      { ...prepare, delivery: 'r2', uploading: false },
     ]) {
       await handleData(invalid, conn);
     }
 
-    expect(handler).toHaveBeenCalledTimes(2);
+    expect(handler).toHaveBeenCalledTimes(3);
   });
 
   it('requires the R2 delivery marker on REMOTE_FILE_UNAVAILABLE', async () => {
@@ -1667,6 +1676,85 @@ describe('inbound per-peer rate limit', () => {
     bus.emit('network:peer-disconnected', 'peer-flood');
     await handleData({ type: 'rate-limit-control-probe' }, conn);
     expect(control).toHaveBeenCalledTimes(62);
+  });
+
+  it('gives a guest every frame of its live host, so a chat burst cannot hide a pause', async () => {
+    vi.useFakeTimers();
+    const chat = vi.fn();
+    const pause = vi.fn();
+    const fileChunk = vi.fn();
+    registerHandler(MSG.CHAT, chat);
+    registerHandler(MSG.PAUSE, pause);
+    registerHandler(MSG.FILE_CHUNK, fileChunk);
+    const conn = makeConnection('host-chat-burst');
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', conn);
+    markQueueAuthorityReady(conn);
+
+    for (let i = 0; i < 200; i++) await handleData({ type: MSG.CHAT, text: `line ${i}` }, conn);
+    const unusedChunk = new Uint8Array(CHUNK_SIZE);
+    // File chunks this guest does not need reach their handler, which skips
+    // them, instead of using up the room's control frames.
+    for (let i = 0; i < 200; i++) {
+      await handleData(
+        {
+          type: MSG.FILE_CHUNK,
+          chunk: unusedChunk,
+          chunkIndex: i,
+          total: 200,
+          size: CHUNK_SIZE * 200,
+          name: 'track.mp3',
+          queueItemId: QUEUE_ITEM_ID,
+          sessionId: 1,
+        },
+        conn,
+      );
+    }
+    await handleData(
+      { type: MSG.PAUSE, time: 12, queueItemId: QUEUE_ITEM_ID, reason: 'pause' },
+      conn,
+    );
+
+    expect(chat).toHaveBeenCalledTimes(200);
+    expect(fileChunk).toHaveBeenCalledTimes(200);
+    expect(pause).toHaveBeenCalledTimes(1);
+  });
+
+  it('still bounds preload chunks that no admitted session owns on a guest', async () => {
+    vi.useFakeTimers();
+    const chunk = vi.fn();
+    registerHandler(MSG.PRELOAD_CHUNK, chunk);
+    registerInboundRateLimitExemptionGuard(MSG.PRELOAD_CHUNK, () => false);
+    const conn = makeConnection('host-early-preload');
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', conn);
+    markQueueAuthorityReady(conn);
+
+    for (let i = 0; i < MAX_EARLY_PRELOAD_CHUNKS + 10; i++) {
+      await handleData(
+        {
+          type: MSG.PRELOAD_CHUNK,
+          chunk: new Uint8Array(16),
+          chunkIndex: i,
+          queueItemId: QUEUE_ITEM_ID,
+          sessionId: 1,
+        },
+        conn,
+      );
+    }
+    expect(chunk).toHaveBeenCalledTimes(MAX_EARLY_PRELOAD_CHUNKS);
+  });
+
+  it('keeps limiting a guest on the host', async () => {
+    vi.useFakeTimers();
+    const chat = vi.fn();
+    registerHandler(MSG.CHAT, chat);
+    const conn = makeConnection('guest-chat-flood');
+    setState('network.appRole', 'host');
+    setState('network.activeHostConnByPeerId', new Map([[conn.peer, conn]]));
+
+    for (let i = 0; i < 100; i++) await handleData({ type: MSG.CHAT, text: 'flood' }, conn);
+    expect(chat).toHaveBeenCalledTimes(60);
   });
 });
 

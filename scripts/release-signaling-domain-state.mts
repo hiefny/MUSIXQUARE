@@ -3,7 +3,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { queryCurrent } from './release-deployment-state.mts';
+import {
+  DeploymentNotYetVisibleError,
+  mayBeStaleAnswer,
+  queryCurrent,
+  waitForVisibleDeployment,
+} from './release-deployment-state.mts';
+import type { RetryOptions } from './release-deployment-state.mts';
 
 const CLOUDFLARE_API = 'https://api.cloudflare.com/client/v4';
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -88,6 +94,7 @@ interface SignalingDeploymentIdentity {
   readonly deploymentId: string;
   readonly versionId: string;
   readonly message: string | null;
+  readonly createdOn?: string | null;
 }
 
 interface SignalingDomainRecoveryReport {
@@ -107,6 +114,12 @@ export interface SignalingDomainStateOptions {
   readonly wait?: (milliseconds: number) => Promise<void>;
   readonly edgeRetryDelaysMs?: readonly number[];
   readonly querySignalingDeployment?: (outputPath: string) => SignalingDeploymentIdentity;
+  readonly visibilityRetry?: RetryOptions;
+}
+
+interface RecordSignalingDomainOptions extends SignalingDomainStateOptions {
+  /** False reads the live deployment once and accepts the captured baseline. */
+  readonly waitForVisibility?: boolean;
 }
 
 interface WorkerDomainFilter {
@@ -539,6 +552,7 @@ function parseDeploymentIdentity(value: unknown): SignalingDeploymentIdentity {
     deploymentId: value.deploymentId,
     versionId: value.versionId,
     message: value.message,
+    createdOn: typeof value.createdOn === 'string' ? value.createdOn : null,
   };
 }
 
@@ -575,7 +589,43 @@ function queryLiveSignalingDeployment(outputPath: string): SignalingDeploymentId
     deploymentId: current.deploymentId,
     versionId: current.versionId,
     message: current.message,
+    createdOn: current.createdOn,
   });
+}
+
+// The deployments list can keep answering an earlier deployment for a while, and
+// its answers can alternate, so a read after the new deployment was seen can still
+// answer an old one. Such an answer is the captured baseline or was created no
+// later than the bound; it is read again within the post-deploy recorder's budget.
+function waitForLiveSignalingDeployment(
+  label: string,
+  directory: string,
+  query: () => SignalingDeploymentIdentity,
+  recorded: SignalingDeploymentIdentity | null,
+  retry: RetryOptions | undefined,
+): SignalingDeploymentIdentity {
+  const baseline = readJson(resolve(directory, SIGNALING_STATE_FILE));
+  if (!isRecord(baseline)) {
+    throw new Error('Recorded signaling Worker ownership evidence is missing or malformed.');
+  }
+  const newestStaleCreatedOn = recorded ? recorded.createdOn : baseline.beforeCreatedOn;
+  const evidence = { reads: 0, staleReads: [] };
+  const { current, exhausted } = waitForVisibleDeployment(
+    label,
+    query,
+    (answer) =>
+      !(recorded && sameDeployment(parseDeploymentIdentity(answer), recorded)) &&
+      mayBeStaleAnswer(baseline, answer, newestStaleCreatedOn),
+    evidence,
+    retry,
+  );
+  if (exhausted) {
+    throw new DeploymentNotYetVisibleError(
+      `${label}: the deployments list still answered an earlier deployment after ` +
+        `${evidence.reads} reads.`,
+    );
+  }
+  return parseDeploymentIdentity(current);
 }
 
 function sameDeployment(
@@ -801,7 +851,9 @@ export async function recordSignalingDomainAttempt(
     env = process.env,
     now = () => new Date().toISOString(),
     querySignalingDeployment = queryLiveSignalingDeployment,
-  }: SignalingDomainStateOptions = {},
+    visibilityRetry,
+    waitForVisibility = true,
+  }: RecordSignalingDomainOptions = {},
 ): Promise<SignalingDomainAttempt | null> {
   if (!signalingSelected(releaseTarget)) return null;
   const checkpoint = parseCheckpoint(releaseTarget, directory, env);
@@ -835,9 +887,19 @@ export async function recordSignalingDomainAttempt(
       'The baseline signaling domain identity changed while attaching the alternate.',
     );
   }
-  const liveDeployment = querySignalingDeployment(
-    resolve(directory, 'signaling-domain-record-current.json'),
-  );
+  const queryDeployment = () =>
+    querySignalingDeployment(resolve(directory, 'signaling-domain-record-current.json'));
+  // After a deploy that succeeded the captured baseline is a stale answer, never
+  // the candidate. After one that failed it can be the true answer.
+  const liveDeployment = waitForVisibility
+    ? waitForLiveSignalingDeployment(
+        'signaling Custom Domain candidate visibility',
+        directory,
+        queryDeployment,
+        null,
+        visibilityRetry,
+      )
+    : queryDeployment();
   const candidateDeployment = assertRecordedDeploymentBoundary(
     directory,
     liveDeployment,
@@ -1145,6 +1207,7 @@ export async function verifySignalingDomainCandidate(
     env = process.env,
     now = () => new Date().toISOString(),
     querySignalingDeployment = queryLiveSignalingDeployment,
+    visibilityRetry,
   }: SignalingDomainStateOptions = {},
 ): Promise<SignalingDomainRecoveryReport | null> {
   if (!signalingSelected(releaseTarget)) return null;
@@ -1164,6 +1227,15 @@ export async function verifySignalingDomainCandidate(
       attempt.candidateDeployment,
       checkpoint.releaseMessage,
     );
+    const recordedDeployment = attempt.candidateDeployment;
+    const readVisibleDeployment = (file: string): SignalingDeploymentIdentity =>
+      waitForLiveSignalingDeployment(
+        'final signaling Custom Domain ownership visibility',
+        directory,
+        () => querySignalingDeployment(resolve(directory, file)),
+        recordedDeployment,
+        visibilityRetry,
+      );
 
     const current = await readSignalingInventory({ fetcher, env });
     if (
@@ -1172,9 +1244,7 @@ export async function verifySignalingDomainCandidate(
     ) {
       throw new Error('Current signaling Custom Domain state differs from the recorded candidate.');
     }
-    const currentDeployment = querySignalingDeployment(
-      resolve(directory, 'signaling-domain-candidate-current.json'),
-    );
+    const currentDeployment = readVisibleDeployment('signaling-domain-candidate-current.json');
     if (!sameDeployment(currentDeployment, attempt.candidateDeployment)) {
       throw new Error('Current signaling Worker no longer matches the recorded candidate.');
     }
@@ -1186,9 +1256,7 @@ export async function verifySignalingDomainCandidate(
     ) {
       throw new Error('Signaling Custom Domain ownership changed during final verification.');
     }
-    const confirmedDeployment = querySignalingDeployment(
-      resolve(directory, 'signaling-domain-candidate-confirmed.json'),
-    );
+    const confirmedDeployment = readVisibleDeployment('signaling-domain-candidate-confirmed.json');
     if (
       !sameDeployment(confirmedDeployment, currentDeployment) ||
       !sameDeployment(confirmedDeployment, attempt.candidateDeployment)
@@ -1221,19 +1289,25 @@ export async function verifySignalingDomainCandidate(
 }
 
 async function main(): Promise<void> {
-  const [mode, target = '', directory = 'release-artifacts/recovery-checkpoint'] =
+  const [mode, target = '', directory = 'release-artifacts/recovery-checkpoint', waitMode] =
     process.argv.slice(2);
   if (mode === 'capture') await captureSignalingDomainCheckpoint(target, directory);
   else if (mode === 'authorize') await authorizeSignalingDomainAttempt(target, directory);
   else if (mode === 'start') await startSignalingDomainAttempt(target, directory);
   else if (mode === 'preflight') await preflightSignalingDomainAttempt(target, directory);
-  else if (mode === 'record-attempt') await recordSignalingDomainAttempt(target, directory);
-  else if (mode === 'verify-candidate') await verifySignalingDomainCandidate(target, directory);
+  else if (mode === 'record-attempt') {
+    if (waitMode !== 'wait' && waitMode !== 'once') {
+      throw new Error('record-attempt needs "wait" or "once" after the directory.');
+    }
+    await recordSignalingDomainAttempt(target, directory, {
+      waitForVisibility: waitMode === 'wait',
+    });
+  } else if (mode === 'verify-candidate') await verifySignalingDomainCandidate(target, directory);
   else if (mode === 'restore') await restoreSignalingDomainBaseline(target, directory);
   else if (mode === 'verify') await verifySignalingDomainBaseline(target, directory);
   else {
     throw new Error(
-      'Usage: node scripts/release-signaling-domain-state.mts <capture|authorize|preflight|start|record-attempt|verify-candidate|restore|verify> <release-target> [directory]',
+      'Usage: node scripts/release-signaling-domain-state.mts <capture|authorize|preflight|start|verify-candidate|restore|verify> <release-target> [directory] | record-attempt <release-target> <directory> <wait|once>',
     );
   }
   console.log('[signaling-domain-state] completed without exposing domain identities.');
@@ -1244,6 +1318,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     console.error(
       `[signaling-domain-state] ${error instanceof Error ? error.message : 'Unknown failure.'}`,
     );
-    process.exitCode = 1;
+    // 2 tells the caller that the visibility budget is already spent.
+    process.exitCode = error instanceof DeploymentNotYetVisibleError ? 2 : 1;
   });
 }

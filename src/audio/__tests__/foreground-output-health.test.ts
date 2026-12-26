@@ -87,11 +87,11 @@ describe('foreground restart and background output inspection ownership', () => 
       }
     }
     vi.stubGlobal('AudioContext', AudioContextConstructor);
+    const recovery = await import('../context-recovery.ts');
     const contextModule = {
       ...(await import('../context.ts')),
-      retireAudioContextRecoveryAttempt: (await import('../context-recovery.ts'))
-        .retireAudioContextRecoveryAttempt,
-      ...(await import('../context-recovery.ts')).ownerSubStepsForTests,
+      retireAudioContextRecoveryAttempt: recovery.retireAudioContextRecoveryAttempt,
+      ...recovery.ownerSubStepsForTests,
     };
     const { inspectBackgroundFileOutput } = await import('../output-health.ts');
     contextModule.getAudioContext();
@@ -102,6 +102,8 @@ describe('foreground restart and background output inspection ownership', () => 
     const preparation = await contextModule.preparePlayRequestRestart(checkToken!);
     expect(preparation).toMatchObject({ status: 'prepared' });
     expect(context.state).toBe('suspended');
+    // The recovery dialog takes the restart when it shows its request.
+    expect(recovery.claimPlayRequestAttemptForDialog(preparation!.attemptToken)).toBe(true);
 
     await expect(inspectBackgroundFileOutput()).resolves.toEqual({
       status: 'stale',

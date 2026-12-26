@@ -435,12 +435,16 @@ export interface ProtocolMap {
     mime: string;
     size: number;
     delivery?: 'r2';
+    /** On a repeat while the host's upload moves forward: a descriptor still follows. */
+    uploading?: true;
   };
   'remote-file-unavailable': {
     name: string;
     queueItemId: QueueItemId;
     sessionId: number;
     limited?: boolean;
+    /** Present when asking again for this file can never help. */
+    reason?: 'too-large';
     delivery: 'r2';
   };
   'remote-file-share': RemoteFileSharePayload & { delivery: 'r2' };
@@ -1232,6 +1236,18 @@ interface SetupGuestJoinFailure {
   invalidCode?: boolean;
 }
 
+export interface PresenceNotice {
+  kind: 'joined' | 'left';
+  name: string;
+}
+
+export interface SystemChatMessageOptions {
+  /** The first line heads command output (/help, /users, /debug). */
+  heading?: boolean;
+  /** A join or leave notice: a crowd shares one row, and the row cap removes it first. */
+  presence?: PresenceNotice;
+}
+
 interface BaseEventMap {
   'account:open': [];
   'account:deleted': [];
@@ -1258,6 +1274,8 @@ interface BaseEventMap {
     event: Readonly<{
       reason: 'context-not-running' | 'clock-stalled';
       source: 'play' | 'background-resume';
+      /** The output is a received system-audio share, not a local file. */
+      mode?: 'system-audio';
       queueItemId: QueueItemId | null;
       isCurrent?: () => boolean;
       /** Exact prepared restart for a running-but-frozen foreground context. */
@@ -1311,7 +1329,8 @@ interface BaseEventMap {
         | 'audio-context-recovered'
         | 'audio-recovery-gesture'
         | 'background-resume';
-      mode: 'file' | 'youtube';
+      /** 'system-audio' (a received share) is live: it has no position to rejoin. */
+      mode: 'file' | 'youtube' | 'system-audio';
       isCurrent?: () => boolean;
     }>,
   ];
@@ -1334,7 +1353,11 @@ interface BaseEventMap {
   'playlist:play-track': [
     queueItemId: QueueItemId,
     subIndex?: number,
-    options?: { navigateToPlay?: boolean; explicitPlaybackIntent?: boolean },
+    options?: {
+      navigateToPlay?: boolean;
+      explicitPlaybackIntent?: boolean;
+      continuesVideoOrder?: boolean;
+    },
   ];
 
   // ── UI ────────────────────────────────────────────────────────────
@@ -1389,7 +1412,7 @@ interface BaseEventMap {
   'ui:open-screensaver': [];
   'ui:ui-sounds-changed': [enabled: boolean];
   'i18n:changed': [lang: string];
-  'chat:system-message': [text: string];
+  'chat:system-message': [text: string, options?: SystemChatMessageOptions];
   'chat:notice-message': [
     sender: string,
     text: string,

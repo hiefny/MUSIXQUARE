@@ -141,7 +141,7 @@ Protocol safety patterns:
 - Unknown message types are rejected.
 - High-risk message payloads have structural validators.
 - Numeric bounds are checked for positions, chunk indices, chunk counts, settings, playlist IDs, and remote-share sizes.
-- Inbound non-chunk messages are rate-limited per peer.
+- Inbound non-chunk messages from guests are rate-limited per peer on the host. A guest accepts every one from its live host connection.
 - Chunk messages are treated specially because regular rate limits would break file transfer.
 - Host/guest/operator authority is enforced by handlers and request paths.
 

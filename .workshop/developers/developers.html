@@ -309,7 +309,9 @@ console.log(receipt.commandId, receipt.status);</code></pre>
         <p>
           <code>playback.next</code> behaves like the app's Next button. When the selected top-level item is a YouTube
           playlist aggregate, it advances to the next video inside that aggregate first. After the aggregate's last
-          video, it advances to the next top-level item using the room's current repeat and shuffle settings.
+          video, it advances to the next top-level item using the room's current repeat and shuffle settings. While
+          shuffle is enabled, the videos inside an aggregate also follow a shuffled order: it starts at the selected
+          video, and every other video follows once.
           <code>playback.playItem</code> selects the exact top-level item identified by
           <code>queueItemId</code>. For a YouTube playlist aggregate with a complete manifest, add the zero-based
           <code>youtubeSubIndex</code> to select an exact inner video. The room server derives the matching video ID;

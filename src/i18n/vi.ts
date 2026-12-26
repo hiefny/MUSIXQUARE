@@ -81,11 +81,16 @@ const vi: Record<I18nKey, string> = {
   'account.nickname_taken': 'Biệt danh này đã được sử dụng',
   'account.nickname_saved': 'Đã đổi biệt danh thành {{name}}',
   'account.action_failed': 'Không thể cập nhật tài khoản\nVui lòng thử lại',
+  'account.logout_failed': 'Không thể đăng xuất\nVui lòng thử lại',
   'account.delete_confirm_title': 'Xóa tài khoản của bạn?',
   'account.delete_confirm_message':
-    'Biệt danh, các phiên đăng nhập và quyền trong phòng liên kết với tài khoản của bạn sẽ bị xóa. Nội dung đã chia sẻ trong phòng tuân theo chính sách lưu giữ của phòng đó.',
+    'Biệt danh, các phiên đăng nhập, thống kê nghe và quyền trong phòng liên kết với tài khoản của bạn sẽ bị xóa. Nếu bạn là chủ phòng PRO, phòng đó sẽ đóng ngay với mọi người và bạn không thể tự mở lại. Nội dung đã chia sẻ trong phòng tuân theo chính sách lưu giữ của phòng đó.',
+  'account.deleting': 'Tài khoản của bạn đang được xóa',
   'account.delete_pending':
     'Tài khoản của bạn đang được xóa\nQuyền PRO đang được thu hồi an toàn và việc xóa sẽ tự động hoàn tất',
+  'account.deleted': 'Tài khoản của bạn đã được xóa',
+  'account.delete_failed':
+    'Không thể xác nhận tài khoản của bạn đã được xóa hay chưa\nHãy mở lại cửa sổ tài khoản sau giây lát để kiểm tra',
   'common.previous': 'Trước',
   'common.next_desc': 'Tiếp',
   'common.volume_percent': 'Âm lượng: {{val}}%',
@@ -472,6 +477,7 @@ const vi: Record<I18nKey, string> = {
   'share.remote.waiting': 'Đang chờ tệp từ xa...',
   'share.remote.downloading': 'Đang tải xuống tệp từ xa...',
   'share.remote.upload_failed': 'Chia sẻ tệp từ xa thất bại: {{msg}}',
+  'share.remote.retry_message': 'Người tham gia từ xa không nghe được bản nhạc này. Thử lại?',
   'share.remote.download_failed': 'Tải tệp từ xa thất bại: {{msg}}',
   'share.remote.timeout': 'Đã hết thời gian chờ chia sẻ tệp từ xa',
   'share.remote.too_large': 'Tệp quá lớn (tối đa 200 MB)',
@@ -531,6 +537,7 @@ const vi: Record<I18nKey, string> = {
   // Toast
   'toast.screensaver_youtube': 'Không thể dùng trình bảo vệ màn hình khi đang phát YouTube',
   'toast.device_disconnected': '{{name}} đã ngắt kết nối',
+  'toast.devices_disconnected': '{{count}} thiết bị đã ngắt kết nối',
   'toast.device_conn_error': 'Lỗi kết nối {{name}}',
   'toast.device_kicked': '{{name}} đã bị mời ra',
   'toast.remote_decode_device_wait':
@@ -587,6 +594,8 @@ const vi: Record<I18nKey, string> = {
   'toast.stop_sent': 'Đã gửi yêu cầu dừng',
   'toast.hprecision_sync': 'Đang chuẩn bị âm thanh...',
   'toast.file_ready': 'Tệp của bạn đã sẵn sàng!\nNhấn Phát',
+  'toast.file_ready_too_large_for_some':
+    'Tệp của bạn đã sẵn sàng!\nMột số người tham gia không thể nhận vì tệp lớn hơn 200 MB',
   'toast.sync_not_in_system_audio': 'Không thể dùng đồng bộ trong chế độ chia sẻ âm thanh hệ thống',
   'toast.sync_not_ready': 'Chưa sẵn sàng\nHãy thử lại sau',
   'toast.sync_no_media': 'Không có nội dung để đồng bộ\nHãy chọn nội dung để phát trước',
@@ -657,7 +666,7 @@ const vi: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Ứng dụng vừa chuyển sang nền',
   'dialog.audio_recovery_title': 'Âm thanh đã dừng ngoài ý muốn',
   'dialog.audio_recovery_message':
-    'Âm thanh của thiết bị này không khôi phục sau khi quay lại từ nền. Phòng vẫn được kết nối trong khi MUSIXQUARE đồng bộ lại âm thanh của thiết bị này.',
+    'Thiết bị này không phát ra âm thanh. Nhấn nút bên dưới để bật lại âm thanh. Phòng vẫn được kết nối.',
   'dialog.audio_recovery_action': 'Bật âm thanh',
   'dialog.background_resume_message':
     'Nếu đồng bộ bị lệch hoặc âm thanh không phát, hãy đóng hẳn ứng dụng rồi mở lại.',
@@ -858,7 +867,8 @@ const vi: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Đã đạt giới hạn chia sẻ từ xa.\nBạn vẫn có thể chia sẻ tệp cục bộ.',
   'chat.remote_upload_failed_system_message':
-    'Không thể tải tệp từ xa lên\nNgười tham gia từ xa nên thử lại sau giây lát',
+    'Không thể tải tệp từ xa lên\nNgười tham gia từ xa có thể nghe sau khi chủ phòng phát lại',
+  'chat.remote_file_too_large_system_message': 'Tệp này lớn hơn 200 MB nên không thể nhận',
   'chat.host_background_system_message': 'Chủ phòng đã chuyển sang nền. Phòng có thể không ổn định',
   'chat.host_unresponsive_system_message':
     'Thiết bị của chủ phòng không phản hồi. Phòng có thể không ổn định',
@@ -918,10 +928,12 @@ const vi: Record<I18nKey, string> = {
   'chat.copied': 'Đã sao chép tin nhắn',
   'chat.copy_hint': 'Nhấn Enter để sao chép tin nhắn này',
   'chat.peer_connected': '{{name}} đã tham gia',
+  'chat.peers_connected': '{{count}} người đã tham gia',
   'chat.tracks_added': '{{name}} đã thêm {{count}} mục',
   'chat.track_added_named': '{{name}} đã thêm 1 mục: {{title}}',
   'chat.tracks_added_named': '{{name}} đã thêm {{count}} mục, trong đó có {{title}}',
   'chat.peer_disconnected': '{{name}} đã rời phòng',
+  'chat.peers_disconnected': '{{count}} người đã rời phòng',
   'chat.participant_connection_unstable_recovering':
     'Kết nối của {{name}} không ổn định. Đang thử khôi phục.',
   'chat.empty_html': 'Chưa có tin nhắn.<br>Hãy gửi tin nhắn đầu tiên!',
@@ -932,7 +944,7 @@ const vi: Record<I18nKey, string> = {
   'help.install_app_html':
     'Bạn thích MUSIXQUARE? Bạn có thể cài đặt như một ứng dụng.<ul class="help-list"><li><strong>iOS:</strong> Chia sẻ → Thêm vào Màn hình chính</li><li><strong>Android:</strong> Menu → Cài đặt ứng dụng</li><li><strong>Windows:</strong> Biểu tượng cài đặt trên thanh địa chỉ</li><li><strong>macOS:</strong> Chia sẻ → Thêm vào Dock</li></ul>',
   'help.local_recommended_html':
-    'Chia sẻ âm thanh ổn định nhất trên cùng một mạng.<ul class="help-list"><li>Người tham gia từ xa có thể dùng cùng các tính năng.</li><li>Người tham gia từ xa dùng đường truyền Cloudflare, nên độ trễ có thể tăng hoặc việc nhận dữ liệu có thể thất bại tùy điều kiện mạng.</li><li>VPN hoặc mạng bị hạn chế có thể khiến kết nối không ổn định.</li></ul>',
+    'Chia sẻ âm thanh ổn định nhất trên cùng một mạng.<ul class="help-list"><li>Người tham gia từ xa có thể dùng cùng các tính năng, nhưng mỗi tệp tối đa 200 MB và chia sẻ âm thanh hệ thống tự động kết thúc sau 2 giờ.</li><li>Người tham gia từ xa kết nối qua máy chủ trên internet, nên độ trễ có thể tăng hoặc việc nhận dữ liệu có thể thất bại tùy điều kiện mạng.</li><li>VPN hoặc mạng bị hạn chế có thể khiến kết nối không ổn định.</li></ul>',
   'setup.how_to_connect_html':
     'Nhập <strong>mã 6 chữ số</strong> từ chủ phòng để kết nối.<ul class="help-list"><li><strong>Chủ phòng:</strong> “Tạo phòng” → kiểm tra mã</li><li><strong>Người tham gia:</strong> “Tham gia phòng” → nhập mã</li><li>Có thể kết nối tối đa <strong>100 thiết bị, bao gồm cả thiết bị của chủ phòng</strong>.</li></ul>',
   'player.play_speakers_html':

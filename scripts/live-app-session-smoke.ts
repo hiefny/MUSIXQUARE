@@ -3,8 +3,19 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 
-import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import {
+  chromium,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type Route,
+} from '@playwright/test';
 
+import {
+  LIVE_CHECK_ANALYTICS_REPORT,
+  LIVE_CHECK_ANALYTICS_SCRIPT,
+  STATUS_MONITOR_PEER_ROW_SELECTOR,
+} from './lib/status-browser-monitor-lib.mts';
 import { expectedMainScript, verifyPublicAppGeneration } from './live-app-generation-smoke.mts';
 
 const APP_ORIGIN = 'https://musixquare.com';
@@ -40,6 +51,8 @@ function attachDiagnostics(page: Page, role: 'host' | 'guest'): string[] {
   });
   page.on('pageerror', (error) => push(`${role}:pageerror:${String(error)}`));
   page.on('requestfailed', (request) => {
+    // This check's own analytics aborts are not page failures.
+    if (request.failure()?.errorText.includes('ERR_BLOCKED_BY_CLIENT')) return;
     const url = new URL(request.url());
     push(
       `${role}:requestfailed:${url.origin}${url.pathname}:${
@@ -48,6 +61,10 @@ function attachDiagnostics(page: Page, role: 'host' | 'guest'): string[] {
     );
   });
   return diagnostics;
+}
+
+async function abortRoute(route: Route): Promise<void> {
+  await route.abort('blockedbyclient').catch(() => undefined);
 }
 
 async function openLivePage(
@@ -64,6 +81,8 @@ async function openLivePage(
       viewport: { width: 1440, height: 900 },
       serviceWorkers: 'block',
     });
+    await context.route(LIVE_CHECK_ANALYTICS_SCRIPT, abortRoute);
+    await context.route(LIVE_CHECK_ANALYTICS_REPORT, abortRoute);
     const page = await context.newPage();
     const diagnostics = attachDiagnostics(page, role);
     try {
@@ -145,7 +164,17 @@ async function dismissFirstRunDemoPrompt(page: Page): Promise<void> {
   await overlay.waitFor({ state: 'hidden', timeout: SESSION_TIMEOUT_MS });
 }
 
+/**
+ * Sends one chat message once the page shows the other device connected. The
+ * App skips a peer that is not connected yet, so an earlier message can be lost
+ * with nothing wrong. It is never sent again: a first chat that is lost after
+ * the connection showed is a fault this check has to report.
+ */
 async function sendChat(page: Page, message: string): Promise<void> {
+  await page
+    .locator(STATUS_MONITOR_PEER_ROW_SELECTOR)
+    .first()
+    .waitFor({ state: 'attached', timeout: SESSION_TIMEOUT_MS });
   await page.locator('#chat-input').waitFor({ state: 'visible', timeout: SESSION_TIMEOUT_MS });
   await page.locator('#chat-input').fill(message);
   await page.locator('#btn-chat-send').click();

@@ -1,10 +1,19 @@
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { getState, setState } from '../core/state.ts';
+import { isStandardRoomOpenHere } from '../rooms/authority.ts';
 import type { DataConnection, SignalingHealthState } from '../types/index.ts';
 
 /** The Standard signaling reconnect delay before each attempt: 1+2+4+8+15 = 30 s. */
 export const SIGNALING_RECOVERY_BACKOFF_MS = [1_000, 2_000, 4_000, 8_000, 15_000] as const;
 export const SIGNALING_RECOVERY_MAX_ATTEMPTS = SIGNALING_RECOVERY_BACKOFF_MS.length;
+/**
+ * After the budget above is spent, a Standard room keeps trying at a random
+ * delay in this range, so that the rooms cut by one outage do not return at once.
+ */
+export const SIGNALING_SLOW_RETRY_MIN_MS = 30_000;
+export const SIGNALING_SLOW_RETRY_MAX_MS = 60_000;
+/** The spread of a room's participants after a browser hint that the network returned. */
+export const SIGNALING_HINT_RETRY_MAX_MS = 3_000;
 const SIGNALING_RECOVERED_VISIBLE_MS = 4_000;
 
 const RECOVERED_CLEAR_TIMER = 'signaling-health-recovered-clear';
@@ -49,9 +58,11 @@ function canContinueWithoutSignaling(): boolean {
  * meaningful playback yet, but its room identity is still recoverable and is
  * exactly where an unavailable invite path needs an explicit retry action.
  * Keep that case separate from the stricter live-session survival predicate.
+ * The same holds on the invite screen before Start: the code may already be
+ * with the people the host invited.
  */
 export function canRecoverSignalingInPlace(): boolean {
-  if (!getState('setup.sessionStarted')) return false;
+  if (!getState('setup.sessionStarted')) return isStandardRoomOpenHere();
   const room = getState('room.context');
   if (room.kind === 'pro') return room.roomId !== null;
   if (canContinueWithoutSignaling()) return true;

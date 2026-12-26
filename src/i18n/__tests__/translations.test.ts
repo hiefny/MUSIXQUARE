@@ -904,7 +904,7 @@ describe('Translation key integrity', () => {
         login.trim().length < 20 ||
         !login.includes('Google') ||
         deletion.trim().length < 20 ||
-        Array.from(deletion).length > 200 ||
+        Array.from(deletion).length > 350 ||
         !deletionContract[locale as keyof typeof locales].authority.test(deletion) ||
         !deletionContract[locale as keyof typeof locales].retention.test(deletion) ||
         terms.trim().length === 0 ||
@@ -921,11 +921,15 @@ describe('Translation key integrity', () => {
     expect(ko['account.login_message']).toBe(
       'Google로 로그인하면 다른 방에서도 닉네임을 유지할 수 있어요. 로그인 없이도 계속 이용할 수 있어요.',
     );
+    // The last step before an owned PRO room closes for everyone must say so.
+    for (const [locale, dict] of Object.entries(APP_DICTIONARIES)) {
+      expect(dict['account.delete_confirm_message'], locale).toContain('PRO');
+    }
     expect(en['account.delete_confirm_message']).toBe(
-      "Your nickname, sign-in sessions, and account-linked room permissions will be deleted. Content shared in a room follows that room's retention policy.",
+      "Your nickname, sign-in sessions, listening stats, and account-linked room permissions will be deleted. If you own a PRO room, it closes for everyone right away and you can't reopen it yourself. Content shared in a room follows that room's retention policy.",
     );
     expect(ko['account.delete_confirm_message']).toBe(
-      '닉네임, 로그인 세션, 계정에 연결된 방 권한이 삭제돼요. 방에 공유한 콘텐츠는 해당 방의 보관 정책을 따라요.',
+      '닉네임, 로그인 세션, 감상 기록, 계정에 연결된 방 권한이 삭제돼요. PRO 방을 소유하고 있다면 그 방도 모두에게 바로 닫히고, 직접 다시 열 수 없어요. 방에 공유한 콘텐츠는 해당 방의 보관 정책을 따라요.',
     );
   });
 
@@ -961,9 +965,13 @@ describe('Translation key integrity', () => {
       'account.nickname_taken',
       'account.nickname_saved',
       'account.action_failed',
+      'account.logout_failed',
       'account.delete_confirm_title',
       'account.delete_confirm_message',
+      'account.deleting',
       'account.delete_pending',
+      'account.deleted',
+      'account.delete_failed',
     ]);
 
     const placeholders = (value: string): string[] =>

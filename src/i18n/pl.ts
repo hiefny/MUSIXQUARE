@@ -79,11 +79,16 @@ const pl: Record<I18nKey, string> = {
   'account.nickname_taken': 'Ten pseudonim jest już zajęty',
   'account.nickname_saved': 'Pseudonim zmieniono na {{name}}',
   'account.action_failed': 'Nie udało się zaktualizować konta\nSpróbuj ponownie',
+  'account.logout_failed': 'Nie udało się wylogować\nSpróbuj ponownie',
   'account.delete_confirm_title': 'Usunąć konto?',
   'account.delete_confirm_message':
-    'Twój pseudonim, sesje logowania i powiązane z kontem uprawnienia w pokojach zostaną usunięte. Treści udostępnione w pokoju podlegają zasadom przechowywania tego pokoju.',
+    'Twój pseudonim, sesje logowania, statystyki słuchania i powiązane z kontem uprawnienia w pokojach zostaną usunięte. Jeśli masz własny pokój PRO, zostanie on od razu zamknięty dla wszystkich i nie otworzysz go ponownie samodzielnie. Treści udostępnione w pokoju podlegają zasadom przechowywania tego pokoju.',
+  'account.deleting': 'Twoje konto jest usuwane',
   'account.delete_pending':
     'Twoje konto jest usuwane\nUprawnienia PRO są bezpiecznie porządkowane, a cały proces zakończy się automatycznie',
+  'account.deleted': 'Twoje konto zostało usunięte',
+  'account.delete_failed':
+    'Nie udało się potwierdzić, czy konto zostało usunięte\nZa chwilę otwórz ponownie okno konta, aby to sprawdzić',
   'common.previous': 'Poprzedni',
   'common.next_desc': 'Następny',
   'common.volume_percent': 'Głośność: {{val}}%',
@@ -472,7 +477,9 @@ const pl: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Osiągnięto limit udostępniania zdalnego.\nNadal możesz udostępniać pliki lokalnie.',
   'chat.remote_upload_failed_system_message':
-    'Nie udało się przesłać pliku zdalnego\nZdalni uczestnicy mogą spróbować ponownie za chwilę',
+    'Nie udało się przesłać pliku zdalnego\nZdalni uczestnicy będą mogli słuchać, gdy host odtworzy go ponownie',
+  'chat.remote_file_too_large_system_message':
+    'Ten plik ma ponad 200 MB, więc nie można go odebrać',
   'chat.host_background_system_message': 'Host działa w tle. Pokój może działać niestabilnie',
   'chat.host_unresponsive_system_message':
     'Urządzenie hosta nie odpowiada. Pokój może działać niestabilnie',
@@ -579,6 +586,7 @@ const pl: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Wygaszacz ekranu jest niedostępny podczas odtwarzania YouTube',
   'toast.device_disconnected': 'Rozłączono: {{name}}',
+  'toast.devices_disconnected': 'Rozłączone urządzenia: {{count}}',
   'toast.device_conn_error': 'Błąd połączenia z {{name}}',
   'toast.device_kicked': 'Wyrzucono z pokoju: {{name}}',
   'toast.remote_decode_device_wait':
@@ -648,6 +656,8 @@ const pl: Record<I18nKey, string> = {
   'toast.stop_sent': 'Wysłano polecenie zatrzymania odtwarzania',
   'toast.hprecision_sync': 'Przygotowywanie dźwięku…',
   'toast.file_ready': 'Plik jest gotowy!\nNaciśnij przycisk Odtwórz',
+  'toast.file_ready_too_large_for_some':
+    'Plik jest gotowy!\nNiektórzy uczestnicy nie mogą go odebrać, bo ma ponad 200 MB',
   'toast.sync_not_in_system_audio':
     'Synchronizacja niedostępna podczas udostępniania dźwięku systemowego',
   'toast.sync_not_ready': 'Synchronizacja nie jest jeszcze gotowa\nSpróbuj ponownie za chwilę',
@@ -684,6 +694,7 @@ const pl: Record<I18nKey, string> = {
   'share.remote.waiting': 'Oczekiwanie na plik zdalny…',
   'share.remote.downloading': 'Pobieranie pliku zdalnego…',
   'share.remote.upload_failed': 'Udostępnianie zdalne nie powiodło się: {{msg}}',
+  'share.remote.retry_message': 'Zdalni uczestnicy nie słyszą tego utworu. Spróbować ponownie?',
   'share.remote.download_failed': 'Pobieranie pliku zdalnego nie powiodło się: {{msg}}',
   'share.remote.timeout': 'Przekroczono limit czasu udostępniania zdalnego',
   'share.remote.too_large': 'Plik jest zbyt duży (maks. 200 MB)',
@@ -756,7 +767,7 @@ const pl: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Aplikacja na chwilę przeszła w tło',
   'dialog.audio_recovery_title': 'Dźwięk na chwilę się zatrzymał',
   'dialog.audio_recovery_message':
-    'Po powrocie z tła nie udało się przywrócić dźwięku na tym urządzeniu. Połączenie z pokojem pozostanie aktywne, a my ponownie zsynchronizujemy tylko dźwięk tego urządzenia.',
+    'Z tego urządzenia nie słychać dźwięku. Naciśnij przycisk poniżej, aby włączyć go ponownie. Połączenie z pokojem pozostanie aktywne.',
   'dialog.audio_recovery_action': 'Włącz dźwięk',
   'dialog.background_resume_message':
     'Jeśli synchronizacja jest nieprawidłowa lub nie słychać dźwięku, całkowicie zamknij aplikację i otwórz ją ponownie.',
@@ -920,7 +931,7 @@ const pl: Record<I18nKey, string> = {
   'help.install_app_html':
     'Lubisz MUSIXQUARE? Możesz zainstalować go jako aplikację.<ul class="help-list"><li><strong>iOS:</strong> Udostępnij → Dodaj do ekranu głównego</li><li><strong>Android:</strong> Menu → Zainstaluj aplikację</li><li><strong>Windows:</strong> Ikona instalacji w pasku adresu</li><li><strong>macOS:</strong> Udostępnij → Dodaj do Docka</li></ul>',
   'help.local_recommended_html':
-    'Udostępnianie dźwięku jest najbardziej stabilne w tej samej sieci.<ul class="help-list"><li>Zdalni uczestnicy mogą korzystać z tych samych funkcji.</li><li>Ich połączenia korzystają z infrastruktury Cloudflare, dlatego opóźnienie może wzrosnąć, a odbiór może się nie udać zależnie od warunków sieciowych.</li><li>VPN lub sieć z ograniczeniami może powodować niestabilne połączenie.</li></ul>',
+    'Udostępnianie dźwięku jest najbardziej stabilne w tej samej sieci.<ul class="help-list"><li>Zdalni uczestnicy mogą korzystać z tych samych funkcji, ale każdy plik może mieć do 200 MB, a udostępnianie dźwięku systemowego kończy się automatycznie po 2 godzinach.</li><li>Ich połączenia przechodzą przez serwer w internecie, dlatego opóźnienie może wzrosnąć, a odbiór może się nie udać zależnie od warunków sieciowych.</li><li>VPN lub sieć z ograniczeniami może powodować niestabilne połączenie.</li></ul>',
   'setup.how_to_connect_html':
     'Wprowadź <strong>6-cyfrowy kod</strong> od hosta, aby się połączyć.<ul class="help-list"><li><strong>Host:</strong> „Utwórz pokój” → sprawdź kod</li><li><strong>Uczestnik:</strong> „Dołącz do pokoju” → wpisz kod</li><li>Może się połączyć maksymalnie <strong>100 urządzeń, wliczając hosta</strong>.</li></ul>',
   'player.play_speakers_html':
@@ -930,10 +941,12 @@ const pl: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Nie można połączyć się po wpisaniu kodu:</strong> sprawdź kod i spróbuj ponownie za chwilę. Sieci firmowe, szkolne lub VPN mogą ograniczać połączenie.</li><li><strong>Niestabilne połączenie:</strong> uczestnicy lokalni powinni znajdować się bliżej routera, a zdalni uczestnicy korzystać ze stabilnego połączenia internetowego.</li><li><strong>Inne problemy:</strong> sprawdź stan sieci i uruchom ponownie aplikację na wszystkich urządzeniach. W razie pytań zajrzyj do <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> lub napisz na adres e-mail podany na samym dole.</li></ul>',
   'chat.peer_connected': 'Do pokoju dołącza {{name}}',
+  'chat.peers_connected': 'Dołączyło osób: {{count}}',
   'chat.tracks_added': '{{name}}: dodano {{count}} materiałów',
   'chat.track_added_named': '{{name}}: dodano 1 materiał: {{title}}',
   'chat.tracks_added_named': '{{name}}: dodano {{count}} materiałów, w tym {{title}}',
   'chat.peer_disconnected': 'Pokój opuszcza {{name}}',
+  'chat.peers_disconnected': 'Wyszło osób: {{count}}',
   'chat.participant_connection_unstable_recovering':
     'Połączenie użytkownika {{name}} jest niestabilne. Trwa próba przywrócenia.',
   'chat.empty_html': 'Brak wiadomości.<br>Napisz pierwszą wiadomość!',
@@ -1045,6 +1058,21 @@ export const pluralMessages = {
     one: '{{name}}: dodano {{count}} materiał, w tym {{title}}',
     few: '{{name}}: dodano {{count}} materiały, w tym {{title}}',
     many: '{{name}}: dodano {{count}} materiałów, w tym {{title}}',
+  },
+  'chat.peers_connected': {
+    one: 'Dołączyła {{count}} osoba',
+    few: 'Dołączyły {{count}} osoby',
+    many: 'Dołączyło {{count}} osób',
+  },
+  'chat.peers_disconnected': {
+    one: 'Wyszła {{count}} osoba',
+    few: 'Wyszły {{count}} osoby',
+    many: 'Wyszło {{count}} osób',
+  },
+  'toast.devices_disconnected': {
+    one: 'Rozłączono {{count}} urządzenie',
+    few: 'Rozłączono {{count}} urządzenia',
+    many: 'Rozłączono {{count}} urządzeń',
   },
   'toast.added_tracks': {
     one: 'Dodano {{count}} materiał',

@@ -39,9 +39,9 @@ Protocol (Standard rooms only; PRO rooms are untouched):
 
 - The host adds `hostHidden: true` to each `sync-pong` while its tab is hidden.
   Every reply carries the current state, so a guest heals with the next reply
-  even after a resumed host's burst of queued frames trips the inbound rate
-  limit. (A one-shot "visible again" message was tried first and was lost that
-  way in a two-browser run.)
+  even when one reply is lost. (A one-shot "visible again" message was tried
+  first and was lost in a two-browser run, when a guest still dropped a resumed
+  host's burst of queued frames at its inbound rate limit.)
 - A hidden host refuses an operator's command that would start or move
   local-file audio (`request-play`, `request-track-change`, next and previous
   on a file item, and seek or skip while a file plays) and replies

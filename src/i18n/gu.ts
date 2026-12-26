@@ -82,11 +82,16 @@ const gu: Record<I18nKey, string> = {
   'account.nickname_taken': 'આ ઉપનામ પહેલેથી વપરાય છે',
   'account.nickname_saved': 'ઉપનામ બદલીને {{name}} કર્યું',
   'account.action_failed': 'તમારું ખાતું અપડેટ થઈ શક્યું નથી\nફરી પ્રયાસ કરો',
+  'account.logout_failed': 'સાઇન આઉટ થઈ શક્યું નથી\nફરી પ્રયાસ કરો',
   'account.delete_confirm_title': 'તમારું ખાતું કાઢી નાખવું છે?',
   'account.delete_confirm_message':
-    'તમારું ઉપનામ, સાઇન-ઇન સત્રો અને ખાતા સાથે જોડાયેલી રૂમ પરવાનગીઓ કાઢી નાખવામાં આવશે. રૂમમાં શેર કરેલી સામગ્રી પર તે રૂમની સંગ્રહ નીતિ લાગુ રહેશે.',
+    'તમારું ઉપનામ, સાઇન-ઇન સત્રો, સાંભળવાના આંકડા અને ખાતા સાથે જોડાયેલી રૂમ પરવાનગીઓ કાઢી નાખવામાં આવશે. જો તમે PRO રૂમના માલિક હો, તો તે તરત જ બધા માટે બંધ થઈ જશે અને તમે જાતે તેને ફરી ખોલી શકશો નહીં. રૂમમાં શેર કરેલી સામગ્રી પર તે રૂમની સંગ્રહ નીતિ લાગુ રહેશે.',
+  'account.deleting': 'તમારું ખાતું કાઢી નાખવામાં આવી રહ્યું છે',
   'account.delete_pending':
     'તમારું ખાતું કાઢી નાખવામાં આવી રહ્યું છે\nPRO પરવાનગીઓ સુરક્ષિત રીતે સાફ થઈ રહી છે અને પ્રક્રિયા આપમેળે પૂર્ણ થશે',
+  'account.deleted': 'તમારું ખાતું કાઢી નાખવામાં આવ્યું છે',
+  'account.delete_failed':
+    'તમારું ખાતું કાઢી નખાયું કે નહીં તેની ખાતરી થઈ શકી નથી\nથોડી વાર પછી ખાતાની વિન્ડો ફરી ખોલીને તપાસો',
   'common.previous': 'પાછળ',
   'common.next_desc': 'આગળ',
   'common.volume_percent': 'અવાજ: {{val}}%',
@@ -452,7 +457,8 @@ const gu: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'દૂરસ્થ શેરિંગની મર્યાદા આવી ગઈ છે.\nસ્થાનિક ફાઇલ શેરિંગ હજી ઉપલબ્ધ છે.',
   'chat.remote_upload_failed_system_message':
-    'દૂરસ્થ ફાઇલ અપલોડ નિષ્ફળ\nદૂરસ્થ સહભાગીઓએ થોડી વારમાં ફરી પ્રયાસ કરવો',
+    'દૂરસ્થ ફાઇલ અપલોડ નિષ્ફળ\nહોસ્ટ તેને ફરી ચલાવે પછી દૂરસ્થ સહભાગીઓ સાંભળી શકશે',
+  'chat.remote_file_too_large_system_message': 'આ ફાઇલ 200 MB કરતાં મોટી છે, તેથી તે મળી શકશે નહીં',
   'chat.host_background_system_message': 'હોસ્ટ પૃષ્ઠભૂમિમાં છે. રૂમ અસ્થિર હોઈ શકે છે',
   'chat.host_unresponsive_system_message': 'હોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી. રૂમ અસ્થિર હોઈ શકે છે',
   'chat.host_back_system_message': 'હોસ્ટ પાછા આવી ગયા છે',
@@ -553,6 +559,7 @@ const gu: Record<I18nKey, string> = {
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube ચાલુ હોય ત્યારે સ્ક્રીનસેવર ઉપલબ્ધ નથી',
   'toast.device_disconnected': '{{name}} નું જોડાણ તૂટ્યું',
+  'toast.devices_disconnected': '{{count}} ડિવાઇસનું જોડાણ તૂટ્યું',
   'toast.device_conn_error': '{{name}} ના જોડાણમાં ભૂલ',
   'toast.device_kicked': '{{name}} ને દૂર કરવામાં આવ્યા',
   'toast.remote_decode_device_wait':
@@ -614,6 +621,8 @@ const gu: Record<I18nKey, string> = {
   'toast.stop_sent': 'રોકવાની વિનંતી મોકલી',
   'toast.hprecision_sync': 'ઑડિયો તૈયાર થઈ રહ્યો છે…',
   'toast.file_ready': 'તમારી ફાઇલ તૈયાર છે!\nચલાવો બટન દબાવો',
+  'toast.file_ready_too_large_for_some':
+    'તમારી ફાઇલ તૈયાર છે!\n200 MB કરતાં મોટી હોવાથી કેટલાક સહભાગીઓને તે મળી શકશે નહીં',
   'toast.sync_not_in_system_audio': 'સિસ્ટમ ઑડિયો શેરિંગ મોડમાં સિંક ઉપલબ્ધ નથી',
   'toast.sync_not_ready': 'હજી તૈયાર નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',
   'toast.sync_no_media': 'સિંક કરવા કોઈ મીડિયા નથી\nપહેલા ચલાવવા માટે કંઈક પસંદ કરો',
@@ -647,6 +656,7 @@ const gu: Record<I18nKey, string> = {
   'share.remote.waiting': 'દૂરસ્થ ફાઇલની રાહ જોવાઈ રહી છે...',
   'share.remote.downloading': 'દૂરસ્થ ફાઇલ ડાઉનલોડ થઈ રહી છે...',
   'share.remote.upload_failed': 'દૂરસ્થ ફાઇલ શેર નિષ્ફળ: {{msg}}',
+  'share.remote.retry_message': 'દૂરસ્થ સહભાગીઓ આ ટ્રૅક સાંભળી શકતા નથી. ફરી પ્રયાસ કરવો છે?',
   'share.remote.download_failed': 'દૂરસ્થ ફાઇલ ડાઉનલોડ નિષ્ફળ: {{msg}}',
   'share.remote.timeout': 'દૂરસ્થ ફાઇલ શેરનો સમય પૂરો થયો',
   'share.remote.too_large': 'ફાઇલ બહુ મોટી છે (વધુમાં વધુ 200 MB)',
@@ -712,7 +722,7 @@ const gu: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'ઍપ થોડી વાર માટે પૃષ્ઠભૂમિમાં ગઈ હતી',
   'dialog.audio_recovery_title': 'ઑડિયો અચાનક થોભી ગયો',
   'dialog.audio_recovery_message':
-    'પૃષ્ઠભૂમિમાંથી પાછા આવ્યા પછી આ ડિવાઇસનો ઑડિયો પાછો આવ્યો નથી. MUSIXQUARE આ ડિવાઇસનો અવાજ ફરી ગોઠવે તે દરમિયાન પણ તમારા રૂમનું જોડાણ ચાલુ રહેશે.',
+    'આ ડિવાઇસમાંથી અવાજ આવતો નથી. ઑડિયો પુનઃસ્થાપિત કરવા નીચેનું બટન દબાવો. રૂમનું જોડાણ ચાલુ રહેશે.',
   'dialog.audio_recovery_action': 'ઑડિયો પુનઃસ્થાપિત કરો',
   'dialog.background_resume_message':
     'સિંક બરાબર ન હોય અથવા ઑડિયો ન ચાલે તો ઍપ સંપૂર્ણ બંધ કરી ફરી ખોલો.',
@@ -865,7 +875,7 @@ const gu: Record<I18nKey, string> = {
   'help.install_app_html':
     'MUSIXQUARE ગમે છે? તેને ઍપ તરીકે ઇન્સ્ટૉલ કરી શકો છો.<ul class="help-list"><li><strong>iOS:</strong> શેર → હોમ સ્ક્રીન પર ઉમેરો</li><li><strong>Android:</strong> મેનૂ → ઍપ ઇન્સ્ટૉલ કરો</li><li><strong>Windows:</strong> ઍડ્રેસ બારમાં ઇન્સ્ટૉલ ચિહ્ન</li><li><strong>macOS:</strong> શેર → Dock માં ઉમેરો</li></ul>',
   'help.local_recommended_html':
-    'એક જ નેટવર્ક પર ઑડિયો શેરિંગ સૌથી સ્થિર હોય છે.<ul class="help-list"><li>દૂરસ્થ સહભાગીઓ પણ એ જ સુવિધાઓ વાપરી શકે છે.</li><li>દૂરસ્થ સહભાગીઓ Cloudflare માર્ગ વાપરે છે, તેથી નેટવર્કની સ્થિતિ પ્રમાણે વિલંબ વધી શકે અથવા ઑડિયો મળવામાં નિષ્ફળતા આવી શકે છે.</li><li>VPN અથવા નિયંત્રિત નેટવર્ક જોડાણને અસ્થિર બનાવી શકે છે.</li></ul>',
+    'એક જ નેટવર્ક પર ઑડિયો શેરિંગ સૌથી સ્થિર હોય છે.<ul class="help-list"><li>દૂરસ્થ સહભાગીઓ પણ એ જ સુવિધાઓ વાપરી શકે છે, પણ દરેક ફાઇલ વધુમાં વધુ 200 MB હોઈ શકે છે અને સિસ્ટમ ઑડિયો શેરિંગ 2 કલાક પછી આપમેળે પૂરું થાય છે.</li><li>દૂરસ્થ સહભાગીઓ ઇન્ટરનેટ સર્વર મારફતે જોડાય છે, તેથી નેટવર્કની સ્થિતિ પ્રમાણે વિલંબ વધી શકે અથવા ઑડિયો મળવામાં નિષ્ફળતા આવી શકે છે.</li><li>VPN અથવા નિયંત્રિત નેટવર્ક જોડાણને અસ્થિર બનાવી શકે છે.</li></ul>',
   'setup.how_to_connect_html':
     'જોડાવા માટે હોસ્ટનો <strong>6-અંકનો કોડ</strong> દાખલ કરો.<ul class="help-list"><li><strong>હોસ્ટ:</strong> “રૂમ બનાવો” → કોડ તપાસો</li><li><strong>સહભાગી:</strong> “રૂમમાં જોડાઓ” → કોડ દાખલ કરો</li><li><strong>હોસ્ટ સહિત વધુમાં વધુ 100 ડિવાઇસ</strong> જોડાઈ શકે છે.</li></ul>',
   'player.play_speakers_html':
@@ -875,10 +885,12 @@ const gu: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>કોડ દાખલ કર્યો છતાં જોડાઈ શકાતું નથી:</strong> કોડ તપાસો અને થોડી વારમાં ફરી પ્રયાસ કરો. કંપની, શાળા અથવા VPN નેટવર્ક જોડાણને નિયંત્રિત કરી શકે છે.</li><li><strong>અસ્થિર જોડાણ:</strong> સ્થાનિક સહભાગીઓએ રાઉટરની નજીક રહેવાનો પ્રયાસ કરવો અને દૂરસ્થ સહભાગીઓએ સ્થિર ઇન્ટરનેટ જોડાણ વાપરવું.</li><li><strong>અન્ય સમસ્યાઓ:</strong> નેટવર્કની સ્થિતિ તપાસો અને બધા ડિવાઇસ પર ઍપ ફરી શરૂ કરો. કોઈ પ્રશ્ન હોય તો <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> જુઓ અથવા સૌથી નીચે આપેલા ઈમેલથી અમારો સંપર્ક કરો.</li></ul>',
   'chat.peer_connected': '{{name}} જોડાયા',
+  'chat.peers_connected': '{{count}} લોકો જોડાયા',
   'chat.tracks_added': '{{name}} એ {{count}} ટ્રૅક ઉમેર્યા',
   'chat.track_added_named': '{{name}} એ 1 ટ્રૅક ઉમેર્યો: {{title}}',
   'chat.tracks_added_named': '{{name}} એ {{title}} સહિત {{count}} ટ્રૅક ઉમેર્યા',
   'chat.peer_disconnected': '{{name}} બહાર નીકળ્યા',
+  'chat.peers_disconnected': '{{count}} લોકો બહાર નીકળ્યા',
   'chat.participant_connection_unstable_recovering':
     '{{name}} નું જોડાણ અસ્થિર છે. પુનઃસ્થાપિત કરવાનો પ્રયાસ થઈ રહ્યો છે.',
   'chat.empty_html': 'હજી કોઈ સંદેશ નથી.<br>પહેલો સંદેશ મોકલો!',

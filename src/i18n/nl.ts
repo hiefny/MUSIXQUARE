@@ -82,11 +82,16 @@ const nl: Record<I18nKey, string> = {
   'account.nickname_taken': 'Deze bijnaam is al in gebruik',
   'account.nickname_saved': 'Bijnaam gewijzigd in {{name}}',
   'account.action_failed': 'Het account kon niet worden bijgewerkt\nProbeer het later opnieuw',
+  'account.logout_failed': 'Uitloggen mislukt\nProbeer het later opnieuw',
   'account.delete_confirm_title': 'Je account verwijderen?',
   'account.delete_confirm_message':
-    'Je bijnaam, inlogsessies en aan je account gekoppelde kamerrechten worden verwijderd. In een kamer gedeelde inhoud volgt het bewaarbeleid van die kamer.',
+    'Je bijnaam, inlogsessies, luisterstatistieken en aan je account gekoppelde kamerrechten worden verwijderd. Als je eigenaar bent van een PRO-kamer, sluit die meteen voor iedereen en kun je die niet zelf heropenen. In een kamer gedeelde inhoud volgt het bewaarbeleid van die kamer.',
+  'account.deleting': 'Je account wordt verwijderd',
   'account.delete_pending':
     'Je account wordt verwijderd\nPRO-rechten worden veilig opgeruimd en de verwijdering wordt automatisch afgerond',
+  'account.deleted': 'Je account is verwijderd',
+  'account.delete_failed':
+    'Kon niet bevestigen of je account is verwijderd\nOpen het accountvenster straks opnieuw om dit te controleren',
   'common.previous': 'Vorige',
   'common.next_desc': 'Volgende',
   'common.volume_percent': 'Volume: {{val}}%',
@@ -472,7 +477,9 @@ const nl: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Limiet voor delen op afstand bereikt.\nLokaal delen van bestanden blijft beschikbaar.',
   'chat.remote_upload_failed_system_message':
-    'Upload van een bestand op afstand mislukt\nDeelnemers op afstand moeten het zo opnieuw proberen',
+    'Upload van een bestand op afstand mislukt\nDeelnemers op afstand kunnen luisteren zodra de host het opnieuw afspeelt',
+  'chat.remote_file_too_large_system_message':
+    'Dit bestand is groter dan 200 MB en kan niet worden ontvangen',
   'chat.host_background_system_message':
     'De host staat op de achtergrond. De kamer kan instabiel zijn',
   'chat.host_unresponsive_system_message':
@@ -533,10 +540,12 @@ const nl: Record<I18nKey, string> = {
   'chat.copied': 'Chatbericht gekopieerd',
   'chat.copy_hint': 'Druk op Enter om dit chatbericht te kopiëren',
   'chat.peer_connected': '{{name}} neemt nu deel',
+  'chat.peers_connected': '{{count}} personen nemen nu deel',
   'chat.tracks_added': '{{name}} heeft {{count}} tracks toegevoegd',
   'chat.track_added_named': '{{name}} heeft 1 track toegevoegd: {{title}}',
   'chat.tracks_added_named': '{{name}} heeft {{count}} tracks toegevoegd, waaronder {{title}}',
   'chat.peer_disconnected': '{{name}} is vertrokken',
+  'chat.peers_disconnected': '{{count}} personen zijn vertrokken',
   'chat.participant_connection_unstable_recovering':
     'De verbinding van {{name}} is instabiel. We proberen deze te herstellen.',
   'chat.empty_html': 'Nog geen berichten.<br>Stuur het eerste bericht!',
@@ -590,6 +599,7 @@ const nl: Record<I18nKey, string> = {
   'toast.screensaver_youtube':
     'De schermbeveiliging is niet beschikbaar tijdens het afspelen van YouTube',
   'toast.device_disconnected': 'Verbinding met {{name}} verbroken',
+  'toast.devices_disconnected': 'Verbinding met {{count}} apparaten verbroken',
   'toast.device_conn_error': 'Verbindingsfout met {{name}}',
   'toast.device_kicked': '{{name}} is verwijderd',
   'toast.remote_decode_device_wait':
@@ -654,6 +664,8 @@ const nl: Record<I18nKey, string> = {
   'toast.stop_sent': 'Stopverzoek verzonden',
   'toast.hprecision_sync': 'Audio voorbereiden…',
   'toast.file_ready': 'Je bestand is klaar!\nDruk op Afspelen',
+  'toast.file_ready_too_large_for_some':
+    'Je bestand is klaar!\nSommige deelnemers kunnen het niet ontvangen: het is groter dan 200 MB',
   'toast.sync_not_in_system_audio':
     'Synchronisatie is niet beschikbaar tijdens het delen van systeemaudio',
   'toast.sync_not_ready': 'Nog niet klaar\nProbeer het zo opnieuw',
@@ -689,6 +701,8 @@ const nl: Record<I18nKey, string> = {
   'share.remote.waiting': 'Wachten op gedeeld bestand...',
   'share.remote.downloading': 'Gedeeld bestand downloaden...',
   'share.remote.upload_failed': 'Delen op afstand mislukt: {{msg}}',
+  'share.remote.retry_message':
+    'Deelnemers op afstand kunnen deze track niet horen. Opnieuw proberen?',
   'share.remote.download_failed': 'Gedeeld bestand downloaden mislukt: {{msg}}',
   'share.remote.timeout': 'Delen op afstand duurde te lang',
   'share.remote.too_large': 'Bestand te groot (max. 200 MB)',
@@ -763,7 +777,7 @@ const nl: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'De app ging kort naar de achtergrond',
   'dialog.audio_recovery_title': 'De audio is onverwacht gepauzeerd',
   'dialog.audio_recovery_message':
-    'De audio van dit apparaat is niet hersteld na terugkeer uit de achtergrond. De kamer blijft verbonden terwijl MUSIXQUARE het geluid van dit apparaat opnieuw uitlijnt.',
+    'Er komt geen geluid uit dit apparaat. Druk op de knop hieronder om de audio te herstellen. De kamer blijft verbonden.',
   'dialog.audio_recovery_action': 'Herstel audio',
   'dialog.background_resume_message':
     'Als de synchronisatie niet klopt of er geen audio wordt afgespeeld, sluit je de app volledig en open je hem opnieuw.',
@@ -928,7 +942,7 @@ const nl: Record<I18nKey, string> = {
   'help.install_app_html':
     'Vind je MUSIXQUARE handig? Je kunt het als app installeren.<ul class="help-list"><li><strong>iOS:</strong> Delen → Zet op beginscherm</li><li><strong>Android:</strong> Menu → App installeren</li><li><strong>Windows:</strong> Installatie-icoon in de adresbalk</li><li><strong>macOS:</strong> Delen → Voeg toe aan Dock</li></ul>',
   'help.local_recommended_html':
-    'Audio delen is het stabielst op hetzelfde netwerk.<ul class="help-list"><li>Deelnemers op afstand kunnen dezelfde functies gebruiken.</li><li>Deelnemers op afstand gebruiken Cloudflare-routes, waardoor de vertraging kan toenemen of de ontvangst kan mislukken, afhankelijk van het netwerk.</li><li>Een VPN of beperkt netwerk kan de verbinding instabiel maken.</li></ul>',
+    'Audio delen is het stabielst op hetzelfde netwerk.<ul class="help-list"><li>Deelnemers op afstand kunnen dezelfde functies gebruiken, maar elk bestand mag maximaal 200 MB zijn en het delen van systeemaudio stopt automatisch na 2 uur.</li><li>Deelnemers op afstand zijn verbonden via een server op internet, waardoor de vertraging kan toenemen of de ontvangst kan mislukken, afhankelijk van het netwerk.</li><li>Een VPN of beperkt netwerk kan de verbinding instabiel maken.</li></ul>',
   'setup.how_to_connect_html':
     'Voer de <strong>6-cijferige code</strong> van de host in om verbinding te maken.<ul class="help-list"><li><strong>Host:</strong> “Kamer maken” → code bekijken</li><li><strong>Deelnemer:</strong> “Deelnemen aan een kamer” → code invoeren</li><li>Er kunnen maximaal <strong>100 apparaten, inclusief de host</strong>, verbinding maken.</li></ul>',
   'player.play_speakers_html':
@@ -1009,6 +1023,9 @@ export const pluralMessages = {
   'chat.tracks_added_named': {
     one: '{{name}} heeft {{count}} track toegevoegd, waaronder {{title}}',
   },
+  'chat.peers_connected': { one: '{{count}} persoon neemt nu deel' },
+  'chat.peers_disconnected': { one: '{{count}} persoon is vertrokken' },
+  'toast.devices_disconnected': { one: 'Verbinding met {{count}} apparaat verbroken' },
   'toast.added_tracks': { one: '{{count}} track toegevoegd' },
   'toast.deleted_tracks': { one: '{{count}} track verwijderd' },
   'toast.copied_tracks': { one: '{{count}} track gekopieerd' },

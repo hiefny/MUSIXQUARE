@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
+import { MSG } from '../../core/constants.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { setCurrentAudioBuffer, getPlayerNode, getPendingPlayTime } from '../../player/_state.ts';
@@ -144,14 +145,18 @@ describe('public cancellation while Standard host resumes a paused file', () => 
       held.resolve();
       await flush();
       expect(getPlayLockSnapshot().locked).toBe(false);
-      if (cancel === 'none') {
-        expect(audio.start).toHaveBeenCalledOnce();
+      if (cancel === 'none' || cancel === 'paused-seek') {
+        // A seek does not cancel the PLAY; it starts once, from the new position.
+        const position = cancel === 'none' ? 12 : 42;
+        expect(audio.start.mock.calls).toEqual([[0, position]]);
         expect(getState('playback.activity')).toBe('playing');
+        expect(audio.broadcast.mock.calls.filter(([message]) => message.type === MSG.PLAY)).toEqual(
+          [[expect.objectContaining({ time: position, queueItemId: Q })]],
+        );
       } else {
         expect(audio.start).not.toHaveBeenCalled();
-        if (cancel === 'hardware-pause' || cancel === 'transport-pause' || cancel === 'paused-seek')
+        if (cancel === 'hardware-pause' || cancel === 'transport-pause')
           expect(getState('playback.activity')).toBe('paused');
-        if (cancel === 'paused-seek') expect(getState('player.pausedAt')).toBe(42);
       }
     });
   }

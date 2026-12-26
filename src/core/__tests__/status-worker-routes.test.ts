@@ -1203,22 +1203,24 @@ describe('App Worker status monitor dispatch', () => {
       const control = createAtomicRateControlBinding().binding;
       if (maintenance) await enableMaintenance(control);
       // The minute cron's account deletion job, which maintenance stops.
-      const deletionQueries = vi.fn(() => ({
-        bind: () => ({ all: async () => ({ results: [] }) }),
-      }));
+      const queries: string[] = [];
+      const prepare = (sql: string) => {
+        queries.push(sql);
+        return { bind: () => ({ all: async () => ({ results: [] }), run: async () => ({}) }) };
+      };
 
       await runScheduled(
         {
           MXQR_STATUS_MONITOR_DISPATCH_TOKEN: DISPATCH_TOKEN,
           MUSIXQUARE_SERVICE_CONTROL: control,
-          MUSIXQUARE_AUTH_DB: { prepare: deletionQueries },
+          MUSIXQUARE_AUTH_DB: { prepare },
         },
         { cron: MINUTE_CRON, scheduledTime: minuteOfHour(37) },
       );
 
       // The browser job reads maintenance itself and records maintenance marks.
       expect(calls).toHaveLength(1);
-      expect(deletionQueries.mock.calls.length > 0).toBe(!maintenance);
+      expect(queries.some((sql) => sql.includes('FROM mxqr_account_deletions'))).toBe(!maintenance);
     },
   );
 

@@ -10,6 +10,7 @@ import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import {
   freezeFileDeliveryMode,
   resetFileDeliveryPolicies,
+  setR2DeliveryRefused,
 } from '../../share/file-delivery-policy.ts';
 
 const Q0 = '00000000-0000-4000-8000-000000000001';
@@ -943,6 +944,45 @@ describe('debounced broadcast cancellation', () => {
     setState('network.activeHostConnByPeerId', new Map([[id, conn]]));
     return send;
   }
+
+  it('repeats FILE_PREPARE to waiting R2 guests but not to one whose upload already failed', async () => {
+    vi.useFakeTimers();
+    const { broadcastFileDebounced, cancelOutgoingFileTransfers } = await import('../transfer.ts');
+    try {
+      cancelOutgoingFileTransfers();
+      const [refused, waiting] = ['refused', 'waiting'].map((id, index) => {
+        const conn = { open: true, peer: id, send: vi.fn() } as unknown as DataConnection;
+        return connectedPeer(id, conn, { joinOrder: index + 1, connectionType: 'remote' });
+      });
+      setState('network.connectedPeers', [refused!, waiting!]);
+      const file = new File(['file'], 'file.mp3', { type: 'audio/mpeg' });
+      const prepare = {
+        type: MSG.FILE_PREPARE,
+        name: file.name,
+        queueItemId: Q0,
+        sessionId: 111,
+        mime: file.type,
+        size: file.size,
+      };
+      publishHostFile(file, Q0, 111);
+      broadcastFileDebounced(file, Q0, 111, prepare);
+      setR2DeliveryRefused(refused!.conn, 111, true);
+      await vi.advanceTimersByTimeAsync(301);
+      expect(refused!.conn.send).not.toHaveBeenCalled();
+      expect(waiting!.conn.send).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ type: MSG.FILE_PREPARE, delivery: 'r2' }),
+      );
+
+      // A new try announces the file again.
+      broadcastFileDebounced(file, Q0, 111, prepare);
+      setR2DeliveryRefused(refused!.conn, 111, false);
+      await vi.advanceTimersByTimeAsync(301);
+      expect(refused!.conn.send).toHaveBeenCalledOnce();
+    } finally {
+      cancelOutgoingFileTransfers();
+      vi.useRealTimers();
+    }
+  });
 
   it('parks the latest payload beyond 300 ms and sends it only after resume', async () => {
     vi.useFakeTimers();

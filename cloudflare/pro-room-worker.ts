@@ -28,14 +28,19 @@ import {
 import {
   developerQueueMode,
   initialQueueModeState,
+  isPlaylistVideoShuffle,
+  newPlaylistVideoShuffle,
   normalizeStoredQueueMode,
   parseQueueModeValues,
   PLAYLIST_MAX_ITEMS,
+  playlistVideoOrder,
   publicQueueMode,
   QUEUE_ITEM_ID_RE,
   shuffledQueueItemIds,
+  shuffleOrderStartingAt,
+  shuffleOrderWithAdded,
 } from './pro-room-queue-mode.ts';
-import type { StoredQueueMode } from './pro-room-queue-mode.ts';
+import type { PlaylistVideoShuffle, StoredQueueMode } from './pro-room-queue-mode.ts';
 import {
   emptyPlaylistSlots,
   inactivePlaylistItems,
@@ -362,10 +367,24 @@ interface PlaybackDurationProbe {
 
 type PlaybackAuthorityCommand =
   | {
-      type: 'play' | 'pause' | 'stop' | 'next' | 'previous';
+      type: 'play' | 'pause' | 'stop';
       baseRevision: number;
     }
-  | { type: 'seek'; baseRevision: number; positionSeconds: number }
+  | {
+      type: 'next' | 'previous';
+      baseRevision: number;
+      /** The pending transition this press steps on from; without one, the committed track. */
+      pendingTransitionId?: string;
+      /** A YouTube playlist crossing into its next video by itself, not a person's Next. */
+      automatic?: true;
+    }
+  | {
+      type: 'seek';
+      baseRevision: number;
+      positionSeconds: number;
+      /** The pending transition whose media the person moved, when it is not the committed one. */
+      pendingTransitionId?: string;
+    }
   | {
       type: 'select';
       baseRevision: number;
@@ -883,6 +902,8 @@ interface ProRoomState {
   presence: PresenceState;
   pendingPresenceBroadcast: PresenceBroadcastRecord | null;
   queueMode: StoredQueueMode;
+  /** Present while shuffle is on; a room stored without it gets one on first use. */
+  playlistVideoShuffle?: PlaylistVideoShuffle;
   systemAudio: SystemAudioState;
   effects: RoomEffectsState;
   quota: RoomQuota;
@@ -2130,17 +2151,24 @@ function internalOwnerAuthorityRemoval(room: ProRoomState) {
   };
 }
 
+/** The current row and the row a prepared transition is about to make current. */
+function selectedQueueItemIds(room: ProRoomState) {
+  return [room.currentQueueItemId, room.pendingPlaybackTransition?.target.queueItemId];
+}
+
 function reconcileQueueModePlaylist(room: ProRoomState, nowMs = Date.now()) {
   const current = room.queueMode;
+  // Rows that already played keep their place; new ones join the rest at random.
   const nextOrder = current.shuffleEnabled
-    ? [
-        ...current.shuffleOrder.filter((queueItemId: string) =>
+    ? shuffleOrderWithAdded(
+        current.shuffleOrder.filter((queueItemId: string) =>
           room.playlist.some((item: PlaylistItem) => item.queueItemId === queueItemId),
         ),
-        ...room.playlist
+        room.playlist
           .map((item: PlaylistItem) => item.queueItemId)
           .filter((queueItemId: string) => !current.shuffleOrder.includes(queueItemId)),
-      ]
+        selectedQueueItemIds(room),
+      )
     : [];
   if (
     nextOrder.length === current.shuffleOrder.length &&
@@ -3455,6 +3483,20 @@ function playbackMatchesYouTubeManifest(playback: PlaybackState, item: PlaylistI
   );
 }
 
+function playbackMediaIdentity(playback: PlaybackState): PlaybackMediaIdentity | null {
+  return playback.youtubeVideoId === null || playback.youtubeSubIndex === null
+    ? null
+    : { youtubeVideoId: playback.youtubeVideoId, youtubeSubIndex: playback.youtubeSubIndex };
+}
+
+function samePlaybackMedia(left: PlaybackState, right: PlaybackState) {
+  return (
+    left.queueItemId === right.queueItemId &&
+    left.youtubeVideoId === right.youtubeVideoId &&
+    left.youtubeSubIndex === right.youtubeSubIndex
+  );
+}
+
 function playbackSemanticallyEqual(left: PlaybackState, right: PlaybackState) {
   return (
     left.coordinatorEpoch === right.coordinatorEpoch &&
@@ -3628,12 +3670,10 @@ function playbackTraversalOrder(room: ProRoomState) {
 function adjacentQueueItemId(
   room: ProRoomState,
   direction: string,
-  { repeatCurrent = false }: { repeatCurrent?: boolean } = {},
+  current: string | null = room.currentQueueItemId,
 ): string | null {
   const order = playbackTraversalOrder(room);
   if (order.length === 0) return null;
-  const current = room.currentQueueItemId;
-  if (repeatCurrent && current && order.includes(current)) return current;
   const index = current ? order.indexOf(current) : -1;
   if (direction === 'next') {
     const nextIndex = index < 0 ? 0 : index + 1;
@@ -3647,26 +3687,128 @@ function adjacentQueueItemId(
   return current || order[0] || null;
 }
 
+function playlistVideoShuffle(room: ProRoomState): PlaylistVideoShuffle {
+  const pending = room.pendingPlaybackTransition;
+  return (room.playlistVideoShuffle ??= newPlaylistVideoShuffle(
+    room.playback,
+    pending
+      ? {
+          transitionId: pending.transitionId,
+          startIndex: pending.target.youtubeSubIndex ?? 0,
+        }
+      : null,
+  ));
+}
+
+/** Shuffle was switched: the video that plays now is the first of a new order. */
+function restartPlaylistVideoShuffle(room: ProRoomState) {
+  delete room.playlistVideoShuffle;
+  if (room.queueMode.shuffleEnabled) playlistVideoShuffle(room);
+}
+
+/**
+ * The video that the pass of a playback state began with. The start being
+ * prepared has a pass of its own until it commits; a state that has none stays
+ * in the committed pass of its row.
+ */
+function playlistVideoPassStart(room: ProRoomState, playback: PlaybackState): number {
+  const shuffle = playlistVideoShuffle(room);
+  const pending = room.pendingPlaybackTransition;
+  if (playback === pending?.target && shuffle.prepared?.transitionId === pending.transitionId) {
+    return shuffle.prepared.startIndex;
+  }
+  return playback.queueItemId === shuffle.queueItemId
+    ? shuffle.startIndex
+    : (playback.youtubeSubIndex ?? 0);
+}
+
+/** Record the committed target before it replaces the room's playback. */
+function commitPlaylistVideoStart(
+  room: ProRoomState,
+  target: PlaybackState,
+  startIndex: number | null,
+) {
+  if (!room.queueMode.shuffleEnabled) return;
+  room.playlistVideoShuffle = {
+    seed: playlistVideoShuffle(room).seed,
+    queueItemId: target.queueItemId,
+    startIndex: startIndex ?? playlistVideoPassStart(room, target),
+    prepared: null,
+  };
+}
+
+/** The video before or after the one of a playback state, or null when its row ends there. */
+function adjacentPlaylistVideoIndex(
+  room: ProRoomState,
+  playback: PlaybackState,
+  videoCount: number,
+  step: 1 | -1,
+): number | null {
+  const { queueItemId, youtubeSubIndex: index } = playback;
+  if (queueItemId === null || index === null) return null;
+  if (!room.queueMode.shuffleEnabled) {
+    return index + step >= 0 && index + step < videoCount ? index + step : null;
+  }
+  const order = playlistVideoOrder(
+    playlistVideoShuffle(room).seed,
+    queueItemId,
+    videoCount,
+    playlistVideoPassStart(room, playback),
+  );
+  return order[order.indexOf(index) + step] ?? null;
+}
+
+function isOptionalPlaybackTransitionId(value: unknown): value is string | undefined {
+  return (
+    value === undefined || (typeof value === 'string' && PLAYBACK_TRANSITION_ID_RE.test(value))
+  );
+}
+
 function parsePlaybackAuthorityCommand(value: unknown): PlaybackAuthorityCommand | null {
   if (!isRecord(value)) return null;
   if (!isSafeNonNegativeInteger(value.baseRevision)) return null;
-  if (
-    value.type === 'play' ||
-    value.type === 'pause' ||
-    value.type === 'stop' ||
-    value.type === 'next' ||
-    value.type === 'previous'
-  ) {
+  if (value.type === 'play' || value.type === 'pause' || value.type === 'stop') {
     return hasExactKeys(value, ['type', 'baseRevision'])
       ? { type: value.type, baseRevision: value.baseRevision }
       : null;
   }
+  if (value.type === 'next' || value.type === 'previous') {
+    return hasExactKeys(
+      value,
+      ['type', 'baseRevision'],
+      ['pendingTransitionId', ...(value.type === 'next' ? ['automatic'] : [])],
+    ) &&
+      isOptionalPlaybackTransitionId(value.pendingTransitionId) &&
+      (value.automatic === undefined ||
+        (value.automatic === true && value.pendingTransitionId === undefined))
+      ? {
+          type: value.type,
+          baseRevision: value.baseRevision,
+          ...(value.pendingTransitionId === undefined
+            ? {}
+            : { pendingTransitionId: value.pendingTransitionId }),
+          ...(value.automatic === true ? { automatic: true } : {}),
+        }
+      : null;
+  }
   if (value.type === 'seek') {
-    return hasExactKeys(value, ['type', 'baseRevision', 'positionSeconds']) &&
+    return hasExactKeys(
+      value,
+      ['type', 'baseRevision', 'positionSeconds'],
+      ['pendingTransitionId'],
+    ) &&
       isFiniteNumber(value.positionSeconds) &&
       value.positionSeconds >= 0 &&
-      value.positionSeconds <= PLAYBACK_MAX_POSITION_SECONDS
-      ? { type: 'seek', baseRevision: value.baseRevision, positionSeconds: value.positionSeconds }
+      value.positionSeconds <= PLAYBACK_MAX_POSITION_SECONDS &&
+      isOptionalPlaybackTransitionId(value.pendingTransitionId)
+      ? {
+          type: 'seek',
+          baseRevision: value.baseRevision,
+          positionSeconds: value.positionSeconds,
+          ...(value.pendingTransitionId === undefined
+            ? {}
+            : { pendingTransitionId: value.pendingTransitionId }),
+        }
       : null;
   }
   if (value.type === 'select') {
@@ -4935,6 +5077,12 @@ export class MusixquareProRoom {
       this.activeRoom.queueMode,
       this.activeRoom.playlist || [],
     );
+    if (
+      !normalized?.shuffleEnabled ||
+      !isPlaylistVideoShuffle(this.activeRoom.playlistVideoShuffle)
+    ) {
+      delete this.activeRoom.playlistVideoShuffle;
+    }
     if (normalized) {
       this.activeRoom.queueMode = normalized;
       return;
@@ -6029,6 +6177,32 @@ export class MusixquareProRoom {
       changed = true;
     }
     return changed;
+  }
+
+  /**
+   * A playing YouTube video asked for a position after its end. No player can
+   * prepare that, so the room treats it as this video's natural end. The two
+   * seconds cover a rounded API length, as in naturalPlaybackEndAtMs. A legacy
+   * playlist without a manifest has no known next video and keeps the seek.
+   */
+  seekPassesYouTubeEnd(playback: PlaybackState, positionSeconds: number, nowMs: number) {
+    const identity = playback.state === 'playing' ? this.playbackDurationIdentity(playback) : null;
+    if (identity?.mediaKind !== 'youtube' || !this.playbackDurationIdentityExists(identity)) {
+      return false;
+    }
+    const source = this.activeRoom.playlist.find(
+      (item) => item.queueItemId === identity.queueItemId,
+    )?.source;
+    if (source?.kind !== 'youtube' || (source.playlistId !== undefined && !source.videoIds)) {
+      return false;
+    }
+    const evidence = this.activeRoom.playbackDurations[playbackDurationIdentityKey(identity)];
+    return (
+      !!evidence &&
+      evidence.durationSeconds !== null &&
+      playbackDurationEvidenceExpiresAtMs(evidence) > nowMs &&
+      positionSeconds >= evidence.durationSeconds + 2
+    );
   }
 
   naturalPlaybackEndAtMs(nowMs = Date.now()) {
@@ -8179,17 +8353,24 @@ export class MusixquareProRoom {
   }
 
   publicBotContext(auth: AuthenticatedSession) {
+    // BOT finds a track by its number or "last", so every item is listed. The
+    // labels stop after the first 100 to keep the response under its limit.
     const botItems = (items: PlaylistItem[]) =>
-      items.slice(0, 100).map((item) => ({
+      items.map((item, index) => ({
         queueItemId: item.queueItemId,
-        kind: item.source.kind === 'youtube' ? 'youtube' : 'audio',
-        name: item.name.slice(0, 160),
-        ...(typeof item.title === 'string' ? { title: item.title.slice(0, 160) } : {}),
-        ...(typeof item.artist === 'string' ? { artist: item.artist.slice(0, 160) } : {}),
-        ...(item.source.kind === 'youtube' && item.source.videoIds !== undefined
-          ? { youtubeSubItemCount: item.source.videoIds.length }
+        ...(index < 100 || item.queueItemId === this.activeRoom.currentQueueItemId
+          ? botItemLabels(item)
           : {}),
       }));
+    const botItemLabels = (item: PlaylistItem) => ({
+      kind: item.source.kind === 'youtube' ? 'youtube' : 'audio',
+      name: item.name.slice(0, 160),
+      ...(typeof item.title === 'string' ? { title: item.title.slice(0, 160) } : {}),
+      ...(typeof item.artist === 'string' ? { artist: item.artist.slice(0, 160) } : {}),
+      ...(item.source.kind === 'youtube' && item.source.videoIds !== undefined
+        ? { youtubeSubItemCount: item.source.videoIds.length }
+        : {}),
+    });
     const playlist = botItems(this.activeRoom.playlist);
     const activeSlot = this.activePlaylistSlot();
     // Ordinals resolve per playlist: "track 34 of playlist 2" is the 34th
@@ -9536,6 +9717,7 @@ export class MusixquareProRoom {
 
     if (changed) {
       const nowMs = Date.now();
+      const shuffleSwitched = shuffleEnabled !== this.activeRoom.queueMode.shuffleEnabled;
       this.activeRoom.queueMode = {
         revision: this.activeRoom.queueMode.revision + 1,
         updatedAtMs: nowMs,
@@ -9544,9 +9726,13 @@ export class MusixquareProRoom {
         shuffleOrder: shuffleEnabled
           ? this.activeRoom.queueMode.shuffleEnabled
             ? [...this.activeRoom.queueMode.shuffleOrder]
-            : shuffledQueueItemIds(this.activeRoom.playlist)
+            : shuffleOrderStartingAt(
+                shuffledQueueItemIds(this.activeRoom.playlist),
+                selectedQueueItemIds(this.activeRoom),
+              )
           : [],
       };
+      if (shuffleSwitched) restartPlaylistVideoShuffle(this.activeRoom);
       this.activeRoom.revision += 1;
     }
 
@@ -12324,6 +12510,13 @@ export class MusixquareProRoom {
       this.activeRoom.playlist,
     );
     if (!queueMode) return errorResponse('INVALID_QUEUE_MODE', 400);
+    if (!this.activeRoom.queueMode.shuffleEnabled) {
+      // Playback can move on between the tap and this request.
+      queueMode.shuffleOrder = shuffleOrderStartingAt(
+        queueMode.shuffleOrder,
+        selectedQueueItemIds(this.activeRoom),
+      );
+    }
     if (
       queueMode.repeatMode === this.activeRoom.queueMode.repeatMode &&
       queueMode.shuffleEnabled === this.activeRoom.queueMode.shuffleEnabled &&
@@ -12340,11 +12533,13 @@ export class MusixquareProRoom {
     ) {
       return errorResponse('REVISION_EXHAUSTED', 409);
     }
+    const shuffleSwitched = queueMode.shuffleEnabled !== this.activeRoom.queueMode.shuffleEnabled;
     this.activeRoom.queueMode = {
       revision: this.activeRoom.queueMode.revision + 1,
       updatedAtMs: Date.now(),
       ...queueMode,
     };
+    if (shuffleSwitched) restartPlaylistVideoShuffle(this.activeRoom);
     // See handleUpdateSettingsSync(): queue-mode invalidation is best-effort, while
     // the aggregate room revision is the durable heartbeat recovery fence.
     this.activeRoom.revision += 1;
@@ -13363,10 +13558,12 @@ export class MusixquareProRoom {
     target: PlaybackState,
     nowMs: number,
     developerCommandId: string | null = null,
+    videoStartIndex: number | null = null,
   ): PlaybackAuthorityResult {
     const cancelEvent = this.cancelPendingPlayback('superseded', nowMs);
     const executeAtMs = nowMs + PRO_ROOM_PLAYBACK_COMMIT_LEAD_MS;
     target.updatedAtMs = executeAtMs;
+    commitPlaylistVideoStart(this.activeRoom, target, videoStartIndex);
     this.activeRoom.currentQueueItemId = target.queueItemId;
     this.activeRoom.playback = target;
     this.activeRoom.pendingPlaybackTransition = null;
@@ -13389,22 +13586,36 @@ export class MusixquareProRoom {
     options: {
       timingMode?: ProRoomPlaybackTimingMode;
       resumeFromSleep?: boolean;
+      /** The video that the target's pass began with; none keeps the committed pass. */
+      videoStartIndex?: number | null;
     } = {},
   ): PlaybackAuthorityResult {
     const timingMode = options.timingMode === 'zero-start' ? 'zero-start' : 'scheduled-control';
+    const videoStartIndex = options.videoStartIndex ?? null;
     const existing = this.activeRoom.pendingPlaybackTransition;
     if (
       existing &&
       existing.coordinatorEpoch === this.activeRoom.presence.coordinatorEpoch &&
       existing.basePlaybackRevision === this.activeRoom.playback.revision &&
       playbackTransitionTimingMode(existing) === timingMode &&
-      playbackSemanticallyEqual(existing.target, target)
+      playbackSemanticallyEqual(existing.target, target) &&
+      // One video can end a pass through its row and begin the next one. An API
+      // command then needs a start of its own; a press goes on with this one.
+      (developerCommandId === null ||
+        videoStartIndex === null ||
+        playlistVideoPassStart(this.activeRoom, existing.target) === videoStartIndex)
     ) {
       // Several devices commonly report the same YouTube ENDED observation.
       // Coalesce those observations instead of repeatedly cancelling the same
       // three-second rendezvous and postponing the canonical transition.
       if (developerCommandId) {
         return { error: 'PLAYBACK_TRANSITION_PENDING', status: 409 };
+      }
+      if (videoStartIndex !== null) {
+        playlistVideoShuffle(this.activeRoom).prepared = {
+          transitionId: existing.transitionId,
+          startIndex: videoStartIndex,
+        };
       }
       return {
         status: 'preparing',
@@ -13416,7 +13627,12 @@ export class MusixquareProRoom {
     const cancelEvent = this.cancelPendingPlayback('superseded', nowMs);
     const cohort = this.realtimePresenceTargets();
     if (cohort.length === 0) {
-      const committed = this.directPlaybackCommit(target, nowMs, developerCommandId);
+      const committed = this.directPlaybackCommit(
+        target,
+        nowMs,
+        developerCommandId,
+        videoStartIndex,
+      );
       return cancelEvent ? { ...committed, cancelEvent } : committed;
     }
     const transitionId = `transition_${randomToken(16)}`;
@@ -13433,6 +13649,10 @@ export class MusixquareProRoom {
       ...(options.resumeFromSleep === true ? { resumeFromSleep: true } : {}),
       timingMode,
     };
+    if (this.activeRoom.queueMode.shuffleEnabled) {
+      playlistVideoShuffle(this.activeRoom).prepared =
+        videoStartIndex === null ? null : { transitionId, startIndex: videoStartIndex };
+    }
     this.activeRoom.pendingPlaybackTransition = pending;
     return {
       status: 'preparing',
@@ -13454,6 +13674,7 @@ export class MusixquareProRoom {
     }
     const executeAtMs = nowMs + PRO_ROOM_PLAYBACK_COMMIT_LEAD_MS;
     pending.target.updatedAtMs = executeAtMs;
+    commitPlaylistVideoStart(this.activeRoom, pending.target, null);
     this.activeRoom.currentQueueItemId = pending.target.queueItemId;
     this.activeRoom.playback = pending.target;
     this.activeRoom.pendingPlaybackTransition = null;
@@ -13483,14 +13704,33 @@ export class MusixquareProRoom {
       return { error: 'PLAYBACK_REVISION_CONFLICT', status: 409 };
     }
     const playback = this.activeRoom.playback;
-    const currentIdentity: PlaybackMediaIdentity | null =
-      playback.youtubeVideoId === null || playback.youtubeSubIndex === null
-        ? null
-        : {
-            youtubeVideoId: playback.youtubeVideoId,
-            youtubeSubIndex: playback.youtubeSubIndex,
-          };
+    const currentIdentity = playbackMediaIdentity(playback);
     const pendingPlaybackTransition = this.activeRoom.pendingPlaybackTransition;
+    // The start being prepared is what people already see. A command that names
+    // it belongs to it, and so does every API command, which runs in the order
+    // the room received it.
+    const prepared =
+      pendingPlaybackTransition?.coordinatorEpoch === this.activeRoom.presence.coordinatorEpoch &&
+      pendingPlaybackTransition.basePlaybackRevision === playback.revision
+        ? pendingPlaybackTransition.target
+        : null;
+    const pendingTransitionId =
+      command.type === 'seek' || command.type === 'next' || command.type === 'previous'
+        ? command.pendingTransitionId
+        : undefined;
+    if (
+      pendingTransitionId !== undefined &&
+      (!prepared || pendingPlaybackTransition?.transitionId !== pendingTransitionId)
+    ) {
+      return { error: 'PLAYBACK_REVISION_CONFLICT', status: 409 };
+    }
+    const followsPrepared = pendingTransitionId !== undefined || developerCommandId !== null;
+    const preparedMedia = prepared && samePlaybackMedia(prepared, playback) ? prepared : null;
+    const preparingCommand = pendingPlaybackTransition?.developerCommandId
+      ? this.activeRoom.developerCommands[pendingPlaybackTransition.developerCommandId]
+      : undefined;
+    // An API command whose start this command builds on has done its part.
+    let keepsPreparingCommand = false;
     const wakeTransition = pendingPlaybackTransition?.resumeFromSleep === true;
     const playbackClockRunning = this.activeRoom.runtime === 'awake' && !wakeTransition;
     const currentPosition = playbackClockRunning
@@ -13498,45 +13738,81 @@ export class MusixquareProRoom {
       : wakeTransition
         ? pendingPlaybackTransition.target.positionSeconds
         : playback.positionSeconds;
+    // Moving a start that is still being prepared starts it at the new
+    // position. A seek that names no transition moves the committed media.
+    const seekSource =
+      prepared && (followsPrepared || preparedMedia || playback.state === 'idle')
+        ? prepared
+        : playback;
+    const seekEndsVideo =
+      command.type === 'seek' &&
+      this.seekPassesYouTubeEnd(seekSource, command.positionSeconds, nowMs);
     let target: PlaybackState | null;
     let requiresPrepare = false;
+    // False while playback stays on a video or steps through its row's videos.
+    // Such a command goes on with the pass of the playback that it acts on; the
+    // committed video can be in a new pass because it is being started again.
+    let startsRow = false;
+    let passSource = preparedMedia ?? playback;
     let timingMode: ProRoomPlaybackTimingMode = 'scheduled-control';
 
     if (command.type === 'play') {
-      if (playback.state === 'playing') return { status: 'unchanged', event: null };
+      if (pendingPlaybackTransition && prepared?.state === 'playing') {
+        // The room is already starting: keep that start instead of replacing it
+        // with the committed track.
+        return playback.state === 'playing' || developerCommandId !== null
+          ? { status: 'unchanged', event: null }
+          : {
+              status: 'preparing',
+              transitionId: pendingPlaybackTransition.transitionId,
+              targets: [],
+              event: null,
+            };
+      }
+      const source = prepared ?? playback;
+      if (source.state === 'playing') return { status: 'unchanged', event: null };
       const queueItemId =
-        playback.queueItemId ||
+        source.queueItemId ||
         this.activeRoom.currentQueueItemId ||
-        this.activeRoom.playlist[0]?.queueItemId ||
+        playbackTraversalOrder(this.activeRoom)[0] ||
         null;
       if (!queueItemId) return { error: 'NO_MEDIA', status: 409 };
       target = this.targetPlayback(
         queueItemId,
         'playing',
-        playback.queueItemId === queueItemId ? playback.positionSeconds : 0,
+        source.queueItemId === queueItemId ? source.positionSeconds : 0,
         nowMs,
-        playback.queueItemId === queueItemId ? currentIdentity : null,
+        source.queueItemId === queueItemId ? playbackMediaIdentity(source) : null,
       );
+      keepsPreparingCommand = source === prepared;
       // Resuming is a synchronized start, even when every participant already
       // has the same item resident. A direct COMMIT lets a cold/late endpoint
       // start behind the rest of the room.
       requiresPrepare = true;
-      timingMode = playback.state === 'idle' ? 'zero-start' : 'scheduled-control';
+      startsRow = source.queueItemId !== queueItemId;
+      passSource = source;
+      timingMode = source.state === 'idle' ? 'zero-start' : 'scheduled-control';
     } else if (command.type === 'pause') {
-      if (playback.state === 'idle') return { error: 'NO_MEDIA', status: 409 };
+      if (playback.state === 'idle' && !prepared) return { error: 'NO_MEDIA', status: 409 };
       if (playback.state === 'paused' && !pendingPlaybackTransition) {
         return { status: 'unchanged', event: null };
       }
+      // Like stop, a pause cancels a first start and leaves the room silent. A
+      // move within the committed media that is still being prepared pauses at
+      // the position it was moved to.
       target = this.targetPlayback(
         playback.queueItemId,
-        'paused',
-        currentPosition +
-          (playback.state === 'playing' && playbackClockRunning
-            ? PRO_ROOM_PLAYBACK_COMMIT_LEAD_MS / 1_000
-            : 0),
+        playback.state === 'idle' ? 'idle' : 'paused',
+        preparedMedia
+          ? preparedMedia.positionSeconds
+          : currentPosition +
+              (playback.state === 'playing' && playbackClockRunning
+                ? PRO_ROOM_PLAYBACK_COMMIT_LEAD_MS / 1_000
+                : 0),
         nowMs,
         currentIdentity,
       );
+      keepsPreparingCommand = preparedMedia !== null && preparingCommand?.command.type === 'seek';
     } else if (command.type === 'stop') {
       if (
         !pendingPlaybackTransition &&
@@ -13554,26 +13830,45 @@ export class MusixquareProRoom {
         nowMs,
         currentIdentity,
       );
-    } else if (command.type === 'seek') {
-      if (playback.state === 'idle') return { error: 'NO_MEDIA', status: 409 };
+    } else if (command.type === 'seek' && !seekEndsVideo) {
+      const source = seekSource;
+      if (source.state === 'idle') return { error: 'NO_MEDIA', status: 409 };
       target = this.targetPlayback(
-        playback.queueItemId,
-        playback.state,
+        source.queueItemId,
+        source.state,
         command.positionSeconds,
         nowMs,
-        currentIdentity,
+        playbackMediaIdentity(source),
       );
-      requiresPrepare = playback.state === 'playing';
+      passSource = source;
+      keepsPreparingCommand = source === prepared && preparingCommand?.command.type !== 'seek';
+      requiresPrepare = source.state === 'playing';
       timingMode = 'scheduled-control';
     } else {
       let queueItemId: string | null = null;
       let state: 'playing' | 'paused' = 'playing';
       let positionSeconds = 0;
       let mediaIdentity: PlaybackMediaIdentity | null = null;
-      const currentItem = playback.queueItemId
-        ? this.activeRoom.playlist.find(
-            (candidate) => candidate.queueItemId === playback.queueItemId,
-          )
+      // A press steps on from the start it follows. One that names no
+      // transition was made without seeing it: two people pressing Next at the
+      // same moment move the room by one track.
+      const source =
+        command.type === 'seek'
+          ? seekSource
+          : prepared && followsPrepared && (command.type === 'next' || command.type === 'previous')
+            ? prepared
+            : playback;
+      keepsPreparingCommand = source === prepared;
+      // A failure leads on from the start that it replaces, so in its pass.
+      if (command.type !== 'unavailable') passSource = source;
+      const adjacentItemId = (direction: 'next' | 'previous') =>
+        adjacentQueueItemId(
+          this.activeRoom,
+          direction,
+          source === prepared ? source.queueItemId : undefined,
+        );
+      const currentItem = source.queueItemId
+        ? this.activeRoom.playlist.find((candidate) => candidate.queueItemId === source.queueItemId)
         : null;
       const currentPlaylistSource =
         currentItem?.source.kind === 'youtube' && currentItem.source.playlistId !== undefined
@@ -13584,11 +13879,11 @@ export class MusixquareProRoom {
         if (currentPlaylistSource.videoIds === undefined) {
           return { error: 'PLAYLIST_MANIFEST_REQUIRED', status: 409 };
         }
-        const index = playback.youtubeSubIndex;
+        const index = source.youtubeSubIndex;
         if (
           !isSafeNonNegativeInteger(index) ||
           index >= currentPlaylistSource.videoIds.length ||
-          currentPlaylistSource.videoIds[index] !== playback.youtubeVideoId
+          currentPlaylistSource.videoIds[index] !== source.youtubeVideoId
         ) {
           return { error: 'INVALID_PLAYBACK_TARGET', status: 400 };
         }
@@ -13605,21 +13900,29 @@ export class MusixquareProRoom {
           },
         };
       };
-      const nextWithinCurrentPlaylist = ():
+      const stepWithinCurrentPlaylist = (
+        step: 1 | -1,
+      ):
         | Extract<PlaybackManifestResult, { error: string }>
-        | { queueItemId: string | null; mediaIdentity: PlaybackMediaIdentity }
+        | { queueItemId: string; mediaIdentity: PlaybackMediaIdentity }
         | null => {
         const manifest = currentManifestIdentity();
         if (!manifest || 'error' in manifest) return manifest;
-        const nextIndex = manifest.index + 1;
-        if (nextIndex >= manifest.videoIds.length) return null;
-        const youtubeVideoId = manifest.videoIds[nextIndex];
+        const youtubeSubIndex = adjacentPlaylistVideoIndex(
+          this.activeRoom,
+          passSource,
+          manifest.videoIds.length,
+          step,
+        );
+        if (youtubeSubIndex === null || source.queueItemId === null) return null;
+        const youtubeVideoId = manifest.videoIds[youtubeSubIndex];
         if (youtubeVideoId === undefined) return { error: 'INVALID_PLAYBACK_TARGET', status: 400 };
         return {
-          queueItemId: playback.queueItemId,
-          mediaIdentity: { youtubeVideoId, youtubeSubIndex: nextIndex },
+          queueItemId: source.queueItemId,
+          mediaIdentity: { youtubeVideoId, youtubeSubIndex },
         };
       };
+      startsRow = true;
       if (command.type === 'select') {
         queueItemId = command.queueItemId;
         state = command.state;
@@ -13634,25 +13937,17 @@ export class MusixquareProRoom {
         }
       } else if (command.type === 'previous') {
         if (currentPlaylistSource) {
-          const manifest = currentManifestIdentity();
-          if (manifest && 'error' in manifest) return manifest;
-          if (!manifest) return { error: 'INVALID_PLAYBACK_TARGET', status: 400 };
-          if (manifest.index > 0) {
-            queueItemId = playback.queueItemId;
-            const previousIndex = manifest.index - 1;
-            const youtubeVideoId = manifest.videoIds[previousIndex];
-            if (youtubeVideoId === undefined) {
-              return { error: 'INVALID_PLAYBACK_TARGET', status: 400 };
-            }
-            mediaIdentity = {
-              youtubeVideoId,
-              youtubeSubIndex: previousIndex,
-            };
+          const internal = stepWithinCurrentPlaylist(-1);
+          if (internal && 'error' in internal) return internal;
+          if (internal) {
+            queueItemId = internal.queueItemId;
+            mediaIdentity = internal.mediaIdentity;
+            startsRow = false;
           } else {
-            queueItemId = adjacentQueueItemId(this.activeRoom, 'previous');
+            queueItemId = adjacentItemId('previous');
           }
         } else {
-          queueItemId = adjacentQueueItemId(this.activeRoom, 'previous');
+          queueItemId = adjacentItemId('previous');
         }
       } else if (command.type === 'ended' || command.type === 'unavailable') {
         if (command.queueItemId !== playback.queueItemId) {
@@ -13716,30 +14011,37 @@ export class MusixquareProRoom {
         if (command.type === 'ended' && this.activeRoom.queueMode.repeatMode === 2) {
           queueItemId = playback.queueItemId;
           mediaIdentity = currentIdentity;
+          startsRow = false;
         } else if (currentPlaylistSource) {
-          const internal = nextWithinCurrentPlaylist();
+          const internal = stepWithinCurrentPlaylist(1);
           if (internal && 'error' in internal) return internal;
           if (internal) {
             queueItemId = internal.queueItemId;
             mediaIdentity = internal.mediaIdentity;
+            startsRow = false;
           } else {
-            queueItemId = adjacentQueueItemId(this.activeRoom, 'next');
+            queueItemId = adjacentItemId('next');
           }
         } else {
-          queueItemId = adjacentQueueItemId(this.activeRoom, 'next');
+          queueItemId = adjacentItemId('next');
         }
+      } else if (command.type === 'seek' && this.activeRoom.queueMode.repeatMode === 2) {
+        queueItemId = source.queueItemId;
+        mediaIdentity = playbackMediaIdentity(source);
+        startsRow = false;
       } else {
         if (currentPlaylistSource) {
-          const internal = nextWithinCurrentPlaylist();
+          const internal = stepWithinCurrentPlaylist(1);
           if (internal && 'error' in internal) return internal;
           if (internal) {
             queueItemId = internal.queueItemId;
             mediaIdentity = internal.mediaIdentity;
+            startsRow = false;
           } else {
-            queueItemId = adjacentQueueItemId(this.activeRoom, 'next');
+            queueItemId = adjacentItemId('next');
           }
         } else {
-          queueItemId = adjacentQueueItemId(this.activeRoom, 'next');
+          queueItemId = adjacentItemId('next');
         }
       }
       target = this.targetPlayback(
@@ -13754,10 +14056,60 @@ export class MusixquareProRoom {
     }
 
     if (!target) return { error: 'INVALID_PLAYBACK_TARGET', status: 400 };
+    // The end of the outgoing track must not replace what is being prepared,
+    // and neither must its failure unless that same media is being prepared.
+    // Several devices reporting one end still join its transition.
+    if (
+      pendingPlaybackTransition &&
+      (command.type === 'ended' ||
+        (command.type === 'next' && command.automatic) ||
+        (command.type === 'unavailable' &&
+          !samePlaybackMedia(pendingPlaybackTransition.target, playback))) &&
+      !playbackSemanticallyEqual(pendingPlaybackTransition.target, target)
+    ) {
+      return { error: 'PLAYBACK_OBSERVATION_STALE', status: 409 };
+    }
+    // A report, or a press that was made without seeing the prepared start, can
+    // arrive at that same start. It joins it and leaves its pass alone. Only a
+    // video chosen by hand starts a new pass there.
+    if (
+      command.type !== 'select' &&
+      prepared &&
+      passSource !== prepared &&
+      playbackSemanticallyEqual(prepared, target)
+    ) {
+      startsRow = false;
+      passSource = prepared;
+    }
+    // A person's choice starts at the beginning. A selection at a later position
+    // is the App's answer to the start of a live, which it moves to the point on
+    // air. What somebody chose while the answer was on its way is newer.
+    if (command.type === 'select' && command.positionSeconds > 0) {
+      if (prepared && !samePlaybackMedia(prepared, target)) {
+        return { error: 'PLAYBACK_OBSERVATION_STALE', status: 409 };
+      }
+      const moved = prepared ?? playback;
+      if (samePlaybackMedia(moved, target)) {
+        startsRow = false;
+        passSource = moved;
+        keepsPreparingCommand = moved === prepared;
+      }
+    }
+    const videoStartIndex = !this.activeRoom.queueMode.shuffleEnabled
+      ? null
+      : startsRow
+        ? (target.youtubeSubIndex ?? 0)
+        : playlistVideoPassStart(this.activeRoom, passSource);
     if (!automatic) this.activeRoom.automaticUnavailableSkips = 0;
+    if (keepsPreparingCommand && preparingCommand?.status === 'pending') {
+      this.completeDeveloperCommand(preparingCommand, 'applied', 'applied', nowMs);
+    }
     return requiresPrepare
-      ? this.preparePlaybackTransition(target, nowMs, developerCommandId, { timingMode })
-      : this.directPlaybackCommit(target, nowMs, developerCommandId);
+      ? this.preparePlaybackTransition(target, nowMs, developerCommandId, {
+          timingMode,
+          videoStartIndex,
+        })
+      : this.directPlaybackCommit(target, nowMs, developerCommandId, videoStartIndex);
   }
 
   decommissionPurgeAfterMs(nowMs: number) {

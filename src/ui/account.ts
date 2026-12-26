@@ -3,6 +3,7 @@
 import { accountStorage } from '../account/account-storage.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import {
+  ACCOUNT_REQUEST_TIMEOUT_MS,
   buildGoogleLoginUrl,
   AccountApiError,
   getAccountStats,
@@ -608,7 +609,8 @@ async function reconcileAccountLoginPopupAttempt(
     if (_accountLoginPopupAttempt !== attempt) return;
     attempt.waitsForPopupReconciliation = false;
     observeAccountLoginPopupAttempt(accountSnapshotFromSessionResponse(response));
-  } catch {
+  } catch (error) {
+    log.warn('[Account] Session read after sign-in failed', error);
     if (_accountLoginPopupAttempt === attempt) settleAccountLoginPopupAttempt('error');
   }
 }
@@ -936,7 +938,6 @@ function renderAccountDialog(snapshot: Readonly<AccountSnapshot> = getAccountSna
   const titleEdit = byId<HTMLButtonElement>('btn-account-title-edit');
   const titleEditLabel = byId<HTMLElement>('account-dialog-title-edit-label');
   const message = byId<HTMLElement>('account-dialog-message');
-  const nickname = byId<HTMLElement>('account-dialog-nickname');
   const content = byId<HTMLElement>('account-dialog-content');
   const loginActions = byId<HTMLElement>('account-dialog-login-actions');
   const google = byId<HTMLAnchorElement>('btn-account-google');
@@ -954,7 +955,6 @@ function renderAccountDialog(snapshot: Readonly<AccountSnapshot> = getAccountSna
     !titleEdit ||
     !titleEditLabel ||
     !message ||
-    !nickname ||
     !content ||
     !loginActions ||
     !google ||
@@ -984,7 +984,6 @@ function renderAccountDialog(snapshot: Readonly<AccountSnapshot> = getAccountSna
   loginActions.hidden = true;
   message.hidden = false;
   message.removeAttribute('data-account-waiting');
-  nickname.hidden = true;
   google.hidden = true;
   loginClose.hidden = true;
   loginClose.textContent = t('common.close');
@@ -1019,7 +1018,6 @@ function renderAccountDialog(snapshot: Readonly<AccountSnapshot> = getAccountSna
     message.textContent = snapshot.account.profileComplete ? '' : t('account.nickname_message');
     message.hidden = snapshot.account.profileComplete;
     content.hidden = snapshot.account.profileComplete;
-    nickname.textContent = '';
     actions.hidden = false;
     const editLabel = snapshot.account.profileComplete
       ? t('account.change_nickname')
@@ -1370,10 +1368,11 @@ function bindAccountDialog(): void {
         await signOutAccount();
         setPending(false);
         closeAccountDialog();
-      } catch {
+      } catch (error) {
+        log.warn('[Account] Sign-out failed', error);
         setPending(false);
         focusWithoutScroll(byId<HTMLButtonElement>('btn-account-logout'));
-        showToast(t('account.action_failed'));
+        showToast(t('account.logout_failed'));
       }
     };
     signOut().catch(reportUnhandledAccountDialogAction);
@@ -1389,22 +1388,29 @@ function bindAccountDialog(): void {
           message: t('account.delete_confirm_message'),
           buttonText: t('account.delete_account'),
           secondaryText: t('common.cancel'),
+          tone: 'danger',
           defaultFocus: 'secondary',
           signal: intent.signal,
         });
         if (confirmation.action !== 'ok' || !intent.isCurrent()) return;
         setPending(true);
+        // The account window is closed, so this notice alone shows the wait. It
+        // stays until the answer below replaces it.
+        showToast(t('account.deleting'), { durationMs: ACCOUNT_REQUEST_TIMEOUT_MS });
         try {
           const result = await removeAccount(intent.expectedScope);
           setPending(false);
-          if (result.pending && getAccountSnapshot().status === 'anonymous') {
-            showToast(t('account.delete_pending'));
+          if (getAccountSnapshot().status === 'anonymous') {
+            showToast(t(result.pending ? 'account.delete_pending' : 'account.deleted'));
           }
         } catch (error) {
+          log.warn('[Account] Account deletion failed', error);
           setPending(false);
           if (!intent.isCurrent()) return;
-          refreshChangedAccountSession(error);
-          showToast(t('account.action_failed'));
+          // The deletion may have worked although its answer was lost, so the
+          // session is read again and the account window then shows which.
+          startAccountSessionRefresh();
+          showToast(t('account.delete_failed'));
         }
       } finally {
         intent.dispose();

@@ -399,9 +399,9 @@ Validation covers:
 
 Inbound rate limiting:
 
-- Per-peer token bucket.
-- Non-chunk messages are limited.
-- `file-chunk` and `preload-chunk` are exempt because they are high-rate legitimate traffic and separately bounded.
+- Per-peer token bucket on the host.
+- Non-chunk messages from guests are limited. A guest never drops frames of its live host connection.
+- `preload-chunk` frames of an admitted session are exempt; other preload chunks have a bounded budget of their own.
 - Buckets are reset on disconnect.
 
 ## Production Hook Contract

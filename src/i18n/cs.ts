@@ -81,11 +81,16 @@ const cs: Record<I18nKey, string> = {
   'account.nickname_taken': 'Tato přezdívka se už používá',
   'account.nickname_saved': 'Přezdívka byla změněna na {{name}}',
   'account.action_failed': 'Účet se nepodařilo aktualizovat\nZkuste to znovu',
+  'account.logout_failed': 'Odhlášení se nezdařilo\nZkuste to znovu',
   'account.delete_confirm_title': 'Smazat účet?',
   'account.delete_confirm_message':
-    'Přezdívka, relace přihlášení a oprávnění k místnostem propojená s účtem budou smazána. Na obsah sdílený v místnosti se vztahují její pravidla uchovávání.',
+    'Přezdívka, relace přihlášení, statistiky poslechu a oprávnění k místnostem propojená s účtem budou smazána. Pokud vlastníte místnost PRO, okamžitě se zavře pro všechny a sami ji znovu neotevřete. Na obsah sdílený v místnosti se vztahují její pravidla uchovávání.',
+  'account.deleting': 'Účet se maže',
   'account.delete_pending':
     'Účet se maže\nOprávnění PRO se bezpečně odebírají a odstranění se dokončí automaticky',
+  'account.deleted': 'Účet byl smazán',
+  'account.delete_failed':
+    'Nepodařilo se ověřit, zda byl účet smazán\nZa chvíli znovu otevřete okno účtu a zkontrolujte to',
   'common.previous': 'Předchozí',
   'common.next_desc': 'Další',
   'common.volume_percent': 'Hlasitost: {{val}} %',
@@ -466,7 +471,9 @@ const cs: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Byl dosažen limit vzdáleného sdílení.\nSdílení místních souborů je stále dostupné.',
   'chat.remote_upload_failed_system_message':
-    'Nahrání vzdáleného souboru se nezdařilo\nVzdálení účastníci by to měli za chvíli zkusit znovu',
+    'Nahrání vzdáleného souboru se nezdařilo\nVzdálení účastníci ho uslyší, až ho hostitel znovu pustí',
+  'chat.remote_file_too_large_system_message':
+    'Tento soubor má více než 200 MB, takže ho nelze přijmout',
   'chat.host_background_system_message':
     'Hostitel má aplikaci na pozadí. Místnost může být nestabilní',
   'chat.host_unresponsive_system_message':
@@ -574,6 +581,7 @@ const cs: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Spořič obrazovky není během přehrávání YouTube dostupný',
   'toast.device_disconnected': 'Odpojeno: {{name}}',
+  'toast.devices_disconnected': 'Odpojeno zařízení: {{count}}',
   'toast.device_conn_error': 'Chyba připojení zařízení {{name}}',
   'toast.device_kicked': 'Odebráno: {{name}}',
   'toast.remote_decode_device_wait':
@@ -640,6 +648,8 @@ const cs: Record<I18nKey, string> = {
   'toast.stop_sent': 'Požadavek na zastavení byl odeslán',
   'toast.hprecision_sync': 'Připravuje se zvuk…',
   'toast.file_ready': 'Soubor je připraven!\nStiskněte Přehrát',
+  'toast.file_ready_too_large_for_some':
+    'Soubor je připraven!\nNěkteří účastníci ho nemohou přijmout, protože má více než 200 MB',
   'toast.sync_not_in_system_audio': 'Synchronizace není při sdílení systémového zvuku dostupná',
   'toast.sync_not_ready': 'Ještě není připraveno\nZkuste to za chvíli',
   'toast.sync_no_media':
@@ -676,6 +686,7 @@ const cs: Record<I18nKey, string> = {
   'share.remote.waiting': 'Čeká se na vzdálený soubor...',
   'share.remote.downloading': 'Stahuje se vzdálený soubor...',
   'share.remote.upload_failed': 'Vzdálené sdílení souboru se nezdařilo: {{msg}}',
+  'share.remote.retry_message': 'Vzdálení účastníci tuto skladbu neslyší. Zkusit to znovu?',
   'share.remote.download_failed': 'Stažení vzdáleného souboru se nezdařilo: {{msg}}',
   'share.remote.timeout': 'Vypršel časový limit vzdáleného sdílení souboru',
   'share.remote.too_large': 'Soubor je příliš velký (max. 200 MB)',
@@ -746,7 +757,7 @@ const cs: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Aplikace byla krátce na pozadí',
   'dialog.audio_recovery_title': 'Zvuk se neočekávaně pozastavil',
   'dialog.audio_recovery_message':
-    'Zvuk tohoto zařízení se po návratu z pozadí neobnovil. Spojení s místností zůstane zachováno a MUSIXQUARE znovu sladí zvuk tohoto zařízení.',
+    'Z tohoto zařízení nevychází zvuk. Obnovte ho tlačítkem níže. Místnost zůstane připojena.',
   'dialog.audio_recovery_action': 'Obnovit zvuk',
   'dialog.background_resume_message':
     'Pokud synchronizace nesouhlasí nebo se nepřehrává zvuk, aplikaci úplně zavřete a znovu otevřete.',
@@ -908,7 +919,7 @@ const cs: Record<I18nKey, string> = {
   'help.install_app_html':
     'Líbí se vám MUSIXQUARE? Můžete si ho nainstalovat jako aplikaci.<ul class="help-list"><li><strong>iOS:</strong> Sdílet → Přidat na plochu</li><li><strong>Android:</strong> Nabídka → Nainstalovat aplikaci</li><li><strong>Windows:</strong> Ikona instalace v adresním řádku</li><li><strong>macOS:</strong> Sdílet → Přidat do Docku</li></ul>',
   'help.local_recommended_html':
-    'Sdílení zvuku je nejstabilnější ve stejné síti.<ul class="help-list"><li>Vzdálení účastníci mohou používat stejné funkce.</li><li>Vzdálení účastníci používají trasy Cloudflare, takže se podle podmínek sítě může zvýšit latence nebo může selhat příjem.</li><li>VPN nebo omezená síť může způsobit nestabilní připojení.</li></ul>',
+    'Sdílení zvuku je nejstabilnější ve stejné síti.<ul class="help-list"><li>Vzdálení účastníci mohou používat stejné funkce, ale každý soubor může mít nejvýše 200 MB a sdílení systémového zvuku se po 2 hodinách automaticky ukončí.</li><li>Vzdálení účastníci se připojují přes internetový server, takže se podle podmínek sítě může zvýšit latence nebo může selhat příjem.</li><li>VPN nebo omezená síť může způsobit nestabilní připojení.</li></ul>',
   'setup.how_to_connect_html':
     'Připojte se zadáním <strong>šestimístného kódu</strong> od hostitele.<ul class="help-list"><li><strong>Hostitel:</strong> „Vytvořit místnost“ → zobrazit kód</li><li><strong>Účastník:</strong> „Připojit se k místnosti“ → zadat kód</li><li>Připojit se může až <strong>100 zařízení včetně hostitele</strong>.</li></ul>',
   'player.play_speakers_html':
@@ -918,10 +929,12 @@ const cs: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Zadali jste kód, ale nemůžete se připojit:</strong> zkontrolujte kód a zkuste to za chvíli. Firemní, školní nebo VPN sítě mohou připojení omezovat.</li><li><strong>Nestabilní připojení:</strong> místní účastníci by se měli přiblížit k routeru a vzdálení účastníci použít stabilní připojení k internetu.</li><li><strong>Další potíže:</strong> zkontrolujte stav sítě a restartujte aplikaci na všech zařízeních. Pokud máte dotazy, podívejte se do <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> nebo nás kontaktujte na e-mailové adrese úplně dole.</li></ul>',
   'chat.peer_connected': 'Připojeno: {{name}}',
+  'chat.peers_connected': 'Připojeno účastníků: {{count}}',
   'chat.tracks_added': '{{name}} – přidáno skladeb: {{count}}',
   'chat.track_added_named': '{{name}} – přidána skladba: {{title}}',
   'chat.tracks_added_named': '{{name}} – přidáno skladeb: {{count}}, včetně {{title}}',
   'chat.peer_disconnected': 'Odpojeno: {{name}}',
+  'chat.peers_disconnected': 'Odpojeno účastníků: {{count}}',
   'chat.participant_connection_unstable_recovering':
     'Připojení účastníka {{name}} je nestabilní. Probíhá pokus o obnovení.',
   'chat.empty_html': 'Zatím tu nejsou žádné zprávy.<br>Pošlete první zprávu!',

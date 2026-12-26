@@ -82,11 +82,16 @@ const ja: Record<I18nKey, string> = {
   'account.nickname_saved': 'ニックネームを{{name}}に変更しました',
   'account.action_failed':
     'アカウントを更新できませんでした\nしばらくしてからもう一度お試しください',
+  'account.logout_failed': 'ログアウトできませんでした\nしばらくしてからもう一度お試しください',
   'account.delete_confirm_title': 'アカウントを削除しますか？',
   'account.delete_confirm_message':
-    'ニックネーム、ログインセッション、アカウントに紐づくルーム権限が削除されます。ルームで共有したコンテンツには、そのルームの保存方針が適用されます。',
+    'ニックネーム、ログインセッション、再生記録、アカウントに紐づくルーム権限が削除されます。PROルームを所有している場合、そのルームは全員に対してすぐに閉じられ、自分で再開することはできません。ルームで共有したコンテンツには、そのルームの保存方針が適用されます。',
+  'account.deleting': 'アカウントを削除しています',
   'account.delete_pending':
     'アカウントを削除しています\nPRO権限を安全に整理しており、削除は自動的に完了します',
+  'account.deleted': 'アカウントを削除しました',
+  'account.delete_failed':
+    'アカウントが削除されたか確認できませんでした\nしばらくしてからアカウント画面をもう一度開いてご確認ください',
   'common.previous': '前へ',
   'common.next_desc': '次へ',
   'common.volume_percent': '音量：{{val}}%',
@@ -475,6 +480,7 @@ const ja: Record<I18nKey, string> = {
   'share.remote.waiting': 'リモートファイルを待っています...',
   'share.remote.downloading': 'リモートファイルをダウンロード中...',
   'share.remote.upload_failed': 'リモートファイル共有に失敗しました：{{msg}}',
+  'share.remote.retry_message': 'リモート参加者がこのトラックを聴けません。もう一度試しますか？',
   'share.remote.download_failed': 'リモートファイルのダウンロードに失敗しました：{{msg}}',
   'share.remote.timeout': 'リモートファイル共有がタイムアウトしました',
   'share.remote.too_large': 'ファイルが大きすぎます（最大200MB）',
@@ -533,6 +539,7 @@ const ja: Record<I18nKey, string> = {
   // Toast
   'toast.screensaver_youtube': 'YouTubeの再生中はスクリーンセーバーを使用できません',
   'toast.device_disconnected': '{{name}}が切断されました',
+  'toast.devices_disconnected': '{{count}}台のデバイスが切断されました',
   'toast.device_conn_error': '{{name}}の接続エラー',
   'toast.device_kicked': '{{name}}を退出させました',
   'toast.remote_decode_device_wait':
@@ -596,6 +603,8 @@ const ja: Record<I18nKey, string> = {
   'toast.stop_sent': '停止リクエストを送信しました',
   'toast.hprecision_sync': 'オーディオを準備しています...',
   'toast.file_ready': 'ファイルの準備ができました！\n再生ボタンを押してください',
+  'toast.file_ready_too_large_for_some':
+    'ファイルの準備ができました！\n200MBを超えているため、受け取れない参加者がいます',
   'toast.sync_not_in_system_audio': 'システムオーディオ共有モードでは同期を利用できません',
   'toast.sync_not_ready': 'まだ準備中です\nしばらくしてからもう一度お試しください',
   'toast.sync_no_media': '同期するメディアがありません\n先に再生するメディアを選択してください',
@@ -666,7 +675,7 @@ const ja: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'アプリが一時的にバックグラウンドへ移動しました',
   'dialog.audio_recovery_title': 'オーディオが一時的に止まりました',
   'dialog.audio_recovery_message':
-    'バックグラウンドから戻った後、このデバイスのオーディオを復旧できませんでした。ルームへの接続を維持したまま、MUSIXQUAREがこのデバイスの音を合わせ直します。',
+    'このデバイスから音が出ていません。下のボタンを押すと、ルームへの接続を維持したまま、このデバイスの音だけを復旧します。',
   'dialog.audio_recovery_action': 'オーディオを復旧',
   'dialog.background_resume_message':
     '同期がずれたり音が出なかったりする場合は、アプリを完全に閉じて開き直してください。',
@@ -874,7 +883,8 @@ const ja: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'リモート共有の上限に達しました。\nローカルファイルの共有は引き続き利用できます。',
   'chat.remote_upload_failed_system_message':
-    'リモートファイルのアップロードに失敗しました\nリモート参加者はしばらくしてからもう一度お試しください',
+    'リモートファイルのアップロードに失敗しました\nホストがもう一度再生すると、リモート参加者も聴けます',
+  'chat.remote_file_too_large_system_message': 'このファイルは200MBを超えているため受け取れません',
   'chat.host_background_system_message':
     'ホストがバックグラウンドにいます。ルームが不安定になることがあります',
   'chat.host_unresponsive_system_message':
@@ -934,10 +944,12 @@ const ja: Record<I18nKey, string> = {
   'chat.copied': 'チャットをコピーしました',
   'chat.copy_hint': 'Enterキーを押してこのメッセージをコピー',
   'chat.peer_connected': '{{name}}が参加しました',
+  'chat.peers_connected': '{{count}}人が参加しました',
   'chat.tracks_added': '{{name}}がトラックを{{count}}件追加しました',
   'chat.track_added_named': '{{name}}がトラックを1件追加しました：{{title}}',
   'chat.tracks_added_named': '{{name}}がトラックを{{count}}件追加しました（{{title}}ほか）',
   'chat.peer_disconnected': '{{name}}が退出しました',
+  'chat.peers_disconnected': '{{count}}人が退出しました',
   'chat.participant_connection_unstable_recovering':
     '{{name}}の接続が不安定です。復旧を試みています。',
   'chat.empty_html': 'まだメッセージはありません。<br>最初のメッセージを送ってみましょう！',
@@ -950,7 +962,7 @@ const ja: Record<I18nKey, string> = {
   'help.install_app_html':
     'MUSIXQUAREが気に入りましたか？アプリとしてインストールできます。<ul class="help-list"><li><strong>iOS:</strong> 共有 → ホーム画面に追加</li><li><strong>Android:</strong> メニュー → アプリをインストール</li><li><strong>Windows:</strong> アドレスバーのインストールアイコン</li><li><strong>macOS:</strong> 共有 → Dockに追加</li></ul>',
   'help.local_recommended_html':
-    'オーディオ共有は同じネットワーク上で最も安定します。<ul class="help-list"><li>リモート参加者も同じ機能を利用できます。</li><li>リモート参加者はCloudflare経路を使用するため、ネットワーク状況によって遅延や受信失敗が発生する場合があります。</li><li>VPNや制限されたネットワークでは接続が不安定になることがあります。</li></ul>',
+    'オーディオ共有は同じネットワーク上で最も安定します。<ul class="help-list"><li>リモート参加者も同じ機能を利用できます。ただし、ファイルは1つにつき200MBまでで、システムオーディオ共有は2時間後に自動終了します。</li><li>リモート参加者はインターネット上のサーバーを経由するため、ネットワーク状況によって遅延や受信失敗が発生する場合があります。</li><li>VPNや制限されたネットワークでは接続が不安定になることがあります。</li></ul>',
   'setup.how_to_connect_html':
     'ホストの<strong>6桁コード</strong>を入力して接続します。<ul class="help-list"><li><strong>ホスト:</strong> 「ルームを作成」→ コードを確認</li><li><strong>参加者:</strong> 「ルームに参加」→ コードを入力</li><li>ホストを含む<strong>最大100台</strong>まで接続できます。</li></ul>',
   'player.play_speakers_html':

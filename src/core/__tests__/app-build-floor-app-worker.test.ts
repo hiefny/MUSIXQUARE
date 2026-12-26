@@ -333,7 +333,7 @@ describe('App Worker minute cron live report', () => {
     useDateClock();
     const control = createControl();
     await enableMaintenance(control);
-    const prepare = vi.fn();
+    const prepare = vi.fn((_sql: string) => ({ bind: () => ({ run: async () => ({}) }) }));
     const env = {
       ...floorEnv(control, createAssets(serviceWorkerSource("'v785'"))),
       MUSIXQUARE_AUTH_DB: { prepare },
@@ -352,8 +352,11 @@ describe('App Worker minute cron live report', () => {
       liveAppBuild: '785',
       liveReportedAt: String(T0),
     });
-    // Maintenance still stops every scheduled data job.
-    expect(prepare).not.toHaveBeenCalled();
+    // Maintenance stops every other data job: only the digests of deleted
+    // account sessions still go.
+    expect(prepare.mock.calls).toEqual([
+      [expect.stringContaining('DELETE FROM mxqr_account_deleted_sessions')],
+    ]);
   });
 
   it('bounds an older stored floor by the build it reports and never writes the floor', async () => {

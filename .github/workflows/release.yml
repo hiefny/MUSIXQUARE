@@ -85,6 +85,9 @@ jobs:
       contents: read
       id-token: write
     outputs:
+      # Set whenever the runner reports the end of this job. An empty value means
+      # that the runner was lost or never started, so the other outputs are unknown.
+      reported_status: ${{ job.status }}
       mutation_authorized: ${{ steps.mutation_authorization.outputs.authorized }}
       production_committed: ${{ steps.production_commit.outputs.committed }}
     environment:
@@ -1231,12 +1234,17 @@ jobs:
           if (( deploy_exit != 0 )); then record_wait=once; fi
           node scripts/release-deployment-state.mts record-current signaling "$record_wait"
           record_exit=$?
+          # The domain record waits only for a version that was already seen; its
+          # exit code 2 means that this wait has spent its budget.
+          domain_record_wait="$record_wait"
+          if (( record_exit != 0 )); then domain_record_wait=once; fi
           domain_record_exit=1
           for domain_record_attempt in 1 2 3 4 5; do
             node scripts/release-signaling-domain-state.mts \
-              record-attempt "$RELEASE_TARGET" release-artifacts/recovery-checkpoint
+              record-attempt "$RELEASE_TARGET" release-artifacts/recovery-checkpoint \
+              "$domain_record_wait"
             domain_record_exit=$?
-            if (( domain_record_exit == 0 || domain_record_attempt == 5 )); then break; fi
+            if (( domain_record_exit == 0 || domain_record_exit == 2 || domain_record_attempt == 5 )); then break; fi
             sleep "$((domain_record_attempt * 2))"
           done
           set -e
@@ -1424,7 +1432,7 @@ jobs:
       - name: Smoke anonymous app account boundary
         if: inputs.target == 'all' || inputs.target == 'app'
         timeout-minutes: 5
-        run: npm run smoke:live:app-public-boundary
+        run: npm run smoke:live:app-public-boundary -- --released
 
       - name: Smoke current PRO public boundary after app deployment
         if: inputs.target == 'all' || inputs.target == 'app'
@@ -1467,7 +1475,7 @@ jobs:
       - name: Freshly verify signaling Custom Domain candidate
         id: signaling_domain_candidate_verification
         if: inputs.target == 'all' || inputs.target == 'signaling'
-        timeout-minutes: 5
+        timeout-minutes: 10
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -1803,11 +1811,12 @@ jobs:
       always() &&
       needs.validate.result == 'success' &&
       needs.deploy.result != 'success' &&
-      needs.deploy.outputs.mutation_authorized == 'true' &&
-      needs.deploy.outputs.production_committed != 'true'
+      needs.deploy.outputs.production_committed != 'true' &&
+      (needs.deploy.outputs.mutation_authorized == 'true' ||
+       needs.deploy.outputs.reported_status == '')
     uses: ./.github/workflows/release-recovery.yml
     with:
       target: ${{ inputs.target }}
       apply_developer_api_d1: ${{ inputs.apply_developer_api_d1 }}
-      mutation_authorized: ${{ needs.deploy.outputs.mutation_authorized }}
+      mutation_authorized: ${{ needs.deploy.outputs.mutation_authorized || 'unknown' }}
     secrets: inherit

@@ -81,11 +81,16 @@ const bn: Record<I18nKey, string> = {
   'account.nickname_taken': 'এই ডাকনামটি ইতিমধ্যে ব্যবহার করা হচ্ছে',
   'account.nickname_saved': 'ডাকনাম পরিবর্তন করে {{name}} করা হয়েছে',
   'account.action_failed': 'অ্যাকাউন্ট আপডেট করা যায়নি\nআবার চেষ্টা করুন',
+  'account.logout_failed': 'সাইন আউট করা যায়নি\nআবার চেষ্টা করুন',
   'account.delete_confirm_title': 'অ্যাকাউন্ট মুছবেন?',
   'account.delete_confirm_message':
-    'আপনার ডাকনাম, সাইন-ইন সেশন ও অ্যাকাউন্টের সঙ্গে যুক্ত রুমের অনুমতিগুলো মুছে যাবে। রুমে শেয়ার করা কনটেন্ট সেই রুমের সংরক্ষণ নীতি অনুযায়ী রাখা হবে।',
+    'আপনার ডাকনাম, সাইন-ইন সেশন, শোনার পরিসংখ্যান ও অ্যাকাউন্টের সঙ্গে যুক্ত রুমের অনুমতিগুলো মুছে যাবে। আপনার মালিকানায় PRO রুম থাকলে সেটি সঙ্গে সঙ্গে সবার জন্য বন্ধ হয়ে যাবে এবং আপনি নিজে সেটি আবার খুলতে পারবেন না। রুমে শেয়ার করা কনটেন্ট সেই রুমের সংরক্ষণ নীতি অনুযায়ী রাখা হবে।',
+  'account.deleting': 'আপনার অ্যাকাউন্ট মুছে ফেলা হচ্ছে',
   'account.delete_pending':
     'আপনার অ্যাকাউন্ট মুছে ফেলা হচ্ছে\nPRO অনুমতিগুলো নিরাপদভাবে সরানো হচ্ছে এবং প্রক্রিয়াটি স্বয়ংক্রিয়ভাবে শেষ হবে',
+  'account.deleted': 'আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে',
+  'account.delete_failed':
+    'আপনার অ্যাকাউন্ট মুছেছে কি না নিশ্চিত করা যায়নি\nএকটু পরে অ্যাকাউন্ট উইন্ডো আবার খুলে দেখুন',
   'common.previous': 'আগেরটি',
   'common.next_desc': 'পরবর্তী',
   'common.volume_percent': 'ভলিউম: {{val}}%',
@@ -456,7 +461,8 @@ const bn: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'রিমোট শেয়ারিংয়ের সীমা শেষ হয়েছে।\nলোকাল ফাইল শেয়ারিং এখনো পাওয়া যাচ্ছে।',
   'chat.remote_upload_failed_system_message':
-    'রিমোট ফাইল আপলোড ব্যর্থ হয়েছে\nদূর থেকে যুক্ত অংশগ্রহণকারীরা একটু পর আবার চেষ্টা করুন',
+    'রিমোট ফাইল আপলোড ব্যর্থ হয়েছে\nহোস্ট আবার চালালে দূর থেকে যুক্ত অংশগ্রহণকারীরা শুনতে পারবেন',
+  'chat.remote_file_too_large_system_message': 'এই ফাইলটি 200 MB-এর বেশি, তাই পাওয়া যাবে না',
   'chat.host_background_system_message': 'হোস্ট ব্যাকগ্রাউন্ডে আছেন। রুম অস্থিতিশীল হতে পারে',
   'chat.host_unresponsive_system_message': 'হোস্ট ডিভাইস সাড়া দিচ্ছে না। রুম অস্থিতিশীল হতে পারে',
   'chat.host_back_system_message': 'হোস্ট আবার ফিরে এসেছেন',
@@ -559,6 +565,7 @@ const bn: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ─────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube চলার সময় স্ক্রিনসেভার ব্যবহার করা যায় না',
   'toast.device_disconnected': '{{name}}-এর সংযোগ বিচ্ছিন্ন হয়েছে',
+  'toast.devices_disconnected': '{{count}}টি ডিভাইসের সংযোগ বিচ্ছিন্ন হয়েছে',
   'toast.device_conn_error': '{{name}}-এর সংযোগে সমস্যা',
   'toast.device_kicked': '{{name}}-কে সরিয়ে দেওয়া হয়েছে',
   'toast.remote_decode_device_wait':
@@ -622,6 +629,8 @@ const bn: Record<I18nKey, string> = {
   'toast.stop_sent': 'থামানোর অনুরোধ পাঠানো হয়েছে',
   'toast.hprecision_sync': 'অডিও প্রস্তুত হচ্ছে\u2026',
   'toast.file_ready': 'আপনার ফাইল প্রস্তুত!\nচালানোর বোতাম চাপুন',
+  'toast.file_ready_too_large_for_some':
+    'আপনার ফাইল প্রস্তুত!\n200 MB-এর বেশি হওয়ায় কিছু অংশগ্রহণকারী এটি পাবেন না',
   'toast.sync_not_in_system_audio': 'সিস্টেম অডিও শেয়ারিং মোডে সিঙ্ক পাওয়া যায় না',
   'toast.sync_not_ready': 'এখনো প্রস্তুত নয়\nএকটু পর আবার চেষ্টা করুন',
   'toast.sync_no_media': 'সিঙ্ক করার মতো কোনো মিডিয়া নেই\nআগে চালানোর জন্য কিছু বেছে নিন',
@@ -654,6 +663,8 @@ const bn: Record<I18nKey, string> = {
   'share.remote.waiting': 'রিমোট ফাইলের অপেক্ষায়...',
   'share.remote.downloading': 'রিমোট ফাইল ডাউনলোড হচ্ছে...',
   'share.remote.upload_failed': 'রিমোট ফাইল শেয়ার ব্যর্থ হয়েছে: {{msg}}',
+  'share.remote.retry_message':
+    'দূর থেকে যুক্ত অংশগ্রহণকারীরা এই ট্র্যাক শুনতে পাচ্ছেন না। আবার চেষ্টা করবেন?',
   'share.remote.download_failed': 'রিমোট ফাইল ডাউনলোড ব্যর্থ হয়েছে: {{msg}}',
   'share.remote.timeout': 'রিমোট ফাইল শেয়ারের সময় শেষ হয়েছে',
   'share.remote.too_large': 'ফাইলটি অনেক বড় (সর্বোচ্চ 200 MB)',
@@ -721,7 +732,7 @@ const bn: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'অ্যাপটি অল্প সময়ের জন্য ব্যাকগ্রাউন্ডে চলে গিয়েছিল',
   'dialog.audio_recovery_title': 'অডিও অপ্রত্যাশিতভাবে থেমে গেছে',
   'dialog.audio_recovery_message':
-    'ব্যাকগ্রাউন্ড থেকে ফিরে আসার পর এই ডিভাইসের অডিও চালু হয়নি। MUSIXQUARE এই ডিভাইসের শব্দ আবার মিলিয়ে নেওয়ার সময় আপনার রুম সংযুক্ত থাকবে।',
+    'এই ডিভাইসে শব্দ শোনা যাচ্ছে না। অডিও পুনরুদ্ধার করতে নিচের বোতাম চাপুন। আপনার রুম সংযুক্ত থাকবে।',
   'dialog.audio_recovery_action': 'অডিও পুনরুদ্ধার করুন',
   'dialog.background_resume_message':
     'সিঙ্ক ঠিক না থাকলে বা অডিও না চললে অ্যাপটি পুরোপুরি বন্ধ করে আবার খুলুন।',
@@ -880,7 +891,7 @@ const bn: Record<I18nKey, string> = {
   'help.install_app_html':
     'MUSIXQUARE ভালো লেগেছে? এটিকে অ্যাপ হিসেবে ইনস্টল করতে পারবেন।<ul class="help-list"><li><strong>iOS:</strong> শেয়ার → হোম স্ক্রিনে যোগ করুন</li><li><strong>Android:</strong> মেনু → অ্যাপ ইনস্টল করুন</li><li><strong>Windows:</strong> অ্যাড্রেস বারে ইনস্টল আইকন</li><li><strong>macOS:</strong> শেয়ার → Dock-এ যোগ করুন</li></ul>',
   'help.local_recommended_html':
-    'একই নেটওয়ার্কে অডিও শেয়ারিং সবচেয়ে স্থিতিশীল থাকে।<ul class="help-list"><li>দূর থেকে যুক্ত অংশগ্রহণকারীরাও একই ফিচার ব্যবহার করতে পারবেন।</li><li>দূর থেকে যুক্ত অংশগ্রহণকারীদের ডেটা Cloudflare-এর মাধ্যমে যায়, তাই নেটওয়ার্কের অবস্থার ওপর নির্ভর করে বিলম্ব বাড়তে পারে বা অডিও নাও আসতে পারে।</li><li>VPN বা সীমাবদ্ধ নেটওয়ার্ক সংযোগকে অস্থিতিশীল করতে পারে।</li></ul>',
+    'একই নেটওয়ার্কে অডিও শেয়ারিং সবচেয়ে স্থিতিশীল থাকে।<ul class="help-list"><li>দূর থেকে যুক্ত অংশগ্রহণকারীরাও একই ফিচার ব্যবহার করতে পারবেন। তবে প্রতিটি ফাইল সর্বোচ্চ 200 MB হতে পারে এবং সিস্টেম অডিও শেয়ারিং 2 ঘণ্টা পর স্বয়ংক্রিয়ভাবে শেষ হয়।</li><li>দূর থেকে যুক্ত অংশগ্রহণকারীদের ডেটা ইন্টারনেট সার্ভারের মাধ্যমে যায়, তাই নেটওয়ার্কের অবস্থার ওপর নির্ভর করে বিলম্ব বাড়তে পারে বা অডিও নাও আসতে পারে।</li><li>VPN বা সীমাবদ্ধ নেটওয়ার্ক সংযোগকে অস্থিতিশীল করতে পারে।</li></ul>',
   'setup.how_to_connect_html':
     'সংযোগ করতে হোস্টের দেওয়া <strong>6 সংখ্যার কোড</strong> লিখুন।<ul class="help-list"><li><strong>হোস্ট:</strong> “রুম তৈরি করুন” → কোড দেখুন</li><li><strong>অংশগ্রহণকারী:</strong> “রুমে যোগ দিন” → কোড লিখুন</li><li>হোস্টসহ সর্বোচ্চ <strong>100টি ডিভাইস</strong> সংযুক্ত হতে পারে।</li></ul>',
   'player.play_speakers_html':
@@ -890,10 +901,12 @@ const bn: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>কোড লিখেছেন, কিন্তু সংযোগ হচ্ছে না:</strong> কোড পরীক্ষা করে একটু পর আবার চেষ্টা করুন। কোম্পানি, স্কুল বা VPN নেটওয়ার্ক সংযোগে বাধা দিতে পারে।</li><li><strong>সংযোগ অস্থিতিশীল:</strong> লোকাল অংশগ্রহণকারীরা রাউটারের কাছাকাছি থাকার চেষ্টা করুন এবং দূর থেকে যুক্ত অংশগ্রহণকারীরা স্থিতিশীল ইন্টারনেট ব্যবহার করুন।</li><li><strong>অন্যান্য সমস্যা:</strong> নেটওয়ার্কের অবস্থা পরীক্ষা করুন এবং সব ডিভাইসে অ্যাপটি আবার চালু করুন। কোনো প্রশ্ন থাকলে <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> দেখুন অথবা একেবারে নিচে দেওয়া ইমেইলে যোগাযোগ করুন।</li></ul>',
   'chat.peer_connected': '{{name}} যোগ দিয়েছেন',
+  'chat.peers_connected': '{{count}} জন যোগ দিয়েছেন',
   'chat.tracks_added': '{{name}} {{count}}টি ট্র্যাক যোগ করেছেন',
   'chat.track_added_named': '{{name}} 1টি ট্র্যাক যোগ করেছেন: {{title}}',
   'chat.tracks_added_named': '{{name}} {{title}}-সহ {{count}}টি ট্র্যাক যোগ করেছেন',
   'chat.peer_disconnected': '{{name}} চলে গেছেন',
+  'chat.peers_disconnected': '{{count}} জন চলে গেছেন',
   'chat.participant_connection_unstable_recovering':
     '{{name}}-এর সংযোগ অস্থিতিশীল। পুনরুদ্ধারের চেষ্টা চলছে।',
   'chat.empty_html': 'এখনো কোনো বার্তা নেই।<br>প্রথম বার্তাটি পাঠান!',

@@ -913,7 +913,7 @@ describe("the owner's clock probe that resumes nothing, for this check and the d
     const finished = gesture!.finish();
     await vi.advanceTimersByTimeAsync(2_000);
 
-    await expect(finished).resolves.toEqual({ kind: 'stopped' });
+    await expect(finished).resolves.toEqual({ kind: 'not-running' });
     expect(fake.ops.slice(ops)).toEqual(['resume()', 'resume:rejected']);
     expect(unhealthy).toEqual(['not-running']);
     expect(countChanges(c, before)).toEqual({ RESUME_DIALOG: 1, DEADLINES_WATCHED: 1 });

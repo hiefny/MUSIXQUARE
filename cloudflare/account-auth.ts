@@ -215,6 +215,8 @@ const ACCOUNT_SESSION_TOUCH_INTERVAL_MS = 60 * 60 * 1000;
 // observe deletion, yet short enough that an old cookie is not retained as a
 // durable account identifier.
 const ACCOUNT_DELETED_SESSION_TTL_SECONDS = 10 * 60;
+// The App Worker's minute cron removes these rows.
+const DELETED_SESSION_SWEEP_INTERVAL_MS = 60 * 1000;
 // Supports the advertised 100-device room with headroom for a user's other
 // browsers, while bounding D1 growth and logout/delete fan-out per account.
 const ACCOUNT_SESSION_MAX_PER_ACCOUNT = 128;
@@ -1640,18 +1642,6 @@ function callbackOutcomeRedirect(
   return redirect(destination.toString(), 303, [clearCookie(cookieName)]);
 }
 
-function hasOnlySingleValueParameters(
-  searchParams: URLSearchParams,
-  allowedKeys: ReadonlySet<string>,
-): boolean {
-  const seen = new Set<string>();
-  for (const key of searchParams.keys()) {
-    if (!allowedKeys.has(key) || seen.has(key)) return false;
-    seen.add(key);
-  }
-  return true;
-}
-
 async function consumeOAuthFlow(config: ConfiguredAuthConfig, flow: OAuthFlow): Promise<boolean> {
   const stateHash = await hmacDigest(config.stateSecret, accountPurpose.state, flow.state);
   const consumed = await d1Run(
@@ -1691,7 +1681,8 @@ async function handleGoogleCallback(
   const codes = url.searchParams.getAll('code');
   // Google includes its RFC 9207 authorization-server issuer on both success
   // and error responses. Require the exact singleton value before trusting the
-  // rest of either response shape.
+  // rest of either response shape. Other parameters are ignored, as RFC 6749
+  // requires: Google adds `hd` for a Workspace account and may add more.
   const issuers = url.searchParams.getAll('iss');
   const providerError = errors[0];
   const authorizationCode = codes[0];
@@ -1704,10 +1695,6 @@ async function handleGoogleCallback(
     providerError.length > 0 &&
     providerError.length <= 256 &&
     codes.length === 0 &&
-    hasOnlySingleValueParameters(
-      url.searchParams,
-      new Set(['error', 'error_description', 'error_uri', 'state', 'iss']),
-    ) &&
     (url.searchParams.get('error_description')?.length ?? 0) <= 1024 &&
     (url.searchParams.get('error_uri')?.length ?? 0) <= 2048;
   const successfulResponse =
@@ -1716,11 +1703,7 @@ async function handleGoogleCallback(
     typeof authorizationCode === 'string' &&
     authorizationCode.length >= 8 &&
     authorizationCode.length <= 4096 &&
-    errors.length === 0 &&
-    hasOnlySingleValueParameters(
-      url.searchParams,
-      new Set(['code', 'state', 'scope', 'authuser', 'prompt', 'iss']),
-    );
+    errors.length === 0;
 
   try {
     if (!(await consumeOAuthFlow(config, flow))) {
@@ -1731,6 +1714,7 @@ async function handleGoogleCallback(
   }
 
   if (!providerDenied && !successfulResponse) {
+    console.warn('[AccountAuth] Google callback failed', 'response-invalid');
     return callbackOutcomeRedirect(config, flow, 'error', cookieName);
   }
   if (providerDenied) return callbackOutcomeRedirect(config, flow, 'cancelled', cookieName);
@@ -2153,6 +2137,64 @@ async function purgeAccountProRoomLinks(
   return { purged, failed };
 }
 
+/**
+ * Withdraw a deletion job that never took effect. One statement both checks
+ * and deletes, so a job is only ever dropped while its account is still
+ * active; a disabled account keeps the job that finishes its deletion.
+ */
+async function withdrawActiveAccountDeletion(
+  db: object,
+  accountId: string,
+  startedAt: number,
+): Promise<boolean> {
+  const withdrawn = await d1Run(
+    db,
+    `DELETE FROM ${ACCOUNT_DELETION_TABLE}
+      WHERE account_id = ?1 AND started_at = ?2
+        AND EXISTS (
+          SELECT 1 FROM ${ACCOUNT_TABLE}
+           WHERE account_id = ?1 AND status = 'active'
+        )`,
+    [accountId, startedAt],
+  );
+  return d1ChangeCount(withdrawn) === 1;
+}
+
+async function accountIsActive(db: object, accountId: string): Promise<boolean> {
+  const row = await d1First(
+    db,
+    `SELECT status
+       FROM ${ACCOUNT_TABLE}
+      WHERE account_id = ?1
+      LIMIT 1`,
+    [accountId],
+  );
+  return row?.status === 'active';
+}
+
+/**
+ * A D1 error does not say whether the statement was stored. Read the account
+ * back instead of trusting the error: true means the deletion took effect.
+ * While D1 stays unreachable the job is kept for the minute cron, which
+ * finishes a disabled account and withdraws the job of an active one.
+ */
+async function failedAccountDeletionTookEffect(
+  db: object,
+  accountId: string,
+  startedAt: number,
+): Promise<boolean> {
+  try {
+    if (await withdrawActiveAccountDeletion(db, accountId, startedAt)) return false;
+  } catch {
+    // The account row below still tells whether the disable step was stored.
+  }
+  try {
+    return !(await accountIsActive(db, accountId));
+  } catch {
+    return false;
+  }
+}
+
 async function handleAccountDelete(
   request: Request,
   config: ConfiguredAuthConfig,
@@ -2164,7 +2206,6 @@ async function handleAccountDelete(
   if (!body || Object.keys(body).length !== 1 || body.confirm !== true) {
     return authJson({ error: 'ACCOUNT_DELETE_CONFIRMATION_REQUIRED' }, 400);
   }
-  let fencedAccountId: string | null = null;
   let deletingAccountId: string | null = null;
   let deletionStartedAt: number | null = null;
   let deletionCommitted = false;
@@ -2173,6 +2214,8 @@ async function handleAccountDelete(
     const resolved = await requireExpectedAccountSession(request, config);
     if (resolved.error) return resolved.error;
     const accountId = resolved.session.accountId;
+    // Remembered before the job is written: a lost INSERT response must not
+    // leave a job that nobody withdraws.
     deletingAccountId = accountId;
     deletionCookie = resolved.session.cookie;
     deletionStartedAt = Date.now();
@@ -2187,7 +2230,6 @@ async function handleAccountDelete(
     if (d1ChangeCount(deletionFence) !== 1) {
       return authJson({ error: 'ACCOUNT_DELETE_IN_PROGRESS' }, 409);
     }
-    fencedAccountId = accountId;
     const purgeProRoomAccountAuthority = integrations?.purgeProRoomAccountAuthority;
     const orphanAccountProGrants = integrations?.orphanAccountProGrants;
     const { links: linkedRooms } = await readAccountProRoomLinks(
@@ -2221,7 +2263,6 @@ async function handleAccountDelete(
       // be rolled back: scheduled cleanup can safely retry every exact room
       // incarnation until the account row is finally removed.
       deletionCommitted = true;
-      fencedAccountId = null;
     }
     if (
       typeof orphanAccountProGrants === 'function' &&
@@ -2256,11 +2297,17 @@ async function handleAccountDelete(
       throw new Error('ACCOUNT_DELETE_CLEANUP_UNAVAILABLE');
     }
     await finalizeAccountDeletion(config.db, accountId, deletionStartedAt);
-    fencedAccountId = null;
     return appendSetCookies(authJson({ ok: true }), [
       ...(deletionCookie ? [deletedSessionCookie(deletionCookie, deletionStartedAt)] : []),
     ]);
   } catch (error) {
+    if (!deletionCommitted && deletingAccountId !== null && deletionStartedAt !== null) {
+      deletionCommitted = await failedAccountDeletionTookEffect(
+        config.db,
+        deletingAccountId,
+        deletionStartedAt,
+      );
+    }
     if (deletionCommitted) {
       try {
         if (deletingAccountId) integrations.deferAccountDeletion?.(deletingAccountId);
@@ -2272,14 +2319,6 @@ async function handleAccountDelete(
           ? [deletedSessionCookie(deletionCookie, deletionStartedAt)]
           : []),
       ]);
-    }
-    if (fencedAccountId && isSafeInteger(deletionStartedAt)) {
-      await d1Run(
-        config.db,
-        `DELETE FROM ${ACCOUNT_DELETION_TABLE}
-          WHERE account_id = ?1 AND started_at = ?2`,
-        [fencedAccountId, deletionStartedAt],
-      ).catch(() => {});
     }
     return authJson(
       {
@@ -2635,9 +2674,11 @@ async function rotatePendingAccountDeletionJob(
 /**
  * Resume durable account-deletion jobs created for large reverse-index fan-out
  * or retained after any partial inline cleanup. Login/session authority is
- * already revoked before an irreversible PRO purge begins. Every successful
- * purge is followed by deletion of that exact generation edge; failures remain
- * queued and rotate behind the ten-minute takeover age before another sweep.
+ * already revoked before an irreversible PRO purge begins. A job whose account
+ * is still active never took effect, and its user was told so: only the job is
+ * withdrawn, never the account. Every successful purge is followed by deletion
+ * of that exact generation edge; failures remain queued and rotate behind the
+ * ten-minute takeover age before another sweep.
  */
 export async function cleanupPendingAccountDeletions(
   env: unknown,
@@ -2706,22 +2747,25 @@ export async function cleanupPendingAccountDeletions(
     result.processedAccounts += 1;
     let completed = false;
     try {
-      // Recover a legacy request that crashed after installing its fence but
-      // before revoking sessions. This batch is idempotent for native async jobs.
-      const disabledAt = Date.now();
-      await d1Batch(db, [
-        {
-          sql: `UPDATE ${ACCOUNT_TABLE}
-                   SET status = 'disabled', updated_at = ?2
-                 WHERE account_id = ?1 AND status = 'active'`,
-          values: [accountId, disabledAt],
-        },
-        ...accountDeletionSessionStatements(
+      // The request ended before it disabled the account. When the job is not
+      // withdrawn although the account is active, a newer request owns it.
+      if (
+        (await withdrawActiveAccountDeletion(db, accountId, startedAt)) ||
+        (await accountIsActive(db, accountId))
+      ) {
+        completed = true;
+        continue;
+      }
+      // Revoke a session whose sign-in raced the disable step.
+      const revokedAt = Date.now();
+      await d1Batch(
+        db,
+        accountDeletionSessionStatements(
           accountId,
-          disabledAt,
-          disabledAt + ACCOUNT_DELETED_SESSION_TTL_SECONDS * 1000,
+          revokedAt,
+          revokedAt + ACCOUNT_DELETED_SESSION_TTL_SECONDS * 1000,
         ),
-      ]);
+      );
       if (
         typeof orphanAccountProGrants === 'function' &&
         (await orphanAccountProGrants(accountId)) !== true
@@ -2786,6 +2830,26 @@ export async function cleanupExpiredAccountSessions(
   } catch (error) {
     console.warn('[AccountAuth] expired-session cleanup failed', error);
     return { configured: true, deleted: false };
+  }
+}
+
+/**
+ * The privacy page promises that a deleted account's session digests stay for
+ * ten minutes at most, so a row that would expire before the next minute's
+ * sweep goes with this one.
+ */
+export async function cleanupDeletedAccountSessions(
+  env: unknown,
+  nowMs = Date.now(),
+): Promise<void> {
+  const db = authDatabase(env);
+  if (!db) return;
+  try {
+    await d1Run(db, `DELETE FROM ${DELETED_SESSION_TABLE} WHERE expires_at <= ?1`, [
+      nowMs + DELETED_SESSION_SWEEP_INTERVAL_MS,
+    ]);
+  } catch (error) {
+    console.warn('[AccountAuth] deleted-session cleanup failed', error);
   }
 }
 

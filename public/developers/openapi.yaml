@@ -439,6 +439,7 @@ paths:
       x-command: playback.next
       description: |
         Requires playback:control. Advance inside a YouTube aggregate first, then advance to the next top-level item under the current repeat and shuffle settings.
+        While shuffle is enabled, the videos inside an aggregate also follow a shuffled order: it starts at the selected video, and every other video follows once.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
         - $ref: '#/components/parameters/ApiVersion'

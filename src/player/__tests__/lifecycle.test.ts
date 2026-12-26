@@ -442,6 +442,19 @@ describe('lifecycle: from DECODING', () => {
     });
   });
 
+  it('FILE_PREPARE preload-waiting → AWAITING_PRELOAD (next track arrives over remote share)', () => {
+    const r = step(FROM, {
+      type: 'FILE_PREPARE',
+      variant: 'preload-waiting',
+      queueItemId: QID,
+      name: 'c.mp3',
+    });
+    expect(r).toEqual({
+      next: PLAYBACK_STATE.AWAITING_PRELOAD,
+      loadSource: LOAD_SOURCE.PRELOAD_PROMOTED,
+    });
+  });
+
   it('rapid host local switch can accept the new decode success', () => {
     forceState(FROM);
     expect(

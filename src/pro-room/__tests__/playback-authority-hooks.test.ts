@@ -269,7 +269,7 @@ afterEach(() => {
 });
 
 describe('coordinator-free PRO playback authority seam', () => {
-  it('drops controls that race an admitted track selection request', async () => {
+  it('drops position and play controls that race a track selection request, and queues the others', async () => {
     let resolveSelection!: () => void;
     const selection = new Promise<void>((resolve) => {
       resolveSelection = resolve;
@@ -297,7 +297,13 @@ describe('coordinator-free PRO playback authority seam', () => {
         { wasPlaying: true },
       ),
     ).toBe(true);
+    routeProPlaybackCommand({ kind: 'play', queueItemId: Q1, positionSeconds: 0 });
     expect(handler).toHaveBeenCalledTimes(1);
+    for (const kind of ['pause', 'stop', 'next', 'previous'] as const) {
+      routeProPlaybackCommand({ kind, queueItemId: Q1, positionSeconds: 0 });
+      expect(handler).toHaveBeenLastCalledWith(expect.objectContaining({ kind }));
+    }
+    expect(handler).toHaveBeenCalledTimes(5);
 
     resolveSelection();
     await vi.waitFor(() => expect(isProPlaybackTrackSelectionPending()).toBe(false));
@@ -306,7 +312,7 @@ describe('coordinator-free PRO playback authority seam', () => {
       { kind: 'seek', queueItemId: Q1, positionSeconds: 42 },
       { wasPlaying: true },
     );
-    expect(handler).toHaveBeenCalledTimes(2);
+    expect(handler).toHaveBeenCalledTimes(6);
   });
 
   it('consumes every member control and queue-mutating media observation locally', async () => {

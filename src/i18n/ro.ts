@@ -82,11 +82,16 @@ const ro: Record<I18nKey, string> = {
   'account.nickname_taken': 'Acest pseudonim este deja folosit',
   'account.nickname_saved': 'Pseudonimul a fost schimbat în {{name}}',
   'account.action_failed': 'Contul nu a putut fi actualizat\nÎncearcă din nou',
+  'account.logout_failed': 'Deconectarea nu a reușit\nÎncearcă din nou',
   'account.delete_confirm_title': 'Ștergi contul?',
   'account.delete_confirm_message':
-    'Pseudonimul, sesiunile de conectare și permisiunile camerelor asociate contului vor fi șterse. Conținutul distribuit într-o cameră respectă politica de păstrare a camerei respective.',
+    'Pseudonimul, sesiunile de conectare, statisticile de ascultare și permisiunile camerelor asociate contului vor fi șterse. Dacă deții o cameră PRO, aceasta se închide imediat pentru toată lumea și nu o poți redeschide pe cont propriu. Conținutul distribuit într-o cameră respectă politica de păstrare a camerei respective.',
+  'account.deleting': 'Contul este în curs de ștergere',
   'account.delete_pending':
     'Contul este în curs de ștergere\nPermisiunile PRO sunt eliminate în siguranță, iar ștergerea se va încheia automat',
+  'account.deleted': 'Contul tău a fost șters',
+  'account.delete_failed':
+    'Nu s-a putut confirma dacă contul a fost șters\nRedeschide fereastra contului peste puțin timp pentru a verifica',
   'common.previous': 'Înapoi',
   'common.next_desc': 'Înainte',
   'common.volume_percent': 'Volum: {{val}}%',
@@ -472,7 +477,9 @@ const ro: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'S-a atins limita de partajare la distanță.\nPartajarea fișierelor locale este în continuare disponibilă.',
   'chat.remote_upload_failed_system_message':
-    'Încărcarea fișierului la distanță a eșuat\nParticipanții de la distanță trebuie să încerce din nou în curând',
+    'Încărcarea fișierului la distanță a eșuat\nParticipanții de la distanță vor putea asculta după ce gazda îl redă din nou',
+  'chat.remote_file_too_large_system_message':
+    'Acest fișier depășește 200 MB, așa că nu poate fi primit',
   'chat.host_background_system_message': 'Gazda este în fundal. Camera poate fi instabilă',
   'chat.host_unresponsive_system_message':
     'Dispozitivul gazdă nu răspunde. Camera poate fi instabilă',
@@ -580,6 +587,7 @@ const ro: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Economizorul de ecran nu este disponibil în timpul redării YouTube',
   'toast.device_disconnected': '{{name}} s-a deconectat',
+  'toast.devices_disconnected': 'Dispozitive deconectate: {{count}}',
   'toast.device_conn_error': 'Eroare de conexiune pentru {{name}}',
   'toast.device_kicked': '{{name}} a fost eliminat',
   'toast.remote_decode_device_wait':
@@ -649,6 +657,8 @@ const ro: Record<I18nKey, string> = {
   'toast.stop_sent': 'Cererea de oprire a fost trimisă',
   'toast.hprecision_sync': 'Se pregătește sunetul…',
   'toast.file_ready': 'Fișierul este gata!\nApasă Redare',
+  'toast.file_ready_too_large_for_some':
+    'Fișierul este gata!\nUnii participanți nu îl pot primi, deoarece depășește 200 MB',
   'toast.sync_not_in_system_audio':
     'Sincronizarea nu e disponibilă la partajarea sunetului sistemului',
   'toast.sync_not_ready': 'Încă nu este gata\nÎncearcă din nou peste câteva momente',
@@ -686,6 +696,8 @@ const ro: Record<I18nKey, string> = {
   'share.remote.waiting': 'Se așteaptă fișierul de la distanță...',
   'share.remote.downloading': 'Se descarcă fișierul de la distanță...',
   'share.remote.upload_failed': 'Partajarea fișierului la distanță a eșuat: {{msg}}',
+  'share.remote.retry_message':
+    'Participanții de la distanță nu pot auzi această pistă. Încerci din nou?',
   'share.remote.download_failed': 'Descărcarea fișierului de la distanță a eșuat: {{msg}}',
   'share.remote.timeout': 'Timpul pentru partajarea la distanță a expirat',
   'share.remote.too_large': 'Fișier prea mare (maximum 200 MB)',
@@ -759,7 +771,7 @@ const ro: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Aplicația a trecut pentru scurt timp în fundal',
   'dialog.audio_recovery_title': 'Sunetul s-a întrerupt neașteptat',
   'dialog.audio_recovery_message':
-    'Sunetul acestui dispozitiv nu a fost restabilit după revenirea din fundal. Camera va rămâne conectată cât timp MUSIXQUARE realiniază sunetul dispozitivului.',
+    'Acest dispozitiv nu redă sunet. Apasă butonul de mai jos pentru a relua sunetul. Camera va rămâne conectată.',
   'dialog.audio_recovery_action': 'Reia sunetul',
   'dialog.background_resume_message':
     'Dacă sincronizarea nu mai este corectă sau sunetul nu pornește, închide complet aplicația și deschide-o din nou.',
@@ -924,7 +936,7 @@ const ro: Record<I18nKey, string> = {
   'help.install_app_html':
     'Îți place MUSIXQUARE? Îl poți instala ca aplicație.<ul class="help-list"><li><strong>iOS:</strong> Partajare → Adaugă pe ecranul principal</li><li><strong>Android:</strong> Meniu → Instalează aplicația</li><li><strong>Windows:</strong> Pictograma de instalare din bara de adrese</li><li><strong>macOS:</strong> Partajare → Adaugă în Dock</li></ul>',
   'help.local_recommended_html':
-    'Partajarea sunetului este cea mai stabilă în aceeași rețea.<ul class="help-list"><li>Participanții de la distanță pot folosi aceleași funcții.</li><li>Participanții de la distanță folosesc rute Cloudflare, astfel încât latența poate crește sau recepția poate eșua în funcție de starea rețelei.</li><li>Un VPN sau o rețea restricționată poate destabiliza conexiunea.</li></ul>',
+    'Partajarea sunetului este cea mai stabilă în aceeași rețea.<ul class="help-list"><li>Participanții de la distanță pot folosi aceleași funcții, dar fiecare fișier poate avea cel mult 200 MB, iar partajarea sunetului sistemului se încheie automat după 2 ore.</li><li>Participanții de la distanță se conectează printr-un server de pe internet, astfel încât latența poate crește sau recepția poate eșua în funcție de starea rețelei.</li><li>Un VPN sau o rețea restricționată poate destabiliza conexiunea.</li></ul>',
   'setup.how_to_connect_html':
     'Introdu <strong>codul din 6 cifre</strong> primit de la gazdă pentru a te conecta.<ul class="help-list"><li><strong>Gazdă:</strong> „Creează o cameră” → verifică codul</li><li><strong>Participant:</strong> „Intră într-o cameră” → introdu codul</li><li>Se pot conecta până la <strong>100 de dispozitive, inclusiv gazda</strong>.</li></ul>',
   'player.play_speakers_html':
@@ -934,10 +946,12 @@ const ro: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Ai introdus codul, dar nu te poți conecta:</strong> verifică-l și încearcă din nou în curând. Rețelele companiilor, școlilor sau rețelele VPN pot restricționa conexiunea.</li><li><strong>Conexiune instabilă:</strong> participanții locali ar trebui să stea mai aproape de router, iar cei de la distanță să folosească o conexiune stabilă la internet.</li><li><strong>Alte probleme:</strong> verifică starea rețelei și repornește aplicația pe toate dispozitivele. Dacă ai întrebări, consultă <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> sau contactează-ne la adresa de e-mail din partea de jos.</li></ul>',
   'chat.peer_connected': '{{name}} a intrat',
+  'chat.peers_connected': 'Persoane care au intrat: {{count}}',
   'chat.tracks_added': '{{name}} a adăugat {{count}} piste',
   'chat.track_added_named': '{{name}} a adăugat o pistă: {{title}}',
   'chat.tracks_added_named': '{{name}} a adăugat {{count}} piste, inclusiv {{title}}',
   'chat.peer_disconnected': '{{name}} a ieșit',
+  'chat.peers_disconnected': 'Persoane care au ieșit: {{count}}',
   'chat.participant_connection_unstable_recovering':
     'Conexiunea lui {{name}} este instabilă. Se încearcă restabilirea.',
   'chat.empty_html': 'Nu există încă mesaje.<br>Trimite primul mesaj!',

@@ -82,11 +82,16 @@ const en: Record<I18nKey, string> = {
   'account.nickname_taken': 'That nickname is already in use',
   'account.nickname_saved': 'Nickname changed to {{name}}',
   'account.action_failed': 'Could not update your account\nPlease try again',
+  'account.logout_failed': 'Could not sign out\nPlease try again',
   'account.delete_confirm_title': 'Delete your account?',
   'account.delete_confirm_message':
-    "Your nickname, sign-in sessions, and account-linked room permissions will be deleted. Content shared in a room follows that room's retention policy.",
+    "Your nickname, sign-in sessions, listening stats, and account-linked room permissions will be deleted. If you own a PRO room, it closes for everyone right away and you can't reopen it yourself. Content shared in a room follows that room's retention policy.",
+  'account.deleting': 'Your account is being deleted',
   'account.delete_pending':
     'Your account is being deleted\nPRO permissions are being safely cleaned up, and deletion will finish automatically',
+  'account.deleted': 'Your account was deleted',
+  'account.delete_failed':
+    'Could not confirm that your account was deleted\nOpen the account window again shortly to check',
   'common.previous': 'Previous slide',
   'common.next_desc': 'Next slide',
   'common.volume_percent': 'Volume: {{val}}%',
@@ -461,7 +466,8 @@ const en: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Remote sharing limit reached.\nLocal file sharing is still available.',
   'chat.remote_upload_failed_system_message':
-    'Remote file upload failed\nRemote participants should try again shortly',
+    'Remote file upload failed\nRemote participants can listen once the host plays it again',
+  'chat.remote_file_too_large_system_message': 'This file is over 200 MB, so it can’t be received',
   'chat.host_background_system_message': 'The host is in the background. The room may be unstable',
   'chat.host_unresponsive_system_message':
     "The host device isn't responding. The room may be unstable",
@@ -566,6 +572,7 @@ const en: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Screensaver is unavailable during YouTube playback',
   'toast.device_disconnected': '{{name}} disconnected',
+  'toast.devices_disconnected': '{{count}} devices disconnected',
   'toast.device_conn_error': '{{name}} connection error',
   'toast.device_kicked': '{{name}} has been kicked',
   'toast.remote_decode_device_wait':
@@ -632,6 +639,8 @@ const en: Record<I18nKey, string> = {
   'toast.stop_sent': 'Stop request sent',
   'toast.hprecision_sync': 'Preparing audio\u2026',
   'toast.file_ready': 'Your file is ready!\nPress Play',
+  'toast.file_ready_too_large_for_some':
+    'Your file is ready!\nSome participants can’t receive it because it’s over 200 MB',
   'toast.sync_not_in_system_audio': 'Sync is unavailable in system audio sharing mode',
   'toast.sync_not_ready': 'Not ready yet\nTry again in a moment',
   'toast.sync_no_media': "There's no media to sync\nSelect something to play first",
@@ -665,6 +674,7 @@ const en: Record<I18nKey, string> = {
   'share.remote.waiting': 'Waiting for remote file...',
   'share.remote.downloading': 'Downloading remote file...',
   'share.remote.upload_failed': 'Remote file share failed: {{msg}}',
+  'share.remote.retry_message': 'Remote participants can’t hear this track. Try again?',
   'share.remote.download_failed': 'Remote file download failed: {{msg}}',
   'share.remote.timeout': 'Remote file share timed out',
   'share.remote.too_large': 'File too large (200 MB max)',
@@ -732,7 +742,7 @@ const en: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'The app briefly moved to the background',
   'dialog.audio_recovery_title': 'Audio paused unexpectedly',
   'dialog.audio_recovery_message':
-    "This device's audio did not recover after returning from the background. Your room will stay connected while MUSIXQUARE realigns this device's sound.",
+    'This device is not playing sound. Press the button below to restore its audio. Your room will stay connected.',
   'dialog.audio_recovery_action': 'Restore audio',
   'dialog.background_resume_message':
     'If playback is out of sync or audio does not play, fully close the app and open it again.',
@@ -893,7 +903,7 @@ const en: Record<I18nKey, string> = {
   'help.install_app_html':
     'Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows:</strong> Install icon in the address bar</li><li><strong>macOS:</strong> Share → Add to Dock</li></ul>',
   'help.local_recommended_html':
-    'Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features.</li><li>Remote participants use Cloudflare paths, so latency may increase or reception may fail depending on network conditions.</li><li>A VPN or restricted network may make the connection unstable.</li></ul>',
+    'Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features, but each file can be up to 200 MB, and system audio sharing ends automatically after 2 hours.</li><li>Remote participants connect through a server on the internet, so latency may increase or reception may fail depending on network conditions.</li><li>A VPN or restricted network may make the connection unstable.</li></ul>',
   'setup.how_to_connect_html':
     'Enter the <strong>6-digit code</strong> from the host to connect.<ul class="help-list"><li><strong>Host:</strong> “Create a Room” → check code</li><li><strong>Participant:</strong> “Join a Room” → enter code</li><li>Up to <strong>100 devices, including the host</strong>, can connect.</li></ul>',
   'player.play_speakers_html':
@@ -903,10 +913,12 @@ const en: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Entered the code but can\'t connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul>',
   'chat.peer_connected': '{{name}} joined',
+  'chat.peers_connected': '{{count}} people joined',
   'chat.tracks_added': '{{name}} added {{count}} tracks',
   'chat.track_added_named': '{{name}} added 1 track: {{title}}',
   'chat.tracks_added_named': '{{name}} added {{count}} tracks, including {{title}}',
   'chat.peer_disconnected': '{{name}} left',
+  'chat.peers_disconnected': '{{count}} people left',
   'chat.participant_connection_unstable_recovering':
     "{{name}}'s connection is unstable. Trying to recover.",
   'chat.empty_html': 'No messages yet.<br>Send the first message!',

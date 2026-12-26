@@ -16,6 +16,9 @@ export const EN_PLURAL_MESSAGES = {
   'chat.tracks_added_named': {
     one: '{{name}} added {{count}} track, including {{title}}',
   },
+  'chat.peers_connected': { one: '{{count}} person joined' },
+  'chat.peers_disconnected': { one: '{{count}} person left' },
+  'toast.devices_disconnected': { one: '{{count}} device disconnected' },
   'toast.added_tracks': { one: '{{count}} track added' },
   'toast.deleted_tracks': { one: 'Deleted {{count}} track' },
   'toast.copied_tracks': { one: 'Copied {{count}} track' },

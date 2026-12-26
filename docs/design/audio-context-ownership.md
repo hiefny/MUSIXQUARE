@@ -49,9 +49,9 @@ own rejoin (Decision 4).
    clock check is the owner's (`checkForegroundClockBeforeFileStart`); transport keeps the
    notice, its generation and its retry. Since 7C-4 the play-request restart, the suspend ledger,
    the `statechange` dispatcher and the recovery resume are the owner's too, moved unchanged from
-   `context.ts`; the owner exports six of the restart's entries for `app.ts`, `output-health.ts`
-   and transport (three queries, and the claim, confirm and consume that change its state) and,
-   since 7C-5, one retire by token for an attempt of either scope
+   `context.ts`; the owner exports seven of the restart's entries for `app.ts`, `output-health.ts`
+   and transport (three queries, and the claim, confirm, consume and the return's release that
+   change its state) and, since 7C-5, one retire by token for an attempt of either scope
    (`retireAudioContextRecoveryAttempt`), and keeps its other steps module-private. Since 7C-5
    the two flows' attempts are one type with a scope (play request or playback scope), each scope
    keeping its own slot and its own generation, so retiring one never voids the other.
@@ -113,7 +113,8 @@ own rejoin (Decision 4).
    dialog's 1 s wait races the resume alone: `beginPlaybackScopeRecoveryFromGesture`
    issues the resume synchronously and answers whether the context runs;
    `finishPlaybackScopeRecoveryFromGesture` lets go of a resume that did not reach running
-   (the owner then verifies a late running state itself, G7), observes, probes the exact attempt's
+   (the dialog waits for one still in flight up to its 5 s limit, and shows the same request
+   again when the sound is still off; the owner then verifies a late running state itself, G7), observes, probes the exact attempt's
    clock with the caller's currency, and escalates or commits, or retires the stale attempt above.
    Media Session keeps its coalescing and its rejoin decision. Since 7C-2 the recovery dialog's
    tap is one owner call, `beginAudioOutputGestureRecovery`, made inside the activation after the
@@ -143,8 +144,8 @@ own rejoin (Decision 4).
      for the gesture of a dialog that has the attempt (`awaiting-gesture`; a play-request attempt
      whose notice never became a dialog holds nothing) or the gesture resume in flight
      (`gesture-resuming`), an
-     unfinished lease or late-suspend fence, and only for a file-mode identity (the play-request
-     attempt is always a file), an attempt the owner still holds and a current identity. An OS
+     unfinished lease or late-suspend fence, and only for a local file or a received system-audio
+     share (the play-request attempt is always a file), an attempt the owner still holds and a current identity. An OS
      interruption waiting for its automatic resume (`awaiting-resume`) is not holding, and neither
      is a YouTube-mode attempt parked by a clock stall: no dialog asks for its tap, so holding it
      could silence UI sounds until the next lock-screen PLAY. Implemented in 7B-3 (an owner's
@@ -153,7 +154,8 @@ own rejoin (Decision 4).
      `/debug sync` counts ask the same answers.
    - **Ownership** (broad, asked by `output-health.ts` before its background check): any attempt
      exists, a play-request restart (`isPlayRequestRestartOwned`) or a playback-scope
-     attempt (`getPendingPlaybackScopeAttemptForHealth`). The background check must not race
+     attempt (`getPendingPlaybackScopeAttemptForHealth`), after the owner gave up a restart
+     parked with no dialog, which no tap can reach. The background check must not race
      an OS interruption that waits for no tap either, so it keeps the broad question.
 7. **`output-health.ts` stays a reader outside the owner.** It reads `src/player/transport.ts`
    (`isFilePipelineBusyForPlay`, `isFileSourceNodeUsable`), and transport imports the engine,
@@ -163,11 +165,11 @@ own rejoin (Decision 4).
    (`setAttemptPhase`). No guard checks shared phase unions or duplicated helper names: with one
    union left the check would guard one item, and a string-union comparison could flag unrelated
    clusters.
-9. **Identity lists are documented, not merged.** `app.ts` aborts the recovery dialog on nine
+9. **Identity lists are documented, not merged.** `app.ts` aborts the recovery dialog on ten
    identity events (playback activity and mode, the current queue item, the current file, demo
-   active and track, the buffer change, the room context, the session start), and
-   `context-recovery.ts` retires a demo output attempt on seven of them (all but the queue item
-   and the current file). Their scopes differ: the dialog follows the playing item, the demo
+   active and track, the buffer change, the room context, the session start, the system-audio
+   reception), and `context-recovery.ts` retires a demo output's or a received share's attempt on
+   eight of them (all but the queue item and the current file). Their scopes differ: the dialog follows the playing item, the demo
    attempt follows the demo.
 10. **Background playback in rooms (PRO: App 9.0.850, owner decision 2026-12-01; Standard
     rooms: App 9.0.851, owner request 2026-12-02).** Two additions to the one owner, with no

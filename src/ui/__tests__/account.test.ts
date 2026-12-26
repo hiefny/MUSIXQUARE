@@ -3,11 +3,13 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
+import { log } from '../../core/log.ts';
 import {
   __resetAccountStateForTests,
   applyAccountSession,
   getAccountSnapshot,
 } from '../../account/state.ts';
+import { ACCOUNT_REQUEST_TIMEOUT_MS } from '../../account/api.ts';
 import { showDialog } from '../dialog.ts';
 import { showToast } from '../toast.ts';
 import {
@@ -35,6 +37,8 @@ import { resetState, setState } from '../../core/state.ts';
 import { offerBackToTopWindow, whenBackSurfaceSettled } from '../dom.ts';
 
 const STATS_SCOPE = 's'.repeat(43);
+const DELETION_UNCONFIRMED =
+  'Could not confirm that your account was deleted\nOpen the account window again shortly to check';
 
 vi.mock('../dialog.ts', () => ({ showDialog: vi.fn() }));
 vi.mock('../toast.ts', () => ({ showToast: vi.fn() }));
@@ -67,7 +71,6 @@ function renderAccountDialog(): void {
         </button>
         <div id="account-dialog-content">
           <p id="account-dialog-message"></p>
-          <strong id="account-dialog-nickname" hidden></strong>
         </div>
         <div id="account-dialog-login-actions" hidden>
           <a id="btn-account-google" hidden><span id="account-google-label"></span></a>
@@ -387,7 +390,7 @@ describe('optional account UI', () => {
       if (operation) expect(await operation).toBe('completed');
       else await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
       expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(showToast).toHaveBeenCalledOnce();
+      expect(showToast).toHaveBeenCalledTimes(action === 'rename' ? 1 : 2);
     },
   );
 
@@ -417,7 +420,11 @@ describe('optional account UI', () => {
       if (action === 'rename') expect(await requestAccountNicknameChange()).toBe('error');
       else document.getElementById('btn-account-delete')!.click();
       await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('Second'));
-      expect(showToast).toHaveBeenCalledWith('Could not update your account\nPlease try again');
+      expect(showToast).toHaveBeenCalledWith(
+        action === 'rename'
+          ? 'Could not update your account\nPlease try again'
+          : DELETION_UNCONFIRMED,
+      );
       expect(
         fetchMock.mock.calls.filter(([input]) => String(input) !== '/api/auth/session'),
       ).toHaveLength(1);
@@ -1736,7 +1743,6 @@ describe('optional account UI', () => {
     expect(document.getElementById('account-dialog-content')?.hidden).toBe(true);
     expect(document.getElementById('account-dialog-login-actions')?.hidden).toBe(true);
     expect(document.getElementById('account-dialog')?.dataset.accountView).toBe('account');
-    expect(document.getElementById('account-dialog-nickname')?.hidden).toBe(true);
     expect(document.getElementById('account-dialog-actions')?.hidden).toBe(false);
     const titleEdit = document.getElementById('btn-account-title-edit') as HTMLButtonElement;
     expect(titleEdit.disabled).toBe(false);
@@ -2299,6 +2305,145 @@ describe('optional account UI', () => {
     expect(deleted).not.toHaveBeenCalled();
     expect(pending).toHaveBeenCalledOnce();
     expect(getAccountSnapshot().status).toBe('anonymous');
+  });
+
+  it('says that the deletion runs until it says that it is done', async () => {
+    let finish!: (response: Response) => void;
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input) === '/api/auth/session'
+        ? jsonResponse({
+            configured: true,
+            authenticated: true,
+            statsScope: STATS_SCOPE,
+            account: { nickname: 'Minsu', profileComplete: true },
+          })
+        : new Promise<Response>((resolve) => {
+            finish = resolve;
+          }),
+    );
+    vi.mocked(showDialog).mockResolvedValueOnce({ action: 'ok' });
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+
+    document.getElementById('btn-account-delete')!.click();
+
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+    // It stays for as long as the request may take, until the answer replaces it.
+    expect(showToast).toHaveBeenCalledExactlyOnceWith('Your account is being deleted', {
+      durationMs: ACCOUNT_REQUEST_TIMEOUT_MS,
+    });
+
+    finish(jsonResponse({ ok: true }));
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    await vi.waitFor(() => expect(showToast).toHaveBeenCalledTimes(2));
+    expect(showToast).toHaveBeenLastCalledWith('Your account was deleted');
+  });
+
+  it('asks for the deletion with a red button and the safe answer focused', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      jsonResponse({
+        configured: true,
+        authenticated: true,
+        statsScope: STATS_SCOPE,
+        account: { nickname: 'Minsu', profileComplete: true },
+      }),
+    );
+    vi.mocked(showDialog).mockResolvedValueOnce({ action: 'secondary' });
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+
+    document.getElementById('btn-account-delete')!.click();
+
+    expect(showDialog).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        buttonText: 'Delete account',
+        tone: 'danger',
+        defaultFocus: 'secondary',
+      }),
+    );
+  });
+
+  it('asks to check, and checks itself, after a deletion whose answer was lost', async () => {
+    let deleted = false;
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      if (String(input) === '/api/auth/account') {
+        deleted = true;
+        throw new TypeError('connection lost');
+      }
+      return deleted
+        ? jsonResponse({ configured: true, authenticated: false, account: null })
+        : jsonResponse({
+            configured: true,
+            authenticated: true,
+            statsScope: STATS_SCOPE,
+            account: { nickname: 'Minsu', profileComplete: true },
+          });
+    });
+    vi.mocked(showDialog).mockResolvedValueOnce({ action: 'ok' });
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+
+    document.getElementById('btn-account-delete')!.click();
+
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    expect(showToast).toHaveBeenLastCalledWith(DELETION_UNCONFIRMED);
+  });
+
+  it.each([
+    ['logout', '[Account] Sign-out failed', 'Could not sign out\nPlease try again'],
+    ['delete', '[Account] Account deletion failed', DELETION_UNCONFIRMED],
+  ])('names the failed %s and logs its reason', async (action, line, toast) => {
+    const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input) === '/api/auth/session'
+        ? jsonResponse({
+            configured: true,
+            authenticated: true,
+            statsScope: STATS_SCOPE,
+            account: { nickname: 'Minsu', profileComplete: true },
+          })
+        : jsonResponse({ error: 'AUTH_TEMPORARILY_UNAVAILABLE' }, 503),
+    );
+    if (action === 'delete') vi.mocked(showDialog).mockResolvedValueOnce({ action: 'ok' });
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+
+    document.getElementById(`btn-account-${action}`)!.click();
+
+    await vi.waitFor(() => expect(showToast).toHaveBeenLastCalledWith(toast));
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      line,
+      expect.objectContaining({ code: 'AUTH_TEMPORARILY_UNAVAILABLE', status: 503 }),
+    );
+  });
+
+  it('logs the reason when the session read after a login window fails', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    applyAccountSession({
+      configured: true,
+      authenticated: false,
+      account: null,
+      statsScope: null,
+    });
+    vi.mocked(fetch).mockRejectedValue(new TypeError('offline'));
+    const popup = {
+      closed: false,
+      focus: vi.fn(),
+      location: { replace: vi.fn() },
+      opener: window,
+    };
+    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    const login = requestAccountLoginPopup({ forceGoogleAccountChooser: true });
+
+    popup.closed = true;
+    await vi.advanceTimersByTimeAsync(250);
+
+    await expect(login).resolves.toBe('error');
+    expect(warn).toHaveBeenCalledWith(
+      '[Account] Session read after sign-in failed',
+      expect.objectContaining({ code: 'ACCOUNT_NETWORK_ERROR' }),
+    );
   });
 
   it('owns a rejected delete-confirmation promise and restores the dialog pending state', async () => {

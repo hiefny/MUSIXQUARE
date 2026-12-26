@@ -1072,6 +1072,23 @@ describe('standard operator file uplink sender', () => {
     off();
   });
 
+  it('completes a large selection although the host answers with more frames than one burst', async () => {
+    const { conn, messages, inboundDeliveries } = makeAcknowledgingUploadHost('host-many-files');
+    enterOperatorGuest(conn);
+
+    await uploadStandardOperatorFiles(
+      Array.from(
+        { length: 40 },
+        (_, index) => new File([new Uint8Array([1])], `${index}.mp3`, { type: 'audio/mpeg' }),
+      ),
+    );
+    await Promise.all(inboundDeliveries);
+
+    expect(
+      messages.find((message) => message.type === MSG.OPERATOR_FILE_UPLOAD_BATCH_COMPLETE),
+    ).toMatchObject({ committedCount: 40 });
+  });
+
   it('discards not-yet-started files when operator authority is revoked', async () => {
     const messages: Record<string, unknown>[] = [];
     const { conn } = makeConnection('host-2', (message) => messages.push(message));

@@ -16,6 +16,8 @@ import {
 } from '../../../cloudflare/status-contract.ts';
 import {
   ClaimGate,
+  LIVE_CHECK_ANALYTICS_REPORT,
+  LIVE_CHECK_ANALYTICS_SCRIPT,
   MONITOR_MAINTENANCE,
   MONITOR_PASSING,
   MONITOR_REASONS,
@@ -1835,15 +1837,16 @@ describe('status browser monitor transport parity', () => {
 
     const peerState = source('src/network/peer-state.ts');
     const body = (name: string): string => {
-      const start = peerState.indexOf(`export function ${name}(`);
+      const start = peerState.indexOf(`function ${name}(`);
       expect(start, name).toBeGreaterThan(-1);
       return peerState.slice(start, peerState.indexOf('\n}\n', start));
     };
     // The chat broadcast skips a peer that is not connected yet ...
     expect(body('broadcast')).toContain("if (p.status === 'connected' && p.conn) {");
     // ... and the device list holds only connected peers besides the host itself.
+    expect(body('buildDeviceList')).toContain(".filter((peer) => peer.status === 'connected')");
     const deviceList = body('broadcastDeviceList');
-    expect(deviceList).toContain(".filter((peer) => peer.status === 'connected')");
+    expect(deviceList).toContain('const list = buildDeviceList();');
     expect(deviceList).toContain("bus.emit('network:device-list', list);");
 
     // The host renders its own list; a guest renders only the list its host sent.
@@ -1859,6 +1862,32 @@ describe('status browser monitor transport parity', () => {
     const script = source('scripts/status-browser-monitor.ts');
     expect(script).toContain('.locator(STATUS_MONITOR_PEER_ROW_SELECTOR)');
     expect(script).toContain('deliverChatMessage(');
+  });
+
+  it('keeps every live check out of the visit statistics', () => {
+    for (const path of ['scripts/status-browser-monitor.ts', 'scripts/live-app-session-smoke.ts']) {
+      const script = source(path);
+      expect(script.match(/\.newContext\(/gu), path).toHaveLength(1);
+      expect(script, path).toContain('await context.route(LIVE_CHECK_ANALYTICS_SCRIPT, ');
+      expect(script, path).toContain('await context.route(LIVE_CHECK_ANALYTICS_REPORT, ');
+    }
+    expect(LIVE_CHECK_ANALYTICS_SCRIPT).toBe('https://static.cloudflareinsights.com/**');
+    expect(LIVE_CHECK_ANALYTICS_REPORT.test('https://musixquare.com/cdn-cgi/rum?')).toBe(true);
+    expect(LIVE_CHECK_ANALYTICS_REPORT.test('https://cloudflareinsights.com/cdn-cgi/rum')).toBe(
+      true,
+    );
+    expect(LIVE_CHECK_ANALYTICS_REPORT.test('https://musixquare.com/cdn-cgi/trace')).toBe(false);
+  });
+
+  it('sends each chat of the live session smoke once, after the peer is connected', () => {
+    const script = source('scripts/live-app-session-smoke.ts');
+    const send = script.slice(script.indexOf('async function sendChat('));
+    const body = send.slice(0, send.indexOf('\n}\n'));
+    const connected = body.indexOf('.locator(STATUS_MONITOR_PEER_ROW_SELECTOR)');
+    expect(connected).toBeGreaterThan(-1);
+    expect(body.indexOf("'#btn-chat-send'")).toBeGreaterThan(connected);
+    expect(script.match(/await sendChat\(/gu)).toHaveLength(2);
+    expect(script).not.toContain('deliverChatMessage');
   });
 
   it('uses only App selectors that the App still renders', () => {

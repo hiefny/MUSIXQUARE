@@ -24,7 +24,9 @@ its authenticated host epoch before the host knows it must reconnect.
 An authenticated Standard-room host monitors only its exact signaling WebSocket. After ten
 seconds without any server traffic it sends one fixed application-level probe. Any ordinary
 server frame or the fixed pong proves liveness. If eight more seconds pass without a response,
-the exact socket generation is retired and the existing 1/2/4/8/15-second recovery loop
+the exact socket generation is retired, also while the page is hidden. A hidden or suspended page
+can run that check long after its deadline; it then asks once more and gives up only when the
+second probe stays unanswered too. After that the existing 1/2/4/8/15-second recovery loop
 (`SIGNALING_RECOVERY_BACKOFF_MS` in `src/network/signaling-health.ts`) starts automatically.
 Existing WebRTC data channels, playback, and system-audio media stay intact.
 
@@ -36,6 +38,23 @@ metadata still advertised protocol version 1 there; since then the version metad
 `workerVersionId` to the peer-open. The HTTP bridge socket, guests and PRO rooms do not run the
 periodic probe. Browser `offline` and `online` events are fast hints for the same Standard-host
 recovery path.
+
+A spent budget is not the end of a Standard room's recovery. When only the internet line
+drops and returns, a page that stays visible gets no event from the browser, so the same
+recovery owner in `src/network/peer.ts` goes on with one quiet attempt at a random delay of
+30 to 60 seconds (`SIGNALING_SLOW_RETRY_MIN_MS` and `SIGNALING_SLOW_RETRY_MAX_MS`), for the host
+and for a guest whose data channel to the host is still open. The published state stays
+"exhausted" until an attempt is admitted, and a refused attempt shows no message. The attempts
+end with the session, with a confirmed room expiry, with a refusal that no later attempt can
+turn (another room has the code, or the App build is below the floor), and with the guest's
+data channel. After an `online` event or a return to the foreground such a guest makes its next
+attempt within three seconds, at a random moment, so that a full room does not return at once.
+PRO rooms keep their own rebuild.
+
+All of this holds for a Standard host from the moment its room code exists, also on the invite
+screen before Start: the code may already be with the people it invited. There the recovery is
+silent, and once its budget is spent the failure dialog of the Connect tab opens once with its
+retry and closes itself when the connection returns.
 
 Returning to the foreground also restarts an exhausted Standard-host signaling
 budget, without replacing the room identity, RTC channels, or local playback.
@@ -62,8 +81,9 @@ right to reclaim the same room epoch.
 After an established host or guest starts a replacement signaling attempt, that
 exact socket has eight seconds to reach authenticated admission. A socket stuck
 in `CONNECTING`, or `OPEN` without `peer-open`, is retired so the bounded recovery
-loop can try again. This deadline does not close surviving RTC channels. Initial
-room admission retains its existing deadline and access checks.
+loop can try again. The loop waits out the same limit after its last attempt before
+it reports the outage as failed. This deadline does not close surviving RTC channels.
+Initial room admission retains its existing deadline and access checks.
 
 ## Established RTC recovery
 
@@ -118,7 +138,10 @@ signaling Worker relays both forms. The restart offer still carries the mark wit
 which the host and the signaling Worker require. A guest can restart ICE on the existing peer
 connection, including after a host network change, using `restartOf` to bind the offer to that
 exact initial negotiation. The host's authenticated signaling route, member identity, departure
-sequence, and live connection ownership remain mandatory. Recovery does not rejoin the room,
+sequence, and live connection ownership remain mandatory. The Worker drops a guest's frame while
+the host is away from signaling, so the guest repeats its unanswered restart offer every three
+seconds inside the same 15-second grace, on its current admitted socket and under the same
+negotiation; a host that already answered it sends that answer again. Recovery does not rejoin the room,
 replace its data channels, or bypass access checks. PRO retains its existing recovery path.
 
 TURN credentials retain their absolute expiry even when reused from the

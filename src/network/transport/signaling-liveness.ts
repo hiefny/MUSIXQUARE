@@ -11,6 +11,8 @@ interface SignalingProbe {
   readonly timeoutTimerKey: string;
   lastServerActivityAt: number;
   awaitingSince: number | null;
+  /** The unanswered probe before this one ran out in a throttled or suspended page. */
+  previousTimedOutLate: boolean;
 }
 
 let nextMonitorId = 0;
@@ -21,7 +23,8 @@ let nextMonitorId = 0;
  * The transport starts this monitor for every admitted Standard-room host
  * WebSocket without reading a peer-open marker: every signaling Worker answers
  * the fixed ping (old-version removal train 2). The HTTP bridge and PRO rooms
- * never run it. Normal server traffic postpones the probe. A missing pong
+ * never run it. A hidden page probes too: a room whose host looks at another tab
+ * still needs its signaling. Normal server traffic postpones the probe. A missing pong
  * retires only the signaling socket; existing WebRTC data channels and media
  * continue while peer.ts reconnects.
  */
@@ -40,6 +43,7 @@ export class SignalingSocketLivenessMonitor {
       timeoutTimerKey: `signaling-liveness-timeout-${this.monitorId}-${socketId}`,
       lastServerActivityAt: Date.now(),
       awaitingSince: null,
+      previousTimedOutLate: false,
     };
     this.probes.set(socket, probe);
     this.armIdleProbe(socket, probe, SIGNALING_LIVENESS_INTERVAL_MS);
@@ -53,6 +57,7 @@ export class SignalingSocketLivenessMonitor {
 
     probe.lastServerActivityAt = Date.now();
     probe.awaitingSince = null;
+    probe.previousTimedOutLate = false;
     clearManagedTimer(probe.timeoutTimerKey);
     this.armIdleProbe(socket, probe, SIGNALING_LIVENESS_INTERVAL_MS);
     return isPong;
@@ -70,10 +75,6 @@ export class SignalingSocketLivenessMonitor {
     for (const socket of Array.from(this.probes.keys())) this.stop(socket);
   }
 
-  private isHidden(): boolean {
-    return typeof document !== 'undefined' && document.visibilityState === 'hidden';
-  }
-
   private armIdleProbe(socket: WebSocket, probe: SignalingProbe, delayMs: number): void {
     if (this.probes.get(socket) !== probe) return;
     setManagedTimer(probe.idleTimerKey, () => this.sendProbe(socket, probe), delayMs);
@@ -88,13 +89,6 @@ export class SignalingSocketLivenessMonitor {
   private sendProbe(socket: WebSocket, probe: SignalingProbe): void {
     if (this.probes.get(socket) !== probe) return;
     const now = Date.now();
-
-    if (this.isHidden()) {
-      probe.lastServerActivityAt = now;
-      probe.awaitingSince = null;
-      this.armIdleProbe(socket, probe, SIGNALING_LIVENESS_INTERVAL_MS);
-      return;
-    }
 
     if (socket.readyState !== WebSocket.OPEN) {
       this.fail(socket, probe);
@@ -126,14 +120,16 @@ export class SignalingSocketLivenessMonitor {
     const elapsed = now - probe.awaitingSince;
 
     // A background-throttled callback can arrive long after its deadline. That
-    // delay is not evidence that the server was unreachable at the deadline.
+    // delay is not evidence that the server was unreachable at the deadline, so
+    // ask once more. A second probe without an answer is, even when a page that
+    // runs its timers once a minute is late for that one too.
     if (
-      this.isHidden() ||
+      !probe.previousTimedOutLate &&
       elapsed > SIGNALING_LIVENESS_TIMEOUT_MS + SIGNALING_LIVENESS_SUSPENSION_GAP_MS
     ) {
       probe.awaitingSince = null;
-      probe.lastServerActivityAt = now;
-      this.armIdleProbe(socket, probe, SIGNALING_LIVENESS_INTERVAL_MS);
+      probe.previousTimedOutLate = true;
+      this.sendProbe(socket, probe);
       return;
     }
 

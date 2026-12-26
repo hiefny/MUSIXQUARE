@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cleanupPendingAccountDeletions,
   handleAccountAuthRequest as handleMaybeAccountAuthRequest,
@@ -76,10 +76,11 @@ class SqliteD1Statement {
     private readonly statement: StatementSync,
     private readonly values: readonly SqlValue[] = [],
     private readonly beforeRun?: (values: readonly SqlValue[]) => Promise<void>,
+    private readonly afterRun?: () => Promise<void>,
   ) {}
 
   bind(...values: SqlValue[]): SqliteD1Statement {
-    return new SqliteD1Statement(this.statement, values, this.beforeRun);
+    return new SqliteD1Statement(this.statement, values, this.beforeRun, this.afterRun);
   }
 
   async first(): Promise<Record<string, unknown> | null> {
@@ -93,6 +94,7 @@ class SqliteD1Statement {
   async run(): Promise<{ success: true; meta: { changes: number } }> {
     await this.beforeRun?.(this.values);
     const result = this.statement.run(...this.values);
+    await this.afterRun?.();
     return { success: true, meta: { changes: Number(result.changes) } };
   }
 }
@@ -100,6 +102,8 @@ class SqliteD1Statement {
 class SqliteD1 {
   readonly database: DatabaseSync;
   beforeRun?: (sql: string, values: readonly SqlValue[]) => Promise<void>;
+  afterRun?: (sql: string) => Promise<void>;
+  offline = false;
 
   constructor() {
     if (!sqlite) throw new Error('node:sqlite is unavailable');
@@ -108,10 +112,12 @@ class SqliteD1 {
   }
 
   prepare(sql: string): SqliteD1Statement {
+    if (this.offline) throw new Error('D1_ERROR: Network connection lost.');
     return new SqliteD1Statement(
       this.database.prepare(sql),
       [],
       (values) => this.beforeRun?.(sql, values) ?? Promise.resolve(),
+      () => this.afterRun?.(sql) ?? Promise.resolve(),
     );
   }
 
@@ -1035,6 +1041,7 @@ afterEach(() => {
     const db = new SqliteD1();
     try {
       await seedAccount(db, []);
+      db.database.prepare("UPDATE mxqr_accounts SET status = 'disabled'").run();
       db.database
         .prepare(`INSERT INTO mxqr_account_deletions (account_id, started_at) VALUES (?, 1)`)
         .run(ACCOUNT_ID);
@@ -1092,6 +1099,166 @@ afterEach(() => {
     } finally {
       db.close();
     }
+  });
+
+  describe('when D1 fails during an account deletion', () => {
+    const TOKEN = 'n'.repeat(43);
+    const NOW = 1_900_000_000_000;
+    let db: SqliteD1;
+    let purge: ReturnType<typeof vi.fn<() => Promise<boolean>>>;
+    let deferDeletion: ReturnType<typeof vi.fn<(accountId: string) => void>>;
+
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW);
+      purge = vi.fn(async () => true);
+      deferDeletion = vi.fn();
+      db = new SqliteD1();
+      await seedAccount(db, [TOKEN]);
+      db.database
+        .prepare(
+          `INSERT INTO mxqr_account_pro_room_generations
+             (account_id, room_code, room_generation, first_linked_at, last_seen_at)
+           VALUES (?, '000123', 7, 1, 1)`,
+        )
+        .run(ACCOUNT_ID);
+    });
+
+    afterEach(() => db.close());
+
+    async function deleteAccount(): Promise<Response> {
+      const response = await handleMaybeAccountAuthRequest(
+        request('/api/auth/account', {
+          method: 'DELETE',
+          token: TOKEN,
+          expectedScope: await statsScopeFor(db, TOKEN),
+          body: { confirm: true },
+        }),
+        authEnv(db),
+        undefined,
+        {
+          purgeProRoomAccountAuthority: purge,
+          orphanAccountProGrants: async () => true,
+          deferAccountDeletion: deferDeletion,
+        },
+      );
+      return response!;
+    }
+
+    const sweep = () =>
+      cleanupPendingAccountDeletions(authEnv(db), {
+        purgeProRoomAccountAuthority: purge,
+        orphanAccountProGrants: async () => true,
+      });
+
+    function stored(): { status: string | null; sessions: number; links: number; jobs: number } {
+      const count = (table: string): number =>
+        Number(db.database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()!.count);
+      return {
+        status: (db.database.prepare('SELECT status FROM mxqr_accounts').get()?.status ?? null) as
+          string | null,
+        sessions: count('mxqr_account_sessions'),
+        links: count('mxqr_account_pro_room_generations'),
+        jobs: count('mxqr_account_deletions'),
+      };
+    }
+
+    const UNTOUCHED = { status: 'active', sessions: 1, links: 1, jobs: 0 };
+    const DELETED = { status: null, sessions: 0, links: 0, jobs: 0 };
+
+    /** Store the disable step, then lose its answer. */
+    function loseDisableResponse(afterwards: () => void = () => {}): void {
+      const batch = db.batch.bind(db);
+      db.batch = async (statements) => {
+        await batch(statements);
+        db.batch = batch;
+        afterwards();
+        throw new Error('D1_ERROR: Network connection lost.');
+      };
+    }
+
+    function disconnect(): void {
+      db.offline = true;
+    }
+
+    it('accepts and finishes a deletion whose disable step was stored but not answered', async () => {
+      loseDisableResponse();
+      const response = await deleteAccount();
+
+      expect(response.status).toBe(202);
+      expect(await response.json()).toEqual({ ok: true, pending: true });
+      expect(deferDeletion).toHaveBeenCalledExactlyOnceWith(ACCOUNT_ID);
+      expect(stored()).toEqual({ status: 'disabled', sessions: 0, links: 1, jobs: 1 });
+
+      vi.setSystemTime(NOW + 10 * 60 * 1000);
+      await sweep();
+      expect(purge).toHaveBeenCalledTimes(1);
+      expect(stored()).toEqual(DELETED);
+    });
+
+    it('keeps the job of a disabled account while its state cannot be read', async () => {
+      loseDisableResponse(disconnect);
+      expect((await deleteAccount()).status).toBe(503);
+      db.offline = false;
+      expect(stored()).toMatchObject({ status: 'disabled', jobs: 1 });
+
+      vi.setSystemTime(NOW + 10 * 60 * 1000);
+      await sweep();
+      expect(stored()).toEqual(DELETED);
+    });
+
+    it('leaves nothing behind when the disable step was not stored', async () => {
+      const batch = db.batch.bind(db);
+      db.batch = async () => {
+        db.batch = batch;
+        throw new Error('D1_ERROR: Network connection lost.');
+      };
+      expect((await deleteAccount()).status).toBe(503);
+      expect(stored()).toEqual(UNTOUCHED);
+      expect((await deleteAccount()).status).toBe(200);
+      expect(stored()).toEqual(DELETED);
+    });
+
+    it('withdraws a job whose own write was stored but not answered', async () => {
+      db.afterRun = async (sql) => {
+        if (!sql.startsWith('INSERT INTO mxqr_account_deletions')) return;
+        db.afterRun = undefined;
+        throw new Error('D1_ERROR: Network connection lost.');
+      };
+      expect((await deleteAccount()).status).toBe(503);
+      expect(stored()).toEqual(UNTOUCHED);
+    });
+
+    it('never deletes an active account whose user was told that the deletion failed', async () => {
+      db.afterRun = async (sql) => {
+        if (!sql.startsWith('INSERT INTO mxqr_account_deletions')) return;
+        disconnect();
+        throw new Error('D1_ERROR: Network connection lost.');
+      };
+      expect((await deleteAccount()).status).toBe(503);
+      db.offline = false;
+      db.afterRun = undefined;
+      expect(stored()).toEqual({ ...UNTOUCHED, jobs: 1 });
+
+      vi.setSystemTime(NOW + 10 * 60 * 1000);
+      await expect(sweep()).resolves.toMatchObject({ completedAccounts: 0, pendingAccounts: 0 });
+      expect(purge).not.toHaveBeenCalled();
+      expect(stored()).toEqual(UNTOUCHED);
+    });
+
+    it('leaves a job to the newer deletion request that took it over during the sweep', async () => {
+      db.database
+        .prepare('INSERT INTO mxqr_account_deletions (account_id, started_at) VALUES (?, 1)')
+        .run(ACCOUNT_ID);
+      db.beforeRun = async (sql) => {
+        if (!sql.startsWith('DELETE FROM mxqr_account_deletions')) return;
+        db.beforeRun = undefined;
+        db.database.prepare('UPDATE mxqr_account_deletions SET started_at = ?').run(NOW);
+      };
+      await sweep();
+      expect(purge).not.toHaveBeenCalled();
+      expect(stored()).toEqual({ ...UNTOUCHED, jobs: 1 });
+    });
   });
 
   it('enforces tracked schema constraints instead of relying on the in-memory fake', () => {

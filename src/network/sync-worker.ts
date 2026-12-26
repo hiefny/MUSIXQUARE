@@ -108,11 +108,51 @@ export function isSyncWorkerFallbackActive(id?: string): boolean {
   return id === undefined ? _fallbackTimers.size > 0 : _fallbackTimers.has(id);
 }
 
+type TimeoutHandle = ReturnType<typeof globalThis.setTimeout>;
+let _hiddenTimeoutSequence = 0;
+const _hiddenTimeouts = new Map<string, { timer: TimeoutHandle; fire: () => void }>();
+
+/**
+ * setTimeout for short steps that must also run in time while the page is
+ * hidden: browsers wake a silent hidden page's own timers once a second, later
+ * once a minute. A visible page uses the native timer alone. On a hidden one the
+ * worker runs the same delay beside it, the first to arrive fires, and without
+ * a worker the native timer stays.
+ */
+export const hiddenPageTimeouts = {
+  set(callback: () => void, delayMs: number): TimeoutHandle {
+    const fire = (): void => {
+      hiddenPageTimeouts.clear(timer);
+      callback();
+    };
+    const timer = globalThis.setTimeout(fire, delayMs);
+    if (_syncWorker && document.visibilityState === 'hidden') {
+      const id = `hidden-timeout:${++_hiddenTimeoutSequence}`;
+      _hiddenTimeouts.set(id, { timer, fire });
+      postWorkerMessage({ command: 'START_TIMER', id, interval: delayMs }, id);
+    }
+    return timer;
+  },
+  clear(timer: TimeoutHandle): void {
+    globalThis.clearTimeout(timer);
+    for (const [id, entry] of _hiddenTimeouts) {
+      if (entry.timer !== timer) continue;
+      _hiddenTimeouts.delete(id);
+      if (_syncWorker) postWorkerMessage({ command: 'STOP_TIMER', id }, id);
+      return;
+    }
+  },
+};
+
 function handleSyncWorkerMessage(e: MessageEvent): void {
   const data = e.data;
   if (!data) return;
 
   if (data.type === 'TICK') {
+    if (String(data.id).startsWith('hidden-timeout:')) {
+      _hiddenTimeouts.get(data.id)?.fire();
+      return;
+    }
     bus.emit('worker:timer-tick', data.id);
   } else if (data.type === 'WORKER_ERROR') {
     log.warn('[SyncWorker] Error:', data.error);
@@ -124,6 +164,7 @@ export function __resetSyncWorkerForTests(): void {
   _syncWorker = null;
   _failureObserver = null;
   _activeTimers.clear();
+  _hiddenTimeouts.clear();
   for (const id of Array.from(_fallbackTimers)) {
     stopFallbackTimer(id);
   }

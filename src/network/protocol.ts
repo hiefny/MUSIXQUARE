@@ -909,13 +909,15 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     isPositiveSafeInt(d.sessionId) &&
     typeof d.mime === 'string' &&
     isPositiveSafeInt(d.size) &&
-    (d.delivery === undefined || d.delivery === 'r2'),
+    (d.delivery === undefined || d.delivery === 'r2') &&
+    (d.uploading === undefined || d.uploading === true),
   [MSG.REMOTE_FILE_UNAVAILABLE]: (d) =>
     typeof d.name === 'string' &&
     d.name.length > 0 &&
     isQueueItemId(d.queueItemId) &&
     isPositiveSafeInt(d.sessionId) &&
     (d.limited === undefined || typeof d.limited === 'boolean') &&
+    (d.reason === undefined || (typeof d.reason === 'string' && d.reason.length <= 128)) &&
     d.delivery === 'r2',
   [MSG.REMOTE_FILE_SHARE]: isRemoteFileShare,
   // Without `name`, a malicious peer can send file-resume with no name to
@@ -1102,6 +1104,11 @@ if (UNCLASSIFIED_PROTOCOL_TYPES.length > 0) {
 // Token-bucket per peer: 60 burst, 1 token every 50ms (≈20 msg/s steady
 // state). High-rate chunks bypass it only when their feature module proves an
 // exact, active, host-authorized transfer identity.
+//
+// The bucket protects a host from its guests. On a guest the live host
+// connection carries the whole room: a dropped frame there is a lost PAUSE,
+// track change or upload answer that nothing sends again, so host frames are
+// never dropped, except the unadmitted preload chunks below.
 const INBOUND_BURST = 60;
 const INBOUND_REFILL_MS = 50;
 const _inboundBuckets = new Map<string, { tokens: number; lastRefill: number }>();
@@ -1270,10 +1277,13 @@ export async function handleData(data: unknown, conn: DataConnection): Promise<v
   // Generic per-peer rate-limit. A high-rate feature bypasses it only when its
   // registered guard proves the exact active transfer; all other frames spend
   // from the ordinary bucket and are silently dropped once it is exhausted.
+  // A guest only reaches this line with its live host connection, whose frames
+  // are limited for preload chunks alone.
   if (
     conn?.peer &&
+    (!isGuest || msgType === MSG.PRELOAD_CHUNK) &&
     !isInboundRateLimitExempt(msgType, msg, conn) &&
-    !allowInboundFromPeer(conn.peer, isGuest && conn === hostConn && msgType === MSG.PRELOAD_CHUNK)
+    !allowInboundFromPeer(conn.peer, isGuest)
   ) {
     return;
   }

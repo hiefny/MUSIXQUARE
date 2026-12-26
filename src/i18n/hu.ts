@@ -81,11 +81,16 @@ const hu: Record<I18nKey, string> = {
   'account.nickname_taken': 'Ez a becenév már használatban van',
   'account.nickname_saved': 'A becenév erre változott: {{name}}',
   'account.action_failed': 'Nem sikerült frissíteni a fiókot\nPróbáld újra',
+  'account.logout_failed': 'Nem sikerült kijelentkezni\nPróbáld újra',
   'account.delete_confirm_title': 'Törlöd a fiókot?',
   'account.delete_confirm_message':
-    'A becenév, a bejelentkezési munkamenetek és a fiókhoz kapcsolódó szobajogosultságok törlődnek. A szobában megosztott tartalomra az adott szoba megőrzési szabályzata vonatkozik.',
+    'A becenév, a bejelentkezési munkamenetek, a hallgatási statisztikák és a fiókhoz kapcsolódó szobajogosultságok törlődnek. Ha van saját PRO-szobád, az azonnal bezárul mindenki számára, és te magad nem tudod újra megnyitni. A szobában megosztott tartalomra az adott szoba megőrzési szabályzata vonatkozik.',
+  'account.deleting': 'A fiók törlése folyamatban van',
   'account.delete_pending':
     'A fiók törlése folyamatban van\nA PRO-jogosultságokat biztonságosan eltávolítjuk, a törlés pedig automatikusan befejeződik',
+  'account.deleted': 'A fiókod törölve lett',
+  'account.delete_failed':
+    'Nem sikerült megerősíteni, hogy a fiók törlődött-e\nHamarosan nyisd meg újra a fiókablakot, és ellenőrizd',
   'common.previous': 'Vissza',
   'common.next_desc': 'Tovább',
   'common.volume_percent': 'Hangerő: {{val}}%',
@@ -470,7 +475,8 @@ const hu: Record<I18nKey, string> = {
   'chat.remote_storage_quota_system_message':
     'Elérted a távoli megosztás korlátját.\nA helyi fájlmegosztás továbbra is elérhető.',
   'chat.remote_upload_failed_system_message':
-    'A távoli fájl feltöltése sikertelen\nA távoli résztvevők próbálják újra hamarosan',
+    'A távoli fájl feltöltése sikertelen\nA távoli résztvevők hallhatják, ha a házigazda újra lejátssza',
+  'chat.remote_file_too_large_system_message': 'Ez a fájl nagyobb 200 MB-nál, ezért nem fogadható',
   'chat.host_background_system_message': 'A házigazda háttérbe váltott. A szoba instabil lehet',
   'chat.host_unresponsive_system_message':
     'A házigazda eszköze nem válaszol. A szoba instabil lehet',
@@ -577,6 +583,7 @@ const hu: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'A képernyőkímélő YouTube-lejátszás közben nem használható',
   'toast.device_disconnected': '{{name}} leválasztva',
+  'toast.devices_disconnected': '{{count}} eszköz leválasztva',
   'toast.device_conn_error': '{{name}} kapcsolati hibája',
   'toast.device_kicked': '{{name}} eltávolítva',
   'toast.remote_decode_device_wait':
@@ -647,6 +654,8 @@ const hu: Record<I18nKey, string> = {
   'toast.stop_sent': 'Leállítási kérés elküldve',
   'toast.hprecision_sync': 'Hang előkészítése…',
   'toast.file_ready': 'A fájl készen áll!\nNyomd meg a Lejátszás gombot',
+  'toast.file_ready_too_large_for_some':
+    'A fájl készen áll!\nNéhány résztvevő nem tudja fogadni, mert nagyobb 200 MB-nál',
   'toast.sync_not_in_system_audio': 'Rendszerhang megosztásakor a szinkronizálás nem érhető el',
   'toast.sync_not_ready': 'Még nincs kész\nPróbáld újra egy pillanat múlva',
   'toast.sync_no_media': 'Nincs szinkronizálható média\nElőbb válassz lejátszandó tartalmat',
@@ -682,6 +691,7 @@ const hu: Record<I18nKey, string> = {
   'share.remote.waiting': 'Várakozás a távoli fájlra...',
   'share.remote.downloading': 'Távoli fájl letöltése...',
   'share.remote.upload_failed': 'A távoli fájlmegosztás sikertelen: {{msg}}',
+  'share.remote.retry_message': 'A távoli résztvevők nem hallják ezt a számot. Megpróbálod újra?',
   'share.remote.download_failed': 'A távoli fájl letöltése sikertelen: {{msg}}',
   'share.remote.timeout': 'A távoli fájlmegosztás túllépte az időkorlátot',
   'share.remote.too_large': 'A fájl túl nagy (legfeljebb 200 MB)',
@@ -752,7 +762,7 @@ const hu: Record<I18nKey, string> = {
   'dialog.background_resume_title': 'Az alkalmazás rövid időre háttérbe került',
   'dialog.audio_recovery_title': 'A hang váratlanul leállt',
   'dialog.audio_recovery_message':
-    'Az eszköz hangja nem állt helyre a háttérből való visszatérés után. A szoba kapcsolata megmarad, miközben a MUSIXQUARE újra összehangolja az eszköz hangját.',
+    'Erről az eszközről nem jön hang. A hang visszakapcsolásához nyomd meg az alábbi gombot. A szoba kapcsolata megmarad.',
   'dialog.audio_recovery_action': 'Hang vissza',
   'dialog.background_resume_message':
     'Ha a szinkronizálás pontatlan, vagy nincs hang, zárd be teljesen az alkalmazást, majd nyisd meg újra.',
@@ -916,7 +926,7 @@ const hu: Record<I18nKey, string> = {
   'help.install_app_html':
     'Tetszik a MUSIXQUARE? Alkalmazásként is telepítheted.<ul class="help-list"><li><strong>iOS:</strong> Megosztás → Hozzáadás a Főképernyőhöz</li><li><strong>Android:</strong> Menü → Alkalmazás telepítése</li><li><strong>Windows:</strong> Telepítés ikon a címsorban</li><li><strong>macOS:</strong> Megosztás → Hozzáadás a Dockhoz</li></ul>',
   'help.local_recommended_html':
-    'A hangmegosztás azonos hálózaton a legstabilabb.<ul class="help-list"><li>A távoli résztvevők ugyanazokat a funkciókat használhatják.</li><li>A távoli résztvevők Cloudflare-útvonalakat használnak, ezért a hálózati viszonyoktól függően nőhet a késés vagy meghiúsulhat a fogadás.</li><li>A VPN vagy a korlátozott hálózat instabillá teheti a kapcsolatot.</li></ul>',
+    'A hangmegosztás azonos hálózaton a legstabilabb.<ul class="help-list"><li>A távoli résztvevők ugyanazokat a funkciókat használhatják, de egy fájl legfeljebb 200 MB lehet, és a rendszerhang megosztása 2 óra után automatikusan véget ér.</li><li>A távoli résztvevők egy internetes szerveren keresztül csatlakoznak, ezért a hálózati viszonyoktól függően nőhet a késés vagy meghiúsulhat a fogadás.</li><li>A VPN vagy a korlátozott hálózat instabillá teheti a kapcsolatot.</li></ul>',
   'setup.how_to_connect_html':
     'A kapcsolódáshoz add meg a házigazdától kapott <strong>hatjegyű kódot</strong>.<ul class="help-list"><li><strong>Házigazda:</strong> „Szoba létrehozása” → kód megtekintése</li><li><strong>Résztvevő:</strong> „Csatlakozás szobához” → kód megadása</li><li>Legfeljebb <strong>100 eszköz csatlakozhat a házigazdával együtt</strong>.</li></ul>',
   'player.play_speakers_html':
@@ -926,10 +936,12 @@ const hu: Record<I18nKey, string> = {
   'help.need_help_html':
     '<ul class="help-list"><li><strong>Megadtad a kódot, de nem tudsz csatlakozni:</strong> ellenőrizd a kódot, majd próbáld újra hamarosan. A vállalati, iskolai vagy VPN-hálózatok korlátozhatják a kapcsolatot.</li><li><strong>Instabil kapcsolat:</strong> a helyi résztvevők menjenek közelebb az útválasztóhoz, a távoli résztvevők pedig használjanak stabil internetkapcsolatot.</li><li><strong>Egyéb problémák:</strong> ellenőrizd a hálózat állapotát, és indítsd újra az alkalmazást minden eszközön. Ha kérdésed van, nézd meg a <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GYIK-et</a>, vagy írj az oldal alján látható e-mail-címre.</li></ul>',
   'chat.peer_connected': '{{name}} csatlakozott',
+  'chat.peers_connected': '{{count}} résztvevő csatlakozott',
   'chat.tracks_added': '{{name}} hozzáadott {{count}} számot',
   'chat.track_added_named': '{{name}} hozzáadott 1 számot: {{title}}',
   'chat.tracks_added_named': '{{name}} hozzáadott {{count}} számot, köztük ezt: {{title}}',
   'chat.peer_disconnected': '{{name}} kilépett',
+  'chat.peers_disconnected': '{{count}} résztvevő kilépett',
   'chat.participant_connection_unstable_recovering':
     '{{name}} kapcsolata instabil. Helyreállítás folyamatban.',
   'chat.empty_html': 'Még nincs üzenet.<br>Küldd el az elsőt!',

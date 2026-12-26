@@ -2992,10 +2992,11 @@ function createImplementation(
       // keep the post-preparation projection; their scheduled start never seeks.
       const planYouTubeRelease =
         runningRendezvous && clock !== null && playback.youtubeVideoId !== null;
-      // The arm pauses this iframe while it prepares. Show the shared loading
-      // state meanwhile, so the transport is a spinner rather than a Play button
-      // over a silent endpoint (foreground recovery, Sync, a rejoining Play).
-      const rejoinUiId = planYouTubeRelease
+      // This iframe or file is silent while it prepares. Show the shared loading
+      // state meanwhile, so the transport is a spinner that still takes Pause
+      // rather than a Play button over a silent endpoint (foreground recovery,
+      // Sync, a rejoining Play).
+      const rejoinUiId = runningRendezvous
         ? `${LOCAL_REALIGNMENT_UI_PREFIX}rejoin_${++localRejoinUiSequence}`
         : null;
       if (rejoinUiId) beginPlaybackTransitionUi(rejoinUiId);

@@ -3479,6 +3479,20 @@ describe('initPlayerControls playback mode rendering', () => {
     bus.emit('pro-playback:transition-loading', false);
     bus.emit('player:toggle-play');
     expect(toggle).toHaveBeenCalledTimes(1);
+
+    // This device's own Play brings it back to a room that already plays.
+    toggle.mockClear();
+    bus.emit('pro-playback:ui-control-pending', {
+      token: 1,
+      kind: 'play',
+      queueItemId: null,
+      targetSeconds: 0,
+      wasPlaying: false,
+    });
+    bus.emit('pro-playback:transition-loading', true, true);
+    expect(document.getElementById('play-btn')?.hasAttribute('data-takes-press')).toBe(false);
+    bus.emit('player:toggle-play');
+    expect(toggle).not.toHaveBeenCalled();
   });
 
   it('keeps Pause while this device goes back to what its PRO room plays', async () => {
@@ -3527,6 +3541,36 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(button.hasAttribute('data-takes-press')).toBe(false);
     button.click();
     expect(toggle).not.toHaveBeenCalled();
+  });
+
+  it('keeps taking presses until a realigned PRO file reaches its scheduled start', () => {
+    const pending = vi.spyOn(fileTransport, 'isLocalFileStartPending').mockReturnValue(false);
+    renderPlaybackControls();
+    setState('playback.mode', 'file');
+    setState('playback.activity', 'playing');
+    initPlayerControls();
+    const button = document.getElementById('play-btn')!;
+    const refreshStart = (value: boolean) => {
+      pending.mockReturnValue(value);
+      bus.emit('player:output-preparing');
+    };
+
+    bus.emit('pro-playback:transition-loading', true, true);
+    refreshStart(true);
+    bus.emit('pro-playback:transition-loading', false, false);
+    expect(button.classList).toContain('is-loading');
+    expect(button.hasAttribute('data-takes-press')).toBe(true);
+    refreshStart(false);
+    expect(button.classList).not.toContain('is-loading');
+    expect(button.hasAttribute('data-takes-press')).toBe(false);
+
+    // A start that the whole room made keeps its own spinner closed.
+    bus.emit('pro-playback:transition-loading', true, false);
+    refreshStart(true);
+    bus.emit('pro-playback:transition-loading', false, false);
+    expect(button.classList).toContain('is-loading');
+    expect(button.hasAttribute('data-takes-press')).toBe(false);
+    pending.mockRestore();
   });
 
   it.each([false, true])(

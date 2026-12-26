@@ -3840,12 +3840,24 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
         // Local-file output waits for the app's AudioContext inspection.
         expect(commitMedia).not.toHaveBeenCalled();
 
+        const loading: unknown[] = [];
+        const off = bus.on('pro-playback:transition-loading', (...value) => loading.push(value));
         requestProRoomBackgroundReturnSync();
         await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
         expect(commitMedia.mock.calls[0]![0]).toEqual(
           expect.objectContaining({ queueItemId: QUEUE_ITEM_ID, state }),
         );
         await new Promise((resolve) => setTimeout(resolve, 20));
+        off();
+        // The file stops while it is prepared again, so the transport keeps taking presses.
+        expect(loading).toEqual(
+          state === 'playing'
+            ? [
+                [true, true],
+                [false, false],
+              ]
+            : [],
+        );
         expect(commitMedia).toHaveBeenCalledOnce();
         expect(getManagedTimer('pro-room-visibility-playback-recovery')).toBeNull();
       },

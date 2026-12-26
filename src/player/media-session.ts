@@ -330,8 +330,8 @@ export function initMediaSession(): void {
     if (handleDemoMediaAction('pause')) return;
     if (isPlaybackModeYouTube() && shouldIgnoreRecentNativeYouTubeMediaAction('pause')) return;
     // This device is silent while it goes back to what its PRO room plays. The
-    // room can still be paused.
-    if (isReapplyingProPlaybackCheckpoint()) {
+    // room can still be paused by whoever controls it; a listener pauses only here.
+    if (isReapplyingProPlaybackCheckpoint() && !isNonOperatorGuest()) {
       pendingLocalPlayRecovery = null;
       localPlayOwner = null;
       togglePlay({ displayedPlaying: true, desiredPlaying: false });

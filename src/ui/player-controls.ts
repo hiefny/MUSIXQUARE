@@ -2355,7 +2355,11 @@ export function initPlayerControls(): void {
     const keptPause = _realignmentKeepsPause;
     _realignmentKeepsPause = realigning && (keptPause || _playIconShowsPlaying);
     _proPlaybackTransitionLoading = !!loading;
-    _proPlaybackRealigning = realigning;
+    // A realigned file is scheduled a moment ahead, and is still silent when its
+    // preparation settles.
+    _proPlaybackRealigning = loading
+      ? realigning
+      : _proPlaybackRealigning && _scheduledFileStartLoading;
     if (keptPause && !_realignmentKeepsPause) updatePlayIcon(isPlayingHere());
     syncPlayButtonLoadingClass();
   });
@@ -2381,6 +2385,7 @@ export function initPlayerControls(): void {
 
   _fileStartLoadingController = createFileStartLoadingController((pending) => {
     _scheduledFileStartLoading = pending;
+    if (!pending && !_proPlaybackTransitionLoading) _proPlaybackRealigning = false;
     refreshFilePlayButtonLoading();
   });
   _busScope.on('state:playback.lifecycle', () => {
@@ -2467,7 +2472,11 @@ export function initPlayerControls(): void {
   _busScope.on('player:toggle-play', (trusted) => {
     // A PRO endpoint that is still preparing shows a spinner the pointer cannot
     // press; keep the keyboard path equally inert until media is ready.
-    if (_proPlaybackTransitionLoading && !_proPlaybackRealigning && getRoomContext().kind === 'pro')
+    if (
+      _proPlaybackTransitionLoading &&
+      (!_proPlaybackRealigning || _proPlaybackControlLoading) &&
+      getRoomContext().kind === 'pro'
+    )
       return;
     if (
       trusted &&

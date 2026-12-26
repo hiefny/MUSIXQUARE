@@ -54,8 +54,14 @@ interface DialogOptions {
    * label and the initial focus stay.
    */
   tone?: 'danger';
-  /** Scrollable, selectable user-authored copy with independently directed text. */
+  /** Scrollable, selectable copy. */
   contentLayout?: 'reading';
+  /**
+   * For reading copy that a person wrote: its own first letters set the
+   * direction of the text. Copy in the app's words follows the app language,
+   * also when it starts with a file name.
+   */
+  messageDirection?: 'auto';
   /** Runs synchronously inside the validated primary click/Enter gesture. */
   onPrimaryActivation?: () => void;
   /** Runs synchronously inside the secondary click/Enter gesture. */
@@ -278,8 +284,40 @@ export function closeDialog(action = 'close'): void {
 
 // A stepped dialog reuses both action buttons in place ("Next" becomes "OK",
 // "Back" sits where "Cancel" was). Ignore action activations this soon after
-// a page swap, so a double click or double tap cannot press both.
+// a page swap, so a double click or double tap cannot press both. The page
+// behind a dialog ignores the second press for as long (ignoreSecondPress).
 const STEP_SWAP_ACTION_GUARD_MS = 400;
+
+/** How far apart the two presses of a double tap can land. */
+const SECOND_PRESS_RADIUS_PX = 40;
+
+/** The click or tap on a dialog action that closed the last dialog. */
+let _closingPress: MouseEvent | null = null;
+
+/**
+ * A closing dialog leaves the page to the next press at once. The second press
+ * of a double press on its button is not one: whatever lies under the button,
+ * such as another person's crown, must not get it. A press elsewhere, a later
+ * one and the keyboard (no pointer detail) stay immediate.
+ */
+function ignoreSecondPress(event: MouseEvent): void {
+  if (!_closingPress || event.detail === 0) return;
+  const { timeStamp, clientX, clientY } = _closingPress;
+  if (event.timeStamp - timeStamp >= STEP_SWAP_ACTION_GUARD_MS) {
+    _closingPress = null;
+    return;
+  }
+  if (Math.hypot(event.clientX - clientX, event.clientY - clientY) > SECOND_PRESS_RADIUS_PX) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
+function guardPageFromSecondPress(press: MouseEvent): void {
+  _closingPress = press;
+  // Repeated calls keep the one listener. A double click resets a slider.
+  window.addEventListener('click', ignoreSecondPress, true);
+  window.addEventListener('dblclick', ignoreSecondPress, true);
+}
 
 // Relative offset (css/style.css) that keeps a stepped panel's top edge still.
 const STEP_OFFSET_PROPERTY = '--dialog-step-offset';
@@ -686,7 +724,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   }
   if (reading) {
     overlay.classList.add('dialog-reading');
-    msgEl.dir = 'auto';
+    if (o.messageDirection) msgEl.dir = o.messageDirection;
     msgEl.tabIndex = 0;
     afterExit.push(() => {
       overlay.classList.remove('dialog-reading');
@@ -1004,11 +1042,16 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       if (justSwappedPage() && (e as MouseEvent).detail > 0) e.preventDefault();
     });
   }
-  on(okBtn, 'click', activatePrimary);
+  const press = (activate: () => void) => (e: Event) => {
+    activate();
+    const closed = _dialogActive?.resolve !== resolve;
+    if (closed && (e as MouseEvent).detail > 0) guardPageFromSecondPress(e as MouseEvent);
+  };
+  on(okBtn, 'click', press(activatePrimary));
   if ((hasSecondary || choice) && secondaryBtn) {
-    on(secondaryBtn, 'click', activateSecondary);
+    on(secondaryBtn, 'click', press(activateSecondary));
   }
-  if (hasLink && linkBtn) on(linkBtn, 'click', activateLink);
+  if (hasLink && linkBtn) on(linkBtn, 'click', press(activateLink));
 
   // Enter key on input confirms dialog (with validation)
   if (_dialogInput) {

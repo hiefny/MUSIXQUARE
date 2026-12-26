@@ -932,6 +932,37 @@ describe('PRO BOT chat correlation', () => {
     expect(relayed[0]).toMatchObject(terminal);
   });
 
+  it('words a fixed BOT answer in the app language and relays it as it came', () => {
+    enterBotRoom('coordinator');
+    setState('network.myId', 'bot-owner');
+    const id = requestId('t');
+    expect(beginLocalBotChatRequest(id)).toBe(true);
+    const text = '트랙 3개를 삭제했어요.';
+    expect(publishBotChatResult(id, { kind: 'answer', text })).toBe(true);
+    expect(upsertBotChatMessage).toHaveBeenLastCalledWith(
+      id,
+      'complete',
+      t('toast.deleted_tracks', { count: 3 }),
+    );
+    expect(realtimeMocks.send).toHaveBeenLastCalledWith(
+      'chat',
+      expect.objectContaining({ kind: 'bot-result', result: { kind: 'answer', text } }),
+    );
+  });
+
+  it('tells only its own device that it is offline', () => {
+    enterBotRoom('coordinator');
+    setState('network.myId', 'bot-owner');
+    const id = requestId('u');
+    expect(beginLocalBotChatRequest(id)).toBe(true);
+    expect(publishBotChatResult(id, { kind: 'failed', offline: true })).toBe(true);
+    expect(upsertBotChatMessage).toHaveBeenLastCalledWith(id, 'complete', t('error.network_issue'));
+    expect(realtimeMocks.send).toHaveBeenLastCalledWith(
+      'chat',
+      expect.objectContaining({ kind: 'bot-result', result: { kind: 'failed' } }),
+    );
+  });
+
   it('lets a member accept the terminal update only from its current host connection', async () => {
     enterBotRoom('member');
     setState('network.myId', 'member-bot');

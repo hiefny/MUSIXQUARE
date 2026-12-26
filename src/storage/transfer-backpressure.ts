@@ -7,8 +7,8 @@ import type { DataConnection } from '../types/index.ts';
  * control traffic; it is not a cap on native network queues, and negotiated
  * receiver credit independently bounds unconfirmed payload on the connection. */
 export const BULK_LOCAL_BUFFER_LIMIT_BYTES = 64 * 1024;
-/** How long a unicast lane (main file or preload) waits for capacity before
- * it stops. Broadcasts keep their own, deliberately different, timeouts. */
+/** How long a main-file lane or a preload unicast waits for capacity before
+ * it stops. The preload broadcast keeps its own timeout. */
 export const BULK_UNICAST_STALL_TIMEOUT_MS = 30_000;
 
 type CapacityResult = 'ready' | 'stopped' | 'timeout';

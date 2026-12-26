@@ -1,4 +1,5 @@
 import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
+import { delay } from '../core/timers.ts';
 import type { PlaylistTransferMode } from '../types/index.ts';
 import type {
   SwitchProRoomPlaylistInput,
@@ -30,6 +31,13 @@ import {
 type QueueItemId = ProRoomPlaylistWireItem['queueItemId'];
 type ProjectedPlaylist = ReturnType<ProRoomPlaylistProjection['project']>;
 const CLIENT_IDEMPOTENCY_HISTORY_MAX_ITEMS = 512;
+/**
+ * Any change of the room moves its revision, a join or a leave too, so an edit
+ * in a busy room can lose several races in a row. The first rebase is sent at
+ * once, the later ones after a short, growing and random pause.
+ */
+const EDIT_MAX_ATTEMPTS = 6;
+const EDIT_CONFLICT_PAUSE_MS = 60;
 
 interface ProRoomPlaylistStateApi {
   getSnapshot(code: string, signal?: AbortSignal): Promise<ProRoomSnapshot>;
@@ -118,7 +126,7 @@ interface AddProRoomYouTubeInput {
   title?: string;
   artist?: string;
   thumbnail?: string;
-  /** Refuse the add when another playlist is active by the time it commits. */
+  /** The playlist the link was added to. The add is refused once another one is active. */
   targetSlot?: number;
   signal?: AbortSignal;
 }
@@ -206,6 +214,12 @@ type PlaylistMutationAttempt =
 
 type PlaylistIntent = (snapshot: ProRoomSnapshot, isRebase: boolean) => PlaylistMutation | null;
 
+/** One attempt against `snapshot`; null when it needs no edit (any more). */
+type PlaylistEditBuilder = (
+  snapshot: ProRoomSnapshot,
+  isRebase: boolean,
+) => (() => Promise<PlaylistMutationAttempt>) | null;
+
 type SlotRequest = (
   baseRevision: number,
   idempotencyKey: string,
@@ -272,10 +286,34 @@ function isFiniteNonNegative(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
+/** Resolves early on abort; the caller checks its signal afterwards. */
+async function pauseAfterConflict(attempt: number, signal?: AbortSignal): Promise<void> {
+  const pause = delay(EDIT_CONFLICT_PAUSE_MS * 2 ** (attempt - 2) * (0.5 + Math.random() / 2));
+  if (!signal) return pause;
+  let stop!: () => void;
+  const stopped = new Promise<void>((resolve) => (stop = resolve));
+  signal.addEventListener('abort', stop, { once: true });
+  await Promise.race([pause, stopped]);
+  signal.removeEventListener('abort', stop);
+}
+
 function isRevisionConflict(error: unknown): boolean {
   if (error === null || typeof error !== 'object') return false;
   const candidate = error as { code?: unknown; status?: unknown };
   return candidate.status === 409 && candidate.code === 'REVISION_CONFLICT';
+}
+
+/** The upload queue offers no retry after these, so nothing keeps the uploaded asset. */
+function endsUpload(error: unknown): boolean {
+  switch (error && typeof error === 'object' ? (error as { code?: unknown }).code : null) {
+    case 'PRO_ROOM_PLAYLIST_SWITCHED':
+    case 'PRO_ROOM_PLAYLIST_LIMIT_REACHED':
+    case 'PLAYLIST_CAPACITY_EXCEEDED':
+    case 'REQUEST_TOO_LARGE':
+      return true;
+    default:
+      return false;
+  }
 }
 
 function defaultQueueItemId(): QueueItemId {
@@ -329,7 +367,9 @@ function idlePlayback(
  *
  * This class deliberately has no app bus or transport dependency. Integrators
  * inject the API and projected-playlist sink. Mutations are locally serialized
- * and use one bounded CAS refresh/rebase against the server authority.
+ * and use a bounded CAS refresh/rebase against the server authority. A file's
+ * bytes go up beside that lane: only adding the finished file to the playlist
+ * takes a turn in it.
  */
 export class ProRoomPlaylistStateManager {
   readonly #code: string;
@@ -348,7 +388,12 @@ export class ProRoomPlaylistStateManager {
   #snapshot: ProRoomSnapshot | null = null;
   /** The caller's object that #snapshot was accepted from (or confirmed equal to). */
   #snapshotSource: ProRoomSnapshot | null = null;
+  /** Playlist edits, one at a time and in the order they were asked for. */
   #operationTail: Promise<void> = Promise.resolve();
+  /** File uploads, and the switches that wait for the file going up. */
+  #uploadTail: Promise<void> = Promise.resolve();
+  /** Deletions of removed files. Each takes its own turn between the edits. */
+  #cleanupTail: Promise<void> = Promise.resolve();
   #acceptanceTail: Promise<void> = Promise.resolve();
 
   constructor(options: ProRoomPlaylistStateManagerOptions) {
@@ -469,7 +514,7 @@ export class ProRoomPlaylistStateManager {
     inputs: readonly AddProRoomLocalFileInput[],
     options: ProRoomPlaylistMutationOptions = {},
   ): Promise<ProRoomSnapshot> {
-    return this.#enqueue(async () => {
+    return this.#enqueueUpload(async () => {
       let accepted = this.#requireSnapshot();
       for (const input of inputs) {
         accepted = (await this.#addLocalFile(input, options)).snapshot;
@@ -482,7 +527,7 @@ export class ProRoomPlaylistStateManager {
     input: AddProRoomLocalFileInput,
     options: ProRoomPlaylistMutationOptions = {},
   ): Promise<AddProRoomLocalFileResult> {
-    return this.#enqueue(() => this.#addLocalFile(input, options));
+    return this.#enqueueUpload(() => this.#addLocalFile(input, options));
   }
 
   remove(
@@ -492,12 +537,13 @@ export class ProRoomPlaylistStateManager {
     return this.removeMany([queueItemId], options);
   }
 
-  removeMany(
+  async removeMany(
     queueItemIds: readonly QueueItemId[],
     options: ProRoomPlaylistMutationOptions = {},
   ): Promise<ProRoomSnapshot> {
     const requested = new Set(queueItemIds);
-    return this.#enqueue(async () => {
+    let cleanup = Promise.resolve();
+    const accepted = await this.#enqueue(async () => {
       if ([...requested].some((queueItemId) => !isProRoomQueueItemId(queueItemId))) {
         throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_QUEUE_ITEM_ID_INVALID');
       }
@@ -527,13 +573,13 @@ export class ProRoomPlaylistStateManager {
           item.source.kind === 'pro-r2' ? [item.source.assetId] : [],
         ),
       );
-      for (const assetId of removedAssetIds) {
-        if (!survivingAssetIds.has(assetId)) {
-          await this.#bestEffortDelete(assetId, 'removed-unreferenced');
-        }
-      }
+      cleanup = this.#cleanUpRemovedAssets(
+        [...removedAssetIds].filter((assetId) => !survivingAssetIds.has(assetId)),
+      );
       return accepted;
     });
+    await cleanup;
+    return accepted;
   }
 
   reorder(
@@ -552,7 +598,11 @@ export class ProRoomPlaylistStateManager {
 
       assertNotAborted(options.signal);
       const local = this.#requireSnapshot();
-      let refreshedPastBase = false;
+      // An edit between the drag and its turn, such as this device's own
+      // upload landing, changed the rows: keep the dragged order of those that
+      // are still there and the new ones at the end, as after a rebase.
+      let refreshedPastBase =
+        options.baseRevision !== undefined && local.revision > options.baseRevision;
       // The legacy queue revision is the room revision from the most recent
       // queue projection. Presence/checkpoint writes can legitimately move
       // the manager ahead without changing that projection, so only a manager
@@ -601,7 +651,7 @@ export class ProRoomPlaylistStateManager {
     slot: number,
     options: ProRoomPlaylistMutationOptions = {},
   ): Promise<ProRoomSnapshot> {
-    return this.#enqueue(() => {
+    const operation = () => {
       if (!isPlaylistSlot(slot)) {
         throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_SLOT_INVALID');
       }
@@ -613,7 +663,10 @@ export class ProRoomPlaylistStateManager {
             signal,
           );
       }, options.signal);
-    });
+    };
+    // The server adds a file only to the active playlist, so the one going up
+    // lands in the playlist it was chosen for before this device leaves it.
+    return this.#enqueueUpload(() => this.#enqueue(operation));
   }
 
   /**
@@ -890,6 +943,9 @@ export class ProRoomPlaylistStateManager {
     input: AddProRoomLocalFileInput,
     options: ProRoomPlaylistMutationOptions,
   ): Promise<AddProRoomLocalFileResult> {
+    // Removals asked for before this file free its place and its storage.
+    await this.#enqueue(() => undefined);
+    await this.#cleanupTail;
     assertNotAborted(options.signal);
     assertMetadata({
       name: input.file.name,
@@ -936,14 +992,18 @@ export class ProRoomPlaylistStateManager {
       }
       throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_QUEUE_ITEM_COLLISION');
     }
-    if (accepted.playlistSlots.activeSlot !== targetSlot) {
+    try {
+      if (accepted.playlistSlots.activeSlot !== targetSlot) {
+        throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_SWITCHED');
+      }
+      this.#assertCapacity(accepted, 1);
+    } catch (error) {
       const retained = retryState?.media.completion?.expectedSource.assetId;
       if (retryState && retained !== undefined) {
-        await this.#releaseSwitchedUpload(retryState, retained);
+        await this.#releaseEndedUpload(retryState, retained);
       }
-      throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_SWITCHED');
+      throw error;
     }
-    this.#assertCapacity(accepted, 1);
     const upload = await this.#mediaTransfer.upload({
       code: this.#code,
       file: input.file,
@@ -962,7 +1022,9 @@ export class ProRoomPlaylistStateManager {
         ...(input.thumbnail === undefined ? {} : { thumbnail: input.thumbnail }),
         source: upload.asset,
       });
-      accepted = await this.#appendCanonicalItem(item, options.signal, targetSlot);
+      accepted = await this.#enqueue(() =>
+        this.#appendCanonicalItem(item, options.signal, targetSlot),
+      );
       return { snapshot: cloneSnapshot(accepted), queueItemId };
     } catch (error) {
       // The snapshot request may have committed on the server even when its
@@ -985,13 +1047,10 @@ export class ProRoomPlaylistStateManager {
           // A retained queue task may retry this same asset after refreshing
           // canonical state. Dismissal/retirement releases the continuation;
           // unreferenced remote assets remain under server-side GC ownership.
-          // A playlist switch ends the task, so its asset is released here.
+          // A failure that ends the task releases its asset here.
           if (!retryState) await this.#bestEffortDelete(upload.asset.assetId, 'uploaded-orphan');
-          else if (
-            error instanceof ProRoomPlaylistStateError &&
-            error.code === 'PRO_ROOM_PLAYLIST_SWITCHED'
-          ) {
-            await this.#releaseSwitchedUpload(retryState, upload.asset.assetId);
+          else if (endsUpload(error)) {
+            await this.#releaseEndedUpload(retryState, upload.asset.assetId);
           }
         } catch {
           // An unreadable authority is still ambiguous. Retaining an
@@ -1003,26 +1062,36 @@ export class ProRoomPlaylistStateManager {
     }
   }
 
-  async #mutate(intent: PlaylistIntent, signal?: AbortSignal): Promise<ProRoomSnapshot> {
-    assertNotAborted(signal);
-    const base = this.#requireSnapshot();
-    const mutation = intent(base, false);
-    if (!mutation || sameMutation(base, mutation)) return cloneSnapshot(base);
+  #mutate(intent: PlaylistIntent, signal?: AbortSignal): Promise<ProRoomSnapshot> {
+    return this.#editWithRebase((snapshot, isRebase) => {
+      const mutation = intent(snapshot, isRebase);
+      if (!mutation || sameMutation(snapshot, mutation)) return null;
+      return () => this.#attemptMutation(snapshot, mutation, signal);
+    }, signal);
+  }
 
-    const initialAttempt = await this.#attemptMutation(base, mutation, signal);
-    if (initialAttempt.outcome === 'accepted') return initialAttempt.snapshot;
-
+  async #editWithRebase(
+    build: PlaylistEditBuilder,
+    signal?: AbortSignal,
+  ): Promise<ProRoomSnapshot> {
     assertNotAborted(signal);
-    const refreshed = await this.#api.getSnapshot(this.#code, signal);
-    const accepted = await this.#accept(refreshed, true);
-    if (accepted.revision <= base.revision) {
-      throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_CONFLICT_REFRESH_STALE');
+    let base = this.#requireSnapshot();
+    for (let attempt = 1; ; attempt += 1) {
+      const send = build(base, attempt > 1);
+      if (!send) return cloneSnapshot(base);
+      const result = await send();
+      if (result.outcome === 'accepted') return result.snapshot;
+      if (attempt >= EDIT_MAX_ATTEMPTS) throw result.error;
+
+      if (attempt > 1) await pauseAfterConflict(attempt, signal);
+      assertNotAborted(signal);
+      const refreshed = await this.#api.getSnapshot(this.#code, signal);
+      const accepted = await this.#accept(refreshed, true);
+      if (accepted.revision <= base.revision) {
+        throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_CONFLICT_REFRESH_STALE');
+      }
+      base = accepted;
     }
-    const rebased = intent(accepted, true);
-    if (!rebased || sameMutation(accepted, rebased)) return cloneSnapshot(accepted);
-    const retry = await this.#attemptMutation(accepted, rebased, signal);
-    if (retry.outcome === 'conflict') throw retry.error;
-    return retry.snapshot;
   }
 
   async #attemptMutation(
@@ -1064,27 +1133,13 @@ export class ProRoomPlaylistStateManager {
 
   /**
    * Server-side playlist edits (switch, transfer) send intent rather than a
-   * compact playlist. They share #mutate's single CAS refresh/rebase.
+   * compact playlist. They share #mutate's bounded CAS refresh/rebase.
    */
-  async #slotMutation(build: SlotRequestBuilder, signal?: AbortSignal): Promise<ProRoomSnapshot> {
-    assertNotAborted(signal);
-    const base = this.#requireSnapshot();
-    const send = build(base);
-    if (!send) return cloneSnapshot(base);
-    const initialAttempt = await this.#attemptSlotMutation(base, send, signal);
-    if (initialAttempt.outcome === 'accepted') return initialAttempt.snapshot;
-
-    assertNotAborted(signal);
-    const refreshed = await this.#api.getSnapshot(this.#code, signal);
-    const accepted = await this.#accept(refreshed, true);
-    if (accepted.revision <= base.revision) {
-      throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_CONFLICT_REFRESH_STALE');
-    }
-    const rebased = build(accepted);
-    if (!rebased) return cloneSnapshot(accepted);
-    const retry = await this.#attemptSlotMutation(accepted, rebased, signal);
-    if (retry.outcome === 'conflict') throw retry.error;
-    return retry.snapshot;
+  #slotMutation(build: SlotRequestBuilder, signal?: AbortSignal): Promise<ProRoomSnapshot> {
+    return this.#editWithRebase((snapshot) => {
+      const send = build(snapshot);
+      return send && (() => this.#attemptSlotMutation(snapshot, send, signal));
+    }, signal);
   }
 
   async #attemptSlotMutation(
@@ -1226,13 +1281,13 @@ export class ProRoomPlaylistStateManager {
   }
 
   /**
-   * A playlist switch ends a pinned upload: the queue offers no retry and asks
-   * for the file again. Release its asset now instead of letting it hold room
+   * A playlist switch or a full playlist ends an upload: the queue offers no
+   * retry and asks for the file again. Release its asset now instead of letting it hold room
    * quota until the server's orphan cleanup, and drop the continuation so it
    * never names the deleted asset. The server refuses to delete an asset that
    * any playlist names.
    */
-  async #releaseSwitchedUpload(
+  async #releaseEndedUpload(
     retryState: ProRoomLocalFileRetryState,
     assetId: string,
   ): Promise<void> {
@@ -1254,6 +1309,31 @@ export class ProRoomPlaylistStateManager {
         // mutation result or failure.
       }
     }
+  }
+
+  /**
+   * Delete removed files one after another. Each deletion moves the room
+   * revision, so it takes a turn like an edit instead of racing one, and joins
+   * the line only when the one before it is done: a later edit waits for one
+   * deletion, not for all of them.
+   */
+  #cleanUpRemovedAssets(assetIds: readonly string[]): Promise<void> {
+    if (assetIds.length === 0) return Promise.resolve();
+    this.#cleanupTail = this.#cleanupTail.then(async () => {
+      for (const assetId of assetIds) {
+        await this.#enqueue(() => this.#bestEffortDelete(assetId, 'removed-unreferenced'));
+      }
+    });
+    return this.#cleanupTail;
+  }
+
+  #enqueueUpload<T>(operation: () => Promise<T> | T): Promise<T> {
+    const result = this.#uploadTail.then(operation, operation);
+    this.#uploadTail = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
   }
 
   #enqueue<T>(operation: () => Promise<T> | T): Promise<T> {

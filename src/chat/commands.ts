@@ -9,6 +9,7 @@
 import { bus } from '../core/events.ts';
 import { log } from '../core/log.ts';
 import { getState, setState } from '../core/state.ts';
+import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { MSG, PEER_NAME_PREFIX, BOT_RATE_LIMIT_MAX_RETRY_SECONDS } from '../core/constants.ts';
 import { sendToHost } from '../network/peer.ts';
 import { refuseHostCommand } from '../network/host-presence.ts';
@@ -23,7 +24,11 @@ import {
   addNoticeChatMessage,
 } from '../ui/chat-render.ts';
 import type { ConnectedPeer, DeviceInfo } from '../types/index.ts';
-import { groupConnectedRoomMembers } from '../rooms/member-directory.ts';
+import {
+  findRoomMemberDevice,
+  groupConnectedRoomMembers,
+  parseMemberNumber,
+} from '../rooms/member-directory.ts';
 import {
   beginLocalBotChatRequest,
   chatSendWaitSeconds,
@@ -34,6 +39,17 @@ import {
   rememberPinnedNotice,
   type BotChatResult,
 } from './protocol.ts';
+import {
+  clearRoomChat,
+  filterRoomChat,
+  freezeRoomChat,
+  muteRoomPeer,
+  parseOnOff,
+  parseSlowmodeSeconds,
+  publishRoomNotice,
+  slowRoomChat,
+  takeRoomNoticeDown,
+} from './moderation.ts';
 import { hasVisibleTextContent } from '../../cloudflare/display-name-policy.ts';
 import { playAnnouncementSound } from '../audio/ui-sounds.ts';
 import { extractBotPrompt } from './bot-syntax.ts';
@@ -91,81 +107,70 @@ function resolvedTarget(device: Readonly<DeviceInfo>): ResolvedCommandTarget {
   };
 }
 
-function firstConnected(devices: readonly Readonly<DeviceInfo>[]): Readonly<DeviceInfo> | null {
-  return devices.find((device) => device.status === 'connected') || devices[0] || null;
-}
-
 function resolveTarget(arg: string): ResolvedCommandTarget | null {
   if (!arg) return null;
 
   const myId = getState('network.myId');
   const hostConn = getState('network.hostConn');
   const deviceList = (getState('network.lastKnownDeviceList') || []) as DeviceInfo[];
-
-  // 1. By join-order number (#N)
-  if (arg.startsWith('#')) {
-    const order = parseInt(arg.slice(1), 10);
-    if (isNaN(order)) return null;
-
-    // Is it me?
-    const myMemberDisplayNumber = getState('network.myMemberDisplayNumber');
-    const myOrder = getState('network.myJoinOrder');
-    if (
-      order === (typeof myMemberDisplayNumber === 'number' ? myMemberDisplayNumber : myOrder) &&
-      myId
-    ) {
-      return {
-        peerId: myId,
-        label: getState('network.myDeviceLabel') || (hostConn ? 'ME' : 'HOST'),
-        memberId: getState('network.myMemberId') || null,
-      };
-    }
-
-    // The connection UI displays the person-level memberDisplayNumber. Resolve
-    // that visible number first and choose one connected transport as the
-    // delivery representative. Account-wide commands carry memberId below, so
-    // they still affect every device owned by that member.
-    const memberTarget = firstConnected(
-      deviceList.filter((device) => device.memberDisplayNumber === order),
-    );
-    if (memberTarget) return resolvedTarget(memberTarget);
-
-    // Cached/legacy room projections expose only the physical joinOrder. Keep
-    // that historical syntax as a fallback without letting it override a
-    // currently visible person-level number.
-    const legacyTarget = firstConnected(
-      deviceList.filter(
-        (device) => device.memberDisplayNumber === undefined && device.joinOrder === order,
-      ),
-    );
-    if (legacyTarget) return resolvedTarget(legacyTarget);
-
-    // Fallback: if we are a guest and targeting #0, and it's not in the list for some reason
-    if (order === 0 && hostConn) {
-      return { peerId: hostConn.peer, label: 'HOST', memberId: null };
-    }
-
-    return null;
-  }
-
-  // 2. By nickname (case-insensitive)
-  const lower = arg.toLowerCase();
+  const number = parseMemberNumber(arg);
 
   // Is it me?
-  const myLabel = (getState('network.myDeviceLabel') || '').toLowerCase();
-  if (myLabel === lower && myId) {
+  const myMemberDisplayNumber = getState('network.myMemberDisplayNumber');
+  const myNumber =
+    typeof myMemberDisplayNumber === 'number'
+      ? myMemberDisplayNumber
+      : getState('network.myJoinOrder');
+  const myLabel = getState('network.myDeviceLabel') || '';
+  const isMe = number === null ? myLabel.toLowerCase() === arg.toLowerCase() : number === myNumber;
+  if (isMe && myId) {
     return {
       peerId: myId,
-      label: getState('network.myDeviceLabel') || 'ME',
+      label: myLabel || (hostConn ? 'ME' : 'HOST'),
       memberId: getState('network.myMemberId') || null,
     };
   }
 
-  // Is it someone in the session?
-  const target = deviceList.find((d) => d.label.toLowerCase() === lower);
-  if (target && target.id) return resolvedTarget(target);
+  // Is it someone in the session? Account-wide commands carry memberId, so
+  // they affect every device of the person this device stands for.
+  const target = findRoomMemberDevice(deviceList, arg);
+  if (target?.id) return resolvedTarget(target);
+
+  // Fallback: if we are a guest and targeting #0, and it's not in the list for some reason
+  if (number === 0 && hostConn) {
+    return { peerId: hostConn.peer, label: 'HOST', memberId: null };
+  }
 
   return null;
+}
+
+/** The device that types the command, or another one of the same account. */
+function isSelf(target: ResolvedCommandTarget): boolean {
+  return (
+    target.peerId === getState('network.myId') ||
+    (target.memberId !== null && target.memberId === getState('network.myMemberId'))
+  );
+}
+
+/** Nobody removes the owner, and only the owner removes an administrator. */
+function isKickProtected(target: ResolvedCommandTarget): boolean {
+  if (isPhysicalStandardHost()) return false;
+  const devices = (getState('network.lastKnownDeviceList') ?? []).filter(
+    (device) =>
+      device.id === target.peerId ||
+      (target.memberId !== null && device.memberId === target.memberId),
+  );
+  if (getRoomContext().kind === 'pro') {
+    return devices.some(
+      (device) =>
+        device.role === 'owner' ||
+        (device.role === 'controller' && !hasRoomCapability('room.configure')),
+    );
+  }
+  return (
+    target.peerId === getState('network.hostConn')?.peer ||
+    devices.some((device) => device.isHost || device.isOp)
+  );
 }
 
 // ─── Permission Check ───────────────────────────────────────────
@@ -217,7 +222,16 @@ function cmdKick(args: string[]): void {
     addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
     return;
   }
-  if (getRoomContext().kind === 'pro') {
+  if (isSelf(target)) {
+    addSystemChatMessage(t('chat.cmd_self_refused'));
+    return;
+  }
+  const isPro = getRoomContext().kind === 'pro';
+  if (isKickProtected(target)) {
+    addSystemChatMessage(t(isPro ? 'chat.cmd_kick_protected_pro' : 'chat.cmd_kick_protected'));
+    return;
+  }
+  if (isPro) {
     bus.emit('pro-room:kick-member', target.memberId || target.peerId);
     return;
   }
@@ -302,22 +316,20 @@ function sendHostChatCommand(command: string, args: string[]): CommandResult {
 }
 
 function cmdFreeze(args: string[]): CommandResult {
-  const flag = args[0]?.toLowerCase();
-  if (flag !== 'on' && flag !== 'off') {
+  const on = parseOnOff(args[0]);
+  if (on === null) {
     addSystemChatMessage(t('chat.cmd_usage', { usage: '/freeze on|off' }));
     return;
   }
-  const on = flag === 'on';
   if (getRoomContext().kind === 'pro') {
     if (!sendProChatCommand({ kind: 'freeze', on })) return false;
     setState('network.chatFrozen', on);
+    addSystemChatMessage(on ? t('chat.cmd_frozen') : t('chat.cmd_unfrozen'));
   } else if (isPhysicalStandardHost()) {
-    setState('network.chatFrozen', on);
-    bus.emit('network:broadcast', { type: on ? MSG.CHAT_FREEZE : MSG.CHAT_UNFREEZE });
+    freezeRoomChat(on);
   } else {
-    return sendHostChatCommand('freeze', [flag]);
+    return sendHostChatCommand('freeze', [on ? 'on' : 'off']);
   }
-  addSystemChatMessage(on ? t('chat.cmd_frozen') : t('chat.cmd_unfrozen'));
 }
 
 function cmdMute(args: string[]): CommandResult {
@@ -328,6 +340,10 @@ function cmdMute(args: string[]): CommandResult {
   const target = resolveTarget(args[0]);
   if (!target) {
     addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
+    return;
+  }
+  if (isSelf(target)) {
+    addSystemChatMessage(t('chat.cmd_self_refused'));
     return;
   }
 
@@ -342,15 +358,7 @@ function cmdMute(args: string[]): CommandResult {
       return false;
     addSystemChatMessage(t('chat.cmd_muted', { name: target.label }));
   } else if (isPhysicalStandardHost()) {
-    // Host executes directly
-    const current = getState('network.mutedPeers');
-    setState('network.mutedPeers', new Set([...current, target.peerId]));
-    bus.emit('network:broadcast', {
-      type: MSG.CHAT_MUTE,
-      targetId: target.peerId,
-      targetLabel: target.label,
-    });
-    addSystemChatMessage(t('chat.cmd_muted', { name: target.label }));
+    muteRoomPeer(target, true);
   } else {
     // OP guest sends request to host
     return sendHostChatCommand('mute', args);
@@ -379,16 +387,7 @@ function cmdUnmute(args: string[]): CommandResult {
       return false;
     addSystemChatMessage(t('chat.cmd_unmuted', { name: target.label }));
   } else if (isPhysicalStandardHost()) {
-    const current = getState('network.mutedPeers');
-    const next = new Set([...current]);
-    next.delete(target.peerId);
-    setState('network.mutedPeers', next);
-    bus.emit('network:broadcast', {
-      type: MSG.CHAT_UNMUTE,
-      targetId: target.peerId,
-      targetLabel: target.label,
-    });
-    addSystemChatMessage(t('chat.cmd_unmuted', { name: target.label }));
+    muteRoomPeer(target, false);
   } else {
     return sendHostChatCommand('unmute', args);
   }
@@ -399,17 +398,15 @@ function cmdClear(): CommandResult {
     if (!sendProChatCommand({ kind: 'clear' })) return false;
     bus.emit('chat:clear-all');
   } else if (isPhysicalStandardHost()) {
-    bus.emit('network:broadcast', { type: MSG.CHAT_CLEAR });
-    bus.emit('chat:clear-all');
+    clearRoomChat();
   } else {
     return sendHostChatCommand('clear', []);
   }
 }
 
 function cmdFilter(args: string[]): CommandResult {
-  const on = args[0]?.toLowerCase() === 'on';
-  const off = args[0]?.toLowerCase() === 'off';
-  if (!on && !off) {
+  const on = parseOnOff(args[0]);
+  if (on === null) {
     addSystemChatMessage(t('chat.cmd_usage', { usage: '/filter on|off' }));
     return;
   }
@@ -419,17 +416,15 @@ function cmdFilter(args: string[]): CommandResult {
     setState('network.filterEnabled', on);
     addSystemChatMessage(on ? t('chat.cmd_filter_on') : t('chat.cmd_filter_off'));
   } else if (isPhysicalStandardHost()) {
-    setState('network.filterEnabled', on);
-    bus.emit('network:broadcast', { type: MSG.CHAT_FILTER, on });
-    addSystemChatMessage(on ? t('chat.cmd_filter_on') : t('chat.cmd_filter_off'));
+    filterRoomChat(on);
   } else {
     return sendHostChatCommand('filter', args);
   }
 }
 
 function cmdSlowmode(args: string[]): CommandResult {
-  const sec = parseInt(args[0] || '0', 10);
-  if (isNaN(sec) || sec < 0 || sec > 60) {
+  const sec = parseSlowmodeSeconds(args[0]);
+  if (sec === null) {
     addSystemChatMessage(t('chat.cmd_usage', { usage: '/slowmode 0~60' }));
     return;
   }
@@ -439,24 +434,21 @@ function cmdSlowmode(args: string[]): CommandResult {
     setState('network.slowmodeSeconds', sec);
     addSystemChatMessage(sec > 0 ? t('chat.cmd_slowmode_on', { sec }) : t('chat.cmd_slowmode_off'));
   } else if (isPhysicalStandardHost()) {
-    setState('network.slowmodeSeconds', sec);
-    bus.emit('network:broadcast', { type: MSG.CHAT_SLOWMODE, seconds: sec });
-    addSystemChatMessage(sec > 0 ? t('chat.cmd_slowmode_on', { sec }) : t('chat.cmd_slowmode_off'));
+    slowRoomChat(sec);
   } else {
     return sendHostChatCommand('slowmode', args);
   }
 }
 
-/** Takes the room notice down for everyone. Its close button hides it here only. */
 function takeNoticeDown(): CommandResult {
   if (getRoomContext().kind === 'pro') {
     if (!sendProChatCommand({ kind: 'notice-clear' })) return false;
+    bus.emit('chat:room-notice-withdrawn');
   } else if (isPhysicalStandardHost()) {
-    bus.emit('network:broadcast', { type: MSG.CHAT_NOTICE_CLEAR });
+    takeRoomNoticeDown();
   } else {
     return sendHostChatCommand('notice', ['off']);
   }
-  bus.emit('chat:room-notice-withdrawn');
   addSystemChatMessage(t('chat.cmd_notice_off'));
 }
 
@@ -467,24 +459,21 @@ function cmdNotice(_: string[], rawArgs: string): CommandResult {
   }
   if (isNoticeOff(rawArgs)) return takeNoticeDown();
   const senderLabel = getState('network.myDeviceLabel') || 'HOST';
-  const payload = {
-    type: MSG.CHAT_NOTICE,
-    senderLabel,
-    text: rawArgs.trim(),
-    ts: Date.now(),
-    attention: true,
-  };
 
   if (getRoomContext().kind === 'pro') {
+    const payload = {
+      type: MSG.CHAT_NOTICE,
+      senderLabel,
+      text: rawArgs.trim(),
+      ts: Date.now(),
+      attention: true,
+    };
     if (!sendProChatCommand({ kind: 'notice', text: rawArgs.trim() })) return false;
     rememberPinnedNotice(payload);
     addNoticeChatMessage(senderLabel, rawArgs.trim(), payload.ts);
     playAnnouncementSound();
   } else if (isPhysicalStandardHost()) {
-    rememberPinnedNotice(payload);
-    bus.emit('network:broadcast', payload);
-    addNoticeChatMessage(senderLabel, rawArgs.trim(), payload.ts);
-    playAnnouncementSound();
+    publishRoomNotice(senderLabel, rawArgs.trim());
   } else {
     return sendHostChatCommand('notice', [rawArgs.trim()]);
   }
@@ -525,6 +514,10 @@ function cmdWhisper(args: string[], rawArgs: string): CommandResult {
   const target = resolveTarget(args[0]);
   if (!target) {
     addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
+    return;
+  }
+  if (isSelf(target)) {
+    addSystemChatMessage(t('chat.cmd_self_refused'));
     return;
   }
 
@@ -697,11 +690,6 @@ async function runBotCommand(rawArgs: string, requestId?: string): Promise<void>
     addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_bot') }));
     return;
   }
-  if (_botRequestsInFlight.has(roomId)) {
-    addSystemChatMessage(t('chat.bot_processing'));
-    return;
-  }
-
   const resolvedRequestId = requestId ?? createProRoomIdempotencyKey();
   if (!beginLocalBotChatRequest(resolvedRequestId, roomId)) {
     addSystemChatMessage(t('chat.bot_failed'));
@@ -738,14 +726,28 @@ async function runBotCommand(rawArgs: string, requestId?: string): Promise<void>
     }
     const retryAfterSeconds = getBotRateLimitRetryAfter(error);
     const terminal: BotChatResult =
-      retryAfterSeconds === null ? { kind: 'failed' } : { kind: 'rate_limited', retryAfterSeconds };
+      retryAfterSeconds !== null
+        ? { kind: 'rate_limited', retryAfterSeconds }
+        : isBrowserReportedOffline()
+          ? { kind: 'failed', offline: true }
+          : { kind: 'failed' };
     publishBotChatResult(resolvedRequestId, terminal);
   } finally {
     if (_botRequestsInFlight.get(roomId) === operation) _botRequestsInFlight.delete(roomId);
   }
 }
 
-function cmdBot(_args: string[], rawArgs: string, context?: CommandExecutionContext): void {
+function cmdBot(
+  _args: string[],
+  rawArgs: string,
+  context?: CommandExecutionContext,
+): CommandResult {
+  const roomId = getBotRoomId();
+  if (roomId && rawArgs.trim() && _botRequestsInFlight.has(roomId)) {
+    // Not sent: the draft stays in the composer for after the running request.
+    showToast(t('chat.bot_busy'));
+    return false;
+  }
   runBotCommand(rawArgs, context?.botRequestId).catch((error) => {
     log.error('[Chat] Bot command failed outside its request boundary', error);
   });

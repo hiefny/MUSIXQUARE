@@ -297,7 +297,8 @@ const de: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Wird geladen...',
   'playlist.track_fallback': 'Titel {{idx}}',
   'playlist.deferred_load_hint': 'Abspielen, um die vollständige Titelliste zu laden',
-  'playlist.host_update_required': 'Aktualisiere das Gerät, das diesen Raum verwaltet',
+  'playlist.host_answer_pending':
+    'Warten auf Antwort vom Host-Gerät\nDeine Anfrage wird eventuell erst später ausgeführt',
   'playlist.queue_full': 'Die Playlist ist voll',
   'playlist.mutation_retry': 'Die Playlist wurde geändert\nBitte versuche es erneut',
   'transfer.host_busy':
@@ -609,6 +610,8 @@ const de: Record<I18nKey, string> = {
     'Nachricht konnte nicht gesendet werden\nDas Host-Gerät antwortet nicht',
   'toast.host_unresponsive_blocked':
     'Anfrage konnte nicht gesendet werden\nDas Host-Gerät antwortet nicht',
+  'toast.host_audio_stopped':
+    'Der Ton auf dem Host-Gerät ist angehalten\nDie Wiedergabe startet, sobald der Host den Ton aktiviert',
   'toast.announcement_available': 'Neue Ankündigung\nSieh im Chat nach',
   'toast.copy_failed': 'Kopieren fehlgeschlagen',
   'toast.email_copied': 'E-Mail-Adresse kopiert!',
@@ -866,25 +869,28 @@ const de: Record<I18nKey, string> = {
   'pro.active_tab_replaced': 'Dieser PRO-Raum ist bereits in einem anderen Tab geöffnet',
   'pro.use_this_tab': 'Hier weiter',
   'pro.upload.retry_unavailable':
-    'Dieser Upload kann nicht mehr abgeschlossen werden. Wähle die Datei erneut aus.',
+    'Der Upload kann nicht mehr abgeschlossen werden. Starte einen neuen Upload.',
   'pro.upload.failed_retryable':
     'Der Upload konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
   'pro.upload.empty_file': 'Eine leere Datei kann nicht hochgeladen werden.',
-  'pro.upload.file_too_large': 'Diese Datei überschreitet das Limit von 200 MB pro Datei.',
-  'pro.upload.quota_exceeded': 'Der PRO-Raum hat sein Speicherlimit von 1 GB erreicht.',
-  'pro.upload.playlist_full': 'Die Playlist ist voll.',
+  'pro.upload.file_too_large': 'Das Limit von 200 MB pro Datei ist überschritten.',
+  'pro.upload.quota_exceeded':
+    'Im PRO-Raum ist nicht genug Speicherplatz. Lösche einige Titel und wiederhole dann den Upload.',
+  'pro.upload.playlist_full':
+    'Die Playlist ist voll. Lösche einige Titel und wiederhole dann den Upload.',
   'pro.upload.room_capacity': 'Dieser PRO-Raum kann keine weiteren Titel aufnehmen.',
   'pro.upload.room_state_limit':
-    'Dieser PRO-Raum kann gerade keine weiteren Änderungen annehmen. Wähle die Datei etwas später erneut aus.',
+    'Dieser PRO-Raum kann gerade keine weiteren Änderungen annehmen. Starte etwas später einen neuen Upload.',
   'pro.upload.pending_limit':
     'In diesem PRO-Raum sind zu viele Uploads nicht abgeschlossen. Bitte versuche es etwas später erneut.',
   'pro.upload.playlist_switched':
-    'Eine andere Playlist wurde aktiv, bevor dieser Titel hinzugefügt wurde. Wähle die Datei erneut aus.',
+    'Eine andere Playlist wurde aktiv, bevor der Upload fertig war. Starte einen neuen Upload.',
   'pro.upload.permission_required': 'Die Berechtigung zur Medienverwaltung ist erforderlich.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Upload wird abgeschlossen: {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Titel werden hochgeladen: {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Einige Titel konnten nicht hochgeladen werden',
+  'pro.upload.all_failed_title': 'Upload fehlgeschlagen',
   'pro.upload.batch_failed_message':
     '{{failed}} von {{total}} angeforderten Titeln konnten nicht hochgeladen werden.',
   'pro.upload.cancel_file': 'Upload von {{name}} abbrechen',
@@ -920,8 +926,23 @@ const de: Record<I18nKey, string> = {
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Der BOT ist nur in PRO-Räumen verfügbar',
   'chat.bot_processing': 'BOT bearbeitet die Anfrage...',
+  'chat.bot_busy': 'Sende es erneut, wenn die aktuelle Anfrage fertig ist',
   'chat.bot_completed': 'BOT-Anfrage abgeschlossen',
   'chat.bot_failed': 'BOT konnte die Anfrage nicht ausführen',
+  'chat.bot_no_results': 'Kein passender Titel gefunden. Gib Titel und Interpret zusammen an',
+  'chat.bot_not_run':
+    'Ich habe das nicht ausgeführt. Versuche es mit "füge zwei Jazz-Titel hinzu" oder "spiel den nächsten Titel"',
+  'chat.bot_remove_by_number':
+    'Um nur einige Titel zu löschen, nenne ihre Nummern, zum Beispiel "remove track 3"',
+  'chat.bot_clear_hint': 'Um alle zu löschen, schreibe "clear the playlist"',
+  'chat.bot_track_missing': 'Diese Titelnummer gibt es in der Playlist nicht',
+  'chat.bot_playlist_missing': 'Diese Playlist ist nicht verfügbar',
+  'chat.bot_cleared': 'Playlist geleert. Gelöschte Titel: {{count}}',
+  'chat.bot_list_empty': 'Die Playlist ist bereits leer',
+  'chat.bot_playing': 'Wiedergabe wird gestartet',
+  'chat.bot_playing_track': 'Titel {{number}} wird abgespielt',
+  'chat.bot_paused': 'Wiedergabe pausiert',
+  'chat.bot_next': 'Weiter zum nächsten Titel',
   'chat.bot_added_tracks': 'Vom BOT hinzugefügte Titel: {{count}}',
   'chat.bot_added_and_playing': 'Vom BOT hinzugefügte Titel: {{count}}. Wiedergabe gestartet',
   'chat.bot_rate_limited': 'BOT-Anfragelimit erreicht. Bitte in {{duration}} erneut versuchen',
@@ -958,6 +979,10 @@ const de: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privat an {{name}}',
   'chat.cmd_target_not_found': 'Gerät nicht gefunden: {{target}}',
   'chat.cmd_no_permission': 'Du hast keine Berechtigung',
+  'chat.cmd_self_refused': 'Du kannst diesen Befehl nicht auf dich selbst anwenden',
+  'chat.cmd_kick_protected': 'Der Host und Administratoren können nicht entfernt werden',
+  'chat.cmd_kick_protected_pro':
+    'Der Raumbesitzer und Administratoren können nicht entfernt werden',
   'chat.cmd_nick_changed': 'Nickname in {{name}} geändert',
   'chat.cmd_already_op': '{{name}} ist bereits Administrator',
   'chat.cmd_not_op': '{{name}} ist kein Administrator',

@@ -18,7 +18,12 @@ import {
   resetFileDeliveryPolicies,
 } from '../../share/file-delivery-policy.ts';
 import { setCurrentAudioBuffer } from '../_state.ts';
-import { setPlaybackFilePaused, setPlaybackFilePlaying } from '../ownership.ts';
+import {
+  setPlaybackFilePaused,
+  setPlaybackFilePlaying,
+  setPlaybackIdle,
+  setPlaybackSystemAudioPlaying,
+} from '../ownership.ts';
 
 const QID_A = '00000000-0000-4000-8000-000000000001';
 const QID_B = '00000000-0000-4000-8000-000000000002';
@@ -32,6 +37,7 @@ const mocks = vi.hoisted(() => ({
   loadPreloadedTrack: vi.fn(),
   readStoredFile: vi.fn(),
   cleanupStoredFile: vi.fn(),
+  rememberMissedCurrentFile: vi.fn(),
   unicastFile: vi.fn(),
   unicastPreload: vi.fn(),
   sendToHost: vi.fn(),
@@ -69,7 +75,11 @@ vi.mock('../../storage/storage.ts', async (importOriginal) => {
 
 vi.mock('../../storage/transfer.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../storage/transfer.ts')>();
-  return { ...actual, unicastFile: mocks.unicastFile };
+  return {
+    ...actual,
+    unicastFile: mocks.unicastFile,
+    rememberMissedCurrentFile: mocks.rememberMissedCurrentFile,
+  };
 });
 
 vi.mock('../../storage/preload.ts', async (importOriginal) => {
@@ -434,6 +444,48 @@ describe('preload and late-join resident identity', () => {
       expect(getState('preload.ready')).toBe(ready);
     },
   );
+
+  it('sends a newcomer of a system audio share the next file but not the parked one', async () => {
+    const conn = { open: true, peer: 'share-guest', send: vi.fn() } as unknown as DataConnection;
+    const current = resident(QID_A, 0, 'current.mp3', 11);
+    const ready = resident(QID_B, 1, 'next.mp3', 12);
+    setState('playlist.items', [item(QID_A, current.name), item(QID_B, ready.name)]);
+    setState('playlist.currentQueueItemId', QID_A);
+    setState('files.current', current);
+    setState('preload.ready', ready);
+    setState('network.connectedPeers', [
+      {
+        id: conn.peer,
+        slot: 1,
+        label: 'Guest',
+        conn,
+        isOp: false,
+        preloadedQueueItemIds: new Set(),
+        status: 'connected',
+        isDataTarget: true,
+        joinOrder: 1,
+        connectionType: 'local',
+        lastHeartbeat: 0,
+      },
+    ]);
+    initPlayback();
+    setPlaybackSystemAudioPlaying();
+    bus.emit('orchestrator:peer-joined', conn.peer);
+    await vi.waitFor(() => expect(mocks.unicastPreload).toHaveBeenCalledOnce());
+    expect(mocks.unicastFile).not.toHaveBeenCalled();
+    expect(mocks.rememberMissedCurrentFile).toHaveBeenCalledExactlyOnceWith(conn);
+
+    // A transfer that waits for its route when the share starts stops as well.
+    setPlaybackIdle();
+    bus.emit('orchestrator:peer-joined', conn.peer);
+    await vi.waitFor(() => expect(mocks.unicastFile).toHaveBeenCalledOnce());
+    const { isSourceCurrent } = mocks.unicastFile.mock.calls[0]![4] as {
+      isSourceCurrent: () => boolean;
+    };
+    expect(isSourceCurrent()).toBe(true);
+    setPlaybackSystemAudioPlaying();
+    expect(isSourceCurrent()).toBe(false);
+  });
 
   it('routes a late ninth local guest through R2', async () => {
     resetFileDeliveryPolicies();

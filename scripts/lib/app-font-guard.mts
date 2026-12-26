@@ -332,6 +332,8 @@ export const KOREAN_ENGLISH_COPY_RULES: Readonly<Record<string, string>> = {
     'the header status, which wraps to two lines in every layout: only the Korean UI breaks between any two syllables there, so its words are kept whole (owner decision 2026-12-06 and owner request 2026-12-08, after the 2026-10-29 rule for wrapping Korean)',
   'html:lang(ko) .toast > span':
     "the app's own short notices, which wrap on phones: only the Korean UI breaks between any two syllables there, so its words are kept whole like the header status; a file or person's name longer than the line still wraps anywhere",
+  'html:lang(ko) #dialog-overlay.dialog-reading .dialog-message':
+    "the upload failure list and a full notice: Korean words are kept whole like every other dialog's copy",
 };
 
 /** A :lang() range matches its tag and every tag that extends it; '*' matches every tag. */

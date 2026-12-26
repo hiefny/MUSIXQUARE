@@ -45,7 +45,8 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       place-items: stretch;
-      gap: 12px;
+      gap: 32px;
+      margin: 0;
     }
 
     .editorial-blog .hero[data-animate] > .blog-hero-index {
@@ -60,25 +61,20 @@
       display: none;
     }
 
-    .blog-hero-line {
-      min-height: clamp(104px, 9vw, 124px);
-      padding: 0 clamp(32px, 3.3vw, 42px);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      border: 0;
-      border-radius: var(--radius-m);
-      background: var(--surface-1);
-      box-shadow: none;
+    /* Plain text: these lines describe the articles and open nothing. */
+    .blog-hero-line dt {
+      color: var(--text-main);
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.3;
     }
 
-    .blog-hero-line strong {
-      display: block;
-      color: var(--text-main);
-      font-size: clamp(24px, 3vw, 40px);
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      line-height: 1;
+    .blog-hero-line dd {
+      margin: 6px 0 0;
+      color: var(--text-sub);
+      font-size: 17px;
+      line-height: 1.6;
+      text-wrap: pretty;
     }
 
     .blog-page {
@@ -242,6 +238,7 @@
       color: #d7dbe4;
       font-size: 18px;
       line-height: 1.78;
+      overflow-wrap: break-word;
     }
 
     #soro-blog .soro-blog-article-content p {
@@ -270,6 +267,73 @@
       color: #86b7ff;
       text-decoration: underline;
       text-underline-offset: 3px;
+    }
+
+    /* The page itself never scrolls sideways, so wide content must fit the
+       article or scroll inside its own box. */
+    #soro-blog .soro-blog-article-content figure {
+      margin: 24px 0;
+    }
+
+    #soro-blog .soro-blog-article-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+    }
+
+    #soro-blog .soro-blog-article-content pre,
+    #soro-blog .soro-blog-article-content pre *,
+    #soro-blog .soro-blog-article-content code,
+    #soro-blog .soro-blog-article-content code * {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    #soro-blog .soro-blog-article-content code {
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.9em;
+    }
+
+    #soro-blog .soro-blog-article-content pre {
+      max-width: 100%;
+      margin: 24px 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--text-main);
+      font-size: 0.85em;
+      line-height: 1.6;
+    }
+
+    #soro-blog .soro-blog-article-content pre code {
+      padding: 0;
+      background: none;
+      font-size: inherit;
+    }
+
+    #soro-blog .soro-blog-article-content table {
+      display: block;
+      width: max-content;
+      max-width: 100%;
+      margin: 24px 0;
+      overflow-x: auto;
+      border-collapse: collapse;
+      font-size: 0.9em;
+      line-height: 1.5;
+    }
+
+    #soro-blog .soro-blog-article-content th,
+    #soro-blog .soro-blog-article-content td {
+      padding: 8px 14px;
+      border: 1px solid var(--surface-3);
+      text-align: start;
+      vertical-align: top;
+    }
+
+    #soro-blog .soro-blog-article-content th {
+      background: var(--surface-2);
+      color: var(--text-main);
     }
 
     #soro-blog .soro-blog-pagination {
@@ -398,16 +462,15 @@
     @media (max-width: 720px) {
       .blog-hero-index {
         width: 100%;
-        gap: 10px;
+        gap: 24px;
       }
 
-      .blog-hero-line {
-        min-height: 96px;
-        padding: 0 32px;
+      .blog-hero-line dt {
+        font-size: 20px;
       }
 
-      .blog-hero-line strong {
-        font-size: clamp(20px, 6vw, 26px);
+      .blog-hero-line dd {
+        font-size: 16px;
       }
 
       #soro-blog .soro-blog-card {
@@ -478,17 +541,20 @@
       </a>
     </div>
   </div>
-  <div class="blog-hero-index" role="group" aria-label="MUSIXQUARE article guide">
+  <dl class="blog-hero-index">
     <div class="blog-hero-line">
-      <strong>Setup notes</strong>
+      <dt>Setup notes</dt>
+      <dd>How to get your phones and speakers ready.</dd>
     </div>
     <div class="blog-hero-line">
-      <strong>Sync guides</strong>
+      <dt>Sync guides</dt>
+      <dd>How to keep every device in time.</dd>
     </div>
     <div class="blog-hero-line">
-      <strong>Audio ideas</strong>
+      <dt>Audio ideas</dt>
+      <dd>Ways to get more out of listening together.</dd>
     </div>
-  </div>
+  </dl>
 </section>
 
 <div class="page blog-page">

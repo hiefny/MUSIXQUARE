@@ -200,7 +200,8 @@ const cs: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Načítání...',
   'playlist.track_fallback': 'Skladba {{idx}}',
   'playlist.deferred_load_hint': 'Spuštěním přehrávání načtete celý seznam skladeb',
-  'playlist.host_update_required': 'Aktualizujte zařízení, které spravuje tuto místnost',
+  'playlist.host_answer_pending':
+    'Čeká se na odpověď zařízení hostitele\nPožadavek se může projevit později',
   'playlist.queue_full': 'Seznam skladeb je plný',
   'playlist.mutation_retry': 'Seznam skladeb se změnil\nZkuste to znovu',
   'transfer.host_busy': 'Hostitel zpracovává jiný soubor\nZkuste to za chvíli',
@@ -468,8 +469,23 @@ const cs: Record<I18nKey, string> = {
   'chat.system_sender': 'SYSTÉM',
   'chat.bot_unavailable': 'BOT je dostupný pouze v místnostech PRO',
   'chat.bot_processing': 'BOT zpracovává požadavek...',
+  'chat.bot_busy': 'Pošlete to znovu, až se dokončí aktuální požadavek',
   'chat.bot_completed': 'Požadavek BOT byl dokončen',
   'chat.bot_failed': 'BOT nemohl požadavek dokončit',
+  'chat.bot_no_results': 'Nenašla se žádná odpovídající skladba. Uveďte název i interpreta',
+  'chat.bot_not_run':
+    'Požadavek jsem neprovedl. Zkuste třeba "přidej dvě jazzové skladby" nebo "pusť další skladbu"',
+  'chat.bot_remove_by_number':
+    'Chcete-li smazat jen některé skladby, uveďte jejich čísla, například "remove track 3"',
+  'chat.bot_clear_hint': 'Chcete-li smazat všechny, napište "clear the playlist"',
+  'chat.bot_track_missing': 'Skladba s tímto číslem v seznamu skladeb není',
+  'chat.bot_playlist_missing': 'Tento seznam skladeb není k dispozici',
+  'chat.bot_cleared': 'Seznam skladeb je vyprázdněn. Smazáno skladeb: {{count}}',
+  'chat.bot_list_empty': 'Seznam skladeb už je prázdný',
+  'chat.bot_playing': 'Spouštím přehrávání',
+  'chat.bot_playing_track': 'Přehrávám skladbu {{number}}',
+  'chat.bot_paused': 'Přehrávání je pozastaveno',
+  'chat.bot_next': 'Přecházím na další skladbu',
   'chat.bot_added_tracks': 'BOT přidal skladby: {{count}}',
   'chat.bot_added_and_playing': 'BOT přidal skladby: {{count}}. Přehrávání bylo spuštěno',
   'chat.bot_rate_limited':
@@ -506,6 +522,9 @@ const cs: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Soukr. pro {{name}}',
   'chat.cmd_target_not_found': 'Zařízení nebylo nalezeno: {{target}}',
   'chat.cmd_no_permission': 'Nemáte oprávnění',
+  'chat.cmd_self_refused': 'Tento příkaz nelze použít na sebe',
+  'chat.cmd_kick_protected': 'Hostitele a správce nelze odebrat',
+  'chat.cmd_kick_protected_pro': 'Vlastníka místnosti a správce nelze odebrat',
   'chat.cmd_nick_changed': 'Přezdívka byla změněna na {{name}}',
   'chat.cmd_already_op': '{{name}} už má oprávnění správce',
   'chat.cmd_not_op': '{{name}} nemá oprávnění správce',
@@ -634,6 +653,8 @@ const cs: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Zprávu se nepodařilo odeslat\nZařízení hostitele neodpovídá',
   'toast.host_unresponsive_blocked':
     'Požadavek se nepodařilo odeslat\nZařízení hostitele neodpovídá',
+  'toast.host_audio_stopped':
+    'Na zařízení hostitele se zastavil zvuk\nPřehrávání začne, až hostitel zvuk obnoví',
   'toast.announcement_available': 'Nové oznámení\nPodívejte se do panelu chatu',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -920,24 +941,27 @@ const cs: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Pokračováním zde ukončíte předchozí připojení.',
   'pro.active_tab_replaced': 'Tato místnost PRO už je otevřená na jiné kartě',
   'pro.use_this_tab': 'Pokračovat zde',
-  'pro.upload.retry_unavailable': 'Toto nahrávání již nelze dokončit. Vyberte soubor znovu.',
+  'pro.upload.retry_unavailable': 'Nahrávání již nelze dokončit. Spusťte nové nahrávání.',
   'pro.upload.failed_retryable': 'Nahrávání se nepodařilo dokončit. Zkuste to znovu.',
   'pro.upload.empty_file': 'Prázdný soubor nelze nahrát.',
-  'pro.upload.file_too_large': 'Tento soubor překračuje limit 200 MB na soubor.',
-  'pro.upload.quota_exceeded': 'Tato místnost PRO dosáhla limitu úložiště 1 GB.',
-  'pro.upload.playlist_full': 'Seznam skladeb je plný.',
+  'pro.upload.file_too_large': 'Limit 200 MB na soubor je překročen.',
+  'pro.upload.quota_exceeded':
+    'V této místnosti PRO není dost místa. Odstraňte několik skladeb a nahrávání zopakujte.',
+  'pro.upload.playlist_full':
+    'Seznam skladeb je plný. Odstraňte několik skladeb a nahrávání zopakujte.',
   'pro.upload.room_capacity': 'Tato místnost PRO už nepojme další skladby.',
   'pro.upload.room_state_limit':
-    'Tato místnost PRO teď nemůže přijmout další změny. Vyberte soubor znovu za chvíli.',
+    'Tato místnost PRO teď nemůže přijmout další změny. Za chvíli spusťte nové nahrávání.',
   'pro.upload.pending_limit':
     'V této místnosti PRO je příliš mnoho nedokončených nahrávání. Zkuste to znovu za chvíli.',
   'pro.upload.playlist_switched':
-    'Než se tato skladba přidala, aktivoval se jiný seznam skladeb. Vyberte soubor znovu.',
+    'Než se nahrávání dokončilo, aktivoval se jiný seznam skladeb. Spusťte nové nahrávání.',
   'pro.upload.permission_required': 'Je vyžadováno oprávnění ke správě médií.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Dokončuje se nahrávání {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Nahrávání skladeb {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Některé skladby se nepodařilo nahrát',
+  'pro.upload.all_failed_title': 'Nahrávání se nezdařilo',
   'pro.upload.batch_failed_message':
     'Nepodařilo se nahrát {{failed}} z {{total}} požadovaných skladeb.',
   'pro.upload.cancel_file': 'Zrušit nahrávání souboru {{name}}',

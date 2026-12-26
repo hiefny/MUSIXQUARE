@@ -184,7 +184,7 @@ describe('policy-page accordions', () => {
       'does not store the email address',
       'HMAC-pseudonymized',
       'Secure, HttpOnly',
-      '30 days',
+      'no later than 30 days after that browser last used the room',
       '10 minutes',
       'room-scoped member identifier',
       'without creating an account',

@@ -19,11 +19,13 @@ import { t } from '../i18n/index.ts';
 import { stripRecognizedAudioFileExtension } from '../media/audio-file.ts';
 import { broadcastSystemMessage, sendSystemMessage } from '../chat/protocol.ts';
 import { registerHandlers } from '../network/protocol.ts';
+import { readUploadedOriginal } from '../network/operator-file-uplink.ts';
 import { safeSend, sendToHost } from '../network/peer.ts';
 import { transition } from '../player/lifecycle.ts';
 import { createFileTrackMeta, isExternalOwner, setPlaybackTrackMeta } from '../player/ownership.ts';
 import {
   currentAudioBufferPcmBytes,
+  getCurrentAudioBuffer,
   getPendingPlayTime,
   getPendingPlayTimeSetAt,
   getPendingPlayTimeMonotonicSetAt,
@@ -62,6 +64,7 @@ import {
   getQueueItemById,
   selectQueueItemById,
 } from '../player/queue-model.ts';
+import { getInactivePlaylistItems } from '../player/playlist-slots.ts';
 import { isPeerConnectionCurrent } from '../storage/chunk-pump.ts';
 import { completeFileRequest } from '../network/file-request-authority.ts';
 import {
@@ -128,19 +131,26 @@ interface DownloadEntry {
 }
 
 // Upload tracking stays keyed by playback request. Navigating to another
-// track does not cancel an upload: completion-time gates suppress stale
-// broadcasts, while the finished descriptor warms the cache and the shared
-// promise remains available to recovery callers. Removing the queue occurrence,
-// losing every remote target, or leaving the room ends that upload's lifetime.
+// track does not cancel an upload by itself: completion-time gates suppress
+// stale broadcasts, while the finished descriptor warms the cache and the shared
+// promise remains available to recovery callers. It ends when the selected track
+// needs the uplink for its own upload (once per file, see _uploadsEndedForUplink),
+// when its queue occurrence is removed, when every remote target is lost, or when
+// the host leaves the room.
 const _activeUploads = new Map<string, UploadEntry>();
-// Foreground uploads deliberately survive track switches so their completed
-// descriptors can warm the cache. The singleton upload UI cannot share that
+// Files whose upload was ended for the selected track and has not finished since.
+// Their next upload is left to finish: when an upload takes longer than a track
+// plays, ending it at every track change would never let a file reach the guests.
+let _uploadsEndedForUplink = new WeakSet<File>();
+// A foreground upload can outlive its track (see above). The singleton upload UI cannot share that
 // lifetime: the most recent foreground request owns it by exact token
 // identity, and callbacks from older requests become UI-silent.
 let _foregroundUploadUiOwner: ForegroundUploadUiOwner | null = null;
 // Completed descriptors are keyed by browser File object identity. Metadata
 // such as name/size/lastModified is not content identity and may collide.
 const _descriptorCache = new Map<string, RemoteFileSharePayload>();
+// Sessions whose descriptor a guest has: the current file's and the next one's.
+const _describedSessions = new WeakMap<DataConnection, readonly number[]>();
 let _fileIds = new WeakMap<File, number>();
 let _nextFileId = 1;
 
@@ -327,7 +337,7 @@ function pruneRemovedRemoteDescriptors(): void {
     const id = _fileIds.get(file);
     if (id !== undefined) liveKeys.add(JSON.stringify([roomId, id]));
   };
-  for (const item of getState('playlist.items')) {
+  for (const item of [...getState('playlist.items'), ...getInactivePlaylistItems()]) {
     if (item.file instanceof File) rememberFile(item.file);
   }
   // Operator-provided files may be resident without a File on the queue row.
@@ -367,6 +377,32 @@ function isHostActiveFile(file: File, queueItemId: QueueItemId): boolean {
   // queue occurrence is the only safe fallback.
   const item = getQueueItemById(queueItemId);
   return item?.file === file;
+}
+
+function findCurrentFileUpload(): UploadEntry | undefined {
+  return [..._activeUploads.values()].find(
+    ({ abort, file, queueItemId }) => !abort.signal.aborted && isHostActiveFile(file, queueItemId),
+  );
+}
+
+/**
+ * Guests wait for the selected track, so its upload does not share the uplink
+ * with a track that the host has left. A skipped track uploads again when it is
+ * selected again, and that upload may finish; one whose bytes are all sent takes
+ * no uplink and finishes too.
+ */
+function endUploadsOfLeftTracks(selected: { key: string; sessionId: number }): void {
+  for (const [key, entry] of _activeUploads) {
+    const { file, queueItemId, sessionId } = entry;
+    if (key === selected.key || entry.progress >= 1 || _uploadsEndedForUplink.has(file)) continue;
+    const isWanted = isHostActiveFile(file, queueItemId)
+      ? sessionId > selected.sessionId
+      : entry.preload && isHostPreloadFile(file, queueItemId, sessionId);
+    if (isWanted) continue;
+    _uploadsEndedForUplink.add(file);
+    _activeUploads.delete(key);
+    entry.abort.abort();
+  }
 }
 
 function isHostPreloadFile(file: File, queueItemId: QueueItemId, sessionId: number): boolean {
@@ -828,8 +864,9 @@ function abortActiveUploadsWithoutTargets(reason: string): void {
 }
 
 function abortRemovedQueueUploads(): void {
+  const parked = new Set(getInactivePlaylistItems().map((item) => item.queueItemId));
   for (const [key, entry] of _activeUploads) {
-    if (getQueueItemById(entry.queueItemId)) continue;
+    if (getQueueItemById(entry.queueItemId) || parked.has(entry.queueItemId)) continue;
     _activeUploads.delete(key);
     // The transport's abort path performs authenticated R2 cleanup and releases
     // its memory reservation. Navigation among surviving rows keeps warming.
@@ -988,6 +1025,24 @@ export async function preloadRemoteFileIfNeeded(
   await shareRemoteFileIfNeeded(file, sessionId, targetConn, { queueItemId, preload: true });
 }
 
+function rememberDescriptorDelivery(conn: DataConnection, sessionId: number): void {
+  const others = (_describedSessions.get(conn) ?? []).filter((id) => id !== sessionId);
+  _describedSessions.set(conn, [...others, sessionId].slice(-2));
+}
+
+/** Whether repeating a descriptor would cost another upload of the whole file. */
+function hasDescriptorOfExpiredObject(
+  conn: DataConnection,
+  file: File,
+  sessionId: number,
+): boolean {
+  const key = descriptorCacheKey(file, currentRemoteShareRoomId());
+  return (
+    _describedSessions.get(conn)?.includes(sessionId) === true &&
+    !isDescriptorFresh(_descriptorCache.get(key) ?? null)
+  );
+}
+
 /**
  * Host-side: upload the file in the format supported by every target and publish its descriptor to
  * remote guests. Completed uploads are reused for the same file while fresh,
@@ -1049,6 +1104,7 @@ export async function shareRemoteFileIfNeeded(
       _descriptorCache.delete(cacheKey);
       _descriptorCache.set(cacheKey, cached);
     } else {
+      if (foregroundUiOwner) endUploadsOfLeftTracks({ key: uploadKey, sessionId });
       const inFlight = _activeUploads.get(uploadKey);
       if (inFlight) {
         failureNotifiedTargets = inFlight.failureNotifiedTargets;
@@ -1067,6 +1123,19 @@ export async function shareRemoteFileIfNeeded(
         descriptor = await inFlight.promise;
         if (inFlight.abort.signal.aborted) return;
       } else {
+        // The whole uplink first carries the file that the room waits for.
+        const currentUpload = isPreload ? findCurrentFileUpload() : undefined;
+        if (currentUpload) {
+          await currentUpload.promise.catch(() => undefined);
+          if (
+            currentRemoteShareRoomId() !== roomId ||
+            !isHostPreloadFile(file, queueItemId, sessionId)
+          ) {
+            return;
+          }
+          return await shareRemoteFileIfNeeded(file, sessionId, targetConn, options);
+        }
+
         const abort = new AbortController();
         uploadAbort = abort;
         let currentProgress = 0;
@@ -1123,6 +1192,7 @@ export async function shareRemoteFileIfNeeded(
           descriptor = await promise;
           if (abort.signal.aborted) return;
           rememberRemoteDescriptor(cacheKey, descriptor);
+          _uploadsEndedForUplink.delete(file);
         } finally {
           if (_activeUploads.get(uploadKey) === entry) _activeUploads.delete(uploadKey);
         }
@@ -1188,7 +1258,9 @@ export async function shareRemoteFileIfNeeded(
     const msg = toRemoteShareMessage(outboundDescriptor, isPreload);
     const targets = getR2MessageTargets(sessionId, targetConn);
     if (targets.length === 0) return;
-    for (const conn of targets) safeSend(conn, msg);
+    for (const conn of targets) {
+      if (safeSend(conn, msg)) rememberDescriptorDelivery(conn, sessionId);
+    }
     if (!getR2FileTargets(sessionId).some((conn) => isR2DeliveryRefused(conn, sessionId))) {
       retireUploadRetryOffer(sessionId);
     }
@@ -1486,8 +1558,20 @@ function isCurrentRemoteFileLoaded(descriptor: RemoteFileSharePayload): boolean 
   return (
     current.queueItemId === descriptor.queueItemId &&
     current.sessionId === descriptor.sessionId &&
-    current.objectId === descriptor.objectId &&
-    current.blob.size === descriptor.size
+    current.blob.size === descriptor.size &&
+    // The host uploads the file of a transfer again once its object has expired.
+    (current.objectId === descriptor.objectId || isCurrentFileDecodedOrDecoding())
+  );
+}
+
+function isCurrentFileDecodedOrDecoding(): boolean {
+  const lifecycle = getState('playback.lifecycle');
+  if (lifecycle === PLAYBACK_STATE.DECODING) return true;
+  return (
+    !!getCurrentAudioBuffer() &&
+    lifecycle !== PLAYBACK_STATE.FAILED &&
+    lifecycle !== PLAYBACK_STATE.DOWNLOADING &&
+    lifecycle !== PLAYBACK_STATE.AWAITING_PRELOAD
   );
 }
 
@@ -1644,6 +1728,14 @@ async function downloadRemoteFileWithRetries(
   onProgress: (progress: number) => void,
   signal: AbortSignal,
 ): Promise<File> {
+  const reading = readUploadedOriginal(descriptor.queueItemId, descriptor.name, descriptor.size);
+  const original = reading && (await reading);
+  if (original) {
+    onProgress(1);
+    return new File([original], descriptor.name, {
+      type: descriptor.mime || 'application/octet-stream',
+    });
+  }
   let stalled = false;
   for (let attempt = 0; ; attempt++) {
     try {
@@ -2438,6 +2530,7 @@ function resetRemoteShareAuthorityBoundary(): void {
 
   for (const entry of _activeUploads.values()) entry.abort.abort();
   _activeUploads.clear();
+  _uploadsEndedForUplink = new WeakSet<File>();
   _foregroundUploadUiOwner = null;
   // Release only Remote Share's named foreground holder. Other subsystems may
   // still own the shared loader across the room/host transition.
@@ -2530,9 +2623,11 @@ export function initRemoteShare(): void {
         queueItemId: current.queueItemId,
         sessionId: current.sessionId,
       };
-      await shareRemoteFileIfNeeded(currentBlob, current.sessionId, peer.conn, {
-        queueItemId: current.queueItemId,
-      });
+      if (!hasDescriptorOfExpiredObject(peer.conn, currentBlob, current.sessionId)) {
+        await shareRemoteFileIfNeeded(currentBlob, current.sessionId, peer.conn, {
+          queueItemId: current.queueItemId,
+        });
+      }
     }
 
     // Give a late R2 participant the same warm next-track resident that a late
@@ -2554,7 +2649,8 @@ export function initRemoteShare(): void {
       preload.sessionId === preloadTarget.sessionId &&
       (replayedCurrentOwner?.queueItemId !== preload.queueItemId ||
         replayedCurrentOwner.sessionId !== preload.sessionId) &&
-      shouldConnectionUseR2(peer.conn, preload.sessionId)
+      shouldConnectionUseR2(peer.conn, preload.sessionId) &&
+      !hasDescriptorOfExpiredObject(peer.conn, preload.blob, preload.sessionId)
     ) {
       await preloadRemoteFileIfNeeded(
         preload.blob,

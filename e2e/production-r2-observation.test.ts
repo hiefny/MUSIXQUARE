@@ -18,7 +18,7 @@ for (const scenario of [
     await page.setContent(`<!doctype html>
       <div id="dialog-overlay" class="dialog-overlay show">
         <h2 id="dialog-title">File sharing in a large room</h2>
-        <p id="dialog-message">Direct transfer supports 8 guests; larger rooms use Cloudflare R2.</p>
+        <p id="dialog-message">More than 8 participant devices are on this network, so files are sent through an internet server.</p>
         <button id="btn-dialog-ok">Continue</button>
       </div>`);
     await page.evaluate((kind) => {

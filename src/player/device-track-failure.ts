@@ -15,6 +15,7 @@ import {
   getTrackKeyFromItem,
   getCurrentLoadEpoch,
   isCurrentLoadEpoch,
+  isPausedFileLoad,
   clearFailedTracks,
   setCurrentAudioBuffer,
   isTrackFailed,
@@ -135,7 +136,9 @@ export function markFailedAndAdvance(
           }
 
           if (targetQueueItemId) {
-            return playTrack(targetQueueItemId);
+            return isPausedFileLoad(advanceEpoch)
+              ? playTrack(targetQueueItemId, undefined, { startPaused: true })
+              : playTrack(targetQueueItemId);
           } else {
             playNextTrack();
           }

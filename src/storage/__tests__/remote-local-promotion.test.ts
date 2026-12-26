@@ -3,10 +3,15 @@ import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { LOAD_SOURCE, MSG, PLAYBACK_STATE, TRANSFER_STATE } from '../../core/constants.ts';
 import { DEMO_TRACK } from '../../demo/tracks.ts';
+import {
+  bindEncodedReceiveReservationToBlob,
+  reserveEncodedReceiveMemoryWithinBudget,
+} from '../../player/decode-admission.ts';
 import { setPlaybackYouTubePlaying } from '../../player/ownership.ts';
 import type { DataConnection } from '../../types/index.ts';
 
 vi.mock('../storage.ts', () => ({
+  rebindResidentStoredFileAdmission: vi.fn(() => true),
   admitIncomingStoredFile: vi.fn(),
   postCommand: vi.fn(),
 }));
@@ -362,9 +367,94 @@ describe('remote-share to local direct transfer promotion', () => {
 
     await handleFilePrepare(prepareFrame(Q1, 9), conn);
 
-    expect(usePreloaded).toHaveBeenCalledWith(Q1, 'song.mp3', 7);
+    expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'song.mp3', 9, undefined);
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DECODING);
   });
+
+  it.each([
+    ['a preload', 'direct'],
+    ['a preload', 'r2'],
+    ['the file from before YouTube', 'direct'],
+    ['the file from before YouTube', 'r2'],
+  ] as const)('plays %s that it still holds for a new %s session', async (copy, delivery) => {
+    const { handleFilePrepare, handleFileStart } = await import('../transfer-receive.ts');
+    const { postCommand } = await import('../storage.ts');
+    const { sendToHost } = await import('../../network/peer.ts');
+    const { prepareRemoteShareWait } = await import('../../share/remote-share.ts');
+    const { pause } = await import('../../player/transport.ts');
+    const held = resident(Q1, 7, new Blob(['same'], { type: 'audio/mpeg' }));
+    if (copy === 'a preload') {
+      setState('preload.nextQueueItemId', Q1);
+      setState('preload.activeTarget', held);
+      setState('preload.ready', held);
+    } else {
+      setState('files.current', held);
+      // Its next preload belongs to another track and stays.
+      setState('preload.activeTarget', resident(Q0, 8, new Blob(['next'])));
+    }
+    const usePreloaded = vi.fn();
+    bus.on('storage:use-preloaded', usePreloaded);
+    const prepare = {
+      ...prepareFrame(Q1, 9),
+      ...(delivery === 'r2' ? { delivery } : {}),
+    };
+
+    await handleFilePrepare(prepare, conn);
+
+    const moved = { ...held, sessionId: 9 };
+    expect(getState('playlist.currentQueueItemId')).toBe(Q1);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DECODING);
+    expect(sendToHost).toHaveBeenCalledExactlyOnceWith({
+      type: MSG.PRELOAD_ACK,
+      queueItemId: Q1,
+      sessionId: 9,
+    });
+    if (copy === 'a preload') {
+      expect(getState('preload.ready')).toEqual(moved);
+      expect(getState('preload.activeTarget')).toEqual(moved);
+    } else {
+      expect(getState('files.current')).toEqual(moved);
+      expect(getState('preload.activeTarget')?.queueItemId).toBe(Q0);
+      expect(usePreloaded).toHaveBeenCalledExactlyOnceWith(Q1, 'song.mp3', 9, moved);
+      // Bytes that were already on the way are not received again.
+      await handleFilePrepare(prepare, conn);
+      handleFileStart(startFrame(Q1, 9), conn);
+    }
+    expect(usePreloaded).toHaveBeenCalledOnce();
+    expect(sendToHost).toHaveBeenCalledOnce();
+    expect(prepareRemoteShareWait).not.toHaveBeenCalled();
+    expect(postCommand).not.toHaveBeenCalled();
+    expect(pause).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['name', { name: 'other.mp3' }],
+    ['size', { size: 5 }],
+    ['track', { queueItemId: Q0 }],
+    ['storage lease', {}],
+  ] as const)(
+    'receives the file again when the %s of the held copy is another one',
+    async (what, change) => {
+      const { handleFilePrepare } = await import('../transfer-receive.ts');
+      const { sendToHost } = await import('../../network/peer.ts');
+      const { rebindResidentStoredFileAdmission } = await import('../storage.ts');
+      const blob = new Blob(['same'], { type: 'audio/mpeg' });
+      if (what === 'storage lease') {
+        const lease = reserveEncodedReceiveMemoryWithinBudget(blob.size, { fileName: 'song.mp3' });
+        bindEncodedReceiveReservationToBlob(blob, lease.id);
+        vi.mocked(rebindResidentStoredFileAdmission).mockReturnValueOnce(false);
+      }
+      setState('files.current', resident(Q1, 7, blob));
+      const usePreloaded = vi.fn();
+      bus.on('storage:use-preloaded', usePreloaded);
+
+      await handleFilePrepare({ ...prepareFrame(Q1, 9), ...change }, conn);
+
+      expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
+      expect(usePreloaded).not.toHaveBeenCalled();
+      expect(sendToHost).not.toHaveBeenCalled();
+    },
+  );
 
   it('deduplicates only the exact resident queue item and session', async () => {
     const { handleFilePrepare } = await import('../transfer-receive.ts');

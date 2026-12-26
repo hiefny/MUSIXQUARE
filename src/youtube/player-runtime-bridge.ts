@@ -18,6 +18,7 @@ interface YouTubePlayerRuntimeHooks {
   consumePendingAutoSyncOnReady(): PendingAutoSyncOptions | null;
   getPendingAutoSyncState(): 1 | 2 | null;
   isYouTubeAutoSyncPending(): boolean;
+  isYouTubePlaybackIntended(): boolean;
   joinLateNamedLive(): void;
 }
 
@@ -26,6 +27,7 @@ const unavailableHooks: YouTubePlayerRuntimeHooks = {
   consumePendingAutoSyncOnReady: () => null,
   getPendingAutoSyncState: () => null,
   isYouTubeAutoSyncPending: () => false,
+  isYouTubePlaybackIntended: () => true,
   joinLateNamedLive: () => undefined,
 };
 
@@ -80,4 +82,9 @@ export function isYouTubeStartUnderWay(): boolean {
   if (runtimeHooks.getPendingAutoSyncState() === 1) return true;
   if (isStandardHostYouTubeLocalStartPending()) return true;
   return isYouTubeStartTimelineHeld();
+}
+
+/** Whether the host's selected video plays or waits for its start; player.ts answers. */
+export function isYouTubePlaybackIntendedFromIframe(): boolean {
+  return runtimeHooks.isYouTubePlaybackIntended();
 }

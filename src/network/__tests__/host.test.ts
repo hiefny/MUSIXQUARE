@@ -751,6 +751,7 @@ describe('account-grouped presence announcements', () => {
       ),
     );
     const anonymous = makeIncomingConn('anonymous-6');
+    setState('network.myId', 'host-with-six-devices');
 
     for (const conn of [...minsu, ...jisu, anonymous]) {
       handleHostIncomingConnection(conn);
@@ -759,9 +760,292 @@ describe('account-grouped presence announcements', () => {
 
     const peers = getState('network.connectedPeers');
     expect(peers.map((peer) => peer.slot)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(
-      peers.map((peer) => (peer.isAuthenticated ? peer.memberDisplayNumber : peer.joinOrder)),
-    ).toEqual([1, 1, 1, 4, 4, 6]);
+    expect(peers.map((peer) => peer.memberDisplayNumber)).toEqual([1, 1, 1, 4, 4, 6]);
+    expect(peers.at(-1)?.label).toBe('Peer 6');
+  });
+});
+
+describe('one number for one person', () => {
+  const MINSU = 'member_abcdefghijklmnopqrstuv';
+  const JISU = 'member_zyxwvutsrqponmlkjihgfe';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setState('network.myId', `host-${crypto.randomUUID()}`);
+  });
+
+  afterEach(() => {
+    clearAllManagedTimers();
+    vi.useRealTimers();
+  });
+
+  function join(conn: FiringConn): FiringConn {
+    handleHostIncomingConnection(conn);
+    completeStandardJoin(conn);
+    return conn;
+  }
+
+  function people(): Record<string, [number: number | undefined, label: string]> {
+    return Object.fromEntries(
+      getState('network.connectedPeers').map((peer) => [
+        peer.id,
+        [peer.memberDisplayNumber, peer.label],
+      ]),
+    );
+  }
+
+  it('does not give an account the number an anonymous device already has', () => {
+    join(makeIncomingConn('guest-a'));
+    // Signaling counts only what it sees; the host has the last word.
+    join(makeVerifiedIncomingConn('minsu', verifiedIdentity(MINSU, 'Minsu', 1)));
+
+    expect(people()).toEqual({ 'guest-a': [1, 'Peer 1'], minsu: [2, 'Minsu'] });
+  });
+
+  it('names an anonymous device after its own number when an account has its seat number', () => {
+    join(makeVerifiedIncomingConn('minsu', verifiedIdentity(MINSU, 'Minsu', 2)));
+    join(makeIncomingConn('guest-a'));
+
+    expect(people()).toEqual({ minsu: [2, 'Minsu'], 'guest-a': [1, 'Peer 1'] });
+    expect(getState('network.connectedPeers').map((peer) => peer.slot)).toEqual([1, 2]);
+  });
+
+  it('keeps the number of a person who signs in and out in the room', () => {
+    join(makeIncomingConn('guest-a'));
+    const conn = join(makeIncomingConn('guest-b'));
+
+    conn.fire('identity', verifiedIdentity(MINSU, 'Minsu', 1));
+    expect(people()['guest-b']).toEqual([2, 'Minsu']);
+    conn.fire('identity', null, 'explicit');
+    expect(people()['guest-b']).toEqual([2, 'Peer 2']);
+  });
+
+  it('splits and joins the number when one of two devices signs out and in again', () => {
+    join(makeVerifiedIncomingConn('minsu-a', verifiedIdentity(MINSU, 'Minsu', 1)));
+    const second = join(makeVerifiedIncomingConn('minsu-b', verifiedIdentity(MINSU, 'Minsu', 1)));
+    expect(people()).toMatchObject({ 'minsu-a': [1, 'Minsu'], 'minsu-b': [1, 'Minsu'] });
+
+    second.fire('identity', null, 'explicit');
+    expect(people()['minsu-b']).toEqual([2, 'Peer 2']);
+    second.fire('identity', verifiedIdentity(MINSU, 'Minsu', 1));
+    expect(people()['minsu-b']).toEqual([1, 'Minsu']);
+  });
+
+  it('gives a returning account its number back unless somebody took it', () => {
+    join(makeIncomingConn('guest-a'));
+    const minsu = join(makeVerifiedIncomingConn('minsu-a', verifiedIdentity(MINSU, 'Minsu', 1)));
+    join(makeVerifiedIncomingConn('jisu', verifiedIdentity(JISU, 'Jisu', 3)));
+    minsu.fire('close');
+
+    join(makeVerifiedIncomingConn('minsu-b', verifiedIdentity(MINSU, 'Minsu', 1)));
+
+    expect(people()).toMatchObject({ jisu: [3, 'Jisu'], 'minsu-b': [2, 'Minsu'] });
+  });
+
+  it('does not give the number of somebody who just left to the next person', () => {
+    const first = join(makeIncomingConn('guest-a'));
+    join(makeIncomingConn('guest-b'));
+    first.fire('close');
+
+    join(makeIncomingConn('guest-c'));
+    expect(people()).toEqual({ 'guest-b': [2, 'Peer 2'], 'guest-c': [3, 'Peer 3'] });
+
+    vi.advanceTimersByTime(10 * 60_000);
+    join(makeIncomingConn('guest-d'));
+    expect(people()['guest-d']).toEqual([1, 'Peer 1']);
+  });
+
+  it('gives a device that reconnects its own number back', () => {
+    const first = join(makeIncomingConn('guest-a'));
+    join(makeIncomingConn('guest-b'));
+    first.fire('close');
+    join(makeIncomingConn('guest-c'));
+
+    join(makeIncomingConn('guest-a'));
+
+    expect(people()['guest-a']).toEqual([1, 'Peer 1']);
+  });
+
+  /** A connection of the tab whose visit has this key, as the guest page announces it. */
+  function makeVisitConn(peerId: string, visitKey: unknown): FiringConn {
+    return Object.assign(makeIncomingConn(peerId), {
+      metadata: { devicePlatform: 'ios', visitKey },
+    });
+  }
+
+  it('gives a tab that reloads its own number back, and nobody else', () => {
+    const visit = 'a'.repeat(32);
+    join(makeVisitConn('before-reload', visit)).fire('close');
+    join(makeVisitConn('stranger', 'b'.repeat(32)));
+
+    join(makeVisitConn('after-reload', visit));
+
+    expect(people()).toEqual({ stranger: [2, 'Peer 2'], 'after-reload': [1, 'Peer 1'] });
+  });
+
+  it('gives a tab the number it had last when two are kept for it', () => {
+    const visit = 'a'.repeat(32);
+    const lost = join(makeVisitConn('lost-connection', visit));
+    // Back before the host sees that the first connection is gone.
+    const second = join(makeVisitConn('second-connection', visit));
+    expect(people()['second-connection']).toEqual([2, 'Peer 2']);
+    lost.fire('close');
+    second.fire('close');
+
+    join(makeVisitConn('after-reload', visit));
+
+    expect(people()).toEqual({ 'after-reload': [2, 'Peer 2'] });
+  });
+
+  it('gives a copied tab a number of its own', () => {
+    const visit = 'a'.repeat(32);
+    join(makeVisitConn('tab', visit));
+    join(makeVisitConn('copied-tab', visit));
+
+    expect(people()).toEqual({ tab: [1, 'Peer 1'], 'copied-tab': [2, 'Peer 2'] });
+  });
+
+  it.each([['too short'], ['A'.repeat(32)], [7], [undefined]])(
+    'reads no visit from a key that no guest page makes: %s',
+    (visitKey) => {
+      join(makeVisitConn('before-reload', visitKey)).fire('close');
+      join(makeVisitConn('after-reload', visitKey));
+
+      expect(people()).toEqual({ 'after-reload': [2, 'Peer 2'] });
+    },
+  );
+
+  it('does not tell the other devices the visit key', () => {
+    const guest = join(makeVisitConn('guest-a', 'a'.repeat(32)));
+    const other = join(makeIncomingConn('guest-b'));
+    vi.runOnlyPendingTimers();
+
+    expect(getState('network.connectedPeers')[0]?.visitKey).toBe('a'.repeat(32));
+    const sent = JSON.stringify([guest, other].map((conn) => conn.send.mock.calls));
+    expect(sent).toContain(MSG.DEVICE_LIST_UPDATE);
+    expect(sent).toContain('Peer 1');
+    expect(sent).not.toContain('a'.repeat(32));
+  });
+
+  it.each([
+    [
+      'an account on a new connection',
+      () => makeVerifiedIncomingConn('minsu-a', verifiedIdentity(MINSU, 'Minsu', 1)),
+      (attempt: number) =>
+        makeVerifiedIncomingConn(`minsu-back-${attempt}`, verifiedIdentity(MINSU, 'Minsu', 1)),
+      'Minsu',
+    ],
+    [
+      'a device with the same identity',
+      () => makeIncomingConn('guest-a'),
+      () => makeIncomingConn('guest-a'),
+      'Peer 1',
+    ],
+  ])(
+    'keeps the number held when the first try to return fails: %s',
+    (_name, first, back, label) => {
+      const departed = join(first());
+      join(makeIncomingConn('guest-b'));
+      departed.fire('close');
+
+      const failed = back(1);
+      handleHostIncomingConnection(failed);
+      join(makeIncomingConn('stranger-1'));
+      failed.fire('close');
+      join(makeIncomingConn('stranger-2'));
+      const returned = join(back(2));
+
+      expect(people()).toEqual({
+        'guest-b': [2, 'Peer 2'],
+        'stranger-1': [3, 'Peer 3'],
+        'stranger-2': [4, 'Peer 4'],
+        [returned.peer]: [1, label],
+      });
+    },
+  );
+
+  it('keeps the number held when an account returns before its old connection closes and fails', () => {
+    const old = join(makeVerifiedIncomingConn('minsu-a', verifiedIdentity(MINSU, 'Minsu', 1)));
+    const failed = makeVerifiedIncomingConn('minsu-b', verifiedIdentity(MINSU, 'Minsu', 1));
+    handleHostIncomingConnection(failed);
+    old.fire('close');
+    failed.fire('close');
+
+    join(makeIncomingConn('stranger'));
+    join(makeVerifiedIncomingConn('minsu-c', verifiedIdentity(MINSU, 'Minsu', 1)));
+
+    expect(people()).toEqual({ stranger: [2, 'Peer 2'], 'minsu-c': [1, 'Minsu'] });
+  });
+
+  it('keeps the number held when the replacement of a live connection fails', () => {
+    join(makeIncomingConn('guest-a'));
+    const failed = makeIncomingConn('guest-a');
+    handleHostIncomingConnection(failed);
+    failed.fire('close');
+
+    join(makeIncomingConn('stranger'));
+    join(makeIncomingConn('guest-a'));
+
+    expect(people()).toEqual({ stranger: [2, 'Peer 2'], 'guest-a': [1, 'Peer 1'] });
+  });
+
+  it('keeps the number of a person who came back and then signs in and out', () => {
+    join(makeIncomingConn('guest-a')).fire('close');
+    const conn = join(makeIncomingConn('guest-a'));
+
+    conn.fire('identity', verifiedIdentity(MINSU, 'Minsu', 5));
+    expect(people()).toEqual({ 'guest-a': [1, 'Minsu'] });
+    conn.fire('identity', null, 'explicit');
+    expect(people()).toEqual({ 'guest-a': [1, 'Peer 1'] });
+  });
+
+  it('does not hold the number of a device that never got in', () => {
+    const conn = makeIncomingConn('guest-a');
+    handleHostIncomingConnection(conn);
+    conn.fire('close');
+
+    join(makeIncomingConn('guest-b'));
+
+    expect(people()).toEqual({ 'guest-b': [1, 'Peer 1'] });
+  });
+
+  it('uses the longest-held number when every other number is taken', () => {
+    const guests = Array.from({ length: MAX_GUEST_SLOTS }, (_, index) =>
+      join(makeIncomingConn(`guest-${index + 1}`)),
+    );
+    guests[4]!.fire('close');
+    guests[1]!.fire('close');
+
+    join(makeIncomingConn('newcomer'));
+    expect(people()['newcomer']).toEqual([5, 'Peer 5']);
+    join(makeIncomingConn('newcomer-2'));
+    expect(people()['newcomer-2']).toEqual([2, 'Peer 2']);
+  });
+
+  it('does not give away the number of a person who came back', () => {
+    const guests = Array.from({ length: MAX_GUEST_SLOTS }, (_, index) =>
+      join(makeIncomingConn(`guest-${index + 1}`)),
+    );
+    guests[4]!.fire('close');
+    join(makeIncomingConn('guest-5'));
+    guests[1]!.fire('close');
+
+    join(makeIncomingConn('newcomer'));
+
+    expect(people()).toMatchObject({ 'guest-5': [5, 'Peer 5'], newcomer: [2, 'Peer 2'] });
+  });
+
+  it('moves the other devices of the host to zero and back with the host account', () => {
+    setState('network.appRole', 'host');
+    join(makeIncomingConn('guest-a'));
+    join(makeVerifiedIncomingConn('minsu', verifiedIdentity(MINSU, 'Minsu', 2)));
+    expect(people()).toMatchObject({ minsu: [2, 'Minsu'] });
+
+    setAuthenticatedPhysicalHost(verifiedIdentity(MINSU, 'Minsu', 0));
+    expect(people()).toMatchObject({ 'guest-a': [1, 'Peer 1'], minsu: [0, 'Minsu'] });
+
+    setState('network.myMemberAuthenticated', false);
+    expect(people()).toMatchObject({ minsu: [2, 'Minsu'] });
   });
 });
 
@@ -1872,6 +2156,19 @@ describe('standard-room account authority', () => {
     expect(first.close).toHaveBeenCalled();
     expect(second.close).toHaveBeenCalled();
     expect(other.close).not.toHaveBeenCalled();
+  });
+
+  it("keeps the host's own devices when a kick names the host's own account", () => {
+    const identity = verifiedIdentity();
+    setAuthenticatedPhysicalHost(identity);
+    const ownerSibling = makeVerifiedIncomingConn('owner-sibling-device', identity);
+    handleHostIncomingConnection(ownerSibling);
+
+    bus.emit('network:request-kick-standard-room-member', { memberId: identity.memberId });
+
+    vi.advanceTimersByTime(300);
+    expect(ownerSibling.send).not.toHaveBeenCalledWith({ type: MSG.KICK_DEVICE });
+    expect(ownerSibling.close).not.toHaveBeenCalled();
   });
 
   it('removes every connected device after a committed "Everyone rejoins" and keeps account grants', () => {

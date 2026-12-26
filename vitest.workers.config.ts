@@ -11,6 +11,9 @@ export default defineConfig({
     include: [
       'src/core/__tests__/control-contracts.test.ts',
       'src/core/__tests__/{about-lifetime-room-count-worker,account-assertion,account-auth,account-auth-request-lifetime,account-auth-sqlite,account-nickname-policy,app-build-floor-app-worker,app-build-floor-contract,app-build-floor-ops,app-maintenance-admin,app-worker-cors,auxiliary-service-maintenance,designsystem-preview-indexing,display-name-policy,event-campaign-route,pro-bot-worker,service-maintenance,standard-room-account-assertion,standard-room-pin-membership}.test.ts',
+      // The commands BOT reads in every app language, and the answers it gives.
+      'src/core/__tests__/pro-bot-control-words.test.ts',
+      'src/chat/__tests__/bot-answer-text.test.ts',
       'src/core/__tests__/account-cookie-ordering.test.ts',
       'src/core/__tests__/screensaver-security.test.ts',
       'src/core/__tests__/announcement-expiry.test.ts',

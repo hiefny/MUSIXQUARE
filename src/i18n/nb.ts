@@ -202,7 +202,8 @@ const nb: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Laster inn…',
   'playlist.track_fallback': 'Spor {{idx}}',
   'playlist.deferred_load_hint': 'Spill av for å laste inn hele sporlisten',
-  'playlist.host_update_required': 'Oppdater enheten som administrerer dette rommet',
+  'playlist.host_answer_pending':
+    'Venter på svar fra vertsenheten\nForespørselen din kan tre i kraft senere',
   'playlist.queue_full': 'Spillelisten er full',
   'playlist.mutation_retry': 'Spillelisten er endret\nPrøv igjen',
   'transfer.host_busy': 'Verten behandler en annen fil\nPrøv igjen snart',
@@ -471,8 +472,23 @@ const nb: Record<I18nKey, string> = {
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er bare tilgjengelig i PRO-rom',
   'chat.bot_processing': 'BOT jobber med saken…',
+  'chat.bot_busy': 'Send den på nytt når den gjeldende forespørselen er ferdig',
   'chat.bot_completed': 'BOT-forespørselen er fullført',
   'chat.bot_failed': 'BOT kunne ikke fullføre forespørselen',
+  'chat.bot_no_results': 'Fant ingen spor som passer. Skriv både tittel og artist',
+  'chat.bot_not_run':
+    'Jeg utførte ikke forespørselen. Prøv for eksempel "legg til to jazzlåter" eller "spill neste spor"',
+  'chat.bot_remove_by_number':
+    'Hvis du bare vil slette noen av sporene, skriv numrene deres, for eksempel "remove track 3"',
+  'chat.bot_clear_hint': 'Hvis du vil slette alle, skriv "clear the playlist"',
+  'chat.bot_track_missing': 'Det finnes ikke noe spor med det nummeret i spillelisten',
+  'chat.bot_playlist_missing': 'Den spillelisten er ikke tilgjengelig',
+  'chat.bot_cleared': 'Spillelisten er tømt. Slettede spor: {{count}}',
+  'chat.bot_list_empty': 'Spillelisten er allerede tom',
+  'chat.bot_playing': 'Starter avspillingen',
+  'chat.bot_playing_track': 'Spiller av spor {{number}}',
+  'chat.bot_paused': 'Avspillingen er satt på pause',
+  'chat.bot_next': 'Går til neste spor',
   'chat.bot_added_tracks': 'Spor lagt til av BOT: {{count}}',
   'chat.bot_added_and_playing': 'Spor lagt til av BOT: {{count}}. Avspillingen er startet',
   'chat.bot_rate_limited': 'Grensen for BOT-forespørsler er nådd. Vent {{duration}} og prøv igjen',
@@ -506,6 +522,9 @@ const nb: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privat til {{name}}',
   'chat.cmd_target_not_found': 'Fant ikke enheten: {{target}}',
   'chat.cmd_no_permission': 'Du har ikke tillatelse',
+  'chat.cmd_self_refused': 'Du kan ikke bruke denne kommandoen på deg selv',
+  'chat.cmd_kick_protected': 'Verten og administratorer kan ikke fjernes',
+  'chat.cmd_kick_protected_pro': 'Rommets eier og administratorer kan ikke fjernes',
   'chat.cmd_nick_changed': 'Kallenavnet er endret til {{name}}',
   'chat.cmd_already_op': '{{name}} er allerede administrator',
   'chat.cmd_not_op': '{{name}} er ikke administrator',
@@ -632,6 +651,8 @@ const nb: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Verten kjører omvisningen\nPrøv igjen når den er ferdig',
   'toast.host_unresponsive_chat': 'Kunne ikke sende meldingen\nVertsenheten svarer ikke',
   'toast.host_unresponsive_blocked': 'Kunne ikke sende forespørselen\nVertsenheten svarer ikke',
+  'toast.host_audio_stopped':
+    'Lyden er stoppet på vertsenheten\nAvspillingen starter når verten slår på lyden',
   'toast.announcement_available': 'Nytt varsel\nSe chatpanelet',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -916,25 +937,26 @@ const nb: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Hvis du fortsetter her, avsluttes den tidligere tilkoblingen.',
   'pro.active_tab_replaced': 'Dette PRO-rommet er allerede åpent i en annen fane',
   'pro.use_this_tab': 'Fortsett her',
-  'pro.upload.retry_unavailable':
-    'Denne opplastingen kan ikke lenger fullføres. Velg filen på nytt.',
+  'pro.upload.retry_unavailable': 'Opplastingen kan ikke lenger fullføres. Start en ny opplasting.',
   'pro.upload.failed_retryable': 'Opplastingen kunne ikke fullføres. Prøv igjen.',
   'pro.upload.empty_file': 'En tom fil kan ikke lastes opp.',
-  'pro.upload.file_too_large': 'Denne filen er større enn grensen på 200 MB per fil.',
-  'pro.upload.quota_exceeded': 'Dette PRO-rommet har nådd lagringsgrensen på 1 GB.',
-  'pro.upload.playlist_full': 'Spillelisten er full.',
+  'pro.upload.file_too_large': 'Grensen på 200 MB per fil er overskredet.',
+  'pro.upload.quota_exceeded':
+    'Dette PRO-rommet har ikke nok plass. Slett noen spor, og last opp på nytt.',
+  'pro.upload.playlist_full': 'Spillelisten er full. Slett noen spor, og last opp på nytt.',
   'pro.upload.room_capacity': 'Dette PRO-rommet har ikke plass til flere spor.',
   'pro.upload.room_state_limit':
-    'Dette PRO-rommet kan ikke ta imot flere endringer akkurat nå. Velg filen på nytt om litt.',
+    'Dette PRO-rommet kan ikke ta imot flere endringer akkurat nå. Start en ny opplasting om litt.',
   'pro.upload.pending_limit':
     'Det er for mange uferdige opplastinger i dette PRO-rommet. Prøv igjen om litt.',
   'pro.upload.playlist_switched':
-    'En annen spilleliste ble aktiv før dette sporet ble lagt til. Velg filen på nytt.',
+    'En annen spilleliste ble aktiv før opplastingen var ferdig. Start en ny opplasting.',
   'pro.upload.permission_required': 'Tillatelse til å administrere medier kreves.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Fullfører opplasting {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Laster opp spor {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Enkelte spor kunne ikke lastes opp',
+  'pro.upload.all_failed_title': 'Opplastingen mislyktes',
   'pro.upload.batch_failed_message':
     '{{failed}} av de {{total}} valgte sporene kunne ikke lastes opp.',
   'pro.upload.cancel_file': 'Avbryt opplasting av {{name}}',

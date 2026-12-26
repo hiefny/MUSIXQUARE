@@ -7158,6 +7158,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-user-select: text;
   }
 
+  /* Korean words stay whole here too; only a longer file name or link breaks. */
+  html:lang(ko) #dialog-overlay.dialog-reading .dialog-message {
+    word-break: keep-all;
+  }
+
   /* A mouse can drag over a dialog's text, a chat message or the current
      track's title to copy part of it (a click on a message still copies all of
      it, src/ui/chat-copy.ts). A touch turns the gate off before a long press

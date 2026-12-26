@@ -174,6 +174,19 @@ describe('peer.ts Standard account identity feedback wiring', () => {
     expect(badge).toHaveBeenCalled();
   });
 
+  it('leaves the member number to the host, whose own number is zero', async () => {
+    const { peer } = await pendingGuest(MEMBER_ID);
+    setState('network.myMemberDisplayNumber', 5);
+
+    peer.fire('room-identity', { ...identity, memberDisplayNumber: 3 });
+    expect(getState('network.myMemberDisplayNumber')).toBe(5);
+
+    setState('network.appRole', 'host');
+    setState('network.hostConn', null);
+    peer.fire('room-identity', { ...identity, memberDisplayNumber: 3 });
+    expect(getState('network.myMemberDisplayNumber')).toBe(0);
+  });
+
   it('ends checking on a deliberate identity clear but keeps it through an expiry', async () => {
     const { peer } = await pendingGuest(null);
 

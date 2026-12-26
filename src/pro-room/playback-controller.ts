@@ -2438,22 +2438,28 @@ function createImplementation(
       ) {
         await ports.runHeartbeat(true);
         if (!commandIsCurrent()) return;
+        const pending = getPendingServerTransition();
         const committed = getCommandPlayback();
-        const current = getPendingServerTransition()?.target ?? committed;
+        const current = pending?.target ?? committed;
+        const followsRemoval =
+          committed?.state === 'idle' &&
+          pending?.basePlaybackRevision === namedTransition?.target.revision;
         if (
           namedTransition &&
           !resubmitted &&
           current &&
           samePlaybackMedia(current, namedTransition.target) &&
-          [current, committed].some(
-            (playback) =>
-              playback?.revision === namedTransition.target.revision &&
-              samePlaybackMedia(playback, namedTransition.target),
-          )
+          (followsRemoval ||
+            [current, committed].some(
+              (playback) =>
+                playback?.revision === namedTransition.target.revision &&
+                samePlaybackMedia(playback, namedTransition.target),
+            ))
         ) {
           // While the press was on its way, the start it names was committed or
-          // moved to another position, as the start of a live is, or both. The
-          // track is still the same, so the press means the same.
+          // moved to another position, as the start of a live is, or both, or it
+          // was prepared again because the outgoing track was removed. The track
+          // is still the same, so the press means the same.
           if (localUiControl) state.pendingLocalUiControls.delete(localUiControl.token);
           return submitPlaybackIntent(intent, undefined, canSubmit, userCommand, seekMedia, true);
         }

@@ -196,7 +196,8 @@ const tr: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Yükleniyor...',
   'playlist.track_fallback': 'Medya {{idx}}',
   'playlist.deferred_load_hint': 'Tüm medya bilgilerini yüklemek için oynatmayı başlat',
-  'playlist.host_update_required': 'Bu odayı yöneten cihazı güncelle',
+  'playlist.host_answer_pending':
+    'Oda sahibinin cihazından yanıt bekleniyor\nİsteğin geç uygulanabilir',
   'playlist.queue_full': 'Çalma listesi dolu',
   'playlist.mutation_retry': 'Çalma listesi değişti\nLütfen tekrar dene',
   'transfer.host_busy': 'Oda sahibi başka bir dosyayı işliyor\nBiraz sonra tekrar dene',
@@ -459,8 +460,23 @@ const tr: Record<I18nKey, string> = {
   'chat.system_sender': 'SİSTEM',
   'chat.bot_unavailable': 'BOT yalnızca PRO odalarında kullanılabilir',
   'chat.bot_processing': 'BOT isteği işliyor...',
+  'chat.bot_busy': 'Mevcut istek tamamlandıktan sonra yeniden gönder',
   'chat.bot_completed': 'BOT isteği tamamlandı',
   'chat.bot_failed': 'BOT isteği tamamlayamadı',
+  'chat.bot_no_results': 'Eşleşen medya bulunamadı. Başlığı sanatçıyla birlikte yaz',
+  'chat.bot_not_run':
+    'Bu isteği çalıştırmadım. "iki caz şarkısı ekle" veya "sonraki şarkıyı çal" gibi bir istek dene',
+  'chat.bot_remove_by_number':
+    'Yalnızca bazı medya öğelerini silmek için numaralarını yaz, örneğin "remove track 3"',
+  'chat.bot_clear_hint': 'Tümünü silmek için "clear the playlist" yaz',
+  'chat.bot_track_missing': 'Çalma listesinde bu numarada medya yok',
+  'chat.bot_playlist_missing': 'Bu çalma listesi kullanılamıyor',
+  'chat.bot_cleared': 'Çalma listesi temizlendi. Silinen medya öğesi: {{count}}',
+  'chat.bot_list_empty': 'Çalma listesi zaten boş',
+  'chat.bot_playing': 'Oynatma başlatılıyor',
+  'chat.bot_playing_track': '{{number}} numaralı medya oynatılıyor',
+  'chat.bot_paused': 'Oynatma duraklatıldı',
+  'chat.bot_next': 'Sonraki medyaya geçiliyor',
   'chat.bot_added_tracks': 'BOT {{count}} medya öğesi ekledi',
   'chat.bot_added_and_playing': 'BOT {{count}} medya öğesi ekledi. Oynatma başladı',
   'chat.bot_rate_limited': 'BOT istek sınırına ulaşıldı. {{duration}} sonra tekrar dene',
@@ -494,6 +510,9 @@ const tr: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Özel · alıcı {{name}}',
   'chat.cmd_target_not_found': 'Cihaz bulunamadı: {{target}}',
   'chat.cmd_no_permission': 'Bu komutu kullanmak için gerekli iznin yok',
+  'chat.cmd_self_refused': 'Bu komutu kendin için kullanamazsın',
+  'chat.cmd_kick_protected': 'Oda sahibi ve yöneticiler çıkarılamaz',
+  'chat.cmd_kick_protected_pro': 'Oda sahibi ve yöneticiler çıkarılamaz',
   'chat.cmd_nick_changed': 'Takma adın {{name}} olarak değiştirildi',
   'chat.cmd_already_op': '{{name}} zaten yönetici',
   'chat.cmd_not_op': '{{name}} yönetici değil',
@@ -618,6 +637,8 @@ const tr: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Oda sahibi turu yürütüyor\nTur bitince lütfen tekrar dene',
   'toast.host_unresponsive_chat': 'Mesaj gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
   'toast.host_unresponsive_blocked': 'İstek gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
+  'toast.host_audio_stopped':
+    'Oda sahibinin cihazında ses durdu\nOda sahibi sesi geri yükleyince oynatma başlar',
   'toast.announcement_available': 'Yeni bir duyuru var\nSohbet panelini kontrol et',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -897,24 +918,27 @@ const tr: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Burada devam edersen önceki bağlantı sonlandırılır.',
   'pro.active_tab_replaced': 'Bu PRO odası başka bir sekmede zaten açık',
   'pro.use_this_tab': 'Buradan devam',
-  'pro.upload.retry_unavailable': 'Bu yükleme artık tamamlanamaz. Dosyayı yeniden seç.',
+  'pro.upload.retry_unavailable': 'Yükleme artık tamamlanamaz. Yeni bir yükleme başlat.',
   'pro.upload.failed_retryable': 'Yükleme tamamlanamadı. Lütfen tekrar dene.',
   'pro.upload.empty_file': 'Boş dosya yüklenemez.',
-  'pro.upload.file_too_large': 'Bu dosya, dosya başına 200 MB sınırını aşıyor.',
-  'pro.upload.quota_exceeded': 'Bu PRO odasının 1 GB depolama sınırı doldu.',
-  'pro.upload.playlist_full': 'Çalma listesi dolu.',
+  'pro.upload.file_too_large': 'Dosya başına 200 MB sınırı aşıldı.',
+  'pro.upload.quota_exceeded':
+    'Bu PRO odasında yeterli alan yok. Birkaç medya öğesini sil, sonra yüklemeyi tekrarla.',
+  'pro.upload.playlist_full':
+    'Çalma listesi dolu. Birkaç medya öğesini sil, sonra yüklemeyi tekrarla.',
   'pro.upload.room_capacity': 'Bu PRO odasına daha fazla medya öğesi eklenemiyor.',
   'pro.upload.room_state_limit':
-    'Bu PRO odası şu anda daha fazla değişiklik kabul edemiyor. Biraz sonra dosyayı yeniden seç.',
+    'Bu PRO odası şu anda daha fazla değişiklik kabul edemiyor. Biraz sonra yeni bir yükleme başlat.',
   'pro.upload.pending_limit':
     'Bu PRO odasında tamamlanmamış çok fazla yükleme var. Biraz sonra tekrar dene.',
   'pro.upload.playlist_switched':
-    'Bu medya öğesi eklenmeden önce başka bir çalma listesi etkin oldu. Dosyayı yeniden seç.',
+    'Yükleme bitmeden önce başka bir çalma listesi etkin oldu. Yeni bir yükleme başlat.',
   'pro.upload.permission_required': 'Medya yönetimi izni gerekli.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Yükleme tamamlanıyor {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Medya öğeleri yükleniyor {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Bazı medya öğeleri yüklenemedi',
+  'pro.upload.all_failed_title': 'Yükleme başarısız oldu',
   'pro.upload.batch_failed_message':
     'İstenen {{total}} medya öğesinin {{failed}} tanesi yüklenemedi.',
   'pro.upload.cancel_file': '{{name}} yüklemesini iptal et',

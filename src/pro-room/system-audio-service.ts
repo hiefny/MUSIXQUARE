@@ -92,6 +92,10 @@ const COORDINATOR_ROUTE = 'pro-coordinator';
 const PLAYBACK_RESTORE_TIMER = 'pro-system-audio-playback-restore';
 const PLAYBACK_RESTORE_DELAYS_MS = [250, 1_000, 2_500, 5_000, 15_000] as const;
 const LEASE_HEARTBEAT_MS = 15_000;
+// The room keeps a claim for 45 seconds from the press and never extends it.
+// One older than this when the share window returns is taken anew, so the stop
+// of the previous media and the publication never race its end.
+const LEASE_CLAIM_RENEW_AGE_MS = 25_000;
 // LAN-direct has no duration cap, so a lost Cloudflare authority plane must
 // not leave an orphaned local publication running forever. Four missed normal
 // heartbeat intervals allow brief edge/API recovery while remaining bounded.
@@ -143,6 +147,8 @@ let holdLocalSharePlaybackRepair: (() => void) | null = null;
 let pendingLocalPlaybackRestore: {
   epoch: number;
   generation: number;
+  /** Asked for during a publisher recovery, whose lease generations it outlives. */
+  recovering: boolean;
   isCurrent: () => boolean;
 } | null = null;
 let playbackRestore: ProRoomPlaybackReconciliationLiveness | null = null;
@@ -562,8 +568,10 @@ function terminateOwnedPublisherRecovery(
   localTrack = null;
   localPublicationId = null;
   resetPublicationHealth();
-  publisherRecoveryFlight = null;
+  // Capture's stop asks for the room's playback, which needs this flight to
+  // tell a share that was live from a start that never was.
   bus.emit('pro-system-audio:lease-lost', reason);
+  if (publisherRecoveryFlight?.token === flight.token) publisherRecoveryFlight = null;
 }
 
 function ownerDisplayName(state: ProRoomSystemAudioState | null): string | null {
@@ -1399,15 +1407,48 @@ export function resumeHiddenProSystemAudioPlaybackRestore(): void {
   retry?.();
 }
 
+/**
+ * This device's capture ends and owes it the room's playback once the room's
+ * share view is idle. A start that never went live asks for nothing here. A
+ * publisher recovery runs only for a share that was live, but it releases and
+ * re-acquires the lease, so the view can be idle or preparing when it fails or
+ * a Stop ends it: the request then waits for the idle view that settles the
+ * recovery's lease, or starts now when that view is already here. Another
+ * device's live share leaves it to the listener record.
+ */
 function restorePlaybackAfterRelease(isCurrent: () => boolean): void {
-  if (latestView.phase !== 'live' || !latestView.isLocalOwner || latestView.generation === null) {
-    return;
-  }
+  const { phase, isLocalOwner, generation } = latestView;
+  const recovering = phase !== 'live' && publisherRecoveryFlight !== null;
+  if ((!recovering && !(phase === 'live' && isLocalOwner)) || generation === null) return;
   pendingLocalPlaybackRestore = {
     epoch: serviceSessionEpoch,
-    generation: latestView.generation,
+    generation,
+    recovering,
     isCurrent,
   };
+  if (isShareViewIdle(latestView)) spendLocalPlaybackRestore(latestView);
+}
+
+function isShareViewIdle(view: ProRoomSystemAudioViewState): boolean {
+  return view.initialized && view.phase === 'idle' && !view.localRequestPending;
+}
+
+/** Runs the restore this device's own ended share asked for, on an idle view. */
+function spendLocalPlaybackRestore(view: ProRoomSystemAudioViewState): boolean {
+  const restore = pendingLocalPlaybackRestore;
+  pendingLocalPlaybackRestore = null;
+  if (
+    !restore ||
+    restore.epoch !== serviceSessionEpoch ||
+    view.generation === null ||
+    view.generation < restore.generation ||
+    (!restore.recovering && view.generation > restore.generation + 1) ||
+    !restore.isCurrent()
+  ) {
+    return false;
+  }
+  resumePlaybackAfterShare(view, restore.isCurrent);
+  return true;
 }
 
 function resumePlaybackAfterShare(
@@ -1500,30 +1541,22 @@ function onControllerState(view: ProRoomSystemAudioViewState): void {
     ownerDisplayName(state),
   );
   if (state) reconcileCoordinatorState(state);
-  if (view.phase !== 'idle' || view.localRequestPending || !view.initialized) {
+  if (!isShareViewIdle(view)) {
     cancelPlaybackRestore();
-    if (pendingLocalPlaybackRestore?.generation !== view.generation || view.localRequestPending) {
-      pendingLocalPlaybackRestore = null;
-    }
+    const pending = pendingLocalPlaybackRestore;
+    const kept = pending?.recovering
+      ? view.phase !== 'live' || view.isLocalOwner
+      : pending?.generation === view.generation && !view.localRequestPending;
+    if (!kept) pendingLocalPlaybackRestore = null;
     return;
   }
-  const localRestore = pendingLocalPlaybackRestore;
-  pendingLocalPlaybackRestore = null;
   const receiverRestore = interruptedReceiverPlayback;
-  if (playbackRestore?.isCurrent()) return;
-  const isReleasedGeneration = (generation: number | null) =>
-    generation !== null &&
-    view.generation !== null &&
-    view.generation >= generation &&
-    view.generation <= generation + 1;
+  if (playbackRestore?.isCurrent()) {
+    pendingLocalPlaybackRestore = null;
+    return;
+  }
+  if (spendLocalPlaybackRestore(view)) return;
   if (
-    localRestore &&
-    localRestore.epoch === serviceSessionEpoch &&
-    isReleasedGeneration(localRestore.generation) &&
-    localRestore.isCurrent()
-  ) {
-    resumePlaybackAfterShare(view, localRestore.isCurrent);
-  } else if (
     receiverRestore?.roomCode === view.roomCode &&
     view.generation !== null &&
     view.generation >= receiverRestore.generation
@@ -1568,6 +1601,7 @@ export function configureProSystemAudioService(
   api: ProRoomApiClient,
   restorePlayback?: (liveness: ProRoomPlaybackReconciliationLiveness) => Promise<boolean>,
   holdPlaybackRepair?: () => void,
+  owePlaybackAfterFailedStart?: () => void,
 ): void {
   if (controller) return;
   restoreYouTubePlayback = restorePlayback ?? null;
@@ -1583,6 +1617,7 @@ export function configureProSystemAudioService(
     release: releaseLocalProSystemAudioLease,
     restorePlaybackAfterRelease,
     holdPlaybackRepair: () => holdLocalSharePlaybackRepair?.(),
+    owePlaybackAfterFailedStart,
     view: getProSystemAudioViewState,
     ownerDisplayName: getProSystemAudioOwnerDisplayName,
     isLocalOwner: isLocalProSystemAudioOwner,
@@ -1802,38 +1837,69 @@ function beginLocalProSystemAudioLeaseAttempt(signal?: AbortSignal): ProSystemAu
         : null,
   };
   localLeaseAttemptOwner = owner;
+  const claimedAtMs = Date.now();
 
-  const result = acquireLocalProSystemAudioLease(signal).then(
-    (state) => {
-      const lease = activeController?.getCurrentLease();
-      if (
-        controller === activeController &&
-        isServiceSessionCurrent(epoch) &&
-        lease?.hasCredential &&
-        state.status !== 'idle' &&
-        lease.roomCode === latestSnapshot?.roomCode &&
-        lease.generation === state.generation
-      ) {
-        owner.identity = {
-          epoch,
-          roomCode: lease.roomCode,
-          generation: lease.generation,
-        };
-      }
-      return state;
-    },
-    (error) => {
-      cancelLeaseAttemptPublisherPreflight(owner);
-      throw error;
-    },
-  );
+  const acquire = (): Promise<ProRoomSystemAudioState> =>
+    acquireLocalProSystemAudioLease(signal).then(
+      (state) => {
+        const lease = activeController?.getCurrentLease();
+        if (
+          controller === activeController &&
+          isServiceSessionCurrent(epoch) &&
+          lease?.hasCredential &&
+          state.status !== 'idle' &&
+          lease.roomCode === latestSnapshot?.roomCode &&
+          lease.generation === state.generation
+        ) {
+          owner.identity = {
+            epoch,
+            roomCode: lease.roomCode,
+            generation: lease.generation,
+          };
+        }
+        return state;
+      },
+      (error) => {
+        cancelLeaseAttemptPublisherPreflight(owner);
+        throw error;
+      },
+    );
+  const result = acquire();
+  // This attempt's newest request; its release waits for that one's grant.
+  let requested: Promise<unknown> = result;
   let releaseFlight: Promise<ProRoomSystemAudioState | null> | null = null;
+
+  const confirmClaim = async (): Promise<void> => {
+    const ownsAttempt = (): boolean =>
+      localLeaseAttemptOwner === owner &&
+      controller === activeController &&
+      isServiceSessionCurrent(epoch);
+    const holdsClaim = (): boolean =>
+      ownsAttempt() && owner.identity !== null && isLocalLeaseCurrent(owner.identity);
+    if (holdsClaim() && Date.now() - claimedAtMs < LEASE_CLAIM_RENEW_AGE_MS) return;
+    if (!activeController || !ownsAttempt()) throw new Error('PRO_SYSTEM_AUDIO_LEASE_UNAVAILABLE');
+    beginExpectedLeaseTransition(epoch);
+    try {
+      if (holdsClaim()) notifyMutation(await activeController.releaseProSystemAudioLease());
+      await acquire();
+      if (!holdsClaim()) throw new Error('PRO_SYSTEM_AUDIO_LEASE_UNAVAILABLE');
+      // The end of the first claim dropped the preflight warmed for it.
+      owner.publisherPreflight ??= beginProSystemAudioSfuPublisherPreflight();
+    } finally {
+      endExpectedLeaseTransition(epoch);
+    }
+  };
 
   return {
     result,
+    confirmClaim: () => {
+      const confirmation = confirmClaim();
+      requested = confirmation;
+      return confirmation;
+    },
     releaseIfCurrent: () => {
       if (releaseFlight) return releaseFlight;
-      releaseFlight = result
+      releaseFlight = requested
         .then(
           () => undefined,
           () => undefined,

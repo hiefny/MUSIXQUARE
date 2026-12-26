@@ -21,7 +21,6 @@ import {
   setCurrentAudioBuffer,
   setPlayerNode,
 } from '../_state.ts';
-import { rememberInterruptedGuestFile } from '../guest-file-pause.ts';
 import { initPlayback } from '../playback.ts';
 import {
   pause,
@@ -42,6 +41,7 @@ import {
 import { broadcast, sendToHost } from '../../network/peer.ts';
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
+import { resetFileRequestAuthority } from '../../network/file-request-authority.ts';
 import type { ConnectedPeer, DataConnection, PlaylistItem } from '../../types/index.ts';
 import { log } from '../../core/log.ts';
 import { configureSystemAudioCaptureActivityProbe } from '../../audio/system-audio-policy.ts';
@@ -366,6 +366,102 @@ describe('pause', () => {
     expect(getState('playback.activity')).toBe('paused');
   });
 
+  describe('a host pause on a guest that shows no media', () => {
+    const send = vi.fn();
+    const conn = dataConnection('host-1', send);
+
+    function joinIdle(): void {
+      send.mockClear();
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', conn);
+      setState('network.connectionType', 'local');
+      setState('playlist.items', [playlistItem(QID_OLD, 'song.mp3', 'Song')]);
+      setState('playlist.currentQueueItemId', QID_OLD);
+      initPlayback();
+      markQueueAuthorityReady(conn);
+    }
+
+    it.each(['seek', 'pause'])(
+      'shows the file it kept through a share, paused there (%s)',
+      async (reason) => {
+        joinIdle();
+        setResidentFile(QID_OLD, 0, 'song.mp3');
+        setCurrentAudioBuffer({ duration: 180 } as AudioBuffer);
+
+        await handleData({ type: MSG.PAUSE, time: 42, queueItemId: QID_OLD, reason }, conn);
+
+        expect(getState('playback.mode')).toBe('file');
+        expect(getState('playback.activity')).toBe('paused');
+        expect(getState('player.pausedAt')).toBe(42);
+        expect(getState('player.currentTrackMeta')).toMatchObject({ queueItemId: QID_OLD });
+        expect(send).not.toHaveBeenCalled();
+        expect(showToast).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['stop', 'transition'])('stays empty on a %s', async (reason) => {
+      joinIdle();
+      setResidentFile(QID_OLD, 0, 'song.mp3');
+      setCurrentAudioBuffer({ duration: 180 } as AudioBuffer);
+
+      await handleData({ type: MSG.PAUSE, time: 0, queueItemId: QID_OLD, reason }, conn);
+
+      expect(getState('playback.mode')).toBeNull();
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it('asks for the file it missed while a share or the demo ran', async () => {
+      joinIdle();
+
+      await handleData({ type: MSG.PAUSE, time: 42, queueItemId: QID_OLD, reason: 'seek' }, conn);
+
+      expect(send).toHaveBeenCalledOnce();
+      expectCorrelatedRequest(send, {
+        type: MSG.REQUEST_CURRENT_FILE,
+        queueItemId: QID_OLD,
+        name: 'song.mp3',
+        reason: 'no_buffer',
+      });
+      expect(getState('player.pausedAt')).toBe(42);
+    });
+
+    it.each([
+      {
+        name: 'the pause of a normal join, which the file follows',
+        reason: 'pause',
+        arrange: () => undefined,
+      },
+      {
+        name: 'a joining device whose route is not known yet, which the file follows',
+        reason: 'seek',
+        arrange: () => setState('network.connectionType', 'unknown'),
+      },
+      {
+        name: 'a file that is arriving',
+        reason: 'seek',
+        arrange: () => setState('transfer.state', TRANSFER_STATE.RECEIVING),
+      },
+      {
+        name: 'a file that waits for the end of the demo',
+        reason: 'seek',
+        arrange: () => setResidentFile(QID_OLD, 0, 'song.mp3'),
+      },
+      {
+        name: 'a running demo',
+        reason: 'seek',
+        arrange: () => setState('demo.active', true),
+      },
+    ])('asks for nothing on $name', async ({ reason, arrange }) => {
+      joinIdle();
+      arrange();
+
+      await handleData({ type: MSG.PAUSE, time: 42, queueItemId: QID_OLD, reason }, conn);
+
+      expect(send).not.toHaveBeenCalled();
+      expect(getState('playback.activity')).not.toBe('paused');
+    });
+  });
+
   it('reuses an idle late-join PAUSE position when an operator requests play', async () => {
     const conn = { open: true, peer: 'host-1' } as DataConnection;
     setState('network.appRole', 'guest');
@@ -492,7 +588,9 @@ describe('togglePlay file pipeline guard', () => {
     togglePlay();
 
     await vi.waitFor(() =>
-      expect(playTrack).toHaveBeenCalledWith(QID_NEW, undefined, { explicitPlaybackIntent: true }),
+      expect(playTrack).toHaveBeenCalledWith(QID_NEW, undefined, {
+        explicitPlaybackIntent: true,
+      }),
     );
   });
 
@@ -678,6 +776,7 @@ describe('handleRequestPlay file pipeline guard', () => {
     await vi.waitFor(() =>
       expect(playTrack).toHaveBeenCalledWith(QID_OLD, undefined, {
         explicitPlaybackIntent: true,
+        requestedBy: opConn,
       }),
     );
   });
@@ -705,7 +804,10 @@ describe('handleRequestPlay file pipeline guard', () => {
     await handleData({ type: MSG.REQUEST_PLAY, time: 0, queueItemId: QID_OLD }, opConn);
 
     await vi.waitFor(() =>
-      expect(playTrack).toHaveBeenCalledWith(QID_NEW, undefined, { explicitPlaybackIntent: true }),
+      expect(playTrack).toHaveBeenCalledWith(QID_NEW, undefined, {
+        explicitPlaybackIntent: true,
+        requestedBy: opConn,
+      }),
     );
   });
 
@@ -727,6 +829,7 @@ describe('handleRequestPlay file pipeline guard', () => {
     await vi.waitFor(() =>
       expect(playTrack).toHaveBeenCalledWith(QID_OLD, undefined, {
         explicitPlaybackIntent: true,
+        requestedBy: opConn,
       }),
     );
   });
@@ -876,7 +979,7 @@ describe('handlePlayMsg orphaned-pipeline recovery', () => {
     });
   });
 
-  it("asks once for the file a demo interrupted, at the host's position after the demo", async () => {
+  it("asks once for the file a demo interrupted, at the host's positions after the demo", async () => {
     const exactHostSend = vi.fn();
     const hostConn = dataConnection('host-1', exactHostSend);
     setState('network.hostConn', hostConn);
@@ -889,11 +992,9 @@ describe('handlePlayMsg orphaned-pipeline recovery', () => {
     const isRequest = ([frame]: unknown[]) =>
       (frame as { type?: string }).type === MSG.REQUEST_CURRENT_FILE;
 
-    // A seek in a paused room names a file no demo interrupted.
+    setState('demo.active', true);
     await handleData(position, hostConn);
-    expect(exactHostSend.mock.calls.filter(isRequest)).toHaveLength(0);
-
-    rememberInterruptedGuestFile(QID_NEW);
+    setState('demo.active', false);
     await handleData({ ...position, time: 0, reason: 'stop' }, hostConn);
     expect(exactHostSend.mock.calls.filter(isRequest)).toHaveLength(0);
 
@@ -906,8 +1007,15 @@ describe('handlePlayMsg orphaned-pipeline recovery', () => {
       reason: 'no_buffer',
     });
 
-    await handleData(position, hostConn);
+    // The host moves within the paused track before the file arrives.
+    await handleData({ ...position, time: 70 }, hostConn);
+    expect(getState('player.pausedAt')).toBe(70);
     expect(exactHostSend.mock.calls.filter(isRequest)).toHaveLength(1);
+
+    // A request that ended without the file does not stand in the way.
+    resetFileRequestAuthority();
+    await handleData(position, hostConn);
+    expect(exactHostSend.mock.calls.filter(isRequest)).toHaveLength(2);
   });
 
   it('does not fire the recovery request while a pipeline is inbound (DOWNLOADING)', async () => {

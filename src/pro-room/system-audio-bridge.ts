@@ -8,6 +8,13 @@ import type { ProRoomSystemAudioViewState } from './system-audio-controller.ts';
  */
 export interface ProSystemAudioLeaseAttempt {
   readonly result: Promise<ProRoomSystemAudioState>;
+  /**
+   * The share window is back: make sure that the room still holds this
+   * attempt's claim with time left to publish, and take it again when a slow
+   * choice outlasted it. Rejects when the room does not give it. The attempt's
+   * release covers the claim it ends up with.
+   */
+  confirmClaim(): Promise<void>;
   releaseIfCurrent(): Promise<ProRoomSystemAudioState | null>;
 }
 
@@ -17,6 +24,7 @@ interface ProSystemAudioBridgeAdapter {
   release(): Promise<ProRoomSystemAudioState | null>;
   restorePlaybackAfterRelease?(isCurrent: () => boolean): void;
   holdPlaybackRepair?(): void;
+  owePlaybackAfterFailedStart?(): void;
   view(): ProRoomSystemAudioViewState;
   ownerDisplayName(): string | null;
   isLocalOwner(): boolean;
@@ -41,6 +49,7 @@ const unavailableView = (): ProRoomSystemAudioViewState => ({
 let adapter: ProSystemAudioBridgeAdapter = {
   beginLeaseAttempt: () => ({
     result: Promise.reject(new Error('PRO_SYSTEM_AUDIO_NOT_CONFIGURED')),
+    confirmClaim: () => Promise.reject(new Error('PRO_SYSTEM_AUDIO_NOT_CONFIGURED')),
     releaseIfCurrent: () => Promise.resolve(null),
   }),
   publish: () => Promise.reject(new Error('PRO_SYSTEM_AUDIO_NOT_CONFIGURED')),
@@ -83,6 +92,16 @@ export function releaseLocalProSystemAudioLease(): Promise<ProRoomSystemAudioSta
  */
 export function holdProPlaybackRepairForLocalShare(): void {
   adapter.holdPlaybackRepair?.();
+}
+
+/**
+ * This device's own PRO share start ends without a share after its STOP of the
+ * previous media, while the start is still pending. RO-21
+ * (src/pro-room/runtime.ts) then owes the room's checkpoint, and re-applies it
+ * once the start has settled and the room's share view is idle.
+ */
+export function oweProPlaybackAfterFailedShareStart(): void {
+  adapter.owePlaybackAfterFailedStart?.();
 }
 
 /** Explicit successful capture stops may resume canonical playback once the lease is idle. */

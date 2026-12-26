@@ -206,7 +206,9 @@ Node 24.20.0, npm 12.0.2, Vitest 5.0.3, 로컬 실행만. 실제 R2와 자격 �
   `describeProRoomUploadFailures` 한 곳에 있고, 테스트가 그 안의 코드마다 PRO 클라이언트나
   Worker의 생성 지점이 있는지 확인한다.
 - **대화상자 문장만 쓴다.** 실패 목록이 토스트 문구(마침표 없음, 문장마다 줄바꿈)와
-  대화상자 문장을 섞어 썼다. 파일마다 한 줄, 이유는 대화상자 문장 하나다. 새 키 6개
+  대화상자 문장을 섞어 썼다. 파일마다 한 줄, 이유는 대화상자 문장 하나다
+  (그 뒤 바꿈: 이유가 같은 파일이 둘 이상이면 이유를 한 번만 적고 그 아래에 파일 이름을 나열한다.
+  그래서 이유 문장은 "이 파일"처럼 파일 하나만 가리키지 않는다). 새 키 6개
   (`pro.upload.file_too_large`·`quota_exceeded`·`playlist_full`·`playlist_changed`·
   `playlist_switched`·`permission_required`)와 줄 형식 `pro.upload.failed_file`을
   42개 언어에 더했다(`playlist_changed`는 6차에서 지웠다). 일본어·중국어는 전각

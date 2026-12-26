@@ -175,7 +175,7 @@ pathological-bitrate file), `small2.mp3`. Host + guest.
 **Expected:**
 
 - Within 10 seconds of attempting track 1, a toast appears (`"디코딩이
-너무 오래 걸려요. 다음 곡으로 넘어갑니다."`)
+  너무 오래 걸려요. 다음 곡으로 넘어갑니다."`)
 - Playback auto-advances to track 2 (`small2.mp3`)
 - Console shows `[Lifecycle] DECODING → FAILED` then a new `DOWNLOADING`
   from the host's advance
@@ -315,8 +315,9 @@ pathological-bitrate file), `small2.mp3`. Host + guest.
 - With a YouTube playlist playing, the current video is the first of a shuffled
   order of its videos. Every other video plays once, also those that already
   played, and then the next track starts. A video chosen by hand starts such an
-  order again, and with repeat-all each round keeps the same order. PRO rooms
-  behave alike.
+  order again, and with repeat-all each round keeps the same order. Previous on
+  the first video of the order, with no track before the playlist, starts that
+  video again and keeps the order. PRO rooms behave alike.
 
 ---
 

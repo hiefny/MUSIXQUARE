@@ -69,6 +69,7 @@ vi.mock('../../audio/engine.ts', () => ({
 }));
 vi.mock('../../audio/system-capture.ts', () => ({
   isSystemAudioActive: vi.fn(() => false),
+  getSystemAudioReplacedPlayback: vi.fn(() => null),
   stopSystemAudioCapture: vi.fn(),
 }));
 vi.mock('../../audio/effects.ts', async (importOriginal) => {

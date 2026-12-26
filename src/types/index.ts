@@ -342,6 +342,8 @@ export interface ConnectedPeer {
   connectionType: 'local' | 'remote' | 'unknown';
   /** Cosmetic coarse OS category supplied by the connected browser. */
   devicePlatform?: DevicePlatform;
+  /** Random key of the guest tab's visit (network/room-visit.ts). Never sent on. */
+  visitKey?: string;
   lastHeartbeat: number;
   /** Server-verified standard-room person identity, independent of peerId. */
   memberId?: StandardRoomMemberIdentity['memberId'];
@@ -1245,16 +1247,33 @@ export interface PresenceNotice {
   name: string;
 }
 
+export interface TrackAdditionNotice {
+  name: string;
+  count: number;
+  /** The first added track, as the playlist shows it. */
+  title: string;
+}
+
 export interface SystemChatMessageOptions {
   /** The first line heads command output (/help, /users, /debug). */
   heading?: boolean;
   /** A join or leave notice: a crowd shares one row, and the row cap removes it first. */
   presence?: PresenceNotice;
+  /** Uploaded files that one person adds in a row share a row that counts them. */
+  addition?: TrackAdditionNotice;
   /**
    * Names a row that says nothing new when it repeats: it is left out while
    * only system rows follow the last one with this name.
    */
   repeatKey?: string;
+}
+
+/** What a step to the next track or video hands on to the track it starts. */
+export interface NextTrackOptions {
+  /** The room is paused: the track is loaded for everyone and waits at its start. */
+  startPaused?: boolean;
+  /** The administrator whose request started this track; its notices go there too. */
+  requestedBy?: DataConnection;
 }
 
 interface BaseEventMap {
@@ -1355,14 +1374,15 @@ interface BaseEventMap {
 
   // ── Playlist ──────────────────────────────────────────────────────
   'playlist:prev-track': [];
-  'playlist:next-track': [];
+  'playlist:next-track': [options?: NextTrackOptions];
   'playlist:toggle-repeat': [];
   'playlist:toggle-shuffle': [];
   'playlist:shuffle-order-changed': [];
   'playlist:play-track': [
     queueItemId: QueueItemId,
     subIndex?: number,
-    options?: {
+    options?: NextTrackOptions & {
+      /** The host tapped the row: move to the Play tab. Any other start stays put. */
       navigateToPlay?: boolean;
       explicitPlaybackIntent?: boolean;
       continuesVideoOrder?: boolean;
@@ -1516,7 +1536,7 @@ interface BaseEventMap {
   'youtube:stop-playback': [];
   'youtube:skip-time': [seconds: number];
   'youtube:seek-to': [seconds: number];
-  'youtube:try-next-internal': [callback: (success: boolean) => void];
+  'youtube:try-next-internal': [callback: (success: boolean) => void, options?: NextTrackOptions];
   'youtube:try-prev-internal': [callback: (success: boolean) => void];
   /**
    * Emitted by iframe.ts when the YouTube IFrame auto-advances between
@@ -1555,7 +1575,7 @@ interface BaseEventMap {
   'youtube:stop-mode': [opts?: { silent?: boolean }];
   'youtube:refresh-display': [];
   'youtube:set-volume': [volumePercent: number];
-  'youtube:sub-seek': [queueItemId: QueueItemId, subIdx: number, isCurrent: boolean];
+  'youtube:sub-seek': [queueItemId: QueueItemId, subIdx: number, navigateToPlay: boolean];
   'youtube:populate-sub-items': [playlistId: string | null, queueItemId: QueueItemId];
 
   // ── Network ───────────────────────────────────────────────────────
@@ -1638,7 +1658,8 @@ interface BaseEventMap {
   'standard-room:operator-file-received': [
     file: File,
     acknowledge: (outcome: true | false | 'queue-full') => void,
-    sourceConnection?: DataConnection,
+    sourceConnection: DataConnection,
+    uploadId?: string,
     /** The playlist that was active when the upload began. */
     targetSlot?: number,
   ];
@@ -1648,6 +1669,7 @@ interface BaseEventMap {
     count: number,
     firstTitle?: string,
   ];
+  /** 'accept-timeout' is no failure yet: the host may still apply the request. */
   'standard-room:queue-mutation-failed': [
     reason: 'send-failed' | 'accept-timeout' | 'settle-timeout' | 'rejected',
     code:
@@ -1778,6 +1800,11 @@ interface BaseEventMap {
    * lease ends once the room has answered that release.
    */
   'system-audio:start-settled': [event: Readonly<{ started: boolean }>];
+  /**
+   * This device's capture began or ended, however it ended. The settings
+   * screen shows Center while it runs (isSystemAudioCaptureActive).
+   */
+  'system-audio:capture-changed': [];
   'system-audio:stop': [options?: { reason?: SystemAudioStopReason }];
   'system-audio:force-stop': [];
   'system-audio:streams-ready': [];

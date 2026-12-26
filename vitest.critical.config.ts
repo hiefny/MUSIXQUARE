@@ -52,7 +52,7 @@ export default defineConfig({
       // A local-file PLAY's foreground clock check over the same owners: its
       // `/debug sync` counts path by path (Phase 7 7C-3).
       'src/player/__tests__/output-recovery-play-counts.test.ts',
-      'src/storage/__tests__/preload.test.ts',
+      'src/storage/__tests__/{preload,preload-lane-ownership}.test.ts',
       'src/network/transport/__tests__/{cloudflare-signaling,cloudflare-signaling-worker}.test.ts',
       // The link-liveness owner (RO-15): enrolled in Phase 4 C5-6, the resume probe since C5-7,
       // the side route's outage deadline since C5-9 (its owner unit suite and the

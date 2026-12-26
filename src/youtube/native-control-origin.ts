@@ -375,8 +375,12 @@ export function observeYouTubeProgrammaticSeekState(
 export function isYouTubePauseUnreported(player: YouTubePlayerInstance): boolean {
   const instrumentation = instrumentationByPlayer.get(player);
   if (!instrumentation) return false;
+  const isNewestPause = () =>
+    instrumentation.expected[instrumentation.expected.length - 1]?.activity === 'paused';
+  // A video that is paused while it buffers stays BUFFERING and never reports it.
+  if (isNewestPause() && player.getPlayerState?.() === 3) return true;
   pruneExpected(instrumentation);
-  return instrumentation.expected[instrumentation.expected.length - 1]?.activity === 'paused';
+  return isNewestPause();
 }
 
 /** Arm the initial state expected from a newly-ready iframe instance. */

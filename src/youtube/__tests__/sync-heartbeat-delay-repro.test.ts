@@ -201,8 +201,13 @@ describe('heartbeat projection boundaries', () => {
     },
   );
 
-  it.each([2, 3, 5])('does not advance a host state %i snapshot with its age', async (state) => {
-    const player = installGuest(true);
+  it.each([
+    [2, 0],
+    // Behind the host: one that is ahead of a host that waits for data plays on.
+    [3, -8],
+    [5, 0],
+  ])('does not advance a host state %i snapshot with its age', async (state, extraLeadSec) => {
+    const player = installGuest(true, extraLeadSec);
     const sentAt = getHostNow();
     await advance(4000);
     heartbeat(sentAt, { state });

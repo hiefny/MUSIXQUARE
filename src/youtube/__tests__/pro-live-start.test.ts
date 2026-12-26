@@ -407,6 +407,24 @@ describe('a PRO room starts a live at one shared position', () => {
     expectNow(room.fake.getCurrentTime(), live.head());
   });
 
+  it('starts anew at the present while its iframe names only an older part after a rest', async () => {
+    const room = await setUpProRoom(['playback.control']);
+    const live = makeIframeLive(room.fake, {
+      ageSec: 30 * HOUR,
+      rewindSec: 4 * HOUR,
+      loadsAhead: true,
+      hearsLateSec: 17,
+    });
+    await room.play(0, 'zero-start', 8_000);
+    room.fake.pauseVideo();
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    await room.play(0, 'zero-start', 10_000);
+
+    expect(room.fake.__state).toBe(1);
+    expectNow(room.fake.getCurrentTime(), live.head());
+  });
+
   it('plays the live on a listener that cannot move the room', async () => {
     const room = await setUpProRoom([]);
     makeIframeLive(room.fake, { ageSec: 30 * HOUR, rewindSec: 4 * HOUR });

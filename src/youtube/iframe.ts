@@ -89,6 +89,7 @@ import { fetchPlaylistSubTitles } from './search.ts';
 import { getPlaylistSubItems } from './queue-manifest.ts';
 import { forgetRefusedVideos, isEveryTrackRefused, noteRefusedVideo } from './refused-videos.ts';
 import { configureYouTubeIframeRuntimeHooks } from './iframe-runtime-bridge.ts';
+import { noteGuestYouTubeState } from './guest-load-time.ts';
 import {
   guestRendezvousSync,
   isGuestYouTubeTransitionPending,
@@ -3417,6 +3418,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
   if (staleReusedFeedback) return;
 
   observeYouTubeNativeControlState(player, state);
+  noteGuestYouTubeState(player, state);
 
   if (state !== YT.PlayerState.ENDED) {
     cancelGuestEndedFallback();
@@ -4120,6 +4122,7 @@ function updateYouTubeUI(): void {
         isLive && isVideoDataForCurrentSelection(videoData.video_id, playlistIdx)
           ? (readYouTubeLiveTimeline({
               getVideoData: () => videoData,
+              getPlayerState: () => state,
               getCurrentTime: () => currentTime,
               getDuration: () => rawDuration,
               playerInfo: player.playerInfo,

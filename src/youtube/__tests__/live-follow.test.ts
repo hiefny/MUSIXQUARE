@@ -246,6 +246,31 @@ describe.each(LENGTHS)('a host whose iframe names %s plays past it', (_length, o
     ).toBeCloseTo(behind, 0);
   });
 
+  it('keeps the right end of its bar at the present after a rest in which it went back', async () => {
+    const current = await setUp('host');
+    const live = makeIframeLive(current.iframe(), {
+      ...LIVE,
+      loadsAhead: true,
+      hearsLateSec: 120,
+    });
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(10_000);
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(20_000);
+    bus.emit('youtube:seek-to', live.head() - 300);
+    const bar = vi.fn();
+    bus.on('ui:time-update', bar);
+    await current.advanceTo(200_000);
+
+    // The first part that the iframe names now is minutes old.
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(206_000);
+
+    expect(current.iframe().__state).toBe(1);
+    const { head } = bar.mock.lastCall![4] as { head: number };
+    expect(live.head() - head).toBeLessThan(AT_PRESENT_SEC);
+  });
+
   it.each([true, false])(
     'returns to the present from an old part that its iframe loaded long ago (guest: %s)',
     async (withGuest) => {

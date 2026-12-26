@@ -15,6 +15,7 @@ import {
   YOUTUBE_ARM_RELEASE_ACK_TIMEOUT_MS,
   YOUTUBE_LIVE_HEAD_TOLERANCE_SEC,
   YOUTUBE_RELEASE_CATCH_UP_TOLERANCE_MS,
+  YOUTUBE_SEEK_SETTLE_MS,
 } from './constants.ts';
 import {
   isYouTubeAudioRestored,
@@ -25,6 +26,7 @@ import {
   isPastYouTubeLiveHead,
   isYouTubeLive,
   readYouTubeLength,
+  readYouTubeLiveTimeline,
   resolveYouTubeLiveStart,
 } from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
@@ -634,7 +636,9 @@ export class YouTubeAuthorityArmController {
     const position = run.player.getCurrentTime();
     const start =
       run.roomStart.kind === 'fresh' || isPastYouTubeLiveHead(run.player, run.targetSeconds)
-        ? (resolveYouTubeLiveStart(run.player, position) ?? position)
+        ? (resolveYouTubeLiveStart(run.player, position) ??
+          readYouTubeLiveTimeline(run.player)?.head ??
+          position)
         : Math.max(position, run.targetSeconds);
     return Math.abs(start - run.targetSeconds) > YOUTUBE_LIVE_HEAD_TOLERANCE_SEC ? start : null;
   }
@@ -656,13 +660,19 @@ export class YouTubeAuthorityArmController {
    * goes to the run's own iframe without that check.
    */
   #settle(run: ActiveRun): void {
+    let soughtAtMs = 0;
     settleYouTubeAtTarget(
       (seek) =>
         this.#isCurrent(run) && run.phase === 'settling' && (seek || this.#ensurePlayerCurrent(run))
           ? run.player
           : null,
-      // Each poll reads the target first: a live is at it wherever it stops.
-      (seek) => (run.live && !seek ? this.#livePosition(run) : run.targetSeconds),
+      // Each poll reads the target first: a live is at it wherever it stops, once
+      // the iframe no longer answers with its position from before the seek.
+      (seek) => {
+        if (seek) soughtAtMs = this.#now();
+        const hasAnswered = !seek && this.#now() - soughtAtMs >= YOUTUBE_SEEK_SETTLE_MS;
+        return run.live && hasAnswered ? this.#livePosition(run) : run.targetSeconds;
+      },
       (player) => this.#currentVideoId(player) === run.identity.videoId,
       // The position last, the re-seek at once, a failure on the first seek.
       false,

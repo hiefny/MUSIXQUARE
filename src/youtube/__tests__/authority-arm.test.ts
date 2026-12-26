@@ -1127,6 +1127,39 @@ describe('YouTubeAuthorityArmController', () => {
     });
   });
 
+  it("takes a live's place only once its iframe answers with it after the last seek", async () => {
+    const HOUR = 60 * 60;
+    const { controller, player } = makeHarness();
+    makeIframeLive(player, { ageSec: 30 * HOUR, rewindSec: 4 * HOUR });
+    // It lands at the start of a part that it has to load, exactly once it holds
+    // it, and answers with the place before for a moment after each seek.
+    const { seekTo, getCurrentTime } = player;
+    let before = 0;
+    let soughtAt = -Infinity;
+    let hasLoaded = false;
+    player.getCurrentTime = () => (Date.now() - soughtAt < 200 ? before : getCurrentTime());
+    player.seekTo = (seconds, allowAhead) => {
+      before = getCurrentTime();
+      soughtAt = Date.now();
+      seekTo(hasLoaded ? seconds : seconds - 4, allowAhead);
+      hasLoaded = true;
+    };
+    const targetSeconds = 29 * HOUR + 4;
+
+    await prepareReady(controller, 'resident', targetSeconds);
+    const committed = controller.commit({
+      ...identity,
+      executeDelayMs: 0,
+      targetSeconds: targetSeconds + 1.5,
+      timingMode: 'scheduled-control',
+    });
+    await vi.runAllTimersAsync();
+
+    const applied = (await committed) as { status: string; targetSeconds: number };
+    expect(applied.status).toBe('applied');
+    expect(applied.targetSeconds).toBeCloseTo(targetSeconds + 1.5, 2);
+  });
+
   describe('PRO late cohort join (pinned 2026-10-30)', () => {
     // The COMMIT lead is the Worker's (the copy pro-room-playback-timing.test.ts
     // pins); the App's late-join lead comes from

@@ -681,6 +681,35 @@ describe('Standard host pausing while an earlier press still settles', () => {
     expect(nextTrack).toHaveBeenCalledExactlyOnceWith({ startPaused: true });
   });
 
+  it('keeps a Pause pressed while the video buffers, which its iframe never reports', async () => {
+    const { current } = await playingHost();
+    const nextTrack = vi.fn();
+    bus.on('playlist:next-track', nextTrack);
+    const fake = current.iframe();
+    fake.__setState(3);
+    await wait(current, 300);
+    fake.pauseVideo = () => {};
+    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 60_000);
+    expect(isStandardHostYouTubePausing()).toBe(true);
+
+    const frameIndex = current.sent.length;
+    bus.emit('youtube:toggle-play');
+    await wait(current, 6_000);
+    expect(fake.__state).toBe(1);
+    expect(isStandardHostYouTubePausing()).toBe(false);
+    expect(roomStates(current, frameIndex).at(-1)).toMatch(/ 1$/);
+
+    fake.__setState(3);
+    await wait(current, 300);
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 10_000);
+    fake.__onError?.({ data: 150, target: fake });
+    await wait(current, 1_000);
+    expect(nextTrack).toHaveBeenCalledExactlyOnceWith({ startPaused: true });
+  });
+
   it('stays on a video that was paused while it loaded, however long it buffers', async () => {
     const { current } = await playingHost();
     const nextTrack = vi.fn();

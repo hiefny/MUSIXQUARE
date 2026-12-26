@@ -332,6 +332,19 @@ describe('manual sync initial editor selection', () => {
   });
 
   it.each([
+    ['-99999.9999', '-99999.99'],
+    ['-99999,9999', '-99999,99'],
+    ['12.3456', '12.34'],
+    // Three digits after a comma can be the thousands of 1,250.
+    ['1,2503', '1,250'],
+  ])('keeps the typed number %s clear of the clear button as %s', (typed, kept) => {
+    openDemoSyncRuntime();
+    editor().textContent = typed;
+    editor().dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+    expect(editor().textContent).toBe(kept);
+  });
+
+  it.each([
     ['120 ms', '120'],
     ['-80ms', '-80'],
     ['\u2013120', '-120'],

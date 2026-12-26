@@ -8549,8 +8549,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-sub);
     line-height: 1.6;
     word-break: keep-all;
-    /* No single word on a last line, for each of the lines the copy sets. */
-    text-wrap: pretty;
+  }
+
+  /* No single word on a last line, for each of the lines the copy sets. Only
+     where auto-phrase is known (Chromium): Safari's `pretty` also splits a line
+     that fits, because the text is as wide as its longest line. */
+  @supports (word-break: auto-phrase) {
+    .demo-step-copy p,
+    .ob-slide .ob-desc {
+      text-wrap: pretty;
+    }
   }
 
   .ob-slide .ob-icon-circle {
@@ -9576,6 +9584,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      longer word or link still breaks, also where `anywhere` is unknown. */
   html:lang(ko) .chat-bubble,
   html:lang(ko) .chat-input,
+  html:lang(ko) .chat-yt-title,
   html:lang(ko) .chat-pinned-notice-text {
     word-break: keep-all;
     overflow-wrap: break-word;

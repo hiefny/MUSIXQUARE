@@ -128,7 +128,7 @@ function runTimeouts(dom: CompletionDom, ms: number): void {
 const localizedCompletionCopy = [
   ['en', 'en', 'Sign-in complete. You may close this window.', 'Close'],
   ['ko', 'ko', '로그인이 완료됐어요. 이 창을 닫아도 돼요.', '닫기'],
-  ['ja', 'ja', 'ログインが完了しました。このウィンドウを閉じても大丈夫です。', '閉じる'],
+  ['ja', 'ja', 'ログインが完了しました。\nこのウィンドウを閉じても大丈夫です。', '閉じる'],
   ['zh-hans', 'zh-Hans', '登录已完成。现在可以关闭此窗口。', '关闭'],
   ['zh-hant', 'zh-Hant', '登入已完成。現在可以關閉此視窗。', '關閉'],
   ['es', 'es', 'Inicio de sesión completado. Puedes cerrar esta ventana.', 'Cerrar'],
@@ -481,10 +481,11 @@ describe('account completion theme', () => {
     expect(declarations(ruleWithSelectors(stylesheet, ['button']))['font-weight']).toBe('600');
   });
 
-  it('keeps a closing 。 beside its letter in Japanese', async () => {
+  it('gives each Japanese sentence its own line and keeps a closing 。 beside its letter', async () => {
     const stylesheet = await readFile(COMPLETION_CSS, 'utf8');
     expect(declarations(ruleWithSelectors(stylesheet, [':root:lang(ja) p']))).toEqual({
-      'word-break': 'normal',
+      'white-space': 'pre-line',
+      'word-break': 'auto-phrase',
       'line-break': 'strict',
       'text-wrap': 'pretty',
     });
@@ -522,7 +523,8 @@ describe('account completion fonts', () => {
     // The message goes out once this sheet and the script have arrived, so on
     // a first load with no service worker and no cache every byte of the two
     // delays it on a slow link. The sheet ships as written (public/), so it
-    // carries no comment; the script ships minified, on one line.
+    // carries no comment; the script ships minified, on one line but for the
+    // line break in each of its three Japanese texts of two sentences.
     const [stylesheet, script] = await Promise.all([
       readFile(COMPLETION_CSS, 'utf8'),
       completionScript(),
@@ -532,7 +534,7 @@ describe('account completion fonts', () => {
       comments.push(comment.text);
     });
     expect(comments).toEqual([]);
-    expect(script.trimEnd().split('\n')).toHaveLength(1);
+    expect(script.trimEnd().split('\n')).toHaveLength(4);
   });
 
   it("reads the app's stacks over the device's fonts and declares no face", async () => {

@@ -575,6 +575,7 @@ import {
   isFreshYouTubeStart,
   isYouTubeLive,
   isYouTubeLivePresent,
+  isYouTubeLivePresentUnheard,
   limitYouTubeSeek,
   readYouTubeLength,
   resolveYouTubeLiveStart,
@@ -2178,6 +2179,8 @@ function seekYouTubeFromApp(player: YouTubePlayerInstance, requestedSeconds: num
       return;
     }
     const state = player.getPlayerState?.() ?? -1;
+    // A live goes on while its room rests or plays an old part.
+    const asksPresent = isYouTubeLivePresent(player, requestedSeconds);
     // A speaker-local hold can report PAUSED or ENDED while the room plays.
     // Both relative skip and absolute seek must replace that pending target.
     const midSync =
@@ -2189,13 +2192,14 @@ function seekYouTubeFromApp(player: YouTubePlayerInstance, requestedSeconds: num
     if (isYouTubeRoomPlaying(state) || midSync) {
       // A bare seek would leave the old Stage-2 PLAY rendezvous armed.
       // Rescheduling clears it before setting up the new rendezvous.
+      // An iframe that has not heard of the present yet lands early, at the
+      // last part it knows, and the room goes on to it as soon as it has.
+      const landsEarly = asksPresent && isYouTubeLivePresentUnheard(player);
       scheduleYtAutoSync(seconds);
+      if (landsEarly) setUnresolvedFreshYouTubeStart(player);
     } else {
-      // A live goes on while the room rests: one sent to its present is looked
-      // for there again by the next PLAY.
-      setUnresolvedFreshYouTubeStart(
-        isYouTubeLivePresent(player, requestedSeconds) ? player : null,
-      );
+      // The next PLAY looks for the present again.
+      setUnresolvedFreshYouTubeStart(asksPresent ? player : null);
       const resolvedTarget = resolveCoordinatorLocalTarget(player, seconds);
       markYtStateBroadcast();
       const queueItemId = getCurrentQueueItemId();

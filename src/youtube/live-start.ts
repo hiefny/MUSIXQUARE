@@ -9,6 +9,7 @@
 import {
   YOUTUBE_FRESH_START_MAX_SEC,
   YOUTUBE_LIVE_HEAD_TOLERANCE_SEC,
+  YOUTUBE_LIVE_PRESENT_TOLERANCE_SEC,
   YOUTUBE_LIVE_SEGMENT_SEC,
   YOUTUBE_LIVE_START_BEHIND_HEAD_SEC,
 } from './constants.ts';
@@ -104,58 +105,73 @@ function rewindsEnough(window: YouTubeLiveWindow): boolean {
   return window.head - window.start >= YOUTUBE_LIVE_START_BEHIND_HEAD_SEC;
 }
 
-/** The head an iframe last named by itself, and when. It keeps one `playerInfo` for good. */
-const namedHeads = new WeakMap<object, { videoId: string; head: number; atMs: number }>();
+interface NamedPart {
+  videoId: string;
+  end: number;
+  atMs: number;
+}
+
+/** The newest part each iframe named, and when. An iframe keeps one `playerInfo` for good. */
+const namedParts = new WeakMap<object, NamedPart>();
 
 /**
- * The window at this moment, for whoever decides where the room goes. A paused
- * iframe hears of no new part, so its live's head moves on with the clock.
+ * The newest part this iframe named, or null while it has named none. Near the
+ * head, one that gives the length wrong names only the place it plays.
  */
-function readPresentWindow(player: YouTubeLivePlayer): YouTubeLiveWindow | null {
-  const window = readYouTubeLiveWindow(player);
+function readNamedPart(player: YouTubeLivePlayer, window: YouTubeLiveWindow): NamedPart | null {
   const answers = player.playerInfo;
-  if (!window || !answers || !rewindsEnough(window)) return window;
+  if (!answers) return null;
   const videoId = player.getVideoData?.()?.video_id ?? '';
-  const nowMs = Date.now();
-  const last = namedHeads.get(answers);
-  if (last?.videoId === videoId && player.getPlayerState?.() === PAUSED) {
-    const head = last.head + Math.max(0, nowMs - last.atMs) / 1000;
-    if (head > window.head) return { start: window.start, head };
-  }
-  namedHeads.set(answers, { videoId, head: window.head, atMs: nowMs });
-  return window;
+  const last = namedParts.get(answers);
+  const known = last?.videoId === videoId ? last : null;
+  const isNamed = window.head - (player.getCurrentTime?.() ?? 0) >= 1;
+  if (!isNamed || known?.end === window.head) return known;
+  const part = { videoId, end: window.head, atMs: Date.now() };
+  namedParts.set(answers, part);
+  return part;
 }
 
 /**
- * Where a room that goes to a live's present plays: far enough behind the head
- * for every device to hold that part. An iframe that plays about there, or a
- * live that does not rewind so far, keeps its `position`.
+ * The head of a live at this moment. An iframe hears of a new part only when it
+ * loads one: while paused not at all, and while it plays a longer buffer a
+ * minute late. The broadcast goes on meanwhile, so its head does with the clock.
  */
-function presentOf(window: YouTubeLiveWindow, position: number): number {
-  const present = window.head - YOUTUBE_LIVE_START_BEHIND_HEAD_SEC;
-  return !rewindsEnough(window) || Math.abs(present - position) < YOUTUBE_LIVE_SEGMENT_SEC
-    ? position
-    : present;
+function readHeadNow(player: YouTubeLivePlayer, window: YouTubeLiveWindow): number {
+  const part = readNamedPart(player, window);
+  return part ? Math.max(window.head, part.end + elapsedSec(part)) : window.head;
+}
+
+function elapsedSec(part: NamedPart): number {
+  return Math.max(0, Date.now() - part.atMs) / 1000;
 }
 
 /**
  * The ends of a live's seek bar: how far back it rewinds, and its present, the
- * latest place a person can send the room to. Where the room plays is never
- * past it. Null for any other video.
+ * latest place a person can send the room to. A room that plays about there is
+ * at the right end, and where it plays is never past it. Null for any other
+ * video.
  */
 export function readYouTubeLiveTimeline(player: YouTubeLivePlayer): YouTubeLiveWindow | null {
-  const window = readPresentWindow(player);
+  const window = readYouTubeLiveWindow(player);
   if (!window) return null;
   // This speaker's own offset is no part of the room's position.
   const current = toCanonicalYouTubeTime(player.getCurrentTime?.() ?? 0);
   if (!rewindsEnough(window)) return { start: current, head: current };
-  return { start: window.start, head: Math.max(current, presentOf(window, current)) };
+  const present = readHeadNow(player, window) - YOUTUBE_LIVE_START_BEHIND_HEAD_SEC;
+  const isThere = present - current < YOUTUBE_LIVE_PRESENT_TOLERANCE_SEC;
+  return { start: window.start, head: isThere ? current : present };
 }
 
 /** Whether a person's seek asks for a live's present, the right end of its bar. */
 export function isYouTubeLivePresent(player: YouTubeLivePlayer, seconds: number): boolean {
   const live = readYouTubeLiveTimeline(player);
   return live !== null && live.head - seconds < YOUTUBE_LIVE_SEGMENT_SEC;
+}
+
+/** Whether a live's present is past all its iframe has heard of, so a seek there lands early. */
+export function isYouTubeLivePresentUnheard(player: YouTubeLivePlayer): boolean {
+  const known = readYouTubeLiveWindow(player)?.head ?? Infinity;
+  return (readYouTubeLiveTimeline(player)?.head ?? 0) > known;
 }
 
 /**
@@ -182,19 +198,33 @@ export function reachYouTubePosition(player: YouTubeLivePlayer, seconds: number)
   if (!window) return seconds;
   const current = player.getCurrentTime?.() ?? 0;
   if (!rewindsEnough(window)) return current;
-  // Without an answer about its newest part, only the seek itself can tell.
-  if (seconds <= window.head || readNewestPartEnd(player) === null) {
+  if (seconds <= window.head || !isPastNewestPart(player, window, seconds)) {
     return Math.max(window.start, seconds);
   }
   return window.head - current <= YOUTUBE_LIVE_START_BEHIND_HEAD_SEC ? current : window.head;
 }
 
+/** Whether this iframe surely has not heard of the part at `seconds`, past its window's head. */
+function isPastNewestPart(
+  player: YouTubeLivePlayer,
+  window: YouTubeLiveWindow,
+  seconds: number,
+): boolean {
+  if (readNewestPartEnd(player) !== null) return true;
+  // Whole parts have come since the last one it named. Without one, only the
+  // seek itself can tell.
+  const part = readNamedPart(player, window);
+  if (!part) return false;
+  const parts = Math.floor(elapsedSec(part) / YOUTUBE_LIVE_SEGMENT_SEC);
+  return seconds > part.end + parts * YOUTUBE_LIVE_SEGMENT_SEC;
+}
+
 /**
  * The position a fresh start of a live takes, or null for any other video and
  * while the iframe does not know the broadcast's head: before it names the
- * live, and after a longer rest until it plays again. An iframe opens a live
+ * live, and after a longer rest until it loads again. An iframe opens a live
  * at its own head, where a device with an earlier head cannot follow; one
- * whose `position` is a little behind it keeps it, so nothing has to seek.
+ * whose `position` is at the present keeps it, so nothing has to seek.
  */
 export function resolveYouTubeLiveStart(
   player: YouTubeLivePlayer,
@@ -203,12 +233,11 @@ export function resolveYouTubeLiveStart(
 ): number | null {
   const window = isYouTubeLive(player, videoId) ? readYouTubeLiveWindow(player) : null;
   if (!window) return null;
-  const headNow = readPresentWindow(player)?.head ?? window.head;
-  if (headNow - window.head > YOUTUBE_LIVE_SEGMENT_SEC) return null;
-  const behind = window.head - position;
-  return behind >= YOUTUBE_LIVE_START_BEHIND_HEAD_SEC && behind <= YOUTUBE_LIVE_HEAD_TOLERANCE_SEC
-    ? position
-    : presentOf(window, position);
+  if (!rewindsEnough(window)) return position;
+  const present = readHeadNow(player, window) - YOUTUBE_LIVE_START_BEHIND_HEAD_SEC;
+  const isHeldByAll = position <= present || window.head - position > YOUTUBE_LIVE_SEGMENT_SEC;
+  if (isHeldByAll && present - position < YOUTUBE_LIVE_PRESENT_TOLERANCE_SEC) return position;
+  return present > window.head ? null : window.head - YOUTUBE_LIVE_START_BEHIND_HEAD_SEC;
 }
 
 /** The iframe whose last start was from the top, until it names a live. */

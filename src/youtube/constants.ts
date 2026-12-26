@@ -287,6 +287,13 @@ export const YOUTUBE_LIVE_SEGMENT_SEC = 5;
  */
 export const YOUTUBE_LIVE_START_BEHIND_HEAD_SEC = 2 * YOUTUBE_LIVE_SEGMENT_SEC;
 
+/**
+ * A room at most this far behind that place is at the present. It gets there up
+ * to two parts late: the iframe hears of a part up to one part late, and a seek
+ * near the head can land at the start of the part before.
+ */
+export const YOUTUBE_LIVE_PRESENT_TOLERANCE_SEC = 2 * YOUTUBE_LIVE_SEGMENT_SEC;
+
 // ─── Latency EMA Calibration ─────────────────────────────────────────
 // Self-calibration of the guest's playVideo → audible-start latency using
 // drift measurements from successful rendezvous.

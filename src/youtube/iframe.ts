@@ -4110,7 +4110,6 @@ function updateYouTubeUI(): void {
               getVideoData: () => videoData,
               getCurrentTime: () => currentTime,
               getDuration: () => rawDuration,
-              getPlayerState: () => state,
               playerInfo: player.playerInfo,
             }) ?? undefined)
           : undefined,

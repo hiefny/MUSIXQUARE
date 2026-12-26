@@ -56,7 +56,8 @@ vi.mock('../../network/shared-clock.ts', async (importOriginal) => ({
 }));
 
 const HOUR = 3_600;
-const LIVE: LiveIframeOptions = { ageSec: 30 * HOUR, rewindSec: 4 * HOUR };
+const RIGHT_LENGTH: LiveIframeOptions = { ageSec: 30 * HOUR, rewindSec: 4 * HOUR };
+let LIVE = RIGHT_LENGTH;
 const FIRST = '90000000-0000-4000-8000-000000000021' as QueueItemId;
 const NEXT = '90000000-0000-4000-8000-000000000022' as QueueItemId;
 const VIDEO = 'liveTrack01';
@@ -117,7 +118,17 @@ const seeksSince = (current: StandardRig, from: number) =>
   current.iframe().__log.filter(({ op }) => op === 'seekTo').length - from;
 const notices = () => vi.mocked(showToast).mock.calls.map(([message]) => message);
 
-describe('a host plays a live longer than the length its iframe reports', () => {
+/** Real iframes name the live's length right, or an hour too long for as long as it plays. */
+const LENGTHS = [
+  ['a right length', RIGHT_LENGTH],
+  ['a length an hour too long', { ...RIGHT_LENGTH, keepsWrongLength: true }],
+] as const;
+
+describe.each(LENGTHS)('a host whose iframe names %s plays past it', (_length, options) => {
+  beforeEach(() => {
+    LIVE = options;
+  });
+
   it('goes on reporting where it plays, and stays on the track', async () => {
     const current = await setUp('host');
     const fake = current.iframe();
@@ -197,7 +208,7 @@ describe('a host plays a live longer than the length its iframe reports', () => 
     await current.advanceTo(70_000);
     const pausedAt = fake.getCurrentTime();
     // The iframe hears of nothing new, and the room's present goes on.
-    expect(fake.playerInfo?.progressState?.duration).toBeLessThan(live.head() - 55);
+    expect(fake.playerInfo?.progressState?.seekableEnd).toBeLessThan(live.head() - 55);
     const present = readYouTubeLiveTimeline(fake)!.head;
     expect(live.head() - present).toBeGreaterThanOrEqual(YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
     expect(live.head() - present).toBeLessThan(20);
@@ -217,6 +228,44 @@ describe('a host plays a live longer than the length its iframe reports', () => 
       live.head() - (current.now() - said.at) / 1000 - (said.frame.time as number),
     ).toBeCloseTo(behind, 0);
   });
+
+  it.each([true, false])(
+    'returns to the present from an old part that its iframe loaded long ago (guest: %s)',
+    async (withGuest) => {
+      const current = await setUp('host');
+      if (!withGuest) setState('network.activeHostConnByPeerId', new Map());
+      const fake = current.iframe();
+      const live = makeIframeLive(fake, { ...LIVE, loadsAhead: true });
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(10_000);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(70_000);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(110_000);
+      // The room goes on where it rested, and its iframe heard of nothing since.
+      expect(live.head() - fake.getCurrentTime()).toBeGreaterThan(60);
+      expect(fake.playerInfo?.progressState?.seekableEnd).toBeLessThan(live.head() - 35);
+      const present = readYouTubeLiveTimeline(fake)!.head;
+      expect(live.head() - present).toBeGreaterThanOrEqual(YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
+      expect(live.head() - present).toBeLessThan(20);
+
+      bus.emit('youtube:seek-to', present);
+      await current.advanceTo(122_000);
+
+      expect(fake.__state).toBe(1);
+      const behind = live.head() - fake.getCurrentTime();
+      expect(behind).toBeGreaterThanOrEqual(YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
+      expect(behind).toBeLessThan(20);
+      const said = current.sent.findLast(({ frame }) => frame.type === MSG.YOUTUBE_SYNC)!;
+      expect(
+        live.head() - (current.now() - said.at) / 1000 - (said.frame.time as number),
+      ).toBeCloseTo(behind, 0);
+      // It is there now: nothing sends the room anywhere else.
+      const seeks = seeksSince(current, 0);
+      await current.advanceTo(150_000);
+      expect(seeksSince(current, seeks)).toBe(0);
+    },
+  );
 
   it.each([0.5, -0.5])(
     'keeps the room where it is at the present, with a speaker offset of %s s',
@@ -260,7 +309,11 @@ describe('a host plays a live longer than the length its iframe reports', () => 
   });
 });
 
-describe('a guest follows a live', () => {
+describe.each(LENGTHS)('a guest whose iframe names %s follows a live', (_length, options) => {
+  beforeEach(() => {
+    LIVE = options;
+  });
+
   /** Reports the host's position as its heartbeat does, `positionAt(ms since the start)`. */
   async function follow(
     current: StandardRig,
@@ -383,11 +436,13 @@ describe('a guest follows a live', () => {
     const current = await setUp('guest');
     const fake = current.iframe();
     makeIframeLive(fake, LIVE);
+    await follow(current, 6_000, (atMs) => LIVE.ageSec - 12 + atMs / 1000);
+    // The host goes to the head in the player itself, and its iframe is ahead of this one.
     const hostPosition = (atMs: number) => LIVE.ageSec + 8 + atMs / 1000;
-    await follow(current, 6_000, hostPosition);
+    await follow(current, 12_000, hostPosition);
     const seeks = seeksSince(current, 0);
 
-    await follow(current, 60_000, hostPosition);
+    await follow(current, 66_000, hostPosition);
 
     expect(seeksSince(current, seeks)).toBe(0);
     expect(fake.__state).toBe(1);
@@ -426,7 +481,9 @@ describe('a position in a live', () => {
 
   it('starts ten seconds behind the newest part, or where it already is about there', () => {
     expect(resolveYouTubeLiveStart(atHead, 4_998)).toBe(4_990);
-    expect(resolveYouTubeLiveStart(atHead, 4_987)).toBe(4_987);
+    expect(resolveYouTubeLiveStart(atHead, 4_994)).toBe(4_994);
+    expect(resolveYouTubeLiveStart(atHead, 4_981)).toBe(4_981);
+    expect(resolveYouTubeLiveStart(atHead, 4_979)).toBe(4_990);
     expect(resolveYouTubeLiveStart(atHead, 0)).toBe(4_990);
     expect(resolveYouTubeLiveStart(firstMoments, 5_001)).toBe(4_991);
     expect(resolveYouTubeLiveStart(fixed, 5_001)).toBe(5_001);
@@ -450,6 +507,36 @@ describe('a position in a live', () => {
     expect(reachYouTubePosition(fixed, 4_900)).toBe(5_001);
     // It does not say where its newest part ends, so the seek itself answers.
     expect(reachYouTubePosition(firstMoments, 5_010)).toBe(5_010);
+  });
+
+  it('is at the right end of the bar up to ten seconds late, and no later', () => {
+    // As late as the real player got there: it heard of the newest part late, and landed early.
+    expect(readYouTubeLiveTimeline(player(4_981, { seekableEnd: 5_000 }))).toEqual({
+      start: 1_000,
+      head: 4_981,
+    });
+    // Ten seconds back from there.
+    expect(readYouTubeLiveTimeline(player(4_979, { seekableEnd: 5_000 }))?.head).toBe(4_990);
+  });
+
+  it('goes on with the clock while the iframe hears of no new part', () => {
+    const resting = player(4_900, { seekableEnd: 5_000, duration: 5_000 });
+    const headAfter = (sec: number) => {
+      vi.setSystemTime(Date.now() + sec * 1000);
+      return readYouTubeLiveTimeline(resting)?.head;
+    };
+    expect(headAfter(0)).toBe(4_990);
+    expect(headAfter(60)).toBe(5_050);
+    expect(resolveYouTubeLiveStart(resting, 4_900)).toBeNull();
+    // What the iframe names next counts, also when the broadcast had stood still.
+    Object.assign(resting.playerInfo.progressState, { seekableEnd: 5_020, duration: 5_020 });
+    expect(headAfter(0)).toBe(5_010);
+    expect(resolveYouTubeLiveStart(resting, 4_900)).toBe(5_010);
+    expect(headAfter(4)).toBe(5_014);
+    // Another live in the same iframe has a head of its own.
+    resting.getVideoData = () => ({ video_id: 'otherLive01', isLive: true });
+    Object.assign(resting.playerInfo.progressState, { seekableEnd: 4_950, duration: 4_950 });
+    expect(headAfter(0)).toBe(4_940);
   });
 
   it('can be placed as soon as the iframe knows its window', () => {

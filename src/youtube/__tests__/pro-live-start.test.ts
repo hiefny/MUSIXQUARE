@@ -379,14 +379,25 @@ describe('a PRO room starts a live at one shared position', () => {
     expect(Math.abs(room.fake.getCurrentTime() - oldest)).toBeLessThan(30);
   });
 
-  it('goes on from the present that a person chose after a long rest', async () => {
+  it.each([
+    ['after a long rest', {}],
+    ['after a long rest, on an iframe that names a wrong length', { keepsWrongLength: true }],
+    ['from an old part its iframe loaded long ago', { loadsAhead: true }],
+  ])('goes on from the present that a person chose %s', async (_case, iframe) => {
     const room = await setUpProRoom(['playback.control']);
-    const live = makeIframeLive(room.fake, { ageSec: 30 * HOUR, rewindSec: 4 * HOUR });
+    const live = makeIframeLive(room.fake, {
+      ageSec: 30 * HOUR,
+      rewindSec: 4 * HOUR,
+      ...iframe,
+    });
     await room.play(0, 'zero-start', 8_000);
-    room.commands.length = 0;
+    const restedAt = room.fake.getCurrentTime();
     room.fake.pauseVideo();
     await vi.advanceTimersByTimeAsync(60_000);
+    if ('loadsAhead' in iframe) await room.play(restedAt, 'scheduled-control', 40_000);
+    room.commands.length = 0;
     const present = readYouTubeLiveTimeline(room.fake)!.head;
+    expect(live.head() - present).toBeLessThan(20);
 
     await room.play(present, 'scheduled-control', 8_000);
 

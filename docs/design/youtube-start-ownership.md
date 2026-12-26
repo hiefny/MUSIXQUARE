@@ -345,7 +345,10 @@ starts (row H5), or a guest between the host's ABORT and its next command (row G
   parts of the stream) behind its newest part and the room follows that one position, as with
   any video; a seek to the right end of the bar goes back to the same place. A guest that does
   not hold the room's part yet, or a live that cannot be rewound, keeps its place instead of
-  seeking again with every heartbeat.
+  seeking again with every heartbeat. An iframe that rests, or plays an old part from its buffer,
+  hears of no new part for a while, so the live's present moves on with the clock from the newest
+  part it named; a seek to a present it has not heard of lands early, and the start stays
+  unresolved until the iframe loads again and names it.
 - No audio, UI or wire change.
 
 ## Module reason

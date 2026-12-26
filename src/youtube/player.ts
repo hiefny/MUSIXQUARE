@@ -3249,13 +3249,8 @@ export function initYouTube(): void {
       return;
     }
 
-    loadYouTubeVideo(
-      videoId as string,
-      playlistIdStr,
-      autoplay as boolean,
-      subIndex ?? 0,
-      loadOptions,
-    );
+    // A PRO row can lack its list. Its own video still loads alone.
+    loadYouTubeVideo(videoId, null, autoplay as boolean, subIndex ?? 0, loadOptions);
     populateSubItemsForQueueItem(queueItemId);
   });
 

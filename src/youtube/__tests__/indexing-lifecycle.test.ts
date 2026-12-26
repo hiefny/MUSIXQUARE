@@ -560,6 +560,40 @@ describe('YouTube load lifecycle', () => {
     expect(player.cuePlaylist).not.toHaveBeenCalled();
   });
 
+  it('loads the one video of a PRO row whose list is not here, never the list', async () => {
+    const { initYouTube } = await import('../player.ts');
+    const player = createMockYtPlayer(['native1', 'native2']);
+    const yt = installYtNamespace(player);
+    setState('room.context', {
+      kind: 'pro',
+      roomId: 'pro-list-room',
+      epoch: 1,
+      role: 'member',
+      capabilities: [],
+    });
+    setState('playlist.items', [
+      {
+        queueItemId: YOUTUBE_QUEUE_ITEM_ID,
+        type: 'youtube',
+        videoId: 'rowVideo',
+        playlistId: 'PL_UNKNOWN',
+        name: 'Playlist without a list',
+      },
+    ]);
+    setState('playlist.currentQueueItemId', YOUTUBE_QUEUE_ITEM_ID);
+
+    initYouTube();
+    wireStopAllMediaChain();
+    bus.emit('youtube:load', 'rowVideo', 'PL_UNKNOWN', YOUTUBE_QUEUE_ITEM_ID, false, 0);
+    yt.fireStateChange(5);
+
+    const options = vi.mocked(window.YT!.Player).mock.calls[0]?.[1];
+    expect(options).toMatchObject({ videoId: 'rowVideo' });
+    expect(options?.playerVars).not.toHaveProperty('list');
+    expect(player.getPlaylist).not.toHaveBeenCalled();
+    expect(getState('youtube.subItemsMap').PL_UNKNOWN).toBeUndefined();
+  });
+
   it('adds a complete playlist to a non-empty idle queue without taking over playback', async () => {
     const { initYouTube } = await import('../player.ts');
     const { getYouTubeInputIntent, resolveYouTubePlaylistManifest } = await import('../search.ts');

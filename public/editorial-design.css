@@ -1801,7 +1801,7 @@
 .chat-yt-title {
   color: inherit;
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -1891,7 +1891,7 @@
 .chat-pinned-notice-text {
   color: var(--text-main);
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -2477,7 +2477,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   color: var(--text-main);
   font-size: var(--fs-13);
   font-weight: var(--font-weight-unselected);
-  line-height: 1.35;
+  line-height: 1.5;
 }
 
 .yt-search-result.selected .yt-search-title {

@@ -1026,6 +1026,8 @@ function renderAccountDialog(snapshot: Readonly<AccountSnapshot> = getAccountSna
     title.hidden = true;
     titleEditLabel.dir = 'auto';
     titleEditLabel.textContent = accountTitle;
+    // A nickname stays on one line; the words that ask for one may wrap.
+    titleEditLabel.classList.toggle('is-prompt', !snapshot.account.profileComplete);
     dialog.setAttribute('aria-labelledby', 'account-dialog-title-edit-label');
     message.textContent = snapshot.account.profileComplete ? '' : t('account.nickname_message');
     message.hidden = snapshot.account.profileComplete;

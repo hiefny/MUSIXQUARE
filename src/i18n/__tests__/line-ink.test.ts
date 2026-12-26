@@ -35,6 +35,21 @@ function declarationsOf(selector: string): Record<string, string> {
   return values;
 }
 
+/** What the rules under one media condition declare for a selector. */
+function declarationsIn(params: string, selector: string): Record<string, string> {
+  const values: Record<string, string> = {};
+  root.walkAtRules('media', (media) => {
+    if (media.params !== params) return;
+    media.walkRules((rule) => {
+      if (!rule.selectors.includes(selector)) return;
+      rule.walkDecls(({ prop, value }) => {
+        values[prop] = value;
+      });
+    });
+  });
+  return values;
+}
+
 const inPx = (value: string | undefined, fontSize: number): number =>
   !value
     ? 0
@@ -50,6 +65,10 @@ function room(selector: string, fontSize: number) {
     below: inPx(rule['padding-bottom'] ?? rule['padding-block'], fontSize),
   };
 }
+
+/** The line height a rule sets itself, in px. */
+const ownLineHeight = (selector: string, fontSize: number): number =>
+  Number(declarationsOf(selector)['line-height']) * fontSize;
 
 interface Line {
   readonly fontSize: number;
@@ -188,9 +207,9 @@ describe('one-line boxes keep the whole letter', () => {
       ['.chat-preview-name', 15, 600, 19.5],
       ['.chat-preview-message', 15, 600, 19.5],
       ['.track-artist', 15, 400, 20],
-      ['.yt-search-title', 13, 500, 13 * 1.35],
+      ['.yt-search-title', 13, 500, ownLineHeight('.yt-search-title', 13)],
       ['.yt-search-channel', 11, 400, 14.3],
-      ['.yt-preview-title', 13, 700, 13 * 1.35],
+      ['.yt-preview-title', 13, 700, ownLineHeight('.yt-preview-title', 13)],
       ['.yt-preview-channel', 11, 400],
     ] as const) {
       const { above } = await cutOf('ẤẾỔỄẪ', 'ko', {
@@ -200,6 +219,54 @@ describe('one-line boxes keep the whole letter', () => {
         above: room(selector, fontSize).above,
       });
       expect(above, selector).toBeLessThanOrEqual(TOLERANCE_PX);
+    }
+  }, 60_000);
+
+  // What people write and what videos are called, in a Korean UI.
+  const DEEP_SCRIPTS = {
+    Telugu: 'స్త్రీ సెట్టింగ్‌లు క్ష్మీ',
+    Kannada: 'ಸ್ತ್ರೀ ಪ್ಲೇಲಿಸ್ಟ್ ಕ್ಷ್ಮೀ',
+    Thai: 'ที่นี่ปู่กี้ ญู ฎุ',
+    Hindi: 'स्त्री क़ु र्कै ट्रू',
+    Bengali: 'ক্ষ্রু র্কৈ ট্রু',
+  };
+
+  it('shows titles and notices of several lines whole, and nothing of the line they hide', async () => {
+    for (const [selector, weight] of [
+      ['.yt-search-title', 500],
+      ['.yt-search-result.selected .yt-search-title', 700],
+      ['.yt-preview-title', 700],
+      ['.chat-yt-title', 400],
+      ['.chat-pinned-notice-text', 400],
+    ] as const) {
+      const box = selector.split(' ').at(-1)!;
+      const line = { fontSize: 13, weight, lineHeight: ownLineHeight(box, 13) };
+      const { above, below } = room(box, 13);
+      for (const [script, text] of Object.entries(DEEP_SCRIPTS)) {
+        const cut = await cutOf(text, 'ko', { ...line, above, below });
+        expect(cut.above, `${selector} ${script} above`).toBeLessThanOrEqual(TOLERANCE_PX);
+        expect(cut.below, `${selector} ${script} below`).toBeLessThanOrEqual(TOLERANCE_PX);
+      }
+      // The hidden line's letters start this far under the last shown one.
+      for (const text of [...Object.values(DEEP_SCRIPTS), '한글 뷁', 'Áldfhk']) {
+        const { above: rise } = await cutOf(text, 'ko', line);
+        expect(below + rise, `${selector} hides ${text}`).toBeLessThanOrEqual(1);
+      }
+    }
+  }, 60_000);
+
+  it('shows a playlist name whole in the playlist window', async () => {
+    const line = {
+      fontSize: 15,
+      lineHeight: ownLineHeight('.language-option-native', 15),
+      ...room('.playlist-slot-name-base', 15),
+    };
+    for (const weight of [500, 700]) {
+      for (const [script, text] of Object.entries(DEEP_SCRIPTS)) {
+        const { above, below } = await cutOf(text, 'ko', { ...line, weight });
+        expect(Math.max(above, below), `${script} ${weight}`).toBeLessThanOrEqual(TOLERANCE_PX);
+      }
+      expect(await cutCopy(['nav.playlist'], () => ({ ...line, weight }))).toEqual([]);
     }
   }, 60_000);
 });
@@ -227,5 +294,63 @@ describe('one-line copy fits its line', () => {
     // .play-secondary-area's 24px sides, .chat-preview-btn { padding: 0 20px },
     // the 20px icon and the 12px gap.
     expect(await tooWide('chat.start', 600, 320 - 2 * 24 - 2 * 20 - 20 - 12)).toEqual([]);
+  }, 60_000);
+
+  it('names the key that opens the chat commands before the hint is cut', async () => {
+    // The composer on one line, beside its send button: 244px at 320px.
+    const hidden: string[] = [];
+    const cut: string[] = [];
+    for (const { code, htmlLang } of LANGUAGE_OPTIONS) {
+      const text = APP_DICTIONARIES[code]['chat.placeholder'];
+      const style = { htmlLang, fontSize: 16, weight: 400 };
+      const ellipsis = (await harness.measure('…', style)).width;
+      const slash = await harness.measure(text.slice(0, text.indexOf('/') + 1), style);
+      if (slash.width + ellipsis > 244) hidden.push(`${code}: ${slash.width.toFixed(0)}px`);
+      const whole = (await harness.measure(text, style)).width;
+      if (whole > 284) cut.push(`${code}: ${whole.toFixed(0)}px`);
+    }
+    expect(hidden, 'the slash at 320px').toEqual([]);
+    expect(cut, 'the hint at 360px').toEqual([]);
+  }, 60_000);
+
+  it('keeps every word of the pill labels between the side paddings on a 320px phone', async () => {
+    const paddingOf = (selector: string) =>
+      Number.parseFloat(
+        declarationsOf(selector)['padding-inline'] ??
+          declarationsOf(selector).padding!.split(' ').at(-1)!,
+      );
+    const setupInset = Number.parseFloat(
+      declarationsIn('(max-width: 359px)', '#setup-overlay .setup-mobile-view > .ob-actions')[
+        'padding-inline'
+      ]!,
+    );
+    const setup = 320 - 2 * setupInset - 2 * paddingOf('.btn-ob-primary');
+    // Beside the 56px Back button and its 10px gap.
+    const setupBesideBack = setup - 56 - 10;
+    // .section-group's 44px sides, the 20px icon and its 8px gap.
+    const connect = (selector: string) => 320 - 2 * 44 - 2 * paddingOf(selector) - 20 - 8;
+    const wide: string[] = [];
+    for (const [key, width] of [
+      ['setup.host_button', setup],
+      ['setup.guest_button', setup],
+      ['common.start', setupBesideBack],
+      ['setup.joining', setupBesideBack],
+      ['common.retry', setupBesideBack],
+      ['common.refresh', setupBesideBack],
+      ['common.wait', setupBesideBack],
+      ['account.change_nickname', connect('.accent-action-btn')],
+      ['settings.leave_session', connect('.leave-session-btn')],
+    ] as const) {
+      for (const { code, htmlLang } of LANGUAGE_OPTIONS) {
+        for (const word of APP_DICTIONARIES[code][key].split(' ')) {
+          const measured = await harness.measure(word, { htmlLang, fontSize: 15, weight: 600 });
+          if (measured.width > width) wide.push(`${code} ${key}: ${measured.width.toFixed(0)}px`);
+        }
+      }
+    }
+    expect(wide).toEqual([]);
+    for (const icon of ['.accent-action-btn svg', '.leave-session-btn svg']) {
+      expect(declarationsOf(icon).flex, icon).toBe('none');
+    }
   }, 60_000);
 });

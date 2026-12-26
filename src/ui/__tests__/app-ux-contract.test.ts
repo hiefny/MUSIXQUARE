@@ -790,6 +790,11 @@ describe('app UX markup contract', () => {
     expect(list).toMatch(/overflow-y:\s*auto;/u);
   });
 
+  it('puts a description without room beside a long command under it', () => {
+    expect(declarationsForSelector('.chat-cmd-item').join('\n')).toContain('flex-wrap: wrap');
+    expect(declarationsForSelector('.chat-cmd-usage').join('\n')).toContain('white-space: nowrap');
+  });
+
   it('paints the command list over the round button that goes to the newest message', () => {
     const layer = (name: string) => {
       const rule = appStylesheet.match(new RegExp(`\\n  \\.${name}\\s*\\{([^}]*)\\}`, 'u'))?.[1];

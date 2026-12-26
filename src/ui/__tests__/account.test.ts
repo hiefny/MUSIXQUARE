@@ -1936,6 +1936,26 @@ describe('optional account UI', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('lets the title wrap while it asks for a nickname and keeps a nickname on one line', async () => {
+    vi.mocked(showDialog).mockResolvedValue({ action: 'secondary' });
+    const session = (nickname: string, profileComplete: boolean) => ({
+      configured: true,
+      authenticated: true,
+      account: { nickname, profileComplete },
+      statsScope: STATS_SCOPE,
+    });
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(session('', false)));
+    initAccount();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+    openAccountDialog();
+    const label = document.getElementById('account-dialog-title-edit-label')!;
+    expect(label.classList).toContain('is-prompt');
+
+    applyAccountSession(session('Minsu', true));
+    expect(label.textContent).toBe('Minsu');
+    expect(label.classList).not.toContain('is-prompt');
+  });
+
   it('opens nickname editing from the account title and removes the account modal first', async () => {
     vi.mocked(showDialog).mockResolvedValue({ action: 'secondary' });
     vi.mocked(fetch).mockResolvedValue(
@@ -3280,6 +3300,11 @@ describe('optional account UI', () => {
     expect(titleEditLabelRules).toContain('min-width: 0');
     expect(titleEditLabelRules).toContain('text-overflow: ellipsis');
     expect(titleEditLabelRules).toContain('white-space: nowrap');
+    // Fixed words, unlike a nickname, take a second line instead of an ellipsis.
+    expect(stylesheet).toMatch(
+      /\.account-dialog-title-edit-label\.is-prompt\s*\{[^}]*white-space: normal;/,
+    );
+    expect(stylesheet).not.toMatch(/\.account-dialog-header \.dialog-title\s*\{/);
     expect(contentRules).toContain('min-height: 0');
     expect(contentRules).toContain('overflow-y: auto');
     expect(contentRules).toContain('overflow-anchor: none');

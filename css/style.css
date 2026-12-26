@@ -2133,6 +2133,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .playlist-slot-name-base {
     min-width: 0;
+    /* Room for marks above and tails below the line, taken back by the margin. */
+    padding-block: 0.25em;
+    margin-block: -0.25em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -5637,10 +5640,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
     gap: 8px;
     width: 100%;
-    height: 56px;
     min-height: 56px;
     flex-shrink: 0;
-    padding: 0;
+    /* A long label wraps between the side paddings. */
+    padding: 10px 16px;
     margin-top: 24px;
     border: none;
     border-radius: var(--radius-pill);
@@ -5669,12 +5672,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .accent-action-btn svg {
     width: 20px;
     height: 20px;
+    flex: none;
     fill: #007aff;
   }
 
   /* Help tab actions: the tour button above the screensaver button, both in
-     the accent style. They size like the invite-link button so long labels
-     wrap. */
+     the accent style. */
   .help-actions {
     display: flex;
     flex-direction: column;
@@ -5682,10 +5685,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .help-actions .accent-action-btn {
-    height: auto;
-    min-height: 56px;
     margin-top: 0;
-    padding: 10px 16px;
   }
 
   .leave-session-btn {
@@ -5694,8 +5694,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     justify-content: center;
     gap: 8px;
     width: 100%;
-    height: 56px;
-    padding: 0;
+    min-height: 56px;
+    padding: 10px 16px;
     margin-top: 12px;
     border: none;
     border-radius: var(--radius-pill);
@@ -5726,7 +5726,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .leave-session-btn svg {
     width: 20px;
     height: 20px;
+    flex: none;
     fill: var(--danger-foreground);
+  }
+
+  /* A label that wraps fills the pill's width and leaves its icon at the far
+     end. Where these take two lines, the label is as wide as its longest word,
+     so the icon stays beside it. */
+  @media (max-width: 419px) {
+    .leave-session-btn > span:lang(ml) {
+      width: min-content;
+    }
+  }
+
+  @media (max-width: 379px) {
+    .leave-session-btn > span:lang(ta) {
+      width: min-content;
+    }
+  }
+
+  @media (max-width: 339px) {
+    #btn-change-nickname > span:is(:lang(ta), :lang(bg)) {
+      width: min-content;
+    }
   }
 
   /* =============================================
@@ -6671,13 +6693,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 24px 20px 0;
   }
 
-  .account-dialog-header .dialog-title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .account-dialog-static-title {
     padding: 6px 12px;
   }
@@ -6729,6 +6744,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Without a nickname the label asks for one, in words that may need a
+     second line. */
+  .account-dialog-title-edit-label.is-prompt {
+    overflow: visible;
+    white-space: normal;
+    text-align: start;
   }
 
   .account-dialog-title-edit-icon {
@@ -8839,6 +8862,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .btn-ob-secondary {
     flex: 1;
     height: 56px;
+    padding-inline: 10px;
     border-radius: var(--radius-pill);
     font-size: var(--button-label-size);
     font-weight: var(--font-weight-label);
@@ -10092,7 +10116,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 10px 14px;
     cursor: pointer;
     display: flex;
-    gap: 8px;
+    /* A description without room beside a long command goes under it. */
+    flex-wrap: wrap;
+    gap: 2px 8px;
     align-items: baseline;
     transition: background 0.1s;
   }
@@ -10693,7 +10719,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-pinned-notice-text {
     font-size: 13px;
     color: var(--text-main);
-    line-height: 1.4;
+    line-height: 1.5;
+    /* As in .yt-preview-title. */
+    padding-bottom: 0.1em;
+    margin-bottom: -0.1em;
     word-break: break-word;
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -10997,7 +11026,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-yt-title {
     font-size: 13px;
     color: inherit;
-    line-height: 1.45;
+    line-height: 1.5;
+    /* As in .yt-preview-title. */
+    padding-bottom: 0.1em;
+    margin-bottom: -0.1em;
     text-align: start;
     overflow-wrap: anywhere;
     display: -webkit-box;
@@ -13665,15 +13697,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* The YouTube link dialog's action row: .ob-actions owns its flex layout
      and the shared pill gap. Long labels break into two lines between the
-     side paddings; where even their longest words do not fit side by side,
-     each button takes a full row, as in the adaptive action groups. */
+     pills' side paddings; where even their longest words do not fit side by
+     side, each button takes a full row, as in the adaptive action groups. */
   .setup-card-mt-8-row {
     margin-top: 8px;
     flex-wrap: wrap;
-  }
-
-  .setup-card-mt-8-row > :is(.btn-ob-primary, .btn-ob-secondary) {
-    padding-inline: 10px;
   }
 
   .setup-mt-0 {
@@ -13689,10 +13717,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 13px;
     font-weight: var(--font-weight-title);
     color: var(--text-main);
-    /* Room for a capital's second mark on the first line (.track-name-text). */
-    padding-top: 0.2em;
-    margin: -0.2em 0 0;
-    line-height: 1.35;
+    line-height: 1.5;
+    /* The line height and the room below, which the margin takes back, keep
+       marks and tails whole in every script. More room would show the top of
+       the line the clamp hides. */
+    padding-bottom: 0.1em;
+    margin: 0 0 -0.1em;
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -14063,7 +14093,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .yt-search-meta {
     min-width: 0;
     /* Keep row geometry stable without separating a short title from its channel. */
-    min-height: calc(13px * 2.7 + 4px + 11px * 1.3);
+    min-height: calc(13px * 3 + 4px + 11px * 1.3);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -14074,10 +14104,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
     font-size: 13px;
     font-weight: var(--font-weight-unselected);
-    line-height: 1.35;
-    /* Room for a capital's second mark on the first line (.track-name-text). */
-    padding-top: 0.2em;
-    margin-top: -0.2em;
+    line-height: 1.5;
+    /* As in .yt-preview-title. */
+    padding-bottom: 0.1em;
+    margin-bottom: -0.1em;
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -14118,7 +14148,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .yt-search-skeleton .yt-search-title {
-    min-height: 2.7em;
+    min-height: 3em;
     background-image:
       linear-gradient(var(--surface-3), var(--surface-3)),
       linear-gradient(var(--surface-3), var(--surface-3));
@@ -14126,8 +14156,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       90% 0.75em,
       65% 0.75em;
     background-position:
-      left 0.3em,
-      left 1.65em;
+      left 0.375em,
+      left 1.875em;
     background-repeat: no-repeat;
   }
 
@@ -14139,8 +14169,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   [dir='rtl'] .yt-search-skeleton .yt-search-title {
     background-position:
-      right 0.3em,
-      right 1.65em;
+      right 0.375em,
+      right 1.875em;
   }
 
   [dir='rtl'] .yt-search-skeleton .yt-search-channel {
@@ -14850,6 +14880,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     #setup-overlay .setup-mobile-view > .ob-actions {
       padding-inline: 84px;
+    }
+
+    /* On the narrowest phones 84px left the pill beside Back 86px, less than
+       many languages' Start or Retry. The buttons take the step areas' width
+       there. */
+    @media (max-width: 359px) {
+      #setup-overlay .setup-mobile-view > .ob-actions {
+        padding-inline: 56px;
+      }
     }
 
     /* The 44px language button sits centred on the welcome title's 28.8px

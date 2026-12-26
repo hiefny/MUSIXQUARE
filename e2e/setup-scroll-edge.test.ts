@@ -8,7 +8,8 @@ import { injectPeerServer } from './helpers/peer-server.ts';
  * visible step area, which is the element that scrolls, and the actions bar
  * under it span the screen, and the side spacing sits inside them: 56px in
  * the step area and 84px in the actions bar, where the card's and the view's
- * 28px insets used to put the content. A contained step area's scrollbar is
+ * 28px insets used to put the content. Under 360px the actions bar takes 56px
+ * too, which its longest labels need. A contained step area's scrollbar is
  * drawn at the right edge of .setup-mobile-view (src/ui/custom-scrollbar.ts),
  * so it sits at the screen edge, its bar 2px in, and a scroll that starts in
  * a side margin lands on the step area. No box inside the step areas or the
@@ -44,7 +45,7 @@ const PANEL_VIEWPORTS = [
 ] as const;
 
 const AREA_INSET = 56;
-const ACTIONS_INSET = 84;
+const actionsInset = (width: number): number => (width < 360 ? AREA_INSET : 84);
 const PANEL_INSET = 28;
 /** A contained track is 8px wide at right: 0; its bar sits inside a 2px border. */
 const TRACK_WIDTH = 8;
@@ -55,7 +56,7 @@ const MARGIN_PROBE = 20;
 /**
  * The phone insets before this change, put back for a moment to compare
  * every box: the card's and the view's 28px each, none on the step areas,
- * the actions bar's own 28px.
+ * the actions bar's own 28px, which it gives up under 360px.
  */
 const EARLIER_PHONE_INSETS = `
   #setup-overlay .setup-card.full-screen,
@@ -70,6 +71,12 @@ const EARLIER_PHONE_INSETS = `
   #setup-overlay .setup-mobile-view > .ob-actions {
     padding-left: 28px !important;
     padding-right: 28px !important;
+  }
+  @media (max-width: 359px) {
+    #setup-overlay .setup-mobile-view > .ob-actions {
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
   }
 `;
 
@@ -334,10 +341,10 @@ test.describe('phone setup scroll area', () => {
           actions: {
             left: 0,
             right: width,
-            paddingLeft: ACTIONS_INSET,
-            paddingRight: ACTIONS_INSET,
+            paddingLeft: actionsInset(width),
+            paddingRight: actionsInset(width),
           },
-          buttons: { left: ACTIONS_INSET, right: width - ACTIONS_INSET },
+          buttons: { left: actionsInset(width), right: width - actionsInset(width) },
           scrolls: { area: true, view: false },
           tracks: { rights: [width], widths: [TRACK_WIDTH] },
           barRight: width - BAR_INSET,

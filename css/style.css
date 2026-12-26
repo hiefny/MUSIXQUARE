@@ -14706,15 +14706,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-inline: 84px;
     }
 
-    /* On the narrowest phones 84px left the pill beside Back 86px, less than
-       many languages' Start or Retry. The buttons take the step areas' width
-       there. */
-    @media (max-width: 359px) {
-      #setup-overlay .setup-mobile-view > .ob-actions {
-        padding-inline: 56px;
-      }
-    }
-
     /* The 44px language button sits centred on the welcome title's 28.8px
        line, so its pill reaches 7.6px above the title and its focus outline
        11.6px, past the top edge of both scroll boxes (the view and the step
@@ -14943,7 +14934,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      needs more takes it from the sides of the actions, which stay centred and
      never pass the step's own 56px sides; with a shorter one nothing moves. */
   @media (max-width: 359.98px) {
-    #setup-overlay .setup-mobile-view > #setup-actions {
+    #setup-overlay .setup-mobile-view > .ob-actions {
       align-self: center;
       width: auto;
       min-width: calc(100% - 56px);

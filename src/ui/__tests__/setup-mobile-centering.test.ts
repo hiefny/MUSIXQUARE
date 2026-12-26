@@ -159,7 +159,7 @@ describe('narrowest phones', () => {
     // The 28px that both sides give up are what the bar may be narrower by, so
     // its smallest content is as wide as before.
     expect(css).toMatch(
-      /#setup-actions \{\s*align-self: center;\s*width: auto;\s*min-width: calc\(100% - 56px\);\s*padding-inline: 56px;\s*\}/,
+      /\.setup-mobile-view > \.ob-actions \{\s*align-self: center;\s*width: auto;\s*min-width: calc\(100% - 56px\);\s*padding-inline: 56px;\s*\}/,
     );
     expect(css).toMatch(
       /#setup-actions\s*> :is\(\.btn-ob-primary, \.btn-ob-secondary\) \{\s*padding-inline: 10px;/,

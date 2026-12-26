@@ -404,12 +404,13 @@ describe('one-line copy fits its line', () => {
         declarationsOf(selector)['padding-inline'] ??
           declarationsOf(selector).padding!.split(' ').at(-1)!,
       );
-    const setupInset = Number.parseFloat(
-      declarationsIn('(max-width: 359px)', '#setup-overlay .setup-mobile-view > .ob-actions')[
-        'padding-inline'
-      ]!,
-    );
-    const setup = 320 - 2 * setupInset - 2 * paddingOf('.btn-ob-primary');
+    // The setup actions grow to these sides for a label that needs them.
+    const narrowest = (selector: string) =>
+      Number.parseFloat(declarationsIn('(max-width: 359.98px)', selector)['padding-inline']!);
+    const setup =
+      320 -
+      2 * narrowest('#setup-overlay .setup-mobile-view > .ob-actions') -
+      2 * narrowest('#setup-actions > :is(.btn-ob-primary, .btn-ob-secondary)');
     // Beside the 56px Back button and its 10px gap.
     const setupBesideBack = setup - 56 - 10;
     // .section-group's 44px sides, the 20px icon and its 8px gap.

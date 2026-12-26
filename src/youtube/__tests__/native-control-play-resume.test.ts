@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../../pro-room/playback-authority-hooks.ts', () => ({
+  isReapplyingProPlaybackCheckpoint: () => false,
   routeProPlaybackCommand: mocks.routeProPlaybackCommand,
 }));
 

@@ -1,5 +1,6 @@
 /**
- * Where a live broadcast starts. 0:00 of a live is when the broadcast began:
+ * What a live broadcast is to the room: where it is now, how far back it
+ * rewinds, and where it starts. 0:00 of a live is when the broadcast began:
  * hours ago, and out of reach once the stream no longer rewinds that far, so a
  * fresh start of one goes to the broadcast's current point instead. The
  * device that decides the room's start resolves it once and sends the room one
@@ -14,8 +15,11 @@ import {
 /** What this module reads of an iframe player. */
 interface YouTubeLivePlayer {
   getVideoData?(): { video_id?: string; isLive?: boolean } | undefined;
+  getCurrentTime?(): number;
   getDuration?(): number;
   getPlayerState?(): number;
+  /** Not in YouTube's reference, like `isLive`; the iframe posts it with its times. */
+  playerInfo?: { progressState?: { seekableStart?: number; seekableEnd?: number } };
 }
 
 const PAUSED = 2;
@@ -31,8 +35,38 @@ export function isYouTubeLive(player: YouTubeLivePlayer, videoId?: string): bool
 }
 
 /**
+ * How long the iframe's video is, or 0 while it does not know. A running
+ * broadcast is 0 too: it has no end, and what the iframe answers for it is no
+ * bound for a position. That number stands still between two player states
+ * while the broadcast plays past it, and just after the start it is an hour
+ * too long. Whoever keeps a position inside the video asks this.
+ */
+export function readYouTubeLength(player: YouTubeLivePlayer): number {
+  const length = player.getDuration?.() ?? 0;
+  return Number.isFinite(length) && length > 0 && !isYouTubeLive(player) ? length : 0;
+}
+
+/**
+ * What a running broadcast can play at this moment, from how far back it
+ * rewinds to its head, or null for any other video and while the iframe does
+ * not know them yet. An iframe that plays the newest part is at the head.
+ */
+export function readYouTubeLiveWindow(
+  player: YouTubeLivePlayer,
+): { start: number; head: number } | null {
+  if (!isYouTubeLive(player)) return null;
+  const progress = player.playerInfo?.progressState;
+  const end = progress?.seekableEnd ?? player.getDuration?.() ?? 0;
+  if (!Number.isFinite(end) || end <= 0) return null;
+  // The newest part an iframe knows of ends up to one segment before the place
+  // it plays, and a paused one reports that end.
+  const head = Math.max(end, player.getCurrentTime?.() ?? 0);
+  return { start: Math.min(head, Math.max(0, progress?.seekableStart ?? 0)), head };
+}
+
+/**
  * The position a fresh start of a live takes, or null for any other video and
- * while the iframe does not know the broadcast's length yet. An iframe whose
+ * while the iframe does not know the broadcast's head yet. An iframe whose
  * `position` is already near the live head keeps it, so nothing has to seek.
  */
 export function resolveYouTubeLiveStart(
@@ -40,9 +74,8 @@ export function resolveYouTubeLiveStart(
   position: number,
   videoId?: string,
 ): number | null {
-  if (!isYouTubeLive(player, videoId)) return null;
-  const head = player.getDuration?.() ?? 0;
-  if (!Number.isFinite(head) || head <= 0) return null;
+  const head = isYouTubeLive(player, videoId) ? readYouTubeLiveWindow(player)?.head : undefined;
+  if (head === undefined) return null;
   return head - position <= YOUTUBE_LIVE_HEAD_TOLERANCE_SEC
     ? position
     : Math.max(0, head - YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);

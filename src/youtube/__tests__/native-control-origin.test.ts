@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { YouTubePlayerInstance } from '../_state.ts';
+import { YOUTUBE_PAUSE_REPORT_MS } from '../constants.ts';
 import {
   classifyYouTubeStableStateOrigin,
   consumeYouTubeStartOwnedState,
   expectYouTubeStableActivity,
   forgetUnreportedYouTubePause,
   instrumentYouTubeStableControls,
+  isYouTubeBufferingForRestingSeek,
   isYouTubePauseUnreported,
   observeYouTubeProgrammaticSeekState,
 } from '../native-control-origin.ts';
@@ -185,6 +187,63 @@ describe('YouTube stable-control origin tracking', () => {
     expect(isYouTubePauseUnreported(player)).toBe(false);
     // A report that still comes is the app's all the same.
     expect(classifyYouTubeStableStateOrigin(player, 'paused')).toBe('programmatic');
+  });
+
+  it('counts no pause that the video has reported, whatever else it still owes', () => {
+    const player = createPlayer(1);
+    Object.assign(player, { playVideo: () => undefined, pauseVideo: () => undefined });
+    expect(instrumentYouTubeStableControls(player)).toBe(true);
+    player.state = 5;
+    expectYouTubeStableActivity(player, 'paused'); // It got ready, which it never reports.
+    player.playVideo();
+    player.state = 1;
+    player.pauseVideo();
+    expect(isYouTubePauseUnreported(player)).toBe(true);
+
+    consumeYouTubeStartOwnedState(player, 2);
+    expect(isYouTubePauseUnreported(player)).toBe(false);
+  });
+
+  it('counts a pause no longer once the video plays on for longer than a report takes', () => {
+    vi.useFakeTimers();
+    try {
+      const player = createPlayer(3);
+      Object.assign(player, { pauseVideo: () => undefined });
+      expect(instrumentYouTubeStableControls(player)).toBe(true);
+      player.pauseVideo();
+      player.state = 1;
+      vi.advanceTimersByTime(YOUTUBE_PAUSE_REPORT_MS);
+      expect(isYouTubePauseUnreported(player)).toBe(true);
+      vi.advanceTimersByTime(1);
+      expect(isYouTubePauseUnreported(player)).toBe(false);
+      // One that buffers never reports it.
+      player.state = 3;
+      expect(isYouTubePauseUnreported(player)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    { video: 'a cued', from: 5, play: false, resting: true },
+    { video: 'an unstarted', from: -1, play: false, resting: true },
+    { video: 'a paused', from: 2, play: false, resting: false },
+    { video: 'a cued and then played', from: 5, play: true, resting: false },
+  ])('knows whether $video video buffers only for a seek', ({ from, play, resting }) => {
+    const player = createPlayer(from);
+    Object.assign(player, {
+      playVideo: () => undefined,
+      seekTo: () => undefined,
+      getCurrentTime: () => 0,
+      getVideoData: () => ({ video_id: 'video' }),
+    });
+    expect(instrumentYouTubeStableControls(player)).toBe(true);
+    expect(isYouTubeBufferingForRestingSeek(player)).toBe(false);
+    player.seekTo(42, true);
+    if (play) player.playVideo();
+    player.state = 3;
+    observeYouTubeProgrammaticSeekState(player, 3);
+    expect(isYouTubeBufferingForRestingSeek(player)).toBe(resting);
   });
 
   it.each([

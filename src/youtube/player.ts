@@ -100,6 +100,7 @@ import {
 } from './iframe-audio.ts';
 import {
   instrumentYouTubeStableControls,
+  isYouTubeBufferingForRestingSeek,
   isYouTubePauseUnreported,
 } from './native-control-origin.ts';
 import {
@@ -2168,12 +2169,15 @@ type YouTubeFallbackAudioIntent = { muted: boolean; volume: number };
 
 /**
  * A buffering iframe can still represent a playing room. A paused one also
- * buffers for a moment after a seek, so the room's own state decides. A pause
+ * buffers for a moment after a seek, so the room's own state decides, except for
+ * a video that waits for its first Play and already shows as playing. A pause
  * counts before the iframe reports it, unless a shared start only passes through it.
  */
 function isYouTubeRoomPlaying(playerState: number): boolean {
   if (isYouTubeRoomPauseUnreported()) return false;
-  return playerState === 1 || (playerState === 3 && isPlaybackPlayingYouTube());
+  if (playerState !== 3) return playerState === 1;
+  const player = getYouTubePlayer();
+  return isPlaybackPlayingYouTube() && !(player && isYouTubeBufferingForRestingSeek(player));
 }
 
 /** The room was paused, but the host's iframe does not say so yet. */

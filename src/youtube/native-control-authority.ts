@@ -392,6 +392,7 @@ export function observeYouTubeNativeControlState(
   player: YouTubePlayerInstance,
   state: number,
 ): void {
+  if (state === 2) forgetUnreportedYouTubePause(player);
   // The app's own pause of a video that never got to play changes no activity,
   // so nothing else would use its record up, and the next real pause would.
   if (state === 2 && getState('playback.activity') === 'paused') {

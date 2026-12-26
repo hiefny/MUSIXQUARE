@@ -13,6 +13,8 @@ import {
   type ProPlaybackPrepareResult,
 } from '../playback-authority-hooks.ts';
 import { ProRoomPlaybackController } from '../playback-controller.ts';
+import { ProRoomApiError } from '../api-error.ts';
+import { t } from '../../i18n/index.ts';
 import * as serverClock from '../network-bridge.ts';
 import { installProClockSnapshotMocks } from './__helpers__/pro-clock-fixture.ts';
 import { proSnapshot } from './__helpers__/pro-snapshot.ts';
@@ -34,6 +36,14 @@ const EPOCH = 7;
 const FAILED_ITEM = '40000000-0000-4000-8000-000000000001' as QueueItemId;
 const HEALTHY_ITEM = '40000000-0000-4000-8000-000000000002' as QueueItemId;
 const TRANSITION = `transition_${'a'.repeat(22)}`;
+const FILE_REPORT = {
+  type: 'unavailable',
+  baseRevision: 12,
+  queueItemId: FAILED_ITEM,
+  mediaKind: 'file',
+  observedPositionSeconds: 0,
+  durationSeconds: null,
+};
 
 function playback(queueItemId = FAILED_ITEM, revision = 12): ProRoomPlaybackCheckpoint {
   return {
@@ -109,7 +119,15 @@ function setupController(endpoint: ProPlaybackMediaEndpoint) {
     subscribePlaylistProjection: () => () => undefined,
     runHeartbeat: vi.fn().mockResolvedValue(undefined),
     reportPlaybackTransitionReady: vi.fn().mockResolvedValue('waiting'),
-    executePlaybackCommand: vi.fn(),
+    // Another device still plays the track, so the room goes on.
+    executePlaybackCommand: vi.fn(async () => ({
+      schemaVersion: 1 as const,
+      roomCode: ROOM,
+      status: 'unchanged' as const,
+      transition: null,
+      playback: canonical.playback,
+      serverTimeMs: Date.now(),
+    })),
     recoverTerminalSession: vi.fn().mockResolvedValue(undefined),
   };
   registerProPlaybackMediaEndpoint(endpoint);
@@ -118,6 +136,10 @@ function setupController(endpoint: ProPlaybackMediaEndpoint) {
   return {
     controller,
     ports,
+    sentCommands: () =>
+      (ports.executePlaybackCommand.mock.calls as unknown as Array<[{ command: unknown }]>).map(
+        ([request]) => request.command,
+      ),
     checkpointApplied,
     setCanonical(checkpoint: ProRoomPlaybackCheckpoint) {
       canonical = snapshot(checkpoint);
@@ -188,7 +210,7 @@ describe('PRO device-unavailable playback checkpoints', () => {
       capabilities: ['playback.control'] as RoomContext['capabilities'],
     },
   ])(
-    'reports terminal preparation without catch-up or a room command for $label',
+    'reports terminal preparation without catch-up, and tells the room once it plays, for $label',
     async ({ capabilities }) => {
       setState('room.context', { ...getState('room.context'), capabilities });
       const prepare = vi.fn<ProPlaybackMediaEndpoint['prepare']>(async (request) => ({
@@ -212,13 +234,14 @@ describe('PRO device-unavailable playback checkpoints', () => {
         status: 'failed',
       });
       expect(invalidateCommitted).not.toHaveBeenCalled();
+      expect(harness.ports.executePlaybackCommand).not.toHaveBeenCalled();
 
       harness.commit();
       await vi.waitFor(() => expect(invalidateCommitted).toHaveBeenCalledTimes(1));
       expect(prepare).toHaveBeenCalledTimes(1);
       expect(commit).not.toHaveBeenCalled();
       expect(harness.checkpointApplied).not.toHaveBeenCalled();
-      expect(harness.ports.executePlaybackCommand).not.toHaveBeenCalled();
+      expect(harness.sentCommands()).toEqual([FILE_REPORT]);
     },
   );
 
@@ -253,7 +276,8 @@ describe('PRO device-unavailable playback checkpoints', () => {
     expect(harness.checkpointApplied).toHaveBeenCalledWith(
       expect.objectContaining({ trackKey: HEALTHY_ITEM, revision: 13 }),
     );
-    expect(harness.ports.executePlaybackCommand).not.toHaveBeenCalled();
+    // One report for each start that failed, and none for the healthy track.
+    expect(harness.sentCommands()).toEqual(Array.from({ length: 4 }, () => FILE_REPORT));
   });
 
   it('does not try preparation after a direct commit reports device unavailability', async () => {
@@ -271,7 +295,128 @@ describe('PRO device-unavailable playback checkpoints', () => {
     expect(commit).toHaveBeenCalledTimes(1);
     expect(prepare).not.toHaveBeenCalled();
     expect(harness.checkpointApplied).not.toHaveBeenCalled();
-    expect(harness.ports.executePlaybackCommand).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(harness.sentCommands()).toEqual([FILE_REPORT]));
+  });
+
+  describe('a video that the player refuses here', () => {
+    const VIDEO = 'dQw4w9WgXcQ';
+    const video = (state: 'playing' | 'paused' = 'playing', revision = 12) => ({
+      ...playback(FAILED_ITEM, revision),
+      state,
+      youtubeVideoId: VIDEO,
+      youtubeSubIndex: 0,
+    });
+    const VIDEO_REPORT = {
+      ...FILE_REPORT,
+      mediaKind: 'youtube',
+      youtubeVideoId: VIDEO,
+      youtubeSubIndex: 0,
+    };
+
+    /** The endpoint loads the video, and its player reports error 150. */
+    function refusingEndpoint(controller: () => ProRoomPlaybackController) {
+      const prepare = vi.fn<ProPlaybackMediaEndpoint['prepare']>(async (request) => {
+        const reported = controller().enqueueIntent({
+          kind: 'unavailable',
+          roomId: ROOM,
+          roomEpoch: EPOCH,
+          queueItemId: FAILED_ITEM,
+          positionSeconds: 0,
+          observedPlaybackRevision: 11,
+          observedPositionSeconds: 0,
+          durationSeconds: null,
+          mediaKind: 'youtube',
+          youtubeVideoId: VIDEO,
+          youtubeSubIndex: 0,
+        });
+        reported.catch(() => undefined);
+        return {
+          status: 'failed',
+          authority: request.authority,
+          queueItemId: request.queueItemId,
+          reason: 'timeout',
+        };
+      });
+      return { prepare, commit: vi.fn(), invalidateCommitted: vi.fn() };
+    }
+
+    function setup() {
+      setState('room.context', {
+        ...getState('room.context'),
+        capabilities: ['playback.control'],
+      });
+      const harness: ReturnType<typeof setupController> = setupController(
+        refusingEndpoint(() => harness.controller),
+      );
+      return harness;
+    }
+
+    it('is reported for the COMMIT that plays it, not for the track before it', async () => {
+      const harness = setup();
+      harness.setCanonical(playback(HEALTHY_ITEM, 11));
+      harness.prepare(video());
+      await vi.waitFor(() =>
+        expect(harness.ports.reportPlaybackTransitionReady).toHaveBeenCalled(),
+      );
+      expect(harness.sentCommands()).toEqual([]);
+
+      harness.commit(TRANSITION, video());
+      await vi.waitFor(() => expect(harness.sentCommands()).toContainEqual(VIDEO_REPORT));
+    });
+
+    it('says that the room goes on only when it does', async () => {
+      const toasts: string[] = [];
+      bus.on('ui:show-toast', (message) => toasts.push(message));
+      const harness = setup();
+      harness.setCanonical(video());
+      await harness.controller.requestReconciliation();
+      await vi.waitFor(() => expect(harness.sentCommands()).toContainEqual(VIDEO_REPORT));
+      expect(toasts).toEqual([]);
+
+      harness.ports.executePlaybackCommand.mockImplementation((async () => ({
+        schemaVersion: 1,
+        roomCode: ROOM,
+        status: 'preparing',
+        transition: {
+          type: 'pro-playback-prepare',
+          transitionId: TRANSITION,
+          serverTimeMs: Date.now(),
+          deadlineAtMs: Date.now() + BARRIER_MS,
+          basePlaybackRevision: 12,
+          target: playback(HEALTHY_ITEM, 13),
+        },
+        playback: video(),
+        serverTimeMs: Date.now(),
+      })) as never);
+      await harness.controller.requestReconciliation();
+      await vi.waitFor(() => expect(toasts).toEqual([t('youtube.video_unavailable')]));
+    });
+
+    it('is not reported while the room is paused, and is once it plays', async () => {
+      const harness = setup();
+      harness.setCanonical(video('paused'));
+      await harness.controller.requestReconciliation();
+      expect(harness.sentCommands()).toEqual([]);
+
+      harness.setCanonical(video('playing', 13));
+      await harness.controller.requestReconciliation();
+      await vi.waitFor(() =>
+        expect(harness.sentCommands()).toContainEqual({ ...VIDEO_REPORT, baseRevision: 13 }),
+      );
+    });
+
+    it('does not try again at once when the room refuses the report', async () => {
+      const harness = setup();
+      harness.setCanonical(video());
+      harness.ports.executePlaybackCommand.mockRejectedValue(
+        new ProRoomApiError('PLAYBACK_OBSERVATION_STALE', 409),
+      );
+      await harness.controller.requestReconciliation();
+      await vi.waitFor(() => expect(harness.sentCommands()).toContainEqual(VIDEO_REPORT));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      // Only the reconciliation's own heartbeat.
+      expect(harness.ports.runHeartbeat).toHaveBeenCalledOnce();
+    });
   });
 
   it.each(['decode-failed', 'unknown'] as const)(

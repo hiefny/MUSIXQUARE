@@ -10,6 +10,7 @@ import { setPlaybackIdle, setPlaybackTrackMeta } from './ownership.ts';
 import { loadPlaylistModule } from './playlist-loader.ts';
 import { getState, setState } from '../core/state.ts';
 import { broadcast, sendToHost } from '../network/peer.ts';
+import { routeProPlaybackCommand } from '../pro-room/playback-authority-hooks.ts';
 import type { QueueItemId } from '../types/index.ts';
 import {
   getTrackKeyFromItem,
@@ -41,7 +42,17 @@ export function markDeviceTrackUnavailable(queueItemId: QueueItemId): void {
   announceSystemMessageLocally('chat.device_track_unavailable_system_message');
   if (getState('room.context').kind !== 'pro') {
     sendToHost({ type: MSG.GUEST_DECODE_FAILED, queueItemId });
+    return;
   }
+  // The server passes the track over once no device in the room can open it.
+  routeProPlaybackCommand({
+    kind: 'unavailable',
+    queueItemId,
+    positionSeconds: 0,
+    observedPositionSeconds: 0,
+    durationSeconds: null,
+    mediaKind: 'file',
+  });
 }
 
 /** Keep the established local-authority next-track policy shared across decoders. */

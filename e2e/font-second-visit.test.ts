@@ -72,6 +72,22 @@ function loadedFaces(page: Page): Promise<string[]> {
   );
 }
 
+/**
+ * The loaded faces, without one that only the start failure notice needs. The
+ * notice is laid out, unseen, until the app is up (.bootstrap-failure), so
+ * where the sheets are there that early its words load a face of their own.
+ */
+async function loadedFacesOnScreen(page: Page, drawn: readonly string[]): Promise<string[]> {
+  const notice = await page
+    .locator('#bootstrap-failure')
+    .evaluate((element) => [...element.textContent].map((letter) => letter.codePointAt(0)!));
+  const noticeNeeds = (face: string): boolean =>
+    [...face.matchAll(/U\+([\dA-F]+)(?:-([\dA-F]+))?/giu)].some(([, first, last = first]) =>
+      notice.some((code) => code >= parseInt(first!, 16) && code <= parseInt(last!, 16)),
+    );
+  return (await loadedFaces(page)).filter((face) => drawn.includes(face) || !noticeNeeds(face));
+}
+
 for (const { path, locale } of [
   { path: '/ko/', locale: 'ko-KR' },
   { path: '/ja/', locale: 'ja-JP' },
@@ -110,14 +126,14 @@ for (const { path, locale } of [
       });
       await second.goto(path, { waitUntil: 'commit' });
       await expect(second.locator('#btn-setup-host')).toBeVisible();
-      await expect.poll(() => loadedFaces(second)).toEqual(drawn);
+      await expect.poll(() => loadedFacesOnScreen(second, drawn)).toEqual(drawn);
       await expect.poll(() => textBoxes(second)).toEqual(boxes);
 
       ownerArrives();
       await waitForAppFonts(second);
 
       // Until its next layout WebKit reads every face as unloaded, on any visit.
-      await expect.poll(() => loadedFaces(second)).toEqual(drawn);
+      await expect.poll(() => loadedFacesOnScreen(second, drawn)).toEqual(drawn);
       expect(await textBoxes(second)).toEqual(boxes);
       expect(asked.filter((url, place) => asked.indexOf(url) !== place)).toEqual([]);
       const links = await second.evaluate(() =>

@@ -632,7 +632,7 @@ test.describe('Chat message limit', () => {
     await page.keyboard.type('a');
     await expect(count).toBeVisible();
     await expect(number).toHaveText('100');
-    await expect(input).toHaveAccessibleDescription('100 left');
+    await expect(input).toHaveAccessibleDescription('Characters left: 100');
     // The number takes no width from the message, so nothing rewraps at 400.
     const shown = await countLayout(page);
     expect(shown.input.width).toBe(before.input.width);
@@ -641,8 +641,8 @@ test.describe('Chat message limit', () => {
 
     await setDraft(page, 465);
     await expect(number).toHaveText('35');
-    await expect(input).toHaveAccessibleDescription('35 left');
-    await described('35 left');
+    await expect(input).toHaveAccessibleDescription('Characters left: 35');
+    await described('Characters left: 35');
     await expect(clearButton).toBeVisible();
     expectCountBesideSend(await countLayout(page));
 
@@ -653,8 +653,8 @@ test.describe('Chat message limit', () => {
     // Reaching 500 is not an error: a full gauge, 0 left, and one polite
     // announcement once typing pauses.
     await expect(number).toHaveText('0');
-    await expect(input).toHaveAccessibleDescription('0 left');
-    await described('0 left');
+    await expect(input).toHaveAccessibleDescription('Characters left: 0');
+    await described('Characters left: 0');
     expect((await composerState(page)).classes).toEqual(['limit-reached', 'limit-warning']);
     await expect(status).toHaveText('Message length limit reached');
 

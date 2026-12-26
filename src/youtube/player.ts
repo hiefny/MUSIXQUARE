@@ -349,7 +349,7 @@ export function isYouTubePlaybackIntended(): boolean {
   if (pendingState !== null) return pendingState === 1;
   return (
     isYouTubeAutoSyncPendingOwned() ||
-    (isPlaybackPlayingYouTube() && getYtAutoplayIntent()) ||
+    (isPlaybackPlayingYouTube() && getYtAutoplayIntent() && !isStandardHostYouTubePausing()) ||
     isStandardHostRoomPlaying()
   );
 }

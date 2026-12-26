@@ -665,6 +665,22 @@ describe('Standard host pausing while an earlier press still settles', () => {
     expect(getState('playback.activity')).toBe('paused');
   });
 
+  it('does not start the next track when a video is refused before its iframe reports the pause', async () => {
+    const { current } = await playingHost();
+    const nextTrack = vi.fn();
+    bus.on('playlist:next-track', nextTrack);
+    const fake = current.iframe();
+    fake.__setState(3);
+    await wait(current, 300);
+    makeRealPauseSlow(current, 200);
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 50);
+    expect(getState('playback.activity')).toBe('playing');
+    fake.__onError?.({ data: 150, target: fake });
+    await wait(current, 1_000);
+    expect(nextTrack).toHaveBeenCalledExactlyOnceWith({ startPaused: true });
+  });
+
   it('stays on a video that was paused while it loaded, however long it buffers', async () => {
     const { current } = await playingHost();
     const nextTrack = vi.fn();

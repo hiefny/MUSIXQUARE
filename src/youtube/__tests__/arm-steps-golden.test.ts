@@ -41,12 +41,11 @@
  * - a PLAYING reported before the warm command: zero-start refuses it, the
  *   PRO arm accepts any PLAYING of its video while it warms;
  * - the settle: zero-start seeks again one pause-seek gap after the pause of
- *   every sixth unsettled poll, polls on when a seek throws (a re-seek's
- *   throw leaves its timer), reads the position before the video and gives
- *   up on the first poll more than 10 s after its PREPARE; the PRO arm seeks
- *   again at once, fails when its first seek throws, reads the position only
- *   for a paused or cued iframe of its video and gives up at its 2.3 s
- *   deadline;
+ *   every sixth unsettled poll, polls on when a seek throws, reads the
+ *   position before the video and gives up on the first poll more than 10 s
+ *   after its PREPARE; the PRO arm seeks again at once, fails when its first
+ *   seek throws, reads the position only for a paused or cued iframe of its
+ *   video and gives up at its 2.3 s deadline;
  * - a replaced or missing iframe while settling: zero-start fails before each
  *   of its seeks and polls (player-unavailable only for a missing one before
  *   a poll), the PRO arm is superseded before its polls only.
@@ -1408,7 +1407,7 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+380 debug audio-restore-complete {"runId":"run-1","attempts":1}',
     ]);
   });
-  it('seeks that throw while settling: the polls go on, each re-seek throws out of its timer, until prepare-timeout', async () => {
+  it('seeks that throw while settling: the polls go on, no re-seek throws out of its timer, until prepare-timeout', async () => {
     expect(await runZeroStart(SCRIPTS.settleSeeksThrow, 'resident-reposition')).toEqual([
       '+0 PREPARE accepted',
       '+0 phase muting',
@@ -1425,83 +1424,63 @@ describe('Standard zero-start run (a guest prepare)', () => {
       '+820 pauseVideo()',
       '+820 state 2 consumed',
       '+900 seekTo(0,true) throws',
-      '+900 uncaught "Error: scripted seekTo fault"',
       '+1300 pauseVideo()',
       '+1300 state 2 consumed',
       '+1380 seekTo(0,true) throws',
-      '+1380 uncaught "Error: scripted seekTo fault"',
       '+1780 pauseVideo()',
       '+1780 state 2 consumed',
       '+1860 seekTo(0,true) throws',
-      '+1860 uncaught "Error: scripted seekTo fault"',
       '+2260 pauseVideo()',
       '+2260 state 2 consumed',
       '+2340 seekTo(0,true) throws',
-      '+2340 uncaught "Error: scripted seekTo fault"',
       '+2740 pauseVideo()',
       '+2740 state 2 consumed',
       '+2820 seekTo(0,true) throws',
-      '+2820 uncaught "Error: scripted seekTo fault"',
       '+3220 pauseVideo()',
       '+3220 state 2 consumed',
       '+3300 seekTo(0,true) throws',
-      '+3300 uncaught "Error: scripted seekTo fault"',
       '+3700 pauseVideo()',
       '+3700 state 2 consumed',
       '+3780 seekTo(0,true) throws',
-      '+3780 uncaught "Error: scripted seekTo fault"',
       '+4180 pauseVideo()',
       '+4180 state 2 consumed',
       '+4260 seekTo(0,true) throws',
-      '+4260 uncaught "Error: scripted seekTo fault"',
       '+4660 pauseVideo()',
       '+4660 state 2 consumed',
       '+4740 seekTo(0,true) throws',
-      '+4740 uncaught "Error: scripted seekTo fault"',
       '+5140 pauseVideo()',
       '+5140 state 2 consumed',
       '+5220 seekTo(0,true) throws',
-      '+5220 uncaught "Error: scripted seekTo fault"',
       '+5620 pauseVideo()',
       '+5620 state 2 consumed',
       '+5700 seekTo(0,true) throws',
-      '+5700 uncaught "Error: scripted seekTo fault"',
       '+6100 pauseVideo()',
       '+6100 state 2 consumed',
       '+6180 seekTo(0,true) throws',
-      '+6180 uncaught "Error: scripted seekTo fault"',
       '+6580 pauseVideo()',
       '+6580 state 2 consumed',
       '+6660 seekTo(0,true) throws',
-      '+6660 uncaught "Error: scripted seekTo fault"',
       '+7060 pauseVideo()',
       '+7060 state 2 consumed',
       '+7140 seekTo(0,true) throws',
-      '+7140 uncaught "Error: scripted seekTo fault"',
       '+7540 pauseVideo()',
       '+7540 state 2 consumed',
       '+7620 seekTo(0,true) throws',
-      '+7620 uncaught "Error: scripted seekTo fault"',
       '+8020 pauseVideo()',
       '+8020 state 2 consumed',
       '+8100 seekTo(0,true) throws',
-      '+8100 uncaught "Error: scripted seekTo fault"',
       '+8500 pauseVideo()',
       '+8500 state 2 consumed',
       '+8580 seekTo(0,true) throws',
-      '+8580 uncaught "Error: scripted seekTo fault"',
       '+8980 pauseVideo()',
       '+8980 state 2 consumed',
       '+9060 seekTo(0,true) throws',
-      '+9060 uncaught "Error: scripted seekTo fault"',
       '+9460 pauseVideo()',
       '+9460 state 2 consumed',
       '+9540 seekTo(0,true) throws',
-      '+9540 uncaught "Error: scripted seekTo fault"',
       '+9940 pauseVideo()',
       '+9940 state 2 consumed',
       '+10020 seekTo(0,true) throws',
-      '+10020 uncaught "Error: scripted seekTo fault"',
       '+10020 error prepare-timeout {"state":2,"position":140,"target":0}',
       '+10020 debug prepare-failed {"reason":"prepare-timeout","error":{"state":2,"position":140,"target":0}}',
       '+10020 pauseVideo()',

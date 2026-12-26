@@ -243,6 +243,17 @@ describe('host setup recovery', () => {
     await vi.waitFor(() => expect(mocks.setupSetCode).toHaveBeenCalledWith('654321'));
   });
 
+  it('clears the leave intent of a Back pressed just before, so guest departures are announced', () => {
+    // Back arms the flag, and its delayed reset skips a page that is a host again.
+    mocks.state.set('network.isIntentionalDisconnect', true);
+    mocks.createSession.mockReturnValueOnce(new Promise(() => {}));
+
+    startHostFlow();
+
+    expect(mocks.state.get('network.appRole')).toBe('host');
+    expect(mocks.state.get('network.isIntentionalDisconnect')).toBe(false);
+  });
+
   it('hides the carousel inside the setup transition so the outgoing snapshot keeps it', () => {
     const queued: Array<() => void> = [];
     mocks.animateTransition.mockImplementation((apply: () => void) => {

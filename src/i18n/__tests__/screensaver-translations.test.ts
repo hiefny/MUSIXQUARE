@@ -29,7 +29,7 @@ describe('screensaver translations', () => {
 
   it('preserves the requested Korean restriction and English controls', () => {
     expect(APP_DICTIONARIES.ko['toast.screensaver_youtube']).toBe(
-      '유튜브 재생 중에는 화면 보호기를 사용할 수 없어요',
+      'YouTube 재생 중에는 화면 보호기를 사용할 수 없어요',
     );
     expect(APP_DICTIONARIES.en['toast.screensaver_youtube']).toBe(
       'Screensaver is unavailable during YouTube playback',

@@ -37,6 +37,7 @@ import {
 import { hasVisibleTextContent } from '../../cloudflare/display-name-policy.ts';
 import { playAnnouncementSound } from '../audio/ui-sounds.ts';
 import { extractBotPrompt } from './bot-syntax.ts';
+import { normalizeCommandHead, parseSlowmodeSeconds } from './command-syntax.ts';
 import { isAccountAuthenticated } from '../account/state.ts';
 import { showToast } from '../ui/toast.ts';
 import {
@@ -59,7 +60,7 @@ interface CommandExecutionContext {
   botRequestId?: string;
 }
 
-/** False means a known transport rejection: retain the submission for retry. */
+/** False means the command did not run: retain the submission to correct or retry it. */
 type CommandResult = void | false;
 
 type Permission = 'host' | 'physical-host' | 'members' | 'notice' | 'bot' | 'all';
@@ -149,10 +150,11 @@ function resolveTarget(arg: string): ResolvedCommandTarget | null {
   }
 
   // 2. By nickname (case-insensitive)
-  const lower = arg.toLowerCase();
+  const nameKey = (name: string): string => name.normalize('NFKC').toLowerCase();
+  const lower = nameKey(arg);
 
   // Is it me?
-  const myLabel = (getState('network.myDeviceLabel') || '').toLowerCase();
+  const myLabel = nameKey(getState('network.myDeviceLabel') || '');
   if (myLabel === lower && myId) {
     return {
       peerId: myId,
@@ -162,7 +164,7 @@ function resolveTarget(arg: string): ResolvedCommandTarget | null {
   }
 
   // Is it someone in the session?
-  const target = deviceList.find((d) => d.label.toLowerCase() === lower);
+  const target = deviceList.find((d) => nameKey(d.label) === lower);
   if (target && target.id) return resolvedTarget(target);
 
   return null;
@@ -194,6 +196,13 @@ function hasPermission(perm: Permission): boolean {
   return false;
 }
 
+/** The answer to a command that this kind of room does not have, whoever sends it. */
+function roomKindDeniedMessage(permission: Permission): string | null {
+  if (permission === 'bot' && !isBotRoom()) return t('chat.bot_unavailable');
+  if (permission === 'physical-host' && !isStandardRoom()) return t('chat.cmd_op_pro');
+  return null;
+}
+
 function permissionDeniedMessage(permission: Permission): string {
   if (permission === 'members') return roomCapabilityFeedbackMessage('members.manage');
   if (permission === 'notice') return roomCapabilityFeedbackMessage('chat.notice');
@@ -207,15 +216,19 @@ function permissionDeniedMessage(permission: Permission): string {
 
 // ─── Command Implementations ────────────────────────────────────
 
-function cmdKick(args: string[]): void {
+/** Says why a command did not run; its text stays in the composer. */
+function refuse(message: string): false {
+  addSystemChatMessage(message);
+  return false;
+}
+
+function cmdKick(args: string[]): CommandResult {
   if (!args[0]) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_kick') }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_kick') }));
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
-    return;
+    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
   }
   if (getRoomContext().kind === 'pro') {
     bus.emit('pro-room:kick-member', target.memberId || target.peerId);
@@ -225,62 +238,46 @@ function cmdKick(args: string[]): void {
   bus.emit('network:request-kick-standard-room-member', { memberId });
 }
 
-function cmdOp(args: string[]): void {
-  // PRO authority is server-issued and equal for every live member. Never
-  // recreate the legacy browser-admin hierarchy through a hidden command.
-  if (!isStandardRoom()) return;
-
+function cmdOp(args: string[]): CommandResult {
   if (!args[0]) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_op') }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_op') }));
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
-    return;
+    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
   }
   if (target.peerId === getState('network.myId')) {
-    addSystemChatMessage(t('chat.cmd_already_op', { name: target.label }));
-    return;
+    return refuse(t('chat.cmd_already_op', { name: target.label }));
   }
   const peers = getState('network.connectedPeers') as ConnectedPeer[];
   const peer = peers.find((p) => p.id === target.peerId);
   if (!peer) {
-    addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
-    return;
+    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
   }
   if (peer.isOp) {
-    addSystemChatMessage(t('chat.cmd_already_op', { name: target.label }));
-    return;
+    return refuse(t('chat.cmd_already_op', { name: target.label }));
   }
   bus.emit('network:toggle-operator', target.peerId);
 }
 
-function cmdDeop(args: string[]): void {
-  if (!isStandardRoom()) return;
-
+function cmdDeop(args: string[]): CommandResult {
   if (!args[0]) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_deop') }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_deop') }));
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
-    return;
+    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
   }
   if (target.peerId === getState('network.myId')) {
-    addSystemChatMessage(t('chat.cmd_no_permission'));
-    return;
+    return refuse(t('chat.cmd_no_permission'));
   }
   const peers = getState('network.connectedPeers') as ConnectedPeer[];
   const peer = peers.find((p) => p.id === target.peerId);
   if (!peer) {
-    addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
-    return;
+    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
   }
   if (!peer.isOp) {
-    addSystemChatMessage(t('chat.cmd_not_op', { name: target.label }));
-    return;
+    return refuse(t('chat.cmd_not_op', { name: target.label }));
   }
   bus.emit('network:toggle-operator', target.peerId);
 }
@@ -304,8 +301,7 @@ function sendHostChatCommand(command: string, args: string[]): CommandResult {
 function cmdFreeze(args: string[]): CommandResult {
   const flag = args[0]?.toLowerCase();
   if (flag !== 'on' && flag !== 'off') {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: '/freeze on|off' }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_freeze') }));
   }
   const on = flag === 'on';
   if (getRoomContext().kind === 'pro') {
@@ -322,13 +318,11 @@ function cmdFreeze(args: string[]): CommandResult {
 
 function cmdMute(args: string[]): CommandResult {
   if (!args[0]) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_mute') }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_mute') }));
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
-    return;
+    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
   }
 
   if (getRoomContext().kind === 'pro') {
@@ -359,13 +353,11 @@ function cmdMute(args: string[]): CommandResult {
 
 function cmdUnmute(args: string[]): CommandResult {
   if (!args[0]) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_unmute') }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_unmute') }));
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
-    return;
+    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
   }
 
   if (getRoomContext().kind === 'pro') {
@@ -410,8 +402,7 @@ function cmdFilter(args: string[]): CommandResult {
   const on = args[0]?.toLowerCase() === 'on';
   const off = args[0]?.toLowerCase() === 'off';
   if (!on && !off) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: '/filter on|off' }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_filter') }));
   }
 
   if (getRoomContext().kind === 'pro') {
@@ -428,10 +419,11 @@ function cmdFilter(args: string[]): CommandResult {
 }
 
 function cmdSlowmode(args: string[]): CommandResult {
-  const sec = parseInt(args[0] || '0', 10);
-  if (isNaN(sec) || sec < 0 || sec > 60) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: '/slowmode 0~60' }));
-    return;
+  const sec = parseSlowmodeSeconds(args[0]);
+  if (sec === null) {
+    // The help's whole line: only its description says that 0 turns it off.
+    const usage = `${t('chat.cmd_u_slowmode')} - ${t('chat.cmd_d_slowmode')}`;
+    return refuse(t('chat.cmd_usage', { usage }));
   }
 
   if (getRoomContext().kind === 'pro') {
@@ -462,8 +454,7 @@ function takeNoticeDown(): CommandResult {
 
 function cmdNotice(_: string[], rawArgs: string): CommandResult {
   if (!hasVisibleTextContent(rawArgs)) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_notice') }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_notice') }));
   }
   if (isNoticeOff(rawArgs)) return takeNoticeDown();
   const senderLabel = getState('network.myDeviceLabel') || 'HOST';
@@ -490,22 +481,20 @@ function cmdNotice(_: string[], rawArgs: string): CommandResult {
   }
 }
 
-function cmdNick(_: string[], rawArgs: string): void {
-  const newName = normalizeAccountNickname(rawArgs);
+function cmdNick(_: string[], rawArgs: string): CommandResult {
+  const newName = normalizeAccountNickname(rawArgs.trim());
   if (!newName) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_nick') }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_nick') }));
   }
 
   if (!isAccountAuthenticated()) {
-    bus.emit('account:open');
-    return;
+    bus.emit('account:open', 'nickname');
+    return false;
   }
 
   const validationError = validateAccountNickname(newName);
   if (validationError) {
-    addSystemChatMessage(validationError);
-    return;
+    return refuse(validationError);
   }
 
   void updateCurrentAccountNickname(newName)
@@ -519,21 +508,17 @@ function cmdNick(_: string[], rawArgs: string): void {
 
 function cmdWhisper(args: string[], rawArgs: string): CommandResult {
   if (!args[0]) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_w') }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_w') }));
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    addSystemChatMessage(t('chat.cmd_target_not_found', { target: args[0] }));
-    return;
+    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
   }
 
   // Extract message (everything after the target identifier)
-  const msgStart = rawArgs.indexOf(args[0]) + args[0].length;
-  const msg = rawArgs.slice(msgStart).trim();
+  const msg = rawArgs.trim().replace(/^\S+/, '').trim();
   if (!hasVisibleTextContent(msg)) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_w') }));
-    return;
+    return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_w') }));
   }
 
   const myId = getState('network.myId') || '';
@@ -630,14 +615,15 @@ function cmdUsers(): void {
 
   for (const member of members) {
     const flags: string[] = [];
-    // PRO exposes no host/admin rank: all live participants share the same
-    // controls and the server is the only manager. Keep only the local-self
-    // marker even though the compatibility device list marks every member op.
-    const isStandardOwnerDevice =
-      !isProRoom &&
-      (member.isHost || (member.isAuthenticated && member.capabilities.includes('room.configure')));
-    if (isStandardOwnerDevice) flags.push('HOST');
-    if (!isProRoom && member.isAdministrator && !isStandardOwnerDevice) flags.push('ADMIN');
+    // PRO ranks come from the server's role: isOp is a compatibility field there.
+    const hasRole = (role: DeviceInfo['role']): boolean =>
+      displayList.some((device) => device.role === role && member.deviceIds.includes(device.id));
+    const isOwner = isProRoom
+      ? hasRole('owner')
+      : member.isHost || (member.isAuthenticated && member.capabilities.includes('room.configure'));
+    const isAdministrator = isProRoom ? hasRole('controller') : member.isAdministrator;
+    if (isOwner) flags.push('HOST');
+    else if (isAdministrator) flags.push('ADMIN');
     if (member.isCurrent) flags.push(t('chat.cmd_users_me'));
 
     const suffix = flags.length ? ` [${flags.join(', ')}]` : '';
@@ -686,28 +672,11 @@ function getBotRateLimitRetryAfter(error: unknown): number | null {
   return rounded <= BOT_RATE_LIMIT_MAX_RETRY_SECONDS ? rounded : null;
 }
 
-async function runBotCommand(rawArgs: string, requestId?: string): Promise<void> {
-  const roomId = getBotRoomId();
-  if (!roomId) {
-    addSystemChatMessage(t('chat.bot_unavailable'));
-    return;
-  }
-  const prompt = rawArgs.trim();
-  if (!prompt) {
-    addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_bot') }));
-    return;
-  }
-  if (_botRequestsInFlight.has(roomId)) {
-    addSystemChatMessage(t('chat.bot_processing'));
-    return;
-  }
-
-  const resolvedRequestId = requestId ?? createProRoomIdempotencyKey();
-  if (!beginLocalBotChatRequest(resolvedRequestId, roomId)) {
-    addSystemChatMessage(t('chat.bot_failed'));
-    return;
-  }
-
+async function runBotCommand(
+  roomId: string,
+  prompt: string,
+  resolvedRequestId: string,
+): Promise<void> {
   const operation = { requestId: resolvedRequestId };
   _botRequestsInFlight.set(roomId, operation);
   try {
@@ -745,8 +714,20 @@ async function runBotCommand(rawArgs: string, requestId?: string): Promise<void>
   }
 }
 
-function cmdBot(_args: string[], rawArgs: string, context?: CommandExecutionContext): void {
-  runBotCommand(rawArgs, context?.botRequestId).catch((error) => {
+function cmdBot(
+  _args: string[],
+  rawArgs: string,
+  context?: CommandExecutionContext,
+): CommandResult {
+  const roomId = getBotRoomId();
+  if (!roomId) return refuse(t('chat.bot_unavailable'));
+  const prompt = rawArgs.trim();
+  if (!prompt) return refuse(t('chat.cmd_usage', { usage: t('chat.cmd_u_bot') }));
+  if (_botRequestsInFlight.has(roomId)) return refuse(t('chat.bot_processing'));
+  const requestId = context?.botRequestId ?? createProRoomIdempotencyKey();
+  if (!beginLocalBotChatRequest(requestId, roomId)) return refuse(t('chat.bot_failed'));
+
+  runBotCommand(roomId, prompt, requestId).catch((error) => {
     log.error('[Chat] Bot command failed outside its request boundary', error);
   });
 }
@@ -763,13 +744,13 @@ async function cmdDebugLazy(args: string[], _rawArgs: string): Promise<void> {
   }
 }
 
-function cmdScreensaver(): void {
+function cmdScreensaver(): CommandResult {
   if (
     getState('playback.mode') === 'youtube' ||
     getState('player.currentTrackMeta')?.type === 'youtube'
   ) {
     showToast(t('toast.screensaver_youtube'));
-    return;
+    return false;
   }
   bus.emit('ui:open-screensaver');
 }
@@ -922,21 +903,26 @@ function _allCommandEntries(): [string, CommandDef][] {
   ]);
 }
 
+/** Numbers, names and on/off in their plain forms; rawArgs keeps what was typed. */
+function splitCommandArgs(rawArgs: string): string[] {
+  const typed = rawArgs.trim();
+  return typed ? typed.split(/\s+/).map((arg) => arg.normalize('NFKC')) : [];
+}
+
 // ─── Public API ─────────────────────────────────────────────────
 
-export function parseCommand(input: string): ParsedCommand | null {
+export function parseCommand(text: string): ParsedCommand | null {
+  const input = normalizeCommandHead(text);
   if (!input.startsWith('/')) return null;
   if (input.startsWith('//') && (input === '//' || extractBotPrompt(input) !== null)) {
     const rawArgs = input.slice(2);
-    const args = rawArgs.trim() ? rawArgs.trim().split(/\s+/) : [];
-    return { name: 'bot', args, rawArgs };
+    return { name: 'bot', args: splitCommandArgs(rawArgs), rawArgs };
   }
-  const spaceIdx = input.indexOf(' ');
+  const spaceIdx = input.search(/\s/);
   const inputName = (spaceIdx === -1 ? input.slice(1) : input.slice(1, spaceIdx)).toLowerCase();
   const name = inputName === '스크린세이버' ? 'screensaver' : inputName;
   const rawArgs = spaceIdx === -1 ? '' : input.slice(spaceIdx + 1);
-  const args = rawArgs ? rawArgs.split(/\s+/) : [];
-  return { name, args, rawArgs };
+  return { name, args: splitCommandArgs(rawArgs), rawArgs };
 }
 
 export function getAvailableCommands(
@@ -988,10 +974,11 @@ export function executeCommand(
 ): CommandResult {
   const def = _resolveCommand(cmd.name);
   if (!def) {
-    addSystemChatMessage(t('chat.cmd_unknown', { cmd: cmd.name }));
-    return;
+    return refuse(t('chat.cmd_unknown', { cmd: cmd.name }));
   }
   if (!hasPermission(def.permission)) {
+    const roomKindDenied = roomKindDeniedMessage(def.permission);
+    if (roomKindDenied) return refuse(roomKindDenied);
     // An administrator's rights rest while the link to the host is closed. The
     // link is the reason then, and the draft stays for a retry. No link brings
     // the BOT to a Standard room.
@@ -1001,11 +988,9 @@ export function executeCommand(
       getState('network.isOperator') &&
       getState('network.hostConn')?.open !== true
     ) {
-      addSystemChatMessage(t('error.connect_failed'));
-      return false;
+      return refuse(t('error.connect_failed'));
     }
-    addSystemChatMessage(permissionDeniedMessage(def.permission));
-    return;
+    return refuse(permissionDeniedMessage(def.permission));
   }
   if (context) return def.execute(cmd.args, cmd.rawArgs, context);
   return def.execute(cmd.args, cmd.rawArgs);

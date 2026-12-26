@@ -224,7 +224,7 @@ const CALLSITE_FINGERPRINTS = new Map<string, readonly string[]>([
   [
     'src/diagnostics/sync-flight-recorder.ts',
     [
-      "read:appRole @ function:captureSyncFlightRecorderSampleForTests :: property role = `${getState('network.appRole')}/${context.role}`",
+      "read:appRole @ function:captureSyncFlightRecorderSample :: property role = `${getState('network.appRole')}/${context.role}`",
     ],
   ],
   [

@@ -24,7 +24,10 @@ const timerMocks = vi.hoisted(() => {
 
 const recorder = vi.hoisted(() => ({
   readChromeOutputUnderruns: vi.fn<() => number | null>(() => 3),
-  collectSyncFlightRecorderText: vi.fn((underruns: number | null = null) => `report ${underruns}`),
+  collectSyncFlightRecorderText: vi.fn(
+    (underruns: number | null = null, maxRows = Infinity) =>
+      `report ${underruns}${maxRows === Infinity ? ', every row' : ''}`,
+  ),
   markSyncFlightRecorderIncident: vi.fn(),
 }));
 
@@ -55,12 +58,25 @@ afterEach(() => {
 });
 
 describe('/debug sync', () => {
+  it('shows the newest rows and copies every row, on open and in the COPY tap', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve());
+    vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: { writeText } } }));
+    cmdDebug(['sync']);
+    await flush();
+    const overlay = document.getElementById('debug-sync-flight-overlay')!;
+    expect(overlay.querySelector('pre')?.textContent).toBe('report 3');
+    expect(recorder.collectSyncFlightRecorderText).toHaveBeenCalledWith(3, 20);
+    overlay.querySelector('button')!.click();
+    expect(writeText.mock.calls).toEqual([['report 3, every row'], ['report 3, every row']]);
+    vi.unstubAllGlobals();
+  });
+
   it('says the window also reads tab storage', async () => {
     cmdDebug(['sync']);
     await flush();
     const overlay = document.getElementById('debug-sync-flight-overlay');
     expect(overlay?.querySelector('.debug-memory-hint')?.textContent).toBe(
-      'tap edge / ESC to close | RAM + tab storage | copied once',
+      'tap edge / ESC to close | RAM + tab storage | tap COPY',
     );
   });
 

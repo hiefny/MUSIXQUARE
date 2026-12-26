@@ -210,6 +210,70 @@ describe('/debug memory live overlay', () => {
     );
   });
 
+  it('copies the snapshot on screen with COPY and keeps text that is being selected', async () => {
+    const estimate = vi.fn().mockResolvedValueOnce(storageEstimate(1));
+    estimate.mockResolvedValue(storageEstimate(2));
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { estimate } });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(canvasContext());
+    cmdDebug(['memory']);
+    await vi.waitFor(() => expect(uiMocks.clipboardWriteText).toHaveBeenCalledOnce());
+    const overlay = document.getElementById('debug-memory-overlay')!;
+    const pre = overlay.querySelector('pre')!;
+    await vi.waitFor(() =>
+      expect(overlay.querySelector('.debug-memory-hint')?.textContent).toBe(
+        'tap to close | live 1s | copied on open',
+      ),
+    );
+
+    const selection = window.getSelection()!;
+    selection.setBaseAndExtent(pre.firstChild!, 0, pre.firstChild!, 6);
+    timerMocks.callbacks.get('debug-memory-poll')!();
+    await vi.waitFor(() => expect(estimate).toHaveBeenCalledTimes(2));
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+    expect(pre.textContent).toContain('disk:1.0MB');
+    pre.click();
+    expect(overlay.isConnected).toBe(true);
+    selection.removeAllRanges();
+    timerMocks.callbacks.get('debug-memory-poll')!();
+    await vi.waitFor(() => expect(pre.textContent).toContain('disk:2.0MB'));
+
+    const button = overlay.querySelector('button')!;
+    button.click();
+    expect(uiMocks.clipboardWriteText).toHaveBeenLastCalledWith(pre.textContent);
+    await vi.waitFor(() => expect(button.textContent).toBe('COPIED'));
+    expect(overlay.isConnected).toBe(true);
+    pre.click();
+    expect(overlay.isConnected).toBe(false);
+  });
+
+  it.each([
+    ['no storage API', undefined, '[Storage] not reported by this browser'],
+    [
+      'an estimate without a usage',
+      { estimate: async () => ({}) },
+      '[Storage] not reported by this browser',
+    ],
+    [
+      'an estimate that fails',
+      { estimate: () => Promise.reject(new Error('denied')) },
+      '[Storage] could not be read',
+    ],
+  ])('says that storage is unknown instead of 0 with %s', async (_name, storage, line) => {
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: storage });
+    const context = canvasContext();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context);
+    cmdDebug(['memory']);
+    await vi.waitFor(() => expect(document.getElementById('debug-memory-overlay')).not.toBeNull());
+    const text = document.querySelector('.debug-memory-content')?.textContent;
+    expect(text).toContain(line);
+    expect(text).not.toContain('disk:');
+    expect(text).not.toContain('Safari');
+    // Neither graph has a value: jsdom reports no heap either.
+    const drawn = vi.mocked(context.fillText).mock.calls.map(([label]) => label);
+    expect(drawn.filter((label) => label === 'N/A (not reported by this browser)')).toHaveLength(2);
+    expect(drawn.some((label) => String(label).includes('0.0'))).toBe(false);
+  });
+
   it('shows local large-audio counters and refreshes live counts without recopying historical values', async () => {
     Object.defineProperty(navigator, 'storage', {
       configurable: true,

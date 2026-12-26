@@ -51,6 +51,7 @@ vi.mock('../network-bridge.ts', () => ({
   proRoomServerBridge: { waitForFreshClockCalibration: vi.fn().mockResolvedValue(true) },
   captureProRoomServerClockSnapshot: vi.fn(),
   acquireProRoomServerClock: vi.fn(),
+  getProRoomServerClockDiagnostics: () => ({ connected: true }),
   isProRoomClockSnapshotCurrent: vi.fn(),
 }));
 

@@ -110,6 +110,9 @@ export function startHostFlow(options?: {
   setupSetHostError(null);
 
   setState('network.appRole', 'host');
+  // A Back just before this start may have left the flag on: its delayed reset
+  // skips a host, and the room would then stay silent about every guest who leaves.
+  setState('network.isIntentionalDisconnect', false);
   setState('setup.sessionStarted', false);
 
   // Eagerly pre-create the hidden iOS YouTube prime player now (async), well

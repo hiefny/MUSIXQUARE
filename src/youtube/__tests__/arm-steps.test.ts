@@ -585,7 +585,7 @@ describe('settleYouTubeAtTarget', () => {
     expect(timer.pending()).toBe(1);
   });
 
-  it('lets a re-seek that throws after the gap leave its timer, the next poll still due', () => {
+  it('drops a re-seek that throws after the gap, the next poll still due', () => {
     const log: string[] = [];
     const timer = manualSchedule(log);
     settleToFirstPoll(settlingPlayer('A', log, [PAUSED_OFF_TARGET], 2), log, timer, {
@@ -594,7 +594,7 @@ describe('settleYouTubeAtTarget', () => {
     for (let poll = 0; poll < YOUTUBE_ARM_SETTLE_RESEEK_EVERY; poll += 1) timer.runNext();
     expect(() => {
       timer.runNext();
-    }).toThrow('scripted seekTo fault');
+    }).not.toThrow();
     expect(timer.pending()).toBe(1);
   });
 

@@ -723,11 +723,11 @@ describe('app UX markup contract', () => {
     // Handle row 36px (16px above and below its 4px bar), composer 58px
     // (10px, a 40px line, 6px and the 2px underline), 4px between them.
     expect(list.replace(/\s+/gu, ' ')).toContain(
-      '--chat-cmd-room: calc( var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) - var(--safe-nav-bottom, 0px) );',
+      '--chat-cmd-room: min( calc( var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) - var(--safe-nav-bottom, 0px) ), calc( var(--app-height, 100dvh) - var(--keyboard-view-top, 0px) - var(--keyboard-overlap, 0px) - 62px - var(--safe-nav-bottom, 0px) ) );',
     );
-    expect(list).toMatch(/max-height:\s*min\(240px, var\(--chat-cmd-room\)\);/u);
+    expect(list).toMatch(/max-height:\s*min\(234px, var\(--chat-cmd-room\)\);/u);
     // A list that fills the sheet hides the message text beside its corners.
-    expect(list).toContain('clamp(0px, calc(240px - var(--chat-cmd-room)), 5px)');
+    expect(list).toContain('clamp(0px, calc(234px - var(--chat-cmd-room)), 5px)');
     for (const [, shadow = ''] of appStylesheet.matchAll(
       /\.chat-cmd-suggest[^{}]*\{[^}]*?box-shadow:([^;]*);/gu,
     )) {
@@ -735,6 +735,14 @@ describe('app UX markup contract', () => {
     }
     expect(list).toMatch(/bottom:\s*calc\(100% \+ 4px\);/u);
     expect(list).toMatch(/overflow-y:\s*auto;/u);
+  });
+
+  it('paints the command list over the round button that goes to the newest message', () => {
+    const layer = (name: string) => {
+      const rule = appStylesheet.match(new RegExp(`\\n  \\.${name}\\s*\\{([^}]*)\\}`, 'u'))?.[1];
+      return Number(rule?.match(/z-index:\s*(\d+);/u)?.[1]);
+    };
+    expect(layer('chat-cmd-suggest')).toBeGreaterThan(layer('chat-scroll-down-btn'));
   });
 
   it('uses content-sized wrappers for every collapsible audio control panel', () => {

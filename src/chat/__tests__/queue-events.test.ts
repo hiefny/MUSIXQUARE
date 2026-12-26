@@ -76,8 +76,23 @@ describe('queue-add system messages', () => {
       t('chat.tracks_added_named', {
         name: 'BOT',
         count: 2,
-        title: `First${'x'.repeat(115)}`,
+        title: `First${'x'.repeat(114)}…`,
       }),
+    ]);
+  });
+
+  it('keeps a title that just fits, and cuts a longer one between joined emoji', () => {
+    const messages: string[] = [];
+    bus.on('chat:system-message', (text) => messages.push(text));
+    const family = '\u{1f468}\u200d\u{1f469}\u200d\u{1f467}';
+    const fits = 'x'.repeat(120);
+
+    expect(broadcastTracksAdded('BOT', 1, fits)).toBe(true);
+    expect(broadcastTracksAdded('BOT', 1, `${'x'.repeat(115)}${family}${family}`)).toBe(true);
+
+    expect(messages).toEqual([
+      t('chat.track_added_named', { name: 'BOT', count: 1, title: fits }),
+      t('chat.track_added_named', { name: 'BOT', count: 1, title: `${'x'.repeat(115)}…` }),
     ]);
   });
 

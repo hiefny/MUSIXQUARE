@@ -604,8 +604,8 @@ describe('Translation key integrity', () => {
   });
 
   it('uses one consistent Korean honorific form for presence messages', () => {
-    expect(ko['chat.peer_connected']).toBe('{{name}}님이 입장했어요');
-    expect(ko['chat.peer_disconnected']).toBe('{{name}}님이 퇴장했어요');
+    expect(ko['chat.peer_connected']).toBe('{{name}} 님이 입장했어요');
+    expect(ko['chat.peer_disconnected']).toBe('{{name}} 님이 퇴장했어요');
   });
 
   it('{{param}} placeholders match between ko and every locale', () => {
@@ -941,6 +941,7 @@ describe('Translation key integrity', () => {
       'account.login_failed',
       'account.welcome_back',
       'account.login_message',
+      'account.login_message_nickname',
       'account.google_continue',
       'account.terms',
       'account.privacy',

@@ -5,7 +5,7 @@
  * The COPY button of the /debug text overlays (owner decision 2026-11-04).
  * iPhone Safari refuses the one-shot copy that runs when an overlay opens: it
  * starts after the console's lazy import and an await, when the tap that sent
- * the command is over. COPY copies the text on screen inside its own tap: the
+ * the command is over. COPY copies the report inside its own tap: the
  * Clipboard API write starts before any await, and where the API is missing,
  * throws or rejects, a hidden textarea copies with execCommand('copy') in the
  * same tap. The button then reads COPIED, or COPY FAILED, because a toast
@@ -13,7 +13,9 @@
  * it no longer replaces what a tap already copied. A tap before the first
  * sample is on screen copies nothing. The COPY click reaches the page like
  * any button click, and focus that a click put on COPY goes back to where it
- * was when the overlay closes. From 720px wide its row keeps a phone's width
+ * was when the overlay closes. The hint says whether the copy on open worked,
+ * a text selection holds the refresh and the tap that closes, and Escape
+ * closes this window alone. From 720px wide its row keeps a phone's width
  * in the middle of the overlay (owner decision 2026-11-04).
  */
 import { readFileSync } from 'node:fs';
@@ -241,7 +243,7 @@ describe('/debug overlay COPY', () => {
       const button = copyButton(id);
       const row = button.parentElement!;
       expect(values(element, 'padding'), id).toEqual([
-        'max(env(safe-area-inset-top, 20px), 20px) 12px calc(max(env(safe-area-inset-bottom, 20px), 20px) + 22px) 12px',
+        'max(env(safe-area-inset-top, 20px), 20px) max(env(safe-area-inset-right, 12px), 12px) calc(max(env(safe-area-inset-bottom, 20px), 20px) + 22px) max(env(safe-area-inset-left, 12px), 12px)',
       ]);
       expect(values(row, 'display'), id).toEqual(['flex']);
       expect(values(row, 'padding'), id).toEqual(['0 8px']);
@@ -416,6 +418,107 @@ describe('/debug overlay COPY', () => {
     await flushMicrotasks();
     expect(mocks.writeText).toHaveBeenCalledExactlyOnceWith('sample 1, collected again');
     expect(mocks.showToast).toHaveBeenCalledOnce();
+  });
+
+  it('says in the hint whether the copy on open worked', async () => {
+    const hint = () => document.querySelector('.debug-memory-hint')?.textContent;
+    cmdDebug(['screen']);
+    await flushMicrotasks();
+    expect(hint()).toBe('tap to close | live 1s | copied on open');
+
+    mocks.writeText.mockImplementation(() =>
+      Promise.reject(new DOMException('Not allowed', 'NotAllowedError')),
+    );
+    mocks.showToast.mockClear();
+    cmdDebug(['screen']);
+    await flushMicrotasks();
+    expect(hint()).toBe('tap to close | live 1s | tap COPY');
+    expect(mocks.showToast).not.toHaveBeenCalled();
+  });
+
+  it('keeps text the reader is selecting, and closes on the next tap', async () => {
+    cmdDebug(['screen']);
+    await flushMicrotasks();
+    const element = overlay('debug-screen-overlay');
+    const pre = element.querySelector('pre')!;
+    pre.textContent = 'a line to select';
+    const refresh = timerMocks.callbacks.get('debug-text-overlay-poll')!;
+    const selection = window.getSelection()!;
+    selection.setBaseAndExtent(pre.firstChild!, 2, pre.firstChild!, 6);
+
+    refresh();
+    await flushMicrotasks();
+    pre.click();
+    expect(pre.textContent).toBe('a line to select');
+    expect(element.isConnected).toBe(true);
+
+    selection.removeAllRanges();
+    refresh();
+    await flushMicrotasks();
+    expect(pre.textContent).toContain('SCREEN / PWA DEBUG');
+    pre.click();
+    expect(element.isConnected).toBe(false);
+  });
+
+  it('keeps a scrolling overlay open when a selection drag ends beside its text', async () => {
+    for (const [sub, id] of [
+      ['console', 'debug-console-overlay'],
+      ['sync', 'debug-sync-flight-overlay'],
+    ] as const) {
+      cmdDebug([sub]);
+      await flushMicrotasks();
+      const element = overlay(id);
+      const pre = element.querySelector('pre')!;
+      pre.textContent = 'a line to select';
+      const selection = window.getSelection()!;
+      selection.setBaseAndExtent(pre.firstChild!, 2, pre.firstChild!, 6);
+
+      // The browser sends that click to the overlay, which holds both ends of the drag.
+      element.click();
+      expect(element.isConnected, id).toBe(true);
+      expect(selection.toString(), id).toBe('line');
+
+      selection.removeAllRanges();
+      element.click();
+      expect(element.isConnected, id).toBe(false);
+    }
+  });
+
+  it('lets each line wrap and be selected', async () => {
+    cmdDebug(['screen']);
+    await flushMicrotasks();
+    const pre = overlay('debug-screen-overlay').querySelector('pre')!;
+    const values = (property: string) => cssSettings(pre, property).map(({ value }) => value);
+    expect(values('white-space')).toEqual(['pre-wrap']);
+    expect(values('overflow-wrap')).toEqual(['anywhere']);
+    expect(values('pointer-events')).toEqual([]);
+  });
+
+  it('closes alone on Escape and leaves the key of a composition to the input method', async () => {
+    // The chat sheet below closes on an Escape that reaches the document.
+    const reached: string[] = [];
+    const onKey = (event: KeyboardEvent): void => {
+      reached.push(event.key);
+    };
+    document.addEventListener('keydown', onKey);
+    try {
+      await openSync();
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true }),
+      );
+      expect(document.getElementById('debug-sync-flight-overlay')).not.toBeNull();
+      expect(reached).toEqual(['Escape']);
+
+      const escape = () =>
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      escape();
+      expect(document.getElementById('debug-sync-flight-overlay')).toBeNull();
+      expect(reached).toEqual(['Escape']);
+      escape();
+      expect(reached).toEqual(['Escape', 'Escape']);
+    } finally {
+      document.removeEventListener('keydown', onKey);
+    }
   });
 
   it('lets the COPY click reach the page, as every button click does', async () => {

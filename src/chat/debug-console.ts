@@ -9,7 +9,7 @@
  */
 
 import { getState } from '../core/state.ts';
-import { t } from '../i18n/index.ts';
+import { getDisplayedLanguage, t } from '../i18n/index.ts';
 import { addSystemChatMessage } from '../ui/chat-render.ts';
 import { syncAppThemeChrome } from '../ui/theme-chrome.ts';
 import { showToast } from '../ui/toast.ts';
@@ -24,6 +24,7 @@ import { getLargeAudioDiagnostics } from '../player/large-audio/diagnostics.ts';
 import { getCurrentQueueItemId, getCurrentQueueItemIndex } from '../player/queue-model.ts';
 import { getCapturedLogs } from '../core/log-capture.ts';
 import { log } from '../core/log.ts';
+import { IS_IOS } from '../core/platform.ts';
 import { getPlaybackOwnership } from '../player/ownership.ts';
 import { collectSystemAudioDebugText } from '../network/system-audio-debug.ts';
 import {
@@ -89,7 +90,13 @@ function cmdDebugContrast(args: string[]): void {
   addSystemChatMessage(formatContrastStatus(status));
 }
 
+function appVersionLine(): string {
+  return `[App] ${typeof __MXQR_APP_VERSION__ === 'undefined' ? 'unknown' : __MXQR_APP_VERSION__}`;
+}
+
 function _parseOS(ua: string): string {
+  // An iPad asks for desktop sites as a Mac; its touch screen gives it away.
+  if (IS_IOS && /Macintosh/.test(ua)) return 'iPadOS (version hidden)';
   if (/iPhone OS ([\d_]+)/.test(ua)) return `iOS ${RegExp.$1.replace(/_/g, '.')}`;
   if (/iPad.*OS ([\d_]+)/.test(ua)) return `iPadOS ${RegExp.$1.replace(/_/g, '.')}`;
   if (/Mac OS X ([\d_.]+)/.test(ua)) return `macOS ${RegExp.$1.replace(/_/g, '.')}`;
@@ -138,13 +145,12 @@ export function cmdDebug(args: string[]): void {
     return;
   }
 
-  const lines: string[] = ['SYSTEM DEBUG INFO'];
+  const lines: string[] = ['SYSTEM DEBUG INFO', appVersionLine()];
 
   // Device & Browser
   const ua = navigator.userAgent;
   const browser = parseDebugBrowser(ua);
   const os = _parseOS(ua);
-  const lang = navigator.language;
   const screen = `${window.screen.width}×${window.screen.height}`;
   const viewport = `${window.innerWidth}×${window.innerHeight}`;
   const dpr = window.devicePixelRatio?.toFixed(1) || '?';
@@ -156,13 +162,14 @@ export function cmdDebug(args: string[]): void {
   lines.push(`[Browser] ${browser}`);
   lines.push(`[OS] ${os}`);
   lines.push(`[Screen] ${screen} (${viewport}) @${dpr}x | touch:${touch} | PWA:${standalone}`);
-  lines.push(`[Lang] ${lang}`);
+  lines.push(`[Lang] ${getDisplayedLanguage()} (browser:${navigator.language})`);
 
   // Network
   const connType = getState('network.connectionType') || 'unknown';
   const sessionCode = getState('network.sessionCode') || '-';
   const myId = getState('network.myId') || '-';
-  const myOrder = getState('network.myJoinOrder') ?? 0;
+  // The number the connection tab and /users show, before the join order.
+  const myOrder = getState('network.myMemberDisplayNumber') ?? getState('network.myJoinOrder') ?? 0;
   const myLabel = getState('network.myDeviceLabel') || '-';
   const peers = getState('network.connectedPeers') as ConnectedPeer[];
   const isOp = getState('network.isOperator') ? 'yes' : 'no';
@@ -173,7 +180,7 @@ export function cmdDebug(args: string[]): void {
   lines.push(`[Peers] ${peers.length} connected`);
   for (const p of peers) {
     const flags = [p.isOp ? 'OP' : '', p.connectionType || ''].filter(Boolean).join(',');
-    lines.push(`  #${p.joinOrder} ${p.label} [${flags}]`);
+    lines.push(`  #${p.memberDisplayNumber ?? p.joinOrder} ${p.label} [${flags}]`);
   }
 
   // Chat moderation
@@ -291,21 +298,20 @@ export function cmdDebug(args: string[]): void {
 //   - Preload (reorder buffer + sessionState + ackSent)
 //   - Network (peer connections)
 //   - Lifecycle (state machine + recovery target)
-// /debug screen: local-only live viewport/PWA diagnostics.
-// /debug systemaudio (sa): local-only live system-audio sharing diagnostics.
-// Same fullscreen-overlay UX as /debug screen — the dump is too dense to
-// scan in chat, and most signals (track muted, pc state, watchdog timers)
-// are time-sensitive enough that a 1s live refresh matters.
+
 // ─── Shared live debug overlay (text) ────────────────────────────
-// One fullscreen text overlay at a time. /debug screen, systemaudio, and
+// One fullscreen text overlay at a time. /debug screen, systemaudio, sync and
 // console all render through this helper; /debug memory keeps its own (graph
 // canvases) but shares the single-open invariant via closeActiveTextDebugOverlay()
-// + stopDebugMemorySession().
+// + stopDebugMemorySession(). A window and not a chat line, because the text
+// is too dense to scan in chat and most of it changes from second to second.
 interface TextDebugOverlayOptions {
   id: string;
   ariaLabel: string;
   hint: string;
   collect: () => string | Promise<string>;
+  /** What COPY and the copy on open take where `collect` shows only a part. */
+  collectWhole?: () => string;
   /** screen: re-render on viewport resize/scroll. */
   watchViewport?: boolean;
   /** console: long buffer — scroll the content + close on backdrop tap only. */
@@ -397,6 +403,112 @@ function copyInsideTap(text: string, report: (copied: boolean) => void): void {
   );
 }
 
+/** Whether the reader has text of `element` selected, which a rewrite would drop. */
+function hasSelectionInside(element: HTMLElement): boolean {
+  const selection = window.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  return !!range && !range.collapsed && range.intersectsNode(element);
+}
+
+/**
+ * COPY copies `readText()` inside its own tap. iPhone Safari refuses the copy
+ * on open, which starts after the lazy import and an await. The result shows
+ * on the button, because a toast sits under these windows. An empty text is
+ * not copied: it would wipe the clipboard.
+ */
+function appendCopyButton(overlay: HTMLElement, readText: () => string): HTMLButtonElement {
+  const actions = document.createElement('div');
+  actions.className = 'onboarding-diagnostics-actions';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'onboarding-diagnostics-action';
+  button.textContent = 'COPY';
+  button.addEventListener('click', () => {
+    const text = readText();
+    if (!text) return;
+    copyInsideTap(text, (copied) => {
+      if (overlay.isConnected) button.textContent = copied ? 'COPIED' : 'COPY FAILED';
+    });
+  });
+  actions.appendChild(button);
+  overlay.appendChild(actions);
+  return button;
+}
+
+function appendHint(overlay: HTMLElement, text: string): HTMLElement {
+  const hint = document.createElement('div');
+  hint.className = 'debug-memory-hint';
+  hint.textContent = text;
+  overlay.appendChild(hint);
+  return hint;
+}
+
+/** The one-shot copy when a window opens; its hint says whether it copied. */
+function copyOnOpen(text: string, hint: HTMLElement, isCurrent: () => boolean): void {
+  const report = (copied: boolean): void => {
+    if (!isCurrent()) return;
+    hint.textContent += copied ? ' | copied on open' : ' | tap COPY';
+    if (copied) showToast(t('chat.debug_copied'));
+  };
+  try {
+    navigator.clipboard.writeText(text).then(
+      () => report(true),
+      () => report(false),
+    );
+  } catch {
+    report(false);
+  }
+}
+
+/**
+ * Escape closes this window alone. The capture phase takes the key before the
+ * chat sheet below, whose own document listener is older; an Escape that ends
+ * a composition stays with the input method. Returns the listener's removal.
+ */
+function closeOnEscape(close: () => void): () => void {
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  };
+  document.addEventListener('keydown', onKey, true);
+  return () => document.removeEventListener('keydown', onKey, true);
+}
+
+/**
+ * Usually the chat field that sent the command. A click focuses COPY in
+ * Chromium and Firefox on Windows; removeDebugOverlay gives focus back.
+ */
+function focusBeforeOverlay(): HTMLElement | null {
+  const active = document.activeElement;
+  return active instanceof HTMLElement && active !== document.body ? active : null;
+}
+
+function removeDebugOverlay(overlay: HTMLElement, returnFocus: HTMLElement | null): void {
+  const focusInside = overlay.contains(document.activeElement);
+  overlay.remove();
+  // Otherwise focus falls to the page, where Space toggles playback.
+  if (focusInside && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+}
+
+/**
+ * Any tap closes, except one on COPY and the click that ends a selection of
+ * the text. The COPY click still reaches the page, where the app plays its
+ * button sound.
+ */
+function closeOnAnyTap(
+  overlay: HTMLElement,
+  text: HTMLElement,
+  copyButton: HTMLElement,
+  close: () => void,
+): void {
+  overlay.addEventListener('click', (event) => {
+    if (copyButton.contains(event.target as Node | null) || hasSelectionInside(text)) return;
+    close();
+  });
+}
+
 function openTextDebugOverlay(opts: TextDebugOverlayOptions): void {
   const generation = debugCommandGeneration;
   // Single-overlay invariant across ALL /debug overlays (including memory).
@@ -405,12 +517,7 @@ function openTextDebugOverlay(opts: TextDebugOverlayOptions): void {
 
   document.getElementById(opts.id)?.remove();
 
-  // Usually the chat field that sent the command. A click focuses COPY in
-  // Chromium and Firefox on Windows; cleanup gives focus back from there.
-  const returnFocus =
-    document.activeElement instanceof HTMLElement && document.activeElement !== document.body
-      ? document.activeElement
-      : null;
+  const returnFocus = focusBeforeOverlay();
   const overlay = document.createElement('div');
   overlay.id = opts.id;
   overlay.className = 'debug-memory-overlay';
@@ -428,32 +535,23 @@ function openTextDebugOverlay(opts: TextDebugOverlayOptions): void {
   }
   overlay.appendChild(pre);
 
-  // COPY copies the text on screen inside its own tap. iPhone Safari refuses
-  // the copy on open below, which starts after the lazy import and an await.
-  // The result shows on the button, because a toast sits under this overlay.
-  const actions = document.createElement('div');
-  actions.className = 'onboarding-diagnostics-actions';
-  const copyButton = document.createElement('button');
-  copyButton.type = 'button';
-  copyButton.className = 'onboarding-diagnostics-action';
-  copyButton.textContent = 'COPY';
-  actions.appendChild(copyButton);
-  overlay.appendChild(actions);
-
-  const hint = document.createElement('div');
-  hint.className = 'debug-memory-hint';
-  hint.textContent = opts.hint;
-  overlay.appendChild(hint);
-
   let disposed = false;
   // Set by a COPY tap, so the copy on open below does not replace its text.
   let copiedByTap = false;
+  const copyButton = appendCopyButton(overlay, () => {
+    // Nothing is on screen before the first sample (systemaudio awaits RTCStats).
+    const shown = pre.textContent ?? '';
+    if (!shown) return '';
+    copiedByTap = true;
+    return opts.collectWhole?.() ?? shown;
+  });
+  const hint = appendHint(overlay, opts.hint);
   // Re-entrancy + stale-write guard: an async collect (systemaudio awaits
   // RTCStats) can outlast the 1s tick — skip overlapping ticks and drop a
   // resolved write if the overlay was torn down meanwhile.
   let inFlight = false;
   const refresh = (): void => {
-    if (inFlight) return;
+    if (inFlight || hasSelectionInside(pre)) return;
     inFlight = true;
     const stick = !!opts.scrollable && pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40;
     (async () => {
@@ -464,7 +562,7 @@ function openTextDebugOverlay(opts: TextDebugOverlayOptions): void {
         text = `[debug collect error] ${e instanceof Error ? e.message : String(e)}`;
       }
       inFlight = false;
-      if (disposed) return;
+      if (disposed || hasSelectionInside(pre)) return;
       pre.textContent = text;
       if (stick) pre.scrollTop = pre.scrollHeight;
     })().catch((error) => {
@@ -477,51 +575,28 @@ function openTextDebugOverlay(opts: TextDebugOverlayOptions): void {
     debugCommandGeneration++;
     closeActiveTextDebugOverlay();
   };
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      close();
-    }
-  };
+  const stopEscape = closeOnEscape(close);
   const cleanup = (): void => {
     disposed = true;
     clearManagedTimer(DEBUG_TEXT_OVERLAY_TIMER);
-    document.removeEventListener('keydown', onKey);
+    stopEscape();
     if (opts.watchViewport) {
       window.removeEventListener('resize', refresh);
       window.visualViewport?.removeEventListener('resize', refresh);
       window.visualViewport?.removeEventListener('scroll', refresh);
     }
-    const focusInside = overlay.contains(document.activeElement);
-    if (overlay.parentElement) overlay.parentElement.removeChild(overlay);
-    // Otherwise focus falls to the page, where Space toggles playback.
-    if (focusInside && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+    removeDebugOverlay(overlay, returnFocus);
   };
 
-  copyButton.addEventListener('click', () => {
-    // Before the first sample (systemaudio awaits RTCStats) there is nothing to
-    // copy, and an empty write would wipe the clipboard.
-    const text = pre.textContent ?? '';
-    if (!text) return;
-    copiedByTap = true;
-    copyInsideTap(text, (copied) => {
-      if (!disposed) copyButton.textContent = copied ? 'COPIED' : 'COPY FAILED';
-    });
-  });
-
   if (opts.scrollable) {
-    // Backdrop tap only — let the user scroll the content without closing.
+    // Backdrop tap only — let the user scroll the content without closing. A
+    // selection drag that ends beside the text also clicks the backdrop.
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) close();
+      if (e.target === overlay && !hasSelectionInside(pre)) close();
     });
   } else {
-    // Any tap closes, except one on COPY. The COPY click still reaches the
-    // page, where the app plays its button sound.
-    overlay.addEventListener('click', (e) => {
-      if (!copyButton.contains(e.target as Node | null)) close();
-    });
+    closeOnAnyTap(overlay, pre, copyButton, close);
   }
-  document.addEventListener('keydown', onKey);
   if (opts.watchViewport) {
     window.addEventListener('resize', refresh, { passive: true });
     window.visualViewport?.addEventListener('resize', refresh, { passive: true });
@@ -539,17 +614,13 @@ function openTextDebugOverlay(opts: TextDebugOverlayOptions): void {
   (async () => {
     let text: string;
     try {
-      text = await opts.collect();
+      text = await (opts.collectWhole ?? opts.collect)();
     } catch {
       return;
     }
-    if (disposed || copiedByTap || generation !== debugCommandGeneration) return;
-    try {
-      await navigator.clipboard?.writeText(text);
-      if (!disposed && generation === debugCommandGeneration) showToast(t('chat.debug_copied'));
-    } catch {
-      /* clipboard unavailable */
-    }
+    const isCurrent = () => !disposed && generation === debugCommandGeneration;
+    if (copiedByTap || !isCurrent()) return;
+    copyOnOpen(text, hint, isCurrent);
   })().catch((error) => log.warn('[Debug] Clipboard snapshot failed', error));
 }
 
@@ -557,7 +628,7 @@ function cmdDebugSystemAudio(): void {
   openTextDebugOverlay({
     id: 'debug-system-audio-overlay',
     ariaLabel: 'Debug system audio live overlay',
-    hint: 'tap to close | live 1s | copied once',
+    hint: 'tap to close | live 1s',
     collect: collectSystemAudioDebugText,
   });
 }
@@ -566,7 +637,7 @@ function cmdDebugScreen(): void {
   openTextDebugOverlay({
     id: 'debug-screen-overlay',
     ariaLabel: 'Debug screen live overlay',
-    hint: 'tap to close | live 1s | copied once',
+    hint: 'tap to close | live 1s',
     collect: collectScreenDebugText,
     watchViewport: true,
   });
@@ -580,11 +651,14 @@ function cmdDebugConsole(): void {
   openTextDebugOverlay({
     id: 'debug-console-overlay',
     ariaLabel: 'Debug console live overlay',
-    hint: 'tap edge / ESC to close | live 1s | newest at bottom',
+    hint: 'tap edge / ESC to close | live 1s | newest last',
     collect: getCapturedLogs,
     scrollable: true,
   });
 }
+
+/** The newest rows of each list the window shows; a full recording stalls a phone every second. */
+const DEBUG_SYNC_SCREEN_ROWS = 20;
 
 function cmdDebugSync(): void {
   markSyncFlightRecorderIncident();
@@ -594,8 +668,9 @@ function cmdDebugSync(): void {
     id: 'debug-sync-flight-overlay',
     ariaLabel: 'Sync flight recorder',
     // The previous page's audio recovery counts come from this tab's storage (Q4).
-    hint: 'tap edge / ESC to close | RAM + tab storage | copied once',
-    collect: () => collectSyncFlightRecorderText(outputUnderruns),
+    hint: 'tap edge / ESC to close | RAM + tab storage',
+    collect: () => collectSyncFlightRecorderText(outputUnderruns, DEBUG_SYNC_SCREEN_ROWS),
+    collectWhole: () => collectSyncFlightRecorderText(outputUnderruns),
     scrollable: true,
   });
 }
@@ -613,7 +688,7 @@ function collectScreenDebugText(): string {
   const rootStyle = getComputedStyle(root);
   const bodyStyle = body ? getComputedStyle(body) : null;
   const activeElement = document.activeElement as HTMLElement | null;
-  const lines: string[] = ['SCREEN / PWA DEBUG'];
+  const lines: string[] = ['SCREEN / PWA DEBUG', appVersionLine()];
 
   lines.push(`[Time] ${new Date().toISOString()}`);
   lines.push(`[Browser] ${parseDebugBrowser(ua)} | ${_parseOS(ua)}`);
@@ -760,10 +835,10 @@ function fmtRect(rect: DOMRect): string {
 
 interface MemSnapshot {
   lines: string[];
-  /** usedJSHeapSize in MB (Chromium only — null on Safari/iOS). */
+  /** usedJSHeapSize in MB; null where the browser does not report it (Chromium does). */
   heapMB: number | null;
-  /** navigator.storage.estimate().usage in MB. 0 if unsupported. */
-  storageMB: number;
+  /** navigator.storage.estimate().usage in MB; null where the browser does not report it. */
+  storageMB: number | null;
 }
 
 async function cmdDebugMemory(generation: number): Promise<void> {
@@ -773,33 +848,22 @@ async function cmdDebugMemory(generation: number): Promise<void> {
   if (generation !== debugCommandGeneration) return;
 
   // Replaces any in-flight session — single-overlay invariant preserved.
-  startDebugMemorySession(snapshot);
+  const hint = startDebugMemorySession(snapshot);
 
   // Clipboard copy and its toast are intentionally one-shot; repeating them
   // on every sampling tick would spam the user.
-  try {
-    navigator.clipboard
-      .writeText(snapshot.lines.join('\n'))
-      .then(() => {
-        if (generation === debugCommandGeneration) showToast(t('chat.debug_copied'));
-      })
-      .catch(() => {
-        /* clipboard not available */
-      });
-  } catch {
-    /* ignore */
-  }
+  copyOnOpen(snapshot.lines.join('\n'), hint, () => generation === debugCommandGeneration);
 }
 
 async function collectMemorySnapshot(): Promise<MemSnapshot> {
-  const lines: string[] = ['MEMORY SNAPSHOT'];
+  const lines: string[] = ['MEMORY SNAPSHOT', appVersionLine()];
   let heapMB: number | null = null;
-  let storageMB = 0;
+  let storageMB: number | null = null;
 
-  // Track sum-of-known allocations as a Chromium-independent lower bound.
-  // Safari/iOS WebKit doesn't expose performance.memory, so this is the
-  // primary monotonic-leak signal for those platforms — compare snapshots
-  // taken at different points in the session and watch which line grew.
+  // Sum of the logical byte counters below, not a heap lower bound (see
+  // [Tracked]). Only Chromium exposes performance.memory, so elsewhere this is
+  // the main monotonic-leak signal: compare snapshots taken at different
+  // points in the session and watch which line grew.
   let trackedBytes = 0;
 
   // ── Heap (Chromium only) ──
@@ -815,7 +879,7 @@ async function collectMemorySnapshot(): Promise<MemSnapshot> {
         `[Heap] ${used.toFixed(1)}MB used / ${total.toFixed(0)}MB total / ${limit.toFixed(0)}MB limit (${pct}%)`,
       );
     } else {
-      lines.push('[Heap] performance.memory unavailable (Safari/iOS). See [Tracked]');
+      lines.push('[Heap] not reported by this browser. See [Tracked]');
     }
   } catch {
     /* ignore */
@@ -828,11 +892,12 @@ async function collectMemorySnapshot(): Promise<MemSnapshot> {
   // forever" symptom is SW Cache API, IndexedDB, or something else without
   // a long bisect.
   try {
-    if (navigator.storage?.estimate) {
-      const est = (await navigator.storage.estimate()) as StorageEstimate & {
-        usageDetails?: Record<string, number>;
-      };
-      const used = (est.usage || 0) / 1048576;
+    const est = (await navigator.storage?.estimate?.()) as
+      (StorageEstimate & { usageDetails?: Record<string, number> }) | undefined;
+    if (typeof est?.usage !== 'number') {
+      lines.push('[Storage] not reported by this browser');
+    } else {
+      const used = est.usage / 1048576;
       const quota = (est.quota || 0) / 1048576;
       const pct = quota > 0 ? ((used / quota) * 100).toFixed(1) : '?';
       storageMB = used;
@@ -849,11 +914,11 @@ async function collectMemorySnapshot(): Promise<MemSnapshot> {
           lines.push(`          breakdown: ${parts.join(' | ')}`);
         }
       } else {
-        lines.push(`          breakdown: unavailable (Safari/iOS)`);
+        lines.push('          breakdown: not reported by this browser');
       }
     }
   } catch {
-    /* ignore */
+    lines.push('[Storage] could not be read');
   }
 
   // ── Cache API (Service Worker caches) ──
@@ -1093,7 +1158,8 @@ function stopDebugMemorySession(): void {
 // live-updating text + heap/storage graphs. Self-contained (no static
 // markup in index.html keeps this stealth-feature isolated). Polling
 // stops when the overlay is dismissed (tap / ESC).
-function startDebugMemorySession(initial: MemSnapshot): void {
+// Returns the hint line, which says how the copy on open ended.
+function startDebugMemorySession(initial: MemSnapshot): HTMLElement {
   stopDebugMemorySession();
   closeActiveTextDebugOverlay();
 
@@ -1101,6 +1167,7 @@ function startDebugMemorySession(initial: MemSnapshot): void {
   const existing = document.getElementById('debug-memory-overlay');
   if (existing) existing.remove();
 
+  const returnFocus = focusBeforeOverlay();
   const overlay = document.createElement('div');
   overlay.id = 'debug-memory-overlay';
   overlay.className = 'debug-memory-overlay';
@@ -1123,10 +1190,8 @@ function startDebugMemorySession(initial: MemSnapshot): void {
 
   overlay.appendChild(graphs);
 
-  const hint = document.createElement('div');
-  hint.className = 'debug-memory-hint';
-  hint.textContent = 'tap to close · live 1s';
-  overlay.appendChild(hint);
+  const copyButton = appendCopyButton(overlay, () => pre.textContent ?? '');
+  const hint = appendHint(overlay, 'tap to close | live 1s');
 
   const session: DebugSession = {
     overlay,
@@ -1172,49 +1237,34 @@ function startDebugMemorySession(initial: MemSnapshot): void {
   const onResize = (): void => {
     syncCanvasSize(heapCanvas);
     syncCanvasSize(storageCanvas);
-    drawAccumulatingGraph(
-      heapCanvas,
-      session.heapHistory,
-      '#ffb454',
-      session.heapHistory.sampleCount === 0,
-    );
-    drawAccumulatingGraph(storageCanvas, session.storageHistory, '#5fc8ff', false);
+    drawAccumulatingGraph(heapCanvas, session.heapHistory, '#ffb454');
+    drawAccumulatingGraph(storageCanvas, session.storageHistory, '#5fc8ff');
   };
   window.addEventListener('resize', onResize);
 
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      debugCommandGeneration++;
-      stopDebugMemorySession();
-    }
-  };
-  overlay.addEventListener('click', () => {
+  const close = (): void => {
     debugCommandGeneration++;
     stopDebugMemorySession();
-  });
-  document.addEventListener('keydown', onKey);
+  };
+  closeOnAnyTap(overlay, pre, copyButton, close);
+  const stopEscape = closeOnEscape(close);
 
   session.cleanup = () => {
     clearManagedTimer(DEBUG_POLL_TIMER);
-    document.removeEventListener('keydown', onKey);
+    stopEscape();
     window.removeEventListener('resize', onResize);
-    if (overlay.parentElement) overlay.parentElement.removeChild(overlay);
+    removeDebugOverlay(overlay, returnFocus);
   };
 
   document.body.appendChild(overlay);
   // After mount: size the canvases from their actual layout width.
   syncCanvasSize(heapCanvas);
   syncCanvasSize(storageCanvas);
-  drawAccumulatingGraph(
-    heapCanvas,
-    session.heapHistory,
-    '#ffb454',
-    session.heapHistory.sampleCount === 0,
-  );
-  drawAccumulatingGraph(storageCanvas, session.storageHistory, '#5fc8ff', false);
+  drawAccumulatingGraph(heapCanvas, session.heapHistory, '#ffb454');
+  drawAccumulatingGraph(storageCanvas, session.storageHistory, '#5fc8ff');
 
   _activeDebugSession = session;
+  return hint;
 }
 
 async function tickDebugMemorySession(session: DebugSession): Promise<void> {
@@ -1222,17 +1272,12 @@ async function tickDebugMemorySession(session: DebugSession): Promise<void> {
   // Bail if the user dismissed during the await — overlay is gone.
   if (_activeDebugSession !== session) return;
 
-  session.pre.textContent = next.lines.join('\n');
+  if (!hasSelectionInside(session.pre)) session.pre.textContent = next.lines.join('\n');
   appendDebugMemoryGraphSample(session.heapHistory, next.heapMB);
   appendDebugMemoryGraphSample(session.storageHistory, next.storageMB);
 
-  drawAccumulatingGraph(
-    session.heapCanvas,
-    session.heapHistory,
-    '#ffb454',
-    session.heapHistory.sampleCount === 0,
-  );
-  drawAccumulatingGraph(session.storageCanvas, session.storageHistory, '#5fc8ff', false);
+  drawAccumulatingGraph(session.heapCanvas, session.heapHistory, '#ffb454');
+  drawAccumulatingGraph(session.storageCanvas, session.storageHistory, '#5fc8ff');
 }
 
 function appendGraphRow(parent: HTMLElement, label: string, color: string): HTMLCanvasElement {
@@ -1277,7 +1322,6 @@ function drawAccumulatingGraph(
   canvas: HTMLCanvasElement,
   history: DebugMemoryGraphHistory,
   color: string,
-  unavailable: boolean,
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -1294,12 +1338,13 @@ function drawAccumulatingGraph(
   ctx.lineTo(w, h - 0.5);
   ctx.stroke();
 
-  if (unavailable) {
+  // A value the browser does not report never became a sample.
+  if (history.sampleCount === 0) {
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     ctx.font = `${10 * dpr}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('N/A (Safari/iOS)', w / 2, h / 2);
+    ctx.fillText('N/A (not reported by this browser)', w / 2, h / 2);
     return;
   }
   const points = history.points;

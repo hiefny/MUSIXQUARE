@@ -22,7 +22,6 @@ vi.mock('../../pro-room/runtime.ts', () => ({ requestActiveProRoomBotCommand: pr
 vi.mock('../../pro-room/realtime-sender.ts', () => ({ sendProRoomRealtime: pro.send }));
 vi.mock('../toast.ts', () => ({ showToast: vi.fn() }));
 vi.mock('../player-controls.ts', () => ({
-  getRoleLabelByChannelMode: vi.fn(() => 'Left'),
   updateRoleBadge: vi.fn(),
   updateInviteCodeUI: vi.fn(),
 }));

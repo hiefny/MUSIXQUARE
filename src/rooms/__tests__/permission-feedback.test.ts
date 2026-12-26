@@ -28,10 +28,16 @@ const CASES = [
   ['members.manage', 'toast.member_management_required'],
   ['chat.notice', 'toast.chat_notice_required'],
   ['effects.control', 'toast.settings_sync_admin_required'],
-  ['room.configure', 'toast.room_owner_required'],
+  ['room.configure', 'toast.host_setting_required'],
   ['system-audio.publish', 'toast.system_audio_owner_required'],
-  ['coordinator.eligible', 'toast.room_owner_required'],
+  ['coordinator.eligible', 'toast.host_setting_required'],
 ] as const satisfies readonly (readonly [RoomCapability, I18nKey])[];
+
+// A PRO room has an owner; a Standard room has a host.
+const PRO_OWNER_KEYS: Partial<Record<I18nKey, I18nKey>> = {
+  'toast.host_setting_required': 'toast.room_owner_required',
+  'toast.host_checking': 'toast.room_owner_checking',
+};
 
 // A locked control's hint is one state phrase; the toast keeps its sentences.
 const TIP_CASES = [
@@ -70,7 +76,7 @@ const CHECKING_CASES = [
   ['members.manage', 'toast.member_management_checking'],
   ['chat.notice', 'toast.chat_notice_checking'],
   ['effects.control', 'toast.admin_permission_checking'],
-  ['room.configure', 'toast.room_owner_checking'],
+  ['room.configure', 'toast.host_checking'],
 ] as const satisfies readonly (readonly [RoomCapability, I18nKey])[];
 
 function joinStandardRoomAsGuest(): DataConnection {
@@ -126,9 +132,9 @@ describe('room permission feedback', () => {
     expect(roomCapabilityFeedbackMessage('effects.control')).toBe(
       t('toast.settings_sync_admin_required'),
     );
-    expect(roomCapabilityFeedbackMessage('room.configure')).toBe(t('toast.room_owner_required'));
+    expect(roomCapabilityFeedbackMessage('room.configure')).toBe(t('toast.host_setting_required'));
     expect(roomCapabilityFeedbackMessage('coordinator.eligible')).toBe(
-      t('toast.room_owner_required'),
+      t('toast.host_setting_required'),
     );
 
     showRoomCapabilityRequired('effects.control');
@@ -185,11 +191,12 @@ describe('room permission feedback while the answer is pending', () => {
         capabilities: [],
       };
       setRoomContext(context, 'pending');
-      expect(roomCapabilityFeedbackMessage(capability)).toBe(t(key));
+      expect(roomCapabilityFeedbackMessage(capability)).toBe(t(PRO_OWNER_KEYS[key] ?? key));
 
       setRoomContext(context);
+      const required = CASES.find(([candidate]) => candidate === capability)![1];
       expect(roomCapabilityFeedbackMessage(capability)).toBe(
-        t(CASES.find(([candidate]) => candidate === capability)![1]),
+        t(PRO_OWNER_KEYS[required] ?? required),
       );
     },
   );

@@ -90,12 +90,13 @@ describe('Standard start observations', () => {
     recordStandardStartObservation('youtube-rendezvous-release', { operationId: 1 });
     monotonic.mockReturnValue(20 * 60 * 1_000 + 1);
     recordStandardStartObservation('clock-selection', { epoch: 2 });
+    recordStandardStartObservation('youtube-rendezvous-release', { operationId: 2 });
     // A read at the old time cannot itself expire the old records. Their
     // absence therefore proves pruning occurred during the preceding write.
     monotonic.mockReturnValue(0);
     const snapshot = getStandardStartObservations();
     expect(snapshot.clock.map((record) => record.detail.epoch)).toEqual([2]);
-    expect(snapshot.playback).toEqual([]);
+    expect(snapshot.playback.map((record) => record.detail.operationId)).toEqual([2]);
   });
 
   it('copies input, both snapshot arrays, records, and primitive details', () => {

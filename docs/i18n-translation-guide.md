@@ -204,7 +204,7 @@ the first machine pass).
 | `common.off` | Off | toggle state **disabled** | "away / distant" |
 | `connect.administrator_grant_aria`, `chat.cmd_d_op` | Grant administrator permissions to {{name}} / Grant administrator | **verb: give** someone the admin role | noun "a grant / subsidy / funding" |
 | `common.revoke`, `chat.cmd_d_deop` | Revoke / Revoke administrator | **verb: take away** the admin role | "annul / invalidate" (too legalistic) |
-| `connect.kick_*`, `chat.cmd_d_kick`, `toast.device_kicked` | Kick | **eject / remove** a device from the session | physical "kick / strike / football" |
+| `connect.kick_*`, `chat.cmd_d_kick`, `toast.device_kicked` | Kick | **eject / remove** a device from the session (`chat.cmd_d_kick`: a participant with all their devices) | physical "kick / strike / football" |
 | `player.seek` | Playback position | the **position slider's name**: where playback is in the track | "search / look for"; a place or location |
 | `chat.seek_to` | Seek to {{time}} | **jump** playback to that time | "search / look for" |
 | `player.play_media` "Play media", `player.play_together` "Play together", `player.play_speakers` "Use as speaker" | Play / Sync | **play back audio**; *sync* = synchronized playback | "play a game / have fun"; "channel" |
@@ -303,7 +303,7 @@ Their current English sources — paste into the §5 prompt if re-doing them:
 'connect.kick_title': 'Kick device',
 'connect.kick_yes': 'Kick',
 'connect.kicked_title': 'Kicked',
-'chat.cmd_d_kick': 'Kick device',
+'chat.cmd_d_kick': 'Kick participant',
 'chat.cmd_d_op': 'Grant administrator',
 'chat.cmd_d_deop': 'Revoke administrator',
 'toast.device_kicked': '{{name}} has been kicked',

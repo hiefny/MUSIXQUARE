@@ -2661,7 +2661,7 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
     expect(reportReady).not.toHaveBeenCalled();
   });
 
-  it('announces authoritative PRO joins and leaves once without treating rename as churn', async () => {
+  it('announces PRO joins, renames and leaves once each, and a rename as no join or leave', async () => {
     const heartbeat = vi.mocked(ProRoomApiClient.prototype.heartbeat);
     await vi.waitFor(() => expect(heartbeat).toHaveBeenCalled());
     heartbeat.mockClear();
@@ -2713,8 +2713,7 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
       await vi.waitFor(() => expect(messages).toHaveLength(1));
       expect(messages[0]).toContain('Peer 2');
 
-      // Replayed invalidations and a name change keep the same participant ID,
-      // so neither may create a second join/leave row.
+      // A replayed invalidation adds no row.
       acceptProRoomRealtimeFrameForTests(
         serverFrame({ type: 'pro-presence-snapshot', presenceRevision: 2 }),
       );
@@ -2745,7 +2744,9 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
       await vi.waitFor(() =>
         expect(getState('network.peerLabels').participant_00002).toBe('Listening room'),
       );
-      expect(messages).toHaveLength(1);
+      expect(messages.slice(1)).toEqual([
+        t('chat.peer_renamed', { old: 'Peer 2', name: 'Listening room' }),
+      ]);
 
       const departed: ProRoomSnapshot = {
         ...renamed,
@@ -2765,8 +2766,8 @@ describe('coordinator-free PRO playback runtime', { concurrent: false }, () => {
       acceptProRoomRealtimeFrameForTests(
         serverFrame({ type: 'pro-presence-snapshot', presenceRevision: 4 }),
       );
-      await vi.waitFor(() => expect(messages).toHaveLength(2));
-      expect(messages[1]).toContain('Listening room');
+      await vi.waitFor(() => expect(messages).toHaveLength(3));
+      expect(messages[2]).toContain('Listening room');
     } finally {
       off();
     }

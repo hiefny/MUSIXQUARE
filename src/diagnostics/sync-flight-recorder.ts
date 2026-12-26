@@ -66,6 +66,7 @@ import {
 } from '../pro-room/network-bridge.ts';
 import { getHostNow, getSharedClockDiagnostics } from '../network/shared-clock.ts';
 import { isStandardRoomRole } from '../rooms/authority.ts';
+import { createObservationRing } from './observation-ring.ts';
 import { getProStartObservations, resetProStartObservations } from './pro-start-observations.ts';
 import {
   getStandardStartObservations,
@@ -144,8 +145,18 @@ interface StandardPongObservation {
   playing: boolean;
   hostTimeMs: number;
   positionSeconds: number;
+  /** Set while the host's start is still ahead: positionSeconds holds from then on. */
+  hostStartAtMs?: number;
   rttMs: number;
   offsetMs: number;
+}
+
+/** A PLAY or PAUSE this guest took from its host, ahead of the next pong. */
+interface StandardCommandObservation {
+  trackKey: string | null;
+  playing: boolean;
+  positionSeconds: number;
+  hostStartAtMs?: number;
 }
 
 interface ProPlaybackCheckpointObservation {
@@ -156,8 +167,8 @@ interface ProPlaybackCheckpointObservation {
   revision: number;
 }
 
-const samples: SyncFlightRecorderSample[] = [];
-const events: RecorderEvent[] = [];
+const samples = createObservationRing<SyncFlightRecorderSample>(MAX_SAMPLES);
+const events = createObservationRing<RecorderEvent>(MAX_EVENTS);
 const trackAliases = new Map<string, string>();
 let nextTrackAlias = 0;
 let canonicalAnchor: CanonicalAnchor | null = null;
@@ -214,11 +225,7 @@ function appendEvent(
   kind: string,
   detail: Record<string, string | number | boolean | null> = {},
 ): void {
-  const nowMs = Date.now();
-  events.push({ at: new Date(nowMs).toISOString(), kind, detail });
-  const cutoff = nowMs - MAX_SAMPLES * SAMPLE_INTERVAL_MS;
-  while (events.length > 0 && Date.parse(events[0].at) < cutoff) events.shift();
-  if (events.length > MAX_EVENTS) events.splice(0, events.length - MAX_EVENTS);
+  events.push({ at: new Date().toISOString(), kind, detail });
 }
 
 function collectAudioClockSample(): AudioClockSample | null {
@@ -262,7 +269,12 @@ function collectAudioClockSample(): AudioClockSample | null {
 
 function canonicalNow(anchor: CanonicalAnchor): number | null {
   try {
-    return anchor.domain === 'pro' ? getProRoomServerNow() : getHostNow();
+    // Both clocks read this device's own time until they have a sample, so a
+    // re-lock or a reconnect would turn the clock offset into a drift.
+    if (anchor.domain === 'pro') {
+      return getProRoomServerClockDiagnostics().calibrated ? getProRoomServerNow() : null;
+    }
+    return getSharedClockDiagnostics().calibrated ? getHostNow() : null;
   } catch {
     return null;
   }
@@ -277,8 +289,8 @@ function expectedCanonicalPosition(track: string | null): number | null {
   return Math.max(0, anchor.positionSeconds + Math.max(0, now - anchor.canonicalTimeMs) / 1_000);
 }
 
-/** Capture one sample immediately. Exported for narrow regression tests. */
-export function captureSyncFlightRecorderSampleForTests(): void {
+/** Capture one sample: every second of a session, and at an incident marker. */
+function captureSyncFlightRecorderSample(): void {
   if (!getState('setup.sessionStarted')) return;
   const nowMs = Date.now();
   const monoNow = performance.now();
@@ -369,16 +381,13 @@ export function captureSyncFlightRecorderSampleForTests(): void {
   });
   previousSampleAt = nowMs;
   previousMonotonicAt = monoNow;
-  const cutoff = nowMs - MAX_SAMPLES * SAMPLE_INTERVAL_MS;
-  while (samples.length > 0 && Date.parse(samples[0].at) < cutoff) samples.shift();
-  if (samples.length > MAX_SAMPLES) samples.splice(0, samples.length - MAX_SAMPLES);
 }
 
 function startSampling(): void {
   clearManagedTimer(TIMER_NAME);
   if (!getState('setup.sessionStarted')) return;
-  captureSyncFlightRecorderSampleForTests();
-  setManagedTimer(TIMER_NAME, captureSyncFlightRecorderSampleForTests, SAMPLE_INTERVAL_MS, {
+  captureSyncFlightRecorderSample();
+  setManagedTimer(TIMER_NAME, captureSyncFlightRecorderSample, SAMPLE_INTERVAL_MS, {
     interval: true,
   });
 }
@@ -399,6 +408,7 @@ export function initSyncFlightRecorder(): void {
   unsubscribeDiagnostics.push(
     bus.on('sync:diagnostic-worker-tick', noteSyncWorkerTick),
     bus.on('sync:diagnostic-standard-pong', noteStandardSyncPong),
+    bus.on('sync:diagnostic-standard-command', noteStandardHostCommand),
     bus.on('sync:diagnostic-standard-decision', noteStandardSyncDecision),
     bus.on('sync:diagnostic-pro-checkpoint', noteProPlaybackCheckpoint),
     bus.on('audio:output-recovery-needed', (event) => {
@@ -440,7 +450,13 @@ function noteSyncWorkerTick(id: string): void {
 
 function noteStandardSyncPong(observation: StandardPongObservation): void {
   lastSyncPongAt = Date.now();
-  if (observation.trackMatches && !observation.playing && canonicalAnchor?.domain === 'standard') {
+  // A paused anchor stays: it holds the position the host paused at.
+  if (
+    observation.trackMatches &&
+    !observation.playing &&
+    canonicalAnchor?.domain === 'standard' &&
+    canonicalAnchor.state === 'playing'
+  ) {
     canonicalAnchor = null;
   }
   if (
@@ -455,11 +471,36 @@ function noteStandardSyncPong(observation: StandardPongObservation): void {
       track: aliasTrack(observation.trackKey) as string,
       state: 'playing',
       positionSeconds: observation.positionSeconds,
-      canonicalTimeMs: observation.hostTimeMs,
+      canonicalTimeMs: observation.hostStartAtMs ?? observation.hostTimeMs,
       revision: null,
     };
   }
   lastDecision = `pong rtt=${rounded(observation.rttMs, 1)}ms offset=${rounded(observation.offsetMs, 1)}ms`;
+}
+
+/**
+ * The host's PLAY or PAUSE moves the expected position at once, as it moves
+ * this device. Waiting for the next pong would keep the old timeline running
+ * for up to a second and write a drift that nobody heard. A device that stops
+ * without such a command keeps its real drift against the running timeline.
+ */
+function noteStandardHostCommand(observation: StandardCommandObservation): void {
+  const track = aliasTrack(observation.trackKey);
+  const command = observation.playing ? 'play' : 'pause';
+  lastDecision = `host ${command}`;
+  if (!track || (observation.playing && !finite(observation.hostStartAtMs))) {
+    // Without a start time the next pong says where the host is.
+    canonicalAnchor = null;
+    return;
+  }
+  canonicalAnchor = {
+    domain: 'standard',
+    track,
+    state: observation.playing ? 'playing' : 'paused',
+    positionSeconds: observation.positionSeconds,
+    canonicalTimeMs: observation.hostStartAtMs ?? 0,
+    revision: null,
+  };
 }
 
 function noteStandardSyncDecision(options: {
@@ -611,15 +652,33 @@ function audioRecoveryLines(outputUnderruns: number | null): string[] {
 
 export function markSyncFlightRecorderIncident(): void {
   appendEvent('user-incident-marker');
-  captureSyncFlightRecorderSampleForTests();
+  captureSyncFlightRecorderSample();
+}
+
+/** One list of the report, cut to its newest rows when `maxRows` is smaller. */
+function jsonlSection(title: string, records: readonly unknown[], maxRows: number): string[] {
+  const rows = records.slice(-maxRows);
+  return [
+    rows.length < records.length
+      ? `${title}: last ${rows.length} of ${records.length}, COPY copies all`
+      : title,
+    ...rows.map((record) => JSON.stringify(record)),
+  ];
 }
 
 /**
  * The `/debug sync` report. `outputUnderruns` is what readChromeOutputUnderruns
  * read when the window opened (null: not reported by this browser, or no
- * audio engine yet).
+ * audio engine yet). A full report is about 1.9 million characters after
+ * twenty minutes, which the window cannot build and lay out every second, so
+ * it asks for the newest `maxRows` rows of each list and copies the whole.
  */
-export function collectSyncFlightRecorderText(outputUnderruns: number | null = null): string {
+export function collectSyncFlightRecorderText(
+  outputUnderruns: number | null = null,
+  maxRows = Number.POSITIVE_INFINITY,
+): string {
+  const sampleRecords = samples.read();
+  const eventRecords = events.read();
   const proStartObservations = getProStartObservations();
   const standardStartObservations = getStandardStartObservations();
   // These literals belong to the executing bundle. A newer active/waiting SW
@@ -631,7 +690,7 @@ export function collectSyncFlightRecorderText(outputUnderruns: number | null = n
     'MUSIXQUARE SYNC FLIGHT RECORDER v1',
     `Generated: ${new Date().toISOString()}`,
     `Client build: app=${appVersion} | cacheEpoch=${cacheEpoch} (embedded JS build; active service worker not inspected)`,
-    `Retention: RAM-only, ${MAX_SAMPLES}s max | samples:${samples.length} events:${events.length} proStarts:${proStartObservations.length} standardClock:${standardStartObservations.clock.length} standardStarts:${standardStartObservations.playback.length}`,
+    `Retention: RAM-only, ${MAX_SAMPLES}s max | samples:${sampleRecords.length} events:${eventRecords.length} proStarts:${proStartObservations.length} standardClock:${standardStartObservations.clock.length} standardStarts:${standardStartObservations.playback.length}`,
     'Privacy: no room code, peer id, nickname, title, filename, or raw queue id',
     'SAMPLES logicalDriftMs: positive = canonical timeline is ahead of local logical position',
     'PRO START timelineDriftMs: positive = local YouTube canonical position is ahead of the predicted timeline',
@@ -640,23 +699,33 @@ export function collectSyncFlightRecorderText(outputUnderruns: number | null = n
     'STANDARD START clockMapping: wall time minus monotonic time; deltas are sample minus release, spans cover plan/schedule/release/sample',
     ...audioRecoveryLines(outputUnderruns),
     '',
-    'EVENTS JSONL',
-    ...events.map((event) => JSON.stringify(event)),
+    ...jsonlSection('EVENTS JSONL', eventRecords, maxRows),
     '',
-    'PRO START OBSERVATIONS JSONL (local generations, no raw identifiers)',
-    ...proStartObservations.map((observation) => JSON.stringify(observation)),
+    ...jsonlSection(
+      'PRO START OBSERVATIONS JSONL (local generations, no raw identifiers)',
+      proStartObservations,
+      maxRows,
+    ),
     '',
-    'STANDARD CLOCK OBSERVATIONS JSONL (local sample numbers, no raw identifiers)',
-    ...standardStartObservations.clock.map((observation) => JSON.stringify(observation)),
+    ...jsonlSection(
+      'STANDARD CLOCK OBSERVATIONS JSONL (local sample numbers, no raw identifiers)',
+      standardStartObservations.clock,
+      maxRows,
+    ),
     '',
-    'STANDARD START OBSERVATIONS JSONL (local operation numbers, no raw identifiers)',
-    ...standardStartObservations.playback.map((observation) => JSON.stringify(observation)),
+    ...jsonlSection(
+      'STANDARD START OBSERVATIONS JSONL (local operation numbers, no raw identifiers)',
+      standardStartObservations.playback,
+      maxRows,
+    ),
     '',
-    'SAMPLES JSONL (oldest to newest)',
-    ...samples.map((sample) => JSON.stringify(sample)),
+    ...jsonlSection('SAMPLES JSONL (oldest to newest)', sampleRecords, maxRows),
   ];
   return lines.join('\n');
 }
+
+/** The one-second sampler, for tests that do not wait for its timer. */
+export { captureSyncFlightRecorderSample as captureSyncFlightRecorderSampleForTests };
 
 /** Test-only reset; production callers never need to clear the incident ring. */
 export function resetSyncFlightRecorderForTests(): void {
@@ -667,8 +736,8 @@ export function resetSyncFlightRecorderForTests(): void {
   unsubscribeSession = null;
   unsubscribeVisibility = null;
   initialized = false;
-  samples.length = 0;
-  events.length = 0;
+  samples.clear();
+  events.clear();
   trackAliases.clear();
   nextTrackAlias = 0;
   resetSessionObservationState();

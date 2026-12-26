@@ -25,7 +25,12 @@ import type {
   StandardRoomIdentityClearReason,
   StandardRoomMemberIdentity,
 } from './transport/types.ts';
-import { broadcastSystemMessage, sendLatestPinnedNotice } from '../chat/protocol.ts';
+import {
+  announceSystemMessageLocally,
+  broadcastSystemMessage,
+  sendLatestPinnedNotice,
+  sendSystemMessage,
+} from '../chat/protocol.ts';
 
 import {
   detectConnectionType,
@@ -1077,7 +1082,9 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
     broadcastDeviceList();
 
     const sessionStarted = getState('setup.sessionStarted');
-    if (sessionStarted && connectionEstablished) {
+    // A host that leaves closes every connection itself: no guest left then.
+    const hostLeaving = getState('network.isIntentionalDisconnect');
+    if (sessionStarted && connectionEstablished && !hostLeaving) {
       showDepartureToast(t('toast.device_disconnected', { name: currentLabel }));
       if (!hasRemainingStandardMemberDevice(departedPeer, remainingPeers)) {
         broadcastSystemMessage('chat.peer_disconnected', {
@@ -1109,7 +1116,8 @@ export function handleHostIncomingConnection(conn: DataConnection): void {
     broadcastDeviceList();
 
     const sessionStarted = getState('setup.sessionStarted');
-    if (sessionStarted && connectionEstablished) {
+    const hostLeaving = getState('network.isIntentionalDisconnect');
+    if (sessionStarted && connectionEstablished && !hostLeaving) {
       showDepartureToast(t('toast.device_conn_error', { name: errLabel }));
       if (!hasRemainingStandardMemberDevice(departedPeer, remainingPeers)) {
         broadcastSystemMessage('chat.peer_disconnected', {
@@ -1194,12 +1202,9 @@ bus.on('network:toggle-operator', (peerId) => {
     const wasGranted = getStandardRoomAdministratorByKey(key) !== null || target.isOp;
     if (wasGranted) revokeStandardRoomAuthority(key);
     else grantStandardRoomAuthority(key, { ...STANDARD_ROOM_FULL_PERMISSIONS });
-    showToast(
-      t('toast.op_status', {
-        label: target.label,
-        status: wasGranted ? t('common.revoked') : t('common.granted'),
-      }),
-    );
+    announceSystemMessageLocally(wasGranted ? 'chat.cmd_op_revoked' : 'chat.cmd_op_granted', {
+      name: target.label,
+    });
   }
 });
 
@@ -1294,6 +1299,36 @@ bus.on('network:room-pin-revoke-present', (reason) => {
     );
   }
   log.info(`[Host] Removed ${removed} device(s) after the room PIN changed (${reason})`);
+});
+
+/** The name each account in a device list goes by: its first device's label. */
+function accountLabels(list: readonly DeviceInfo[]): Map<string, string> {
+  const labels = new Map<string, string>();
+  for (const device of list) {
+    if (!device.isAuthenticated || !device.memberId || labels.has(device.memberId)) continue;
+    labels.set(device.memberId, device.label);
+  }
+  return labels;
+}
+
+// Tell the room about a new nickname. This listener stays ahead of the one that
+// stores the list, because it compares the new list with the stored one. A
+// sign-in or sign-out changes the account behind a device, so it is no rename.
+bus.on('network:device-list', (list) => {
+  if (!isStandardRoom() || !Array.isArray(list)) return;
+  const previous = accountLabels(getState('network.lastKnownDeviceList') || []);
+  for (const [memberId, name] of accountLabels(list as DeviceInfo[])) {
+    const old = previous.get(memberId);
+    if (old === undefined || old === name) continue;
+    // The person who renamed already has an answer of their own.
+    for (const peer of getState('network.connectedPeers')) {
+      if (peer.status !== 'connected' || peer.memberId === memberId) continue;
+      sendSystemMessage(peer.conn as DataConnection | null, 'chat.peer_renamed', { old, name });
+    }
+    if (getState('network.myMemberId') !== memberId) {
+      announceSystemMessageLocally('chat.peer_renamed', { old, name });
+    }
+  }
 });
 
 bus.on('network:device-list', (list) => {

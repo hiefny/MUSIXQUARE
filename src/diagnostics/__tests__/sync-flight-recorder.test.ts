@@ -29,7 +29,9 @@ const mocks = vi.hoisted(() => ({
   getCurrentAudioBuffer: vi.fn(() => null),
   getPlayerNode: vi.fn(() => null),
   hostNow: 0,
+  hostCalibrated: true,
   proNow: 0,
+  proCalibrated: true,
 }));
 
 vi.mock('../../audio/engine.ts', () => ({
@@ -48,7 +50,7 @@ vi.mock('../../network/shared-clock.ts', () => ({
   getHostNow: () => mocks.hostNow,
   getSharedClockDiagnostics: () => ({
     isHostClock: false,
-    calibrated: true,
+    calibrated: mocks.hostCalibrated,
     sampleCount: 4,
     pendingPingCount: 0,
     pongsReceived: 4,
@@ -61,7 +63,7 @@ vi.mock('../../pro-room/network-bridge.ts', () => ({
   getProRoomServerNow: () => mocks.proNow,
   getProRoomServerClockDiagnostics: () => ({
     connected: false,
-    calibrated: false,
+    calibrated: mocks.proCalibrated,
     bestOffsetMs: 0,
     bestRttMs: null,
     readyCalibrationAgeMs: null,
@@ -69,7 +71,7 @@ vi.mock('../../pro-room/network-bridge.ts', () => ({
 }));
 
 import {
-  captureSyncFlightRecorderSampleForTests,
+  captureSyncFlightRecorderSampleForTests as captureSyncFlightRecorderSample,
   collectSyncFlightRecorderText,
   initSyncFlightRecorder,
   markSyncFlightRecorderIncident,
@@ -100,6 +102,27 @@ function startStandardGuest(): void {
   setState('playback.activity', 'playing');
 }
 
+/** The host plays this track: 4 s in at its 5,000, by the pong that says so. */
+function hostPlaysFile(hostStartAtMs?: number): void {
+  bus.emit('sync:diagnostic-standard-pong', {
+    trackKey: RAW_QUEUE_ID,
+    trackMatches: true,
+    playing: true,
+    hostTimeMs: 5_000,
+    positionSeconds: 4,
+    hostStartAtMs,
+    rttMs: 8,
+    offsetMs: 2,
+  });
+}
+
+function sampleNow(hostNow: number, localPosition: number): Record<string, unknown> {
+  mocks.hostNow = hostNow;
+  mocks.peekTrackPosition.mockReturnValue(localPosition);
+  captureSyncFlightRecorderSample();
+  return JSON.parse(collectSyncFlightRecorderText().trim().split('\n').at(-1) ?? '{}');
+}
+
 function sampleCount(report: string): number {
   return Number(/samples:(\d+)/.exec(report)?.[1] ?? -1);
 }
@@ -119,7 +142,9 @@ beforeEach(() => {
   mocks.getPlayerNode.mockReset();
   mocks.getPlayerNode.mockReturnValue(null);
   mocks.hostNow = 0;
+  mocks.hostCalibrated = true;
   mocks.proNow = 0;
+  mocks.proCalibrated = true;
 });
 
 afterEach(() => {
@@ -176,7 +201,7 @@ describe('sync flight recorder', () => {
       appliedCatchUpMs: 0,
       queueItemId: RAW_QUEUE_ID,
     });
-    captureSyncFlightRecorderSampleForTests();
+    captureSyncFlightRecorderSample();
     markSyncFlightRecorderIncident();
     const report = collectSyncFlightRecorderText();
     expect(report).toContain('standardClock:1 standardStarts:1');
@@ -233,7 +258,7 @@ describe('sync flight recorder', () => {
       roomId: 'private-room',
       queueItemId: RAW_QUEUE_ID,
     });
-    captureSyncFlightRecorderSampleForTests();
+    captureSyncFlightRecorderSample();
     markSyncFlightRecorderIncident();
     const report = collectSyncFlightRecorderText();
     expect(report).toContain('PRO START OBSERVATIONS JSONL');
@@ -279,7 +304,7 @@ describe('sync flight recorder', () => {
       setState('network.sessionCode', '123456');
       setState('setup.sessionStarted', true);
       // Standard setup does not populate room.context.roomId or room.context.role.
-      captureSyncFlightRecorderSampleForTests();
+      captureSyncFlightRecorderSample();
       const last = JSON.parse(collectSyncFlightRecorderText().trim().split('\n').at(-1) ?? '{}');
       expect(last.room).toBe('standard');
     },
@@ -288,7 +313,7 @@ describe('sync flight recorder', () => {
   it('keeps a standalone demo separate from an active Standard room', () => {
     setState('setup.sessionStarted', true);
     setState('demo.active', true);
-    captureSyncFlightRecorderSampleForTests();
+    captureSyncFlightRecorderSample();
     const last = JSON.parse(collectSyncFlightRecorderText().trim().split('\n').at(-1) ?? '{}');
     expect(last.room).toBe('none');
   });
@@ -308,7 +333,7 @@ describe('sync flight recorder', () => {
       offsetMs: 2,
     });
 
-    captureSyncFlightRecorderSampleForTests();
+    captureSyncFlightRecorderSample();
     const report = collectSyncFlightRecorderText();
     const last = JSON.parse(report.trim().split('\n').at(-1) ?? '{}');
 
@@ -317,6 +342,93 @@ describe('sync flight recorder', () => {
     expect(last.canonicalPositionSeconds).toBe(5);
     expect(last.localPositionSeconds).toBe(4.9);
     expect(last.logicalDriftMs).toBe(100);
+  });
+
+  it('writes no drift for a host pause that the next pong has not confirmed yet', () => {
+    startStandardGuest();
+    initSyncFlightRecorder();
+    hostPlaysFile();
+    bus.emit('sync:diagnostic-standard-command', {
+      trackKey: RAW_QUEUE_ID,
+      playing: false,
+      positionSeconds: 5,
+    });
+    expect(sampleNow(6_900, 5)).toMatchObject({ canonicalPositionSeconds: 5, logicalDriftMs: 0 });
+
+    // The pong that confirms the pause keeps the position the host paused at.
+    bus.emit('sync:diagnostic-standard-pong', {
+      trackKey: RAW_QUEUE_ID,
+      trackMatches: true,
+      playing: false,
+      hostTimeMs: 7_000,
+      positionSeconds: 5,
+      rttMs: 8,
+      offsetMs: 2,
+    });
+    expect(sampleNow(7_900, 5)).toMatchObject({ canonicalPositionSeconds: 5, logicalDriftMs: 0 });
+  });
+
+  it('keeps the drift of a device that stopped without its host', () => {
+    startStandardGuest();
+    initSyncFlightRecorder();
+    hostPlaysFile();
+    setState('playback.activity', 'paused');
+    expect(sampleNow(7_000, 5)).toMatchObject({ activity: 'paused', logicalDriftMs: 1_000 });
+  });
+
+  it('follows a host seek at once, from the instant the host starts there', () => {
+    startStandardGuest();
+    initSyncFlightRecorder();
+    hostPlaysFile();
+    bus.emit('sync:diagnostic-standard-command', {
+      trackKey: RAW_QUEUE_ID,
+      playing: true,
+      positionSeconds: 60,
+      hostStartAtMs: 6_200,
+    });
+    expect(sampleNow(6_000, 60).logicalDriftMs).toBe(0);
+    expect(sampleNow(6_700, 60.5).logicalDriftMs).toBe(0);
+  });
+
+  it('waits for the next pong after a PLAY that names no start', () => {
+    startStandardGuest();
+    initSyncFlightRecorder();
+    hostPlaysFile();
+    bus.emit('sync:diagnostic-standard-command', {
+      trackKey: RAW_QUEUE_ID,
+      playing: true,
+      positionSeconds: 60,
+    });
+    expect(sampleNow(6_000, 60).logicalDriftMs).toBeNull();
+  });
+
+  it('measures a pong from a start that is still ahead of the host', () => {
+    startStandardGuest();
+    initSyncFlightRecorder();
+    hostPlaysFile(5_400);
+    expect(sampleNow(5_300, 4).logicalDriftMs).toBe(0);
+    expect(sampleNow(6_400, 5).logicalDriftMs).toBe(0);
+  });
+
+  it('writes no drift while the room clock has no sample', () => {
+    startStandardGuest();
+    initSyncFlightRecorder();
+    hostPlaysFile();
+    mocks.hostCalibrated = false;
+    expect(sampleNow(6_000, 5).logicalDriftMs).toBeNull();
+    mocks.hostCalibrated = true;
+    expect(sampleNow(6_000, 5).logicalDriftMs).toBe(0);
+
+    bus.emit('sync:diagnostic-pro-checkpoint', {
+      trackKey: RAW_QUEUE_ID,
+      state: 'playing',
+      positionSeconds: 10,
+      updatedAtMs: 10_000,
+      revision: 7,
+    });
+    mocks.proNow = 90_000;
+    mocks.proCalibrated = false;
+    expect(sampleNow(6_000, 12).logicalDriftMs).toBeNull();
   });
 
   it('records a PRO canonical checkpoint against server time', () => {
@@ -344,7 +456,7 @@ describe('sync flight recorder', () => {
       revision: 7,
     });
 
-    captureSyncFlightRecorderSampleForTests();
+    captureSyncFlightRecorderSample();
     const last = JSON.parse(collectSyncFlightRecorderText().trim().split('\n').at(-1) ?? '{}');
 
     expect(last.room).toBe('pro');
@@ -385,12 +497,12 @@ describe('sync flight recorder', () => {
       rttMs: 8,
       offsetMs: 2,
     });
-    captureSyncFlightRecorderSampleForTests();
+    captureSyncFlightRecorderSample();
 
     setState('setup.sessionStarted', false);
     setState('setup.sessionStarted', true);
     mocks.hostNow = 60_000;
-    captureSyncFlightRecorderSampleForTests();
+    captureSyncFlightRecorderSample();
 
     const last = JSON.parse(collectSyncFlightRecorderText().trim().split('\n').at(-1) ?? '{}');
     expect(last.canonicalPositionSeconds).toBeNull();
@@ -400,12 +512,39 @@ describe('sync flight recorder', () => {
   it('keeps the sample ring bounded and never creates AudioContext while observing', () => {
     startStandardGuest();
     for (let index = 0; index < 1_250; index += 1) {
-      captureSyncFlightRecorderSampleForTests();
+      captureSyncFlightRecorderSample();
     }
     markSyncFlightRecorderIncident();
 
     expect(sampleCount(collectSyncFlightRecorderText())).toBe(1_200);
     expect(mocks.getAudioContext).not.toHaveBeenCalled();
+  });
+
+  it('keeps the samples and events of the last twenty minutes when the device clock jumps ahead', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    startStandardGuest();
+    markSyncFlightRecorderIncident();
+    vi.setSystemTime(Date.now() + 60 * 60 * 1_000);
+    markSyncFlightRecorderIncident();
+    expect(collectSyncFlightRecorderText()).toContain('samples:2 events:3');
+  });
+
+  it('cuts each list to its newest rows for the window and keeps the whole report for a copy', () => {
+    startStandardGuest();
+    for (let index = 0; index < 30; index += 1) captureSyncFlightRecorderSample();
+    for (let operationId = 0; operationId < 3; operationId += 1) {
+      recordStandardStartObservation('youtube-rendezvous-start', { operationId });
+    }
+    const shown = collectSyncFlightRecorderText(null, 5);
+    const whole = collectSyncFlightRecorderText();
+    expect(sampleCount(shown)).toBe(30);
+    expect(shown).toContain('SAMPLES JSONL (oldest to newest): last 5 of 30, COPY copies all\n');
+    expect(shown.split('SAMPLES JSONL')[1].trim().split('\n')).toHaveLength(6);
+    expect(shown).toContain(
+      'STANDARD START OBSERVATIONS JSONL (local operation numbers, no raw identifiers)\n',
+    );
+    expect(whole.split('SAMPLES JSONL (oldest to newest)\n')[1].split('\n')).toHaveLength(30);
+    expect(whole.split('\n').at(-1)).toBe(shown.split('\n').at(-1));
   });
 
   it('retains detached numeric large-audio snapshots locally across resource release', () => {
@@ -417,11 +556,11 @@ describe('sync flight recorder', () => {
     try {
       recordLargeAudioSupplyGap(0.125, true);
       recordLargeAudioRead(45);
-      captureSyncFlightRecorderSampleForTests();
+      captureSyncFlightRecorderSample();
       const observed = getLargeAudioDiagnostics();
       release();
       recordLargeAudioSupplyGap(0.5, true);
-      captureSyncFlightRecorderSampleForTests();
+      captureSyncFlightRecorderSample();
       const text = collectSyncFlightRecorderText();
       const lines = text
         .trim()

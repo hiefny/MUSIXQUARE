@@ -589,9 +589,10 @@ function openTextDebugOverlay(opts: TextDebugOverlayOptions): void {
   };
 
   if (opts.scrollable) {
-    // Backdrop tap only — let the user scroll the content without closing.
+    // Backdrop tap only — let the user scroll the content without closing. A
+    // selection drag that ends beside the text also clicks the backdrop.
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) close();
+      if (e.target === overlay && !hasSelectionInside(pre)) close();
     });
   } else {
     closeOnAnyTap(overlay, pre, copyButton, close);

@@ -460,6 +460,30 @@ describe('/debug overlay COPY', () => {
     expect(element.isConnected).toBe(false);
   });
 
+  it('keeps a scrolling overlay open when a selection drag ends beside its text', async () => {
+    for (const [sub, id] of [
+      ['console', 'debug-console-overlay'],
+      ['sync', 'debug-sync-flight-overlay'],
+    ] as const) {
+      cmdDebug([sub]);
+      await flushMicrotasks();
+      const element = overlay(id);
+      const pre = element.querySelector('pre')!;
+      pre.textContent = 'a line to select';
+      const selection = window.getSelection()!;
+      selection.setBaseAndExtent(pre.firstChild!, 2, pre.firstChild!, 6);
+
+      // The browser sends that click to the overlay, which holds both ends of the drag.
+      element.click();
+      expect(element.isConnected, id).toBe(true);
+      expect(selection.toString(), id).toBe('line');
+
+      selection.removeAllRanges();
+      element.click();
+      expect(element.isConnected, id).toBe(false);
+    }
+  });
+
   it('lets each line wrap and be selected', async () => {
     cmdDebug(['screen']);
     await flushMicrotasks();

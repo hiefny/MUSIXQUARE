@@ -500,6 +500,7 @@ describe('initMediaSession', () => {
     ]);
     setState('playlist.currentQueueItemId', CURRENT_QUEUE_ITEM_ID);
     _handlers['play']();
+    // A lock-screen or media-key start leaves the screen where it is.
     expect(fn).toHaveBeenCalledWith(CURRENT_QUEUE_ITEM_ID, undefined, {
       explicitPlaybackIntent: true,
     });

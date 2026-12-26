@@ -132,7 +132,8 @@ export interface RoomSettingsSyncState {
 }
 
 /** Independent producers that can keep YouTube synchronization UI busy. */
-export type YouTubeSyncLoadingOwner = 'rendezvous' | 'clock-action' | 'zero-start';
+export type YouTubeSyncLoadingOwner =
+  'rendezvous' | 'clock-action' | 'zero-start' | 'start-recovery';
 /** Guest-local correlation token for one concrete file request. */
 export type FileRequestId = number;
 export type PlaylistRevision = number;
@@ -342,6 +343,8 @@ export interface ConnectedPeer {
   connectionType: 'local' | 'remote' | 'unknown';
   /** Cosmetic coarse OS category supplied by the connected browser. */
   devicePlatform?: DevicePlatform;
+  /** Random key of the guest tab's visit (network/room-visit.ts). Never sent on. */
+  visitKey?: string;
   lastHeartbeat: number;
   /** Server-verified standard-room person identity, independent of peerId. */
   memberId?: StandardRoomMemberIdentity['memberId'];
@@ -1256,6 +1259,13 @@ export interface PresenceNotice {
   name: string;
 }
 
+export interface TrackAdditionNotice {
+  name: string;
+  count: number;
+  /** The first added track, as the playlist shows it. */
+  title: string;
+}
+
 export interface SystemChatMessageOptions {
   /** The first line heads command output (/help, /users, /debug). */
   heading?: boolean;
@@ -1263,11 +1273,21 @@ export interface SystemChatMessageOptions {
   dir?: 'ltr';
   /** A join or leave notice: a crowd shares one row, and the row cap removes it first. */
   presence?: PresenceNotice;
+  /** Uploaded files that one person adds in a row share a row that counts them. */
+  addition?: TrackAdditionNotice;
   /**
    * Names a row that says nothing new when it repeats: it is left out while
    * only system rows follow the last one with this name.
    */
   repeatKey?: string;
+}
+
+/** What a step to the next track or video hands on to the track it starts. */
+export interface NextTrackOptions {
+  /** The room is paused: the track is loaded for everyone and waits at its start. */
+  startPaused?: boolean;
+  /** The administrator whose request started this track; its notices go there too. */
+  requestedBy?: DataConnection;
 }
 
 interface BaseEventMap {
@@ -1372,7 +1392,7 @@ interface BaseEventMap {
 
   // ── Playlist ──────────────────────────────────────────────────────
   'playlist:prev-track': [];
-  'playlist:next-track': [];
+  'playlist:next-track': [options?: NextTrackOptions];
   'playlist:nothing-playable': [];
   'playlist:toggle-repeat': [];
   'playlist:toggle-shuffle': [];
@@ -1380,8 +1400,7 @@ interface BaseEventMap {
   'playlist:play-track': [
     queueItemId: QueueItemId,
     subIndex?: number,
-    options?: {
-      navigateToPlay?: boolean;
+    options?: NextTrackOptions & {
       explicitPlaybackIntent?: boolean;
       continuesVideoOrder?: boolean;
     },
@@ -1430,6 +1449,8 @@ interface BaseEventMap {
     totalFormatted: string,
     currentTime: number,
     duration: number,
+    /** What a running live can play now. It has no length, so `duration` is 0. */
+    live?: { readonly start: number; readonly head: number },
   ];
   'ui:switch-tab': [tabId: string];
   'ui:tab-changed': [tabId: string];
@@ -1545,7 +1566,7 @@ interface BaseEventMap {
   'youtube:stop-playback': [];
   'youtube:skip-time': [seconds: number];
   'youtube:seek-to': [seconds: number];
-  'youtube:try-next-internal': [callback: (success: boolean) => void];
+  'youtube:try-next-internal': [callback: (success: boolean) => void, options?: NextTrackOptions];
   'youtube:try-prev-internal': [callback: (success: boolean) => void];
   /**
    * Emitted by iframe.ts from onYouTubePlayerReady. The URL-input path waits
@@ -1569,7 +1590,7 @@ interface BaseEventMap {
   'youtube:input-problem-shown': [];
   'youtube:load-from-input': [];
   'youtube:input-accepted': [];
-  'youtube:queue-video': [videoId: string, live?: boolean];
+  'youtube:queue-video': [videoId: string];
   // The title the card shows, once its lookup has finished.
   'youtube:load-from-chat': [url: string, title?: string];
   // opts.silent: caller is mid-transition to another mode and will claim
@@ -1667,7 +1688,8 @@ interface BaseEventMap {
   'standard-room:operator-file-received': [
     file: File,
     acknowledge: (outcome: true | false | 'queue-full') => void,
-    sourceConnection?: DataConnection,
+    sourceConnection: DataConnection,
+    uploadId?: string,
     /** The playlist that was active when the upload began. */
     targetSlot?: number,
   ];
@@ -1677,6 +1699,7 @@ interface BaseEventMap {
     count: number,
     firstTitle?: string,
   ];
+  /** 'accept-timeout' is no failure yet: the host may still apply the request. */
   'standard-room:queue-mutation-failed': [
     reason: 'send-failed' | 'accept-timeout' | 'settle-timeout' | 'rejected',
     code:
@@ -1822,6 +1845,11 @@ interface BaseEventMap {
    * lease ends once the room has answered that release.
    */
   'system-audio:start-settled': [event: Readonly<{ started: boolean }>];
+  /**
+   * This device's capture began or ended, however it ended. The settings
+   * screen shows Center while it runs (isSystemAudioCaptureActive).
+   */
+  'system-audio:capture-changed': [];
   'system-audio:stop': [options?: { reason?: SystemAudioStopReason }];
   'system-audio:force-stop': [];
   'system-audio:streams-ready': [];

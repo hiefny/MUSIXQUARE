@@ -584,11 +584,9 @@ describe('PRO room branding', () => {
     );
   });
 
-  it('keeps equal PRO role badges on the primary blue identity treatment', async () => {
+  it('gives PRO rooms no role badge style of their own', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
-    expect(stylesheet).toMatch(
-      /\.role-badge\.pro-equal\s*{\s*background:\s*var\(--primary-filled\);\s*color:\s*white;/,
-    );
+    expect(stylesheet).not.toContain('.pro-equal');
     expect(stylesheet).not.toContain('.role-dot');
   });
 

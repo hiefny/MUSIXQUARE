@@ -281,7 +281,7 @@ describe('browser controls use the same room authority as the playlist', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the local sub-row action with the current-row flag on the host', async () => {
+  it('uses the local sub-row action on the host', async () => {
     withPlaylist();
     const sub = vi.fn();
     bus.on('youtube:sub-seek', sub);

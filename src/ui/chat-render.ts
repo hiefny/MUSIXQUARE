@@ -15,9 +15,15 @@ import { PEER_NAME_PREFIX } from '../core/constants.ts';
 import { escapeHtml, escapeAttr } from './dom.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
+import { isolateBidi } from '../i18n/bidi.ts';
 import { t } from '../i18n/index.ts';
 import type { I18nKey } from '../i18n/ko.ts';
-import type { EventMap, PresenceNotice, SystemChatMessageOptions } from '../types/index.ts';
+import type {
+  EventMap,
+  PresenceNotice,
+  SystemChatMessageOptions,
+  TrackAdditionNotice,
+} from '../types/index.ts';
 import { showDialog } from './dialog.ts';
 import { log } from '../core/log.ts';
 // Import the pure oEmbed fetcher leaf, NOT youtube/search.ts — the search
@@ -559,15 +565,48 @@ function joinPresenceBurst(
   const text = t(notice.kind === 'joined' ? 'chat.peers_connected' : 'chat.peers_disconnected', {
     count: names.size,
   });
-  const textNode = newest.querySelector<HTMLElement>('.chat-text');
+  rewriteSystemRow(newest, text, timeStr);
+  presenceRows.set(newest, { names, at: now });
+  return true;
+}
+
+function rewriteSystemRow(group: HTMLElement, text: string, timeStr: string): void {
+  const textNode = group.querySelector<HTMLElement>('.chat-text');
   if (textNode) {
     textNode.dir = document.documentElement.dir;
-    textNode.textContent = text;
+    textNode.replaceChildren();
+    appendIsolatedText(textNode, text);
     applyUserTextFontFallback(textNode, text);
   }
-  const timeNode = newest.querySelector<HTMLElement>('.chat-time');
+  const timeNode = group.querySelector<HTMLElement>('.chat-time');
   if (timeNode) timeNode.innerText = timeStr;
-  presenceRows.set(newest, { names, at: now });
+}
+
+// Files of one selection finish one after another, minutes apart on a slow
+// connection.
+const ADDITION_GAP_MS = 10 * 60 * 1000;
+const additionRows = new WeakMap<Element, { notice: TrackAdditionNotice; at: number }>();
+
+/** Count more files of the same person in the last row. False when they need their own row. */
+function joinTrackAddition(
+  container: HTMLElement,
+  notice: TrackAdditionNotice,
+  now: number,
+  timeStr: string,
+): boolean {
+  const group = container.lastElementChild;
+  const last = group && additionRows.get(group);
+  if (!last || !(group instanceof HTMLElement)) return false;
+  if (last.notice.name !== notice.name || now - last.at > ADDITION_GAP_MS) return false;
+  const total = { ...last.notice, count: last.notice.count + notice.count };
+  const name = isolateBidi(total.name);
+  const title = isolateBidi(total.title);
+  rewriteSystemRow(
+    group,
+    t('chat.tracks_added_named', { name, title, count: total.count }),
+    timeStr,
+  );
+  additionRows.set(group, { notice: total, at: now });
   return true;
 }
 
@@ -607,8 +646,14 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
     return;
   }
 
+  if (options.addition && joinTrackAddition(container, options.addition, now.getTime(), timeStr)) {
+    if (isAtBottom) container.scrollTop = container.scrollHeight;
+    return;
+  }
+
   const group = document.createElement('div');
   group.className = 'chat-group chat-enter others system';
+  if (options.addition) additionRows.set(group, { notice: options.addition, at: now.getTime() });
   if (options.repeatKey) group.dataset.repeatKey = options.repeatKey;
   if (options.presence) {
     group.dataset.presence = options.presence.kind;
@@ -982,9 +1027,44 @@ export function showPinnedNotice(): void {
     message: notice.text,
     buttonText: () => t('common.close'),
     contentLayout: 'reading',
+    messageDirection: 'auto',
     signal: controller.signal,
   })
     .catch((error) => log.warn('[Chat] Notice dialog failed:', error))
+    .finally(() => {
+      if (noticeDialogController === controller) noticeDialogController = null;
+    });
+}
+
+/**
+ * The X of the banner. It closes the notice on this device; whoever may post
+ * notices is asked first whether to take the room's notice down for everyone.
+ * A service notice is not the room's, so its X never asks. The question closes
+ * by itself when another notice takes the banner or this one is withdrawn, so
+ * an answer always means the notice it was asked about.
+ */
+export function dismissPinnedNotice(takeDown: (() => void) | null): void {
+  if (!takeDown || !topNotice || topNotice.serviceId !== undefined) {
+    clearPinnedNotice();
+    return;
+  }
+  if (noticeDialogController) return;
+  const controller = new AbortController();
+  noticeDialogController = controller;
+  showDialog({
+    title: () => t('chat.notice_close_title'),
+    message: () => t('chat.notice_close_message'),
+    secondaryText: () => t('chat.notice_close_here'),
+    buttonText: () => t('chat.notice_close_everyone'),
+    tone: 'danger',
+    defaultFocus: 'secondary',
+    signal: controller.signal,
+  })
+    .then(({ action }) => {
+      if (action === 'ok') takeDown();
+      else if (action === 'secondary') clearPinnedNotice();
+    })
+    .catch((error) => log.warn('[Chat] Notice question failed:', error))
     .finally(() => {
       if (noticeDialogController === controller) noticeDialogController = null;
     });

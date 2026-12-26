@@ -21,6 +21,7 @@
   --warning-foreground: #f59e0b;
   --danger-foreground: #ff3b30; /* every destructive or error text and icon */
   --youtube-filled: #ff0033;
+  --whisper-label: #9370db; /* the label above a whisper */
   --playlist-source-color: #fff;
   --accent: var(--primary);
 
@@ -72,6 +73,7 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 0.2s;
   --press-scale: 0.98; /* pressed buttons; hover never moves one */
+  --unavailable-opacity: 0.38; /* controls that cannot be used now */
 
   /* ── Type ─────────────────────────────────────── */
   /* Font stacks: /web-fonts/stacks.css, the app's stacks for every page
@@ -201,6 +203,7 @@ html[data-theme='light'][data-contrast='more'] {
   --primary: #0047a8;
   --primary-rgb: 0, 71, 168;
   --danger-foreground: #a4001d;
+  --whisper-label: #5c2eb8;
   --control-danger: rgba(176, 0, 32, 0.16);
   --control-danger-hover: rgba(176, 0, 32, 0.212);
   --text-main: #000000;
@@ -269,6 +272,7 @@ html[data-theme='light'][data-contrast='more'] {
     --primary: #0047a8;
     --primary-rgb: 0, 71, 168;
     --danger-foreground: #a4001d;
+    --whisper-label: #5c2eb8;
     --control-danger: rgba(176, 0, 32, 0.16);
     --control-danger-hover: rgba(176, 0, 32, 0.212);
     --text-main: #000000;

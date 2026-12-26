@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DeviceInfo } from '../../types/index.ts';
-import { groupConnectedRoomMembers } from '../member-directory.ts';
+import { findRoomMemberDevice, groupConnectedRoomMembers } from '../member-directory.ts';
 
 function device(overrides: Partial<DeviceInfo> & Pick<DeviceInfo, 'id'>): DeviceInfo {
   return {
@@ -131,5 +131,27 @@ describe('room member directory projection', () => {
         isCurrentDeviceAdministrator: true,
       }),
     ]);
+  });
+});
+
+describe('chat command target', () => {
+  const devices = [
+    device({ id: 'minji', label: 'Minji', memberDisplayNumber: 1, joinOrder: 4 }),
+    device({ id: 'king', label: '#1King', memberDisplayNumber: 3, joinOrder: 3 }),
+    device({ id: 'dj', label: '#DJ', memberDisplayNumber: 5, joinOrder: 5 }),
+    device({ id: 'legacy', label: 'Peer 7', joinOrder: 7 }),
+  ];
+
+  it.each([
+    ['#1', 'minji'],
+    ['#1King', 'king'],
+    ['#1king', 'king'],
+    ['#dj', 'dj'],
+    ['#7', 'legacy'],
+    ['#4', undefined],
+    ['#1,', undefined],
+    ['#', undefined],
+  ])('reads only # and digits as a number: %s', (target, id) => {
+    expect(findRoomMemberDevice(devices, target)?.id).toBe(id);
   });
 });

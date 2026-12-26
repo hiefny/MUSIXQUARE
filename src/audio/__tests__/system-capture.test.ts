@@ -26,7 +26,6 @@ function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
     },
     positionSeconds: overrides.positionSeconds ?? 0,
     currentTrackMeta: null,
-    channelMode: 0,
     queueItemId: null,
     subIndex: 0,
     ...rest,
@@ -62,13 +61,6 @@ function youtubeMeta(): TrackMeta {
 beforeEach(() => {
   resetState();
   bus.clear();
-  document.body.innerHTML = `
-    <div id="grid-standard">
-      <button class="ch-opt active" data-ch="0" aria-pressed="true"></button>
-      <button class="ch-opt" data-ch="-1" aria-pressed="false"></button>
-      <button class="ch-opt" data-ch="1" aria-pressed="false"></button>
-    </div>
-  `;
 });
 
 describe('restorePreSystemAudioPlaybackState', () => {
@@ -80,7 +72,6 @@ describe('restorePreSystemAudioPlaybackState', () => {
         playback: { mode: 'file', activity: 'playing' },
         positionSeconds: 12,
         currentTrackMeta: meta,
-        channelMode: -1,
       }),
     );
 
@@ -88,15 +79,6 @@ describe('restorePreSystemAudioPlaybackState', () => {
     expect(getState('player.currentTrackMeta')).toBe(meta);
     expect(getState('playback.mode')).toBe('file');
     expect(getState('playback.activity')).toBe('paused');
-    expect(document.querySelector('.ch-opt[data-ch="-1"]')?.classList.contains('active')).toBe(
-      true,
-    );
-    expect(document.querySelector('.ch-opt[data-ch="-1"]')?.getAttribute('aria-pressed')).toBe(
-      'true',
-    );
-    expect(document.querySelector('.ch-opt[data-ch="0"]')?.getAttribute('aria-pressed')).toBe(
-      'false',
-    );
   });
 
   it('restores prior YouTube playback through the room command path', () => {

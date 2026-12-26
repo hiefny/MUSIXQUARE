@@ -46,6 +46,40 @@ describe('guest connection type authority', () => {
     setState('network.myId', 'guest-1');
   });
 
+  it('reads its own member number from the host device list', async () => {
+    const { initGuestProtocolHandlers } = await import('../guest.ts');
+    const { handleData } = await import('../protocol.ts');
+    initGuestProtocolHandlers();
+    const host = {
+      id: 'host-1',
+      label: 'HOST',
+      status: 'connected',
+      isHost: true,
+      joinOrder: 0,
+      devicePlatform: 'windows',
+    };
+    const own = {
+      id: 'guest-1',
+      label: 'Guest',
+      status: 'connected',
+      isHost: false,
+      joinOrder: 1,
+      connectionType: 'local',
+      devicePlatform: 'ios',
+    };
+
+    await handleData(
+      { type: MSG.DEVICE_LIST_UPDATE, list: [host, { ...own, memberDisplayNumber: 4 }] },
+      conn,
+    );
+    expect(getState('network.myMemberDisplayNumber')).toBe(4);
+    expect(getState('network.myJoinOrder')).toBe(1);
+
+    // A host without person numbers shows the join order.
+    await handleData({ type: MSG.DEVICE_LIST_UPDATE, list: [host, own] }, conn);
+    expect(getState('network.myMemberDisplayNumber')).toBeNull();
+  });
+
   it('lets the host device list override the guest local ICE view', async () => {
     const { initGuestProtocolHandlers } = await import('../guest.ts');
     const { handleData } = await import('../protocol.ts');

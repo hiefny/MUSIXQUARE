@@ -516,10 +516,13 @@ test.describe('Mobile UI', () => {
       'chat-input',
     ]);
 
-    // Enter on the notice's X dismisses it. Focus moves to the sheet itself
+    // Enter on the notice's X asks the host, who may take it down for everyone;
+    // the first answer closes it here. Focus moves to the sheet itself
     // rather than the page, so a screen reader stays in the Chat dialog, and the
     // cycle skips the notice again.
     expect(await press('Shift+Tab', 2)).toEqual(['message', 'btn-chat-notice-close']);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#btn-dialog-secondary')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(notice).toBeHidden();
     await expect(page.locator('#chat-drawer')).toBeFocused();
@@ -646,6 +649,9 @@ test.describe('Desktop chat panel', () => {
     await page.keyboard.press('Tab');
     await expect(page.locator('#btn-chat-notice-close')).toBeFocused();
 
+    // The host is asked first; the focused answer closes it on this screen.
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#btn-dialog-secondary')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(notice).toBeHidden();
     await expect(drawer).toBeFocused();

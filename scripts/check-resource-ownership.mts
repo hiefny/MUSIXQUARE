@@ -829,6 +829,7 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
       reason: 'guest wait, request and receive with one write for the label and progress',
     },
   ],
+  ['src/player/transport.ts', { count: 1, reason: 'a stop that cancels the load clears its text' }],
   [
     'src/share/remote-share.ts',
     { count: 11, reason: 'foreground remote-share wait and download (uploads are named)' },
@@ -1237,7 +1238,8 @@ const START_TIMER_CLEAR_BASELINE: Baseline = new Map<string, Allowance>([
 // and the composite isYouTubeZeroStartSyncOwned is gone. Only the run claim's
 // registration in player.ts still reads the zero-start run's facades (the
 // isYouTubeZeroStart* exports of zero-start.ts), for the ledger. Measured on
-// that tree on 2026-11-01: 2 references, both in player.ts. The ledger rules
+// that tree on 2026-11-01: 2 references, both in player.ts; 3 since
+// 2026-12-26, with the bridge's hook for a failed prepare. The ledger rules
 // beside this count fail closed, with no allowance.
 
 /** RO-02: references to the zero-start facades from another src/ file. */
@@ -1245,10 +1247,12 @@ const START_OWNER_FACADE_BASELINE: Baseline = new Map<string, Allowance>([
   [
     'src/youtube/player.ts',
     {
-      count: 2,
+      count: 3,
       reason:
         "the run claim's registration with the start ledger (registerYouTubeStartClaim " +
-        "'standard-run'): its in-flight and protocol queries",
+        "'standard-run'): its in-flight and protocol queries; and the runtime bridge's hook " +
+        "for a guest whose failed prepare still awaits the room's COMMIT, which owns no iframe " +
+        'and so is no claim (isYouTubeStartUnderWay asks it)',
     },
   ],
 ]);

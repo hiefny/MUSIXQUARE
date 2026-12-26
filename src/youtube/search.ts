@@ -18,7 +18,13 @@ import { setManagedTimer, clearManagedTimer, delay } from '../core/timers.ts';
 // ui/network/chat/youtube import cycle (same cycle-break precedent as
 // chat/protocol.ts). Same function object at runtime.
 import { broadcast } from '../network/peer-state.ts';
-import { updateSubItemTitlesBulk } from './_state.ts';
+import {
+  hasServerAnsweredTitles,
+  isTitleRefused,
+  noteServerAnsweredTitles,
+  noteTitleRefused,
+  updateSubItemTitlesBulk,
+} from './_state.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
 import { getPlaylistSubItemsKey } from './queue-manifest.ts';
 import type { QueueItemId } from '../types/index.ts';
@@ -111,11 +117,7 @@ interface YouTubePlaylistManifestCacheEntry {
 
 // ─── URL Extraction ────────────────────────────────────────────────
 
-export {
-  extractYouTubePlaylistId,
-  extractYouTubeVideoId,
-  isYouTubeLiveUrl,
-} from './playlist-source.ts';
+export { extractYouTubePlaylistId, extractYouTubeVideoId } from './playlist-source.ts';
 
 function normalizeSearchQuery(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
@@ -1199,8 +1201,13 @@ async function fillSubTitlesFromManifest(
       return title && entry.ids[index] === id && !entry.titles[index] ? [{ index, title }] : [];
     });
     updateSubItemTitlesBulk(cacheKey, updates);
+    noteServerAnsweredTitles(cacheKey, playlistId);
   } catch (error) {
     if (!signal.aborted) {
+      // A list that is gone or private has no title to give, either.
+      if (error instanceof YouTubePlaylistRefusedError) {
+        noteServerAnsweredTitles(cacheKey, playlistId);
+      }
       log.warn(`[YouTube Feed] No titles for ${playlistId} from the server:`, error);
     }
   }
@@ -1369,6 +1376,7 @@ export async function fetchPlaylistSubTitles(
         }
 
         if (abort.signal.aborted) return;
+        if (OEMBED_REFUSAL_STATUSES.has(response.status)) noteTitleRefused(cacheKey, videoId);
         if (rateRefusals >= OEMBED_MAX_RATE_REFUSALS) {
           // The waiting lists would only be refused as well. Opening a list or
           // playing it asks again.
@@ -1407,6 +1415,17 @@ export async function fetchPlaylistSubTitles(
     // A final unavailable/untitled video (or a title supplied by another
     // path) must not discard earlier successful results in a partial batch.
     flushBatch();
+    // The server also names videos that YouTube refuses to name here. A short
+    // list was not worth its request, until one of these is left in it.
+    const { titles: found = [] } = getState('youtube.subItemsMap')[cacheKey] ?? {};
+    if (
+      crawl.askServer &&
+      !hasServerAnsweredTitles(playlistId) &&
+      expectedIds.some((id, index) => !found[index] && isTitleRefused(id))
+    ) {
+      await fillSubTitlesFromManifest(playlistId, cacheKey, expectedIds, abort.signal);
+      if (!abort.signal.aborted) crawl.askServer = false;
+    }
   } finally {
     if (_subTitleCrawl === crawl) {
       _subTitleCrawl = null;

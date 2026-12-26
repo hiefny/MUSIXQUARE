@@ -132,6 +132,7 @@ vi.mock('../../core/platform.ts', async (importOriginal) => ({
 
 vi.mock('../../youtube/zero-start.ts', () => ({
   isYouTubeZeroStartProtocolActive: vi.fn(() => zeroStartFacade.active),
+  isYouTubeZeroStartAwaitingCommit: () => false,
   isYouTubeZeroStartInFlight: vi.fn(() => zeroStartFacade.inFlight),
 }));
 

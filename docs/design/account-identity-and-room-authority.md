@@ -50,6 +50,25 @@ first device. Every later device still consumes its own physical slot, while the
 UI groups them under the first number. Thus three devices for Minsu followed by
 two for Jisu and one anonymous device render as `#1 Minsu (3)`, `#4 Jisu (2)`,
 and `#6 Peer 6`. The number remains stable while that presence epoch is active.
+In a Standard room the host's device assigns the numbers, because only it sees
+every connection: signaling suggests a number for an account but does not know
+the anonymous devices. A number belongs to one person at a time. A person who
+signs in or out keeps it, unless another live device carries on under it, and
+the host's own account is always `#0`.
+
+In both room types the number of a person whose last device left stays theirs for
+about ten minutes, so that the chat does not show the next person under the name
+and number of the one who just went. The same account, and an anonymous device
+that comes back with the same identity, get the number back, also when a first
+try to come back fails. A page that reloads in a Standard room gets a new
+connection identity. Its tab keeps a random visit key for the latest room
+(`mxqr-room-visit` in session storage) and sends it to the host with the join,
+so that a tab without an account gets its number back too. The key says nothing
+else: only the host reads it, an administrator right or a mute of the device
+before the reload does not come back with it, and a copied tab that joins beside
+the first one gets a number of its own. Holding a number never keeps anybody
+out: when every other number is in use, the one held longest is given away, and
+numbers stay within the room's device limit.
 After a PRO room becomes completely empty, the next presence epoch starts its
 physical ordering at `#1` again; persistent account authority does not reserve a
 visible number. The physical room limit remains a device limit rather than an

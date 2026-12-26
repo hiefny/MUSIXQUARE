@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 const SHA_RE = /^[0-9a-f]{40}$/u;
 const REPOSITORY_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
 const ARTIFACTS_PER_PAGE = 100;
+const POLL_INTERVAL_MS = 10_000;
+const REQUEST_TIMEOUT_MS = 10_000;
 
 interface RunSelection {
   sha: string;
@@ -160,18 +162,35 @@ export function selectLatestArtifactAttempt(
   return matches.at(-1) ?? null;
 }
 
+/** A lost request or a GitHub 5xx. The next poll may ask again; every other failure is final. */
+class TransientGithubError extends Error {}
+
 async function githubApi(path: string, token: string): Promise<unknown> {
-  const response = await fetch(`https://api.github.com${path}`, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'User-Agent': 'MUSIXQUARE-release-evidence',
-      'X-GitHub-Api-Version': '2022-11-28',
-    },
-  });
-  if (!response.ok) throw new Error(`GitHub API request failed with HTTP ${response.status}.`);
-  const payload: unknown = await response.json();
-  return payload;
+  let status: number;
+  try {
+    const response = await fetch(`https://api.github.com${path}`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'User-Agent': 'MUSIXQUARE-release-evidence',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      // Covers the body read too.
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    status = response.status;
+    if (response.ok) {
+      const payload: unknown = await response.json();
+      return payload;
+    }
+  } catch (error) {
+    // The body arrived but is not JSON.
+    if (error instanceof SyntaxError) throw error;
+    const name = error instanceof Error ? error.name : 'unknown error';
+    throw new TransientGithubError(`GitHub API request failed (${name}).`, { cause: error });
+  }
+  const message = `GitHub API request failed with HTTP ${status}.`;
+  throw status >= 500 ? new TransientGithubError(message) : new Error(message);
 }
 
 function runArtifactsPath(repository: string, runId: number, page: number): string {
@@ -274,6 +293,38 @@ function appendGithubOutputs(
   writeFileSync(path, `${lines.join('\n')}\n`, { encoding: 'utf8', flag: 'a' });
 }
 
+function exactCommitEnvironment(): { repository: string; sha: string; token: string } {
+  const repository = requiredText(process.env.GITHUB_REPOSITORY, 'GITHUB_REPOSITORY', 3, 200);
+  const sha = requiredText(process.env.GITHUB_SHA, 'GITHUB_SHA', 40, 40).toLowerCase();
+  const token = requiredText(process.env.GH_TOKEN, 'GH_TOKEN', 10, 2_048);
+  if (!REPOSITORY_RE.test(repository) || !SHA_RE.test(sha)) {
+    throw new Error('GITHUB_REPOSITORY or GITHUB_SHA is malformed.');
+  }
+  return { repository, sha, token };
+}
+
+/** Asks every 10 s until `isDone` answers true. The time limit also bounds repeated GitHub failures. */
+async function pollGithub(
+  what: string,
+  timeoutMs: number,
+  isDone: () => Promise<boolean>,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  let lastFailure = '';
+  while (Date.now() < deadline) {
+    try {
+      if (await isDone()) return;
+      lastFailure = '';
+    } catch (error) {
+      if (!(error instanceof TransientGithubError)) throw error;
+      lastFailure = ` ${error.message}`;
+      console.warn(`[release-evidence] ${error.message} Asking again.`);
+    }
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, POLL_INTERVAL_MS));
+  }
+  throw new Error(`Timed out waiting for ${what}.${lastFailure}`);
+}
+
 export async function waitForArtifact({
   workflow,
   event,
@@ -281,16 +332,10 @@ export async function waitForArtifact({
   outputPrefix,
   timeoutMs,
 }: WaitForArtifactOptions): Promise<void> {
-  const repository = requiredText(process.env.GITHUB_REPOSITORY, 'GITHUB_REPOSITORY', 3, 200);
-  const sha = requiredText(process.env.GITHUB_SHA, 'GITHUB_SHA', 40, 40).toLowerCase();
-  const token = requiredText(process.env.GH_TOKEN, 'GH_TOKEN', 10, 2_048);
+  const { repository, sha, token } = exactCommitEnvironment();
   const output = requiredText(process.env.GITHUB_OUTPUT, 'GITHUB_OUTPUT', 1, 2_048);
-  if (!REPOSITORY_RE.test(repository) || !SHA_RE.test(sha)) {
-    throw new Error('GITHUB_REPOSITORY or GITHUB_SHA is malformed.');
-  }
 
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
+  await pollGithub(`${workflow} on exact commit ${sha}`, timeoutMs, async () => {
     const runs = await githubApi(workflowRunsPath(repository, workflow, sha, event), token);
     const skippedRunIds = new Set<number>();
     let run = selectLatestSuccessfulRun(runs, { sha, event }, skippedRunIds);
@@ -309,28 +354,56 @@ export async function waitForArtifact({
           [`${outputPrefix}artifact_name`]: artifact.name,
           ...(outputPrefix === '' ? { validation_profile: 'main-ci' } : {}),
         });
-        return;
+        return true;
       }
       skippedRunIds.add(run.id);
       run = selectLatestSuccessfulRun(runs, { sha, event }, skippedRunIds);
     }
 
-    const hasCompletedRun = latestCompletedUrl(runs, sha, event).length > 0;
-    if (!hasActiveExactRun(runs, sha, event) && hasCompletedRun) {
+    const completedUrl = latestCompletedUrl(runs, sha, event);
+    if (!hasActiveExactRun(runs, sha, event) && completedUrl.length > 0) {
       if (skippedRunIds.size > 0) {
         throw new Error(
           `No successful ${workflow} run for the exact main commit has an unexpired run-scoped artifact.`,
         );
       }
-      throw new Error(`The exact main commit did not pass ${workflow}.`);
+      throw new Error(`The exact main commit did not pass ${workflow}: ${completedUrl}`);
     }
-    await new Promise((resolvePromise) => setTimeout(resolvePromise, 10_000));
-  }
-  throw new Error(`Timed out waiting for ${workflow} on exact commit ${sha}.`);
+    return false;
+  });
+}
+
+/** Passes only when CI has already succeeded for the exact main commit; it waits for no run. */
+export async function requireMainCi(): Promise<void> {
+  const { repository, sha, token } = exactCommitEnvironment();
+  const workflow = 'ci.yml';
+  const event = 'push';
+  // The limit only covers repeated GitHub failures: every answer decides.
+  await pollGithub(`the GitHub answer about ${workflow}`, 60_000, async () => {
+    const runs = await githubApi(workflowRunsPath(repository, workflow, sha, event), token);
+    const run = selectLatestSuccessfulRun(runs, { sha, event });
+    if (run) {
+      console.log(`[release-evidence] ${workflow} passed for ${sha}, run ${run.id}.`);
+      return true;
+    }
+    if (hasActiveExactRun(runs, sha, event)) {
+      throw new Error(`${workflow} has not finished for the exact main commit ${sha}.`);
+    }
+    const completedUrl = latestCompletedUrl(runs, sha, event);
+    throw new Error(
+      completedUrl.length > 0
+        ? `The exact main commit did not pass ${workflow}: ${completedUrl}`
+        : `${workflow} has no push run for the exact main commit ${sha}.`,
+    );
+  });
 }
 
 async function main(): Promise<void> {
   const [command] = process.argv.slice(2);
+  if (command === 'require-main-ci') {
+    await requireMainCi();
+    return;
+  }
   if (command === 'wait-candidate') {
     await waitForArtifact({
       workflow: 'ci.yml',
@@ -341,7 +414,7 @@ async function main(): Promise<void> {
     });
     return;
   }
-  throw new Error('Usage: release-evidence.mts wait-candidate');
+  throw new Error('Usage: release-evidence.mts wait-candidate|require-main-ci');
 }
 
 const invokedPath = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).href : '';

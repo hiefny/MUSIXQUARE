@@ -39,6 +39,15 @@ and legacy-link reads apply the same overrides as the admin list. Missing
 schema or unavailable D1 returns 503 instead of publishing an incomplete
 visibility view. Ordinary room startup and TURN do not read this table.
 
+The public blog shows the stored copy of the Soro feed
+(`soro-rss-latest-good.xml`), refreshed every six hours and by visits. A feed
+with fewer articles than the stored copy may be a partial answer, so it is
+first refused (`backupStatus: 'skip-smaller'`) and counted in
+`soro-rss-latest-good.meta.json`. The third answer in a row that lacks the same
+articles, counted at least three hours apart, replaces the copy: a deleted
+article leaves the blog 6 to 18 hours after its deletion. A feed without any
+article is never stored. Hide an article to take it down at once.
+
 The normal `all` and `app` release targets apply and verify
 `cloudflare/admin-metrics.soro-article-visibility.migration.sql` before the App
 Worker deployment. The declarative baseline includes the same table for a

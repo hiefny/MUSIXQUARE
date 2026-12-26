@@ -26,6 +26,8 @@ import {
   handleFileStart,
   resetIncomingTransferAuthority,
 } from '../transfer-receive.ts';
+import { initPreload, resetPreloadReceiveAuthority } from '../preload.ts';
+import { handleData } from '../../network/protocol.ts';
 
 const route = vi.hoisted(() => ({ remoteGuest: false }));
 
@@ -56,6 +58,7 @@ vi.mock('../../core/log.ts', () => ({
 }));
 
 const Q0 = '00000000-0000-4000-8000-000000000001';
+const Q1 = '00000000-0000-4000-8000-000000000002';
 const send = vi.fn();
 const conn = { open: true, peer: 'host-deadline', send } as unknown as DataConnection;
 const recoveryRequested = vi.fn();
@@ -193,6 +196,44 @@ describe('guest receive deadlines', () => {
       expect(preparationDelayedToasts()).toBe(1);
     },
   );
+
+  it('still asks for a prepared track when the next one starts to preload first', async () => {
+    resetPreloadReceiveAuthority();
+    initPreload();
+    setState('playlist.items', [
+      ...getState('playlist.items'),
+      { queueItemId: Q1, type: 'file', name: 'next.mp3', videoId: null, playlistId: null },
+    ]);
+    enterRoute('local', 7);
+    await handleFilePrepare(prepareMsg(7), conn);
+    await handleData(
+      {
+        type: MSG.PRELOAD_START,
+        queueItemId: Q1,
+        sessionId: 8,
+        name: 'next.mp3',
+        mime: 'audio/mpeg',
+        total: 1,
+        size: 4_096,
+        skipped: false,
+      },
+      conn,
+    );
+
+    await vi.advanceTimersByTimeAsync(15_000 + 1_200);
+    expect(preparationDelayedToasts()).toBe(1);
+    expect(recoveryRequested).toHaveBeenCalledOnce();
+  });
+
+  it('does not report a delayed FILE_PREPARE of a track that is no longer selected', async () => {
+    enterRoute('local', 7);
+    await handleFilePrepare(prepareMsg(7), conn);
+    setState('playlist.currentQueueItemId', Q1);
+
+    await vi.advanceTimersByTimeAsync(15_000 + 1_200);
+    expect(preparationDelayedToasts()).toBe(0);
+    expect(recoveryRequested).not.toHaveBeenCalled();
+  });
 
   it.each([
     ['local', 30_000],

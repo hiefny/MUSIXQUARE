@@ -1346,6 +1346,160 @@ describe('rows of a window that lists choices', () => {
 });
 
 describe('controls that cannot be used', () => {
+  const group = (inside: string): string => `<div id="settings">${inside}</div>`;
+
+  /** What reaches the eye inside the page: a parent's fade multiplies its child's. */
+  const strength = (element: Element, viewport: Viewport): number => {
+    let product = 1;
+    for (let node = element; node !== document.body; node = node.parentElement!) {
+      const winner = cascade(node, null, 'opacity', viewport);
+      if (winner) product *= Number(computedValue(node, winner.declared.value, viewport));
+    }
+    return Number(product.toFixed(4));
+  };
+
+  it.each([
+    ['seek bar', '<input type="range" id="seek-slider" aria-disabled="true" data-target>'],
+    ['previous button', '<button class="ctrl-btn" id="btn-prev" aria-disabled="true" data-target>'],
+    [
+      'locked volume',
+      '<div class="vol-group-playback" aria-disabled="true"><input type="range" id="volume-slider" disabled data-target></div>',
+    ],
+    ...['btn-sync', 'btn-media-source', 'btn-add-media', 'btn-repeat', 'btn-shuffle'].map(
+      (id): [string, string] => [id, `<button id="${id}" aria-disabled="true" data-target>`],
+    ),
+    [
+      'demo play button',
+      '<div class="demo-controls-expanded"><div class="demo-inline-controls"><button class="demo-play-button" aria-disabled="true" data-target>',
+    ],
+    [
+      'demo volume',
+      '<div class="demo-controls-expanded"><div class="demo-inline-controls"><div class="demo-inline-volume" aria-disabled="true"><button id="demo-vol-icon-btn" disabled data-target>',
+    ],
+    ['locked effect choices', group('<div class="host-ctrl-locked"><button data-target>')],
+    [
+      'locked Advanced panel',
+      group(
+        '<div class="reveal-panel host-ctrl-locked"><div><input type="range" disabled data-target>',
+      ),
+    ],
+    ['room password switch', '<button class="room-password-toggle" disabled data-target>'],
+    ['new room password', '<button class="room-password-refresh" disabled data-target>'],
+    [
+      'administrator crown',
+      '<button class="d-op-btn administrator-state-button" disabled data-target>',
+    ],
+    ['upload cancel', '<button class="pro-upload-cancel" disabled data-target>'],
+    [
+      'dialog action',
+      '<div id="dialog-overlay"><div class="dialog-actions"><button class="dialog-primary" disabled data-target>',
+    ],
+    [
+      'playlist a guest cannot open',
+      '<button class="playlist-slot-option" aria-disabled="true" data-target>',
+    ],
+    ['QR scan tile', '<button class="setup-qr-scan-button" disabled data-target>'],
+    ['muted chat field', '<div class="chat-input" data-disabled="true" data-target>'],
+    [
+      'media source this device cannot use',
+      '<button class="file-select-btn unsupported" data-target>',
+    ],
+    [
+      'main button of the YouTube window',
+      '<button class="btn-ob-primary yt-play-btn-flex2" disabled data-target>',
+    ],
+    ['diagnostics action', '<button class="onboarding-diagnostics-action" disabled data-target>'],
+  ])('fade to one strength, and only once (%s)', (_name, markup) => {
+    document.body.innerHTML = markup;
+    const target = document.querySelector('[data-target]')!;
+    for (const palette of PALETTES) {
+      applyState(target, palette, 'rest');
+      for (const viewport of [PHONE, COMPACT]) {
+        expect(strength(target, viewport), palette).toBe(0.38);
+      }
+    }
+  });
+
+  it.each([
+    [
+      'withdraw administrator',
+      '<button class="administrator-action-button revoke" disabled data-target>',
+    ],
+    [
+      'remove device',
+      '<div class="device-row"><div class="d-actions"><button class="btn-kick-device" disabled data-target>',
+    ],
+    [
+      'remove one of several devices',
+      '<div class="device-sublist"><div class="device-subrow"><button class="btn-kick-physical-device" disabled data-target>',
+    ],
+  ])('dim a waiting icon by its colour, to the same strength (%s)', (_name, markup) => {
+    document.body.innerHTML = markup;
+    const target = document.querySelector('[data-target]')!;
+    for (const palette of PALETTES) {
+      applyState(target, palette, 'rest');
+      const share = 100 * Number(computedValue(target, 'var(--unavailable-opacity)', PHONE));
+      expect(cascade(target, null, 'color', PHONE)?.declared.value, palette).toBe(
+        `color-mix(in srgb, var(--text-muted) ${share}%, transparent)`,
+      );
+      expect(strength(target, PHONE), palette).toBe(1);
+    }
+  });
+
+  it("fade the muted chat field's words from the text colour, not from the hint's grey", () => {
+    document.body.innerHTML = '<div class="chat-input" data-target></div>';
+    const target = document.querySelector<HTMLElement>('[data-target]')!;
+    const hint = (): string | undefined =>
+      cascade(target, '::before', 'color', PHONE)?.declared.value;
+    for (const palette of PALETTES) {
+      applyState(target, palette, 'rest');
+      target.dataset.disabled = 'false';
+      expect(hint(), palette).toBe('var(--text-muted)');
+      target.dataset.disabled = 'true';
+      expect(hint(), palette).toBe('var(--text-main)');
+    }
+  });
+
+  it('do not fade a second time inside the settings that YouTube blurs', () => {
+    document.body.className = 'mode-youtube';
+    document.body.innerHTML = `<div class="youtube-settings-disabled-wrap">
+      <button data-open></button>
+      <div class="host-ctrl-locked"><button data-locked></button></div>
+      <div class="reveal-panel host-ctrl-locked"><div><input data-panel></div></div>
+      <div class="reveal-panel host-ctrl-locked collapsed" data-closed></div>
+    </div>`;
+    const at = (name: string): number => strength(document.querySelector(`[data-${name}]`)!, PHONE);
+    for (const palette of PALETTES) {
+      applyState(document.body, palette, 'rest');
+      expect(at('locked'), palette).toBe(at('open'));
+      expect(at('panel'), palette).toBe(at('open'));
+      expect(at('closed'), palette).toBe(0);
+      expect(at('open'), palette).toBe(palette.startsWith('light') ? 0.6 : 0.5);
+    }
+    document.body.removeAttribute('class');
+  });
+
+  it('dim the transport once while system audio is shared', () => {
+    document.body.className = 'mode-system-audio';
+    document.body.innerHTML = `
+      <button class="ctrl-btn" id="btn-prev" disabled aria-disabled="true"></button>
+      <button class="play-fab" id="play-btn" disabled aria-disabled="true"></button>
+      <button class="ctrl-btn" id="btn-next" disabled aria-disabled="true"></button>
+      <input type="range" id="seek-slider" aria-disabled="true">`;
+    const at = (id: string): number => strength(document.getElementById(id)!, PHONE);
+    const play = document.getElementById('play-btn')!;
+    for (const palette of PALETTES) {
+      applyState(document.body, palette, 'rest');
+      expect(['btn-prev', 'btn-next', 'seek-slider'].map(at), palette).toEqual([0.38, 0.38, 0.38]);
+      // Its circle is pale already.
+      expect(at('play-btn'), palette).toBe(1);
+      expect(cascade(play, null, 'background', PHONE)?.declared.value).toBe(
+        'var(--play-fab-bg-disabled)',
+      );
+    }
+    document.body.removeAttribute('class');
+  });
+
   it.each([
     ['room password switch', '<button class="room-password-toggle" aria-disabled="true"'],
     ['room password code', '<button class="room-password-refresh" disabled'],
@@ -1415,6 +1569,96 @@ describe('controls that cannot be used', () => {
       expect(opacities()).toEqual(['0.4', '0.4']);
     },
   );
+});
+
+describe('colours that follow the palette', () => {
+  const colour = (element: Element, property: string, viewport = PHONE): string =>
+    computedValue(element, cascade(element, null, property, viewport)!.declared.value, viewport);
+  /** Every palette by the app's own switch, and more contrast asked for by the OS. */
+  const palettes = [
+    ...PALETTES.map((palette) => ({ palette, os: false })),
+    { palette: 'dark more contrast', os: true },
+    { palette: 'light more contrast', os: true },
+  ] as const;
+  const show = (target: Element, palette: Palette, os: boolean): Viewport => {
+    applyState(target, palette, 'rest');
+    if (os) document.documentElement.removeAttribute('data-contrast');
+    return { ...PHONE, prefersContrast: os };
+  };
+
+  it('draws the logo in the header in the colour of the other titles', () => {
+    document.body.innerHTML = `<header id="main-header">
+      <button class="app-logo header-default-content" id="app-logo" data-target></button>
+      <div class="header-loading-text"></div></header>`;
+    const logo = document.querySelector('[data-target]')!;
+    const status = document.querySelector('.header-loading-text')!;
+    const start = readFileSync(resolve('index.html'), 'utf8');
+    for (const { palette, os } of palettes) {
+      const viewport = show(logo, palette, os);
+      const drawn = colour(logo, 'color', viewport);
+      expect(drawn, palette).toBe(colour(status, 'color', viewport));
+      if (palette === 'light more contrast') expect(drawn).toBe('#000000');
+      // The start screen's logo turns into this one.
+      if (!palette.endsWith('more contrast'))
+        expect(start).toContain(`--boot-splash-fg: ${drawn};`);
+    }
+  });
+
+  it.each(['mine', 'others'])('draws the label of a whisper purple (%s)', (side) => {
+    document.body.innerHTML = `
+      <div class="chat-group ${side} whisper"><div class="chat-sender whisper-label" data-whisper></div></div>
+      <div class="chat-group ${side}"><div class="chat-sender" data-message></div></div>`;
+    const whisper = document.querySelector('[data-whisper]')!;
+    const message = document.querySelector('[data-message]')!;
+    for (const { palette, os } of palettes) {
+      const viewport = show(whisper, palette, os);
+      const drawn = colour(whisper, 'color', viewport);
+      expect(drawn, palette).toBe(palette === 'light more contrast' ? '#5c2eb8' : '#9370db');
+      expect(colour(message, 'color', viewport), palette).toBe(
+        computedValue(message, 'var(--text-sub)', viewport),
+      );
+      if (!palette.endsWith('more contrast')) continue;
+      // The phone sheet and the wide layout's column lie on these.
+      for (const ground of ['var(--surface-1)', 'var(--bg)']) {
+        expect(
+          contrastRatio(rgba(drawn), rgba(computedValue(whisper, ground, viewport))),
+          `${palette} ${ground}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('keeps the keyboard ring visible on a video, bright or dark, in light more contrast', () => {
+    document.body.innerHTML = `<div class="video-wrapper">
+        <button id="youtube-ios-sync-overlay" data-state-focus-visible><span class="dialog-primary" data-pill></span></button>
+        <button class="fullscreen-btn" id="btn-fullscreen" data-state-focus-visible data-full></button>
+      </div>
+      <div id="screensaver-overlay"><button data-state-focus-visible data-back></button></div>`;
+    const [pill, full, back] = ['pill', 'full', 'back'].map((name) =>
+      document.querySelector(`[data-${name}]`)!,
+    );
+    const outline = (element: Element, viewport: Viewport): string =>
+      colour(element, 'outline', viewport);
+    for (const { palette, os } of palettes) {
+      const viewport = show(document.body, palette, os);
+      const ring = palette === 'light more contrast' ? '#ffffff' : 'var(--primary)';
+      const drawn = computedValue(document.body, ring, viewport);
+      expect(outline(pill!, viewport), palette).toBe(`2px solid ${drawn}`);
+      for (const element of [full!, back!]) {
+        expect(colour(element, 'outline-color', viewport), palette).toBe(drawn);
+      }
+      expect(colour(full!, 'box-shadow', viewport), palette).toBe(
+        `0 0 0 5px ${palette === 'light more contrast' ? 'rgba(0, 0, 0, 0.6)' : 'transparent'}`,
+      );
+    }
+    // The veil under the pill and the line around the full screen ring are the
+    // same black, which leaves a white video this grey.
+    expect(readFileSync(resolve('src/youtube/iframe.ts'), 'utf8')).toMatch(
+      /overlay\.style\.cssText = `[^`]*background:rgba\(0,0,0,0\.6\);/u,
+    );
+    const white = rgba('#ffffff');
+    expect(contrastRatio(white, over(rgba('rgba(0, 0, 0, 0.6)'), white))).toBeGreaterThan(5.7);
+  });
 });
 
 describe('chat text', () => {

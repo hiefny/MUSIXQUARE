@@ -761,6 +761,111 @@ describe('PRO natural completion with ordinary listeners and no active controlle
     expect(context.room.pendingPlaybackTransition).toBeNull();
   });
 
+  async function shareLive(context: Context) {
+    vi.spyOn(context.worker, 'requireSession').mockResolvedValue({
+      session: Object.values(context.room.sessions).find((entry) => entry.role === 'owner'),
+      participant: context.room.presence.participants[OWNER],
+    } as never);
+    const call = async (path: 'Acquire' | 'Commit' | 'Release', body: object) => {
+      const response: Response = await context.worker[`handle${path}SystemAudio`](
+        new Request('https://pro-room.internal/', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+      );
+      expect(response.status).toBe(200);
+      await context.settle();
+      return (await response.json()) as Record<string, any>;
+    };
+    const { leaseId, systemAudio } = await call('Acquire', {});
+    const lease = { generation: systemAudio.generation, leaseId };
+    return {
+      commit: () =>
+        call('Commit', {
+          ...lease,
+          publication: {
+            publicationId: 'publication_018f977e5df57c8f',
+            transport: 'lan-direct',
+            protocolVersion: 2,
+          },
+        }),
+      release: () => call('Release', lease),
+    };
+  }
+
+  it('holds a file where a share replaced it, however the share ends, and prepares every device on the next Play', async () => {
+    metadata.file.mockResolvedValue(30);
+    for (const ending of ['release', 'owner-left'] as const) {
+      const context = await fixture();
+      await start(context);
+      const { revision } = context.room.playback;
+      const startedAt = context.room.playback.updatedAtMs;
+      vi.setSystemTime(startedAt + 4_000);
+      const share = await shareLive(context);
+      // The other devices play on until the share is live.
+      vi.setSystemTime(startedAt + 6_000);
+      expect(context.room.playback.state).toBe('playing');
+      const roomRevision = context.room.revision;
+      context.broadcasts.length = 0;
+      await share.commit();
+      expect(context.room.playback).toMatchObject({
+        state: 'paused',
+        positionSeconds: 6,
+        queueItemId: FIRST,
+        revision,
+      });
+      expect(context.room.revision).toBe(roomRevision + 1);
+      // A playback event would end the share on its publisher.
+      expect(JSON.stringify(context.broadcasts)).not.toContain('pro-playback');
+
+      vi.setSystemTime(startedAt + 60_000);
+      for (const participant of Object.values(context.room.presence.participants))
+        participant.lastSeenAtMs = Date.now();
+      if (ending === 'release') await share.release();
+      else await leaveOwner(context);
+      expect(context.room.systemAudio.status).toBe('idle');
+      expect(context.worker.naturalPlaybackEndAtMs()).toBeNull();
+      await alarmAt(context, startedAt + 90_000);
+      expect(context.room.playback).toMatchObject({ state: 'paused', positionSeconds: 6 });
+      expect(context.room.pendingPlaybackTransition).toBeNull();
+
+      await command(context, { type: 'play' });
+      expect(context.room.pendingPlaybackTransition?.target).toMatchObject({
+        state: 'playing',
+        queueItemId: FIRST,
+        positionSeconds: 6,
+      });
+      expect(context.room.pendingPlaybackTransition?.cohort).toHaveLength(
+        ending === 'release' ? 2 : 1,
+      );
+    }
+  });
+
+  it('keeps the timeline of a video, and a selection still preparing, when a share goes live', async () => {
+    metadata.youtube.mockResolvedValue({ kind: 'finite', durationSeconds: 60 });
+    const video = await fixture();
+    await start(video, SECOND);
+    const running = structuredClone(video.room.playback);
+    await (await shareLive(video)).commit();
+    expect(video.room.playback).toEqual(running);
+
+    const selecting = await fixture([fileItem(FIRST), youtubeItem(SECOND), fileItem(THIRD)]);
+    await start(selecting);
+    const share = await shareLive(selecting);
+    await command(selecting, {
+      type: 'select',
+      queueItemId: THIRD,
+      state: 'playing',
+      positionSeconds: 0,
+    });
+    await share.commit();
+    expect(selecting.room.playback.state).toBe('playing');
+    expect(selecting.room.pendingPlaybackTransition?.target.queueItemId).toBe(THIRD);
+    await finishPrepare(selecting);
+    expect(selecting.room.playback).toMatchObject({ state: 'playing', queueItemId: THIRD });
+  });
+
   it('settles a legacy YouTube playlist without a manifest as paused instead of looping alarms', async () => {
     const legacy = youtubeItem(FIRST);
     if (legacy.source.kind !== 'youtube') throw new Error('Invalid test fixture');

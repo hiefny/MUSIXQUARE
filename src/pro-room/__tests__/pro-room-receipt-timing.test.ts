@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  PRO_ROOM_BOT_CLIENT_TIMEOUT_MS,
+  PRO_ROOM_BOT_PIPELINE_TIMEOUT_MS,
   PRO_ROOM_BOT_REQUEST_LEASE_MS,
   PRO_ROOM_PLAYBACK_COMMAND_ATTEMPTS,
   PRO_ROOM_PLAYBACK_COMMAND_REQUEST_TIMEOUT_MS,
@@ -12,6 +14,7 @@ import {
 } from '../../../cloudflare/pro-room-receipt-timing.ts';
 import { MusixquareProRoom } from '../../../cloudflare/pro-room-worker.ts';
 import { DEFAULT_CONTROL_REQUEST_TIMEOUT_MS } from '../../core/request-lifetime.ts';
+import { PRO_ROOM_MAX_ASSET_BYTES } from '../contracts.ts';
 
 /**
  * RO-53: a browser receipt only has to outlive every request that can carry
@@ -88,6 +91,11 @@ describe('PRO room browser receipt windows (RO-53)', () => {
     expect(PRO_ROOM_REQUEST_RECEIPT_TTL_MS).toBeGreaterThanOrEqual(2 * longestSameKeyWindowMs);
   });
 
+  it('waits for a BOT answer longer than the Worker may take, inside the lease', () => {
+    expect(PRO_ROOM_BOT_CLIENT_TIMEOUT_MS).toBeGreaterThan(PRO_ROOM_BOT_PIPELINE_TIMEOUT_MS);
+    expect(PRO_ROOM_BOT_CLIENT_TIMEOUT_MS).toBeLessThan(PRO_ROOM_BOT_REQUEST_LEASE_MS);
+  });
+
   it('keeps playback receipts for twice the presence window a frozen page can resend in', () => {
     // A frozen page resends its second attempt when its timer runs again. The
     // Worker refuses it once the device's presence lapsed, so the latest a
@@ -130,6 +138,19 @@ describe('PRO room browser receipt windows (RO-53)', () => {
     expect(proRoomCompletionReceiptTtlMs(wranglerSeconds('ASSET_GC_GRACE_SECONDS') * 1000)).toBe(
       15 * 60 * 1000,
     );
+  });
+
+  it('keeps a reservation as long as a slow uplink needs for its file', () => {
+    const ttlMs = (byteLength: number, seconds?: string) =>
+      Object.assign(Object.create(MusixquareProRoom.prototype) as MusixquareProRoom, {
+        env: seconds === undefined ? {} : { RESERVATION_TTL_SECONDS: seconds },
+      }).uploadReservationTtlMs(byteLength);
+    expect(ttlMs(4)).toBe(15 * 60 * 1000);
+    // 150 MiB takes about 21 minutes at 1 Mbps.
+    expect(ttlMs(150 * 1024 * 1024)).toBeGreaterThan(40 * 60 * 1000);
+    expect(ttlMs(PRO_ROOM_MAX_ASSET_BYTES)).toBeGreaterThan(55 * 60 * 1000);
+    expect(ttlMs(PRO_ROOM_MAX_ASSET_BYTES)).toBeLessThanOrEqual(60 * 60 * 1000);
+    expect(ttlMs(PRO_ROOM_MAX_ASSET_BYTES, '3600')).toBe(60 * 60 * 1000);
   });
 
   it('keeps a reservation receipt inside the request window', () => {

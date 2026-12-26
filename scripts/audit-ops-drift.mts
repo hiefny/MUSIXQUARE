@@ -26,6 +26,8 @@ const CONTRACT_VERSION = 4;
 const CLOUDFLARE_API = 'https://api.cloudflare.com/client/v4';
 const GITHUB_API = 'https://api.github.com';
 const APP_BUILD_FLOOR_STATUS_URL = `https://musixquare.com${APP_BUILD_FLOOR_PUBLIC_STATUS_PATH}`;
+const SECURITY_TXT_PATH = 'public/.well-known/security.txt';
+const SECURITY_TXT_WARNING_DAYS = 30;
 const LIVE_CHECK_TIMEOUT_MS = 15_000;
 const LIVE_RESPONSE_MAX_BYTES = 512 * 1024;
 
@@ -895,7 +897,11 @@ interface ParsedWorkerToml {
   routes: string[];
   bindings: WorkerBindingReference[];
   crons: string[];
+  observability: WorkerObservability;
 }
+
+/** The settings that decide which requests Cloudflare records by itself. Dotted TOML keys. */
+type WorkerObservability = Record<string, boolean | number>;
 
 function parseSimpleToml(source: unknown, label: string): SimpleTomlDocument {
   if (typeof source !== 'string') throw new Error(`${label} must be TOML source text.`);
@@ -947,8 +953,8 @@ function parseTomlScalar(raw: unknown, label: string): TomlScalar {
   }
   if (raw === 'true') return true;
   if (raw === 'false') return false;
-  if (/^-?(?:0|[1-9][0-9]*)$/u.test(raw)) return Number(raw);
-  throw new Error(`${label} must be a string, boolean, or integer.`);
+  if (/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/u.test(raw)) return Number(raw);
+  throw new Error(`${label} must be a string, boolean, or number.`);
 }
 
 function requiredTomlValue(table: SimpleTomlTable, key: string, label: string): TomlScalar {
@@ -1007,6 +1013,40 @@ function tomlCrons(table: SimpleTomlTable, label: string): string[] {
     throw new Error(`${label}.crons must be a one-line array of basic strings.`, { cause: error });
   }
   return normalizeCrons(value, `${label}.crons`);
+}
+
+/**
+ * One reading for the TOML and the API, with Cloudflare's own defaults for a
+ * field either side leaves out. Invocation logs default to on.
+ */
+export function normalizeWorkerObservability(
+  value: unknown,
+  label = 'Worker observability',
+): WorkerObservability {
+  const section = (parent: JsonObject, key: string): JsonObject => {
+    const child = parent[key] ?? {};
+    if (!isJsonObject(child)) throw new Error(`${label}.${key} must be an object.`);
+    return child;
+  };
+  if (!isJsonObject(value)) throw new Error(`${label} must be an object.`);
+  const logs = section(value, 'logs');
+  const traces = section(value, 'traces');
+  const enabled = value.enabled ?? false;
+  const settings = {
+    enabled,
+    'logs.enabled': logs.enabled ?? enabled,
+    'logs.invocation_logs': logs.invocation_logs ?? true,
+    'logs.head_sampling_rate': logs.head_sampling_rate ?? 1,
+    'traces.enabled': traces.enabled ?? false,
+  };
+  const normalized: WorkerObservability = {};
+  for (const [key, setting] of Object.entries(settings)) {
+    if (typeof setting !== (key === 'logs.head_sampling_rate' ? 'number' : 'boolean')) {
+      throw new Error(`${label}.${key} has an invalid value.`);
+    }
+    normalized[key] = setting as boolean | number;
+  }
+  return normalized;
 }
 
 function parseWorkerToml(source: unknown, label = 'Worker TOML'): ParsedWorkerToml {
@@ -1232,6 +1272,25 @@ function parseWorkerToml(source: unknown, label = 'Worker TOML'): ParsedWorkerTo
   const triggers = tables('triggers');
   if (triggers.length > 1) throw new Error(`${label} repeats [triggers].`);
   const crons = triggers[0] === undefined ? [] : tomlCrons(triggers[0], `${label}.triggers`);
+
+  const observabilityTable = (name: string): JsonObject => {
+    const found = tables(name);
+    if (found.length > 1) throw new Error(`${label} repeats [${name}].`);
+    return Object.fromEntries(
+      [...(found[0]?.values ?? [])].map(([key, raw]) => [
+        key,
+        parseTomlScalar(raw, `${label}.${name}.${key}`),
+      ]),
+    );
+  };
+  const observability = normalizeWorkerObservability(
+    {
+      ...observabilityTable('observability'),
+      logs: observabilityTable('observability.logs'),
+      traces: observabilityTable('observability.traces'),
+    },
+    `${label}.observability`,
+  );
   return {
     worker,
     workersDev,
@@ -1241,6 +1300,7 @@ function parseWorkerToml(source: unknown, label = 'Worker TOML'): ParsedWorkerTo
     routes,
     bindings,
     crons,
+    observability,
   };
 }
 
@@ -1254,6 +1314,7 @@ export function workerSurfaceFromToml(source: unknown, label = 'Worker TOML') {
     customDomains: surface.customDomains,
     routes: surface.routes,
     crons: surface.crons,
+    observability: surface.observability,
     bindings: surface.bindings.map(({ canonical }) => canonical),
   };
 }
@@ -2005,6 +2066,28 @@ function result(
   return { id, label, status, detail };
 }
 
+/** RFC 9116: past `Expires`, a reader must not use the contact in security.txt. */
+export function assessSecurityTxtExpiry(
+  source: string,
+  now: Date,
+): Pick<OpsDriftCheck, 'status' | 'detail'> {
+  const dates = [...source.matchAll(/^Expires:[ \t]*(\S+)[ \t]*$/gimu)].map((match) => match[1]);
+  const expiresAt = Date.parse(dates[0] ?? '');
+  if (dates.length !== 1 || !Number.isFinite(expiresAt)) {
+    return { status: 'error', detail: `${SECURITY_TXT_PATH} must have exactly one Expires date.` };
+  }
+  const days = Math.floor((expiresAt - now.getTime()) / 86_400_000);
+  const date = new Date(expiresAt).toISOString().slice(0, 10);
+  return days > SECURITY_TXT_WARNING_DAYS
+    ? { status: 'pass', detail: `${SECURITY_TXT_PATH} expires on ${date}.` }
+    : {
+        status: 'drift',
+        detail:
+          `${SECURITY_TXT_PATH} ${days < 0 ? `expired on ${date}` : `expires on ${date}, in ${days} days`}. Set a later Expires date, ` +
+          `less than a year ahead, and release the App. Runbook: ${OPS_DRIFT_RUNBOOK_PATH}`,
+      };
+}
+
 export async function runOpsDriftAudit({
   root = resolve(fileURLToPath(new URL('..', import.meta.url))),
   contract: contractValue = loadOpsDriftContract(root),
@@ -2393,6 +2476,55 @@ export async function runOpsDriftAudit({
       );
     }
 
+    // Fails closed also when only this read is refused: automatic invocation logs
+    // store the one-use codes in sign-in URLs, so "not checked" must not look fine.
+    const observabilityId = `worker-observability:${entry.worker}`;
+    const observabilityLabel = `Worker log settings ${entry.worker}`;
+    try {
+      if (!accountId) throw new Error('Cloudflare account ID is not configured.');
+      const payload = await fetchJson(
+        fetcher,
+        `${CLOUDFLARE_API}/accounts/${encodeURIComponent(accountId)}/workers/scripts/${encodeURIComponent(entry.worker)}/script-settings`,
+        env.CLOUDFLARE_DRIFT_AUDIT_TOKEN,
+        observabilityLabel,
+      );
+      if (!isJsonObject(payload) || payload.success !== true || !isJsonObject(payload.result)) {
+        throw new Error(`${observabilityLabel} returned an invalid API envelope.`);
+      }
+      const actual = normalizeWorkerObservability(
+        payload.result.observability,
+        `live:${entry.worker} observability`,
+      );
+      const expected = expectedSurface.observability;
+      const differences = Object.keys(expected)
+        .filter((key) => actual[key] !== expected[key])
+        .map((key) => `observability.${key} is ${actual[key]}, not ${expected[key]}`);
+      checks.push(
+        differences.length === 0
+          ? result(
+              observabilityId,
+              observabilityLabel,
+              'pass',
+              `Live log and trace settings match ${entry.source}.`,
+            )
+          : result(
+              observabilityId,
+              observabilityLabel,
+              'drift',
+              `${differences.join('; ')}. Runbook: ${OPS_DRIFT_RUNBOOK_PATH}`,
+            ),
+      );
+    } catch (error) {
+      checks.push(
+        result(
+          observabilityId,
+          observabilityLabel,
+          'error',
+          error instanceof Error ? error.message : String(error),
+        ),
+      );
+    }
+
     const domainsId = `worker-domains:${entry.worker}`;
     try {
       if (!accountId) throw new Error('Cloudflare account ID is not configured.');
@@ -2571,6 +2703,14 @@ export async function runOpsDriftAudit({
         : result('app-build-floor', 'App build floor', 'manual-only', routeAbsent),
     );
   }
+
+  const securityTxt = assessSecurityTxtExpiry(
+    readFileSync(resolve(root, SECURITY_TXT_PATH), 'utf8'),
+    now,
+  );
+  checks.push(
+    result('security-txt-expiry', 'Security contact file', securityTxt.status, securityTxt.detail),
+  );
 
   const github = contract.github;
   try {

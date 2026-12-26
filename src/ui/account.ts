@@ -104,7 +104,10 @@ let _accountActionPending = false;
 // A sign-in Retry is only a session read: it holds its own button, never
 // the dialog's Close.
 let _accountRetryPending = false;
-/** From a log out until the dialog has faded: it leaves with the account view it showed. */
+/**
+ * From a log out, or an account that has no nickname, until the dialog has
+ * faded: it leaves with the view it showed.
+ */
 let _accountViewLeaving = false;
 let _accountLoginPopup: Window | null = null;
 let _accountLoginPopupMonitor: ReturnType<typeof setInterval> | null = null;
@@ -185,6 +188,11 @@ function getCompletedAccount(snapshot: Readonly<AccountSnapshot>): CompletedAcco
   return snapshot.status === 'authenticated' && snapshot.account?.profileComplete === true
     ? snapshot.account
     : null;
+}
+
+/** Signed in, but without a nickname yet: only the nickname window serves this account. */
+function lacksNickname(snapshot: Readonly<AccountSnapshot>): boolean {
+  return snapshot.status === 'authenticated' && snapshot.account?.profileComplete === false;
 }
 
 function getAccountStatsOwner(snapshot: Readonly<AccountSnapshot>): AccountStatsOwner | null {
@@ -951,6 +959,8 @@ function consumeAccountAuthOutcomeFromUrl(): {
 }
 
 function renderAccountDialog(snapshot: Readonly<AccountSnapshot> = getAccountSnapshot()): void {
+  // The dialog has no view for it: an open one closes with the view it has.
+  if (lacksNickname(snapshot)) return;
   const dialog = byId<HTMLElement>('account-dialog');
   const title = byId<HTMLElement>('account-dialog-title');
   const titleEdit = byId<HTMLButtonElement>('btn-account-title-edit');
@@ -1025,27 +1035,19 @@ function renderAccountDialog(snapshot: Readonly<AccountSnapshot> = getAccountSna
   renderAccountStats(snapshot);
 
   if (snapshot.status === 'authenticated' && snapshot.account) {
-    const accountTitle = snapshot.account.profileComplete
-      ? snapshot.account.nickname
-      : t('account.nickname_title');
-    title.textContent = accountTitle;
+    title.textContent = snapshot.account.nickname;
     title.hidden = true;
     titleEditLabel.dir = 'auto';
-    titleEditLabel.textContent = accountTitle;
-    // A nickname stays on one line; the words that ask for one may wrap.
-    titleEditLabel.classList.toggle('is-prompt', !snapshot.account.profileComplete);
+    titleEditLabel.textContent = snapshot.account.nickname;
     dialog.setAttribute('aria-labelledby', 'account-dialog-title-edit-label');
-    message.textContent = snapshot.account.profileComplete ? '' : t('account.nickname_message');
-    message.hidden = snapshot.account.profileComplete;
-    content.hidden = snapshot.account.profileComplete;
+    message.textContent = '';
+    message.hidden = true;
+    content.hidden = true;
     actions.hidden = false;
-    const editLabel = snapshot.account.profileComplete
-      ? t('account.change_nickname')
-      : t('account.nickname_title');
     titleEdit.dataset.accountStateDisabled = 'false';
     titleEdit.disabled = _accountActionPending;
     titleEdit.hidden = false;
-    titleEdit.setAttribute('aria-label', editLabel);
+    titleEdit.setAttribute('aria-label', t('account.change_nickname'));
     logout.textContent = t('account.logout');
     remove.textContent = t('account.delete_account');
     syncRenderedTextFonts();
@@ -1137,6 +1139,14 @@ function getPreferredAccountDialogFocus(snapshot: Readonly<AccountSnapshot>): HT
 
 export function openAccountDialog(reason?: 'nickname'): void {
   const snapshot = getAccountSnapshot();
+  if (lacksNickname(snapshot)) {
+    // The nickname comes first (owner decision 2026-12-26): its window opens at
+    // once, and Later or Back only closes it.
+    requestAccountNicknameChange().catch((error) => {
+      log.warn('[Account] Nickname window failed', error);
+    });
+    return;
+  }
   const overlay = byId<HTMLElement>('account-dialog-overlay');
   if (!overlay) return;
   _finishAccountDialogClose?.();
@@ -1454,6 +1464,12 @@ function handleAccountState(snapshot: Readonly<AccountSnapshot>): void {
       : null;
   const viewLeaving = _accountViewLeaving && snapshot.status !== 'authenticated';
   if (!viewLeaving) renderAccountDialog(snapshot);
+  if (lacksNickname(snapshot) && overlay?.classList.contains('show') && !_accountActionPending) {
+    // Another sign-in, or a lost nickname, under the open dialog. The prompt
+    // below, a sign-in for a PRO room or the next press asks for the nickname.
+    _accountViewLeaving = true;
+    closeAccountDialog();
+  }
   if (activeDialogElement && !viewLeaving) {
     queueMicrotask(() => {
       if (!overlay?.classList.contains('show')) return;
@@ -1498,10 +1514,9 @@ function handleAccountState(snapshot: Readonly<AccountSnapshot>): void {
   ) {
     _profilePromptShownScope = promptScope;
     const popupAttempt = _accountLoginPopupAttempt;
-    // Popup OAuth leaves the account dialog open in the source tab. Replace
-    // it with the first-login nickname dialog instead of stacking two modal
+    // Popup OAuth leaves the account dialog open in the source tab. It closed
+    // above, so the nickname dialog replaces it instead of stacking two modal
     // focus traps over each other.
-    closeAccountDialog();
     requestAccountNicknameChange()
       .then((outcome) => {
         if (

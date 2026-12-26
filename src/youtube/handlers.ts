@@ -13,7 +13,7 @@ import { safeSend } from '../network/peer.ts';
 import { verifyOperator } from '../network/protocol.ts';
 import { getYouTubePlayer, setLocalYouTubePaused, setYouTubeSubIndex } from './_state.ts';
 import { adoptResidentYouTubeOccurrence, loadYouTubeVideo } from './iframe.ts';
-import { isFreshYouTubeStart } from './live-start.ts';
+import { isFreshYouTubeStart, readYouTubeLength } from './live-start.ts';
 import { toCanonicalYouTubeTime } from './local-offset.ts';
 import { playlistInfoMessages } from './queue-manifest.ts';
 import { deferPastStandardHostManualOffset } from './standard-host-manual-offset-gate.ts';
@@ -268,7 +268,7 @@ export function handleRequestYouTubePlay(
   if (player?.getCurrentTime) {
     const currentTime = toCanonicalYouTubeTime(
       player.getCurrentTime() || 0,
-      player.getDuration?.() || 0,
+      readYouTubeLength(player),
     );
     const videoId = player.getVideoData?.()?.video_id || '';
     const freshStart = isFreshYouTubeStart(player, currentTime);
@@ -293,10 +293,7 @@ export function handleRequestYouTubePause(
 
   const player = getYouTubePlayer();
   if (player?.pauseVideo) {
-    const time = toCanonicalYouTubeTime(
-      player.getCurrentTime?.() || 0,
-      player.getDuration?.() || 0,
-    );
+    const time = toCanonicalYouTubeTime(player.getCurrentTime?.() || 0, readYouTubeLength(player));
     scheduleYtAutoSync(time, { state: 2 });
   }
 }
@@ -329,9 +326,7 @@ export function handleRequestYouTubeSubSeek(
 
   // Match local sub-row selection: the canonical load owns retained iframe
   // handoff, guest descriptors, and the subsequent zero-start/rendezvous.
-  bus.emit('playlist:play-track', queueItemId, subIdx, {
-    navigateToPlay: !isCurrent,
-  });
+  bus.emit('playlist:play-track', queueItemId, subIdx);
 }
 
 /**

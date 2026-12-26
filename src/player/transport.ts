@@ -30,7 +30,7 @@ import {
   isPlaybackPlayingSystemAudio,
 } from './ownership.ts';
 import { broadcast, sendToHost } from '../network/peer.ts';
-import { refuseHostCommand } from '../network/host-presence.ts';
+import { notifyRequester, refuseHostCommand } from '../network/host-presence.ts';
 import { isGuestBlocked } from '../network/guards.ts';
 import { getCurrentQueueItemId } from './queue-model.ts';
 import { LOCAL_FILE_START_LEAD_MS } from './file-play-timing.ts';
@@ -47,7 +47,8 @@ import {
   type ProPlaybackCommitRequest,
 } from '../pro-room/playback-authority-hooks.ts';
 import { isProRoomTrackChangeIntentPending } from './track-change-intent.ts';
-import { getCachedYtDuration } from '../youtube/_state.ts';
+import { getCachedYtDuration, getYouTubePlayer } from '../youtube/_state.ts';
+import { isYouTubeLive, limitYouTubeSeek } from '../youtube/live-start.ts';
 import {
   getRoomContext,
   hasRoomCapability,
@@ -55,7 +56,7 @@ import {
   isStandardRoomRole,
 } from '../rooms/authority.ts';
 import { loadPlaylistModule } from './playlist-loader.ts';
-import type { QueueItemId, ResidentFile } from '../types/index.ts';
+import type { DataConnection, QueueItemId, ResidentFile } from '../types/index.ts';
 import {
   isLargeAudioTrack,
   isLargeFileSource,
@@ -289,6 +290,7 @@ let largeFilePreparation: AbortController | null = null;
 interface PlayLockOwner {
   readonly generation: number;
   readonly acquiredAtMs: number;
+  /** The playStartFence this invocation may start under. */
   readonly startFence: number;
   readonly shouldApply?: () => boolean;
   phase: PlayLockPhase;
@@ -340,6 +342,8 @@ type PlayRecoveryTiming = 'catch-up' | 'canonical-rebase';
 interface PlayRecoveryOptions {
   readonly suppressPrompt?: boolean;
   readonly onRecoveredStarted?: () => void | Promise<void>;
+  /** This start is still wanted, but the device's output needs a tap here first. */
+  readonly onRecoveryNeeded?: () => void;
   /**
    * A local output refresh yields to pending transport and may retain healthy
    * audio if replacement preparation fails.
@@ -483,8 +487,9 @@ function invalidatePendingFilePlayIntent(): void {
 }
 
 /**
- * A pressed PLAY still prepares its source. A failed PLAY that waits for its
- * recovery tap holds no lock and does not count.
+ * Whether a pressed PLAY still prepares its source and no later PAUSE or stop
+ * revoked it. A failed PLAY that waits for its recovery tap holds no lock and
+ * does not count.
  */
 export function isFilePlayStarting(): boolean {
   if (pendingPlayIntent) return pendingPlayIntent.shouldApply?.() !== false;
@@ -504,15 +509,18 @@ export function movePausedHostFile(
   queueItemId: QueueItemId | null,
   context: string,
   shouldApply?: () => boolean,
+  requestedBy?: DataConnection,
 ): void {
   const starting = isFilePlayStarting();
   invalidatePendingFilePlayIntent();
   setState('player.pausedAt', time);
   broadcast({ type: MSG.PAUSE, time, queueItemId, reason: 'seek' });
   if (!starting || !queueItemId) return;
-  startHostFileAndBroadcastPlay({ time, queueItemId, shouldApply, context }).catch((error) => {
-    log.warn(`[Transport] ${context} escaped its transport boundary`, error);
-  });
+  startHostFileAndBroadcastPlay({ time, queueItemId, shouldApply, requestedBy, context }).catch(
+    (error) => {
+      log.warn(`[Transport] ${context} escaped its transport boundary`, error);
+    },
+  );
 }
 
 /** A pending decode may finish, but a later PAUSE must revoke its automatic PLAY. */
@@ -604,6 +612,7 @@ export async function startHostFileAndBroadcastPlay({
   shouldApply,
   onStarted,
   onPublished,
+  requestedBy,
   context,
 }: {
   time: number;
@@ -612,6 +621,8 @@ export async function startHostFileAndBroadcastPlay({
   shouldApply?: () => boolean;
   onStarted?: () => void;
   onPublished?: () => void;
+  /** The administrator who asked for this start, told when this device's audio is stopped. */
+  requestedBy?: DataConnection;
   context: string;
 }): Promise<boolean> {
   const room = getRoomContext();
@@ -713,6 +724,7 @@ export async function startHostFileAndBroadcastPlay({
       // so elapsed wall time must never be mistaken for elapsed track time.
       timing: 'canonical-rebase',
       onRecoveredStarted: commitStarted,
+      onRecoveryNeeded: () => notifyRequester(requestedBy, 'toast.host_audio_stopped'),
       // A Standard room keeps playing with its host's screen off (App 9.0.851,
       // owner request 2026-12-02): while this primitive owns the canonical
       // timeline, its start (the natural advance, repeat-one, a seek, a toggle,
@@ -1014,6 +1026,8 @@ function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
     newLoadEpoch();
     incrementLoadSessionId();
     cancelProRoomPlaylistFileResolution();
+    // A cancelled load hides its text only while it is still the newest one.
+    showLoader(false);
   }
 
   // Stop system audio if active (without recursive loop — cleanup only disconnects nodes)
@@ -1121,6 +1135,13 @@ export function getCurrentTrackLength(): number {
 
 /** Same limit as the host gives an administrator's request. The exact end stays allowed. */
 function limitToTrackLength(time: number): number {
+  const player = isYouTubeOwner() ? getYouTubePlayer() : null;
+  if (player && isYouTubeLive(player)) {
+    // A Standard host limits a request by where the room plays, which an
+    // administrator's iframe with its own offset does not know.
+    const hostLimits = getRoomContext().kind === 'standard' && getState('network.hostConn');
+    return hostLimits ? time : limitYouTubeSeek(player, time);
+  }
   const length = getCurrentTrackLength();
   return length > 0 && time > length ? Math.max(0, length - 0.1) : time;
 }
@@ -1470,6 +1491,7 @@ async function _internalPlay(
     ) {
       return;
     }
+    recoveryOptions?.onRecoveryNeeded?.();
     bus.emit('audio:output-recovery-needed', {
       reason,
       source: 'play',
@@ -2417,7 +2439,11 @@ export function stopPlayback(): void {
 
 // ─── Skip Time ─────────────────────────────────────────────────────
 
-export function skipTime(sec: number, shouldApply?: () => boolean): void {
+export function skipTime(
+  sec: number,
+  shouldApply?: () => boolean,
+  requestedBy?: DataConnection,
+): void {
   if (isGuestBlocked()) return;
 
   const hostConn = getState('network.hostConn');
@@ -2458,6 +2484,7 @@ export function skipTime(sec: number, shouldApply?: () => boolean): void {
   // Ignore skip requests while the resident buffer belongs to a prior track.
   if (isFilePipelineBusyForPlay()) {
     log.debug('[Skip] Ignoring skip while file pipeline is preparing');
+    notifyRequester(requestedBy, 'toast.sync_not_ready');
     return;
   }
 
@@ -2478,12 +2505,13 @@ export function skipTime(sec: number, shouldApply?: () => boolean): void {
       time: target,
       queueItemId,
       shouldApply,
+      requestedBy,
       context: 'host skip',
     }).catch((error) => {
       log.warn('[Skip] Host start escaped its transport boundary', error);
     });
   } else {
-    movePausedHostFile(target, queueItemId, 'host skip', shouldApply);
+    movePausedHostFile(target, queueItemId, 'host skip', shouldApply, requestedBy);
   }
 }
 

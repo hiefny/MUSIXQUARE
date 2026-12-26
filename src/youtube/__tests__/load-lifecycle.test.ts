@@ -75,7 +75,6 @@ vi.mock('../search.ts', () => ({
     return m ? m[1] : null;
   }),
   extractYouTubePlaylistId: vi.fn(() => null),
-  isYouTubeLiveUrl: vi.fn(() => false),
   getYouTubeInputIntent: vi.fn(() => ({ kind: 'invalid-url' })),
   getPrefetchedYouTubePlaylistManifest: vi.fn(() => null),
   getSelectedYouTubeSearchResult: vi.fn(() => null),
@@ -489,6 +488,41 @@ describe('a start waiting for a slow load', () => {
   });
 });
 
+describe('a second video chosen while the player still loads', () => {
+  it.each(['the API files', 'its first player'] as const)(
+    'keeps the participants in YouTube while the host waits for %s',
+    (waitsFor) => {
+      // A player takes no commands before it is ready, so it cannot be reused.
+      const notReady = { destroy: vi.fn() } as unknown as YouTubePlayerInstance;
+      if (waitsFor === 'its first player') installYtNamespace(notReady);
+      registeredLoad();
+      expect(ytState.getYouTubePlayer()).toBe(waitsFor === 'its first player' ? notReady : null);
+      const commonStop = vi.fn();
+      bus.on('player:stop-all-media', commonStop);
+
+      registeredLoad(SECOND_QUEUE_ITEM_ID, 'vidB000000B');
+      if (waitsFor === 'the API files') {
+        installYtNamespace(createMockYtPlayer());
+        document
+          .querySelector('script[src*="youtube.com/iframe_api"]')!
+          .dispatchEvent(new Event('load'));
+      }
+
+      // The second video is selected by now. A stop message would name it and
+      // take every participant out of the video they were just told to play.
+      expect(commonStop).toHaveBeenCalledOnce();
+      expect(broadcastMock.mock.calls.map(([message]) => message.type)).not.toContain(
+        MSG.YOUTUBE_STOP,
+      );
+      expect(getState('playback.mode')).toBe('youtube');
+      expect(window.YT!.Player).toHaveBeenLastCalledWith(
+        'youtube-player',
+        expect.objectContaining({ videoId: 'vidB000000B' }),
+      );
+    },
+  );
+});
+
 describe('QA3 R17 actual registered lifecycle probes', () => {
   it('script error tears down the actual registered load and retry ignores predecessor events', () => {
     registeredLoad();
@@ -592,26 +626,6 @@ describe('QA3 R17 actual registered lifecycle probes', () => {
     bus.emit('youtube:load', 'vidA000000A', null, QUEUE_ITEM_ID, false, 0, true);
     expect(getState('playback.mode')).toBe('youtube');
     expect(showToastMock).not.toHaveBeenCalledWith('youtube.effects_disabled', expect.anything());
-  });
-  it('warns about a live stream after the other notices of adding it', async () => {
-    const { isYouTubeLiveUrl } = await import('../search.ts');
-    vi.mocked(isYouTubeLiveUrl).mockReturnValue(true);
-    installYtNamespace(createMockYtPlayer());
-    const messages = () => showToastMock.mock.calls.map(([message]) => message);
-
-    // The first track of the room starts right away.
-    bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=vidA000000A');
-    expect(messages()).toEqual(['youtube.effects_disabled', 'youtube.live_sync_warning']);
-
-    // The next one waits in the playlist behind a video that is not live.
-    vi.mocked(isYouTubeLiveUrl).mockReturnValue(false);
-    vi.advanceTimersByTime(5_000);
-    registeredLoad(SECOND_QUEUE_ITEM_ID, 'vidB000000B');
-    showToastMock.mockClear();
-    vi.mocked(isYouTubeLiveUrl).mockReturnValue(true);
-    bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=vidC000000C');
-    expect(messages()).toEqual(['youtube.added_to_playlist', 'youtube.live_sync_warning']);
-    vi.mocked(isYouTubeLiveUrl).mockReturnValue(false);
   });
   it('retires a noReady facade at the deadline and ignores its late callbacks after retry', () => {
     const player = createMockYtPlayer();

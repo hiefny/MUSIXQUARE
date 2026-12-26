@@ -556,10 +556,10 @@ describe('standard operator file uplink feedback', () => {
 });
 
 describe('standard queue mutation feedback', () => {
-  it('distinguishes legacy hosts, queue conflicts, and capacity', () => {
+  it('distinguishes a late host, queue conflicts, and capacity', () => {
     bus.emit('standard-room:queue-mutation-failed', 'accept-timeout', null);
     expect(document.getElementById('toast-msg')!.innerText).toBe(
-      'Please update the device managing this room',
+      'Waiting for the host device to respond\nYour request may take effect later',
     );
 
     bus.emit('standard-room:queue-mutation-failed', 'rejected', 'invalid-target');
@@ -608,6 +608,19 @@ describe('showToast', () => {
 
     showToast('Hello!');
     expect(msg.hasAttribute('aria-hidden')).toBe(false);
+  });
+
+  it('keeps a notice on screen when a yielding one follows it', () => {
+    const msg = document.getElementById('toast-msg')!;
+    showToast('Deleted');
+    vi.advanceTimersByTime(1500);
+    expect(showToast('Preparing', { yields: true })).toBe(0);
+    expect(msg.innerText).toBe('Deleted');
+
+    vi.advanceTimersByTime(500);
+    expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);
+    showToast('Preparing', { yields: true });
+    expect(msg.innerText).toBe('Preparing');
   });
 
   it('auto-hides toast after 2000ms', () => {
@@ -1469,13 +1482,13 @@ describe('header swap that turns back', () => {
 describe('header loader layout contract', () => {
   it('forbids loading spinners throughout the app header', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
-    const headerSpinnerRules =
-      stylesheet.match(
-        /#main-header \.material-elastic-spinner,\s*#main-header \.header-loading-spinner\s*\{([^}]*)\}/,
-      )?.[1] ?? '';
+    const markup = new DOMParser().parseFromString(
+      await readFile('index.html', 'utf8'),
+      'text/html',
+    );
 
-    expect(headerSpinnerRules).toMatch(/display:\s*none\s*;/);
-    expect(stylesheet).not.toMatch(/header\.loading \.header-loading-spinner/);
+    expect(markup.querySelector('#main-header [class*="spinner"]')).toBeNull();
+    expect(stylesheet).not.toContain('header-loading-spinner');
   });
 
   it('keeps the portrait loading text on the logo rail below the iOS safe area', async () => {

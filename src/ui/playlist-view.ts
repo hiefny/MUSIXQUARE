@@ -17,7 +17,13 @@ import { escapeHtml } from './dom.ts';
 import { t } from '../i18n/index.ts';
 import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
-import { getYouTubePlayer, setSubItemsLoadError } from '../youtube/_state.ts';
+import {
+  getYouTubePlayer,
+  hasServerAnsweredTitles,
+  isTitleRefused,
+  notePressedRow,
+  setSubItemsLoadError,
+} from '../youtube/_state.ts';
 import { getPlaylistSubItems, getPlaylistSubItemsKey } from '../youtube/queue-manifest.ts';
 import type { PlaylistReorderController, PlaylistReorderStep } from './playlist-reorder.ts';
 import type { PlaylistRemovalController } from './playlist-removal.ts';
@@ -469,6 +475,21 @@ function cancelSubPlaylistProgressiveRenders(): void {
   _subPlaylistRenderFrames.clear();
 }
 
+/** A video that nobody can name is called by its place in the list. */
+function subTrackTitle(
+  playlistId: string,
+  subData: NonNullable<ReturnType<typeof getPlaylistSubItems>>,
+  subIndex: number,
+): string {
+  const title = subData.titles?.[subIndex];
+  if (title) return title;
+  const isNameless =
+    isTitleRefused(subData.ids[subIndex] ?? '') && hasServerAnsweredTitles(playlistId);
+  return isNameless
+    ? t('playlist.video_number', { idx: subIndex + 1 })
+    : t('playlist.video_fallback');
+}
+
 function createSubTrackItem(
   item: PlaylistItem,
   videoId: string,
@@ -567,8 +588,7 @@ function scheduleSubPlaylistBatch(
     const endIndex = Math.min(ids.length, startIndex + SUB_ITEMS_RENDER_BATCH_SIZE);
     const fragment = document.createDocumentFragment();
     for (let subIndex = startIndex; subIndex < endIndex; subIndex += 1) {
-      const title =
-        latest.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+      const title = subTrackTitle(playlistId, latest, subIndex);
       fragment.appendChild(
         createSubTrackItem(
           item,
@@ -641,6 +661,7 @@ function continueSubPlaylist(
   ) {
     return false;
   }
+  const { playlistId } = item;
   const { ids } = subData;
   const rows = previous.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]');
   if (
@@ -656,13 +677,13 @@ function continueSubPlaylist(
   rows.forEach((row, subIndex) => {
     const isActiveSub = isCurrent && subIndex === currentYouTubeSubIndex;
     if (row.classList.contains('active') === isActiveSub) return;
-    const title = subData.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+    const title = subTrackTitle(playlistId, subData, subIndex);
     row.parentElement?.replaceWith(
       createSubTrackItem(item, ids[subIndex] || '', subIndex, title, isActiveSub),
     );
   });
   syncSubPlaylistTabStop(previous);
-  syncSubTrackTitles(previous, subData);
+  syncSubTrackTitles(previous, playlistId, subData);
   syncDeferredLoadHint(previous, ids.length === 1 && !subData.manifestComplete);
   previous.toggleAttribute('aria-busy', false);
   if (rows.length < ids.length) {
@@ -709,8 +730,7 @@ function appendSubPlaylist(
     const initialEnd = Math.min(ids.length, SUB_ITEMS_INITIAL_RENDER_COUNT);
     const fragment = document.createDocumentFragment();
     for (let subIndex = 0; subIndex < initialEnd; subIndex += 1) {
-      const title =
-        subData.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+      const title = subTrackTitle(playlistId, subData, subIndex);
       fragment.appendChild(
         createSubTrackItem(
           item,
@@ -766,6 +786,7 @@ function appendSubPlaylist(
 /** Writes the latest titles onto mounted rows; null when the rows are not these videos. */
 function syncSubTrackTitles(
   subUl: HTMLUListElement,
+  playlistId: string,
   latest: NonNullable<ReturnType<typeof getPlaylistSubItems>>,
 ): HTMLElement[] | null {
   const changedTitles: HTMLElement[] = [];
@@ -780,7 +801,7 @@ function syncSubTrackTitles(
     ) {
       return null;
     }
-    const title = latest.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+    const title = subTrackTitle(playlistId, latest, subIndex);
     const name = row.querySelector<HTMLElement>('.sub-name');
     if (name && name.textContent !== title) {
       name.dir = 'auto';
@@ -825,7 +846,7 @@ function patchRenderedSubPlaylistTitles(list: HTMLElement): boolean {
     // A single-video list can become complete without changing its ID or title.
     if (latest.ids.length === 1) syncDeferredLoadHint(subUl, !latest.manifestComplete);
 
-    const changed = syncSubTrackTitles(subUl, latest);
+    const changed = syncSubTrackTitles(subUl, playlistId, latest);
     if (!changed) return false;
     changedTitles.push(...changed);
   }
@@ -1034,12 +1055,14 @@ function createProRoomUploadSpinner(): HTMLSpanElement {
  * uploading, or the upload being confirmed) first, then the files waiting their
  * turn in queue order. A retried file waits ahead of a later batch in the
  * queue, so queue order alone could put it above the file going up, and their
- * provisional numbers would swap when that file lands.
+ * provisional numbers would swap when that file lands. An administrator's file
+ * in a Standard room can be a track here before the host's answer ends its upload.
  */
-function proRoomUploadRowsInDisplayOrder(): ProRoomUploadRow[] {
+function proRoomUploadRowsInDisplayOrder(committedIds: ReadonlySet<string>): ProRoomUploadRow[] {
   const going: ProRoomUploadRow[] = [];
   const waiting: ProRoomUploadRow[] = [];
   for (const upload of getProRoomUploadRows()) {
+    if (committedIds.has(upload.id)) continue;
     if (upload.phase === 'waiting') waiting.push(upload);
     else if (upload.phase === 'uploading' || upload.phase === 'confirming') going.push(upload);
   }
@@ -1216,8 +1239,9 @@ function syncRenderedPlaylist(): boolean {
   ) {
     return false;
   }
-  acknowledgeCommittedProRoomUploads(new Set(canonicalPlaylist.map((item) => item.queueItemId)));
-  const uploads = proRoomUploadRowsInDisplayOrder();
+  const committedIds = new Set(canonicalPlaylist.map((item) => item.queueItemId));
+  acknowledgeCommittedProRoomUploads(committedIds);
+  const uploads = proRoomUploadRowsInDisplayOrder(committedIds);
   if (playlist.length === 0 && uploads.length === 0) return false;
   if (!patchRenderedSubPlaylistTitles(list)) return false;
 
@@ -1258,7 +1282,7 @@ export function updatePlaylistUI(): void {
   // that ambiguous failure and owns the row, so retire the matching temporary
   // task instead of rendering a stale failed duplicate.
   acknowledgeCommittedProRoomUploads(committedIds);
-  const uploads = proRoomUploadRowsInDisplayOrder();
+  const uploads = proRoomUploadRowsInDisplayOrder(committedIds);
 
   pruneExpansionOverrides(canonicalPlaylist);
   // Rows awaiting a remote removal are not part of the rendered list, so
@@ -1479,12 +1503,12 @@ function installDomDelegation(list: HTMLElement): void {
         const id = queueItemIdFromElement(subItem);
         if (!id) return;
         playUiTouchSoundForPress(event);
-        seekSubItem(id, Number(subItem.dataset.subIndex));
+        if (seekSubItem(id, Number(subItem.dataset.subIndex))) notePressedRow(id);
         return;
       }
       const row = target.closest<HTMLElement>('.track-item[data-queue-item-id]');
       const id = queueItemIdFromElement(row);
-      if (row && id) playQueueItem(id);
+      if (row && id && playQueueItem(id)) notePressedRow(id);
     },
     { signal },
   );
@@ -1524,7 +1548,7 @@ function installDomDelegation(list: HTMLElement): void {
       const id = queueItemIdFromElement(subItem);
       if (!id) return;
       playUiTouchSoundForPress(event);
-      seekSubItem(id, Number(subItem.dataset.subIndex));
+      if (seekSubItem(id, Number(subItem.dataset.subIndex))) notePressedRow(id);
     },
     { signal },
   );
@@ -1732,7 +1756,7 @@ function syncPlaylistSwitchButton(): void {
   const slots = getState('playlist.slots');
   button.hidden = !slots;
   const plainTitle = button.parentElement?.querySelector<HTMLElement>(
-    ':scope > .tab-title[data-i18n="nav.playlist"]',
+    ':scope > .tab-title[data-i18n="nav.playlist_compact"]',
   );
   if (plainTitle) plainTitle.hidden = !!slots;
   // A button is not a heading, so a screen-reader one takes the title's place.
@@ -1918,8 +1942,8 @@ export function initPlaylistView(): void {
         _removalController?.notifyPlaylistHidden(destination ?? null);
       } else {
         // The wide dashboard keeps the playlist on screen, but moving to
-        // another tab still ends deletion mode. Sequential playback opts out
-        // of tab switches, so this only follows a real navigation.
+        // another tab still ends deletion mode. A track that starts opens no
+        // tab, so this only follows a real navigation.
         _removalController?.cancel();
       }
     }

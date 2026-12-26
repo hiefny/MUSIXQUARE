@@ -66,6 +66,15 @@ const NO_EXIT_EXCEPTIONS: Readonly<Record<string, NoExitException>> = {
       'where Cancel on the left leaves; it stays so the PIN can still be fixed ' +
       '(owner decision 2026-10-28).',
   },
+  'closing a notice': {
+    file: 'src/ui/chat-render.ts',
+    slot: 'secondary',
+    label: 'chat.notice_close_here',
+    reason:
+      "The left answer does what the notice's X does for everybody else: it closes the notice " +
+      'on this device, where it can be opened again. Back and Escape leave it as it is ' +
+      '(owner decision 2026-12-26).',
+  },
 };
 
 // Windows other than showDialog name a label in this list for their exit.

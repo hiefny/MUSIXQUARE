@@ -1943,7 +1943,7 @@ test.describe('the media picker on a device that cannot share system audio', () 
     // Dimmed and marked unavailable, but never natively disabled: its click explains.
     await expect(option).toHaveAttribute('aria-disabled', 'true');
     await expect(option).toHaveJSProperty('disabled', false);
-    await expect(option).toHaveCSS('opacity', '0.5');
+    await expect(option).toHaveCSS('opacity', '0.38');
 
     const youtube = page.locator('#btn-youtube-source');
     for (const theme of ['dark', 'light'] as const) {

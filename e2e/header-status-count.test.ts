@@ -20,8 +20,8 @@ import {
 // PRO upload statuses are the statuses with a count; in the landscape sidebar
 // they can be cut in Tamil, Malayalam, Kannada and German, and on a 390px phone
 // zoomed to 175% in Hebrew. These runs upload a real batch of 120 files in a
-// PRO room whose API answers come from routes (room 000001): the first eleven
-// files are empty and fail at once, so the twelfth shows "12/120" while its
+// PRO room whose API answers come from routes (room 000001): the room refuses the
+// first eleven files at once, so the twelfth shows "12/120" while its
 // reservation and then its completion wait. The WebKit lane runs this file
 // too: its clamp drew its own ellipsis under a right-to-left count.
 
@@ -37,13 +37,13 @@ interface Viewport {
 const SIDEBAR: Viewport = { width: 844, height: 390 };
 // A 390px phone zoomed to 175%: 390 / 1.75 = 223 CSS px.
 const ZOOMED_PHONE: Viewport = { width: 223, height: 482 };
-const EMPTY_FILES = 11;
+const REFUSED_FILES = 11;
 const BATCH_FILES = 120;
 
 function uploadStatus(
   language: Language,
   key: UploadKey,
-  current = EMPTY_FILES + 1,
+  current = REFUSED_FILES + 1,
   total = BATCH_FILES,
 ): string {
   return APP_DICTIONARIES[language][key]!.replace('{{current}}', String(current)).replace(
@@ -194,13 +194,25 @@ async function openRoom(
   return { releaseReservation, releaseCompletion, calls };
 }
 
-/** Uploads the batch of 120 files, the first eleven of them empty. */
+/** Uploads the batch of 120 files. The room has no space for the first eleven. */
 async function uploadBatch(page: Page): Promise<void> {
+  let refused = 0;
+  await page.route(
+    (url) => url.pathname.endsWith('/media/reservations'),
+    async (route) => {
+      if (refused >= REFUSED_FILES) {
+        await route.fallback();
+        return;
+      }
+      refused += 1;
+      await fulfillProJson(page, route, { error: 'ROOM_QUOTA_EXCEEDED' }, 409);
+    },
+  );
   await page.locator('#file-input').setInputFiles(
     Array.from({ length: BATCH_FILES }, (_, index) => ({
       name: `upload-${String(index + 1).padStart(3, '0')}.wav`,
       mimeType: 'audio/wav',
-      buffer: Buffer.alloc(index < EMPTY_FILES ? 0 : 4, 1),
+      buffer: Buffer.alloc(4, 1),
     })),
   );
 }
@@ -315,7 +327,9 @@ async function wordsInkUnderCount(page: Page): Promise<number> {
   const content = page.locator('#header-loading-text > .header-loading-text-content');
   const drawn = content.locator(':scope > .header-loading-text-count');
   if ((await drawn.count()) === 0) return 0;
-  const box = (await drawn.boundingBox())!;
+  // The layout can decide again between the two calls; then no count is drawn.
+  const box = await drawn.boundingBox();
+  if (!box) return 0;
   const left = Math.ceil(box.x) + 1;
   const top = Math.floor(box.y);
   const clip = {

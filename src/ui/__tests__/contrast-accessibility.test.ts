@@ -867,8 +867,11 @@ describe('OS contrast accessibility styles', () => {
     // carries the ring (src/youtube/iframe.ts builds both).
     const base = css.slice(0, forcedStart);
     expect(bodies(base, `${keyboard} ${prompt}`)).toEqual(['outline: none;']);
+    // Same line as everywhere, in the colour of what lies on a picture.
     expect(bodies(base, `${keyboard} ${prompt} > .dialog-primary`)).toEqual(
-      bodies(base, `${keyboard} :focus-visible`),
+      bodies(base, `${keyboard} :focus-visible`).map((body) =>
+        body.replace('var(--primary)', 'var(--picture-ring)'),
+      ),
     );
 
     // The forced ring of buttons is !important, so only !important removes it.

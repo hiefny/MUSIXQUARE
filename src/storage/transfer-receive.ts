@@ -18,7 +18,11 @@ import {
 } from '../core/constants.ts';
 import { validateSessionId } from '../core/session.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
-import { admitIncomingStoredFile, postCommand } from './storage.ts';
+import {
+  admitIncomingStoredFile,
+  postCommand,
+  rebindResidentStoredFileAdmission,
+} from './storage.ts';
 import { ramContiguousCount, ramReadBlob } from './ramstore.ts';
 import { t } from '../i18n/index.ts';
 import { sendToHost, isRemoteGuest, waitForGuestConnectionType } from '../network/peer.ts';
@@ -35,7 +39,7 @@ import {
   shouldWaitForRemoteShare,
 } from '../share/remote-share.ts';
 import { isArrayBuffer } from './transfer-shared.ts';
-import type { DataConnection, QueueItemId } from '../types/index.ts';
+import type { DataConnection, QueueItemId, ResidentFile } from '../types/index.ts';
 import { showToast, showLoader } from '../ui/toast.ts';
 import { transition } from '../player/lifecycle.ts';
 import {
@@ -59,7 +63,10 @@ import {
   liveAudioBufferPcmBytes,
   setPendingRecoveryTarget,
 } from '../player/_state.ts';
-import { resolveDecodeMemoryBudget } from '../player/decode-admission.ts';
+import {
+  encodedReceiveReservationIdForBlob,
+  resolveDecodeMemoryBudget,
+} from '../player/decode-admission.ts';
 import {
   findQueueItemIndex,
   getQueueItemById,
@@ -82,6 +89,8 @@ const fileQueueItemBySession = new Map<number, QueueItemId>();
 let nextExpectedChunk = 0;
 let lastChunkTime = 0;
 let rejectedMainSessionId = 0;
+// The session whose recovery ran out. Its bytes may still come late.
+let abandonedMainSessionId = 0;
 let _filePrepareGeneration = 0;
 let lastTransferProgressSessionId = 0;
 let lastTransferProgressPercent = -1;
@@ -247,13 +256,57 @@ function incomingQueueItemId(data: Record<string, unknown>): QueueItemId | null 
     : null;
 }
 
+/** The preloaded track this host selected last, and the newest main transfer before it. */
+let selectedPreload: {
+  hostConn: DataConnection | null;
+  queueItemId: QueueItemId;
+  earlierSessionId: number;
+} | null = null;
+
+/**
+ * PLAY_PRELOADED overtakes the ordered bulk lane, so FILE_START and chunks of
+ * a track that the host skipped can still follow it. They belong to a session
+ * this guest already knows and must not take the selection back.
+ */
+export function supersedeEarlierMainTransfers(queueItemId: QueueItemId): void {
+  selectedPreload = {
+    hostConn: getState('network.hostConn'),
+    queueItemId,
+    earlierSessionId: Math.max(
+      getState('transfer.localSessionId'),
+      Number(getState('transfer.meta')?.sessionId) || 0,
+    ),
+  };
+}
+
 /** R2/route-pending PREPARE may own a newer session before direct bytes do. */
 function hasNewerPreparedFileOwner(queueItemId: QueueItemId, sessionId: number): boolean {
+  if (
+    selectedPreload &&
+    selectedPreload.queueItemId !== queueItemId &&
+    sessionId <= selectedPreload.earlierSessionId &&
+    selectedPreload.hostConn === getState('network.hostConn')
+  ) {
+    return true;
+  }
   const meta = getState('transfer.meta');
   const preparedSessionId = Number(meta?.sessionId) || 0;
   return (
     preparedSessionId > sessionId ||
     (preparedSessionId === sessionId && !!meta?.queueItemId && meta.queueItemId !== queueItemId)
+  );
+}
+
+/**
+ * The playlist ended while this file was on its way. The end comes on the
+ * control channel and can overtake frames on the bulk channel. They belong to
+ * a transfer this guest already dropped and must not select the track again.
+ */
+function endedWithPlaylist(sessionId: number): boolean {
+  return (
+    getState('playlist.currentQueueItemId') === null &&
+    getState('transfer.state') === TRANSFER_STATE.IDLE &&
+    sessionId <= getState('transfer.localSessionId')
   );
 }
 
@@ -551,10 +604,35 @@ function adoptIncomingTrackTarget(data: Record<string, unknown>): void {
   setPlaybackTrackMeta(getQueueItemById(queueItemId)!);
 }
 
+/**
+ * Recovery gave up on the current file. Playback then no longer waits for it,
+ * so the host's next PLAY asks for the file again.
+ */
+export function abandonMainReceive(): void {
+  clearManagedTimer('chunkWatchdog');
+  abandonedMainSessionId = getState('transfer.localSessionId');
+  setPlaybackTransferState(TRANSFER_STATE.IDLE);
+  if (getState('playback.lifecycle') === PLAYBACK_STATE.DOWNLOADING) {
+    transition({ type: 'REMOTE_FILE_UNAVAILABLE' });
+  }
+}
+
+/** The transfer was only slow: go on with it, so that its last chunk still starts a decode. */
+function resumeAbandonedReceive(data: Record<string, unknown>): void {
+  abandonedMainSessionId = 0;
+  if (getState('playlist.currentQueueItemId') !== incomingQueueItemId(data) || isExternalOwner()) {
+    return;
+  }
+  enterAcceptedMainTransfer(data, 'resume');
+  setPlaybackTransferState(TRANSFER_STATE.RECEIVING);
+  startChunkWatchdog();
+}
+
 function enterAcceptedMainTransfer(
   data: Record<string, unknown>,
   variant: 'fresh' | 'resume',
 ): void {
+  abandonedMainSessionId = 0;
   const queueItemId = incomingQueueItemId(data);
   const name = typeof data.name === 'string' ? data.name : '';
   if (!queueItemId || !name) return;
@@ -691,6 +769,82 @@ function hasFailedRemoteTransfer(queueItemId: QueueItemId, sessionId: number): b
   );
 }
 
+/**
+ * The host sends a track under a new session although this guest still holds
+ * its complete file, as the finished preload or as the current file from before
+ * an external player. Move that copy and its storage lease to the new session,
+ * play it and tell the host, so that no byte of it is sent or received again.
+ */
+function playHeldFileForPrepare(data: Record<string, unknown>, queueItemId: QueueItemId): boolean {
+  const sessionId = data.sessionId as number;
+  const name = data.name as string;
+  const isHeldCopy = (copy: Readonly<ResidentFile> | null): copy is Readonly<ResidentFile> =>
+    copy?.queueItemId === queueItemId &&
+    copy.sessionId < sessionId &&
+    copy.name === name &&
+    copy.blob.size === Number(data.size);
+  const preloadTarget = getState('preload.activeTarget');
+  const ready = getState('preload.ready');
+  const isPreload =
+    isHeldCopy(ready) &&
+    preloadTarget?.queueItemId === queueItemId &&
+    preloadTarget.sessionId === ready.sessionId;
+  const held = isPreload ? ready : getState('files.current');
+  if (!isHeldCopy(held)) return false;
+  const { blob } = held;
+  if (
+    encodedReceiveReservationIdForBlob(blob) !== undefined &&
+    !rebindResidentStoredFileAdmission({ blob, queueItemId, filename: name, isPreload, sessionId })
+  )
+    return false;
+
+  log.debug('[file-prepare] The complete file is already here; no new transfer needed:', name);
+  const resident: ResidentFile = { ...held, sessionId };
+  if (isPreload) {
+    batchSetState({
+      'preload.ready': resident,
+      'preload.activeTarget': { ...preloadTarget, sessionId },
+      'preload.nextQueueItemId': queueItemId,
+    });
+  } else {
+    setState('files.current', resident);
+    // A second copy of this track under another session would contest it.
+    if (preloadTarget?.queueItemId === queueItemId) {
+      batchSetState({
+        'preload.ready': null,
+        'preload.activeTarget': null,
+        'preload.nextQueueItemId': null,
+      });
+    }
+  }
+  if (data.delivery === 'r2') recordGuestFileDelivery(queueItemId, sessionId, 'r2');
+  else if (!isRemoteGuest()) recordGuestFileDelivery(queueItemId, sessionId, 'direct-local');
+
+  clearManagedTimer('preloadRecoveryWatchdog');
+  clearManagedTimer('chunkWatchdog');
+  clearManagedTimer('prepareWatchdog');
+  fileReorderBuffer.clear();
+  nextExpectedChunk = 0;
+  batchSetState({
+    'recovery.retryCount': 0,
+    'transfer.localSessionId': sessionId,
+    'transfer.receivedCount': 0,
+    'transfer.lastReceivedCountSnapshot': 0,
+    'transfer.staleChunkBurstStart': 0,
+    'transfer.staleChunkBurstCount': 0,
+  });
+  setPlaybackTransferState(TRANSFER_STATE.IDLE);
+  const pendingFileIntent = capturePendingFileIntent(data);
+  bus.emit('player:stop-all-media');
+  selectQueueItemById(queueItemId);
+  setPlaybackTrackMeta(getQueueItemById(queueItemId)!);
+  restorePendingFileIntent(pendingFileIntent, data, 'held file stopAllMedia');
+  transition({ type: 'FILE_PREPARE', variant: 'preload-match', queueItemId, name });
+  sendToHost({ type: MSG.PRELOAD_ACK, queueItemId, sessionId });
+  bus.emit('storage:use-preloaded', queueItemId, name, sessionId, isPreload ? undefined : resident);
+  return true;
+}
+
 function projectFilePrepareBeforeRouteCheck(
   data: Record<string, unknown>,
   queueItemId: QueueItemId,
@@ -793,6 +947,11 @@ export async function handleFilePrepare(
   // Exact resident ownership wins before the remote-share branch. It needs no
   // replacement descriptor or transfer; authoritative PLAY owns any restart.
   if (retainLoadedSameFileForPrepare(data)) {
+    completeAcceptedFileRequest(data, conn);
+    return;
+  }
+
+  if (playHeldFileForPrepare(data, queueItemId)) {
     completeAcceptedFileRequest(data, conn);
     return;
   }
@@ -1208,6 +1367,8 @@ export async function handleFilePrepare(
   setManagedTimer(
     'prepareWatchdog',
     () => {
+      // The wait belongs to the track it was armed for, not to a later selection.
+      if (getState('playlist.currentQueueItemId') !== queueItemId) return;
       const transferState = getState('transfer.state');
       const rc = getState('transfer.receivedCount');
       if (transferState === TRANSFER_STATE.IDLE || rc === 0) {
@@ -1253,6 +1414,7 @@ export function handleFileStart(data: Record<string, unknown>, conn?: DataConnec
   // A newer bulk stream can overtake old control-channel frames. Retired
   // owners must not clear that stream's watchdogs or loading UI below.
   if (incomingSid < localSid || hasNewerPreparedFileOwner(queueItemId, incomingSid)) return;
+  if (endedWithPlaylist(incomingSid)) return;
   if (isTrackFailed(getTrackKeyFromItem(getQueueItemById(queueItemId)))) {
     completeAcceptedFileRequest(data, conn);
     bus.emit('player:unavailable-file-selected', queueItemId, incomingSid);
@@ -1464,6 +1626,7 @@ export function handleFileResume(data: Record<string, unknown>, conn?: DataConne
   if (!Number.isSafeInteger(incomingSid) || incomingSid <= 0) return;
   const localSid = getState('transfer.localSessionId');
   if (incomingSid < localSid || hasNewerPreparedFileOwner(queueItemId, incomingSid)) return;
+  if (endedWithPlaylist(incomingSid)) return;
   if (isTrackFailed(getTrackKeyFromItem(getQueueItemById(queueItemId)))) {
     completeAcceptedFileRequest(data, conn);
     bus.emit('player:unavailable-file-selected', queueItemId, incomingSid);
@@ -1612,6 +1775,7 @@ function applyFileChunk(data: Record<string, unknown>): void {
   ) {
     return;
   }
+  if (endedWithPlaylist(incomingSid)) return;
 
   const localSid = getState('transfer.localSessionId');
   if (incomingSid >= localSid && !tryAdmitMainReceive(data)) return;
@@ -1735,6 +1899,7 @@ function applyFileChunk(data: Record<string, unknown>): void {
   // watchdog or occupy the reorder map after its index was already committed.
   // Duplicate-only traffic otherwise masks the missing real suffix forever.
   if (chunkIndex < nextExpectedChunk || sessionBuffer.has(chunkIndex)) return;
+  if (incomingSid === abandonedMainSessionId) resumeAbandonedReceive(data);
 
   // Bound the reorder buffer and recover from the contiguous offset.
   const MAX_REORDER_BUFFER = 500;
@@ -2027,6 +2192,7 @@ function clearReceiveState(): void {
   fileReorderBuffer.clear();
   fileQueueItemBySession.clear();
   rejectedMainSessionId = 0;
+  abandonedMainSessionId = 0;
   nextExpectedChunk = 0;
   lastTransferProgressSessionId = 0;
   lastTransferProgressPercent = -1;

@@ -39,6 +39,7 @@ import {
   shouldNeutralizeStandardHostYouTubeOffsetAtEnd,
   toCanonicalYouTubeTime,
 } from './local-offset.ts';
+import { readYouTubeLength } from './live-start.ts';
 import type {
   StandardHostManualOffsetLease,
   StandardHostManualOffsetRuntimeHooks,
@@ -389,7 +390,7 @@ function beginRollback(active: StandardHostManualOffsetTransaction, reason: stri
       scheduleVerification(active);
       return;
     }
-    const duration = active.player.getDuration?.() || active.duration;
+    const duration = readYouTubeLength(active.player) || active.duration;
     const localTime = active.player.getCurrentTime();
     const canonicalTime = toCanonicalYouTubeTime(localTime, duration);
     const rollbackTarget = outputAwareTarget(
@@ -450,7 +451,7 @@ function verify(active: StandardHostManualOffsetTransaction): void {
       active.lastCommandAt = Date.now();
     }
     const player = active.player;
-    const duration = player.getDuration?.() || active.duration;
+    const duration = readYouTubeLength(player) || active.duration;
     const localTime = player.getCurrentTime();
     const canonicalTime = toCanonicalYouTubeTime(localTime, duration);
     const playerState = player.getPlayerState?.() ?? -1;
@@ -651,7 +652,7 @@ function verify(active: StandardHostManualOffsetTransaction): void {
 function begin(lease: StandardHostManualOffsetLease): void {
   const player = lease.player;
   const previous = transaction;
-  const duration = player.getDuration?.() || 0;
+  const duration = readYouTubeLength(player);
   const samePendingMedia = previous && hasHardIdentityData(previous);
   const playerState = player.getPlayerState?.() ?? -1;
   const finishingAudibleTail = isStandardHostYouTubeEndHoldActive();

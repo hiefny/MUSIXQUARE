@@ -379,15 +379,11 @@ describe('Play and Pause in a PRO room', () => {
   });
 });
 
-it('passes on that an address is a live, and never its list', async () => {
+it('passes on the video of an address, and never its list', async () => {
   const queued = vi.fn();
   bus.on('youtube:queue-video', queued);
   await run('queue.add', { url: 'https://www.youtube.com/live/VIDEO_ID_02?list=PL_test' });
   await run('queue.add', { url: 'https://www.youtube.com/watch?v=VIDEO_ID_02&list=PL_test' });
   await run('queue.add', { videoId: 'VIDEO_ID_02' });
-  expect(queued.mock.calls).toEqual([
-    ['VIDEO_ID_02', true],
-    ['VIDEO_ID_02', false],
-    ['VIDEO_ID_02', false],
-  ]);
+  expect(queued.mock.calls).toEqual([['VIDEO_ID_02'], ['VIDEO_ID_02'], ['VIDEO_ID_02']]);
 });

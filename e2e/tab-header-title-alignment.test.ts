@@ -26,7 +26,7 @@ const TOLERANCE = 0.5;
 const SWITCH_BUTTON = '#btn-playlist-switch';
 const SWITCH_TEXT = '#playlist-switch-label .playlist-slot-name-base';
 const SWITCH_NUMBER = '#playlist-switch-label .playlist-slot-name-number';
-const PLAIN_TEXT = '#tab-playlist > .tab-header > .tab-title[data-i18n="nav.playlist"]';
+const PLAIN_TEXT = '#tab-playlist > .tab-header > .tab-title[data-i18n="nav.playlist_compact"]';
 const TAB_TEXT = (tab: string) => `#tab-${tab} > .tab-header .tab-title`;
 
 // Latin, Hangul, kana and Han with the shipped metric overrides, then scripts

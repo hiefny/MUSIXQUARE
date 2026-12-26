@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { CHUNK_SIZE, MSG, TRANSFER_STATE } from '../../core/constants.ts';
+import { CHUNK_SIZE, MSG, PLAYBACK_STATE, TRANSFER_STATE } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
@@ -382,6 +382,74 @@ it('allows a paused local guest to recover its selected file', async () => {
   await vi.advanceTimersByTimeAsync(2_001);
   expect(receiver.recoveries()).toHaveLength(1);
   expect(receiver.recoveries()[0]).toMatchObject({ queueItemId: A, sessionId: sid, nextChunk: 1 });
+});
+
+/** The host starts the file again for every request, but none of its chunks arrives. */
+async function giveUp(receiver: Awaited<ReturnType<typeof guest>>, start: string | ArrayBuffer) {
+  await receiver.deliver(start, 'control');
+  for (let answered = 0; answered < 3; answered++) {
+    while (receiver.recoveries().length === answered) await vi.advanceTimersByTimeAsync(1_000);
+    await receiver.deliver(start, 'control');
+  }
+  expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
+  await vi.advanceTimersByTimeAsync(20_000);
+  expect(receiver.recoveries()).toHaveLength(3);
+  expect(getState('transfer.state')).toBe(TRANSFER_STATE.IDLE);
+}
+
+it.each([true, false])(
+  'asks for the file again on the next PLAY after recovery gave up (after a pause: %s)',
+  async (paused) => {
+    const frames = await response();
+    const receiver = await guest();
+    await giveUp(receiver, frames.start);
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.FAILED);
+
+    if (paused) await receiver.deliver(frames.pause, 'control');
+    await receiver.deliver(
+      JSON.stringify({ type: MSG.PLAY, queueItemId: A, name: file.name, time: 0 }),
+      'control',
+    );
+    const requests = receiver.control.sent
+      .map((frame) => JSON.parse(frame as string))
+      .filter((frame) => frame.type === MSG.REQUEST_CURRENT_FILE);
+    expect(requests).toEqual([expect.objectContaining({ queueItemId: A })]);
+
+    await receiver.deliver(frames.start, 'control');
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
+    for (const frame of frames.chunks) await receiver.deliver(frame, 'bulk');
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DECODING);
+    expect(finalizeGuestFile).toHaveBeenCalledOnce();
+  },
+);
+
+it.each([true, false])(
+  'goes on with a transfer whose bytes arrive after recovery gave up (after a pause: %s)',
+  async (paused) => {
+    const frames = await response();
+    const receiver = await guest();
+    await giveUp(receiver, frames.start);
+    if (paused) await receiver.deliver(frames.pause, 'control');
+
+    await receiver.deliver(frames.chunks[0]!, 'bulk');
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DOWNLOADING);
+    expect(getState('transfer.state')).toBe(TRANSFER_STATE.RECEIVING);
+    for (const frame of frames.chunks.slice(1)) await receiver.deliver(frame, 'bulk');
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DECODING);
+    expect(finalizeGuestFile).toHaveBeenCalledOnce();
+  },
+);
+
+it('ignores late bytes of an abandoned transfer while other media plays', async () => {
+  const frames = await response();
+  const receiver = await guest();
+  await giveUp(receiver, frames.start);
+  await receiver.deliver(JSON.stringify(createSystemAudioStartFrame('display')), 'control');
+  const lifecycle = getState('playback.lifecycle');
+  for (const frame of frames.chunks) await receiver.deliver(frame, 'bulk');
+  expect(getState('playback.lifecycle')).toBe(lifecycle);
+  expect(getState('transfer.state')).toBe(TRANSFER_STATE.IDLE);
+  expect(finalizeGuestFile).not.toHaveBeenCalled();
 });
 
 it('accepts a fresh recovery response on the current ordered bulk lane after external ownership ends', async () => {

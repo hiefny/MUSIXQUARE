@@ -98,7 +98,8 @@ const host = { postMessage: hostMessages } as unknown as Window;
 
 beforeEach(() => {
   vi.resetModules();
-  vi.useFakeTimers();
+  // The clock builds the next minute's tiles from second 55, so no case may start near it.
+  vi.useFakeTimers({ now: new Date(2026, 0, 2, 10, 20, 5) });
   reduced = false;
   digitWidth = 60;
   particleDraws = clockBuilds = time = 0;

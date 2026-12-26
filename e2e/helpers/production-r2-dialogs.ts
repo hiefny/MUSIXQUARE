@@ -16,7 +16,7 @@ export async function acceptLargeRoomUploadConsent(page: Page, timeout = 10_000)
 
   await expect(dialog).toHaveClass(/\bshow\b/u, { timeout });
   await expect(title).toHaveText('File sharing in a large room', { timeout });
-  await expect(message).toContainText('Cloudflare R2', { timeout });
+  await expect(message).toContainText('sent through an internet server', { timeout });
   await expect(message).toContainText(/(^|\D)8(\D|$)/u, { timeout });
   await expect(primary).toHaveText('Continue', { timeout });
   console.log(`[production-live] large-room consent: ${await message.innerText()}`);

@@ -285,7 +285,7 @@ describe('one-line boxes keep the whole letter', () => {
         const { above, below } = await cutOf(text, 'ko', { ...line, weight });
         expect(Math.max(above, below), `${script} ${weight}`).toBeLessThanOrEqual(TOLERANCE_PX);
       }
-      expect(await cutCopy(['nav.playlist'], () => ({ ...line, weight }))).toEqual([]);
+      expect(await cutCopy(['nav.playlist_compact'], () => ({ ...line, weight }))).toEqual([]);
     }
   }, 60_000);
 });
@@ -309,31 +309,39 @@ describe('one-line copy fits its line', () => {
     expect(await tooWide('player.wait_for_media_hint', 400, width)).toEqual([]);
   }, 60_000);
 
+  it('names the playlist whole in its tab title on a 360px phone', async () => {
+    const button = declarationsOf('.playlist-switch-button');
+    const [paddingStart, paddingEnd] = button['padding-inline']!.split(' ');
+    const phone = '(max-width: 389px)';
+    // .tab-header { padding: 32px 32px 12px }, and .playlist-title-area holds
+    // three 44px buttons with a -4px end margin.
+    const line = 360 - 2 * 32 - (3 * 44 - 4) - inPx(button['margin-inline']!.split(' ')[0], 28);
+    const wide: string[] = [];
+    for (const { code, htmlLang } of LANGUAGE_OPTIONS) {
+      const gap =
+        declarationsIn(phone, `.playlist-switch-button:lang(${htmlLang})`).gap ?? button.gap;
+      const fontSize = inPx(
+        declarationsIn(phone, `.tab-header .tab-title:lang(${htmlLang})`)['font-size'] ??
+          declarationsOf('.tab-title')['font-size'],
+        28,
+      );
+      const width =
+        line -
+        inPx(paddingStart, 28) -
+        inPx(paddingEnd, 28) -
+        inPx(gap, 28) -
+        inPx(declarationsOf('.playlist-switch-button svg').width, 28);
+      const name = APP_DICTIONARIES[code]['nav.playlist_compact'];
+      const measured = await harness.measure(name, { htmlLang, fontSize, weight: 700 });
+      if (measured.width > width) wide.push(`${code}: ${measured.width.toFixed(1)} of ${width}px`);
+    }
+    expect(wide).toEqual([]);
+  }, 60_000);
+
   it('invites to the chat on a 320px phone', async () => {
     // .play-secondary-area's 24px sides, .chat-preview-btn { padding: 0 20px },
     // the 20px icon and the 12px gap.
     expect(await tooWide('chat.start', 600, 320 - 2 * 24 - 2 * 20 - 20 - 12)).toEqual([]);
-  }, 60_000);
-
-  it("keeps every word of the account title's prompt whole on a 320px phone", async () => {
-    const button = declarationsOf('.account-dialog-title-edit');
-    // .dialog-overlay's 24px and .account-dialog-header's 20px sides.
-    const width =
-      320 -
-      2 * 24 -
-      2 * 20 -
-      inPx(button['padding-inline-start'], 20) -
-      inPx(button['padding-inline-end'], 20) -
-      inPx(button.gap, 20) -
-      inPx(declarationsOf('.account-dialog-title-edit-icon').width, 20);
-    const wide: string[] = [];
-    for (const { code, htmlLang } of LANGUAGE_OPTIONS) {
-      for (const word of APP_DICTIONARIES[code]['account.nickname_title'].split(' ')) {
-        const measured = await harness.measure(word, { htmlLang, fontSize: 20, weight: 700 });
-        if (measured.width > width) wide.push(`${code}: ${measured.width.toFixed(1)}px`);
-      }
-    }
-    expect(wide).toEqual([]);
   }, 60_000);
 
   it('breaks no word of the media options on a 320px phone', async () => {

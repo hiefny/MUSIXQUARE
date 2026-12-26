@@ -273,7 +273,7 @@ describe('YouTube operator handler zero-start dispatch', () => {
 
       handleRequestYouTubeSubSeek({ queueItemId: QUEUE_ITEM_ID, subIdx: 1 }, operatorConnection);
 
-      expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 1, { navigateToPlay: false });
+      expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 1);
       expect(tryBeginYouTubeZeroStart).not.toHaveBeenCalled();
       expect(scheduleYtAutoSync).not.toHaveBeenCalled();
       expect(playerFacade.loadVideoById).not.toHaveBeenCalled();
@@ -290,7 +290,7 @@ describe('YouTube operator handler zero-start dispatch', () => {
 
     handleRequestYouTubeSubSeek({ queueItemId: QUEUE_ITEM_ID, subIdx: 2 }, operatorConnection);
 
-    expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 2, { navigateToPlay: true });
+    expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 2);
     expect(playerFacade.loadVideoById).not.toHaveBeenCalled();
   });
 
@@ -314,7 +314,7 @@ describe('YouTube operator handler zero-start dispatch', () => {
 
     handleRequestYouTubeSubSeek({ queueItemId: QUEUE_ITEM_ID, subIdx: 0 }, operatorConnection);
 
-    expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 0, { navigateToPlay: false });
+    expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 0);
     expect(updatePlaybackTrackDetails).not.toHaveBeenCalled();
   });
   it('lets a zero-second operator resume use zero-start when the cohort accepts it', () => {

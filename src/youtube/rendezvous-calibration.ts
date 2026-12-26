@@ -39,6 +39,7 @@ type SampleReason =
   | 'video-mismatch'
   | 'not-playing'
   | 'near-end'
+  | 'live'
   | 'outlier'
   | 'player-read-failed';
 

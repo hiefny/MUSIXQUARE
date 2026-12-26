@@ -24,6 +24,7 @@
  * default null): then each change of state arrives in a later task, as the
  * real IFrame API delivers onStateChange over postMessage.
  */
+import type { YouTubePlayerInstance } from '../../_state.ts';
 
 export interface FakeYtPlayerCall {
   op:
@@ -141,10 +142,12 @@ export interface FakeYtPlayer {
   getCurrentTime: () => number;
   getDuration: () => number;
   getVideoData: () => { video_id: string; title?: string };
+  /** Only a live's (live-iframe.ts). */
+  playerInfo?: YouTubePlayerInstance['playerInfo'];
   getPlaylistIndex: () => number;
   getPlaylist: () => string[];
   getVolume: () => number;
-  getVideoLoadedFraction: () => number;
+  getVideoLoadedFraction: () => number | null;
   /** Test-only deterministic state injection, optionally notifying the app callback. */
   __setState: (state: number, emit?: boolean) => void;
 }

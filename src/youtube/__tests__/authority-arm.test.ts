@@ -1046,7 +1046,7 @@ describe('YouTubeAuthorityArmController', () => {
     const HOUR = 60 * 60;
     const REWIND_SEC = 4 * HOUR;
 
-    async function prepareLive(roomStart?: { kind: 'fresh' | 'continue' }) {
+    async function prepareLive(roomStart?: { kind: 'fresh' | 'continue' }, targetSeconds = 0) {
       const harness = makeHarness();
       const live = makeIframeLive(harness.player, { ageSec: 30 * HOUR, rewindSec: REWIND_SEC });
       const { getCurrentTime } = harness.player;
@@ -1059,7 +1059,7 @@ describe('YouTubeAuthorityArmController', () => {
       };
       const pending = harness.controller.prepare({
         ...identity,
-        targetSeconds: 0,
+        targetSeconds,
         roomStart: roomStart && { ...roomStart, basePlaybackRevision: 3 },
       });
       await vi.runAllTimersAsync();
@@ -1067,18 +1067,27 @@ describe('YouTubeAuthorityArmController', () => {
     }
 
     it.each([
-      ['a fresh start, at the current point', 'fresh', YOUTUBE_LIVE_START_BEHIND_HEAD_SEC],
-      ['a seek, at the oldest part it still plays', 'continue', REWIND_SEC],
-    ] as const)('hands back %s while the room can move it', async (_what, kind, behindHead) => {
-      const { controller, live, player, result } = await prepareLive({ kind });
+      ['a fresh start, at the current point', 'fresh', 0, YOUTUBE_LIVE_START_BEHIND_HEAD_SEC],
+      ['a seek, at the oldest part it still plays', 'continue', 0, REWIND_SEC],
+      [
+        'a seek past all that was broadcast, at the current point',
+        'continue',
+        40 * HOUR,
+        YOUTUBE_LIVE_START_BEHIND_HEAD_SEC,
+      ],
+    ] as const)(
+      'hands back %s while the room can move it',
+      async (_what, kind, target, behindHead) => {
+        const { controller, live, player, result } = await prepareLive({ kind }, target);
 
-      expect(result).toMatchObject({ status: 'failed', reason: 'live-start' });
-      const { startSeconds } = result as { startSeconds: number };
-      expect(Math.abs(live.head() - behindHead - startSeconds)).toBeLessThan(5);
-      expect(controller.phase).toBe('idle');
-      expect(player.__state).toBe(2);
-      expect(player.__muted).toBe(false);
-    });
+        expect(result).toMatchObject({ status: 'failed', reason: 'live-start' });
+        const { startSeconds } = result as { startSeconds: number };
+        expect(Math.abs(live.head() - behindHead - startSeconds)).toBeLessThan(5);
+        expect(controller.phase).toBe('idle');
+        expect(player.__state).toBe(2);
+        expect(player.__muted).toBe(false);
+      },
+    );
 
     it('settles where the live lets it when the room cannot move, and keeps up from there', async () => {
       const { controller, player, result } = await prepareLive();
@@ -1104,6 +1113,39 @@ describe('YouTubeAuthorityArmController', () => {
       });
       expect(player.__currentTime).toBe(settledSeconds + 2);
     });
+  });
+
+  it("takes a live's place only once its iframe answers with it after the last seek", async () => {
+    const HOUR = 60 * 60;
+    const { controller, player } = makeHarness();
+    makeIframeLive(player, { ageSec: 30 * HOUR, rewindSec: 4 * HOUR });
+    // It lands at the start of a part that it has to load, exactly once it holds
+    // it, and answers with the place before for a moment after each seek.
+    const { seekTo, getCurrentTime } = player;
+    let before = 0;
+    let soughtAt = -Infinity;
+    let hasLoaded = false;
+    player.getCurrentTime = () => (Date.now() - soughtAt < 200 ? before : getCurrentTime());
+    player.seekTo = (seconds, allowAhead) => {
+      before = getCurrentTime();
+      soughtAt = Date.now();
+      seekTo(hasLoaded ? seconds : seconds - 4, allowAhead);
+      hasLoaded = true;
+    };
+    const targetSeconds = 29 * HOUR + 4;
+
+    await prepareReady(controller, targetSeconds);
+    const committed = controller.commit({
+      ...identity,
+      executeDelayMs: 0,
+      targetSeconds: targetSeconds + 1.5,
+      timingMode: 'scheduled-control',
+    });
+    await vi.runAllTimersAsync();
+
+    const applied = (await committed) as { status: string; targetSeconds: number };
+    expect(applied.status).toBe('applied');
+    expect(applied.targetSeconds).toBeCloseTo(targetSeconds + 1.5, 2);
   });
 
   describe('PRO late cohort join (pinned 2026-10-30)', () => {

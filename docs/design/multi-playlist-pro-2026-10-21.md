@@ -52,7 +52,8 @@
   queue item IDs per target, keep their source and attribution, and are appended in active order.
   Any target that would pass 1,000 items refuses the whole transfer
   (`409 PLAYLIST_CAPACITY_EXCEEDED`). `move` then removes the tracks from the active playlist the
-  way the compact removal does, including stopping a moved current track.
+  way the compact removal does. When the current track moves, the room goes on with the next one
+  (see `pro-room-server-authority.md`).
 - Errors: `400 INVALID_REQUEST | INVALID_REVISION | INVALID_PLAYLIST | INVALID_PLAYLIST_SLOT`,
   `404 QUEUE_ITEM_NOT_FOUND`, `409 REVISION_CONFLICT | PLAYLIST_CAPACITY_EXCEEDED | QUEUE_ITEM_ID_CONFLICT |
 ROOM_STATE_CAPACITY_EXCEEDED`, `403 PERMISSION_REQUIRED`. Replays use the snapshot receipt.

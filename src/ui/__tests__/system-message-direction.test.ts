@@ -11,6 +11,7 @@ import { resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { getAvailableCommands, executeCommand, parseCommand } from '../../chat/commands.ts';
 import { announceSystemMessageLocally } from '../../chat/protocol.ts';
+import { announceTracksAddedLocally } from '../../chat/queue-events.ts';
 import { getDisplayedLanguage, setLanguageMode, t } from '../../i18n/index.ts';
 import { addSystemChatMessage, upsertBotChatMessage } from '../chat-render.ts';
 
@@ -61,6 +62,18 @@ describe('chat notices in right-to-left languages', () => {
       );
     },
   );
+
+  it('keeps the order when the row of one person counts another file', async () => {
+    await switchLanguage('ar');
+    announceTracksAddedLocally('HOST', 1, '99 Tracks.mp3');
+    announceTracksAddedLocally('HOST', 1, 'Second.mp3');
+
+    expect(document.querySelectorAll('#chat-messages .chat-text')).toHaveLength(1);
+    expect(isolated(lastText()).sort()).toEqual(['99 Tracks', 'HOST']);
+    expect(lastText().textContent).toBe(
+      t('chat.tracks_added_named', { name: 'HOST', count: 2, title: '99 Tracks' }),
+    );
+  });
 
   it('keeps a left-to-right notice in order when it opens with an Arabic name', async () => {
     await switchLanguage('ko');

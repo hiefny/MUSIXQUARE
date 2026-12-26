@@ -91,6 +91,17 @@ export const SEEK_PLAY_GAP_MS = 150;
 /** Seek-ahead margin — target = hostPosNow + MARGIN for buffer headroom. */
 export const RENDEZVOUS_MARGIN_SEC = 1.5;
 
+/** The longest margin, for a guest whose iframe loads slowly (guest-load-time.ts).
+ *  A live has no more: its room plays YOUTUBE_LIVE_START_BEHIND_HEAD_SEC behind
+ *  the head. */
+export const SLOW_LOAD_MARGIN_MAX_SEC = 10;
+
+/** For this long after a command, the iframe can still answer for the time before it. */
+export const YOUTUBE_SEEK_SETTLE_MS = 300;
+
+/** An iframe this close to where it was sent has landed there. */
+export const SEEK_LANDING_TOLERANCE_SEC = 0.05;
+
 /** Max age of a host snapshot (stale heartbeats are rejected as no-data). */
 export const RENDEZVOUS_SNAPSHOT_MAX_AGE_MS = 10_000;
 
@@ -272,10 +283,23 @@ export const YOUTUBE_FRESH_START_MAX_SEC = 0.12;
 export const YOUTUBE_LIVE_HEAD_TOLERANCE_SEC = 30;
 
 /**
- * A fresh start that has to seek to a live goes this far behind the head, so a
- * device whose own head is a few seconds earlier can reach it too.
+ * A live comes in parts of this length, and an iframe learns of a new one
+ * about this often. Two devices' heads can differ by it for a moment.
  */
-export const YOUTUBE_LIVE_START_BEHIND_HEAD_SEC = 5;
+export const YOUTUBE_LIVE_SEGMENT_SEC = 5;
+
+/**
+ * A room that goes to a live's present plays this far behind the head: two
+ * parts, so a device whose own head is one part earlier can still seek there.
+ */
+export const YOUTUBE_LIVE_START_BEHIND_HEAD_SEC = 2 * YOUTUBE_LIVE_SEGMENT_SEC;
+
+/**
+ * A room at most this far behind that place is at the present. It gets there up
+ * to two parts late: the iframe hears of a part up to one part late, and a seek
+ * near the head can land at the start of the part before.
+ */
+export const YOUTUBE_LIVE_PRESENT_TOLERANCE_SEC = 2 * YOUTUBE_LIVE_SEGMENT_SEC;
 
 // ─── Latency EMA Calibration ─────────────────────────────────────────
 // Self-calibration of the guest's playVideo → audible-start latency using

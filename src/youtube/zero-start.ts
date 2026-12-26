@@ -31,7 +31,7 @@ import {
   restoreYouTubeAudioVerified,
   writeYouTubeAudio,
 } from './iframe-audio.ts';
-import { isYouTubeLive } from './live-start.ts';
+import { isYouTubeLive, readYouTubeLength } from './live-start.ts';
 import { getYouTubeAudibleOutputDelayMs } from './output-latency.ts';
 import type {
   ProtocolMsg,
@@ -81,7 +81,7 @@ type YouTubeZeroStartRole = 'host' | 'guest';
 /** The iframe player methods the run uses: an arm's (arm-steps.ts) and two more. */
 export interface YouTubeZeroStartPlayer extends YouTubeArmPlayer {
   cueVideoById?(videoId: string, startSeconds?: number): void;
-  getVideoLoadedFraction(): number;
+  getVideoLoadedFraction(): number | null;
 }
 
 export interface YouTubeZeroStartTargetContext {
@@ -242,6 +242,7 @@ interface YouTubeZeroStartDependencies {
     input: YouTubeZeroStartBeginInput,
   ): YouTubeZeroStartMediaAction | false | void;
   onPhaseChange?(snapshot: YouTubeZeroStartSnapshot): void;
+  /** The device's loading mark: a run in flight, or a failed one awaiting the COMMIT. */
   onBusyChange?(busy: boolean): void;
   onPlaybackStarted?(event: YouTubeZeroStartPlaybackStartedEvent): void;
   /** The host's released start gave up the timeline without a newer action taking it. */
@@ -276,6 +277,8 @@ type LocalRun = {
   warmPlayingMs: number;
   preparedMs: number;
   commit: YouTubeZeroStartCommitMessage | null;
+  /** A guest's prepare failed, and the room's COMMIT can still start this device. */
+  awaitsCommit: boolean;
   playCallAt: number;
   localStartDelayMs: number;
   canonicalStartPositionSec: number;
@@ -766,6 +769,10 @@ class YouTubeZeroStartController {
   handlePlayerStateChange(state: number): boolean {
     const run = this.#localRun;
     const player = this.#deps.getPlayer();
+    if (run?.awaitsCommit && state === YOUTUBE_ZERO_START_PLAYER_STATE.playing) {
+      // An ordinary room command started this device before the COMMIT.
+      this.#endCommitWait(run);
+    }
     if (!run || !player || run.phase === 'error' || run.phase === 'playing') return false;
 
     if (run.phase === 'warming' && state === YOUTUBE_ZERO_START_PLAYER_STATE.playing) {
@@ -972,6 +979,11 @@ class YouTubeZeroStartController {
     return Boolean(this.#localRun && this.#localRun.phase !== 'error');
   }
 
+  /** A failed run owns nothing, but its device still waits silently for the room's COMMIT. */
+  isAwaitingCommit(): boolean {
+    return this.#localRun?.awaitsCommit ?? false;
+  }
+
   getPendingCanonicalPositionSec(): number | null {
     const run = this.#localRun;
     if (
@@ -1073,6 +1085,7 @@ class YouTubeZeroStartController {
       warmPlayingMs: 0,
       preparedMs: 0,
       commit: null,
+      awaitsCommit: false,
       playCallAt: 0,
       localStartDelayMs: 0,
       canonicalStartPositionSec: 0,
@@ -1166,6 +1179,7 @@ class YouTubeZeroStartController {
       warmPlayingMs: 0,
       preparedMs: 0,
       commit: null,
+      awaitsCommit: false,
       playCallAt: 0,
       localStartDelayMs: 0,
       canonicalStartPositionSec: 0,
@@ -1249,13 +1263,13 @@ class YouTubeZeroStartController {
           try {
             state = player.getPlayerState();
             currentTime = player.getCurrentTime();
-            duration = player.getDuration?.() ?? 0;
+            duration = readYouTubeLength(player);
           } catch {
             state = YOUTUBE_ZERO_START_PLAYER_STATE.unstarted;
           }
           const isAtEnd =
             state === YOUTUBE_ZERO_START_PLAYER_STATE.ended ||
-            (Number.isFinite(duration) && duration > 0 && currentTime >= duration - 0.5);
+            (duration > 0 && currentTime >= duration - 0.5);
           let seekFailed = false;
           if (isAtEnd) {
             try {
@@ -1450,9 +1464,9 @@ class YouTubeZeroStartController {
       // Reliable ordered delivery makes a missing COMMIT unusual, but a
       // transient send failure must not leave an armed guest suppressing its
       // UI and ordinary sync path forever. Do not invent a release without
-      // host authority: end the busy phase after the advertised guest wait,
-      // retain exact run identity, and let a late valid COMMIT recover through
-      // the existing external fallback path.
+      // host authority: end the in-flight phase after the advertised guest
+      // wait, retain exact run identity, and let a late valid COMMIT recover
+      // through the existing external fallback path.
       this.#later(
         () => {
           if (!this.#isCurrentRun(run) || run.phase !== 'armed' || run.commit) return;
@@ -1499,7 +1513,7 @@ class YouTubeZeroStartController {
         : YOUTUBE_ZERO_START_PLAYER_STATE.unstarted;
       muted = player.isMuted();
       volume = clamp(finiteOr(player.getVolume(), run.originalVolume), 0, 100);
-      loadedFraction = clamp(finiteOr(player.getVideoLoadedFraction(), 0), 0, 1);
+      loadedFraction = clamp(finiteOr(player.getVideoLoadedFraction() ?? 0, 0), 0, 1);
     } catch {
       // Diagnostics stay bounded even when the IFrame omits optional values.
     }
@@ -1709,6 +1723,7 @@ class YouTubeZeroStartController {
     if (run.ownsPlayerState) this.#stopPlaybackBestEffort(run);
     this.#cancelDetachedAudioRestore();
     run.phase = 'error';
+    run.awaitsCommit = false;
     this.#emitState();
     const fallback = this.#deps.onFallbackRequired;
     if (!fallback) {
@@ -1899,11 +1914,24 @@ class YouTubeZeroStartController {
     }
     if (run.ownsPlayerState) this.#stopPlaybackBestEffort(run);
     run.phase = 'error';
+    // The room still starts: its COMMIT hands this device to the recovery, and
+    // an ABORT, a newer PREPARE or a lost host retires the run. The host has
+    // answered by the end of the prepare budget, so past it nothing is coming.
+    const commitWaitMs =
+      run.startedPrepareAtLocal + STANDARD_ZERO_START_PREPARE_BUDGET_MS - this.#now();
+    run.awaitsCommit = commitWaitMs > 0;
+    if (run.awaitsCommit) this.#later(() => this.#endCommitWait(run), commitWaitMs);
     this.#emitState();
     // A run that exhausted the bounded restore loop has already made every
     // safe attempt. Other failures still need detached verified cleanup while
     // the exact run identity remains available for a later COMMIT.
     if (reason !== 'audio-restore-timeout') this.#restoreOriginalAudioBounded(run);
+  }
+
+  #endCommitWait(run: LocalRun): void {
+    if (!this.#isCurrentRun(run) || !run.awaitsCommit) return;
+    run.awaitsCommit = false;
+    this.#emitState();
   }
 
   #cancelLocalOnly(stopPlayback = false, transferPlayerState = false): void {
@@ -2089,7 +2117,7 @@ class YouTubeZeroStartController {
   }
 
   #emitState(): void {
-    const busy = this.isInFlight();
+    const busy = this.isInFlight() || this.isAwaitingCommit();
     if (busy !== this.#lastBusy) {
       this.#lastBusy = busy;
       this.#deps.onBusyChange?.(busy);
@@ -2209,6 +2237,10 @@ export function isYouTubeZeroStartInFlight(): boolean {
 
 export function isYouTubeZeroStartProtocolActive(): boolean {
   return defaultController?.isProtocolActive() ?? false;
+}
+
+export function isYouTubeZeroStartAwaitingCommit(): boolean {
+  return defaultController?.isAwaitingCommit() ?? false;
 }
 
 export function getYouTubeZeroStartSnapshot(): YouTubeZeroStartSnapshot | null {

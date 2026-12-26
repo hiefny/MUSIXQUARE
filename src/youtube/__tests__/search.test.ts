@@ -21,12 +21,17 @@ import {
   getSelectedYouTubeSearchResult,
   getYouTubeInputIntent,
   isPreviewedYouTubePlaylistRefused,
-  isYouTubeLiveUrl,
   resolveYouTubePlaylistManifest,
   searchYouTubeFromInput,
 } from '../search.ts';
 import { fetchOEmbedTitle, fetchWithTimeout } from '../oembed.ts';
 import { getYouTubeSourceUrl, YouTubePlaylistRefusedError } from '../playlist-source.ts';
+import {
+  hasServerAnsweredTitles,
+  isTitleRefused,
+  resetYouTubeModuleState,
+  updateSubItemIds,
+} from '../_state.ts';
 import { OEMBED_INITIAL_BATCH_SIZE, OEMBED_MAX_RATE_REFUSALS } from '../constants.ts';
 import type { DataConnection } from '../../types/index.ts';
 
@@ -322,6 +327,7 @@ describe('YouTube playlist titles of several lists', () => {
     cancelSubTitleFetch();
     setState('youtube.subItemsMap', {});
     setState('playlist.items', []);
+    resetYouTubeModuleState();
     vi.restoreAllMocks();
   });
 
@@ -456,6 +462,111 @@ describe('YouTube playlist titles of several lists', () => {
     );
   });
 
+  it.each([400, 401, 403, 404])(
+    'remembers a title that YouTube refuses with %i',
+    async (status) => {
+      prepare((url) =>
+        url.searchParams.get('url')?.includes(nextIds[1]!)
+          ? new Response('', { status })
+          : Response.json({ title: 'Title' }),
+      );
+      start(NEXT, nextIds);
+      await vi.runAllTimersAsync();
+      expect(nextIds.map((id) => isTitleRefused(id))).toEqual([false, true, false]);
+    },
+  );
+
+  it.each(['too many requests', 'a server error', 'no connection'])(
+    'takes %s for no refusal and asks again the next time',
+    async (failure) => {
+      let failing = true;
+      prepare(() => {
+        if (!failing) return Response.json({ title: 'Title' });
+        if (failure === 'no connection') throw new TypeError('Failed to fetch');
+        return new Response('', { status: failure === 'a server error' ? 503 : 429 });
+      });
+      start(NEXT, nextIds);
+      await vi.runAllTimersAsync();
+      expect(nextIds.some((id) => isTitleRefused(id))).toBe(false);
+      failing = false;
+      start(NEXT, nextIds);
+      await vi.runAllTimersAsync();
+      expect(missing(NEXT)).toBe(0);
+    },
+  );
+
+  it.each([
+    { answer: 'names it', named: true, answered: true },
+    { answer: 'does not have it', named: false, answered: true },
+    { answer: 'says that the list is private', named: false, answered: true },
+    { answer: 'fails', named: false, answered: false },
+  ])(
+    'asks the server about a short opened PRO list only for a refused title, which it $answer',
+    async ({ answer, named, answered }) => {
+      const queueItemId = '10000000-0000-4000-8000-0000000000ad';
+      const refused = nextIds[1]!;
+      const fetch = prepare((url) => {
+        if (url.pathname === '/oembed') {
+          return url.searchParams.get('url')?.includes(refused)
+            ? new Response('', { status: 401 })
+            : Response.json({ title: 'From YouTube' });
+        }
+        if (answer === 'fails') return new Response('', { status: 400 });
+        if (answer === 'says that the list is private') {
+          return Response.json(
+            { error: 'YOUTUBE_PLAYLIST_RESOLUTION_FAILED', reason: 'playlistItemsNotAccessible' },
+            { status: 400 },
+          );
+        }
+        const known = named ? nextIds : nextIds.filter((id) => id !== refused);
+        return Response.json({
+          playlistId: NEXT,
+          videoId: known[0],
+          videoIds: known,
+          title: 'Title',
+          titles: known.map(() => 'From the server'),
+        });
+      });
+      const askedServer = () =>
+        fetch.mock.calls.filter(([input]) => String(input).includes(NEXT)).length;
+      setState('playlist.items', [
+        {
+          queueItemId,
+          type: 'youtube',
+          name: 'Saved list',
+          videoId: nextIds[0],
+          playlistId: NEXT,
+          youtubeVideoIds: nextIds,
+        },
+      ]);
+      const key = `pro-queue:${queueItemId}`;
+      setState('youtube.subItemsMap', {});
+      updateSubItemIds(key, nextIds, { manifestComplete: true });
+
+      // Played without being opened, it asks YouTube alone, as before.
+      start(NEXT, nextIds, { queueItemId });
+      await vi.runAllTimersAsync();
+      expect(askedServer()).toBe(0);
+      expect(hasServerAnsweredTitles(NEXT)).toBe(false);
+
+      start(NEXT, nextIds, { queueItemId, askServer: true });
+      await vi.runAllTimersAsync();
+      expect(askedServer()).toBeGreaterThan(0);
+      expect(hasServerAnsweredTitles(NEXT)).toBe(answered);
+      expect(getState('youtube.subItemsMap')[key]?.titles).toEqual([
+        'From YouTube',
+        named ? 'From the server' : '',
+        'From YouTube',
+      ]);
+
+      if (!answered) return;
+      const before = askedServer();
+      start(NEXT, nextIds, { queueItemId, askServer: true });
+      await vi.runAllTimersAsync();
+      expect(askedServer()).toBe(before);
+    },
+  );
+
   it('asks a failing server once for an opened PRO list, however often it is played', async () => {
     const queueItemId = '10000000-0000-4000-8000-0000000000ac';
     const fetch = prepare((url) =>
@@ -533,6 +644,14 @@ describe('YouTube request lifetime', () => {
 
     await rejection;
     expect(cancel).toHaveBeenCalledOnce();
+  });
+});
+
+describe('getYouTubeSourceUrl', () => {
+  it.each([null, 'PL_LIST'])('keeps the video and the list of an address (list %s)', (list) => {
+    const address = getYouTubeSourceUrl('AAAAAAAAAAA', list);
+    expect(extractYouTubeVideoId(address)).toBe('AAAAAAAAAAA');
+    expect(extractYouTubePlaylistId(address)).toBe(list);
   });
 });
 
@@ -617,34 +736,6 @@ describe('extractYouTubeVideoId', () => {
 
   it('returns null for non-YouTube URL', () => {
     expect(extractYouTubeVideoId('https://vimeo.com/123456')).toBeNull();
-  });
-});
-
-describe('isYouTubeLiveUrl', () => {
-  it('detects /live/ links', () => {
-    expect(isYouTubeLiveUrl('https://youtube.com/live/dQw4w9WgXcQ')).toBe(true);
-    expect(isYouTubeLiveUrl('https://www.youtube.com/live/dQw4w9WgXcQ?si=abc')).toBe(true);
-    expect(isYouTubeLiveUrl('https://m.youtube.com/live/dQw4w9WgXcQ')).toBe(true);
-    expect(isYouTubeLiveUrl('m.youtube.com/live/dQw4w9WgXcQ')).toBe(true);
-    expect(isYouTubeLiveUrl('https://notyoutube.com/live/dQw4w9WgXcQ')).toBe(false);
-  });
-
-  it('detects a live link inside shared text, but only as the link that is used', () => {
-    expect(isYouTubeLiveUrl('On air https://www.youtube.com/live/AAAAAAAAAAA now')).toBe(true);
-    expect(
-      isYouTubeLiveUrl('https://youtu.be/BBBBBBBBBBB https://www.youtube.com/live/AAAAAAAAAAA'),
-    ).toBe(false);
-  });
-
-  it.each([null, 'PL_LIVE'])('still tells a live link by its plain address (list %s)', (list) => {
-    const address = getYouTubeSourceUrl('AAAAAAAAAAA', list, true);
-    expect(isYouTubeLiveUrl(address)).toBe(true);
-    expect(extractYouTubeVideoId(address)).toBe('AAAAAAAAAAA');
-    expect(extractYouTubePlaylistId(address)).toBe(list);
-  });
-
-  it('does not treat ordinary watch links as live from URL alone', () => {
-    expect(isYouTubeLiveUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(false);
   });
 });
 
@@ -960,7 +1051,7 @@ describe('YouTube primary button and status line states', () => {
     const disabled = css.match(/\n\s*\.yt-play-btn-flex2:disabled\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(button).toContain('flex: 2;');
     expect(button).not.toContain('opacity');
-    expect(disabled).toContain('opacity: 0.5;');
+    expect(disabled).toContain('opacity: var(--unavailable-opacity);');
   });
 
   it('breaks a long label inside the pill, or gives each action its own row', () => {

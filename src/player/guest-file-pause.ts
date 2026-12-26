@@ -17,20 +17,6 @@ interface GuestFilePause {
 
 let latestPause: GuestFilePause | null = null;
 
-// The file a guest was still receiving when a demo stopped its delivery.
-let interruptedQueueItemId: QueueItemId | null = null;
-
-export function rememberInterruptedGuestFile(queueItemId: QueueItemId | null): void {
-  interruptedQueueItemId = queueItemId;
-}
-
-/** True once, for the host's first position after the demo that names that file. */
-export function takeInterruptedGuestFile(queueItemId: QueueItemId): boolean {
-  if (interruptedQueueItemId !== queueItemId) return false;
-  interruptedQueueItemId = null;
-  return true;
-}
-
 export function clearGuestFilePause(): void {
   latestPause = null;
 }
@@ -76,6 +62,12 @@ function isCurrentPause(pause: GuestFilePause): boolean {
     getCurrentLoadEpoch() === pause.loadEpoch &&
     !isExternalOwner()
   );
+}
+
+/** The host's paused position for this occurrence, while it is still the latest word. */
+export function getGuestFilePauseTime(queueItemId: QueueItemId): number | null {
+  const pause = latestPause;
+  return pause?.queueItemId === queueItemId && isCurrentPause(pause) ? pause.time : null;
 }
 
 /** Snapshot immediately before PREPARE's synchronous media teardown. */

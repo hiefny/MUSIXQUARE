@@ -988,6 +988,8 @@ function echoToast(toast: HTMLElement, displayText: string): void {
 
 interface ToastOptions {
   durationMs?: number;
+  /** Keeps a notice that is still on screen: this one says less than it. */
+  yields?: boolean;
   /** Aborting it takes this toast down, but never a newer one in its place. */
   signal?: AbortSignal;
   /**
@@ -1124,6 +1126,7 @@ export function showToast(msg: unknown, options: ToastOptions = {}): number {
       console.info('[Toast]', displayText);
       return 0;
     }
+    if (options.yields && t.classList.contains('show')) return 0;
 
     const request: ToastRequest = { msg, options };
     if (options.afterWindow) {
@@ -1239,13 +1242,14 @@ function operatorUplinkErrorMessage(code: string | undefined): string {
 }
 
 function standardQueueMutationErrorMessage(reason: string, code: string | null): string {
+  // The host has the request, or gets it as soon as it can: a phone in a
+  // pocket applies it when it wakes. So this is a wait, not a failure.
   if (
-    (reason === 'accept-timeout' || reason === 'settle-timeout') &&
-    isHostSilentFor(HOST_SILENT_FAILURE_MS)
+    reason === 'accept-timeout' ||
+    (reason === 'settle-timeout' && isHostSilentFor(HOST_SILENT_FAILURE_MS))
   ) {
-    return hostSilentMessage();
+    return t(isBrowserReportedOffline() ? 'toast.offline_blocked' : 'playlist.host_answer_pending');
   }
-  if (reason === 'accept-timeout') return t('playlist.host_update_required');
   if (code === 'queue-full') return t('playlist.queue_full');
   if (code === 'invalid-source') return t('youtube.invalid_link');
   if (code === 'playlist-refused') return t('youtube.link_refused');

@@ -128,8 +128,8 @@ describe('transport-health guard (C5-4)', { timeout: 60_000 }, () => {
         replaceIn(
           sources,
           'src/storage/preload.ts',
-          "import { isRecoverablyInterrupted, readTransportHealth } from '../network/transport-health.ts';",
-          "import { readTransportHealth } from '../network/transport-health.ts';",
+          '  isRecoverablyInterrupted,\n  readTransportHealth,\n',
+          '  readTransportHealth,\n',
         ),
       ),
     );

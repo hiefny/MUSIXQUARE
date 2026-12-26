@@ -754,7 +754,7 @@ describe('app UX markup contract', () => {
 
       const disabledRule = declarationsForSelector(`${selector}[aria-disabled='true']`);
       expect(disabledRule, `${selector} disabled style`).toHaveLength(1);
-      expect(disabledRule[0]).toMatch(/opacity:\s*0\.42\s*;/u);
+      expect(disabledRule[0]).toMatch(/opacity:\s*var\(--unavailable-opacity\)\s*;/u);
 
       // Keyboard focus sits behind the keyboard gate (src/ui/hover-pointer.ts).
       const focusRule = declarationsForSelector(
@@ -962,8 +962,12 @@ describe('app UX markup contract', () => {
       { 'min-height': '0', 'min-width': '0', overflow: 'visible' },
     ]);
     // A locked Advanced panel dims like its buttons and still folds away.
-    expect(rules('.reveal-panel.host-ctrl-locked:not(.collapsed)')).toEqual([{ opacity: '0.4' }]);
-    expect(rules('.host-ctrl-locked')[0]).toMatchObject({ opacity: '0.4' });
+    expect(rules('.reveal-panel.host-ctrl-locked:not(.collapsed)')).toEqual([
+      { opacity: 'var(--unavailable-opacity)' },
+    ]);
+    expect(rules('.host-ctrl-locked')[0]).toMatchObject({
+      opacity: 'var(--unavailable-opacity)',
+    });
     // Under reduced motion every reveal and the device chevron change at once.
     expect(reducedOpen).toEqual({ transition: 'none !important' });
     expect(reducedClosed).toEqual({ transition: 'none !important' });

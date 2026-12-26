@@ -1170,7 +1170,7 @@
          stylesheet. It runs after the boot splash so the splash never waits
          for it. The main SPA deliberately does not load third-party
          analytics. Source: browser/classic-runtime/bootstrap.ts -->
-    <script src="/bootstrap.js?cache=v883"></script>
+    <script src="/bootstrap.js?cache=v884"></script>
 
     <!-- Reveal body (toggles body.fouc-loaded) once style.css has parsed.
          Source: browser/classic-runtime/fouc-cleanup.ts -->
@@ -1443,6 +1443,15 @@
             <div class="time-info">
               <span id="time-curr">-:--</span>
               <span id="time-dur">-:--</span>
+              <button
+                type="button"
+                class="slider-default-btn time-live-btn"
+                id="time-live"
+                hidden
+              >
+                <span class="time-live-dot" aria-hidden="true"></span
+                ><span data-i18n="player.live">Live</span>
+              </button>
             </div>
           </div>
 
@@ -1605,14 +1614,14 @@
       data-custom-scroll
     >
       <div class="tab-header">
-        <span class="tab-title" role="heading" aria-level="2" data-i18n="nav.playlist">Playlist</span>
+        <span class="tab-title" role="heading" aria-level="2" data-i18n="nav.playlist_compact">Playlist</span>
         <!-- The tab's heading while the button below stands in for the title. -->
         <span
           class="sr-only"
           id="playlist-switch-heading"
           role="heading"
           aria-level="2"
-          data-i18n="nav.playlist"
+          data-i18n="nav.playlist_compact"
           hidden
           >Playlist</span
         >

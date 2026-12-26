@@ -206,6 +206,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'setup.demo_button': { kinds: ['visible'] },
   'setup.enter_code': { kinds: ['value'] },
   'setup.greeting': { kinds: ['visible'] },
+  'setup.welcome_title': { kinds: ['visible'] },
   'setup.enter_code_connect': { kinds: ['visible'] },
   'setup.scan_qr': { kinds: ['action'] },
   'setup.what_sound': { kinds: ['visible'] },

@@ -130,9 +130,40 @@ describe('short phone held upright', () => {
     expect(css).not.toMatch(/\.ob-desc:(?:is\(\s*)?:?lang\(/);
   });
 
+  it('measures the slides at their final place under a new error line, with reduced motion too', async () => {
+    // The line gives the header its margin back at the moment of measuring.
+    const css = await readFile('css/style.css', 'utf8');
+    const still = css.match(
+      /\n {2}((?:#setup-[^{},]+,\n {2})+#setup-[^{},]+) \{\s*(?:\/\*[^*]*\*\/\s*)?transition-property: none;/,
+    )?.[1];
+    expect(still?.split(/,\s*/)).toEqual(
+      expect.arrayContaining([
+        '#setup-auto-join-area > .setup-header-text',
+        '#setup-auto-join-area > .ob-slider-block',
+        '#setup-auto-join-area .ob-nav-row',
+      ]),
+    );
+  });
+
   it('draws the smaller picture from 660px down, below the 664px of a larger phone', async () => {
     const css = await block('(max-width: 719.98px) and (max-height: 660px)');
     expect(css).toMatch(/#setup-welcome-area \.ob-slide \.ob-icon-circle \{\s*width: 56px;/);
+  });
+});
+
+describe('narrowest phones', () => {
+  it('gives a long button label the sides of the actions and leaves a short one in place', async () => {
+    const css = (await stylesheetLayer('responsive'))
+      .split('@media (max-width: 359.98px) {\n')[1]
+      ?.split('\n  }\n')[0];
+    // The 28px that both sides give up are what the bar may be narrower by, so
+    // its smallest content is as wide as before.
+    expect(css).toMatch(
+      /#setup-actions \{\s*align-self: center;\s*width: auto;\s*min-width: calc\(100% - 56px\);\s*padding-inline: 56px;\s*\}/,
+    );
+    expect(css).toMatch(
+      /#setup-actions\s*> :is\(\.btn-ob-primary, \.btn-ob-secondary\) \{\s*padding-inline: 10px;/,
+    );
   });
 });
 

@@ -749,7 +749,8 @@ function obSlideAreas(): HTMLElement[] {
  * sides; next the picture gets smaller and all of it moves closer together.
  * Where that is not enough the picture and the title stand without the text,
  * which a screen reader still reads. Dots that alone have no room take no text
- * away: a swipe turns the slides, and the area scrolls.
+ * away: a swipe turns the slides, and the area scrolls. Under an error line
+ * they do: what to do next stands there, and it needs the air.
  */
 function fitObSlides(): void {
   const slides = setupEl('ob-slider-viewport');
@@ -770,7 +771,8 @@ function fitObSlides(): void {
   }
   // The slides are as high as the longest of their four texts, whose last line
   // has about 3px of its own space below the letters.
-  if (past(dots) <= 0 || past(slides) <= 3) return;
+  const hasError = !!area.querySelector(':scope > [role="alert"]:not([hidden])');
+  if (past(dots) <= 0 || (!hasError && past(slides) <= 3)) return;
   area.classList.remove(...OB_FIT_CLASSES);
   area.classList.add(OB_NO_TEXT_ROOM_CLASS);
   if (past(dots) > 0) area.classList.add(...OB_FIT_CLASSES);

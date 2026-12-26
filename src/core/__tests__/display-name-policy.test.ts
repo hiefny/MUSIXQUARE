@@ -8,6 +8,20 @@ import {
   sanitizeDisplayNameForValidation,
 } from '../../../cloudflare/display-name-policy.ts';
 
+const JOINED_NAMES = [
+  '\u{1F469}\u200D\u{1F4BB}', // woman technologist
+  '\u{1F469}\u{1F3FD}\u200D\u{1F4BB}', // the same with a skin tone
+  '\u{1F3F3}\uFE0F\u200D\u{1F308}', // rainbow flag
+  '\u2764\uFE0F\u200D\u{1F525}', // heart on fire
+  '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}', // family
+  '\u0639\u0644\u06CC\u200C\u0631\u0636\u0627', // Persian half space
+  '\u0915\u094D\u200D\u0937', // Hindi half form
+  '\u0915\u094D\u200C\u0937', // Hindi visible virama
+  '\u0DC1\u0DCA\u200D\u0DBB\u0DD3', // Sinhala conjunct
+  '\u09B0\u200D\u09CD\u09AF\u09BE', // Bengali ra with a following ya
+  '\u0D05\u0D35\u0D28\u0D4D\u200D', // Malayalam final letter
+];
+
 describe('visible display-name policy', () => {
   it('rejects default-ignorable and blank filler characters anywhere', () => {
     const unsafeCharacters = [
@@ -60,6 +74,24 @@ describe('visible display-name policy', () => {
       0xe007f,
     );
     expect(isSafeVisibleDisplayName(englandFlag)).toBe(true);
+  });
+
+  it('allows a joiner only where the emoji or the spelling needs it', () => {
+    for (const name of JOINED_NAMES) expect(isSafeVisibleDisplayName(name), name).toBe(true);
+    for (const joiner of ['\u200C', '\u200D']) {
+      for (const name of [
+        joiner,
+        `Min${joiner}su`,
+        `\uBBFC${joiner}\uC218`,
+        `Minsu${joiner}`,
+        `\u{1F3B5}${joiner}`,
+        `\u{1F3B5}${joiner}a`,
+        `\u0639${joiner}`,
+        `\u0915${joiner}\u0937`,
+        `\u{1F469}${joiner}${joiner}\u{1F4BB}`,
+      ])
+        expect(isSafeVisibleDisplayName(name), JSON.stringify(name)).toBe(false);
+    }
   });
 
   it('allows only ordinary ASCII spaces in shared display labels', () => {

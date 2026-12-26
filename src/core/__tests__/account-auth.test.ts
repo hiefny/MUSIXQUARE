@@ -217,6 +217,8 @@ class FakeAuthDb {
         .slice(0, limit)
         .map(([account_id, started_at]) => ({ account_id, started_at }));
     }
+    // No account of this double has a key from before the current comparison.
+    if (normalized.includes('nickname_key glob ?1')) return [];
     const row = await this.first(sql, values);
     return row ? [row] : [];
   }

@@ -238,6 +238,8 @@ const JWT_MAX_AGE_SECONDS = 60 * 60;
 const RETURN_TO_MAX_UTF8_BYTES = 1024;
 
 const ACCOUNT_TABLE = 'mxqr_accounts';
+// Selectors and emoji tags, which nickname keys saved earlier can still contain.
+const EARLIER_NICKNAME_KEY_GLOB = '*[\u180B-\u180F\uFE00-\uFE0F\u{E0020}-\u{E01EF}]*';
 const ACCOUNT_STATS_TABLE = 'mxqr_account_stats';
 const SESSION_TABLE = 'mxqr_account_sessions';
 const DELETED_SESSION_TABLE = 'mxqr_account_deleted_sessions';
@@ -1925,6 +1927,33 @@ async function handleSession(
   }
 }
 
+/**
+ * Bring nickname keys saved before the comparison left out selectors and emoji
+ * tags to the current form, so the UNIQUE index sees them match a new claim.
+ * Two accounts whose names already look the same both keep them: OR IGNORE
+ * leaves the later key as it was saved.
+ */
+async function refreshStoredNicknameKeys(db: object): Promise<void> {
+  const rows = await d1All(
+    db,
+    `SELECT account_id, nickname, nickname_key FROM ${ACCOUNT_TABLE} WHERE nickname_key GLOB ?1`,
+    [EARLIER_NICKNAME_KEY_GLOB],
+  );
+  for (const row of rows) {
+    const accountId = row.account_id;
+    const storedKey = row.nickname_key;
+    const currentKey = accountNicknameKey(row.nickname);
+    if (typeof accountId !== 'string' || typeof storedKey !== 'string') continue;
+    if (!currentKey || currentKey === storedKey) continue;
+    await d1Run(
+      db,
+      `UPDATE OR IGNORE ${ACCOUNT_TABLE} SET nickname_key = ?1
+        WHERE account_id = ?2 AND nickname_key = ?3`,
+      [currentKey, accountId, storedKey],
+    );
+  }
+}
+
 async function handleProfile(request: Request, config: ConfiguredAuthConfig): Promise<Response> {
   if (request.method !== 'PATCH') return methodNotAllowed('PATCH');
   if (!mutationAuthorized(request)) return authJson({ error: 'CSRF_FAILED' }, 403);
@@ -1939,6 +1968,7 @@ async function handleProfile(request: Request, config: ConfiguredAuthConfig): Pr
   try {
     const resolved = await requireExpectedAccountSession(request, config);
     if (resolved.error) return resolved.error;
+    await refreshStoredNicknameKeys(config.db);
     let updated;
     try {
       updated = await d1Run(

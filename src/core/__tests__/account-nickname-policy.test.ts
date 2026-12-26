@@ -75,6 +75,21 @@ describe('account nickname length policy', () => {
     expect(normalizeNewAccountNickname('#️1')).toBeNull();
   });
 
+  it('gives names that differ only in characters that do not show one key', () => {
+    expect(accountNicknameKey('\uBBFC\uC218\uFE0F')).toBe('\uBBFC\uC218');
+    expect(accountNicknameKey('A\uFE0Fb\uFE0E')).toBe('ab');
+    // Leaving a selector out can bring a letter and its mark together.
+    expect(accountNicknameKey('e\uFE0F\u0301')).toBe('\u00E9');
+    expect(accountNicknameKey('\u0639\u0644\u06CC\u200C\u0631\u0636\u0627')).toBe(
+      '\u0639\u0644\u06CC\u0631\u0636\u0627',
+    );
+    expect(normalizeNewAccountNickname('\u{1F3F3}\uFE0F\u200D\u{1F308}')).toBe(
+      '\u{1F3F3}\uFE0F\u200D\u{1F308}',
+    );
+    expect(accountNicknameKey('\uFE0F')).toBeNull();
+    expect(normalizeNewAccountNickname('h\uFE0Fost')).toBeNull();
+  });
+
   it('keeps legacy read normalization while bounding NFKC key expansion in storage', () => {
     expect(normalizeAccountNickname(' 민수 ')).toBe('민수');
     expect(normalizeNewAccountNickname(' 민수 ')).toBeNull();

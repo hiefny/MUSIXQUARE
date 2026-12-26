@@ -35,8 +35,6 @@ import {
   getYouTubePlayer,
   getCurrentSessionId,
   setYouTubeSubIndex,
-  updateSubItemIds,
-  updateSubItemTitle,
   updateSubItemTitlesBulk,
   setSubItemsData,
   setYtAutoplayIntent,
@@ -460,58 +458,6 @@ export function broadcastYouTubeSync(isManual = false, stateOverride?: number): 
         : isStandardHostYouTubeEndHoldActive() || isStandardHostYouTubeLocalStartPending()
           ? 1
           : (stateOverride ?? roomState);
-
-    // Sub-index tracking for playlists
-    if (player.getPlaylistIndex) {
-      const sIdx = player.getPlaylistIndex();
-      const currentYouTubeSubIndex = getState('youtube.currentSubIndex') ?? -1;
-
-      // Only trust the IFrame's index if it's NOT -1 (single video mode).
-      // When we use loadVideoById, the iframe loses its playlist context and
-      // returns -1 or undefined. Overwriting our managed index with undefined would break navigation.
-      if (typeof sIdx === 'number' && sIdx !== -1 && sIdx !== currentYouTubeSubIndex) {
-        setYouTubeSubIndex(sIdx);
-
-        const currentItem = getQueueItemById(queueItemId);
-
-        if (currentItem?.playlistId) {
-          const pid = currentItem.playlistId as string;
-
-          // Only update IDs if the player returns a substantial list (> 1).
-          // Prevents the "1-item list poison" when in single-video mode.
-          if (player.getPlaylist) {
-            try {
-              const ids = player.getPlaylist();
-              if (Array.isArray(ids) && ids.length > 1) {
-                const subMap = getState('youtube.subItemsMap') || {};
-                if (!subMap[pid] || subMap[pid].ids.length !== ids.length) {
-                  updateSubItemIds(pid, ids);
-                }
-              }
-            } catch {
-              /* noop */
-            }
-          }
-
-          // Get current video title
-          if (player.getVideoData) {
-            const vData = player.getVideoData();
-            if (vData?.title) {
-              const subMap = getState('youtube.subItemsMap') || {};
-              const existingTitle = subMap[pid]?.titles?.[sIdx];
-              if (existingTitle !== vData.title) {
-                updateSubItemTitle(pid, sIdx, vData.title);
-                broadcast({
-                  type: MSG.YOUTUBE_SUB_TITLE_UPDATE,
-                  playlistId: pid,
-                  updates: [{ index: sIdx, title: vData.title }],
-                });
-              }
-            }
-          }
-        }
-      }
-    }
 
     // Include current video ID for Mix playlist sync
     const videoId = player.getVideoData?.()?.video_id || '';

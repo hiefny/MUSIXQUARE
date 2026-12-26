@@ -40,7 +40,6 @@ interface DialogOptions {
   message?: DialogText;
   buttonText?: DialogText;
   secondaryText?: DialogText;
-  cancelText?: DialogText;
   /**
    * History Back and Escape close the dialog as `back`, a cancel, by
    * default. Set false for a dialog whose primary tap is required; Back and
@@ -433,13 +432,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   const title = dialogText(o.title) || t('common.info');
   const message = dialogText(o.message);
   const buttonText = dialogText(o.buttonText) || t('common.ok');
-  const secondaryTextRaw =
-    o.secondaryText !== undefined && o.secondaryText !== null
-      ? o.secondaryText
-      : o.cancelText !== undefined && o.cancelText !== null
-        ? o.cancelText
-        : '';
-  const secondaryText = dialogText(secondaryTextRaw).trim();
+  const secondaryText = dialogText(o.secondaryText).trim();
   const hasSecondary = !!secondaryText;
   const defaultFocus = o.defaultFocus
     ? String(o.defaultFocus)
@@ -830,7 +823,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   const pageSecondaryText = () =>
     (choicePageShown && stepCfg
       ? dialogText(stepCfg.backText)
-      : dialogText(secondaryTextRaw)
+      : dialogText(o.secondaryText)
     ).trim();
   const secondaryShown = () => !!secondaryBtn && !secondaryBtn.hidden;
   const applyPageCopy = () => {
@@ -1253,8 +1246,4 @@ export function showDialog(opts: DialogOptions | string = {}): Promise<DialogRes
     _dialogQueue.push({ opts, resolve });
     drainDialogQueue();
   });
-}
-
-export function initDialog(): void {
-  log.info('[Dialog] Initialized');
 }

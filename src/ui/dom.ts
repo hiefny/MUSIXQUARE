@@ -1,8 +1,9 @@
 /**
  * MUSIXQUARE — DOM Utilities
  *
- * Manages: animateTransition, escapeHtml, updateTitleWithMarquee,
- * copyTextToClipboard.
+ * Manages: view transitions, the overlay registry with its modal stack, focus
+ * and Back handling, the marquee title, copying, HTML escaping, and helpers
+ * for contenteditable fields.
  */
 
 import { log } from '../core/log.ts';
@@ -11,6 +12,7 @@ import { setManagedTimer } from '../core/timers.ts';
 import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { FULLSCREEN_CHANGE_EVENTS, getFullscreenElement } from '../core/fullscreen.ts';
 import { isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
+import { prefersReducedMotion } from './scroll-motion.ts';
 import { revealWithin } from './scroll-viewport.ts';
 
 /** Look up replaceable UI elements when each operation runs; never cache nodes. */
@@ -380,14 +382,6 @@ export function runWithoutViewTransitions(callback: () => void): void {
   }
 }
 
-function prefersReducedMotion(): boolean {
-  try {
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
-  } catch {
-    return false;
-  }
-}
-
 /** Run each update on its own, so one that throws cannot drop the rest of its transition. */
 function runTransitionUpdates(updates: Array<() => void>): void {
   // An update can add another (a tab listener's call): the loop reaches it.
@@ -671,8 +665,6 @@ function startBatchedTransition(): void {
     }
   }
 }
-
-// ─── HTML Escaping ───────────────────────────────────────────────
 
 // ─── Overlay Registry (single source of truth) ───────────────────
 // One declaration table feeds two effects, both driven by the same set

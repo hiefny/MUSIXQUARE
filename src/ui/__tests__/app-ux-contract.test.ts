@@ -1125,7 +1125,6 @@ describe('app UX markup contract', () => {
     // on the left of Refresh. Closing declines like Back, so only that feature
     // stays unopened and the room stays as it is.
     expect(recoverySource).toContain("secondaryText: t('common.close')");
-    expect(recoverySource).not.toContain('cancelText');
     expect(recoverySource).toContain("return result.action === 'ok' ? 'accept' : 'decline';");
     // No abort signal or room check that would hide or retract it in a room
     // the way the waiting-worker update dialog was before 2026-10-17.

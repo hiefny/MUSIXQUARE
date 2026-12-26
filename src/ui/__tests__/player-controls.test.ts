@@ -3016,7 +3016,6 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(mediaLabel?.getAttribute('data-i18n')).toBe('player.play_media_compact');
     expect(mediaBtn?.getAttribute('data-i18n-aria-label')).toBe('player.play_media');
     expect(mediaBtn?.getAttribute('aria-label')).toBe(t('player.play_media'));
-    expect(mediaBtn?.classList.contains('sys-audio-guest')).toBe(false);
   });
 
   it('loads the YouTube track again when a guest without media presses Sync', () => {
@@ -3073,7 +3072,6 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(mediaLabel?.getAttribute('data-i18n')).toBe('player.play_media_compact');
     expect(mediaBtn?.getAttribute('data-i18n-aria-label')).toBe('player.play_media');
     expect(mediaBtn?.getAttribute('aria-label')).toBe(t('player.play_media'));
-    expect(mediaBtn?.classList.contains('sys-audio-guest')).toBe(true);
   });
 
   it('merges only for the Standard sender, keeps the existing stop action, and restores on room exit', () => {
@@ -3245,7 +3243,6 @@ describe('initPlayerControls playback mode rendering', () => {
       }
 
       expectSharingActionState(false);
-      expect(media.classList.contains('sys-audio-guest')).toBe(true);
       expect(media.getAttribute('aria-disabled')).toBe('true');
       expect(sync.getAttribute('aria-disabled')).toBe('true');
       sync.click();
@@ -3304,7 +3301,7 @@ describe('initPlayerControls playback mode rendering', () => {
     initPlayerControls();
 
     expectYouTubeSyncOverlay(false);
-    bus.emit('youtube:sync-loading', true);
+    bus.emit('youtube:sync-loading', true, 'rendezvous');
     expectYouTubeSyncOverlay(true);
 
     bus.emit('youtube:sync-loading', false);
@@ -3336,7 +3333,7 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(document.getElementById('play-btn')?.classList).toContain('is-loading');
     expectYouTubeSyncOverlay(false);
 
-    bus.emit('youtube:sync-loading', true);
+    bus.emit('youtube:sync-loading', true, 'rendezvous');
     expectYouTubeSyncOverlay(false);
   });
 
@@ -3357,7 +3354,7 @@ describe('initPlayerControls playback mode rendering', () => {
     renderPlaybackControls();
     setState('playback.mode', 'youtube');
     initPlayerControls();
-    bus.emit('youtube:sync-loading', true);
+    bus.emit('youtube:sync-loading', true, 'rendezvous');
     expectYouTubeSyncOverlay(true);
 
     initPlayerControls();

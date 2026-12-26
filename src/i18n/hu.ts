@@ -11,7 +11,9 @@ const hu: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Alakítsd a telefonokat, táblagépeket és számítógépeket egyetlen szinkronizált vezeték nélküli hangrendszerré. Játssz le együtt zenét, YouTube-videókat és rendszerhangot közvetlenül a böngészőben, telepítés nélkül.',
-  'app.start_failed': 'Az alkalmazást nem sikerült elindítani.',
+  'app.start_failed': 'Az alkalmazást nem sikerült elindítani',
+  'app.start_failed_hint': 'Ellenőrizd az internetkapcsolatot, majd próbáld újra.',
+  'app.javascript_title': 'Engedélyezd a JavaScriptet',
   'app.javascript_required':
     'A MUSIXQUARE használatához JavaScript szükséges. Engedélyezd a JavaScriptet a böngésző beállításaiban, majd próbáld újra.',
 

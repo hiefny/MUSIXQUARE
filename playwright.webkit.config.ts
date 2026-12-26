@@ -20,7 +20,7 @@ export default defineConfig({
     'chat-limit.test.ts',
     'chat-undo-redo.test.ts',
     'debug-overlay-copy.test.ts',
-    'maintenance-inline-logo.test.ts',
+    'maintenance-page.test.ts',
     'setup-carousel-autoplay.test.ts',
     'setup-youtube-activation.test.ts',
     'setup-qr-motion.test.ts',

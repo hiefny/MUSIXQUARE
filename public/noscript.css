@@ -1,19 +1,36 @@
+/* Linked inside <noscript> (index.html), so it applies only while scripts are
+   off. The page then shows one notice, drawn by css/style.css: nothing of the
+   app works, and nothing would lift the boot splash. The built css/style.css
+   raises the weight of its selectors, so each rule here needs !important. */
 body {
   opacity: 1 !important;
   animation: none !important;
 }
 
-.bootstrap-failure {
-  display: none !important;
-  animation: none !important;
-}
-
-/* Without scripting nothing ever lifts the boot splash (index.html). */
-.boot-splash {
+body > :not(noscript) {
   display: none !important;
 }
 
-/* Korean breaks between any two syllables; keep its words whole. */
-.noscript-fallback:lang(ko) {
-  word-break: keep-all;
+/* The script that reads the theme did not run, and a page without a theme is
+   drawn in the dark one: here the device's light theme decides. */
+@media (prefers-color-scheme: light) {
+  html {
+    --bg: #fafafb !important;
+    --surface-1: #ffffff !important;
+    --text-main: #303540 !important;
+    --text-sub: #585f66 !important;
+    --primary-filled-hover: #3178eb !important;
+    color-scheme: light !important;
+  }
+}
+
+@media (prefers-color-scheme: light) and (prefers-contrast: more) {
+  html {
+    --bg: #f2f2f2 !important;
+    --text-main: #000000 !important;
+    --text-sub: #111111 !important;
+    --primary: #0047a8 !important;
+    --primary-filled: #0047a8 !important;
+    --primary-filled-hover: #003f99 !important;
+  }
 }

@@ -13,7 +13,9 @@ const zhHans: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     '将手机、平板电脑和电脑连接成一套同步的无线音响系统。无需安装，即可在浏览器中一起播放音乐、YouTube 和系统音频。',
-  'app.start_failed': '无法启动应用。',
+  'app.start_failed': '无法启动应用',
+  'app.start_failed_hint': '请检查互联网连接，然后重试。',
+  'app.javascript_title': '请启用 JavaScript',
   'app.javascript_required':
     'MUSIXQUARE 需要 JavaScript。请在浏览器设置中启用 JavaScript，然后重试。',
   // Common

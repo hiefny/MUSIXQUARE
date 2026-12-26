@@ -11,7 +11,9 @@ const el: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Μετατρέψτε τηλέφωνα, tablet και υπολογιστές σε ένα ενιαίο συγχρονισμένο ασύρματο ηχοσύστημα. Αναπαράγετε μαζί μουσική, περιεχόμενο από το YouTube και ήχο συστήματος απευθείας στον φυλλομετρητή. Δεν απαιτείται εγκατάσταση.',
-  'app.start_failed': 'Δεν ήταν δυνατή η εκκίνηση της εφαρμογής.',
+  'app.start_failed': 'Δεν ήταν δυνατή η εκκίνηση της εφαρμογής',
+  'app.start_failed_hint': 'Ελέγξτε τη σύνδεσή σας στο διαδίκτυο και δοκιμάστε ξανά.',
+  'app.javascript_title': 'Ενεργοποιήστε τη JavaScript',
   'app.javascript_required':
     'Το MUSIXQUARE απαιτεί JavaScript. Ενεργοποιήστε τη JavaScript στις ρυθμίσεις του φυλλομετρητή σας και δοκιμάστε ξανά.',
 

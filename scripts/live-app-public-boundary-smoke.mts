@@ -610,8 +610,8 @@ export async function verifyUnknownHtmlRouteBoundary({
     !head ||
     !validUnknownRouteHeaders(get) ||
     !validUnknownRouteHeaders(head) ||
-    !get.body.includes('Invalid URL.') ||
-    !get.body.includes('aria-label="Go to MUSIXQUARE"') ||
+    !get.body.includes('data-notice="not-found"') ||
+    !get.body.includes('Page not found') ||
     head.body !== ''
   ) {
     throw new Error('Unknown HTML routes do not preserve branded true 404 responses');

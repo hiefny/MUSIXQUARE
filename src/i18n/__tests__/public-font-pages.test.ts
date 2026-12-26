@@ -668,7 +668,7 @@ describe('the document pages, translate and the sitemap', () => {
   });
 });
 
-describe('the blog, history, design system, events and 404 pages', () => {
+describe('the blog, history, design system and events pages, and the lone windows', () => {
   const EDITORIAL = 'public/editorial-base.css';
   const PAGES: readonly PublicFontPage[] = [
     {
@@ -701,13 +701,6 @@ describe('the blog, history, design system, events and 404 pages', () => {
       sheets: ['public/events/event.css'],
       htmlLangs: ['ko', 'en'],
     },
-    {
-      html: 'public/404.html',
-      dist: '404.html',
-      rest: 'body',
-      sheets: [],
-      htmlLangs: ['en'],
-    },
   ];
   const SOURCES = PAGES.map(({ html }) => html);
 
@@ -735,7 +728,11 @@ describe('the blog, history, design system, events and 404 pages', () => {
   it('keeps the root text of each page on the shared stack with the system fallback', () => {
     const shared =
       /font-family: var\(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif\);/u;
-    for (const file of ['public/events/event.css', 'public/404.html', 'public/blog/index.html']) {
+    for (const file of [
+      'public/events/event.css',
+      'public/notice-window.css',
+      'public/blog/index.html',
+    ]) {
       expect(read(file), file).toMatch(shared);
     }
     expect(read('public/events/event.css')).toMatch(
@@ -763,36 +760,40 @@ describe('the blog, history, design system, events and 404 pages', () => {
     ]);
   });
 
-  it("draws the sign-in completion page with the app's faces through its script, not its links", () => {
-    // public/account-complete.html belongs to the app (src/ui/account.ts and
-    // the service worker's install list), and its deferred script tells the
-    // app the sign-in finished, which a linked sheet would hold back. So it
-    // links no shared sheet: the script adds them once its message is out
-    // (src/ui/__tests__/account-complete.test.ts), and its own sheet is held
-    // to the public sheets' rules and reads the app's stacks in every UI
-    // language the window shows.
-    expect(PUBLIC_FONT_PAGES.map(({ html }) => html)).not.toContain('public/account-complete.html');
-    expect(read('public/account-complete.html')).not.toMatch(/\/web-fonts\/|\/han-order\.js/u);
-    const completion = PUBLIC_FONT_PAGE_EXCLUSIONS.find(
-      ({ html }) => html === 'public/account-complete.html',
-    );
-    expect(completion?.sheet).toBe('public/account-complete.css');
-    const sheet = completion?.sheet ?? '';
-    expect(publicFontCssProblems(read(sheet), PUBLIC_LITERAL_FONT_FAMILIES)).toEqual([]);
-    expectAppStacks({
-      html: 'public/account-complete.html',
-      dist: null,
-      rest: 'none',
-      sheets: [sheet],
-      htmlLangs: LANGUAGE_OPTIONS.map(({ htmlLang }) => htmlLang),
-    });
-    expect(koreanEnglishSplits([sheet])).toEqual([]);
+  it.each(['public/account-complete.html', 'public/404.html'])(
+    "draws %s with the app's faces through its script, not its links",
+    (html) => {
+      // The sign-in completion page belongs to the app (src/ui/account.ts and
+      // the service worker's install list), and its deferred script tells the
+      // app the sign-in finished, which a linked sheet would hold back. So it
+      // links no shared sheet: the script adds them once its message is out
+      // (src/ui/__tests__/account-complete.test.ts). The missing page is the
+      // same window with another notice. Their own sheet is held to the public
+      // sheets' rules and reads the app's stacks in every UI language.
+      expect(PUBLIC_FONT_PAGES.map((page) => page.html)).not.toContain(html);
+      expect(read(html)).not.toMatch(/\/web-fonts\/|\/han-order\.js/u);
+      const lone = PUBLIC_FONT_PAGE_EXCLUSIONS.find((exclusion) => exclusion.html === html);
+      expect(lone?.sheet).toBe('public/notice-window.css');
+      const sheet = lone?.sheet ?? '';
+      expect(publicFontCssProblems(read(sheet), PUBLIC_LITERAL_FONT_FAMILIES)).toEqual([]);
+      expectAppStacks({
+        html,
+        dist: null,
+        rest: 'none',
+        sheets: [sheet],
+        htmlLangs: LANGUAGE_OPTIONS.map(({ htmlLang }) => htmlLang),
+      });
+      expect(koreanEnglishSplits([sheet])).toEqual([]);
+    },
+  );
+
+  it('names a sheet for the lone windows only', () => {
     // The other exceptions load their own fonts and name no sheet.
     expect(
       PUBLIC_FONT_PAGE_EXCLUSIONS.filter(({ sheet: own }) => own !== undefined).map(
         ({ html }) => html,
       ),
-    ).toEqual(['public/account-complete.html']);
+    ).toEqual(['public/account-complete.html', 'public/404.html']);
   });
 });
 
@@ -886,6 +887,7 @@ describe('every page source and built page is a registered public page or a reco
     expect(PUBLIC_FONT_PAGE_EXCLUSIONS.map(({ html }) => html)).toEqual([
       'index.html',
       'public/account-complete.html',
+      'public/404.html',
       'public/screensaver.html',
       'public/designsystem/loading.html',
     ]);

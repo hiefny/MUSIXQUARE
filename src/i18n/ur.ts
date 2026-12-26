@@ -11,7 +11,9 @@ const ur: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'فونز، ٹیبلٹس اور کمپیوٹرز کو ایک ہم وقت وائرلیس آڈیو سسٹم میں بدلیں۔ کسی چیز کو انسٹال کیے بغیر اپنے براؤزر میں موسیقی، YouTube اور سسٹم آڈیو ساتھ چلائیں۔',
-  'app.start_failed': 'ایپ شروع نہیں ہو سکی۔',
+  'app.start_failed': 'ایپ شروع نہیں ہو سکی',
+  'app.start_failed_hint': 'اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔',
+  'app.javascript_title': 'JavaScript آن کریں',
   'app.javascript_required':
     'MUSIXQUARE کے لیے JavaScript ضروری ہے۔ اپنے براؤزر کی ترتیبات میں JavaScript آن کریں اور دوبارہ کوشش کریں۔',
 

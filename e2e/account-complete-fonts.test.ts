@@ -3,7 +3,7 @@
  * the app tab that sign-in finished before it asks for any font, then draws
  * its text with the app's faces through the shared sheets its script adds
  * (/web-fonts/). Until the faces are ready the text waits invisible, 600 ms
- * at most (public/account-complete.css), so it never shows in a device font
+ * at most (public/notice-window.css), so it never shows in a device font
  * first and never stays hidden: a sheet that fails shows it at once in the
  * device's fonts, one that never answers lets the wait end by itself, and
  * faces that cannot load leave the text to the device's fonts at the end of
@@ -24,8 +24,10 @@ import { expect, test, type Page } from '@playwright/test';
 const COMPLETION_PATH = '/account-complete.html?accountClient=e2e-0001&accountAuth=cancelled';
 const SUCCESS_PATH = '/account-complete.html?accountClient=e2e-0001';
 
-const CANCELLED_KO = '로그인이 취소됐어요.';
-const SUCCESS_KO = '로그인이 완료됐어요. 이 창을 닫아도 돼요.';
+// The title says how it ended; both outcomes say the same below it.
+const CANCELLED_KO = '로그인 취소';
+const SUCCESS_KO = '로그인 완료';
+const CLOSE_KO = '이 창을 닫아도 돼요.';
 
 test.use({ locale: 'ko-KR', serviceWorkers: 'block' });
 
@@ -57,39 +59,43 @@ test.beforeEach(async ({ context }) => {
       if (node instanceof HTMLLinkElement) order.push(`link ${node.getAttribute('href') ?? ''}`);
       return appendChild.call(this, node) as T;
     };
-    // Every animation frame: whether the message or the button draws its
-    // text, that text, and how many faces are loading and loaded.
+    // Every animation frame: whether the title, the message or the button draws
+    // its text, the title, and how many faces are loading and loaded.
     const frames: [visible: number, text: string, loading: number, loaded: number][] = [];
     Object.assign(window, { __completionFrames: frames });
     const transparent = /^rgba\([^)]*,\s*0\)$|^transparent$/u;
     const sample = () => {
+      const title = document.getElementById('account-complete-title');
       const message = document.getElementById('account-complete-message');
       const button = document.getElementById('account-complete-close');
-      if (message && button) {
+      if (title && message && button) {
         let loading = 0;
         let loaded = 0;
         document.fonts.forEach((face) => {
           if (face.status === 'loading') loading += 1;
           else if (face.status === 'loaded') loaded += 1;
         });
-        const visible =
-          !transparent.test(getComputedStyle(message).color) ||
-          !transparent.test(getComputedStyle(button).color);
-        frames.push([visible ? 1 : 0, message.textContent?.trim() ?? '', loading, loaded]);
+        const visible = [title, message, button].some(
+          (part) => !transparent.test(getComputedStyle(part).color),
+        );
+        frames.push([visible ? 1 : 0, title.textContent?.trim() ?? '', loading, loaded]);
       }
       if (frames.length < 600) requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
     // The success window closes itself: keep it open, and note whether its
-    // message was drawn, the root's mark and the frames sampled so far when it
+    // text was drawn, the root's mark and the frames sampled so far when it
     // would have closed.
     const closes: SuccessClose[] = [];
     Object.assign(window, { __completionCloses: closes });
     window.close = () => {
+      const title = document.getElementById('account-complete-title');
       const message = document.getElementById('account-complete-message');
       closes.push({
-        drawn: message !== null && !transparent.test(getComputedStyle(message).color),
-        text: message?.textContent?.trim() ?? '',
+        drawn: [title, message].every(
+          (part) => part !== null && !transparent.test(getComputedStyle(part).color),
+        ),
+        text: title?.textContent?.trim() ?? '',
         mark: document.documentElement.getAttribute('data-mxqr-fonts'),
         frames: frames.length,
       });
@@ -100,6 +106,7 @@ test.beforeEach(async ({ context }) => {
 interface WindowState {
   readonly order: string[];
   readonly mark: string | null;
+  readonly title: string;
   readonly message: string;
   readonly color: string;
   readonly family: string;
@@ -109,8 +116,9 @@ interface WindowState {
 
 function windowState(page: Page): Promise<WindowState> {
   return page.evaluate(() => {
+    const title = document.getElementById('account-complete-title');
     const message = document.getElementById('account-complete-message');
-    if (!message) throw new Error('the completion message is missing');
+    if (!title || !message) throw new Error('the completion text is missing');
     const style = getComputedStyle(message);
     const loaded: string[] = [];
     document.fonts.forEach((face) => {
@@ -119,6 +127,7 @@ function windowState(page: Page): Promise<WindowState> {
     return {
       order: (window as unknown as { __completionOrder: string[] }).__completionOrder,
       mark: document.documentElement.getAttribute('data-mxqr-fonts'),
+      title: title.textContent?.trim() ?? '',
       message: message.textContent?.trim() ?? '',
       color: style.color,
       family: style.fontFamily,
@@ -148,11 +157,12 @@ test('sends its completion message first, then draws its text with the app faces
     'link /web-fonts/stacks.css',
   ]);
   expect(state.headLinks).toEqual([
-    '/account-complete.css all',
+    '/notice-window.css all',
     '/web-fonts/first.css all',
     '/web-fonts/stacks.css all',
   ]);
-  expect(state.message).toBe(CANCELLED_KO);
+  expect(state.title).toBe(CANCELLED_KO);
+  expect(state.message).toBe(CLOSE_KO);
   expect(drawn(state.color)).toBe(true);
   expect(state.family).toMatch(/^Inter, "?MUSIXQUARE Hangul"?,/u);
   // The faces of the Korean copy: Inter for the full stop, MUSIXQUARE Hangul.
@@ -207,7 +217,8 @@ test('shows its text when the wait ends, if the shared sheets never answer', asy
   const shown = await page.evaluate(() => performance.now());
   const state = await windowState(page);
   expect(state.mark).toBeNull();
-  expect(state.message).toBe(CANCELLED_KO);
+  expect(state.title).toBe(CANCELLED_KO);
+  expect(state.message).toBe(CLOSE_KO);
   // The wait is 600 ms; allow a slow runner, never seconds.
   expect(shown - started).toBeLessThan(2_000);
 });
@@ -221,7 +232,8 @@ test("shows its text in the device's fonts when its faces cannot load", async ({
   // so the device's fonts at the end of that stack draw it, and the script's
   // mark, not the capped wait, shows it.
   expect(state.mark).toBe('app');
-  expect(state.message).toBe(CANCELLED_KO);
+  expect(state.title).toBe(CANCELLED_KO);
+  expect(state.message).toBe(CLOSE_KO);
   expect(drawn(state.color)).toBe(true);
   expect(state.family).toMatch(/^Inter, "?MUSIXQUARE Hangul"?,/u);
   expect(state.loadedFamilies).toEqual([]);
@@ -241,7 +253,8 @@ test("shows its text at once in the device's fonts when a shared sheet fails", a
   await page.waitForSelector(':root[data-mxqr-fonts]', { state: 'attached' });
   const state = await windowState(page);
   expect(state.mark).toBe('device');
-  expect(state.message).toBe(CANCELLED_KO);
+  expect(state.title).toBe(CANCELLED_KO);
+  expect(state.message).toBe(CLOSE_KO);
   expect(drawn(state.color)).toBe(true);
   // Without stacks.css the text reads the device's fonts, the sheet's fallback.
   expect(state.family).toMatch(
@@ -255,12 +268,13 @@ test("keeps the app's stacks for print when the faces' sheet fails", async ({ pa
   await page.waitForSelector(':root[data-mxqr-fonts]', { state: 'attached' });
   const state = await windowState(page);
   expect(state.mark).toBe('device');
-  expect(state.message).toBe(CANCELLED_KO);
+  expect(state.title).toBe(CANCELLED_KO);
+  expect(state.message).toBe(CLOSE_KO);
   expect(drawn(state.color)).toBe(true);
   // stacks.css has loaded but stays for print: without first.css its stacks
   // would name faces nothing declares, so the device's fonts draw the text.
   expect(state.headLinks).toEqual([
-    '/account-complete.css all',
+    '/notice-window.css all',
     '/web-fonts/first.css print',
     '/web-fonts/stacks.css print',
   ]);

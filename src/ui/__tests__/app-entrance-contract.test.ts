@@ -106,12 +106,8 @@ describe('app entrance choreography contract', () => {
     expect(readFileSync(resolve('public/noscript.css'), 'utf8')).toMatch(
       /body\s*\{[\s\S]*?opacity:\s*1\s*!important;/u,
     );
-    // Korean words stay whole there too.
-    expect(readFileSync(resolve('public/noscript.css'), 'utf8')).toMatch(
-      /\.noscript-fallback:lang\(ko\)\s*\{\s*word-break:\s*keep-all;/u,
-    );
     expect(appMarkup).toMatch(
-      /id="bootstrap-failure"[\s\S]*?role="alert"[\s\S]*?<form method="get">[\s\S]*?<button id="bootstrap-retry" type="submit" data-i18n="common\.retry">/u,
+      /id="bootstrap-failure"[\s\S]*?role="alert"[\s\S]*?<form class="[^"]*" method="get">[\s\S]*?<button id="bootstrap-retry" class="dialog-primary" type="submit" data-i18n="common\.retry">/u,
     );
     expect(appStylesheet).toMatch(
       /html\.setup-boot-failed \.bootstrap-failure\s*\{\s*display:\s*flex;/u,

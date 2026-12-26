@@ -1203,9 +1203,22 @@
       YouTube, and system audio together in your browser, with no installation required.
     </p>
 
+    <!-- Both notices are drawn with the app's own dialog; css/style.css only
+         places them. Without scripts, public/noscript.css hides the rest of the
+         page and follows the device's theme. -->
     <noscript>
-      <div class="noscript-fallback" data-i18n="app.javascript_required">
-        MUSIXQUARE requires JavaScript. Enable JavaScript in your browser settings and try again.
+      <div class="noscript-fallback">
+        <div class="dialog">
+          <div class="dialog-header">
+            <strong class="dialog-title" data-i18n="app.javascript_title">Turn on JavaScript</strong>
+          </div>
+          <p class="dialog-message" data-i18n="app.javascript_required">
+            MUSIXQUARE requires JavaScript. Enable JavaScript in your browser settings and try again.
+          </p>
+          <form class="dialog-actions adaptive-action-group" method="get">
+            <button class="dialog-primary" type="submit" data-i18n="common.retry">Retry</button>
+          </form>
+        </div>
       </div>
     </noscript>
 
@@ -1215,11 +1228,21 @@
       role="alert"
       aria-labelledby="bootstrap-failure-title"
     >
-      <strong id="bootstrap-failure-title">MUSIXQUARE</strong>
-      <p data-i18n="app.start_failed">The app couldn't start.</p>
-      <form method="get">
-        <button id="bootstrap-retry" type="submit" data-i18n="common.retry">Retry</button>
-      </form>
+      <div class="dialog">
+        <div class="dialog-header">
+          <strong id="bootstrap-failure-title" class="dialog-title" data-i18n="app.start_failed"
+            >The app couldn't start</strong
+          >
+        </div>
+        <p class="dialog-message" data-i18n="app.start_failed_hint">
+          Check your internet connection and try again.
+        </p>
+        <form class="dialog-actions adaptive-action-group" method="get">
+          <button id="bootstrap-retry" class="dialog-primary" type="submit" data-i18n="common.retry">
+            Retry
+          </button>
+        </form>
+      </div>
     </section>
 
     <header id="main-header">

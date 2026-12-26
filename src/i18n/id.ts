@@ -13,7 +13,9 @@ const id: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Ubah ponsel, tablet, dan komputer menjadi satu sistem audio nirkabel yang tersinkron. Putar musik, YouTube, dan audio sistem bersama langsung di browser tanpa instalasi.',
-  'app.start_failed': 'Aplikasi tidak dapat dimulai.',
+  'app.start_failed': 'Aplikasi tidak dapat dimulai',
+  'app.start_failed_hint': 'Periksa koneksi internet Anda, lalu coba lagi.',
+  'app.javascript_title': 'Aktifkan JavaScript',
   'app.javascript_required':
     'MUSIXQUARE memerlukan JavaScript. Aktifkan JavaScript di pengaturan browser Anda, lalu coba lagi.',
   // Common

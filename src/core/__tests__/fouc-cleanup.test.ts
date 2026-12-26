@@ -67,7 +67,8 @@ describe('FOUC cleanup fallback', () => {
       // A room link and `/` are served in English; bootstrap.js sets the language.
       const { window } = new JSDOM(
         `<!doctype html><html lang="${htmlLang}" class="setup-boot-block"><body>
-          <div id="bootstrap-failure"><p>The app couldn't start.</p>
+          <div id="bootstrap-failure"><strong id="bootstrap-failure-title">The app couldn't start</strong>
+          <p>Check your internet connection and try again.</p>
           <button id="bootstrap-retry">Retry</button></div></body></html>`,
         { runScripts: 'outside-only' },
       );
@@ -79,8 +80,11 @@ describe('FOUC cleanup fallback', () => {
       script.dispatchEvent(new window.Event('error'));
 
       expect(window.document.documentElement.classList).toContain('setup-boot-failed');
-      expect(window.document.querySelector('#bootstrap-failure p')?.textContent).toBe(
+      expect(window.document.getElementById('bootstrap-failure-title')?.textContent).toBe(
         APP_DICTIONARIES[code]['app.start_failed'],
+      );
+      expect(window.document.querySelector('#bootstrap-failure p')?.textContent).toBe(
+        APP_DICTIONARIES[code]['app.start_failed_hint'],
       );
       expect(window.document.getElementById('bootstrap-retry')?.textContent).toBe(
         APP_DICTIONARIES[code]['common.retry'],

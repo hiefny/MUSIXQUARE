@@ -14537,8 +14537,8 @@ describe('Cloudflare app worker invite route', () => {
         );
         const body = await response.text();
         if (method === 'GET') {
-          expect(body, pathname).toContain('Invalid URL.');
-          expect(body, pathname).toContain('aria-label="Go to MUSIXQUARE"');
+          expect(body, pathname).toContain('data-notice="not-found"');
+          expect(body, pathname).toContain('Page not found');
           expect(body, pathname).toContain(
             '<meta property="og:image" content="https://musixquare.com/og-404.png"',
           );

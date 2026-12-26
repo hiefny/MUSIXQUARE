@@ -13,7 +13,9 @@ const zhHant: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     '將手機、平板電腦和電腦連接成一套同步的無線音響系統。無需安裝，即可在瀏覽器中一起播放音樂、YouTube 和系統音訊。',
-  'app.start_failed': '無法啟動應用程式。',
+  'app.start_failed': '無法啟動應用程式',
+  'app.start_failed_hint': '請檢查網際網路連線，然後再試一次。',
+  'app.javascript_title': '請啟用 JavaScript',
   'app.javascript_required':
     'MUSIXQUARE 需要 JavaScript。請在瀏覽器設定中啟用 JavaScript，然後再試一次。',
   // Common

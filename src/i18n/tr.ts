@@ -10,7 +10,9 @@ const tr: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Telefonları, tabletleri ve bilgisayarları tek bir senkronize kablosuz ses sistemine dönüştürün. Müzik, YouTube ve sistem sesini kurulum gerektirmeden tarayıcınızda birlikte oynatın.',
-  'app.start_failed': 'Uygulama başlatılamadı.',
+  'app.start_failed': 'Uygulama başlatılamadı',
+  'app.start_failed_hint': 'İnternet bağlantını kontrol edip tekrar dene.',
+  'app.javascript_title': 'JavaScript’i etkinleştir',
   'app.javascript_required':
     'MUSIXQUARE için JavaScript gerekir. Tarayıcı ayarlarından JavaScript’i etkinleştirip tekrar dene.',
 

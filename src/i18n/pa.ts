@@ -12,7 +12,9 @@ const pa: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ਫ਼ੋਨਾਂ, ਟੈਬਲੇਟਾਂ ਅਤੇ ਕੰਪਿਊਟਰਾਂ ਨੂੰ ਇੱਕ ਸਿੰਕ ਕੀਤੇ ਵਾਇਰਲੈੱਸ ਆਡੀਓ ਸਿਸਟਮ ਵਿੱਚ ਬਦਲੋ। ਕੁਝ ਵੀ ਇੰਸਟਾਲ ਕੀਤੇ ਬਿਨਾਂ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਸੰਗੀਤ, YouTube ਅਤੇ ਸਿਸਟਮ ਆਡੀਓ ਇਕੱਠੇ ਚਲਾਓ।',
-  'app.start_failed': 'ਐਪ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕੀ।',
+  'app.start_failed': 'ਐਪ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕੀ',
+  'app.start_failed_hint': 'ਆਪਣਾ ਇੰਟਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਵੇਖੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+  'app.javascript_title': 'JavaScript ਚਾਲੂ ਕਰੋ',
   'app.javascript_required':
     'MUSIXQUARE ਲਈ JavaScript ਜ਼ਰੂਰੀ ਹੈ। ਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ JavaScript ਚਾਲੂ ਕਰੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
 

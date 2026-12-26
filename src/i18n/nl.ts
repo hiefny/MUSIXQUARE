@@ -15,7 +15,9 @@ const nl: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Maak van telefoons, tablets en computers één gesynchroniseerd draadloos audiosysteem. Speel muziek, YouTube en systeemaudio samen af in je browser, zonder iets te installeren.',
-  'app.start_failed': 'De app kon niet worden gestart.',
+  'app.start_failed': 'De app kon niet worden gestart',
+  'app.start_failed_hint': 'Controleer je internetverbinding en probeer het opnieuw.',
+  'app.javascript_title': 'Schakel JavaScript in',
   'app.javascript_required':
     'MUSIXQUARE heeft JavaScript nodig. Schakel JavaScript in via de instellingen van je browser en probeer het opnieuw.',
   // Common

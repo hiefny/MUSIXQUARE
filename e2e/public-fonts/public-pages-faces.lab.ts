@@ -4,11 +4,11 @@
  * (/web-fonts/stacks.css) say, in a production build (plan §6 items 4 and 5
  * of the public-page font train; opt-in, never in the default suite).
  *
- * For About in eleven languages, the blog, history, events in Korean, 404
- * and the sign-in completion page in Korean and Japanese (once its script
- * has marked the root: it adds the shared sheets itself after its
- * completion message and keeps its text invisible until the faces are
- * ready), each visible grapheme is copied
+ * For About in eleven languages, the blog, history, events in Korean, and
+ * the missing page and the sign-in window in Korean and Japanese (once
+ * their script has marked the root: it adds the shared sheets itself, the
+ * sign-in window after its completion message, and keeps the text invisible
+ * until the faces are ready), each visible grapheme is copied
  * into a hidden probe with its element's computed font properties, and
  * CSS.getPlatformFontsForNode reads the face Chromium draws it with:
  * - the face is the first family of the element's stack whose declared
@@ -23,8 +23,8 @@
  *   Hebrew and Devanagari their Noto family. Code is skipped (device
  *   monospace);
  * - the shared sheets and /han-order.js are requested once each (events: no
- *   rest.css; the sign-in completion page: no /han-order.js, and rest.css
- *   only in a language whose own faces it declares), no face is in error,
+ *   rest.css; the missing page and the sign-in window: no /han-order.js, and
+ *   rest.css only in a language whose own faces it declares), no face is in error,
  *   nothing retired is requested, and nothing is wider than a 390 px phone;
  * - the Korean and English About pages draw one mixed line pixel for pixel
  *   alike, as the app does since 9.0.29.
@@ -52,7 +52,7 @@ interface FacePage {
   readonly han: string;
   /** How the page loads the shared sheets. */
   readonly sheets: 'all' | 'no-rest';
-  /** Whether it loads /han-order.js (every page but the sign-in completion page). */
+  /** Whether it loads /han-order.js (every page but the missing page and the sign-in window). */
   readonly marker: boolean;
   /** A selector the page matches once its text may be read (its script's mark). */
   readonly ready?: string;
@@ -105,18 +105,28 @@ const PAGES: readonly FacePage[] = [
     sheets: 'no-rest',
     marker: true,
   },
+  // The windows that stand alone: their script adds the shared sheets (the
+  // sign-in window's once its completion message is out), rest.css only where
+  // the language's own faces live there, and no /han-order.js (no copy draws a
+  // character whose face follows the Han order).
   {
-    name: '404',
+    name: '404 (ko)',
     path: '/404.html',
-    locale: 'en-US',
+    locale: 'ko-KR',
     han: 'Noto Sans KR',
-    sheets: 'all',
-    marker: true,
+    sheets: 'no-rest',
+    marker: false,
+    ready: ':root[data-mxqr-fonts="app"]',
   },
-  // The app's sign-in completion page: its script adds the shared sheets
-  // once its completion message is out, rest.css only where its language's
-  // own faces live there, and no /han-order.js (no copy draws a character
-  // whose face follows the Han order).
+  {
+    name: '404 (ja)',
+    path: '/404.html',
+    locale: 'ja-JP',
+    han: 'Noto Sans JP',
+    sheets: 'all',
+    marker: false,
+    ready: ':root[data-mxqr-fonts="app"]',
+  },
   {
     name: 'sign-in completion (ko)',
     path: '/account-complete.html?accountClient=lab-0001',

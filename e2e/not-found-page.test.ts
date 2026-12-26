@@ -1,91 +1,78 @@
-import { expect, test } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
 
-const VIEWPORTS = [
-  { name: 'mobile portrait', width: 390, height: 844 },
-  { name: 'desktop', width: 1_440, height: 900 },
-  { name: 'short landscape', width: 844, height: 390 },
-] as const;
-const EDGE_TOLERANCE_PX = 1;
+import { expectNoticeWindow, NOTICE_VIEWPORTS } from './helpers/notice-window.ts';
 
-test.describe('custom not-found page', () => {
-  for (const viewport of VIEWPORTS) {
-    test(`keeps its return link left-aligned and unclipped in ${viewport.name}`, async ({
+test.use({ serviceWorkers: 'block' });
+
+/** Answers an address nothing is at with the built page, as the App Worker does. */
+async function openMissingPage(page: Page, baseURL: string | undefined, path: string) {
+  const origin = new URL(baseURL ?? '').origin;
+  await page.route(`${origin}${path}`, async (route) => {
+    const response = await route.fetch({ url: `${origin}/404.html` });
+    await route.fulfill({ response, status: 404 });
+  });
+  const response = await page.goto(path);
+  expect(response?.status()).toBe(404);
+}
+
+test.describe('missing page', () => {
+  for (const viewport of NOTICE_VIEWPORTS) {
+    test(`shows one window in the middle of the page in ${viewport.name}`, async ({
       page,
+      baseURL,
     }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
-      await page.setContent(await readFile('public/404.html', 'utf8'), {
-        waitUntil: 'domcontentloaded',
-      });
+      await openMissingPage(page, baseURL, '/no-such-page');
 
-      const heading = page.getByRole('heading', { level: 1, name: 'Invalid URL.' });
-      const cta = page.getByRole('link', { name: 'Go to MUSIXQUARE' });
-      const goToLabel = cta.getByText('Go to', { exact: true });
-      await expect(heading).toBeVisible();
-      await expect(cta).toBeVisible();
-      await expect(goToLabel).toBeVisible();
-      await expect(cta).toHaveAttribute('href', 'https://musixquare.com/');
-      await expect(cta).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-
-      const labelBox = await goToLabel.boundingBox();
-      if (!labelBox) throw new Error('Missing visible Go to label geometry');
-
-      const geometry = await page.evaluate(() => {
-        const box = (selector: string) => {
-          const element = document.querySelector<HTMLElement>(selector);
-          if (!element) throw new Error(`Missing not-found layout target: ${selector}`);
-          const rect = element.getBoundingClientRect();
-          return {
-            top: rect.top,
-            right: rect.right,
-            bottom: rect.bottom,
-            left: rect.left,
-            width: rect.width,
-            height: rect.height,
-          };
-        };
-        const use = document.querySelector<SVGGraphicsElement>('.cta-wordmark use');
-        if (!use) throw new Error('Missing CTA wordmark use element');
-        const glyph = use.getBBox();
-
-        return {
-          viewport: {
-            width: document.documentElement.clientWidth,
-            height: document.documentElement.clientHeight,
-          },
-          document: {
-            scrollWidth: document.documentElement.scrollWidth,
-            scrollHeight: document.documentElement.scrollHeight,
-          },
-          main: box('main'),
-          heading: box('h1'),
-          cta: box('.cta'),
-          wordmark: box('.cta-wordmark'),
-          glyph: { x: glyph.x, y: glyph.y, width: glyph.width, height: glyph.height },
-        };
-      });
-
-      expect(geometry.document.scrollWidth).toBeLessThanOrEqual(viewport.width + EDGE_TOLERANCE_PX);
-      expect(geometry.document.scrollHeight).toBeLessThanOrEqual(
-        viewport.height + EDGE_TOLERANCE_PX,
-      );
-      expect(
-        Math.abs((geometry.main.top + geometry.main.bottom) / 2 - viewport.height / 2),
-      ).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
-      expect(geometry.cta.top - geometry.heading.bottom).toBeCloseTo(40, 0);
-      expect(Math.abs(labelBox.x - geometry.heading.left)).toBeLessThanOrEqual(EDGE_TOLERANCE_PX);
-      expect(geometry.wordmark.left).toBeGreaterThanOrEqual(geometry.cta.left - EDGE_TOLERANCE_PX);
-      expect(geometry.wordmark.right).toBeLessThanOrEqual(geometry.cta.right + EDGE_TOLERANCE_PX);
-      expect(geometry.wordmark.top).toBeGreaterThanOrEqual(geometry.cta.top - EDGE_TOLERANCE_PX);
-      expect(geometry.wordmark.bottom).toBeLessThanOrEqual(geometry.cta.bottom + EDGE_TOLERANCE_PX);
-      expect(
-        (geometry.wordmark.top + geometry.wordmark.bottom) / 2 -
-          (geometry.cta.top + geometry.cta.bottom) / 2,
-      ).toBeCloseTo(0, 1);
-      expect(geometry.glyph.x).toBeGreaterThanOrEqual(43);
-      expect(geometry.glyph.y).toBeGreaterThanOrEqual(12);
-      expect(geometry.glyph.x + geometry.glyph.width).toBeLessThanOrEqual(257);
-      expect(geometry.glyph.y + geometry.glyph.height).toBeLessThanOrEqual(38);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Page not found', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("The address may have changed, or the page doesn't exist."),
+      ).toBeVisible();
+      const back = page.getByRole('link', { name: 'Back to MUSIXQUARE', exact: true });
+      await expect(back).toBeVisible();
+      await expect(back).toHaveAttribute('href', '/');
+      await expectNoticeWindow(page, viewport);
     });
   }
+
+  test('lights its button under a mouse', async ({ page, baseURL }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await openMissingPage(page, baseURL, '/no-such-page');
+    const back = page.getByRole('link', { name: 'Back to MUSIXQUARE', exact: true });
+    await expect(back).toHaveCSS('background-color', 'rgb(59, 130, 246)');
+    await back.hover();
+    await expect(back).toHaveCSS('background-color', 'rgb(49, 120, 235)');
+  });
+
+  test.describe('for a Korean visitor who keeps the app light', () => {
+    test.use({ locale: 'ko-KR', colorScheme: 'dark', viewport: { width: 390, height: 844 } });
+
+    test("speaks the browser's language, in the theme the app saved", async ({ page, baseURL }) => {
+      await page.addInitScript(() => localStorage.setItem('musixquare-theme', 'light'));
+      await openMissingPage(page, baseURL, '/no-such-page');
+
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
+      await expect(
+        page.getByRole('heading', { level: 1, name: '페이지를 찾을 수 없어요', exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText('주소가 바뀌었거나 없는 페이지예요.')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'MUSIXQUARE로 돌아가기' })).toBeVisible();
+      await expect(page).toHaveTitle('페이지를 찾을 수 없어요 · MUSIXQUARE');
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(250, 250, 251)');
+      await expect(page.locator('.notice')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expectNoticeWindow(page, { width: 390, height: 844 });
+    });
+
+    test("speaks the address's language before the browser's", async ({ page, baseURL }) => {
+      await openMissingPage(page, baseURL, '/ar/no-such-page');
+
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 18, 18)');
+      await expectNoticeWindow(page, { width: 390, height: 844 });
+    });
+  });
 });

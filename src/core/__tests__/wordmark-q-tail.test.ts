@@ -56,26 +56,13 @@ function keepsTail(tag: string): boolean {
   return /\bstyle=["'][^"']*overflow:\s*visible/u.test(tag);
 }
 
-/** Every svg that draws the wordmark's Q, directly or through <use>, as "path: tag". */
+/** Every svg that draws the wordmark's Q, as "path: tag". */
 function wordmarkFrames(): string[] {
   const frames: string[] = [];
   for (const path of trackedSources()) {
     const source = readFileSync(path, 'utf8');
-    if (!new RegExp(Q_PATH, 'u').test(source)) continue;
-    const definitions = new Set<string>();
     for (const match of source.matchAll(new RegExp(Q_PATH, 'gu'))) {
-      const container = enclosingContainer(source, match.index);
-      if (/\bclass=["'][^"']*\bwordmark-definitions\b/u.test(container)) {
-        const id = source.slice(0, match.index).match(/\bid=["']([\w-]+)["'][^<]*>[^]*$/u)?.[1];
-        if (id) definitions.add(id);
-        continue;
-      }
-      frames.push(`${path}: ${container}`);
-    }
-    for (const id of definitions) {
-      for (const use of source.matchAll(new RegExp(`<use\\b[^>]*href=["']#${id}["']`, 'gu'))) {
-        frames.push(`${path}: ${enclosingContainer(source, use.index)}`);
-      }
+      frames.push(`${path}: ${enclosingContainer(source, match.index)}`);
     }
   }
   return frames;
@@ -95,9 +82,6 @@ describe('MUSIXQUARE wordmark Q tail', () => {
         appWordmark,
       ).toBe(true);
     }
-    expect(
-      frames.some((frame) => frame.startsWith('public/404.html: <svg class="cta-wordmark"')),
-    ).toBe(true);
   });
 
   it('keeps the Q tail and the R leg in every copy, through its own markup', () => {

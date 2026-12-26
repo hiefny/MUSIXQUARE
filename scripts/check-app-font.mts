@@ -283,7 +283,6 @@ check(
 // where text is not the app's own or user content, as recorded here.
 const LITERAL_FONT_FAMILY_RULES: Readonly<Record<string, string>> = {
   '.account-google-button': "Google's sign-in button follows Google's branding rules",
-  '.noscript-fallback': 'shown when scripts are off, before any font sheet can load',
   '.debug-memory-content': 'diagnostic overlay, device monospace',
   '.debug-memory-graph-label': 'diagnostic overlay, device monospace',
   '.debug-memory-hint': 'diagnostic overlay',

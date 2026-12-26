@@ -1773,7 +1773,7 @@ describe('public design-system page contract', () => {
     expect(presses('public/editorial-about.css')).toEqual({ '.lp-copy-link:active': token });
     // These load no mirror, so they write the number.
     const literal = `scale(${scale})`;
-    expect(presses('public/account-complete.css')).toEqual({ 'button:active': literal });
+    expect(presses('public/notice-window.css')).toEqual({ '.notice-action:active': literal });
     expect(presses('public/events/event.css')).toEqual({
       '.primary-button:active': literal,
       '.secondary-button:active': literal,

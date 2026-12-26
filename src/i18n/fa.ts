@@ -10,7 +10,9 @@ const fa: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'تلفن‌ها، تبلت‌ها و رایانه‌ها را به یک سیستم صوتی بی‌سیم و همگام تبدیل کنید. موسیقی، YouTube و صدای سیستم را بدون نیاز به نصب، مستقیماً در مرورگر با هم پخش کنید.',
-  'app.start_failed': 'برنامه اجرا نشد.',
+  'app.start_failed': 'برنامه اجرا نشد',
+  'app.start_failed_hint': 'اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
+  'app.javascript_title': 'JavaScript را فعال کنید',
   'app.javascript_required':
     'MUSIXQUARE به JavaScript نیاز دارد. JavaScript را در تنظیمات مرورگر فعال کنید و دوباره تلاش کنید.',
 

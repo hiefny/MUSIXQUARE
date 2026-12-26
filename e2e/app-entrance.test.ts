@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { waitForBootstrapReady } from './helpers/bootstrap.ts';
+import { expectNoticeWindow } from './helpers/notice-window.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { setupHost } from './helpers/setup-flow.ts';
 
@@ -83,6 +84,16 @@ test.describe('app entrance choreography', () => {
     await expect(page.locator('html')).toHaveClass(/\bsetup-boot-failed\b/u);
     await expect(page.locator('html')).not.toHaveClass(/\bsetup-boot-block\b/u);
     await expect(page.locator('#bootstrap-failure')).toBeVisible();
+    await expectNoticeWindow(
+      page,
+      { width: 1440, height: 900 },
+      {
+        box: '#bootstrap-failure .dialog',
+        title: '#bootstrap-failure-title',
+        message: '#bootstrap-failure p',
+        action: '#bootstrap-retry',
+      },
+    );
     await expect(page.locator('#bootstrap-retry')).toHaveAttribute('type', 'submit');
     await expect(page.locator('.skip-link').first()).not.toBeVisible();
     await expect(page.locator('header')).not.toBeVisible();
@@ -115,6 +126,16 @@ test.describe('app entrance choreography', () => {
     try {
       await page.goto('/');
       await expect(page.locator('.noscript-fallback')).toBeVisible();
+      await expectNoticeWindow(
+        page,
+        { width: 390, height: 844 },
+        {
+          box: '.noscript-fallback .dialog',
+          title: '.noscript-fallback .dialog-title',
+          message: '.noscript-fallback p',
+          action: '.noscript-fallback button',
+        },
+      );
       await expect(page.locator('body')).toHaveCSS('opacity', '1');
       await expect(page.locator('.bottom-nav')).toHaveCSS('visibility', 'hidden');
     } finally {

@@ -11,7 +11,9 @@ const ar: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'حوّل الهواتف والأجهزة اللوحية والحواسيب إلى نظام صوتي لاسلكي واحد متزامن. شغّل الموسيقى وYouTube وصوت النظام معًا مباشرةً في المتصفح، من دون الحاجة إلى تثبيت أي شيء.',
-  'app.start_failed': 'تعذّر بدء التطبيق.',
+  'app.start_failed': 'تعذّر بدء التطبيق',
+  'app.start_failed_hint': 'يرجى التحقق من اتصالك بالإنترنت ثم المحاولة مرة أخرى.',
+  'app.javascript_title': 'فعّل JavaScript',
   'app.javascript_required':
     'يتطلب MUSIXQUARE تفعيل JavaScript. فعّل JavaScript من إعدادات المتصفح ثم حاول مرة أخرى.',
 

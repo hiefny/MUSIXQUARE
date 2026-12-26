@@ -317,14 +317,18 @@ export function accountSignInProblemPage(
     <meta name="referrer" content="no-referrer" />
     <title>MUSIXQUARE</title>
     <script src="/events/theme.js"></script>
-    <link rel="stylesheet" href="/account-complete.css" />
+    <link rel="stylesheet" href="/notice-window.css" />
     <script src="/account-complete.js" defer></script>
   </head>
   <body>
-    <main>
-      <strong class="brand">MUSIXQUARE</strong>
-      <p id="account-complete-message" aria-live="polite">${message}</p>
-      <form action="/"><button id="account-complete-close">Back to MUSIXQUARE</button></form>
+    <main class="notice">
+      <div aria-live="polite">
+        <h1 id="account-complete-title" class="notice-title">Sign-in error</h1>
+        <p id="account-complete-message" class="notice-message">${message}</p>
+      </div>
+      <form class="notice-actions" action="/">
+        <button id="account-complete-close" class="notice-action">Back to MUSIXQUARE</button>
+      </form>
     </main>
   </body>
 </html>

@@ -94,6 +94,9 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'nav.playlist': { kinds: ['thing'] },
   'nav.settings': { kinds: ['thing', 'disclosure'] },
 
+  // The start failure is named by its title.
+  'app.start_failed': { kinds: ['visible'] },
+
   // Account.
   'account.account_title': { kinds: ['thing', 'visible'] },
   'account.change_nickname': { kinds: ['action', 'visible'] },

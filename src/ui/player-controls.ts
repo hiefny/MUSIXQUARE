@@ -8,7 +8,7 @@
 import { log } from '../core/log.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
-import { MAX_SYSTEM_AUDIO_DEVICES, PLAYBACK_STATE } from '../core/constants.ts';
+import { MAX_SYSTEM_AUDIO_DEVICES, MSG, PLAYBACK_STATE } from '../core/constants.ts';
 import { formatSystemAudioProfileLabel } from '../core/system-audio-profile.ts';
 import { IS_ANDROID, IS_IOS, IS_IPHONE, canCaptureSystemAudio } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
@@ -42,7 +42,7 @@ import {
 } from './dom.ts';
 import { isFocusLost } from './focus-target.ts';
 import { confirmLeaveSession } from './leave-session-confirmation.ts';
-import { isFilePipelineBusyForPlay, togglePlay } from '../player/transport.ts';
+import { isFilePipelineBusyForPlay, isFilePlayStarting, togglePlay } from '../player/transport.ts';
 import { toggleRepeat, toggleShuffle } from '../player/playlist.ts';
 import { getCurrentAudioBuffer } from '../player/_state.ts';
 import { exitYouTubeFullscreen } from '../player/video.ts';
@@ -53,6 +53,7 @@ import {
   type FullscreenTarget,
 } from '../core/fullscreen.ts';
 import { getCurrentQueueItemId } from '../player/queue-model.ts';
+import { refuseHostCommand } from '../network/host-presence.ts';
 import { hasQueueAuthority } from '../network/queue-authority.ts';
 import { AUDIO_FILE_ACCEPT } from '../media/audio-file.ts';
 import {
@@ -70,7 +71,11 @@ import {
 } from '../youtube/iframe.ts';
 import { YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS } from '../youtube/constants.ts';
 import { getYouTubePlayer, isYtLoadInProgress } from '../youtube/_state.ts';
-import { isYouTubeStartUnderWay } from '../youtube/player-runtime-bridge.ts';
+import {
+  isStandardHostYouTubePausing,
+  isYouTubeAutoSyncPending,
+  isYouTubeStartUnderWay,
+} from '../youtube/player-runtime-bridge.ts';
 import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
 import { initSeekBar } from './seekbar.ts';
 import { installRangeDragGuard, syncRangeProgress } from './range-drag.ts';
@@ -79,7 +84,9 @@ import { getFileDisplayName, getTrackDisplayTitle } from '../player/track-displa
 import { createFileStartLoadingController } from './file-start-loading.ts';
 import { bindSharingActionControls } from './sharing-action-motion-port.ts';
 import type {
+  DataConnection,
   ProPlaybackUiControlKind,
+  QueueItemId,
   TrackMeta,
   YouTubeSyncLoadingOwner,
 } from '../types/index.ts';
@@ -119,6 +126,7 @@ import {
   getProSystemAudioViewState,
   isLocalProSystemAudioOwner,
 } from '../pro-room/system-audio-bridge.ts';
+import { isProPlaybackTrackSelectionPending } from '../pro-room/playback-authority-hooks.ts';
 import { getAccountSnapshot } from '../account/state.ts';
 import { openAccountDialog } from './account.ts';
 import {
@@ -143,12 +151,27 @@ let _scheduledFileStartLoading = false;
 let _fileStartLoadingController: ReturnType<typeof createFileStartLoadingController> | null = null;
 let _proPlaybackControlLoading = false;
 let _proPlaybackTransitionLoading = false;
+// Only this device is going back to what its PRO room already plays (Sync, or a
+// return to the page). The room does not wait, so a press still counts.
+let _proPlaybackRealigning = false;
+// The button showed Pause as that began. The silence in between keeps it.
+let _realignmentKeepsPause = false;
 let _proPlaybackControlToken: number | null = null;
 let _proPlaybackControlKind: ProPlaybackUiControlKind | null = null;
 // What the transport button currently shows (true = Pause icon). A press acts
 // on this, not on the room state, so a silent endpoint showing Play never
 // sends a room-wide Pause.
 let _playIconShowsPlaying = false;
+/** A host that has not answered by then is not going to, so the room as shown counts again. */
+const HOST_ANSWER_WINDOW_MS = 15_000;
+// The Play or Pause this administrator last asked the host for, until the room
+// reaches it. It says what comes next while the room still shows the old state.
+let _askedOfHost: {
+  readonly conn: DataConnection;
+  readonly queueItemId: QueueItemId | null;
+  readonly playing: boolean;
+  readonly atMs: number;
+} | null = null;
 let _mediaSourcePreviousFocus: HTMLElement | null = null;
 // A close of the media picker whose update has not run yet: a view transition
 // captures the outgoing picker first. Until then the close renders the option,
@@ -224,6 +247,7 @@ function syncPlayButtonLoadingClass(): void {
     iframeOwnedLoading || _filePlayButtonLoading || systemAudioPendingLoading || youtubeLoading;
   if (btn) {
     btn.classList.toggle('is-loading', loading);
+    btn.toggleAttribute('data-takes-press', _proPlaybackRealigning && !_proPlaybackControlLoading);
     btn.setAttribute('aria-busy', String(loading));
   }
   bus.emit('ui:play-loading-state', loading);
@@ -258,8 +282,8 @@ function hasTransportMedia(): boolean {
   );
 }
 
-/** A decoded first file can remain pending until the user asks to play. */
-export function isPlaybackControlReady(): boolean {
+/** Whether a Pause can be passed on. A chosen track on its way does not hold it back. */
+function isPauseControlReady(): boolean {
   // An explicit command waits for a Standard iframe load, whose activity is not
   // settled yet. PRO dispatches to the room server before consulting the local
   // player.
@@ -269,19 +293,82 @@ export function isPlaybackControlReady(): boolean {
     !isPlaybackModeSystemAudio() &&
     hasTransportMedia() &&
     !_proPlaybackControlLoading &&
-    !_proPlaybackTransitionLoading &&
+    (!_proPlaybackTransitionLoading || _proPlaybackRealigning) &&
     !isProRoomTrackChangeIntentPending() &&
-    (!isPlaybackModeFile() || !isFilePipelineBusyForPlay()) &&
+    (_proPlaybackRealigning || !isPlaybackModeFile() || !isFilePipelineBusyForPlay()) &&
     hasRoomCapability('playback.control')
   );
+}
+
+/** A decoded first file can remain pending until the user asks to play. */
+export function isPlaybackControlReady(): boolean {
+  return isPauseControlReady() && !isProPlaybackTrackSelectionPending();
+}
+
+function noteAskedOfHost(playing: boolean): void {
+  const conn = getState('network.hostConn');
+  _askedOfHost = conn
+    ? { conn, queueItemId: getCurrentQueueItemId(), playing, atMs: Date.now() }
+    : null;
+}
+
+/** What the host was asked for and has not answered yet, or null. */
+function getUnansweredHostTarget(): boolean | null {
+  const asked = _askedOfHost;
+  if (
+    !asked ||
+    asked.conn !== getState('network.hostConn') ||
+    asked.queueItemId !== getCurrentQueueItemId() ||
+    Date.now() - asked.atMs >= HOST_ANSWER_WINDOW_MS
+  ) {
+    return null;
+  }
+  return asked.playing;
+}
+
+/** The room's next Play or Pause replaces the Sync, which then has nothing to report. */
+function endRealignmentForPress(): void {
+  if (!_proPlaybackRealigning || !hasRoomCapability('playback.control')) return;
+  _realignmentKeepsPause = false;
+  if (_mainSyncPending) closeManualSyncOverlay();
 }
 
 export function requestControlledPlayback(
   playing: boolean,
 ): 'pending' | 'unchanged' | 'unavailable' {
-  if (!isPlaybackControlReady()) return 'unavailable';
-  if ((getState('playback.activity') === 'playing') === playing) return 'unchanged';
-  togglePlay({ desiredPlaying: playing });
+  if (!(playing ? isPlaybackControlReady() : isPauseControlReady())) return 'unavailable';
+  // A Pause waits behind a chosen track and keeps it from starting, whatever
+  // the room does now.
+  if (!playing && isProPlaybackTrackSelectionPending()) {
+    togglePlay({ displayedPlaying: true, desiredPlaying: false });
+    return 'pending';
+  }
+  const roomPlaying =
+    _realignmentKeepsPause ||
+    (getState('playback.activity') === 'playing' && !isStandardHostYouTubePausing());
+  const starting =
+    isFilePlayStarting() ||
+    (isPlaybackModeYouTube() && (isYouTubeStartUnderWay() || isYouTubeAutoSyncPending()));
+  const asked = getUnansweredHostTarget();
+  // Pause also ends a start nobody hears yet. Play follows the button: a device
+  // that is silent while its room plays shows Play, and is brought back in.
+  const unchanged = playing
+    ? roomPlaying && (_playIconShowsPlaying || starting) && asked !== false
+    : !roomPlaying && !starting && asked !== true;
+  if (unchanged) return 'unchanged';
+  // The first track was asked for, and only the host can name it to pause it.
+  if (!playing && !roomPlaying && !getCurrentQueueItemId()) return 'unavailable';
+  if (
+    refuseHostCommand(getState('network.hostConn'), {
+      type: playing ? MSG.REQUEST_PLAY : MSG.REQUEST_PAUSE,
+    })
+  ) {
+    return 'unavailable';
+  }
+  noteAskedOfHost(playing);
+  endRealignmentForPress();
+  // A PRO room sends the opposite of what was shown, not the target.
+  togglePlay({ displayedPlaying: !playing, desiredPlaying: playing });
   return 'pending';
 }
 
@@ -1474,9 +1561,12 @@ export function initPlayerControls(): void {
   _scheduledFileStartLoading = false;
   _proPlaybackControlLoading = false;
   _proPlaybackTransitionLoading = false;
+  _proPlaybackRealigning = false;
+  _realignmentKeepsPause = false;
   _proPlaybackControlToken = null;
   _proPlaybackControlKind = null;
   _playIconShowsPlaying = false;
+  _askedOfHost = null;
   // Re-initialization must never inherit an interaction shield owned by a
   // disposed subscription scope.
   syncPlayButtonLoadingClass();
@@ -2195,6 +2285,8 @@ export function initPlayerControls(): void {
   function updatePlayIcon(playing: boolean): void {
     if (_proPlaybackControlKind === 'pause') {
       playing = false;
+    } else if (_realignmentKeepsPause) {
+      playing = true;
     }
     _playIconShowsPlaying = playing;
     const btn = getUiElement('play-btn');
@@ -2213,6 +2305,13 @@ export function initPlayerControls(): void {
     }
   }
 
+  function isPlayingHere(): boolean {
+    const mode = getState('playback.mode');
+    return mode === 'youtube'
+      ? getYouTubePlayer()?.getPlayerState?.() === 1
+      : mode !== null && getState('playback.activity') === 'playing';
+  }
+
   scopePlaybackModeActivity(
     _busScope,
     (playback) => {
@@ -2220,6 +2319,7 @@ export function initPlayerControls(): void {
       syncMainSyncButtonState();
       syncMediaSourceButtonAuthority();
       let playing = playback.activity === 'playing' && playback.mode !== null;
+      if (_askedOfHost?.playing === playing) _askedOfHost = null;
       if (playback.mode === 'youtube') {
         // The playback mode transitions to youtube the moment iframe creation
         // starts (setEngineMode in iframe.ts), well before the video actually
@@ -2278,8 +2378,16 @@ export function initPlayerControls(): void {
   // than the legacy YouTube rendezvous. Reflect that shared wait on every
   // participant, including file transitions and devices that did not initiate
   // the selection themselves.
-  _busScope.on('pro-playback:transition-loading', (loading) => {
+  _busScope.on('pro-playback:transition-loading', (loading, realigning = false) => {
+    const keptPause = _realignmentKeepsPause;
+    _realignmentKeepsPause = realigning && (keptPause || _playIconShowsPlaying);
     _proPlaybackTransitionLoading = !!loading;
+    // A realigned file is scheduled a moment ahead, and is still silent when its
+    // preparation settles.
+    _proPlaybackRealigning = loading
+      ? realigning
+      : _proPlaybackRealigning && _scheduledFileStartLoading;
+    if (keptPause && !_realignmentKeepsPause) updatePlayIcon(isPlayingHere());
     syncPlayButtonLoadingClass();
   });
 
@@ -2299,19 +2407,12 @@ export function initPlayerControls(): void {
     _proPlaybackControlLoading = false;
     syncPlayButtonLoadingClass();
 
-    if (event.status !== 'applied') {
-      const mode = getState('playback.mode');
-      const activity = getState('playback.activity');
-      const playing =
-        mode === 'youtube'
-          ? getYouTubePlayer()?.getPlayerState?.() === 1
-          : mode !== null && activity === 'playing';
-      updatePlayIcon(playing);
-    }
+    if (event.status !== 'applied') updatePlayIcon(isPlayingHere());
   });
 
   _fileStartLoadingController = createFileStartLoadingController((pending) => {
     _scheduledFileStartLoading = pending;
+    if (!pending && !_proPlaybackTransitionLoading) _proPlaybackRealigning = false;
     refreshFilePlayButtonLoading();
   });
   _busScope.on('state:playback.lifecycle', () => {
@@ -2398,7 +2499,12 @@ export function initPlayerControls(): void {
   _busScope.on('player:toggle-play', (trusted) => {
     // A PRO endpoint that is still preparing shows a spinner the pointer cannot
     // press; keep the keyboard path equally inert until media is ready.
-    if (_proPlaybackTransitionLoading && getRoomContext().kind === 'pro') return;
+    if (
+      _proPlaybackTransitionLoading &&
+      (!_proPlaybackRealigning || _proPlaybackControlLoading) &&
+      getRoomContext().kind === 'pro'
+    )
+      return;
     if (
       trusted &&
       IS_IOS &&
@@ -2414,8 +2520,12 @@ export function initPlayerControls(): void {
     }
     // The keyboard reaches the button behind its spinner. A press while a shared
     // YouTube start is under way always cancels it.
-    const startUnderWay = isPlaybackModeYouTube() && isYouTubeStartUnderWay();
-    togglePlay({ displayedPlaying: _playIconShowsPlaying || startUnderWay });
+    const startUnderWay =
+      !_proPlaybackRealigning && isPlaybackModeYouTube() && isYouTubeStartUnderWay();
+    const displayedPlaying = _playIconShowsPlaying || startUnderWay;
+    if (isPlaybackControlReady()) noteAskedOfHost(!displayedPlaying);
+    endRealignmentForPress();
+    togglePlay({ displayedPlaying });
   });
 
   // Playlist actions

@@ -1359,8 +1359,12 @@ interface BaseEventMap {
   'pro-playback:ui-control-pending': [event: Readonly<ProPlaybackUiControlPendingEvent>];
   /** Exact terminal result for the matching local PRO UI control token. */
   'pro-playback:ui-control-settled': [event: Readonly<ProPlaybackUiControlSettledEvent>];
-  /** All-participant feedback while the PRO server rendezvous is preparing media. */
-  'pro-playback:transition-loading': [loading: boolean];
+  /**
+   * All-participant feedback while the PRO server rendezvous is preparing media.
+   * `realigning`: only this device goes back to what the room already plays, so
+   * Play and Pause keep their meaning.
+   */
+  'pro-playback:transition-loading': [loading: boolean, realigning?: boolean];
 
   // ── Playlist ──────────────────────────────────────────────────────
   'playlist:prev-track': [];
@@ -1404,7 +1408,8 @@ interface BaseEventMap {
   'ui:play-loading-state': [loading: boolean];
   'ui:update-play-state': [playing: boolean];
   'ui:duration-update': [duration: number];
-  'ui:seek-reset': [];
+  /** The position to show instead of the start while the same track is prepared again. */
+  'ui:seek-reset': [heldPositionSeconds?: number];
   'ui:loop-start': [];
   'ui:scrollbar-relayout': [];
   /**
@@ -1561,7 +1566,7 @@ interface BaseEventMap {
   'youtube:input-problem-shown': [];
   'youtube:load-from-input': [];
   'youtube:input-accepted': [];
-  'youtube:queue-video': [videoId: string];
+  'youtube:queue-video': [videoId: string, live?: boolean];
   // The title the card shows, once its lookup has finished.
   'youtube:load-from-chat': [url: string, title?: string];
   // opts.silent: caller is mid-transition to another mode and will claim

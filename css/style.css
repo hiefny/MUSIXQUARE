@@ -3002,7 +3002,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Play button loading spinner */
-  .play-fab.is-loading {
+  .play-fab.is-loading:not([data-takes-press]) {
     pointer-events: none;
   }
 

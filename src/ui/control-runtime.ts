@@ -1,3 +1,4 @@
+import { MSG, type MsgType } from '../core/constants.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import { isAudioReady } from '../audio/engine.ts';
@@ -8,13 +9,21 @@ import {
   isSynchronizedVolumeLocked,
 } from '../audio/effects.ts';
 import { isSystemAudioCaptureActive } from '../audio/system-audio-policy.ts';
-import { getRoomContext, hasRoomCapability, isStandardRoomRole } from '../rooms/authority.ts';
+import { partitionAudioFileCandidates } from '../media/audio-file.ts';
+import { refuseHostCommand } from '../network/host-presence.ts';
+import {
+  getRoomContext,
+  hasRoomCapability,
+  isActiveStandardRoomCoordinator,
+  isStandardRoomRole,
+} from '../rooms/authority.ts';
 import { getPlaybackModeActivitySnapshot, isPlaybackModeSystemAudio } from '../player/ownership.ts';
 import { peekTrackPosition, seekTo } from '../player/transport.ts';
 import { toggleRepeat, toggleShuffle } from '../player/playlist.ts';
-import { getQueueItemById } from '../player/queue-model.ts';
+import { canAppendPlaylistItems, getQueueItemById } from '../player/queue-model.ts';
 import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
 import { MAX_PLAYLIST_SUB_ITEMS } from '../youtube/constants.ts';
+import { isYouTubeLiveUrl } from '../youtube/playlist-source.ts';
 import { getPlaylistSubItems } from '../youtube/queue-manifest.ts';
 import {
   CONTROL_API_VERSION,
@@ -228,6 +237,16 @@ function accepted(command: BrowserCommand): ControlResult {
   return success(command, { status: 'accepted' });
 }
 
+/** A request for a Standard host that answers nothing stays here, and a toast says why. */
+function isHeldForHost(type: MsgType): boolean {
+  return refuseHostCommand(getState('network.hostConn'), { type });
+}
+
+/** Only a Standard host knows at once that nothing more fits. Every other room answers later. */
+function isQueueFull(count: number): boolean {
+  return isActiveStandardRoomCoordinator() && !canAppendPlaylistItems(count);
+}
+
 function transport(command: BrowserCommand, params: Parameters): ControlResult {
   const { positionSeconds, queueItemId, youtubeSubIndex } = params;
   if (command === 'playback.playItem' || command === 'queue.remove') {
@@ -240,7 +259,13 @@ function transport(command: BrowserCommand, params: Parameters): ControlResult {
     const item = getQueueItemById(queueItemId);
     if (!item) return failure('NOT_FOUND', 'No item with that queue ID.');
     if (command === 'queue.remove') {
+      let refused = false;
+      const unsubscribe = bus.on('playlist:removal-refused', () => {
+        refused = true;
+      });
       bus.emit('playlist:remove-tracks', [queueItemId]);
+      unsubscribe();
+      if (refused) return busy();
     } else if (sub) {
       if (
         typeof youtubeSubIndex !== 'number' ||
@@ -267,7 +292,7 @@ function transport(command: BrowserCommand, params: Parameters): ControlResult {
       positionSeconds > 315_360_000
     )
       return invalid();
-    if (getSeekUnavailableReason()) return busy();
+    if (getSeekUnavailableReason() || isHeldForHost(MSG.REQUEST_SEEK)) return busy();
     seekTo(positionSeconds);
     return accepted(command);
   }
@@ -278,9 +303,13 @@ function transport(command: BrowserCommand, params: Parameters): ControlResult {
     if (result === 'unavailable') return busy();
     return result === 'unchanged' ? success(command, { status: 'unchanged' }) : accepted(command);
   }
-  if (command === 'playback.next') bus.emit('playlist:next-track');
-  else if (command === 'playback.previous') bus.emit('playlist:prev-track');
-  else return invalid();
+  if (command === 'playback.next') {
+    if (isHeldForHost(MSG.REQUEST_NEXT_TRACK)) return busy();
+    bus.emit('playlist:next-track');
+  } else if (command === 'playback.previous') {
+    if (isHeldForHost(MSG.REQUEST_PREV_TRACK)) return busy();
+    bus.emit('playlist:prev-track');
+  } else return invalid();
   return accepted(command);
 }
 
@@ -358,8 +387,11 @@ async function dispatch(command: BrowserCommand, params: Parameters): Promise<Co
       const id = singleVideoId(params.url ?? params.videoId);
       if (has(params, 'videoId') && id !== params.videoId) return invalid();
       if (!id) return invalid();
-      bus.emit('youtube:queue-video', id);
-      return accepted(command);
+      if (isHeldForHost(MSG.REQUEST_PLAYLIST_ADD_YOUTUBE)) return busy();
+      const full = isQueueFull(1);
+      // Only the ID and whether it is a live: the list of an address is left out on purpose.
+      bus.emit('youtube:queue-video', id, isYouTubeLiveUrl(String(params.url ?? '')));
+      return full ? busy() : accepted(command);
     }
     case 'queue.addFiles': {
       const files = params.files;
@@ -370,8 +402,12 @@ async function dispatch(command: BrowserCommand, params: Parameters): Promise<Co
         !Array.from(files).every((file) => file instanceof File)
       )
         return invalid();
+      if (isHeldForHost(MSG.OPERATOR_FILE_UPLOAD_BATCH_START)) return busy();
+      const playable = partitionAudioFileCandidates(files).accepted.length;
+      const full = isQueueFull(playable);
       bus.emit('app:files-selected', [...files]);
-      return accepted(command);
+      if (!playable) return invalid();
+      return full ? busy() : accepted(command);
     }
     case 'queue.setMode': {
       const { repeatMode, shuffleEnabled } = params;
@@ -382,6 +418,11 @@ async function dispatch(command: BrowserCommand, params: Parameters): Promise<Co
       )
         return invalid();
       const current = queueMode();
+      if (
+        (current.repeatMode !== repeatMode || current.shuffleEnabled !== shuffleEnabled) &&
+        isHeldForHost(MSG.REQUEST_SETTING)
+      )
+        return busy();
       if (current.repeatMode !== repeatMode)
         toggleRepeat(repeatMode === 'all' ? 1 : repeatMode === 'one' ? 2 : 0);
       if (current.shuffleEnabled !== shuffleEnabled) toggleShuffle(shuffleEnabled);

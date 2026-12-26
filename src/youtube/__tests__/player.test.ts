@@ -95,7 +95,7 @@ vi.mock('../../ui/player-controls.ts', () => ({
 
 vi.mock('../search.ts', () => ({
   extractYouTubeVideoId: vi.fn((url: string) => {
-    const m = url.match(/v=([a-zA-Z0-9_-]{11})/);
+    const m = url.match(/(?:v=|\/live\/)([a-zA-Z0-9_-]{11})/);
     return m ? m[1] : null;
   }),
   extractYouTubePlaylistId: vi.fn(() => null),
@@ -3355,6 +3355,24 @@ describe('YouTube Player', () => {
       bus.emit('youtube:queue-video', 'VIDEO_ID_01');
       expect(getState('playlist.items')[0]?.videoId).toBe('VIDEO_ID_01');
       expect(closeChat).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [false, 'https://www.youtube.com/watch?v=VIDEO_ID_02'],
+      [true, 'https://www.youtube.com/live/VIDEO_ID_02'],
+    ])('keeps a queued live (%s) in its address, which the notice reads', async (live, url) => {
+      const send = vi.fn();
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { peer: 'host', open: true, send } as unknown as DataConnection);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['media.add']);
+      const { isYouTubeLiveUrl } = await import('../search.ts');
+      vi.mocked(isYouTubeLiveUrl).mockClear();
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      bus.emit('youtube:queue-video', 'VIDEO_ID_02', live);
+      expect(send).toHaveBeenCalledWith(expect.objectContaining({ sourceUrl: url }));
+      expect(isYouTubeLiveUrl).toHaveBeenCalledWith(url);
     });
 
     it.each([

@@ -486,7 +486,7 @@ function invalidatePendingFilePlayIntent(): void {
  * A pressed PLAY still prepares its source. A failed PLAY that waits for its
  * recovery tap holds no lock and does not count.
  */
-function isFilePlayStarting(): boolean {
+export function isFilePlayStarting(): boolean {
   if (pendingPlayIntent) return pendingPlayIntent.shouldApply?.() !== false;
   return (
     playLockOwner !== null &&
@@ -738,6 +738,8 @@ interface StopMediaOptions {
   readonly silent?: boolean;
   readonly cancelInFlight?: boolean;
   readonly clearBuffer?: boolean;
+  /** The same track comes back here, so this position stays on the screen. */
+  readonly heldPositionSeconds?: number;
 }
 
 // ─── Track Position ────────────────────────────────────────────────
@@ -1065,12 +1067,13 @@ function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
   if (opts?.clearBuffer) setCurrentAudioBuffer(null);
 
   // Reset master clock
+  const heldPositionSeconds = opts?.heldPositionSeconds ?? 0;
   setState('player.startedAt', 0);
-  setState('player.pausedAt', 0);
+  setState('player.pausedAt', heldPositionSeconds);
 
   // Reset the seekbar even for silent transitions; the position loop does not
   // repaint while file playback is pending.
-  bus.emit('ui:seek-reset');
+  bus.emit('ui:seek-reset', heldPositionSeconds);
 
   // A host mirrors the stop so guests do not continue the previous track while
   // a replacement is prepared. Guest-side callers never broadcast.
@@ -2178,6 +2181,28 @@ export function togglePlay(
 
   const isActuallyPlaying = isFilePlaybackPlaying();
   const pausedAt = getState('player.pausedAt') || 0;
+
+  // An explicit target that this device already shows takes back the opposite
+  // request, which has not taken effect here yet. Toggling would repeat it.
+  if (options.desiredPlaying === isActuallyPlaying) {
+    if (!hostConn) {
+      // No PLAY was published for a start that is still being prepared.
+      if (!isActuallyPlaying) pause();
+    } else if (canControlPlayback && currentQueueItemId) {
+      if (isActuallyPlaying) {
+        const time = getTrackPosition();
+        sendToHost({ type: MSG.REQUEST_PLAY, time, queueItemId: currentQueueItemId });
+      } else {
+        const isVideo =
+          playlistItems.find((item) => item.queueItemId === currentQueueItemId)?.type === 'youtube';
+        sendToHost({
+          type: isVideo ? MSG.REQUEST_YOUTUBE_PAUSE : MSG.REQUEST_PAUSE,
+          queueItemId: currentQueueItemId,
+        });
+      }
+    }
+    return;
+  }
 
   // Deselected state (e.g. after end-of-playlist reset): no track is selected
   // but the playlist is non-empty. Pressing play should restart from track 0,

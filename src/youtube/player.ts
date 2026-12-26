@@ -92,7 +92,10 @@ import {
   registerYouTubeAudioHolds,
   releaseYouTubePauseGate,
 } from './iframe-audio.ts';
-import { instrumentYouTubeStableControls } from './native-control-origin.ts';
+import {
+  instrumentYouTubeStableControls,
+  isYouTubePauseUnreported,
+} from './native-control-origin.ts';
 import {
   configureYouTubePlayerRuntimeHooks,
   type PendingAutoSyncOptions,
@@ -198,6 +201,18 @@ function isStandardHostRoomPlaying(): boolean {
     (isPlaybackPlayingYouTube() &&
       isCanonicalYouTubeManualOffsetEndpoint() &&
       !!getManagedTimer(PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER))
+  );
+}
+
+/** The room was paused, but shows playing until the iframe reports it. */
+function isStandardHostYouTubePausing(): boolean {
+  if (getRoomContext().kind === 'pro' || getState('network.hostConn')) return false;
+  const player = getYouTubePlayer();
+  return (
+    player !== null &&
+    isPlaybackPlayingYouTube() &&
+    isYouTubePauseUnreported(player) &&
+    !isStandardHostRoomPlaying()
   );
 }
 
@@ -2123,9 +2138,12 @@ type YouTubeFallbackAudioIntent = { muted: boolean; volume: number };
 
 /**
  * A buffering iframe can still represent a playing room. A paused one also
- * buffers for a moment after a seek, so the room's own state decides.
+ * buffers for a moment after a seek, so the room's own state decides. A pause
+ * counts before the iframe reports it, unless a shared start only passes through it.
  */
 function isYouTubeRoomPlaying(playerState: number): boolean {
+  const player = getYouTubePlayer();
+  if (player && isYouTubePauseUnreported(player) && !isYouTubeAutoSyncPendingOwned()) return false;
   return playerState === 1 || (playerState === 3 && isPlaybackPlayingYouTube());
 }
 
@@ -4730,8 +4748,8 @@ export function initYouTube(): void {
     _addYouTubeToPlaylist(videoId, null, title, url);
   }
   bus.on('youtube:load-from-chat', (url, title) => addYouTubeLink(url, true, title));
-  bus.on('youtube:queue-video', (videoId) =>
-    addYouTubeLink('https://www.youtube.com/watch?v=' + videoId, false),
+  bus.on('youtube:queue-video', (videoId, live) =>
+    addYouTubeLink(getYouTubeSourceUrl(videoId, null, live), false),
   );
 
   // Host: Send YouTube state to newly connected peer (late-join bootstrap)
@@ -4910,6 +4928,7 @@ configureYouTubePlayerRuntimeHooks({
   consumePendingAutoSyncOnReady: consumePendingAutoSyncOnReadyOwned,
   getPendingAutoSyncState,
   isYouTubeAutoSyncPending: isYouTubeAutoSyncPendingOwned,
+  isStandardHostYouTubePausing,
   joinLateNamedLive,
 });
 

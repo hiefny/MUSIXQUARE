@@ -1327,7 +1327,13 @@ export async function playTrack(
 
   // Local file playback
   if (!stoppedYouTubeBeforeFileSelection) {
-    stopAllMedia({ silent: true }); // suppress IDLE flash — play() follows
+    // suppress IDLE flash — play() follows
+    stopAllMedia({
+      silent: true,
+      ...(_resident?.queueItemId === queueItemId
+        ? { heldPositionSeconds: options.proFilePreparation?.positionSeconds }
+        : {}),
+    });
   }
 
   const file = item.file;

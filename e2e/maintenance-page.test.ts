@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { serviceMaintenancePreviewResponse } from '../cloudflare/service-maintenance.ts';
+import { LANGUAGE_OPTIONS } from '../src/i18n/locales.ts';
 import { expectNoticeWindow, NOTICE_VIEWPORTS } from './helpers/notice-window.ts';
 
 async function openMaintenancePreview(page: Page, language: string): Promise<void> {
@@ -11,7 +12,9 @@ async function openMaintenancePreview(page: Page, language: string): Promise<voi
   );
 
   expect(response.status).toBe(200);
-  expect(response.headers.get('Content-Language')).toBe(language.slice(0, 2));
+  expect(response.headers.get('Content-Language')).toBe(
+    LANGUAGE_OPTIONS.find(({ code }) => code === language)?.code ?? language.slice(0, 2),
+  );
   await page.setContent(await response.text(), { waitUntil: 'domcontentloaded' });
 }
 
@@ -39,6 +42,18 @@ test.describe('maintenance page', () => {
 
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expectNoticeWindow(page, { width: 390, height: 844 });
+  });
+
+  test('keeps every language inside a 320 px screen', async ({ page }) => {
+    const viewport = { width: 320, height: 568 };
+    await page.setViewportSize(viewport);
+    for (const { code } of LANGUAGE_OPTIONS) {
+      await test.step(code, async () => {
+        await openMaintenancePreview(page, code);
+        await expect(page.locator('html')).toHaveAttribute('lang', code);
+        await expectNoticeWindow(page, viewport);
+      });
+    }
   });
 
   for (const [colorScheme, behind, box] of [

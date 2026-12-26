@@ -59,12 +59,13 @@ export async function expectNoticeWindow(
       title: text(title),
       message: text(message),
       action: edges(find(action).getBoundingClientRect()),
+      label: text(action),
       scrollWidth: document.documentElement.scrollWidth,
       scrollHeight: document.documentElement.scrollHeight,
     };
   }, parts);
 
-  const { box, title, message, action } = geometry;
+  const { box, title, message, action, label } = geometry;
   const near = (actual: number, wanted: number, name: string) =>
     expect(Math.abs(actual - wanted), name).toBeLessThanOrEqual(TOLERANCE_PX);
 
@@ -84,6 +85,12 @@ export async function expectNoticeWindow(
   near(message[start], inner, 'message start');
   near(action.left, box.left + BOX_PADDING_PX, 'button left edge');
   near(action.right, box.right - BOX_PADDING_PX, 'button right edge');
+
+  // No word runs out past the button's edges, and the label stays inside it.
+  for (const [name, text] of Object.entries({ title, message, label })) {
+    expect(text.left, `${name} left edge`).toBeGreaterThanOrEqual(action.left - TOLERANCE_PX);
+    expect(text.right, `${name} right edge`).toBeLessThanOrEqual(action.right + TOLERANCE_PX);
+  }
 
   // They stand one under the other, inside the box.
   expect(title.top, 'title top').toBeGreaterThan(box.top);

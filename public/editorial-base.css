@@ -549,8 +549,14 @@ svg {
   text-transform: uppercase;
 }
 
+/* Blog posts from the article feed keep their class names, so a name that no page here
+   uses (.milestone, .infra-card, .ahead-item, .wall-item, .infra-grid) can still match. */
 .prose,
 .log li,
+.milestone,
+.infra-card,
+.ahead-item,
+.wall-item,
 .comp,
 .motion-card,
 .embed,
@@ -563,6 +569,10 @@ svg {
 }
 
 .prose,
+.milestone,
+.infra-card,
+.ahead-item,
+.wall-item,
 .comp,
 .motion-card,
 .embed,
@@ -591,7 +601,8 @@ code {
 }
 
 .grid-2,
-.grid-3 {
+.grid-3,
+.infra-grid {
   gap: 20px;
 }
 
@@ -989,7 +1000,8 @@ html:not([data-page-script], [data-landing-copy-pending]) .lp-header.is-loading:
   }
 
   .grid-2,
-  .grid-3 {
+  .grid-3,
+  .infra-grid {
     grid-template-columns: 1fr;
   }
 

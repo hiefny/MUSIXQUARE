@@ -3605,7 +3605,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The loading and hint rows do nothing, so only a video row and the failure
      row, which loads again, answer the pointer. A press paints the hover's fill
      for a finger too, as on a track row. */
-  .sub-track-item:not([data-sub-index], [data-action]) {
+  .sub-track-item:not([data-sub-index]):not([data-action]) {
     cursor: default;
   }
 

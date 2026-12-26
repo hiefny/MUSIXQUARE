@@ -96,7 +96,6 @@ beforeEach(() => {
     mime: 'audio/mpeg',
     size: 5,
     sessionId: 1,
-    total: 1,
     blob: items[0]!.file!,
   });
   setCurrentAudioBuffer({ duration: 180, sampleRate: 48_000 } as AudioBuffer);

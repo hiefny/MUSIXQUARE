@@ -232,6 +232,13 @@ test.describe('PRO activation account confirmation', () => {
             animations: 'disabled',
           });
         }
+        // The refused activation asks again in the same window with the same
+        // words, so tell the second window from the first one by its closing.
+        await page.locator('#dialog-overlay').evaluate((overlay) => {
+          new MutationObserver(() => {
+            if (!overlay.classList.contains('show')) overlay.dataset.testClosed = '';
+          }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+        });
         await page.locator('#btn-dialog-ok').click();
         await expect.poll(() => state.mutations.length).toBe(1);
         expect(state.mutations[0]!.body).toEqual({
@@ -239,6 +246,7 @@ test.describe('PRO activation account confirmation', () => {
           ownerName: expect.any(String),
         });
         expect(state.mutations[0]!.scope).toBe(FIRST_SCOPE);
+        await expect(page.locator('#dialog-overlay.show[data-test-closed]')).toHaveCount(1);
         await expect(page.locator('#dialog-title')).toHaveText(COPY[locale].title);
         await expect(page.locator('.dialog-input-segment')).toHaveCount(0);
         await page.keyboard.press('Escape');

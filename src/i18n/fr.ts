@@ -286,7 +286,8 @@ const fr: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Lecture aléatoire désactivée',
   'playlist.empty_hint': 'Aucun média pour le moment',
   'playlist.loading_info': 'Chargement des informations de la piste…',
-  'playlist.sub_load_failed': 'Impossible de charger les informations de la vidéo',
+  'playlist.sub_load_failed':
+    'Impossible de charger les informations de la vidéo. Appuyez pour réessayer',
   'playlist.select_track': 'Sélectionner {{title}}',
   'playlist.select_mode_hint': 'Sélectionner cette piste et passer en mode sélection',
   'playlist.deselect_all': 'Tout désélectionner',

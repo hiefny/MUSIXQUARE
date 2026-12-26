@@ -189,7 +189,7 @@ const cs: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Náhodné přehrávání je vypnuto',
   'playlist.empty_hint': 'Zatím tu nejsou žádná média',
   'playlist.loading_info': 'Načítají se informace o skladbě...',
-  'playlist.sub_load_failed': 'Informace o videu se nepodařilo načíst',
+  'playlist.sub_load_failed': 'Informace o videu se nepodařilo načíst. Stisknutím to zkusíte znovu',
   'playlist.select_track': 'Vybrat {{title}}',
   'playlist.select_mode_hint': 'Vybrat tuto skladbu a přejít do režimu výběru',
   'playlist.deselect_all': 'Zrušit výběr všeho',

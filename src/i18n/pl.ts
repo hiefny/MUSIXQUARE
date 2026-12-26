@@ -187,7 +187,8 @@ const pl: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Odtwarzanie losowe wyłączone',
   'playlist.empty_hint': 'Nie ma jeszcze multimediów',
   'playlist.loading_info': 'Ładowanie informacji o materiale…',
-  'playlist.sub_load_failed': 'Nie udało się załadować informacji o wideo',
+  'playlist.sub_load_failed':
+    'Nie udało się załadować informacji o wideo. Naciśnij, aby spróbować ponownie',
   'playlist.select_track': 'Zaznacz {{title}}',
   'playlist.select_mode_hint': 'Zaznacz ten materiał i włącz tryb zaznaczania',
   'playlist.deselect_all': 'Odznacz wszystko',

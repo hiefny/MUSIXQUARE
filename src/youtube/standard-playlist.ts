@@ -122,7 +122,10 @@ export async function prepareStandardPlaylistSelection(
   try {
     const manifest = await resolveCompleteStandardPlaylist(playlistId, scope.signal);
     if (!current()) return false;
-    updateSubItemIds(playlistId, manifest.videoIds, { manifestComplete: true });
+    updateSubItemIds(playlistId, manifest.videoIds, {
+      manifestComplete: true,
+      titles: manifest.titles,
+    });
     if (!current()) return false;
     // Apply in the same turn as the final lease check. Returning a bare ready
     // flag and applying in the caller's next microtask could revive a choice

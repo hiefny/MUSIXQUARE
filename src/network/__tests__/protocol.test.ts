@@ -1575,7 +1575,7 @@ describe('file-transfer frame validation', () => {
 });
 
 describe('broadcast amplification caps', () => {
-  it('caps YOUTUBE_SUB_TITLE_UPDATE subIdx and CHAT text length before dispatch', async () => {
+  it('caps YOUTUBE_SUB_TITLE_UPDATE indexes and CHAT text length before dispatch', async () => {
     const titleHandler = vi.fn();
     const chatHandler = vi.fn();
     registerHandler(MSG.YOUTUBE_SUB_TITLE_UPDATE, titleHandler);
@@ -1583,7 +1583,11 @@ describe('broadcast amplification caps', () => {
     const conn = makeConnection('peer-amplification');
 
     await handleData(
-      { type: MSG.YOUTUBE_SUB_TITLE_UPDATE, playlistId: 'PL1', subIdx: 4999, title: 'ok' },
+      {
+        type: MSG.YOUTUBE_SUB_TITLE_UPDATE,
+        playlistId: 'PL1',
+        updates: [{ index: 4999, title: 'ok' }],
+      },
       conn,
     );
     await handleData(
@@ -1600,11 +1604,19 @@ describe('broadcast amplification caps', () => {
     // Oversized sub-indexes can expand the receiver's sparse title array;
     // oversized chat frames amplify work across every connected peer.
     await handleData(
-      { type: MSG.YOUTUBE_SUB_TITLE_UPDATE, playlistId: 'PL1', subIdx: 5000, title: 'ok' },
+      {
+        type: MSG.YOUTUBE_SUB_TITLE_UPDATE,
+        playlistId: 'PL1',
+        updates: [{ index: 5000, title: 'ok' }],
+      },
       conn,
     );
     await handleData(
-      { type: MSG.YOUTUBE_SUB_TITLE_UPDATE, playlistId: 'PL1', subIdx: -1, title: 'ok' },
+      {
+        type: MSG.YOUTUBE_SUB_TITLE_UPDATE,
+        playlistId: 'PL1',
+        updates: [{ index: -1, title: 'ok' }],
+      },
       conn,
     );
     await handleData({ type: MSG.CHAT, text: 'a'.repeat(4001) }, conn);

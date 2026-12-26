@@ -358,7 +358,7 @@ export const GUEST_ENDED_FALLBACK_MS = 5000;
 /** Hard cap on a YouTube playlist's sub-item (sub-video) count / index.
  *  Mirrors the YOUTUBE_PLAYLIST_INFO `ids` validator cap (protocol.ts) so a
  *  single YOUTUBE_SUB_TITLE_UPDATE can never pad the titles array past the
- *  real playlist size. Without it, subIdx=1e9 would grow the array to a
+ *  real playlist size. Without it, an index of 1e9 would grow the array to a
  *  billion empty slots and OOM-crash the tab. */
 export const MAX_PLAYLIST_SUB_ITEMS = 5000;
 
@@ -407,6 +407,9 @@ export const OEMBED_INITIAL_BATCH_SIZE = 10;
 
 /** Throttle between oEmbed calls during the low-priority background phase. */
 export const OEMBED_BACKGROUND_THROTTLE_MS = 800;
+
+/** Stop asking for titles after this many answers in a row said "too many requests". */
+export const OEMBED_MAX_RATE_REFUSALS = 3;
 
 /** Debounce before the URL-input oEmbed preview fires (user is still typing). */
 export const OEMBED_PREVIEW_DEBOUNCE_MS = 500;

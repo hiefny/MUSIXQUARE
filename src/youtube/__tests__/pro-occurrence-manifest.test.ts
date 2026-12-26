@@ -163,6 +163,38 @@ it('refills and labels an evicted occurrence from its stored IDs without native-
   expect(getPlaylistSubItems(getState('playlist.items')[1])?.ids).toEqual([A, C]);
 });
 
+it('fills a long opened occurrence from one server answer, matched by video', async () => {
+  resident();
+  const ids = Array.from({ length: 24 }, (_, index) => `VIDEO${String(index).padStart(6, '0')}`);
+  const key = proYouTubeSubItemsKey(FIRST);
+  setState(
+    'playlist.items',
+    getState('playlist.items').map((item) =>
+      item.queueItemId === FIRST ? { ...item, youtubeVideoIds: ids } : item,
+    ),
+  );
+  setState('youtube.subItemsMap', { [key]: { ids, titles: [], manifestComplete: true } });
+  // The list has changed on YouTube since it was saved.
+  const now = [...ids].reverse();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string) =>
+      input.includes('/api/security-config')
+        ? Response.json({ capabilityRequired: false })
+        : Response.json({
+            playlistId: PLAYLIST,
+            videoId: now[0],
+            videoIds: now,
+            title: `Title ${now[0]}`,
+            titles: now.map((id) => `Title ${id}`),
+          }),
+    ),
+  );
+  bus.emit('youtube:populate-sub-items', PLAYLIST, FIRST, true);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(getState('youtube.subItemsMap')[key]?.titles).toEqual(ids.map((id) => `Title ${id}`));
+});
+
 it('reports an ended occurrence with its saved video when iframe metadata is unavailable', () => {
   const fake = makeFakeYtPlayer({ __videoId: B, __playlist: [], __playlistIdx: -1 });
   const player = Object.assign(fake, {

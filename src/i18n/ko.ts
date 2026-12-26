@@ -185,7 +185,7 @@ const ko = {
   'playlist.shuffle_off': '셔플 재생이 꺼졌어요',
   'playlist.empty_hint': '아직 미디어가 없어요',
   'playlist.loading_info': '불러오는 중...',
-  'playlist.sub_load_failed': '영상 정보를 불러올 수 없어요',
+  'playlist.sub_load_failed': '영상 정보를 불러올 수 없어요. 눌러서 다시 시도해 주세요',
   'playlist.select_track': '{{title}} 선택',
   'playlist.select_mode_hint': '이 트랙을 선택하고 선택 모드로 들어가기',
   'playlist.deselect_all': '모두 선택 해제',

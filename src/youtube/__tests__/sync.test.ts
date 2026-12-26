@@ -298,6 +298,41 @@ describe('YouTube Sync', () => {
     });
   });
 
+  describe('titles from the host', () => {
+    it('stores all titles of one message at once and names the playing video', async () => {
+      const conn = { open: true, peer: 'host-1' } as DataConnection;
+      setState('network.hostConn', conn);
+      setState('playlist.items', [
+        {
+          queueItemId: QUEUE_ITEM_ID,
+          type: 'youtube',
+          name: 'List',
+          videoId: 'AAAAAAAAAAA',
+          playlistId: 'PL_TITLES',
+        },
+      ]);
+      setState('youtube.currentSubIndex', 1);
+      setState('youtube.subItemsMap', {
+        PL_TITLES: { ids: ['AAAAAAAAAAA', 'BBBBBBBBBBB'], titles: [] },
+      });
+      const { initYouTubeSync } = await import('../sync.ts');
+      const { registerHandlers } = await import('../../network/protocol.ts');
+      initYouTubeSync();
+      const handlers = vi.mocked(registerHandlers).mock.calls.at(-1)?.[0] as
+        Record<string, SyncHandler> | undefined;
+      const updates = [
+        { index: 0, title: 'First' },
+        { index: 1, title: 'Second' },
+      ];
+      const write = vi.fn();
+      bus.on('state:youtube.subItemsMap', write);
+      handlers?.[MSG.YOUTUBE_SUB_TITLE_UPDATE]?.({ playlistId: 'PL_TITLES', updates }, conn);
+      expect(write).toHaveBeenCalledOnce();
+      expect(getState('youtube.subItemsMap').PL_TITLES?.titles).toEqual(['First', 'Second']);
+      expect(getState('player.currentTrackMeta')?.title).toBe('Second');
+    });
+  });
+
   describe('initYouTubeSync()', () => {
     it('registers protocol handlers', async () => {
       const { registerHandlers } = await import('../../network/protocol.ts');

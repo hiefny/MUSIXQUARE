@@ -190,7 +190,8 @@ const it: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Riproduzione casuale disattivata',
   'playlist.empty_hint': 'Non ci sono ancora contenuti',
   'playlist.loading_info': 'Caricamento delle informazioni sulla traccia...',
-  'playlist.sub_load_failed': 'Impossibile recuperare le informazioni del video',
+  'playlist.sub_load_failed':
+    'Impossibile recuperare le informazioni del video. Premi per riprovare',
   'playlist.select_track': 'Seleziona {{title}}',
   'playlist.select_mode_hint': 'Seleziona questa traccia e attiva la modalità di selezione',
   'playlist.deselect_all': 'Deseleziona tutto',

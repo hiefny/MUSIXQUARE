@@ -186,7 +186,7 @@ const ml: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'ഷഫിൾ പ്രവർത്തനരഹിതമാക്കി',
   'playlist.empty_hint': 'ഇതുവരെ മീഡിയ ഒന്നുമില്ല',
   'playlist.loading_info': 'ട്രാക്ക് വിവരങ്ങൾ ലോഡ് ചെയ്യുന്നു...',
-  'playlist.sub_load_failed': 'വീഡിയോ വിവരങ്ങൾ ലോഡ് ചെയ്യാനായില്ല',
+  'playlist.sub_load_failed': 'വീഡിയോ വിവരങ്ങൾ ലോഡ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കാൻ അമർത്തുക',
   'playlist.select_track': '{{title}} തിരഞ്ഞെടുക്കുക',
   'playlist.select_mode_hint': 'ഈ ട്രാക്ക് തിരഞ്ഞെടുത്ത് തിരഞ്ഞെടുക്കൽ മോഡിലേക്ക് പോകുക',
   'playlist.deselect_all': 'എല്ലാം തിരഞ്ഞെടുപ്പിൽ നിന്ന് മാറ്റുക',

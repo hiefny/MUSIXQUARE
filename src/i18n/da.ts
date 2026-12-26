@@ -191,7 +191,7 @@ const da: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Tilfældig rækkefølge er slået fra',
   'playlist.empty_hint': 'Der er endnu ingen medier',
   'playlist.loading_info': 'Indlæser oplysninger om nummeret…',
-  'playlist.sub_load_failed': 'Kunne ikke indlæse videooplysninger',
+  'playlist.sub_load_failed': 'Kunne ikke indlæse videooplysninger. Tryk for at prøve igen',
   'playlist.select_track': 'Markér {{title}}',
   'playlist.select_mode_hint': 'Markér dette nummer og gå i markeringstilstand',
   'playlist.deselect_all': 'Fjern alle markeringer',

@@ -37,6 +37,7 @@ import {
   setYouTubeSubIndex,
   updateSubItemIds,
   updateSubItemTitle,
+  updateSubItemTitlesBulk,
   setSubItemsData,
   setYtAutoplayIntent,
   isLocalYouTubePaused,
@@ -494,8 +495,7 @@ export function broadcastYouTubeSync(isManual = false, stateOverride?: number): 
                 broadcast({
                   type: MSG.YOUTUBE_SUB_TITLE_UPDATE,
                   playlistId: pid,
-                  subIdx: sIdx,
-                  title: vData.title,
+                  updates: [{ index: sIdx, title: vData.title }],
                 });
               }
             }
@@ -2852,24 +2852,27 @@ function executeImmediate(
 
 function handleSubTitleUpdate(data: Record<string, unknown>, conn?: DataConnection): void {
   // Drop YOUTUBE_SUB_TITLE_UPDATE frames not arriving via hostConn.
-  // Without this, a malicious peer can send {playlistId:<active>, subIdx:0,
-  // title:'<phishing text>'}, and the state update below writes the
+  // Without this, a malicious peer can send {playlistId:<active>, updates:[{index:0,
+  // title:'<phishing text>'}]}, and the state update below writes the
   // attacker's title into player.currentTrackMeta.title — escapeHtml
   // protects against XSS, but social-engineering text passes through.
   if (!isHostBroadcast(conn)) return;
 
   const playlistId = data.playlistId as string;
-  const subIdx = data.subIdx as number;
-  const title = data.title as string;
+  if (!playlistId) return;
+  const updates = (data.updates as { index: number; title: string }[]).filter(
+    (update) => update.title,
+  );
 
-  if (!playlistId || !Number.isInteger(subIdx) || subIdx < 0 || !title) return;
-
-  updateSubItemTitle(playlistId, subIdx, title);
+  // One write for the whole message: each one makes the playlist check every
+  // row of its open list.
+  updateSubItemTitlesBulk(playlistId, updates);
 
   const currentItem = getQueueItemById(getCurrentQueueItemId());
   const currentSubIndex = getState('youtube.currentSubIndex') ?? -1;
-  if (currentItem?.playlistId === playlistId && currentSubIndex === subIdx) {
-    updatePlaybackTrackTitle(title, getPlaybackSelectionTrackMeta(currentItem));
+  const current = updates.find((update) => update.index === currentSubIndex);
+  if (current && currentItem?.playlistId === playlistId) {
+    updatePlaybackTrackTitle(current.title, getPlaybackSelectionTrackMeta(currentItem));
   }
 }
 

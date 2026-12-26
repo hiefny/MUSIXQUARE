@@ -16,7 +16,7 @@ const HTML_ROOTS = ['.workshop', 'public'] as const;
 const CSS_ROOTS = ['css', 'public', '.workshop'] as const;
 const TOP_LEVEL_HTML = ['index.html'] as const;
 const BLOG_PREFIX = 'public/blog/';
-const EXTERNAL_DECODER_FILES = new Set(['cloudflare/app-worker.ts', 'src/core/html-entities.ts']);
+const EXTERNAL_DECODER_FILES = new Set(['src/core/html-entity-text.ts']);
 
 interface Finding {
   readonly path: string;

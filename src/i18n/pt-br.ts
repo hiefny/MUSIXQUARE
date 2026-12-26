@@ -287,7 +287,8 @@ const ptBr: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Ordem aleatória desativada',
   'playlist.empty_hint': 'Ainda não há mídia',
   'playlist.loading_info': 'Carregando informações da faixa...',
-  'playlist.sub_load_failed': 'Não foi possível carregar as informações do vídeo',
+  'playlist.sub_load_failed':
+    'Não foi possível carregar as informações do vídeo. Toque para tentar novamente',
   'playlist.select_track': 'Selecionar {{title}}',
   'playlist.select_mode_hint': 'Selecionar esta faixa e entrar no modo de seleção',
   'playlist.deselect_all': 'Desmarcar tudo',

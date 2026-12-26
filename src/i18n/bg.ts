@@ -192,7 +192,8 @@ const bg: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Разбъркването е изключено',
   'playlist.empty_hint': 'Все още няма медия',
   'playlist.loading_info': 'Зареждане на информацията за песента...',
-  'playlist.sub_load_failed': 'Информацията за видеоклипа не бе заредена',
+  'playlist.sub_load_failed':
+    'Информацията за видеоклипа не бе заредена. Натисни, за да опиташ отново',
   'playlist.select_track': 'Избиране на {{title}}',
   'playlist.select_mode_hint': 'Избиране на тази песен и влизане в режим на избор',
   'playlist.deselect_all': 'Отмяна на целия избор',

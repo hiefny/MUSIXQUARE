@@ -193,7 +193,7 @@ const fi: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Satunnaistoisto pois käytöstä',
   'playlist.empty_hint': 'Ei vielä mediaa',
   'playlist.loading_info': 'Ladataan kappaleen tietoja…',
-  'playlist.sub_load_failed': 'Videon tietoja ei voitu ladata',
+  'playlist.sub_load_failed': 'Videon tietoja ei voitu ladata. Yritä uudelleen painamalla',
   'playlist.select_track': 'Valitse {{title}}',
   'playlist.select_mode_hint': 'Valitse tämä kappale ja siirry valintatilaan',
   'playlist.deselect_all': 'Poista kaikki valinnat',

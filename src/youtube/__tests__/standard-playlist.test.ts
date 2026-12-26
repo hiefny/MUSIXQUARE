@@ -29,6 +29,7 @@ const manifest: YouTubePlaylistManifest = {
   videoId: ids[0],
   videoIds: ids,
   title: 'Full',
+  titles: ids.map((id) => `Title of ${id}`),
 };
 function pendingManifest() {
   let resolve!: (value: YouTubePlaylistManifest) => void;
@@ -70,7 +71,11 @@ describe('complete Standard playlist selection', () => {
     expect(stop).not.toHaveBeenCalled();
     pending.resolve(manifest);
     expect(await selection).toBe(true);
-    expect(getState('youtube.subItemsMap').PL_FULL).toMatchObject({ ids, manifestComplete: true });
+    expect(getState('youtube.subItemsMap').PL_FULL).toMatchObject({
+      ids,
+      titles: manifest.titles,
+      manifestComplete: true,
+    });
     expect(getState('playlist.currentQueueItemId')).toBe(OLD);
   });
 

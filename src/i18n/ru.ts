@@ -187,7 +187,8 @@ const ru: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Перемешивание отключено',
   'playlist.empty_hint': 'Медиа пока нет',
   'playlist.loading_info': 'Загрузка информации о материале...',
-  'playlist.sub_load_failed': 'Не удалось загрузить информацию о видео',
+  'playlist.sub_load_failed':
+    'Не удалось загрузить информацию о видео. Нажмите, чтобы попробовать ещё раз',
   'playlist.select_track': 'Выбрать {{title}}',
   'playlist.select_mode_hint': 'Выбрать этот материал и перейти в режим выбора',
   'playlist.deselect_all': 'Снять выделение',

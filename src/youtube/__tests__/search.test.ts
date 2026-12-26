@@ -27,7 +27,7 @@ import {
 } from '../search.ts';
 import { fetchOEmbedTitle, fetchWithTimeout } from '../oembed.ts';
 import { getYouTubeSourceUrl, YouTubePlaylistRefusedError } from '../playlist-source.ts';
-import { OEMBED_INITIAL_BATCH_SIZE } from '../constants.ts';
+import { OEMBED_INITIAL_BATCH_SIZE, OEMBED_MAX_RATE_REFUSALS } from '../constants.ts';
 import type { DataConnection } from '../../types/index.ts';
 
 /** search.ts's guest quiet window (module-private OEMBED_GUEST_QUIET_MS). */
@@ -135,8 +135,9 @@ describe('YouTube playlist title batch completion', () => {
       expect(broadcast).toHaveBeenCalledWith({
         type: 'youtube-sub-title-update',
         playlistId,
-        subIdx: partialIndex,
-        title: `Title ${partialIndex}`,
+        updates: expect.arrayContaining([
+          { index: partialIndex, title: `Title ${partialIndex}` },
+        ]) as unknown,
       });
       expect(fetch).toHaveBeenCalledTimes(ids.length - (ending === 'already-known' ? 1 : 0));
     },
@@ -163,7 +164,7 @@ describe('YouTube playlist title batch completion', () => {
       await pending;
 
       expect(getState('youtube.subItemsMap')[playlistId]?.titles[partialIndex]).toBeUndefined();
-      expect(broadcast).not.toHaveBeenCalledWith(expect.objectContaining({ subIdx: partialIndex }));
+      expect(JSON.stringify(broadcast.mock.calls)).not.toContain(`"index":${partialIndex},`);
     },
   );
 
@@ -273,6 +274,218 @@ describe('YouTube playlist title batch completion', () => {
     await vi.runAllTimersAsync();
     await pending;
     expect(fetch).toHaveBeenCalledTimes(ids.length);
+  });
+});
+
+describe('YouTube playlist titles of several lists', () => {
+  const makeList = (letter: string, length: number) =>
+    Array.from({ length }, (_, index) => `${letter}${index.toString().padStart(10, '0')}`);
+  const LONG = 'PL_TITLES_LONG';
+  const NEXT = 'PL_TITLES_NEXT';
+  const longIds = makeList('L', 24);
+  const nextIds = makeList('N', 3);
+  const missing = (key: string) => {
+    const entry = getState('youtube.subItemsMap')[key]!;
+    return entry.ids.filter((_, index) => !entry.titles[index]).length;
+  };
+  const asked = (fetch: ReturnType<typeof vi.fn>) =>
+    fetch.mock.calls
+      .map(([input]) => new URL(String(input), 'https://musixquare.com'))
+      .filter((url) => url.pathname === '/oembed');
+
+  /** Starts a fetch that the test steers with the clock. */
+  function start(...args: Parameters<typeof fetchPlaylistSubTitles>): void {
+    fetchPlaylistSubTitles(...args).catch((error: unknown) => {
+      throw error;
+    });
+  }
+
+  function prepare(respond: (url: URL) => Response): ReturnType<typeof vi.fn> {
+    useSearchFakeTimers();
+    setState('network.hostConn', null);
+    setState('youtube.currentSubIndex', 0);
+    setState('youtube.subItemsMap', {
+      [LONG]: { ids: longIds, titles: [] },
+      [NEXT]: { ids: nextIds, titles: [] },
+    });
+    vi.spyOn(peerState, 'broadcast').mockImplementation(() => undefined);
+    const fetch = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes('/api/security-config')
+        ? Response.json({ capabilityRequired: false })
+        : respond(new URL(String(input), 'https://musixquare.com')),
+    );
+    vi.stubGlobal('fetch', fetch);
+    return fetch;
+  }
+
+  afterEach(() => {
+    cancelSubTitleFetch();
+    setState('youtube.subItemsMap', {});
+    setState('playlist.items', []);
+    vi.restoreAllMocks();
+  });
+
+  it('goes on with an interrupted list once the newer one has its titles', async () => {
+    prepare(() => Response.json({ title: 'Title' }));
+    start(LONG, longIds);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(missing(LONG)).toBeGreaterThan(0);
+
+    start(NEXT, nextIds);
+    await vi.runAllTimersAsync();
+    expect(missing(NEXT)).toBe(0);
+    expect(missing(LONG)).toBe(0);
+  });
+
+  it('is not interrupted by a list that came with all its titles', async () => {
+    const fetch = prepare(() => Response.json({ title: 'Title' }));
+    setState('youtube.subItemsMap', {
+      [LONG]: { ids: longIds, titles: [] },
+      [NEXT]: { ids: nextIds, titles: ['One', 'Two', 'Three'] },
+    });
+    start(LONG, longIds);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await fetchPlaylistSubTitles(NEXT, nextIds);
+    await vi.runAllTimersAsync();
+    expect(missing(LONG)).toBe(0);
+    expect(asked(fetch)).toHaveLength(longIds.length);
+  });
+
+  it('drops the waiting lists too when the room is left', async () => {
+    const fetch = prepare(() => Response.json({ title: 'Title' }));
+    start(LONG, longIds);
+    await vi.advanceTimersByTimeAsync(1_000);
+    start(NEXT, nextIds);
+    cancelSubTitleFetch();
+    const before = fetch.mock.calls.length;
+    await vi.runAllTimersAsync();
+    expect(fetch.mock.calls.length).toBe(before);
+  });
+
+  it('keeps its pace after a refused title and asks for all the others', async () => {
+    const fetch = prepare(() => new Response('', { status: 401 }));
+    start(LONG, longIds);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(asked(fetch).length).toBeLessThanOrEqual(2);
+    await vi.runAllTimersAsync();
+    expect(asked(fetch)).toHaveLength(longIds.length);
+  });
+
+  it('stops once YouTube keeps answering that there are too many requests', async () => {
+    const fetch = prepare(() => new Response('', { status: 429 }));
+    start(NEXT, nextIds);
+    start(LONG, longIds);
+    await vi.runAllTimersAsync();
+    // One request had left for the interrupted list.
+    expect(asked(fetch)).toHaveLength(OEMBED_MAX_RATE_REFUSALS + 1);
+  });
+
+  it('fills an opened PRO list from one server answer and asks YouTube only for the rest', async () => {
+    const queueItemId = '10000000-0000-4000-8000-0000000000aa';
+    const fetch = prepare((url) =>
+      url.pathname === '/oembed'
+        ? Response.json({ title: 'From YouTube' })
+        : Response.json({
+            playlistId: LONG,
+            videoId: longIds[0],
+            videoIds: longIds.slice(0, -1),
+            title: 'Title 0',
+            titles: longIds.slice(0, -1).map((_, index) => `Title ${index}`),
+          }),
+    );
+    setState('playlist.items', [
+      {
+        queueItemId,
+        type: 'youtube',
+        name: 'Saved list',
+        videoId: longIds[0],
+        playlistId: LONG,
+        youtubeVideoIds: longIds,
+      },
+    ]);
+    const key = `pro-queue:${queueItemId}`;
+    setState('youtube.subItemsMap', { [key]: { ids: longIds, titles: [] } });
+
+    start(LONG, longIds, { queueItemId, askServer: true });
+    await vi.runAllTimersAsync();
+    expect(getState('youtube.subItemsMap')[key]?.titles).toEqual([
+      ...longIds.slice(0, -1).map((_, index) => `Title ${index}`),
+      'From YouTube',
+    ]);
+    expect(asked(fetch)).toHaveLength(1);
+  });
+
+  it.each([
+    ['the server is still answering', false],
+    ['the list waits behind another one', true],
+  ])('still asks the server for an opened PRO list played while %s', async (_, waits) => {
+    const queueItemId = '10000000-0000-4000-8000-0000000000ab';
+    prepare((url) =>
+      url.pathname === '/oembed'
+        ? Response.json({ title: 'From YouTube' })
+        : Response.json({
+            playlistId: LONG,
+            videoId: longIds[0],
+            videoIds: longIds,
+            title: 'Title 0',
+            titles: longIds.map((_id, index) => `Title ${index}`),
+          }),
+    );
+    setState('playlist.items', [
+      {
+        queueItemId,
+        type: 'youtube',
+        name: 'Saved list',
+        videoId: longIds[0],
+        playlistId: LONG,
+        youtubeVideoIds: longIds,
+      },
+    ]);
+    const key = `pro-queue:${queueItemId}`;
+    setState('youtube.subItemsMap', {
+      [key]: { ids: longIds, titles: [] },
+      [NEXT]: { ids: nextIds, titles: [] },
+    });
+
+    start(LONG, longIds, { queueItemId, askServer: true });
+    if (waits) start(NEXT, nextIds);
+    start(LONG, longIds, { queueItemId });
+    await vi.runAllTimersAsync();
+    expect(getState('youtube.subItemsMap')[key]?.titles).toEqual(
+      longIds.map((_id, index) => `Title ${index}`),
+    );
+  });
+
+  it('asks a failing server once for an opened PRO list, however often it is played', async () => {
+    const queueItemId = '10000000-0000-4000-8000-0000000000ac';
+    const fetch = prepare((url) =>
+      url.pathname === '/oembed'
+        ? Response.json({ title: 'From YouTube' })
+        : new Response('', { status: 400 }),
+    );
+    setState('playlist.items', [
+      {
+        queueItemId,
+        type: 'youtube',
+        name: 'Saved list',
+        videoId: longIds[0],
+        playlistId: LONG,
+        youtubeVideoIds: longIds,
+      },
+    ]);
+    const key = `pro-queue:${queueItemId}`;
+    setState('youtube.subItemsMap', { [key]: { ids: longIds, titles: [] } });
+    const askedServer = () =>
+      fetch.mock.calls.filter(([input]) => String(input).includes(LONG)).length;
+
+    start(LONG, longIds, { queueItemId, askServer: true });
+    await vi.advanceTimersByTimeAsync(1_000);
+    const before = askedServer();
+    expect(before).toBeGreaterThan(0);
+    start(LONG, longIds, { queueItemId });
+    await vi.runAllTimersAsync();
+    expect(askedServer()).toBe(before);
+    expect(missing(key)).toBe(0);
   });
 });
 
@@ -1321,7 +1534,7 @@ describe('YouTube search result normalization', () => {
             { videoId: 'tooShort', title: 'invalid id length — dropped' },
             {
               videoId: 'AAAAAAAAAAA',
-              title: 'Valid &amp; Co',
+              title: 'Valid & Co',
               channelTitle: 'Chan',
               thumbnailUrl: 'http://i.ytimg.com/vi/AAAAAAAAAAA/insecure.jpg',
               url: 'https://evil.example/page-without-the-id',
@@ -1375,21 +1588,24 @@ describe('YouTube playlist manifest resolution', () => {
       if (url.includes('/api/security-config')) {
         return Response.json({ capabilityRequired: false });
       }
-      expect(url).toContain('/api/youtube-playlist-manifest?playlistId=PL_MANIFEST_01');
+      expect(url).toContain('/api/youtube-playlist-manifest?playlistId=PL_MANIFEST_01&titles=1');
       return Response.json({
         playlistId: 'PL_MANIFEST_01',
         videoId: 'AAAAAAAAAAA',
         videoIds: ['AAAAAAAAAAA', 'BBBBBBBBBBB', 'BBBBBBBBBBB'],
-        title: 'First &amp; playable',
+        title: 'First &lt;b&gt; playable',
+        titles: ['First &lt;b&gt; playable', 'Second', 'Second again'],
       });
     });
     vi.stubGlobal('fetch', fetchMock);
 
+    // The server has already decoded the titles, so an entity in one is text.
     await expect(resolveYouTubePlaylistManifest('PL_MANIFEST_01')).resolves.toEqual({
       playlistId: 'PL_MANIFEST_01',
       videoId: 'AAAAAAAAAAA',
       videoIds: ['AAAAAAAAAAA', 'BBBBBBBBBBB', 'BBBBBBBBBBB'],
-      title: 'First & playable',
+      title: 'First &lt;b&gt; playable',
+      titles: ['First &lt;b&gt; playable', 'Second', 'Second again'],
     });
   });
 
@@ -1418,6 +1634,13 @@ describe('YouTube playlist manifest resolution', () => {
       videoId: 'AAAAAAAAAAA',
       videoIds: ['AAAAAAAAAAA', 'invalid'],
       title: 'First',
+    },
+    {
+      playlistId: 'PL_MANIFEST_01',
+      videoId: 'AAAAAAAAAAA',
+      videoIds: ['AAAAAAAAAAA'],
+      title: 'First',
+      titles: ['First', 'One too many'],
     },
     {
       playlistId: 'PL_OTHER',
@@ -1460,6 +1683,27 @@ describe('YouTube playlist manifest resolution', () => {
     );
   });
 
+  it('takes the titles of a very long list', async () => {
+    const title = '가'.repeat(100);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes('/api/security-config')
+          ? Response.json({ capabilityRequired: false })
+          : Response.json({
+              playlistId: 'PL_MANIFEST_01',
+              videoId: 'AAAAAAAAAAA',
+              videoIds: Array.from({ length: 5_000 }, () => 'AAAAAAAAAAA'),
+              title,
+              titles: Array.from({ length: 5_000 }, () => title),
+            }),
+      ),
+    );
+
+    const manifest = await resolveYouTubePlaylistManifest('PL_MANIFEST_01');
+    expect(manifest.titles).toHaveLength(5_000);
+  });
+
   it('rejects an oversized manifest without waiting for body cancellation', async () => {
     const cancel = vi.fn(() => new Promise<void>(() => undefined));
     vi.stubGlobal(
@@ -1468,7 +1712,7 @@ describe('YouTube playlist manifest resolution', () => {
         String(input).includes('/api/security-config')
           ? Response.json({ capabilityRequired: false })
           : (new Response(new ReadableStream<Uint8Array>({ cancel }), {
-              headers: { 'content-length': String(256 * 1024 + 1) },
+              headers: { 'content-length': String(2 * 1024 * 1024 + 1) },
             }) as Response),
       ),
     );
@@ -2117,7 +2361,7 @@ describe('YouTube search result rendering sink', () => {
 
   // HTML entities are decoded BEFORE the title reaches the DOM; that is only
   // safe because every title sink is textContent/innerText. Exercise that
-  // decode-then-textContent contract: a decoded markup payload must
+  // The server decodes the titles: markup in one must
   // render as literal text, never as elements — and the auto-selected result
   // stays bound to the query it was rendered for.
   it('renders decoded titles through textContent and binds selection to the originating query', async () => {
@@ -2138,8 +2382,8 @@ describe('YouTube search result rendering sink', () => {
           results: [
             {
               videoId: 'CCCCCCCCCCC',
-              title: 'Tom &amp; Jerry &lt;img src=x onerror=boom()&gt;',
-              channelTitle: 'Cartoon &amp; Co',
+              title: 'Tom & Jerry <img src=x onerror=boom()>',
+              channelTitle: 'Cartoon & Co',
               thumbnailUrl: 'https://i.ytimg.com/vi/CCCCCCCCCCC/mqdefault.jpg',
               url: 'https://www.youtube.com/watch?v=CCCCCCCCCCC',
             },
@@ -2150,7 +2394,7 @@ describe('YouTube search result rendering sink', () => {
 
     await searchYouTubeFromInput('sink probe 20260613');
 
-    // Entities decoded for display, markup inert: the decoded "<img …>" is
+    // Markup is inert: the "<img …>" is
     // literal text under the title node, and the only <img> in the results
     // list is the thumbnail itself.
     const titleEl = document.querySelector('.yt-search-title');
@@ -2207,7 +2451,7 @@ describe('YouTube search result rendering sink', () => {
 });
 
 describe('YouTube metadata entity decoding', () => {
-  it('decodes HTML entities from search results and oEmbed metadata', async () => {
+  it('shows a search title as the server decoded it and decodes oEmbed metadata itself', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {
@@ -2220,8 +2464,8 @@ describe('YouTube metadata entity decoding', () => {
             results: [
               {
                 videoId: 'dQw4w9WgXcQ',
-                title: 'Ain&#39;t &amp; &quot;Too Cool&quot; &lt;Live&gt; &rsquo;',
-                channelTitle: 'LunchMoney &amp; Crew',
+                title: 'How to write &lt;b&gt; in HTML',
+                channelTitle: 'Tags &amp; Co',
                 thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg',
                 url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
               },
@@ -2236,8 +2480,8 @@ describe('YouTube metadata entity decoding', () => {
     );
 
     const results = await fetchYouTubeSearchResults('entity decode smoke 20260602');
-    expect(results[0]?.title).toBe('Ain\'t & "Too Cool" <Live> \u2019');
-    expect(results[0]?.channelTitle).toBe('LunchMoney & Crew');
+    expect(results[0]?.title).toBe('How to write &lt;b&gt; in HTML');
+    expect(results[0]?.channelTitle).toBe('Tags &amp; Co');
 
     const onMetadata = vi.fn();
     await expect(

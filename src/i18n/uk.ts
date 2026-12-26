@@ -189,7 +189,8 @@ const uk: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Перемішування вимкнено',
   'playlist.empty_hint': 'Медіа ще немає',
   'playlist.loading_info': 'Завантаження інформації про трек...',
-  'playlist.sub_load_failed': 'Не вдалося завантажити інформацію про відео',
+  'playlist.sub_load_failed':
+    'Не вдалося завантажити інформацію про відео. Натисніть, щоб спробувати ще раз',
   'playlist.select_track': 'Позначити {{title}}',
   'playlist.select_mode_hint': 'Позначити цей трек і перейти в режим вибору',
   'playlist.deselect_all': 'Зняти всі позначення',

@@ -1,6 +1,6 @@
 import { getState } from '../core/state.ts';
 import type { QueueItemId } from '../types/index.ts';
-import { updateSubItemIds } from '../youtube/_state.ts';
+import { hasRoomForSubItems, updateSubItemIds } from '../youtube/_state.ts';
 import { proYouTubeSubItemsKey } from '../youtube/queue-manifest.ts';
 import type { ProRoomSnapshot } from './contracts.ts';
 
@@ -26,6 +26,12 @@ export function hydrateProRoomYouTubeManifests(snapshot: ProRoomSnapshot): void 
       current.manifestComplete === true &&
       sameStringArray(current.ids, item.source.videoIds)
     ) {
+      continue;
+    }
+    // A room can hold more lists than the cache. Every row carries its own IDs,
+    // so a row that does not fit waits until it is opened or played instead of
+    // evicting the titles of another one on each snapshot.
+    if (!current && item.queueItemId !== snapshot.currentQueueItemId && !hasRoomForSubItems()) {
       continue;
     }
     // updateSubItemIds clones the IDs and retains any richer titles already

@@ -406,22 +406,36 @@ function _pruneSubMap(subMap: SubItemsMap): SubItemsMap {
   return pruned;
 }
 
+/** Whether one more list fits without evicting another list and its titles. */
+export function hasRoomForSubItems(): boolean {
+  return Object.keys(_getSubMap()).length < MAX_SUB_ITEMS_ENTRIES;
+}
+
+/** The titles already known for a list, by the video they name. */
+function _knownTitles(entry: SubItemsMap[string] | undefined): Map<string, string> {
+  const titlesById = new Map<string, string>();
+  entry?.ids.forEach((id, index) => {
+    const title = entry.titles[index];
+    if (title && !titlesById.has(id)) titlesById.set(id, title);
+  });
+  return titlesById;
+}
+
 /** Set playlist IDs for a YouTube playlist (preserves existing titles/manifest proof). */
 export function updateSubItemIds(
   playlistId: string,
   ids: string[],
-  options: { manifestComplete?: boolean; titleSourceKey?: string } = {},
+  options: {
+    manifestComplete?: boolean;
+    titleSourceKey?: string;
+    titles?: readonly string[];
+  } = {},
 ): void {
   const subMap = _getSubMap();
   const nextIds = [...ids];
   const existing = subMap[playlistId] ?? subMap[options.titleSourceKey ?? ''];
   const existingIds = existing?.ids || [];
-  const existingTitles = existing?.titles || [];
-  const titlesById = new Map<string, string>();
-  existingIds.forEach((id, index) => {
-    const title = existingTitles[index];
-    if (title && !titlesById.has(id)) titlesById.set(id, title);
-  });
+  const titlesById = _knownTitles(existing);
   const preservesExistingProof =
     subMap[playlistId]?.manifestComplete === true &&
     existingIds.length === nextIds.length &&
@@ -429,7 +443,7 @@ export function updateSubItemIds(
   const manifestComplete = options.manifestComplete === true || preservesExistingProof;
   const nextEntry: SubItemsMap[string] = {
     ids: nextIds,
-    titles: nextIds.map((id) => titlesById.get(id) || ''),
+    titles: nextIds.map((id, index) => options.titles?.[index] || titlesById.get(id) || ''),
     loadError: subMap[playlistId]?.loadError,
   };
   if (manifestComplete) nextEntry.manifestComplete = true;
@@ -456,11 +470,15 @@ export function updateSubItemTitle(playlistId: string, subIdx: number, title: st
   );
 }
 
-/** Set full sub-item data (IDs + titles) for a playlist. */
+/**
+ * Set full sub-item data (IDs + titles) for a playlist. A message can end before
+ * the last title, and this device then keeps the ones it has for the rest.
+ */
 export function setSubItemsData(playlistId: string, ids: string[], titles: string[]): void {
   const subMap = _getSubMap();
   const nextIds = ids || [];
   const existingIds = subMap[playlistId]?.ids || [];
+  const titlesById = _knownTitles(subMap[playlistId]);
   const preservesExistingProof =
     subMap[playlistId]?.manifestComplete === true &&
     existingIds.length === nextIds.length &&
@@ -470,7 +488,7 @@ export function setSubItemsData(playlistId: string, ids: string[], titles: strin
     _pruneSubMap(
       _touchSubMapEntry(subMap, playlistId, {
         ids: nextIds,
-        titles: (titles || []).slice(0, nextIds.length),
+        titles: nextIds.map((id, index) => titles?.[index] ?? titlesById.get(id) ?? ''),
         loadError: subMap[playlistId]?.loadError,
         ...(preservesExistingProof ? { manifestComplete: true } : {}),
       }),

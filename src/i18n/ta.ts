@@ -188,7 +188,7 @@ const ta: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'ஷஃபிள் முடக்கப்பட்டுள்ளது',
   'playlist.empty_hint': 'இன்னும் மீடியா எதுவும் இல்லை',
   'playlist.loading_info': 'டிராக் தகவல் ஏற்றப்படுகிறது...',
-  'playlist.sub_load_failed': 'வீடியோ தகவலை ஏற்ற முடியவில்லை',
+  'playlist.sub_load_failed': 'வீடியோ தகவலை ஏற்ற முடியவில்லை. மீண்டும் முயல அழுத்தவும்',
   'playlist.select_track': '{{title}}-ஐத் தேர்ந்தெடு',
   'playlist.select_mode_hint': 'இந்த டிராக்கைத் தேர்ந்தெடுத்துத் தேர்வுப் பயன்முறைக்குச் செல்',
   'playlist.deselect_all': 'அனைத்துத் தேர்வுகளையும் நீக்கு',

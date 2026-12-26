@@ -181,7 +181,7 @@ const th: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'ปิดเล่นแบบสุ่มแล้ว',
   'playlist.empty_hint': 'ยังไม่มีสื่อ',
   'playlist.loading_info': 'กำลังโหลดข้อมูลรายการ...',
-  'playlist.sub_load_failed': 'โหลดข้อมูลวิดีโอไม่ได้',
+  'playlist.sub_load_failed': 'โหลดข้อมูลวิดีโอไม่ได้ กดเพื่อลองอีกครั้ง',
   'playlist.select_track': 'เลือก {{title}}',
   'playlist.select_mode_hint': 'เลือกรายการนี้และเข้าสู่โหมดเลือก',
   'playlist.deselect_all': 'ยกเลิกการเลือกทั้งหมด',

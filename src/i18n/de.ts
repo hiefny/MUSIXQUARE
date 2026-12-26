@@ -286,7 +286,8 @@ const de: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Zufallswiedergabe deaktiviert',
   'playlist.empty_hint': 'Noch keine Medien',
   'playlist.loading_info': 'Titelinformationen werden geladen...',
-  'playlist.sub_load_failed': 'Videoinformationen konnten nicht geladen werden',
+  'playlist.sub_load_failed':
+    'Videoinformationen konnten nicht geladen werden. Drücke, um es erneut zu versuchen',
   'playlist.select_track': '{{title}} auswählen',
   'playlist.select_mode_hint': 'Diesen Titel auswählen und den Auswahlmodus starten',
   'playlist.deselect_all': 'Alle abwählen',

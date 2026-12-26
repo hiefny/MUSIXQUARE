@@ -330,32 +330,40 @@ function toggleExpansion(queueItemId: QueueItemId): void {
   const expanding = !isExpanded(item);
   _expansionOverrides.set(queueItemId, expanding);
   const playlistId = item.playlistId;
-  const key = playlistId ? getPlaylistSubItemsKey(item)! : null;
   // Ask for the tracks before the list opens: a cached list can arrive at
   // once, and the opening render then shows it.
-  if (expanding && playlistId && key) {
-    if (getPlaylistSubItems(item)?.loadError) setSubItemsLoadError(key, false);
-    bus.emit('youtube:populate-sub-items', playlistId, queueItemId);
-  }
+  if (expanding && playlistId) requestSubItems(item, playlistId);
   showExpansionChange(queueItemId, expanding);
+  if (!expanding && playlistId) clearManagedTimer(subItemsTimeoutKey(queueItemId));
+}
 
-  if (!playlistId || !key) return;
-  const timerKey = `sub-items-timeout-${queueItemId}`;
+function subItemsTimeoutKey(queueItemId: QueueItemId): string {
+  return `sub-items-timeout-${queueItemId}`;
+}
 
-  if (expanding) {
-    setManagedTimer(
-      timerKey,
-      () => {
-        const currentItem = getQueueItemById(queueItemId);
-        if (!currentItem) return;
-        const entry = getPlaylistSubItems(currentItem);
-        if (!entry?.ids?.length) setSubItemsLoadError(key, true);
-      },
-      SUB_ITEMS_LOAD_TIMEOUT_MS,
-    );
-  } else {
-    clearManagedTimer(timerKey);
-  }
+/** Asks for the tracks of a playlist whose list is open or about to open. */
+function requestSubItems(item: PlaylistItem, playlistId: string): void {
+  const { queueItemId } = item;
+  const key = getPlaylistSubItemsKey(item)!;
+  if (getPlaylistSubItems(item)?.loadError) setSubItemsLoadError(key, false);
+  setManagedTimer(
+    subItemsTimeoutKey(queueItemId),
+    () => {
+      const currentItem = getQueueItemById(queueItemId);
+      if (!currentItem) return;
+      const entry = getPlaylistSubItems(currentItem);
+      if (!entry?.ids?.length && !entry?.loadError) setSubItemsLoadError(key, true);
+    },
+    SUB_ITEMS_LOAD_TIMEOUT_MS,
+  );
+  bus.emit('youtube:populate-sub-items', playlistId, queueItemId, true);
+}
+
+/** The failure row of an open list was pressed. */
+function retrySubItems(row: HTMLElement): void {
+  const item = getQueueItemById(queueItemIdFromElement(row));
+  if (!item?.playlistId || !getPlaylistSubItems(item)?.loadError) return;
+  requestSubItems(item, item.playlistId);
 }
 
 type PlaylistPlaybackIndicatorState = 'loading' | 'playing' | 'paused' | null;
@@ -735,8 +743,14 @@ function appendSubPlaylist(
   } else if (subData?.loadError) {
     subUl.dataset.renderState = 'error';
     const error = document.createElement('li');
-    error.className = 'sub-track-item error';
-    error.textContent = t('playlist.sub_load_failed');
+    const retry = document.createElement('div');
+    retry.className = 'sub-track-item error';
+    retry.dataset.action = 'retry-sub-items';
+    retry.dataset.queueItemId = item.queueItemId;
+    retry.setAttribute('role', 'button');
+    retry.tabIndex = 0;
+    retry.textContent = t('playlist.sub_load_failed');
+    error.appendChild(retry);
     subUl.appendChild(error);
   } else {
     subUl.dataset.renderState = 'loading';
@@ -1453,6 +1467,14 @@ function installDomDelegation(list: HTMLElement): void {
         } else if (id) _pendingRemovalToggle = id;
         return;
       }
+      const retry = target.closest<HTMLElement>('[data-action="retry-sub-items"]');
+      if (retry) {
+        event.preventDefault();
+        event.stopPropagation();
+        playUiTouchSoundForPress(event);
+        retrySubItems(retry);
+        return;
+      }
       const subItem = target.closest<HTMLElement>('.sub-track-item[data-sub-index]');
       if (subItem) {
         event.preventDefault();
@@ -1486,6 +1508,14 @@ function installDomDelegation(list: HTMLElement): void {
         }
       }
       if (event.key !== 'Enter' && event.key !== ' ') return;
+      const retry = target?.closest<HTMLElement>('[data-action="retry-sub-items"]');
+      if (retry) {
+        event.preventDefault();
+        if (event.repeat) return;
+        playUiTouchSoundForPress(event);
+        retrySubItems(retry);
+        return;
+      }
       if (!subItem) {
         // A button clicks again on every repeat of a held Enter, which would
         // start the track, or pick and unpick it, over and over.

@@ -16,7 +16,6 @@ import type {
 import type { RoomEffectsState } from '../core/room-effects.ts';
 import type { SystemAudioSurface } from '../core/system-audio-profile.ts';
 import type { FilePlaybackSource } from '../player/file-playback-resource.ts';
-import type { HostPeerDeparture } from '../network/host-peer-departure.ts';
 
 export type { SystemAudioSurface } from '../core/system-audio-profile.ts';
 
@@ -351,6 +350,14 @@ export interface ConnectedPeer {
   standardRoomPermissions?: StandardRoomPermissionSet;
   /** Effective server/host-issued capabilities for this physical connection. */
   roomCapabilities?: RoomCapability[];
+}
+
+/** One host-side connection that has just left every connection-scoped store. */
+export interface HostPeerDeparture {
+  peer: ConnectedPeer;
+  remainingPeers: ConnectedPeer[];
+  connection: DataConnection | null;
+  label: string;
 }
 
 /**

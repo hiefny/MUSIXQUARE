@@ -18,6 +18,7 @@ import type {
   ConnectedPeer,
   DataConnection,
   DeviceInfo,
+  HostPeerDeparture,
   RoomCapability,
   StandardRoomPermissionSet,
 } from '../types/index.ts';
@@ -55,7 +56,7 @@ import {
   standardRoomCapabilities,
   updateStandardRoomAdministratorPermissions,
 } from './standard-room-authority.ts';
-import { detachHostPeerConnection, type HostPeerDeparture } from './host-peer-departure.ts';
+import { detachHostPeerConnection } from './host-peer-departure.ts';
 import {
   JOIN_BOOTSTRAP_TIMEOUT_MS,
   isJoinBootstrapPayloadFrame,

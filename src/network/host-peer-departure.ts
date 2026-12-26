@@ -1,15 +1,8 @@
 import { getState, setState } from '../core/state.ts';
 import { clearManagedTimer } from '../core/timers.ts';
-import type { ConnectedPeer, DataConnection } from '../types/index.ts';
+import type { DataConnection, HostPeerDeparture } from '../types/index.ts';
 import { releasePeerSlot } from './peer-state.ts';
 import { removeDepartedAnonymousAdministrator } from './standard-room-authority.ts';
-
-export interface HostPeerDeparture {
-  peer: ConnectedPeer;
-  remainingPeers: ConnectedPeer[];
-  connection: DataConnection | null;
-  label: string;
-}
 
 interface DetachHostPeerOptions {
   preserveLabel?: boolean;

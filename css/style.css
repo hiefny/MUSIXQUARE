@@ -1710,7 +1710,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        the logo beside the label-weight account pill. */
     font-weight: var(--font-weight-label);
     color: var(--text-main);
-    /* Two 18px lines fit the 60px header row and the compact sidebar's 54px
+    /* Two lines fit the 60px header row and the compact sidebar's 54px
        rail; the line motion in src/ui/toast.ts reads one line's height. */
     line-height: 18px;
     overflow-wrap: normal;
@@ -1730,6 +1730,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       visibility 0.5s ease;
     z-index: 6;
     pointer-events: none;
+  }
+
+  /* These scripts reach up to 3.5px below an 18px line, where the clamp cuts
+     them. Two of these lines still fit both places. */
+  html:lang(ar) .header-loading-text,
+  html:lang(fa) .header-loading-text,
+  html:lang(ur) .header-loading-text,
+  html:lang(kn) .header-loading-text,
+  html:lang(te) .header-loading-text {
+    --status-line-height: 25px;
+    line-height: var(--status-line-height);
   }
 
   /* Header progress is deliberately text + determinate background only. Keep
@@ -1776,7 +1787,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      then, so a status that fits keeps its plain text and looks as before.
      The words show from data-words: as many as the two lines take, ending
      in the ellipsis src/ui/toast.ts writes there, as WebKit's clamp puts its
-     own under a right-to-left count. An empty float one 18px line tall
+     own under a right-to-left count. An empty float one line tall
      holds the first line clear, so the room for the count, which clears it,
      takes the end of the second line: the first line keeps its full width,
      and the words end before the room. A word that does not fit beside the
@@ -1785,7 +1796,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      line even when the words take one. */
   .header-loading-text-content[data-status-count] {
     position: relative;
-    min-height: 36px;
+    min-height: calc(2 * var(--status-line-height, 18px));
   }
 
   .header-loading-text-words {
@@ -1797,7 +1808,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     content: '';
     float: right;
     width: 0;
-    height: 18px;
+    height: var(--status-line-height, 18px);
   }
 
   .header-loading-text-words::after {
@@ -2545,8 +2556,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .track-title-wrapper {
     position: relative;
     width: calc(100% + (var(--track-title-bleed) * 2));
-    height: 32px;
-    margin: 0 calc(var(--track-title-bleed) * -1);
+    /* A 32px row in every layout. The box clips, so 8px more below it keep
+       the whole 36px line of the wide layout and the tails of scripts that
+       reach deep under the baseline; the margin gives them back. */
+    height: 40px;
+    margin: 0 calc(var(--track-title-bleed) * -1) -8px;
     overflow: hidden;
     -webkit-mask-image: linear-gradient(
       to right,
@@ -2616,7 +2630,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: none;
     width: 100%;
     min-width: 0;
-    margin-top: 8px;
+    /* A 20px row 8px under the title. The padding, which the margins give
+       back, keeps marks and tails taller than the row unclipped. */
+    padding-block: 0.25em;
+    margin-block: calc(8px - 0.25em) -0.25em;
     font-size: 15px;
     line-height: 20px;
     color: var(--text-sub);
@@ -3386,6 +3403,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
     text-overflow: ellipsis;
     min-width: 0;
+  }
+
+  /* A capital with two marks (Vietnamese Ấ, Ế, Ổ) rises above the line box,
+     where a clipping name lost its upper mark and read as another word. The
+     padding is room for it and the margin gives that room back, so no row
+     grows. Names that set their own margins or line height do the same at
+     their own rules. */
+  .track-name-text,
+  .sub-name,
+  .device-row .d-name-label,
+  .administrator-row .d-name,
+  #role-text,
+  .account-dialog-title-edit-label,
+  .chat-pinned-notice-label {
+    padding-top: 0.2em;
+    margin-top: -0.2em;
   }
 
   .playlist-title-marquee-content {
@@ -6062,6 +6095,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-weight: var(--font-weight-unselected);
     text-align: center;
     line-height: 1.2;
+    /* The clip is for the width. Marks and letters below the line, which many
+       scripts have, stay whole in the padding; the margin gives it back, so
+       the tab keeps its height. */
+    padding-block: 0.3em;
+    margin-block: -0.3em;
     /* Inactive text: adaptive.grey600 */
     color: #6b7684;
   }
@@ -10327,6 +10365,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: baseline;
   }
 
+  /* Each box clips for the width. The padding keeps marks above and tails
+     below the line whole, and the margin gives it back. */
+  .chat-preview-text,
+  .chat-preview-label,
+  .chat-preview-name,
+  .chat-preview-message {
+    padding-block: 0.2em;
+    margin-block: -0.2em;
+  }
+
   .chat-preview-label {
     grid-column: 1 / span 3;
     /* The space after the colon: the grid drops the one in the text. */
@@ -11532,6 +11580,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* One row while a track loads too, so that the name above never moves. */
   .demo-track-artist > :not(.demo-track-percent) {
     min-width: 0;
+    /* Room for tails under the line, taken back by the margin. */
+    padding-bottom: 0.25em;
+    margin-bottom: -0.25em;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -12233,6 +12284,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: block;
     min-width: 0;
     max-width: 0;
+    /* Room for marks above and below the line, taken back by the margin. */
+    padding-block: 0.2em;
+    margin-block: -0.2em;
     opacity: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -13635,7 +13689,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 13px;
     font-weight: var(--font-weight-title);
     color: var(--text-main);
-    margin: 0;
+    /* Room for a capital's second mark on the first line (.track-name-text). */
+    padding-top: 0.2em;
+    margin: -0.2em 0 0;
     line-height: 1.35;
     overflow-wrap: anywhere;
     display: -webkit-box;
@@ -14019,6 +14075,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 13px;
     font-weight: var(--font-weight-unselected);
     line-height: 1.35;
+    /* Room for a capital's second mark on the first line (.track-name-text). */
+    padding-top: 0.2em;
+    margin-top: -0.2em;
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -14030,6 +14089,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-muted);
     font-size: 11px;
     line-height: 1.3;
+    /* Room for marks above and tails below the line, taken back by the margin. */
+    padding-block: 0.2em;
+    margin-block: -0.2em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -14042,6 +14104,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .yt-search-skeleton .yt-skeleton-block {
     animation: yt-search-skeleton-pulse 1.6s ease-in-out infinite;
+  }
+
+  /* The bars fill their boxes and hold no text to keep unclipped. */
+  .yt-search-skeleton .yt-search-title,
+  .yt-search-skeleton .yt-search-channel {
+    padding-block: 0;
+    margin-block: 0;
   }
 
   .yt-search-skeleton .yt-search-thumb {
@@ -14099,7 +14168,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .yt-preview-channel {
     font-size: 11px;
     color: var(--text-muted);
-    margin: 4px 0 0 0;
+    /* Room for a capital's second mark (.track-name-text), 4px under the title. */
+    padding-top: 0.2em;
+    margin: calc(4px - 0.2em) 0 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -15207,7 +15278,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     /* The status takes the wordmark's 155 x 54px place; the rail holds two
-       18px lines (owner decision 2026-12-06). */
+       lines (owner decision 2026-12-06). */
     .header-loading-text {
       top: 10px;
       left: 29px;

@@ -97,6 +97,12 @@ const SHORT_SCREEN_COMPRESSIONS: ReadonlyArray<{
     reason: 'Shared dialogs: copy and actions, or both choices, usually fit without scrolling.',
   },
   {
+    condition: '@media (max-height: 480px)',
+    element: ':is(.bootstrap-failure, .noscript-fallback) .dialog-actions > button',
+    declaration: 'min-height: 48px',
+    reason: "Start failure and script-off notice: the shared dialogs' pills.",
+  },
+  {
     condition: SHORT_SCREEN,
     element: '#signaling-recovery-overlay .dialog-actions',
     declaration: 'gap: 6px',

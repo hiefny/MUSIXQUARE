@@ -44,6 +44,26 @@ test.describe('maintenance page', () => {
     await expectNoticeWindow(page, { width: 390, height: 844 });
   });
 
+  test('asks for the same address again', async ({ page, baseURL }) => {
+    const address = new URL('/?room=000000', baseURL ?? '').href;
+    const asked: string[] = [];
+    await page.route(address, async (route) => {
+      asked.push(route.request().url());
+      const response = serviceMaintenancePreviewResponse(
+        new Request(address, { headers: { Accept: 'text/html', 'Accept-Language': 'en' } }),
+      );
+      await route.fulfill({
+        status: response.status,
+        headers: Object.fromEntries(response.headers),
+        body: await response.text(),
+      });
+    });
+    await page.goto(address);
+    await page.getByRole('link', { name: 'Retry', exact: true }).click();
+    await expect.poll(() => asked).toEqual([address, address]);
+    await expect(page.locator('.notice')).toBeVisible();
+  });
+
   test('keeps every language inside a 320 px screen', async ({ page }) => {
     const viewport = { width: 320, height: 568 };
     await page.setViewportSize(viewport);

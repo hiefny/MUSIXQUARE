@@ -308,6 +308,31 @@ describe('the start failure and the script-off notice', () => {
     });
   });
 
+  it.each([
+    ['.dialog-header', 'padding-block-start', '.notice-title', 'padding-top'],
+    ['.dialog-message', 'padding-block-end', '.notice-message', 'padding-bottom'],
+    ['.dialog-actions', 'padding-block-end', '.notice-actions', 'padding-bottom'],
+    ['.dialog-actions > button', 'min-height', '.notice-action', 'min-height'],
+  ] as const)(
+    'tightens %s on a short screen like every such window',
+    (part, property, own, ownProperty) => {
+      const short = '@media (max-height: 480px)';
+      const values = new Map<string, string>();
+      app.walkRules((rule) => {
+        if (conditionsOf(rule) !== short) return;
+        rule.each((node: ChildNode) => {
+          if (node.type !== 'decl' || node.prop !== property) return;
+          for (const selector of rule.selectors) values.set(oneLine(selector), oneLine(node.value));
+        });
+      });
+      const value = declared(sheet, own, short)[ownProperty];
+      expect(value).toMatch(/^\d+px$/u);
+      for (const box of ['#dialog-overlay', '.bootstrap-failure', '.noscript-fallback']) {
+        expect(values.get(`${box} ${part}`), box).toBe(value);
+      }
+    },
+  );
+
   it("reads the device's light theme where no script can read the app's", () => {
     const noscript = postcss.parse(read('public/noscript.css'));
     const light = '@media (prefers-color-scheme: light)';
@@ -458,11 +483,13 @@ describe('the missing page and the page without internet', () => {
     expect(back?.getAttribute('href')).toBe('/');
     const toApp = new lost.MouseEvent('click', { bubbles: true, cancelable: true });
     // jsdom follows no link: only what the script does with the click matters.
+    const heldBack: boolean[] = [];
     back?.addEventListener('click', (event) => {
-      expect(event.defaultPrevented).toBe(false);
+      heldBack.push(event.defaultPrevented);
       event.preventDefault();
     });
     back?.dispatchEvent(toApp);
+    expect(heldBack).toEqual([false]);
 
     // The address may carry a claim after its "#", which a link to the same
     // address would drop: the script loads the page again instead.

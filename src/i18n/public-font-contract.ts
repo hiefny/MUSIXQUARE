@@ -9,8 +9,9 @@ import type { LanguageCode } from './locales.ts';
 
 /**
  * The font sheets of every page outside the app (About and its sibling pages,
- * the blog and its articles, history, the design system, events, admin, 404):
- * the app's own processed sheets in two groups, which the build concatenates
+ * the blog and its articles, history, the design system, events, admin), and
+ * of the lone windows whose script adds them (browser/notice-window.ts): the
+ * app's own processed sheets in two groups, which the build concatenates
  * into /web-fonts/first.css and /web-fonts/rest.css
  * (scripts/public-font-sheets.mts, src/i18n/public-font-urls.ts).
  *

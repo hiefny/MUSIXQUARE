@@ -2656,6 +2656,7 @@ function maintenanceHtml(language: MaintenanceLanguage): string {
       padding: 24px;
       box-sizing: border-box;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       place-items: center;
       background: var(--bg);
     }
@@ -2733,6 +2734,7 @@ function maintenanceHtml(language: MaintenanceLanguage): string {
       line-height: 1.25;
       text-align: center;
       text-decoration: none;
+      overflow-wrap: anywhere;
       word-break: keep-all;
       cursor: pointer;
       transition: background-color 0.18s ease, transform 0.2s;

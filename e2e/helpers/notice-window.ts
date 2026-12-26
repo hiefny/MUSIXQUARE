@@ -35,6 +35,10 @@ const TOLERANCE_PX = 1;
 const PAGE_PADDING_PX = 24;
 const BOX_MAX_WIDTH_PX = 380;
 const BOX_PADDING_PX = 32;
+/** The room under the button, tighter on a short screen as in the app's dialog. */
+const BOX_BOTTOM_PADDING_PX = 30;
+const SHORT_SCREEN_PX = 480;
+const SHORT_BOX_BOTTOM_PADDING_PX = 22;
 
 export async function expectNoticeWindow(
   page: Page,
@@ -96,5 +100,9 @@ export async function expectNoticeWindow(
   expect(title.top, 'title top').toBeGreaterThan(box.top);
   expect(message.top, 'message below the title').toBeGreaterThanOrEqual(title.bottom);
   expect(action.top, 'button below the message').toBeGreaterThanOrEqual(message.bottom);
-  expect(action.bottom, 'button bottom').toBeLessThan(box.bottom);
+  near(
+    box.bottom - action.bottom,
+    viewport.height <= SHORT_SCREEN_PX ? SHORT_BOX_BOTTOM_PADDING_PX : BOX_BOTTOM_PADDING_PX,
+    'room below the button',
+  );
 }

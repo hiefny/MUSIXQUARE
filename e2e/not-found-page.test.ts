@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { expect, test, type Page } from '@playwright/test';
 
 import { expectNoticeWindow, NOTICE_VIEWPORTS } from './helpers/notice-window.ts';
@@ -14,6 +17,11 @@ async function openMissingPage(page: Page, baseURL: string | undefined, path: st
   const response = await page.goto(path);
   expect(response?.status()).toBe(404);
 }
+
+/** What the service worker answers when neither the network nor a cache has a page. */
+const OFFLINE_PAGE = /const OFFLINE_PAGE = `([\s\S]*?)`;/u.exec(
+  readFileSync(resolve('browser/service-worker.ts'), 'utf8'),
+)?.[1];
 
 test.describe('missing page', () => {
   for (const viewport of NOTICE_VIEWPORTS) {
@@ -47,6 +55,33 @@ test.describe('missing page', () => {
     await expect(back).toHaveCSS('background-color', 'rgb(49, 120, 235)');
   });
 
+  test('leads back to the app', async ({ page, baseURL }) => {
+    await openMissingPage(page, baseURL, '/no-such-page');
+    await page.getByRole('link', { name: 'Back to MUSIXQUARE', exact: true }).click();
+    await expect(page).toHaveURL(new URL('/', baseURL ?? '').href);
+  });
+
+  test('stays inside a phone when its text is twice as large', async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Languages in which the button's label has a word wider than the button then.
+    for (const code of ['ja', 'ta', 'ml', 'hu']) {
+      await openMissingPage(page, baseURL, `/${code}/no-such-page`);
+      await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${code}`, 'u'));
+      const widths = await page.evaluate(() => {
+        for (const part of document.querySelectorAll<HTMLElement>(
+          '.notice-title, .notice-message, .notice-action',
+        )) {
+          part.style.fontSize = `${Number.parseFloat(getComputedStyle(part).fontSize) * 2}px`;
+        }
+        return {
+          page: document.documentElement.scrollWidth,
+          box: document.querySelector('.notice')?.getBoundingClientRect().width,
+        };
+      });
+      expect(widths, code).toEqual({ page: 390, box: 342 });
+    }
+  });
+
   test.describe('for a Korean visitor who keeps the app light', () => {
     test.use({ locale: 'ko-KR', colorScheme: 'dark', viewport: { width: 390, height: 844 } });
 
@@ -74,5 +109,27 @@ test.describe('missing page', () => {
       await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 18, 18)');
       await expectNoticeWindow(page, { width: 390, height: 844 });
     });
+  });
+});
+
+test.describe('page without internet', () => {
+  test('opens the same address again, with what follows its "#"', async ({ page, baseURL }) => {
+    const address = new URL('/about/', baseURL ?? '').href;
+    let asked = 0;
+    await page.route(address, async (route) => {
+      asked += 1;
+      await route.fulfill({ status: 503, contentType: 'text/html', body: OFFLINE_PAGE ?? '' });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${address}#zz-kept`);
+    await expect(
+      page.getByRole('heading', { level: 1, name: "You're offline", exact: true }),
+    ).toBeVisible();
+    await expectNoticeWindow(page, { width: 390, height: 844 });
+
+    await page.getByRole('link', { name: 'Retry', exact: true }).click();
+    await expect.poll(() => asked).toBe(2);
+    await expect(page).toHaveURL(`${address}#zz-kept`);
+    await expect(page.locator('.notice')).toBeVisible();
   });
 });

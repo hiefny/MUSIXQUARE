@@ -7573,11 +7573,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     #dialog-overlay .dialog-header,
-    #signaling-recovery-overlay .dialog-header {
+    #signaling-recovery-overlay .dialog-header,
+    .bootstrap-failure .dialog-header,
+    .noscript-fallback .dialog-header {
       padding-block-start: 22px;
     }
 
-    #dialog-overlay .dialog-message {
+    #dialog-overlay .dialog-message,
+    .bootstrap-failure .dialog-message,
+    .noscript-fallback .dialog-message {
       padding-block-end: 16px;
     }
 
@@ -7596,12 +7600,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     #dialog-overlay .dialog-actions,
-    #signaling-recovery-overlay .dialog-actions {
+    #signaling-recovery-overlay .dialog-actions,
+    .bootstrap-failure .dialog-actions,
+    .noscript-fallback .dialog-actions {
       padding-block-end: 22px;
     }
 
     #dialog-overlay .dialog-actions > button,
-    #signaling-recovery-overlay .dialog-actions > button {
+    #signaling-recovery-overlay .dialog-actions > button,
+    .bootstrap-failure .dialog-actions > button,
+    .noscript-fallback .dialog-actions > button {
       min-height: 48px;
     }
 

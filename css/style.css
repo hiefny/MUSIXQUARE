@@ -5998,7 +5998,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .nav-item span {
     display: block;
-    max-width: calc(100% + 4px);
+    max-width: calc(100% + 0.2em);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -6011,9 +6011,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        the tab keeps its height. */
     padding-block: 0.3em;
     margin-block: -0.3em;
-    /* The same at the sides, where some scripts reach past a letter's width. */
-    padding-inline: 2px;
-    margin-inline: -2px;
+    /* The same at the sides, where a last letter may reach past its width (a
+       tenth of the size in Malayalam). More would hang out of the tab under
+       the longest names. */
+    padding-inline: 0.1em;
+    margin-inline: -0.1em;
     /* Inactive text: adaptive.grey600 */
     color: #6b7684;
   }

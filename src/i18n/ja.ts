@@ -297,6 +297,7 @@ const ja: Record<I18nKey, string> = {
   'playlist.move_action': '移動',
   'playlist.video_fallback': '読み込み中...',
   'playlist.track_fallback': 'トラック{{idx}}',
+  'playlist.video_number': '動画{{idx}}',
   'playlist.deferred_load_hint': '再生すると全トラック情報を読み込みます',
   'playlist.host_update_required': 'このルームを管理しているデバイスを更新してください',
   'playlist.queue_full': '再生リストがいっぱいです',

@@ -201,6 +201,7 @@ const mr: Record<I18nKey, string> = {
   'playlist.move_action': 'हलवा',
   'playlist.video_fallback': 'लोड होत आहे...',
   'playlist.track_fallback': 'ट्रॅक {{idx}}',
+  'playlist.video_number': 'व्हिडिओ {{idx}}',
   'playlist.deferred_load_hint': 'ट्रॅकची पूर्ण यादी लोड करण्यासाठी प्ले करा',
   'playlist.host_update_required': 'ही रूम व्यवस्थापित करणारे डिव्हाइस अद्ययावत करा',
   'playlist.queue_full': 'प्लेलिस्ट भरली आहे',

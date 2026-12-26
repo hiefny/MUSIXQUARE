@@ -303,6 +303,7 @@ const ptBr: Record<I18nKey, string> = {
   'playlist.move_action': 'Mover',
   'playlist.video_fallback': 'Carregando...',
   'playlist.track_fallback': 'Faixa {{idx}}',
+  'playlist.video_number': 'Vídeo {{idx}}',
   'playlist.deferred_load_hint': 'Reproduza para carregar a lista completa de faixas',
   'playlist.host_update_required': 'Atualize o dispositivo que gerencia esta sala',
   'playlist.queue_full': 'A playlist está cheia',

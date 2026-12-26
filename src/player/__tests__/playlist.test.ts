@@ -1182,15 +1182,38 @@ describe('playlist navigation context', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
-  it('does not force a Play-tab switch when advancing to the next track', () => {
-    const first = fileItem('first.mp3');
-    const second = fileItem('second.mp3');
-    setState('playlist.items', [first, second]);
-    setState('playlist.currentQueueItemId', first.queueItemId);
+  it('opens no other tab, however a track starts', async () => {
+    setState('network.appRole', 'host');
+    initPlaylist();
+    const [first, second, third] = ['first', 'second', 'third'].map((name) =>
+      fileItem(`${name}.mp3`, new File([name], `${name}.mp3`, { type: 'audio/mpeg' })),
+    );
+    const video = youtubeItem('Video', 'PRESSED_VID');
+    setState('playlist.items', [first!, second!, third!, video]);
+    setState('playlist.currentQueueItemId', first!.queueItemId);
+    const load = vi.fn();
     const switchTab = vi.fn();
+    bus.on('youtube:load', load);
     bus.on('ui:switch-tab', switchTab);
 
+    const isCurrent = (item?: PlaylistItem) =>
+      vi.waitFor(() => expect(getState('playlist.currentQueueItemId')).toBe(item?.queueItemId));
+
     playNextTrack();
+    await isCurrent(second);
+    playPrevTrack();
+    await isCurrent(first);
+    bus.emit('playlist:play-track', third!.queueItemId, undefined, {
+      explicitPlaybackIntent: true,
+    });
+    await isCurrent(third);
+    bus.emit('playlist:play-track', video.queueItemId, undefined, {
+      explicitPlaybackIntent: true,
+    });
+    await isCurrent(video);
+    expect(load).toHaveBeenCalledOnce();
+    bus.emit('playlist:remove-tracks', [video.queueItemId]);
+    await Promise.resolve();
 
     expect(switchTab).not.toHaveBeenCalled();
   });
@@ -2275,7 +2298,7 @@ describe('playTrack YouTube auto-rendezvous', () => {
           subIndex: 1,
         }),
       );
-      expect(switchTab).toHaveBeenCalledTimes(otherItem ? 1 : 0);
+      expect(switchTab).not.toHaveBeenCalled();
       expect(getState('playlist.currentQueueItemId')).toBe(target.queueItemId);
     },
   );

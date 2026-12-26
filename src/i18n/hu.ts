@@ -206,6 +206,7 @@ const hu: Record<I18nKey, string> = {
   'playlist.move_action': 'Áthelyezés',
   'playlist.video_fallback': 'Betöltés...',
   'playlist.track_fallback': '{{idx}}. szám',
+  'playlist.video_number': '{{idx}}. videó',
   'playlist.deferred_load_hint': 'A teljes számlista betöltéséhez indítsd el a lejátszást',
   'playlist.host_update_required': 'Frissítsd a szobát kezelő eszközt',
   'playlist.queue_full': 'A lejátszási lista megtelt',

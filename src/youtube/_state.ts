@@ -11,6 +11,7 @@ import { getState, setState } from '../core/state.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
 import { MAX_PLAYLIST_SUB_ITEMS } from './constants.ts';
 import { getPlaylistSubItemsKey } from './queue-manifest.ts';
+import type { QueueItemId } from '../types/index.ts';
 
 // ─── Module State ──────────────────────────────────────────────────
 
@@ -143,6 +144,8 @@ let _ytPrimeBouncePending = false;
 let _ytAutoplayIntent = true;
 /** Counts the requests to play, so that one made after a pause can be told from the paused one. */
 let _ytPlayRequest = 0;
+/** The playlist row last pressed on this device, until its video plays or asks for a tap. */
+let _pressedRowQueueItemId: QueueItemId | null = null;
 
 /**
  * Duration cache — locks after first valid read.
@@ -192,6 +195,13 @@ export function getYtAutoplayIntent(): boolean {
 
 export function getYtPlayRequest(): number {
   return _ytPlayRequest;
+}
+
+/** Forgets the pressed row once it is the current track, and says whether it was. */
+export function takePressedRow(currentQueueItemId: QueueItemId | null): boolean {
+  if (!_pressedRowQueueItemId || _pressedRowQueueItemId !== currentQueueItemId) return false;
+  _pressedRowQueueItemId = null;
+  return true;
 }
 
 export function getCachedYtDuration(): number {
@@ -283,6 +293,10 @@ export function setYtAutoplayIntent(autoplay: boolean): void {
   if (!autoplay) _ytIOSWatchdog = null;
 }
 
+export function notePressedRow(queueItemId: QueueItemId): void {
+  _pressedRowQueueItemId = queueItemId;
+}
+
 export function setCachedYtDuration(duration: number): void {
   _cachedYtDuration = duration;
 }
@@ -347,6 +361,7 @@ export function resetYouTubeModuleState(): void {
   _ytScope = null;
   _ytLoadInProgress = false;
   _ytAutoplayIntent = true;
+  _pressedRowQueueItemId = null;
   _ytPrimed = false;
   _ytPriming = false;
   _ytPrimeReady = false;
@@ -354,6 +369,8 @@ export function resetYouTubeModuleState(): void {
   _cachedYtDuration = 0;
   _cachedYtPlaylistIdx = -1;
   _ytIndexingSession = null;
+  _refusedTitleVideoIds.clear();
+  _serverAnsweredPlaylistIds.clear();
 }
 
 // ─── SubItemsMap Centralized Updaters ─────────────────────────────
@@ -419,6 +436,50 @@ function _knownTitles(entry: SubItemsMap[string] | undefined): Map<string, strin
     if (title && !titlesById.has(id)) titlesById.set(id, title);
   });
   return titlesById;
+}
+
+/**
+ * The videos YouTube refused to name (deleted, private, not embeddable) and the
+ * lists whose titles the server was asked for, for the life of the page. Kept
+ * beside the map because its entries are written anew with each room snapshot.
+ */
+const _refusedTitleVideoIds = new Set<string>();
+const _serverAnsweredPlaylistIds = new Set<string>();
+
+/** Lets the rows of a list draw a missing title anew. */
+function _republishSubItems(key: string): void {
+  const subMap = _getSubMap();
+  const entry = subMap[key];
+  if (entry) setState('youtube.subItemsMap', _touchSubMapEntry(subMap, key, { ...entry }));
+}
+
+export function noteTitleRefused(key: string, videoId: string): void {
+  if (_refusedTitleVideoIds.has(videoId)) return;
+  _refusedTitleVideoIds.add(videoId);
+  _republishSubItems(key);
+}
+
+export function isTitleRefused(videoId: string): boolean {
+  return _refusedTitleVideoIds.has(videoId);
+}
+
+export function noteServerAnsweredTitles(key: string, playlistId: string): void {
+  if (_serverAnsweredPlaylistIds.has(playlistId)) return;
+  _serverAnsweredPlaylistIds.add(playlistId);
+  _republishSubItems(key);
+}
+
+/**
+ * Whether the server has already given the titles it has for a list. A complete
+ * list under the playlist's own ID came from it, and so did the list a host
+ * hands to its guests.
+ */
+export function hasServerAnsweredTitles(playlistId: string): boolean {
+  return (
+    _serverAnsweredPlaylistIds.has(playlistId) ||
+    _getSubMap()[playlistId]?.manifestComplete === true ||
+    getState('network.hostConn') !== null
+  );
 }
 
 /** Set playlist IDs for a YouTube playlist (preserves existing titles/manifest proof). */

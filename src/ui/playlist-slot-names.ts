@@ -10,7 +10,7 @@ export function renderPlaylistSlotName(target: HTMLElement, slot: number): void 
   const base = document.createElement('span');
   base.className = 'playlist-slot-name-base';
   base.dir = 'auto';
-  base.textContent = t('nav.playlist');
+  base.textContent = t('nav.playlist_compact');
   if (slot === 0) {
     target.replaceChildren(base);
     return;

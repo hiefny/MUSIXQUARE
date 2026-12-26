@@ -302,6 +302,7 @@ const es: Record<I18nKey, string> = {
   'playlist.move_action': 'Mover',
   'playlist.video_fallback': 'Cargando...',
   'playlist.track_fallback': 'Pista {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Reproduce para cargar la lista completa de pistas',
   'playlist.host_update_required': 'Actualiza el dispositivo que administra esta sala',
   'playlist.queue_full': 'La lista de reproducción está llena',

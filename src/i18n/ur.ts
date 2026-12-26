@@ -201,6 +201,7 @@ const ur: Record<I18nKey, string> = {
   'playlist.move_action': 'منتقل کریں',
   'playlist.video_fallback': 'لوڈ ہو رہا ہے...',
   'playlist.track_fallback': 'ٹریک {{idx}}',
+  'playlist.video_number': 'ویڈیو {{idx}}',
   'playlist.deferred_load_hint': 'مکمل ٹریک لسٹ لوڈ کرنے کے لیے چلائیں',
   'playlist.host_update_required': 'اس کمرے کو چلانے والا آلہ اپ ڈیٹ کریں',
   'playlist.queue_full': 'پلے لسٹ بھر گئی ہے',

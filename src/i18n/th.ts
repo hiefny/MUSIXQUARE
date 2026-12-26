@@ -195,6 +195,7 @@ const th: Record<I18nKey, string> = {
   'playlist.move_action': 'ย้าย',
   'playlist.video_fallback': 'กำลังโหลด...',
   'playlist.track_fallback': 'รายการที่ {{idx}}',
+  'playlist.video_number': 'วิดีโอที่ {{idx}}',
   'playlist.deferred_load_hint': 'กดเล่นเพื่อโหลดรายการทั้งหมด',
   'playlist.host_update_required': 'อัปเดตอุปกรณ์ที่จัดการห้องนี้',
   'playlist.queue_full': 'เพลย์ลิสต์เต็มแล้ว',

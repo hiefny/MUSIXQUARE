@@ -203,6 +203,7 @@ const pl: Record<I18nKey, string> = {
   'playlist.move_action': 'Przenieś',
   'playlist.video_fallback': 'Ładowanie…',
   'playlist.track_fallback': 'Materiał {{idx}}',
+  'playlist.video_number': 'Wideo {{idx}}',
   'playlist.deferred_load_hint':
     'Uruchom odtwarzanie, aby załadować informacje o wszystkich materiałach',
   'playlist.host_update_required': 'Zaktualizuj urządzenie zarządzające tym pokojem',

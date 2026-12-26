@@ -201,6 +201,7 @@ const kn: Record<I18nKey, string> = {
   'playlist.move_action': 'ಸರಿಸಿ',
   'playlist.video_fallback': 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
   'playlist.track_fallback': 'ಟ್ರ್ಯಾಕ್ {{idx}}',
+  'playlist.video_number': 'ವೀಡಿಯೊ {{idx}}',
   'playlist.deferred_load_hint': 'ಪೂರ್ಣ ಟ್ರ್ಯಾಕ್ ಪಟ್ಟಿಯನ್ನು ಲೋಡ್ ಮಾಡಲು ಪ್ಲೇ ಮಾಡಿ',
   'playlist.host_update_required': 'ಈ ರೂಮ್ ನಿರ್ವಹಿಸುತ್ತಿರುವ ಸಾಧನವನ್ನು ನವೀಕರಿಸಿ',
   'playlist.queue_full': 'ಪ್ಲೇಲಿಸ್ಟ್ ತುಂಬಿದೆ',

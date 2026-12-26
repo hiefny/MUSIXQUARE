@@ -198,6 +198,7 @@ const ar: Record<I18nKey, string> = {
   'playlist.move_action': 'نقل',
   'playlist.video_fallback': 'جارٍ التحميل...',
   'playlist.track_fallback': 'المقطع {{idx}}',
+  'playlist.video_number': 'الفيديو {{idx}}',
   'playlist.deferred_load_hint': 'ابدأ التشغيل لتحميل قائمة المقاطع كاملة',
   'playlist.host_update_required': 'يرجى تحديث الجهاز الذي يدير هذه الغرفة',
   'playlist.queue_full': 'قائمة التشغيل ممتلئة',

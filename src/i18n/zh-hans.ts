@@ -283,6 +283,7 @@ const zhHans: Record<I18nKey, string> = {
   'playlist.move_action': '移动',
   'playlist.video_fallback': '正在加载...',
   'playlist.track_fallback': '媒体 {{idx}}',
+  'playlist.video_number': '视频 {{idx}}',
   'playlist.deferred_load_hint': '播放后加载完整的媒体列表',
   'playlist.host_update_required': '请更新正在管理此房间的设备',
   'playlist.queue_full': '播放列表已满',

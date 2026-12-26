@@ -293,6 +293,7 @@ const vi: Record<I18nKey, string> = {
   'playlist.move_action': 'Di chuyển',
   'playlist.video_fallback': 'Đang tải...',
   'playlist.track_fallback': 'Mục {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Phát để tải thông tin của tất cả các mục',
   'playlist.host_update_required': 'Hãy cập nhật thiết bị đang quản lý phòng này',
   'playlist.queue_full': 'Danh sách phát đã đầy',

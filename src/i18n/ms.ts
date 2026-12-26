@@ -206,6 +206,7 @@ const ms: Record<I18nKey, string> = {
   'playlist.move_action': 'Alihkan',
   'playlist.video_fallback': 'Memuatkan...',
   'playlist.track_fallback': 'Trek {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Mainkan untuk memuatkan senarai penuh trek',
   'playlist.host_update_required': 'Sila kemas kini peranti yang menguruskan bilik ini',
   'playlist.queue_full': 'Senarai main sudah penuh',

@@ -282,6 +282,7 @@ const zhHant: Record<I18nKey, string> = {
   'playlist.move_action': '移動',
   'playlist.video_fallback': '正在載入…',
   'playlist.track_fallback': '項目 {{idx}}',
+  'playlist.video_number': '影片 {{idx}}',
   'playlist.deferred_load_hint': '播放後載入所有項目資訊',
   'playlist.host_update_required': '請更新正在管理此房間的裝置',
   'playlist.queue_full': '播放清單已滿',

@@ -285,7 +285,7 @@ describe('one-line boxes keep the whole letter', () => {
         const { above, below } = await cutOf(text, 'ko', { ...line, weight });
         expect(Math.max(above, below), `${script} ${weight}`).toBeLessThanOrEqual(TOLERANCE_PX);
       }
-      expect(await cutCopy(['nav.playlist'], () => ({ ...line, weight }))).toEqual([]);
+      expect(await cutCopy(['nav.playlist_compact'], () => ({ ...line, weight }))).toEqual([]);
     }
   }, 60_000);
 });
@@ -307,6 +307,35 @@ describe('one-line copy fits its line', () => {
     const width = 360 - 2 * 24;
     expect(await tooWide('player.select_file_hint', 400, width)).toEqual([]);
     expect(await tooWide('player.wait_for_media_hint', 400, width)).toEqual([]);
+  }, 60_000);
+
+  it('names the playlist whole in its tab title on a 360px phone', async () => {
+    const button = declarationsOf('.playlist-switch-button');
+    const [paddingStart, paddingEnd] = button['padding-inline']!.split(' ');
+    const phone = '(max-width: 389px)';
+    // .tab-header { padding: 32px 32px 12px }, and .playlist-title-area holds
+    // three 44px buttons with a -4px end margin.
+    const line = 360 - 2 * 32 - (3 * 44 - 4) - inPx(button['margin-inline']!.split(' ')[0], 28);
+    const wide: string[] = [];
+    for (const { code, htmlLang } of LANGUAGE_OPTIONS) {
+      const gap =
+        declarationsIn(phone, `.playlist-switch-button:lang(${htmlLang})`).gap ?? button.gap;
+      const fontSize = inPx(
+        declarationsIn(phone, `.tab-header .tab-title:lang(${htmlLang})`)['font-size'] ??
+          declarationsOf('.tab-title')['font-size'],
+        28,
+      );
+      const width =
+        line -
+        inPx(paddingStart, 28) -
+        inPx(paddingEnd, 28) -
+        inPx(gap, 28) -
+        inPx(declarationsOf('.playlist-switch-button svg').width, 28);
+      const name = APP_DICTIONARIES[code]['nav.playlist_compact'];
+      const measured = await harness.measure(name, { htmlLang, fontSize, weight: 700 });
+      if (measured.width > width) wide.push(`${code}: ${measured.width.toFixed(1)} of ${width}px`);
+    }
+    expect(wide).toEqual([]);
   }, 60_000);
 
   it('invites to the chat on a 320px phone', async () => {

@@ -698,6 +698,57 @@ describe('autoplay-policy recovery', () => {
     expect(nextTrack).not.toHaveBeenCalled();
   });
 
+  it('opens Main for the prompt only after a press on that row in the Playlist tab', async () => {
+    const player = createMockYtPlayer();
+    vi.mocked(player.getPlayerState!).mockReturnValue(-1);
+    vi.mocked(player.getVideoData!).mockReturnValue({ video_id: 'firstVideo1' });
+    const handle = installYtNamespace(player);
+    const { loadYouTubeVideo } = await import('../iframe.ts');
+    const { notePressedRow, setYtAutoplayIntent } = await import('../_state.ts');
+    document.body.insertAdjacentHTML('beforeend', '<div id="tab-playlist" class="active"></div>');
+    const playlistTab = document.getElementById('tab-playlist')!;
+
+    setPlaybackYouTubePlaying();
+    wireStopAllMediaChain();
+    setState('playlist.items', [
+      { queueItemId: QUEUE_ITEM_ID, type: 'youtube', name: 'Video', videoId: 'firstVideo1' },
+    ] as unknown as PlaylistItem[]);
+    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+    const switchTab = vi.fn();
+    bus.on('ui:switch-tab', switchTab);
+    const block = (): void => {
+      loadYouTubeVideo('firstVideo1', null, false, 0);
+      setYtAutoplayIntent(true);
+      handle.fireAutoplayBlocked();
+      expect(document.getElementById('youtube-ios-sync-overlay')).not.toBeNull();
+    };
+
+    // Nobody pressed a row here: another device or the track before chose it.
+    block();
+    // The pressed video played, and only a later start was refused.
+    notePressedRow(QUEUE_ITEM_ID);
+    handle.fireStateChange(1);
+    block();
+    notePressedRow(SECOND_QUEUE_ITEM_ID);
+    block();
+    expect(switchTab).not.toHaveBeenCalled();
+
+    notePressedRow(QUEUE_ITEM_ID);
+    block();
+    expect(switchTab).toHaveBeenCalledExactlyOnceWith('play');
+    // One press opens Main once. Whoever goes back to the playlist stays there.
+    handle.fireAutoplayBlocked();
+    block();
+    expect(switchTab).toHaveBeenCalledOnce();
+
+    // The prompt is already in sight.
+    playlistTab.classList.remove('active');
+    notePressedRow(QUEUE_ITEM_ID);
+    block();
+    expect(switchTab).toHaveBeenCalledOnce();
+    playlistTab.remove();
+  });
+
   it('times each wanted start afresh, without forgetting a stuck one that buffers', async () => {
     const player = createMockYtPlayer();
     vi.mocked(player.getPlayerState!).mockReturnValue(-1);

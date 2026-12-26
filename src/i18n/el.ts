@@ -207,6 +207,7 @@ const el: Record<I18nKey, string> = {
   'playlist.move_action': 'Μετακίνηση',
   'playlist.video_fallback': 'Φόρτωση...',
   'playlist.track_fallback': 'Κομμάτι {{idx}}',
+  'playlist.video_number': 'Βίντεο {{idx}}',
   'playlist.deferred_load_hint': 'Ξεκινήστε την αναπαραγωγή για να φορτωθεί ολόκληρη η λίστα',
   'playlist.host_update_required': 'Ενημερώστε τη συσκευή που διαχειρίζεται αυτό το δωμάτιο',
   'playlist.queue_full': 'Η λίστα αναπαραγωγής είναι πλήρης',

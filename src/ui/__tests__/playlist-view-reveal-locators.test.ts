@@ -118,7 +118,7 @@ beforeEach(() => {
   document.body.innerHTML =
     '<nav class="bottom-nav"><button type="button" class="nav-item" data-tab="play">Play</button></nav>' +
     '<section id="tab-playlist" class="tab-content active" tabindex="-1">' +
-    '<div class="tab-header"><span class="tab-title" data-i18n="nav.playlist">Playlist</span></div>' +
+    '<div class="tab-header"><span class="tab-title" data-i18n="nav.playlist_compact">Playlist</span></div>' +
     '<div class="tab-body"><ul id="playlist-ui"></ul></div></section>';
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
     configurable: true,

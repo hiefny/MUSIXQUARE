@@ -203,6 +203,7 @@ const ru: Record<I18nKey, string> = {
   'playlist.move_action': 'Переместить',
   'playlist.video_fallback': 'Загрузка...',
   'playlist.track_fallback': 'Материал {{idx}}',
+  'playlist.video_number': 'Видео {{idx}}',
   'playlist.deferred_load_hint':
     'Запустите воспроизведение для загрузки информации обо всех материалах',
   'playlist.host_update_required': 'Обновите устройство, управляющее этой комнатой',

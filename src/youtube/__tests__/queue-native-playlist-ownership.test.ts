@@ -182,7 +182,7 @@ describe('native playlist cache ownership during queue replacement', () => {
     makeResidentPlayer();
     bus.emit('playlist:reorder-track', B_ID, A_ID, getState('playlist.revision'));
     expect(getState('playlist.currentQueueItemId')).toBe(A_ID);
-    await playTrack(A_ID, 1, { navigateToPlay: false });
+    await playTrack(A_ID, 1);
     expect(getState('youtube.subItemsMap')[A_PLAYLIST].ids).toEqual(A_VIDEOS);
     expect(getState('youtube.currentSubIndex')).toBe(1);
     expect(getState('player.currentTrackMeta')?.queueItemId).toBe(A_ID);

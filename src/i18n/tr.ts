@@ -200,6 +200,7 @@ const tr: Record<I18nKey, string> = {
   'playlist.move_action': 'Taşı',
   'playlist.video_fallback': 'Yükleniyor...',
   'playlist.track_fallback': 'Medya {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Tüm medya bilgilerini yüklemek için oynatmayı başlat',
   'playlist.host_update_required': 'Bu odayı yöneten cihazı güncelle',
   'playlist.queue_full': 'Çalma listesi dolu',

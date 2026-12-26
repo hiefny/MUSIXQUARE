@@ -201,6 +201,7 @@ const gu: Record<I18nKey, string> = {
   'playlist.move_action': 'ખસેડો',
   'playlist.video_fallback': 'લોડ થઈ રહ્યું છે...',
   'playlist.track_fallback': 'ટ્રૅક {{idx}}',
+  'playlist.video_number': 'વિડિયો {{idx}}',
   'playlist.deferred_load_hint': 'ટ્રૅકની સંપૂર્ણ યાદી લોડ કરવા ચલાવો',
   'playlist.host_update_required': 'આ રૂમ સંભાળતું ડિવાઇસ અપડેટ કરો',
   'playlist.queue_full': 'પ્લેલિસ્ટ ભરાઈ ગઈ છે',

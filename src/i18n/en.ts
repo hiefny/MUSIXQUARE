@@ -203,6 +203,7 @@ const en: Record<I18nKey, string> = {
   'playlist.move_action': 'Move',
   'playlist.video_fallback': 'Loading...',
   'playlist.track_fallback': 'Track {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Play to load the full track list',
   'playlist.host_update_required': 'Please update the device managing this room',
   'playlist.queue_full': 'The playlist is full',

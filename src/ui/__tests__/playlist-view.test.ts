@@ -15,7 +15,14 @@ import { setLanguageMode, t } from '../../i18n/index.ts';
 import { initPlaylistView, updatePlaylistUI } from '../playlist-view.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from '../material-elastic-spinner.ts';
 import { safeSend } from '../../network/peer.ts';
-import { updateSubItemIds, updateSubItemTitle } from '../../youtube/_state.ts';
+import {
+  noteServerAnsweredTitles,
+  noteTitleRefused,
+  resetYouTubeModuleState,
+  takePressedRow,
+  updateSubItemIds,
+  updateSubItemTitle,
+} from '../../youtube/_state.ts';
 import { ProRoomUploadQueue } from '../../pro-room/upload-queue.ts';
 import { setActiveProRoomUploadQueue } from '../../pro-room/active-upload-queue.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../../network/standard-room-authority.ts';
@@ -62,6 +69,7 @@ beforeEach(() => {
   setActiveProRoomUploadQueue(null);
   resetState();
   bus.clear();
+  resetYouTubeModuleState();
   clearAllManagedTimers();
   vi.mocked(safeSend).mockReset();
   playlistTitleMarqueeMocks.init.mockReset();
@@ -71,7 +79,7 @@ beforeEach(() => {
   document.body.innerHTML =
     '<nav class="bottom-nav"><button type="button" class="nav-item" data-tab="play">Play</button></nav>' +
     '<section id="tab-playlist" class="tab-content active" tabindex="-1">' +
-    '<div class="tab-header"><span class="tab-title" data-i18n="nav.playlist">Playlist</span>' +
+    '<div class="tab-header"><span class="tab-title" data-i18n="nav.playlist_compact">Playlist</span>' +
     '<div class="playlist-title-area"><button type="button" class="tab-action-btn" id="btn-repeat"></button>' +
     '<button type="button" class="tab-action-btn" id="btn-shuffle"></button>' +
     '<button type="button" class="tab-action-btn" id="btn-add-media"></button></div></div>' +
@@ -317,6 +325,82 @@ describe('playlist title marquee markup', () => {
     expect(sub?.dir).toBe('auto');
     expect(sub?.firstElementChild?.classList).toContain('playlist-title-marquee-content');
     expect(sub?.textContent).toBe('Resolved without rebuilding the row');
+  });
+
+  describe('a video that nobody can name', () => {
+    const subTitles = () =>
+      Array.from(document.querySelectorAll('.sub-track-item .sub-name')).map(
+        (name) => name.textContent,
+      );
+    const loading = () => t('playlist.video_fallback');
+
+    it('is called by its place once YouTube refuses it, until a title comes', () => {
+      setState('playlist.items', sampleItems());
+      setState('youtube.subItemsMap', {
+        PL_TEST: { ids: ['video-a', 'video-b'], titles: ['One', ''], manifestComplete: true },
+      });
+      initPlaylistView();
+      expect(subTitles()).toEqual(['One', loading()]);
+
+      noteTitleRefused('PL_TEST', 'video-b');
+      expect(subTitles()).toEqual(['One', '영상 2']);
+      // The list and its rows are drawn again.
+      updateSubItemIds('PL_TEST', ['video-a', 'video-b']);
+      updatePlaylistUI();
+      expect(subTitles()).toEqual(['One', '영상 2']);
+
+      updateSubItemTitle('PL_TEST', 1, 'Two');
+      expect(subTitles()).toEqual(['One', 'Two']);
+    });
+
+    it('still loads in a saved PRO list until the server has been asked, too', () => {
+      const items = sampleItems();
+      const ids = ['video-a', 'video-b'];
+      setState('playlist.items', [items[0]!, { ...items[1]!, youtubeVideoIds: ids }]);
+      const key = proYouTubeSubItemsKey(YT_B);
+      updateSubItemIds(key, ids, { manifestComplete: true });
+      initPlaylistView();
+
+      noteTitleRefused(key, 'video-b');
+      expect(subTitles()).toEqual([loading(), loading()]);
+      noteServerAnsweredTitles(key, 'PL_TEST');
+      expect(subTitles()).toEqual([loading(), '영상 2']);
+    });
+
+    it('is called the same on a Standard guest, whose list came from its host', () => {
+      setState('network.hostConn', { peer: 'host-a', open: true } as DataConnection);
+      setState('playlist.items', sampleItems());
+      setState('youtube.subItemsMap', {
+        PL_TEST: { ids: ['video-a', 'video-b'], titles: ['One', ''] },
+      });
+      initPlaylistView();
+      noteTitleRefused('PL_TEST', 'video-b');
+      expect(subTitles()).toEqual(['One', '영상 2']);
+    });
+  });
+
+  it('notes the pressed row for the tap prompt, a refused press not', () => {
+    setState('playlist.items', sampleItems());
+    setState('youtube.subItemsMap', {
+      PL_TEST: { ids: ['video-a', 'video-b'], titles: ['One', 'Two'], manifestComplete: true },
+    });
+    initPlaylistView();
+    const row = document.querySelector<HTMLElement>(`.track-name[data-queue-item-id="${YT_B}"]`)!;
+    const video = document.querySelector<HTMLElement>('.sub-track-item[data-sub-index="1"]')!;
+
+    row.click();
+    expect(takePressedRow(FILE_A)).toBe(false);
+    expect(takePressedRow(YT_B)).toBe(true);
+    expect(takePressedRow(YT_B)).toBe(false);
+    video.click();
+    expect(takePressedRow(YT_B)).toBe(true);
+    video.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(takePressedRow(YT_B)).toBe(true);
+
+    // A guest without the permission starts nothing.
+    setState('network.hostConn', { peer: 'host-a', open: true } as DataConnection);
+    row.click();
+    expect(takePressedRow(YT_B)).toBe(false);
   });
 
   it('remeasures only the mounted title changed by a background title update', async () => {
@@ -3118,14 +3202,14 @@ describe('playlist queue identity rendering and actions', () => {
         .map((heading) => [heading.getAttribute('aria-level'), heading.dataset.i18n]);
     initPlaylistView();
     expect(document.getElementById('btn-playlist-switch')!.hidden).toBe(true);
-    expect(headings()).toEqual([['2', 'nav.playlist']]);
+    expect(headings()).toEqual([['2', 'nav.playlist_compact']]);
 
     setState('playlist.slots', { activeSlot: 0, slots: [{ count: 1, bytes: null }] });
     expect(document.getElementById('btn-playlist-switch')!.hidden).toBe(false);
-    expect(headings()).toEqual([['2', 'nav.playlist']]);
+    expect(headings()).toEqual([['2', 'nav.playlist_compact']]);
 
     setState('playlist.slots', null);
-    expect(headings()).toEqual([['2', 'nav.playlist']]);
+    expect(headings()).toEqual([['2', 'nav.playlist_compact']]);
   });
 
   it.each([false, true])('ends deletion mode on a tab change (desktop: %s)', async (desktop) => {

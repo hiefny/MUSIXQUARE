@@ -1382,7 +1382,6 @@ interface BaseEventMap {
     queueItemId: QueueItemId,
     subIndex?: number,
     options?: {
-      navigateToPlay?: boolean;
       explicitPlaybackIntent?: boolean;
       continuesVideoOrder?: boolean;
     },

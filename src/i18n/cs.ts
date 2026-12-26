@@ -204,6 +204,7 @@ const cs: Record<I18nKey, string> = {
   'playlist.move_action': 'Přesunout',
   'playlist.video_fallback': 'Načítání...',
   'playlist.track_fallback': 'Skladba {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Spuštěním přehrávání načtete celý seznam skladeb',
   'playlist.host_update_required': 'Aktualizujte zařízení, které spravuje tuto místnost',
   'playlist.queue_full': 'Seznam skladeb je plný',

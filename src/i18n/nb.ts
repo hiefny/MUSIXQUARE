@@ -206,6 +206,7 @@ const nb: Record<I18nKey, string> = {
   'playlist.move_action': 'Flytt',
   'playlist.video_fallback': 'Laster inn…',
   'playlist.track_fallback': 'Spor {{idx}}',
+  'playlist.video_number': 'Video {{idx}}',
   'playlist.deferred_load_hint': 'Spill av for å laste inn hele sporlisten',
   'playlist.host_update_required': 'Oppdater enheten som administrerer dette rommet',
   'playlist.queue_full': 'Spillelisten er full',

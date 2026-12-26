@@ -202,6 +202,7 @@ const bn: Record<I18nKey, string> = {
   'playlist.move_action': 'সরান',
   'playlist.video_fallback': 'লোড হচ্ছে...',
   'playlist.track_fallback': 'ট্র্যাক {{idx}}',
+  'playlist.video_number': 'ভিডিও {{idx}}',
   'playlist.deferred_load_hint': 'সম্পূর্ণ ট্র্যাক তালিকা লোড করতে চালান',
   'playlist.host_update_required': 'এই রুম পরিচালনাকারী ডিভাইসটি আপডেট করুন',
   'playlist.queue_full': 'প্লেলিস্ট পূর্ণ হয়ে গেছে',

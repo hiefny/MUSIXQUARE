@@ -5237,7 +5237,6 @@ describe('YouTube Sync — Regression Integration', () => {
 
       expect(callback).toHaveBeenCalledWith(true);
       expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 1, {
-        navigateToPlay: false,
         continuesVideoOrder: true,
       });
       expect(player.__log.filter((c) => c.op === 'loadVideoById')).toHaveLength(0);

@@ -10117,6 +10117,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: var(--unavailable-opacity);
   }
 
+  /* Its hint says why, so it fades from the text color like other words, not
+     from the pale grey of a hint. */
+  .chat-input:where([data-disabled='true']):empty::before {
+    color: var(--text-main);
+  }
+
   .chat-send-btn {
     width: 36px;
     height: 36px;

@@ -1446,6 +1446,20 @@ describe('controls that cannot be used', () => {
     }
   });
 
+  it("fade the muted chat field's words from the text colour, not from the hint's grey", () => {
+    document.body.innerHTML = '<div class="chat-input" data-target></div>';
+    const target = document.querySelector<HTMLElement>('[data-target]')!;
+    const hint = (): string | undefined =>
+      cascade(target, '::before', 'color', PHONE)?.declared.value;
+    for (const palette of PALETTES) {
+      applyState(target, palette, 'rest');
+      target.dataset.disabled = 'false';
+      expect(hint(), palette).toBe('var(--text-muted)');
+      target.dataset.disabled = 'true';
+      expect(hint(), palette).toBe('var(--text-main)');
+    }
+  });
+
   it('do not fade a second time inside the settings that YouTube blurs', () => {
     document.body.className = 'mode-youtube';
     document.body.innerHTML = `<div class="youtube-settings-disabled-wrap">

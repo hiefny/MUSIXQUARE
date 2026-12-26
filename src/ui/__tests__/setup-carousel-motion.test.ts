@@ -143,6 +143,37 @@ function renderCarouselFixture(): void {
   updateObSlider();
 }
 
+interface StubbedResizeObserver {
+  callback: () => void;
+  observed: Element[];
+  isConnected: boolean;
+}
+
+/** Every observer made from now on, to be run by hand. */
+function stubResizeObservers(): StubbedResizeObserver[] {
+  const observers: StubbedResizeObserver[] = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class implements StubbedResizeObserver {
+      observed: Element[] = [];
+      isConnected = true;
+      constructor(readonly callback: () => void) {
+        observers.push(this);
+      }
+      observe(element: Element) {
+        this.observed.push(element);
+      }
+      disconnect() {
+        this.isConnected = false;
+      }
+    },
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  return observers;
+}
+
 function latestAutoplayCallback(): () => void {
   const call = [...mocks.setManagedTimer.mock.calls]
     .reverse()
@@ -604,6 +635,122 @@ describe('onboarding carousel motion preference', () => {
     expect(motion.reducedQuery.removeListener).toHaveBeenCalledOnce();
   });
 
+  it('widens the slides, moves them closer, then leaves their text out, while they would end under the actions', () => {
+    renderCarouselFixture();
+    const area = document.getElementById('setup-welcome-area')!;
+    const slides = document.getElementById('ob-slider-viewport')!;
+    const dots = document.getElementById('ob-dots')!;
+    const observers = stubResizeObservers();
+    // The step area is 300px high from 40px on. The dots end 30px below the
+    // text. A wider text is 20px shorter, closer together everything is 40px
+    // shorter, and without text 100px.
+    let room = 300;
+    let textEnd = 300;
+    const has = (name: string) => area.classList.contains(name);
+    const end = () =>
+      textEnd -
+      (has('is-wide') ? 20 : 0) -
+      (has('is-tight') ? 40 : 0) -
+      (has('has-no-text-room') ? 100 : 0);
+    Object.defineProperty(area, 'clientHeight', { configurable: true, get: () => room });
+    area.getBoundingClientRect = () => ({ top: 40 }) as DOMRect;
+    slides.getBoundingClientRect = () => ({ bottom: end() }) as DOMRect;
+    dots.getBoundingClientRect = () => ({ bottom: end() + 30 }) as DOMRect;
+    const state = () =>
+      ['is-wide', 'is-tight', 'has-no-text-room'].filter((name) => area.classList.contains(name));
+
+    const controller = new AbortController();
+    onTestFinished(() => controller.abort());
+    initObCarousel(controller.signal);
+    const { callback: resized } = observers.find(({ observed }) => observed.includes(area))!;
+    resized();
+    expect(state()).toEqual([]);
+    // Each longer language gives up a little more.
+    textEnd = 330;
+    bus.emit('i18n:changed', 'es');
+    expect(state()).toEqual(['is-wide']);
+    textEnd = 370;
+    bus.emit('i18n:changed', 'de');
+    expect(state()).toEqual(['is-wide', 'is-tight']);
+    // The text itself still fits: dots alone take none away.
+    textEnd = 400;
+    bus.emit('i18n:changed', 'ru');
+    expect(state()).toEqual(['is-wide', 'is-tight']);
+    textEnd = 405;
+    bus.emit('i18n:changed', 'ta');
+    expect(state()).toEqual(['has-no-text-room']);
+    // Not even the picture and the title fit at their own size.
+    textEnd = 420;
+    resized();
+    expect(state()).toEqual(['is-wide', 'is-tight', 'has-no-text-room']);
+    // A taller window has room for all of it.
+    room = 420;
+    resized();
+    expect(state()).toEqual([]);
+    // The wide layout moves the slides out of the step area.
+    room = 200;
+    resized();
+    expect(state()).not.toEqual([]);
+    document.body.append(document.getElementById('ob-slider-area')!);
+    resized();
+    expect(state()).toEqual([]);
+
+    controller.abort();
+    expect(observers.every(({ isConnected }) => !isConnected)).toBe(true);
+  });
+
+  it('fits the slides again in the next frame when a font that arrives late changes a text', () => {
+    renderCarouselFixture();
+    const area = document.getElementById('setup-welcome-area')!;
+    const slides = document.getElementById('ob-slider-viewport')!;
+    const title = document.createElement('div');
+    title.className = 'ob-title';
+    slides.append(title);
+    const observers = stubResizeObservers();
+    const frames = new Map<number, () => void>();
+    let lastFrame = 0;
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+      frames.set(++lastFrame, callback);
+      return lastFrame;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (frame: number) => frames.delete(frame));
+    const runFrames = () => {
+      const due = [...frames.values()];
+      frames.clear();
+      for (const callback of due) callback();
+    };
+    // The device's own font is wider: only without the text do the dots fit.
+    let isFontHere = false;
+    const end = () => (isFontHere ? 290 : area.classList.contains('has-no-text-room') ? 250 : 400);
+    Object.defineProperty(area, 'clientHeight', { configurable: true, get: () => 300 });
+    area.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    slides.getBoundingClientRect = () => ({ bottom: end() }) as DOMRect;
+    document.getElementById('ob-dots')!.getBoundingClientRect = () =>
+      ({ bottom: end() }) as DOMRect;
+
+    const controller = new AbortController();
+    onTestFinished(() => controller.abort());
+    initObCarousel(controller.signal);
+    observers.find(({ observed }) => observed.includes(area))!.callback();
+    expect(area.classList.contains('has-no-text-room')).toBe(true);
+
+    // The titles stay on screen while the text is left out, so they tell.
+    const texts = observers.find(({ observed }) => observed.includes(title))!;
+    expect(texts.observed).toContain(slides);
+    isFontHere = true;
+    texts.callback();
+    texts.callback();
+    expect(area.classList.contains('has-no-text-room')).toBe(true);
+    expect(frames.size).toBe(1);
+    runFrames();
+    expect(area.classList.contains('has-no-text-room')).toBe(false);
+
+    // Nothing is measured any more once the setup window is gone.
+    texts.callback();
+    controller.abort();
+    expect(frames.size).toBe(0);
+  });
+
   it('moves the other way in a right-to-left document, follows a language change and mirrors the swipe', async () => {
     document.documentElement.setAttribute('dir', 'rtl');
     onTestFinished(() => document.documentElement.removeAttribute('dir'));
@@ -882,7 +1029,7 @@ describe('setup recovery accessibility', () => {
       {
         id: 'btn-setup-back',
         html: '<svg></svg>',
-        ariaLabel: 'Go back',
+        ariaLabelKey: 'dialog.go_back',
         kind: 'icon-only',
       },
     ]);
@@ -897,7 +1044,9 @@ describe('setup recovery accessibility', () => {
     expect(input?.getAttribute('aria-describedby')).toBe('setup-guest-error');
     expect(error?.hidden).toBe(false);
     expect(error?.getAttribute('role')).toBe('alert');
-    expect(back?.getAttribute('aria-label')).toBe('Go back');
+    expect(back?.getAttribute('aria-label')).toBe('dialog.go_back');
+    // The declared key is what retranslates the label on a language change.
+    expect(back?.getAttribute('data-i18n-aria-label')).toBe('dialog.go_back');
 
     // A wrong code (the six-digit check, a code no room answers) marks it.
     setupSetGuestJoinError('Check the code.', false, true);

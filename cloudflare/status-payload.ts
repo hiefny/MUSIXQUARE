@@ -9,9 +9,9 @@
  *   shown slot N is `current` when it already has a row and the slot before
  *   it otherwise, so a check that is still running never shows as missed.
  *   `slots` holds one mark per slot from N - 95 intervals to N: o, p or m
- *   from a row, n for a slot without one. Marks before the component's first
- *   row are left out (the page pads them), and `recent` is null when no mark
- *   is left.
+ *   from a row, n for a slot without one. Marks before both the component's
+ *   first row and STATUS_MONITORING_BEGAN_MS are left out (the page pads
+ *   them), and `recent` is null without a row or when no mark is left.
  * - lastCheckedAt is the newest checked_at of an o or p row; lastOkAt that of
  *   an o row. Maintenance marks never move either.
  * - state: maintenance while maintenance is active; stale when lastCheckedAt
@@ -32,6 +32,7 @@ import {
   STATUS_CHECK_INTERVAL_MINUTES,
   STATUS_COMPONENT_IDS,
   STATUS_COMPONENT_SCHEDULE,
+  STATUS_MONITORING_BEGAN_MS,
   STATUS_PROBLEM_AFTER_FAILURES,
   STATUS_RECENT_SLOTS,
   STATUS_SCHEMA_VERSION,
@@ -175,7 +176,9 @@ function recentMarks(
   const marks = new Map(rows.map((row) => [row.slotAt, row.result]));
   const current = statusSlotAt(nowMs, schedule);
   const newest = marks.has(current) ? current : current - STATUS_INTERVAL_MS;
-  const start = Math.max(newest - (STATUS_RECENT_SLOTS - 1) * STATUS_INTERVAL_MS, first.slotAt);
+  // The ledger drops old rows, so a gap that outlives them has no row before it.
+  const began = Math.min(first.slotAt, statusSlotAt(STATUS_MONITORING_BEGAN_MS, schedule));
+  const start = Math.max(newest - (STATUS_RECENT_SLOTS - 1) * STATUS_INTERVAL_MS, began);
   if (start > newest) return null;
   let slots = '';
   for (let slot = start; slot <= newest; slot += STATUS_INTERVAL_MS) {

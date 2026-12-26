@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="/web-fonts/stacks.css" vite-ignore />
     <link rel="stylesheet" href="/legal-pages.css" />
     <script defer src="/policy-accordion.js"></script>
+    <script defer src="/hover-pointer.js"></script>
     <!-- Cloudflare Web Analytics -->
     <script defer src="/analytics-bootstrap.js"></script>
     <!-- End Cloudflare Web Analytics -->
@@ -198,7 +199,7 @@
             <div>
               <dt>What is the Bass role for?</dt>
               <dd>
-                The Bass role plays low frequencies only. You can adjust Subwoofer Cutoff in
+                The Bass role plays low frequencies only. You can adjust Subwoofer cutoff in
                 Settings.
               </dd>
             </div>
@@ -432,17 +433,19 @@
               <dt>Sync is not perfectly aligned.</dt>
               <dd>
                 MUSIXQUARE supports precise sync, but device performance, browser behavior, network
-                conditions, and Bluetooth latency can still create differences. Use manual sync
-                adjustment when needed.
+                conditions, and Bluetooth latency can still create differences. Press Sync on the
+                Home tab. If a device is still late or early, change its Manual sync (ms) value in
+                the panel that opens: + if it sounds late, - if it sounds early. This also works for
+                YouTube, but not during system audio sharing.
               </dd>
             </div>
             <div>
               <dt>I cannot connect, or there is no sound.</dt>
               <dd>
-                Check the room code and browser mute or iOS silent mode. For a standard room,
-                confirm that the browser host is still connected. A PRO room persists without a
-                host, so verify its active status and password, if enabled, then reconnect. If the
-                issue continues, restart the browser.
+                Check the room code, the volume on the device and in the app, and browser mute or
+                iOS silent mode. For a standard room, confirm that the browser host is still
+                connected. A PRO room persists without a host, so verify its active status and
+                password, if enabled, then reconnect. If the issue continues, restart the browser.
               </dd>
             </div>
             <div>
@@ -467,7 +470,7 @@
               <dt>How can I contact MUSIXQUARE?</dt>
               <dd>
                 For questions or requests, contact
-                <a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com"
+                <a href="mailto:contact@musixquare.com"
                   >contact@musixquare.com</a
                 >.
               </dd>
@@ -482,6 +485,7 @@
         <span>© 2026 MUSIXQUARE</span>
         <nav aria-label="Footer">
           <a href="/about">About</a>
+          <a href="/blog">Blog</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
           <a href="/status">Status</a>

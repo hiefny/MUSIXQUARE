@@ -80,7 +80,7 @@ describe('Translation key integrity', () => {
   it('uses a concise, self-contained app tour action in every locale', () => {
     const tourActions: Record<keyof typeof locales, string> = {
       ko: '앱 체험하기',
-      en: 'Take a Tour',
+      en: 'Take a tour',
       de: 'App entdecken',
       es: 'Explorar la app',
       fr: 'Découvrir l’app',
@@ -147,8 +147,8 @@ describe('Translation key integrity', () => {
     expect(ko['setup.host_button']).toBe('방 만들기');
     expect(ko['setup.guest_button']).toBe('방 참여하기');
     expect(en['setup.hello_select_role']).toBe('Create a room or join one.');
-    expect(en['setup.host_button']).toBe('Create a Room');
-    expect(en['setup.guest_button']).toBe('Join a Room');
+    expect(en['setup.host_button']).toBe('Create a room');
+    expect(en['setup.guest_button']).toBe('Join a room');
 
     const recoveryKeys = [
       'common.retry',
@@ -180,7 +180,7 @@ describe('Translation key integrity', () => {
   it('distinguishes invitation-code copy from six-digit number instructions', () => {
     const invitationTerms: Record<keyof typeof locales, RegExp> = {
       ko: /초대/,
-      en: /invitation/i,
+      en: /invite/i,
       de: /Einladung/i,
       es: /invitación/i,
       fr: /invitation/i,
@@ -227,10 +227,10 @@ describe('Translation key integrity', () => {
     }
 
     expect(ko['setup.enter_code_connect']).toBe('초대 코드');
-    expect(en['setup.enter_code_connect']).toBe('Invitation code');
+    expect(en['setup.enter_code_connect']).toBe('Invite code');
 
     expect(ko['setup.enter_host_code']).toBe('초대 코드 입력');
-    expect(en['setup.enter_host_code']).toBe('Enter invitation code');
+    expect(en['setup.enter_host_code']).toBe('Enter invite code');
   });
 
   it('uses the approved Korean signaling health and recovery copy', () => {
@@ -241,7 +241,7 @@ describe('Translation key integrity', () => {
     expect(ko['connect.signaling_exhausted']).toBe(
       '연결 서버가 응답하지 않아요.\n새 참여자를 초대할 수 없어요.',
     );
-    expect(ko['connect.signaling_retry']).toBe('재시도');
+    expect(ko['connect.signaling_retry']).toBe('다시 시도');
     // A state, not a "disconnect" action, on the invite button and as the title.
     expect(ko['connect.signaling_expired']).toBe('방 연결이 끝났어요');
     expect(ko['connect.signaling_rejoin']).toBe('새로 입장');
@@ -476,16 +476,16 @@ describe('Translation key integrity', () => {
       '음향에 합성 기술을 적용해요. 왜곡이 심해질 수 있어요.',
     );
     expect(ko['settings.role_center_desc']).toBe(
-      '이 기기가 중앙 스피커 역할을 하고 있어요.\n기기를 중앙에 놓아주세요.',
+      '이 기기가 중앙 스피커 역할을 하고 있어요.\n기기를 중앙에 놓아 주세요.',
     );
     expect(ko['settings.role_left_desc']).toBe(
-      '이 기기가 왼쪽 스피커 역할을 하고 있어요.\n기기를 왼쪽에 놓아주세요.',
+      '이 기기가 왼쪽 스피커 역할을 하고 있어요.\n기기를 왼쪽에 놓아 주세요.',
     );
     expect(ko['settings.role_right_desc']).toBe(
-      '이 기기가 오른쪽 스피커 역할을 하고 있어요.\n기기를 오른쪽에 놓아주세요.',
+      '이 기기가 오른쪽 스피커 역할을 하고 있어요.\n기기를 오른쪽에 놓아 주세요.',
     );
     expect(ko['settings.role_subwoofer_desc']).toBe(
-      '이 기기가 서브우퍼 역할을 하고 있어요.\n저음이 잘 퍼지는 곳에 놓아주세요.',
+      '이 기기가 서브우퍼 역할을 하고 있어요.\n저음이 잘 퍼지는 곳에 놓아 주세요.',
     );
   });
 
@@ -551,16 +551,16 @@ describe('Translation key integrity', () => {
     const expected: Record<keyof typeof locales, string> = {
       ko: '설정 동기화가 켜져 있어요\n내 기기만 바꾸려면 설정에서 꺼 주세요',
       en: 'Settings sync is on\nFor this device only, turn it off in Settings',
-      de: 'Die Einstellungssynchronisierung ist aktiviert\nNur für dieses Gerät: in Einstellungen ausschalten',
+      de: 'Die Einstellungssynchronisierung ist aktiviert\nNur für dieses Gerät: in den Optionen ausschalten',
       es: 'La sincronización de ajustes está activada\nPara este dispositivo, apágala en Ajustes',
       fr: 'La synchronisation des réglages est activée\nSur cet appareil : désactivez-la dans Réglages',
       id: 'Sinkronisasi pengaturan aktif\nKhusus perangkat ini, matikan di Pengaturan',
       italian:
-        'La sincronizzazione delle impostazioni è attiva\nPer questo dispositivo disattivala in Impostazioni',
+        'La sincronizzazione delle impostazioni è attiva\nPer questo dispositivo disattivala dalle Opzioni',
       ja: '設定の同期がオンです\nこのデバイスだけ変更するには、設定でオフにしてください',
-      nl: 'Instellingensynchronisatie staat aan\nZet uit in Instellingen voor alleen dit apparaat',
+      nl: 'Instellingensynchronisatie staat aan\nZet uit in Opties voor alleen dit apparaat',
       pl: 'Synchronizacja ustawień jest włączona\nTylko na tym urządzeniu: wyłącz ją w Ustawieniach',
-      ptBr: 'A sincronização de configurações está ativada\nSó neste dispositivo: desative em Configurações',
+      ptBr: 'A sincronização de configurações está ativada\nSó neste dispositivo: desative em Ajustes',
       ru: 'Синхронизация настроек включена\nДля этого устройства отключите её в Настройках',
       th: 'เปิดการซิงก์การตั้งค่าอยู่\nเปลี่ยนเฉพาะอุปกรณ์นี้ได้โดยปิดในการตั้งค่า',
       tr: "Ayar senkronizasyonu açık\nSadece bu cihaz için Ayarlar'dan kapat",
@@ -600,7 +600,7 @@ describe('Translation key integrity', () => {
     }
 
     expect(en[key]).toBe('Place the device where the bass carries well');
-    expect(ko[key]).toBe('저음이 잘 퍼지는 곳에 놓아주세요');
+    expect(ko[key]).toBe('저음이 잘 퍼지는 곳에 놓아 주세요');
   });
 
   it('uses one consistent Korean honorific form for presence messages', () => {
@@ -1341,7 +1341,7 @@ describe('System audio option while a share prepares', () => {
   it('names sharing in Persian with the word the locale uses when it stands alone', () => {
     // pro_preparing's shorter word needs its object ('... system audio');
     // standing alone it reads closer to 'subscription', so the label uses the
-    // word Stop Sharing and the cancelled-share toast use.
+    // word Stop sharing and the cancelled-share toast use.
     const fa = dictionaries['fa']!;
     const sharing = fa['system_audio.stop']!.split(/\s+/u).at(-1)!;
     expect(fa['system_audio.capture_denied']!.split(/\s+/u)[0]).toBe(sharing);

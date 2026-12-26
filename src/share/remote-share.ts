@@ -383,7 +383,7 @@ function isHostPreloadFile(file: File, queueItemId: QueueItemId, sessionId: numb
   );
 }
 
-function showUploadProgress(message: string, progress = 0): void {
+function showUploadProgress(message: () => string, progress = 0): void {
   showLoader(true, message, REMOTE_UPLOAD_LOADER);
   updateLoader(Math.round(progress * 100), REMOTE_UPLOAD_LOADER);
 }
@@ -741,6 +741,7 @@ async function uploadRemoteFileWithRetries(
 function renewGuestWaits(entry: UploadEntry): void {
   if (entry.preload || Date.now() - entry.announcedAt < REMOTE_WAIT_RENEW_MS) return;
   if (!isHostActiveFile(entry.file, entry.queueItemId) || isExternalOwner()) return;
+  if (getState('demo.active')) return;
   entry.announcedAt = Date.now();
   for (const conn of entry.waitingTargets) {
     if (!conn.open || !shouldConnectionUseR2(conn, entry.sessionId)) continue;
@@ -778,7 +779,7 @@ function publishForegroundUploadProgress(entry: UploadEntry): void {
       error: null,
     },
   });
-  showUploadProgress(t('share.remote.uploading'), entry.progress);
+  showUploadProgress(() => t('share.remote.uploading'), entry.progress);
 }
 
 function publishForegroundUploadDone(
@@ -1135,9 +1136,12 @@ export async function shareRemoteFileIfNeeded(
     const stillOwned = isPreload
       ? isHostPreloadFile(file, queueItemId, sessionId)
       : isHostActiveFile(file, queueItemId);
+    // The demo keeps the room's row selected, but only the demo may sound. A
+    // guest asks for the file after it, and the cached descriptor answers.
+    const demoOwner = !isPreload && getState('demo.active');
     const externalOwner = !isPreload && isExternalOwner();
     if (foregroundUiOwner && ownsForegroundUploadUi(foregroundUiOwner)) {
-      if (stillOwned && !externalOwner) {
+      if (stillOwned && !externalOwner && !demoOwner) {
         publishForegroundUploadDone(descriptor, foregroundUiOwner);
         showLoader(false, undefined, REMOTE_UPLOAD_LOADER);
       } else {
@@ -1151,6 +1155,10 @@ export async function shareRemoteFileIfNeeded(
       log.debug(
         `[RemoteShare] ${isPreload ? 'Preload' : 'Active'} upload completed for stale track; descriptor not published`,
       );
+      return;
+    }
+    if (demoOwner) {
+      log.debug('[RemoteShare] Upload completed during the demo; descriptor not published');
       return;
     }
     // Blob identity can remain current across an external-owner switch.
@@ -1202,7 +1210,8 @@ export async function shareRemoteFileIfNeeded(
     if (
       currentRemoteShareRoomId() !== roomId ||
       !isHostActiveFile(file, queueItemId) ||
-      isExternalOwner()
+      isExternalOwner() ||
+      getState('demo.active')
     ) {
       clearOwnedForegroundUploadUi(foregroundUiOwner);
       log.debug('[RemoteShare] Stale foreground upload failed after playback moved on');
@@ -1467,7 +1476,7 @@ export function prepareRemoteShareWait(
   }
 
   transition({ type: 'FILE_PREPARE', variant: 'preload-waiting', queueItemId, name });
-  showLoader(true, t('share.remote.waiting'));
+  showLoader(true, () => t('share.remote.waiting'));
   armRemoteWaitTimeout(queueItemId, name, sessionId, objectId);
 }
 
@@ -1600,7 +1609,7 @@ function enterForegroundRemoteDownload(entry: DownloadEntry, alreadyStarted = fa
     entry.descriptor.sessionId,
     entry.descriptor.objectId,
   );
-  showLoader(true, t('share.remote.downloading'));
+  showLoader(true, () => t('share.remote.downloading'));
   updateLoader(Math.round(entry.progress * 100));
   // The foreground wait timer protects descriptor/admission waiting. A
   // promoted speculative transfer is already making progress and owns its own
@@ -2197,7 +2206,7 @@ async function handleRemoteFileShare(
       descriptor.sessionId,
       descriptor.objectId,
     );
-    showLoader(true, t('share.remote.downloading'));
+    showLoader(true, () => t('share.remote.downloading'));
 
     // Whole-file XHR allocations happen before decode admission and can overlap
     // the retained source/response bytes. Reject an unsafe transport peak before

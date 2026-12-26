@@ -46,3 +46,51 @@ export function getEffectiveScrollViewport(scrollContainer: HTMLElement): Effect
     centerOffsetCss: topInsetCss + heightCss / 2,
   };
 }
+
+/** The pane's visible bounds, above a bottom navigation that overlaps it. */
+export function visibleScrollBounds(scrollContainer: HTMLElement): {
+  top: number;
+  bottom: number;
+} {
+  const rect = scrollContainer.getBoundingClientRect();
+  let bottom = rect.bottom;
+  const bottomNav = document.querySelector<HTMLElement>('.bottom-nav');
+  if (bottomNav) {
+    const style = window.getComputedStyle(bottomNav);
+    const navRect = bottomNav.getBoundingClientRect();
+    const overlapsHorizontally = navRect.right > rect.left && navRect.left < rect.right;
+    const overlapsVertically = navRect.bottom > rect.top && navRect.top < rect.bottom;
+    if (
+      style.display !== 'none' &&
+      navRect.height > 0 &&
+      overlapsHorizontally &&
+      overlapsVertically
+    ) {
+      bottom = Math.min(bottom, navRect.top);
+    }
+  }
+  return { top: rect.top, bottom };
+}
+
+/**
+ * Scroll the scrollers that hold `element`, up to and including `root`, by the
+ * least that shows it whole; one taller than its scroller shows its start.
+ * Unlike scrollIntoView, nothing outside `root` moves.
+ */
+export function revealWithin(element: HTMLElement, root: HTMLElement): void {
+  for (let node = element; node !== root;) {
+    // A bar pinned to the edge of its scroller is in view wherever it scrolls.
+    if (window.getComputedStyle(node).position === 'sticky') return;
+    const scroller = node.parentElement;
+    if (!scroller) return;
+    if (/auto|scroll/u.test(window.getComputedStyle(scroller).overflowY)) {
+      const { top, bottom, renderedScale } = getEffectiveScrollViewport(scroller);
+      const rect = element.getBoundingClientRect();
+      const above = rect.top - top;
+      const below = rect.bottom - bottom;
+      if (above < 0) scroller.scrollTop += above / renderedScale;
+      else if (below > 0) scroller.scrollTop += Math.min(above, below) / renderedScale;
+    }
+    node = scroller;
+  }
+}

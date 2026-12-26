@@ -149,6 +149,7 @@ each record also states the step in words.
 | RO-56 | Custom-scroll container user scrolling                | UI             | accepted-exception | None (by design)               |
 | RO-57 | Public status check ledger                            | Workers        | owner-in-place     | None                           |
 | RO-58 | Service maintenance state, isolate view               | Workers        | owner-in-place     | None                           |
+| RO-59 | App font sheets and the start screen's faces          | UI             | accepted-exception | None (by design)               |
 
 ## Machine-readable ID list
 
@@ -219,6 +220,7 @@ RO-55 accepted-exception
 RO-56 accepted-exception
 RO-57 owner-in-place
 RO-58 owner-in-place
+RO-59 accepted-exception
 ```
 
 ## Resource records
@@ -825,19 +827,25 @@ RO-58 owner-in-place
   mid-sync check, the late-join bootstrap deferral); `isYouTubeStartTimelineHeld` in `sync.ts`
   (the small-drift sample, the guest heartbeat and the auxiliary state); `isYouTubeStartArmBusy`
   in `src/ui/seekbar.ts` and `iframe.ts`'s UI loop; `isYouTubeStartRecoveryActive` in `iframe.ts`'s
-  state router; `isYouTubeStartRoomStateHeld` in `iframe.ts`'s auxiliary `YOUTUBE_STATE` hold;
+  state router; `isYouTubeStartRoomStateHeld` in `iframe.ts`'s auxiliary `YOUTUBE_STATE` hold
+  and its UI loop's late live check;
   and `isYouTubeStartHardMuteOwned` in the unMute guard of a `youtube:set-volume` write and of the
   PRO pause-gate settlement, which since Phase 6 6C-2 is the iframe audio owner's start hold
   (`src/youtube/iframe-audio.ts`, RO-12), asked there at the write. Since
   Phase 6 6A-1 other modules ask the start-timer owners rather than read the timers by name:
-  `sync.ts`'s heartbeat hold, `iframe.ts`'s sub-video advance check and
-  `src/youtube/native-control-authority.ts` (`hasProtectedTransitionOwner`) ask
+  `sync.ts`'s heartbeat hold, `iframe.ts`'s sub-video advance check,
+  `src/youtube/native-control-authority.ts` (`hasProtectedTransitionOwner`) and the Pause handler of
+  `src/player/media-session.ts` ask
   `isYouTubeAutoSyncPending` (`src/youtube/player-runtime-bridge.ts`, which since 6C-2 no longer
   carries the PRO pause gate), which `player.ts` answers
   from its own `'yt-auto-sync'` timer, the timer the ledger's legacy claim reads for `iframe.ts`'s
   auxiliary `YOUTUBE_STATE` hold since 6B-2; `hasProtectedTransitionOwner` also asks the query
   `sync.ts` registers (`registerYouTubeNativeControlSyncOwnerQuery`), which `sync.ts` answers from
-  its own state-action and rendezvous-stage timers. Each owner reads its own timers today, so a
+  its own state-action and rendezvous-stage timers. A Standard host's own pause inside the video is
+  the one state change that Stage 2's wait lets through: it pauses the room, which retires the wait.
+  It passes only once the app's last seek has settled, and only where the video has played to, for a
+  seek inside the video pauses it by itself (`src/youtube/native-control-origin.ts` answers both).
+  Each owner reads its own timers today, so a
   later timer merge changes only the owner's answer. The end of a system-audio share
   (`src/audio/system-capture.ts`) and the end of the demo (`src/demo/mode.ts`) both ask `player.ts`
   to put the room's video back at its position through `youtube:restore-room-playback`, the demo
@@ -1992,9 +2000,10 @@ RO-58 owner-in-place
   are mutually exclusive and other modules branch on `demo.active`;
   `armStandardHostCanonicalTimeline` declines demo output (`demo.active` with no resident file;
   demo tracks publish none) since train 4B (P4-D9), so demo playback never arms the queue anchor
-  or its canonical timeline. A queue file started while the demo flag is still set (an operator
-  guest's track request reaches `playTrack` without a demo check) owns a resident and keeps the
-  queue anchor and its PLAY, as before.
+  or its canonical timeline. A queue file started while the demo flag is still set (a track added
+  to an empty playlist while the demo loads; an operator guest's track request is refused before
+  dispatch, `refuseDuringHostDemo`) owns a resident and keeps the queue anchor and its PLAY, as
+  before.
   The queue anchor validates its output identity; the demo anchor only checks that it lies in the
   future, and only demo code clears it.
 - **Target single owner:** `transport.ts`: one pending shared-start anchor for both kinds,
@@ -4176,9 +4185,12 @@ RO-58 owner-in-place
   through `setSessionResetWindowLayer`. Element-local writers (`src/player/video.ts`, `src/ui/playlist-removal.ts`,
   `src/ui/setup-shared.ts` and others) lock their own subtrees and are out of scope. Since App
   9.0.852 `src/ui/reveal-panel.ts` is one of them: a closed downward reveal (a device or playlist
-  track list) makes only its own content inert.
+  track list) makes only its own content inert. `src/ui/tabs.ts` (`syncPlayPanelReach`, owner key
+  `hidden-tab`, inert only) claims through the ledger for the Play panel, which YouTube mode keeps
+  rendered behind another tab: the windows above may claim the same panel or its ancestors.
 - **Target single owner:** unchanged.
-- **Allowed requesters:** surfaces that cover the page, each with its own owner key.
+- **Allowed requesters:** surfaces that cover the page, and the tab switch for the covered Play
+  panel, each with its own owner key.
 - **Lifecycle operations:** claim, release.
 - **Deadline owner:** none; the reset's release handler re-derives the modal stack.
 - **Timing-constant home:** n/a.
@@ -4320,9 +4332,12 @@ RO-58 owner-in-place
   auto-scroll (`src/ui/playlist-selection-gestures.ts`); follow and current-jump; the custom
   scrollbar drag and the jump from a press on the bar's empty part, which hold the scroller still
   from the press until it ends (RO-56), and the wheel its shown bar hands to the scroller while no
-  press holds it (`src/ui/custom-scrollbar.ts`); the render's scroll restore. The three lazy
-  controllers share `src/ui/playlist-motion.ts` (lazy; listed with the build's deferred modules)
-  for the edge auto-scroll, the row easing and the reduced-motion check. `src/ui/playlist-view.ts`
+  press holds it (`src/ui/custom-scrollbar.ts`); the render's scroll restore, which puts the
+  first track in sight back where it was (`src/ui/playlist-scroll-anchor.ts`) and stands back
+  while a follow scroll runs. A render keeps the rows of an open track list and tells the reorder
+  first (`beforeRender`): a touch probe ends with its row, a mouse or pen hold goes on by its
+  row's ID. The three lazy controllers share `src/ui/playlist-motion.ts` (lazy; listed with the
+  build's deferred modules) for the edge auto-scroll, the row easing and the reduced-motion check. `src/ui/playlist-view.ts`
   holds the interaction gate: `playlistInteraction()` derives one state from both controllers (the
   reorder is idle, in a gesture or settling a drop, and separately the selection is on or off,
   because an edit-mode long press drags while the selection stays), `interactionPolicy()` answers
@@ -4375,9 +4390,14 @@ RO-58 owner-in-place
     once they are gone" (follow).
   - Teardown: `playlist-view.test.ts` "cancels a PRO deletion task on authority loss or
     room-incarnation replacement" and "cancels the drag and the selection together on ...".
+  - Render: `playlist-view.test.ts` "stays where it is when tracks above it are removed or
+    added", "keeps the rows of an open track list through a full render" and "goes on with a mouse
+    hold when the list renders under it"; `playlist-selection-gestures.test.ts` "hears the rest of
+    a two-finger pan on rows a render took out of the page".
   - Visibility: `playlist-reorder.test.ts` "preserves focus after hidden retires keyboard
-    reorder" and `playlist-removal.test.ts` "does not resume playlist follow when the view hides
-    before the release microtask".
+    reorder" and "drops nothing once a resize takes the list off the screen, and keeps a drag it
+    leaves shown", and `playlist-removal.test.ts` "does not resume playlist follow when the view
+    hides before the release microtask".
   - System audio (O5): `playlist-view.test.ts` "cancels the drag and the selection together on a
     switch to system audio" and "cancels a handle drag outside edit mode on a switch to system
     audio".
@@ -4879,7 +4899,8 @@ entry needs the owner's acceptance and is not implied by this registry.
   the file prepare and decode (`src/player/decode.ts`, hides gated by the load session), the guest
   wait, request and receive of the current track's file (`src/player/playback.ts`,
   `src/storage/transfer-receive.ts`, `src/storage/preload.ts`), the foreground remote-share wait
-  and download (`src/share/remote-share.ts`), the guided demo download (`src/demo/mode.ts`),
+  and download (`src/share/remote-share.ts`), the end of a guided demo track load
+  (`src/demo/mode.ts`; the download itself shows in the tour, which hides the app header),
   YouTube playlist indexing (`src/youtube/iframe.ts`), and clears when a load is superseded or
   ends: a YouTube takeover or stop (`iframe.ts`, `src/youtube/player.ts`), a stuck transfer reset
   (`src/storage/storage.ts`, `src/storage/recovery.ts`) and a failed guest join
@@ -4891,11 +4912,14 @@ entry needs the owner's acceptance and is not implied by this registry.
 - **Allowed requesters:** the files above, pinned per file by the resource-ownership guard (CHECK
   8). Anything that can overlap the foreground load shows its own named holder: PRO transfers
   and a PRO room entry's wait for the server (`src/pro-room/runtime.ts`, `src/player/transport.ts`;
-  since App 9.0.852 the entry's holder closes once the track download's holder is up), a
+  since App 9.0.852 the entry's holder closes once the track download's holder is up), the rest of
+  the shortest time of a slow decode's notice (`src/player/decode.ts`: the load itself has ended by
+  then; another decode, another track or a failure ends it at once), a
   background preload receive (`src/storage/preload.ts`; the receive a PLAY waits for writes
   `_default`), remote uploads (`src/share/remote-share.ts`), YouTube info fetches
   (`src/youtube/player.ts`, `src/youtube/standard-playlist.ts`), the route check
-  (`src/player/playback.ts`) and the Standard operator uplink (`src/ui/toast.ts`). A no-ID hide
+  (`src/player/playback.ts`), the wait for the guided demo's code (`src/demo/loader.ts`) and the
+  Standard operator uplink (`src/ui/toast.ts`). A no-ID hide
   never removes a named holder. The host-wait holder of `src/ui/keep-open-notice.ts`, the only
   priority holder, ended in App 9.0.852: guests now get chat rows about the host instead (owner
   decision 2026-12-02).
@@ -6047,6 +6071,56 @@ entry needs the owner's acceptance and is not implied by this registry.
   beside the blocking read and the App's cached gate. In the same train the shared read got its
   bound, the PRO room's in-queue re-checks stopped waiting for a read, and the edge's PRO gate moved
   into its PRO branch with its own reporter.
+
+### RO-59 App font sheets and the start screen's faces
+
+- **Resource:** the app's font sheets (`src/i18n/app-font-contract.ts`), each declared by one link,
+  and the faces the start screen's text is drawn with.
+- **Current owners/flows:** two, kept on purpose:
+  - the font owner `src/i18n/locale-fonts.ts`, with one loader per sheet
+    (`src/i18n/retryable-stylesheet.ts`): it declares every sheet, bounds, retries and abandons
+    each attempt, and declares a sheet again when a face failed;
+  - the page's first script (`browser/classic-runtime/bootstrap.ts`, block 6): on a page the
+    service worker controls it links the sheets the last visit's start screen was drawn with and
+    loads the faces its text used, before the app module arrives. The owner leaves it that list
+    (`src/i18n/first-screen-fonts.ts`, `localStorage['musixquare-first-screen-fonts']`), which
+    counts for one app build, page language and set of browser languages and is written once for
+    each.
+- **Target single owner:** `locale-fonts.ts`. The first script is its early hand: it adds a link and
+  asks once. It has no timer, retry or state, and removes a link whose request fails. The worker's
+  cache need not hold the sheets (a first visit's load before it takes control), so a link can be
+  slow or stall. It is a print sheet until it has loaded: WebKit runs no later script of the page
+  while a sheet that applies is pending, and the owner, whose deadline bounds the link, would never
+  arrive.
+- **Allowed requesters:** the owner's phases, retries and explicit requests, as its header lists
+  them; the first script once per page.
+- **Lifecycle operations:** a loader's first attempt follows a link it finds in the page instead of
+  importing the sheet, because Vite's preloader takes any link it finds for a loaded one. When that
+  link fails, the same attempt imports the sheet. `abandon()` removes the followed link, and the
+  next attempt imports. `redeclare()` clones it like any other.
+- **Deadline owner:** the font owner. An early link counts against the deadline of the loader's
+  first attempt from the moment the loader follows it.
+- **Timing-constant home:** `src/i18n/font-loading-policy.ts`. The first script has none.
+- **Anchor tests:**
+  - Hand-over: `retryable-stylesheet.test.ts` "follows a link the first script added instead of
+    importing the sheet", "imports the sheet in the same attempt when the first script's link
+    fails", "abandons a stalled link of the first script, and its late failure starts nothing".
+  - No held-back page: `first-screen-fonts-bootstrap.test.ts` "holds nothing back while a sheet is on
+    its way, and applies it once it is there"; in the browsers, `e2e/font-second-visit.test.ts`
+    "starts the app while the early sheets stall".
+  - The list: `first-screen-fonts-bootstrap.test.ts` runs the shipped script on a list the app's own
+    code wrote, which pins the script's copy of the key and of what the list counts for;
+    `first-screen-fonts.test.ts` "stays as it is for its build and languages, whatever a later visit
+    shows"; `locale-fonts.test.ts` "waits for the faces that only the layout after the last sheet
+    asks for", "leaves the start screen's sheets and faces for the next visit once it
+    ends and they have loaded" and "leaves nothing when it ends only after the idle prefetch has
+    begun".
+  - User pause/stop, teardown and visibility: n/a for the first script; the owner's are in
+    `locale-fonts.test.ts`.
+  - With the real sheets: `e2e/font-second-visit.test.ts` (default suite and WebKit lane).
+- **Status:** `accepted-exception`, by design. Added with the first script's block: the owner arrives
+  after the start screen has drawn, so without it the text showed in device fonts and moved twice on
+  every visit.
 
 ## Checked side flows without a record
 

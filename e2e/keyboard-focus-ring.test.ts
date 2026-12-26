@@ -81,11 +81,12 @@ async function closeDialogByPointer(page: Page): Promise<void> {
   await expect(dialog(page)).toHaveCount(0);
 }
 
-/** Reaches the skip link from the logo, the next control after it. */
+/** Reaches the skip link from the logo, past the dashboard's two column links. */
 async function tabToSkipLink(page: Page): Promise<Locator> {
   await page.locator('#app-logo').focus();
-  await page.keyboard.press('Shift+Tab');
-  const skipLink = page.locator('.skip-link');
+  const columnLinks = await page.locator('.skip-link-column:visible').count();
+  for (let press = 0; press <= columnLinks; press += 1) await page.keyboard.press('Shift+Tab');
+  const skipLink = page.locator('.skip-link').first();
   await expect(skipLink).toBeFocused();
   return skipLink;
 }
@@ -426,7 +427,8 @@ test.describe('focus rings follow keyboard navigation', () => {
     await openRoomWithTrack(page, DESKTOP);
     const logo = page.locator('#app-logo');
     await tabToSkipLink(page);
-    await page.keyboard.press('Tab');
+    const columnLinks = await page.locator('.skip-link-column:visible').count();
+    for (let press = 0; press <= columnLinks; press += 1) await page.keyboard.press('Tab');
     expect(await ringOn(page, logo)).toMatchObject({ ring: true });
     await page.keyboard.press('Enter');
     await expect(dialog(page)).toBeVisible();

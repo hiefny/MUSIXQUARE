@@ -32,13 +32,12 @@ vi.mock('../../ui/toast.ts', () => ({
 }));
 vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
+  restorePageFocus: vi.fn(),
+  setDisabledKeepingFocus: vi.fn(),
+  syncOverlayStateAfterExternalLock: vi.fn(),
+  runWithoutViewTransitions: (callback: () => void) => callback(),
   updateOverlayOpenClass: vi.fn(),
 }));
-vi.mock('../../ui/theme-chrome.ts', () => ({
-  syncAppThemeChrome: vi.fn(),
-  syncDemoThemeChrome: vi.fn(),
-}));
-
 class PendingXHR {
   static pending: PendingXHR[] = [];
   onerror: (() => void) | null = null;

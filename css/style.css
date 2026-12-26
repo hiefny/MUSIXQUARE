@@ -486,6 +486,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: 2px;
   }
 
+  /* Below the wide dashboard the tabs already lead to each panel. */
+  @media (max-width: 1279.98px), (max-height: 719.98px) {
+    .skip-link-column {
+      display: none;
+    }
+  }
+
   * {
     box-sizing: border-box;
     /* Shared double-tap policy, including inside nested native scrollers.
@@ -1693,9 +1700,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: translateY(100%);
     /* Start from below */
     opacity: 0;
+    /* Out of the accessibility tree while nothing loads. A visibility
+       transition shows the box for its whole length either way, so it hides
+       only once the fade has ended, whatever delay a layout adds. It shares
+       the fade's curve, so a swap that turns back shortens both alike. */
+    visibility: hidden;
     transition:
       transform 1s cubic-bezier(0.08, 0.82, 0.17, 1),
-      opacity 0.5s ease;
+      opacity 0.5s ease,
+      visibility 0.5s ease;
     z-index: 6;
     pointer-events: none;
   }
@@ -1800,6 +1813,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   header.loading .app-logo.header-default-content {
     transform: translateY(-150%);
     opacity: 0;
+  }
+
+  /* Gone from the Tab order and screen readers with it, once its fade has
+     ended. A logo that holds focus as loading starts stays until focus moves
+     on: hiding it would drop the focus to the top of the page. */
+  header.loading .app-logo.header-default-content:not(:focus) {
+    visibility: hidden;
+    transition:
+      transform 1s cubic-bezier(0.08, 0.82, 0.17, 1),
+      opacity 0.5s ease,
+      visibility 0.5s ease;
   }
 
   /* Header actions participate in the header's flex layout. */
@@ -2376,6 +2400,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
   }
 
+  /* That fade would take the ring's two sides with it, so in this mode the
+     wrapper draws the ring. An engine without :has() keeps the canvas ring. */
+  :where(html:not([data-keyboard-navigation='off']))
+    body.viz-spectrum
+    .vinyl-wrapper:has(> #visualizerCanvas:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: -3px;
+  }
+
+  :where(html:not([data-keyboard-navigation='off']))
+    body.viz-spectrum
+    .vinyl-wrapper:has(> #visualizerCanvas:focus-visible)
+    > canvas {
+    outline: none;
+  }
+
   .video-wrapper {
     width: 100%;
     max-width: none;
@@ -2529,8 +2569,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     will-change: transform;
   }
 
-  /* Set after the screensaver's fade-in and cleared before its fade-out, so
-     the title holds its place unseen and moves on from it. */
+  /* Set once the screensaver or a full-height chat sheet covers the page and
+     cleared before it starts to leave, so the title holds its place unseen and
+     moves on from it. */
   body[data-visualizer-covered] .track-title.marquee {
     animation-play-state: paused;
   }
@@ -3029,6 +3070,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     user-select: none;
   }
 
+  /* Edit mode restyles every row at once, so the browser may skip the ones
+     far outside the view. A skipped row keeps the 28px its content takes
+     (44px controls, 8px of margin back on each side), so nothing below it
+     moves. Not on the entry, which would clip the selection fill that
+     reaches into the gap above it. Only while tracks are selected: a skipped
+     row is drawn a moment after a far jump (End, Home) reaches it. */
+  .playlist-ul:is(.has-removal-selection, .has-removal-exit) .track-item {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 28px;
+  }
+
   .track-item:active {
     background: var(--surface-2);
   }
@@ -3168,7 +3220,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .playlist-reorder-handle:active,
-  .playlist-reorder-handle[aria-grabbed='true'] {
+  .playlist-entry.is-reorder-source:not(.is-reorder-settling-source) .playlist-reorder-handle {
     cursor: grabbing;
   }
 
@@ -3180,7 +3232,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html:not([data-keyboard-navigation='off'])) .playlist-reorder-handle:focus-visible {
     color: var(--primary);
-    outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+    outline: 2px solid var(--primary);
     outline-offset: 1px;
   }
 
@@ -3305,7 +3357,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .track-name:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+    outline: 2px solid var(--primary);
     outline-offset: 3px;
   }
 
@@ -3401,8 +3453,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
+  /* An uploading row plays nothing yet, so a press leaves it as it is. */
   .pro-upload-row {
     cursor: default;
+  }
+
+  .pro-upload-row:active {
+    background: transparent;
   }
 
   .pro-upload-track {
@@ -3446,11 +3503,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* Centre the original 17.13 × 12 artwork without shrinking it to a square.
-     The 12px gap to the title leaves over 11px beside the mark. */
+     The 12px gap to the title leaves over 11px beside the mark. The title
+     button takes its presses: a long press on an image opens Android's image
+     menu before the playlist's own hold. */
   .youtube-track-icon {
     grid-area: 1 / 1;
     width: auto;
     height: 12px;
+    pointer-events: none;
   }
 
   .playlist-current-leading:is(.is-current-loading, .is-current-playing, .is-current-paused)
@@ -3524,7 +3584,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: all 0.2s;
   }
 
-  :where(html[data-hover-pointer]) .sub-track-item:hover {
+  /* The loading, hint and error rows play nothing, so only a video row answers
+     the pointer. A press paints the hover's fill for a finger too, as on a
+     track row. */
+  .sub-track-item:not([data-sub-index]) {
+    cursor: default;
+  }
+
+  .sub-track-item[data-sub-index]:active {
+    background: var(--surface-2);
+  }
+
+  :where(html[data-hover-pointer]) .sub-track-item:where([data-sub-index]):hover {
     background: var(--surface-2);
     color: var(--text-main);
   }
@@ -3659,6 +3730,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .playlist-entry.is-reorder-source > .track-item,
   .playlist-entry.is-reorder-source > .sub-playlist-reveal > .sub-playlist {
     opacity: 0.28;
+  }
+
+  /* The keyboard has no ghost to carry: its row itself moves, on the ghost's
+     surface instead of dimmed. */
+  .playlist-ul.is-keyboard-reordering .playlist-entry.is-reorder-source > .track-item {
+    opacity: 1;
+    background: var(--surface-2);
+  }
+
+  .playlist-ul.is-keyboard-reordering
+    .playlist-entry.is-reorder-source
+    > .sub-playlist-reveal
+    > .sub-playlist {
+    opacity: 1;
   }
 
   .playlist-entry.is-reorder-source.is-reorder-settling-source > .track-item,
@@ -3880,7 +3965,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      selects the row, so hovering anywhere on it lights its minus. */
   :where(html:not([data-keyboard-navigation='off'])) .btn-playlist-select:focus-visible {
     color: var(--primary);
-    outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
+    outline: 2px solid var(--primary);
     outline-offset: 1px;
   }
 
@@ -4065,15 +4150,29 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The count title draws a plain title's line; the hidden title above sets
-     the row's height and baseline. */
+     the row's height and baseline. How many tracks are picked matters most
+     here (Delete is next): a title wider than the whole row loses its words,
+     on either side of the number, but never the number. */
   .playlist-selection-title {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
+    display: flex;
+    align-items: baseline;
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: pre;
     font-variant-numeric: tabular-nums;
+  }
+
+  .playlist-selection-words {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .playlist-selection-number {
+    flex: none;
   }
 
   .playlist-selection-title[hidden],
@@ -4084,7 +4183,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .playlist-selection-toggle {
     appearance: none;
     -webkit-appearance: none;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 44px;
     /* A 44px touch box whose margin box has no height, so neither sitting on
        the title's baseline nor standing above the title makes the header
        taller than outside the mode, and entering the mode never moves the
@@ -4095,7 +4195,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-inline-start: 16px;
     padding: 0 4px;
     display: inline-flex;
+    /* On a row too narrow even for the toggle alone, the total does not shrink
+       but wraps, below the box's only line, where it is out of sight. */
+    flex-wrap: wrap;
     align-items: center;
+    align-content: flex-start;
+    justify-content: flex-end;
+    overflow: hidden;
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
@@ -4125,8 +4231,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  .playlist-selection-toggle:active {
-    opacity: 0.6;
+  .playlist-selection-toggle-label,
+  .playlist-selection-toggle-total {
+    line-height: 44px;
+    white-space: pre;
+  }
+
+  .playlist-selection-toggle-label {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .playlist-selection-toggle:focus-visible {
@@ -4136,6 +4251,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html[data-hover-pointer]) .playlist-selection-toggle:hover {
     opacity: 0.8;
+  }
+
+  /* After the hover, which has the same weight, so a mouse press shows too. */
+  .playlist-selection-toggle:active {
+    opacity: 0.6;
   }
 
   /* Entering or leaving the mode crossfades the header: frozen copies of the
@@ -4402,7 +4522,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .room-password-refresh:disabled,
   .room-password-refresh[aria-disabled='true'] {
     opacity: 0.45;
-    cursor: default;
+    cursor: not-allowed;
   }
 
   :where(html[data-hover-pointer])
@@ -4588,7 +4708,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-appearance: none;
     transition:
       color 0.2s ease,
-      background-color 0.2s ease;
+      background-color 0.2s ease,
+      transform 0.12s ease;
     border-radius: var(--radius-pill);
   }
 
@@ -4605,6 +4726,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html[data-hover-pointer]) .settings-sync-indicator:hover {
     background: var(--surface-2);
     color: var(--text-main);
+  }
+
+  /* The scale keeps the translate that centres the button on its title. */
+  .settings-sync-indicator:active {
+    background: var(--surface-2);
+    transform: translateY(-50%) scale(var(--press-scale));
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .settings-sync-indicator:focus-visible {
@@ -4688,8 +4815,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
+  /* The reveal clips, so it reaches 5px past the sliders on both sides, with
+     padding to match: a slider's focus ring (4px out, 5px in forced colours)
+     is drawn whole and the sliders sit where they did. */
   .reverb-sliders-area {
-    padding-top: 24px;
+    padding: 24px 5px 0;
+    margin: 0 -5px;
   }
 
   /* Graphic EQ */
@@ -5058,10 +5189,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-bottom: 1px solid transparent;
   }
 
-  .device-row:active {
-    background: var(--surface-2);
-  }
-
   .device-row.is-current-member {
     background: transparent;
   }
@@ -5150,11 +5277,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     gap: 10px;
     min-width: 0;
     transition: all 0.2s;
-  }
-
-  :where(html[data-hover-pointer]) .device-subrow:hover {
-    background: var(--surface-2);
-    color: var(--text-main);
   }
 
   .device-subrow.is-current-device,
@@ -5278,9 +5400,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     height: 28px;
   }
 
+  /* The same X as the device list's below. */
   .administrator-action-button.revoke svg {
     width: 16px;
     height: 16px;
+    stroke: currentColor;
+    stroke-width: 0.5;
+    stroke-linejoin: round;
   }
 
   .administrator-action-button:active {
@@ -5695,6 +5821,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin: 0 44px;
   }
 
+  /* The installed app has nothing left to install, and no address bar or share
+     button to follow the steps with. */
+  html.standalone .help-install-block {
+    display: none;
+  }
+
   .help-title {
     font-size: 17px;
     font-weight: var(--font-weight-title);
@@ -5877,6 +6009,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
   }
 
+  /* New chat while another tab is open: a 6px dot beside the note, 2px right of
+     the 24px icon box and 1px below its top. It is drawn in the icon's own
+     units, outside the box, so it follows the icon in every layout and
+     language and leaves the note whole. */
+  .nav-item.has-unread svg {
+    overflow: visible;
+  }
+
+  .nav-unread-dot {
+    display: none;
+    fill: var(--danger-filled);
+  }
+
+  .nav-item.has-unread .nav-unread-dot {
+    display: inline;
+  }
+
   /* Dark mode adaptive colors */
   [data-theme='dark'] .nav-item span {
     color: #8b95a1;
@@ -5911,7 +6060,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--surface-1);
     color: var(--text-main);
     padding: 14px 28px;
-    border-radius: 100px;
+    /* A pill up to two lines (69px high); a longer message keeps this corner
+       instead of bulging into an egg. */
+    border-radius: 35px;
     font-size: 14px;
     font-weight: var(--font-weight-label);
     line-height: 1.45;
@@ -5936,14 +6087,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       bottom 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
-  /* On a phone a toast keeps clear of the playlist's selection bar. The bar
+  /* A toast keeps clear of the playlist's selection bar. The bar
      floats above the nav when the list is long, but follows the last track
      when it is short, so while it is up its owner (src/ui/playlist-removal.ts)
      writes --toast-clear-bottom on the toast: the usual place while the bar
      stays 16px clear of it, or 16px above the bar's top when the bar comes
-     closer. Until then a toast keeps 16px above the floating bar, which rests
+     closer. Until then a toast stays at its usual place beside the compact
+     sidebar, and on a phone keeps 16px above the floating bar, which rests
      14px above the nav and is 70px tall (56px actions, 6px padding, 1px
-     border): 14 + 70 + 16 = 100px. Change this with the bar's size. */
+     border): 14 + 70 + 16 = 100px. Change this with the bar's size. The wide
+     desktop, which scales the body, places its toast in css/desktop.css. */
+  body:has(#tab-playlist.active .playlist-selection-bar:not([hidden]):not([data-state='leaving']))
+    .toast {
+    bottom: var(--toast-clear-bottom, var(--toast-rest-bottom));
+  }
+
   @media (max-width: 719.98px) {
     body:has(#tab-playlist.active .playlist-selection-bar:not([hidden]):not([data-state='leaving']))
       .toast {
@@ -5965,6 +6123,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      css/desktop.css keeps the toast above its composer the same way. */
   body:has(.chat-drawer.open) #toast {
     bottom: max(var(--toast-rest-bottom), calc(var(--chat-composer-height, 0px) + 16px));
+  }
+
+  /* The language window can stay open with its answer in a toast: a language
+     that did not load. On a screen this low the toast's usual place is the
+     window's Done button, so the toast stands 8px above that button, over the
+     list. A lower screen shows no translate link under the button, and the
+     usual place is above it already. The window is up to 500px high in the
+     middle of the screen, and its button starts 116px above its bottom edge.
+     css/desktop.css repeats this for the lowest wide windows. */
+  @media (min-height: 420px) and (max-height: 799.98px) {
+    body:has(.language-dialog-overlay.show) #toast {
+      bottom: max(
+        var(--toast-rest-bottom),
+        calc((var(--app-height, 100dvh) - min(500px, calc(var(--app-height, 100dvh) - 48px))) / 2 + 124px)
+      );
+    }
   }
 
   /* ========================================
@@ -6242,12 +6416,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   :where(html:not([data-keyboard-navigation='off'])) .administrator-permission-row:focus-visible {
-    outline: 2px solid rgba(var(--primary-rgb), 0.4);
+    outline: 2px solid var(--primary);
     outline-offset: 5px;
   }
 
   .administrator-permission-row:disabled {
-    cursor: default;
+    cursor: not-allowed;
   }
 
   :where(html[data-hover-pointer]) .administrator-permission-row:disabled:hover,
@@ -6304,6 +6478,30 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .administrator-permission-row[aria-checked='true'] .administrator-permission-toggle-knob {
     transform: translateX(18px);
     background: var(--primary);
+  }
+
+  /* The row is the button and stays clear; its switch answers the pointer in
+     the room password switch's colours. */
+  :where(html[data-hover-pointer])
+    .administrator-permission-row:not([aria-checked='true']):not(:disabled):hover
+    .administrator-permission-toggle {
+    background: var(--surface-2-hover);
+  }
+
+  .administrator-permission-row:not([aria-checked='true']):not(:disabled):active
+    .administrator-permission-toggle {
+    background: var(--surface-2-press);
+  }
+
+  :where(html[data-hover-pointer])
+    .administrator-permission-row[aria-checked='true']:not(:disabled):hover
+    .administrator-permission-toggle {
+    background: var(--switch-on-hover);
+  }
+
+  .administrator-permission-row[aria-checked='true']:not(:disabled):active
+    .administrator-permission-toggle {
+    background: var(--switch-on-press);
   }
 
   /* As on the room password switch, the knob rests at the inline start and
@@ -6960,6 +7158,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-user-select: text;
   }
 
+  /* A mouse can drag over a dialog's text, a chat message or the current
+     track's title to copy part of it (a click on a message still copies all of
+     it, src/ui/chat-copy.ts). A touch turns the gate off before a long press
+     could select, so a phone keeps the shared no-selection rule. */
+  :where(html[data-hover-pointer]) .dialog-message,
+  :where(html[data-hover-pointer]) .account-dialog-message,
+  :where(html[data-hover-pointer]) .track-title,
+  :where(html[data-hover-pointer]) .chat-bubble:not(.has-youtube),
+  :where(html[data-hover-pointer]) .chat-bubble:not(.has-youtube) * {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
   /* Japanese and Chinese have no spaces between words, so keep-all would hold
      a whole clause on one line and push dialog copy past the dialog edge. */
   html:lang(ja) .dialog-message,
@@ -7211,6 +7422,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .dialog-choice-radio:not(:checked)
     + .dialog-choice-surface {
     background: rgba(255, 255, 255, 0.035);
+  }
+
+  /* White over a white dialog shows nothing, so light tints with its text. */
+  :where(html[data-hover-pointer])[data-theme='light']
+    .dialog-choice-option:hover
+    .dialog-choice-radio:not(:checked)
+    + .dialog-choice-surface {
+    background: rgba(48, 53, 64, 0.035);
   }
 
   .dialog-choice-radio:checked + .dialog-choice-surface {
@@ -7635,8 +7854,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.12s ease;
   }
 
+  /* The app's own languages. Every name draws in its own script, so rows far
+     outside the view are skipped until they come near it. A set height, drawn
+     or skipped: rows that took their height from their text moved the list back
+     from its end the first time someone jumped there. */
+  .language-option[data-lang] {
+    flex: none;
+    height: 52px;
+    content-visibility: auto;
+  }
+
   :where(html[data-hover-pointer]) .language-option:hover {
     background: rgba(255, 255, 255, 0.035);
+  }
+
+  /* White over a white dialog shows nothing, so light tints with its text. */
+  :where(html[data-hover-pointer])[data-theme='light'] .language-option:not(.active):hover {
+    background: rgba(48, 53, 64, 0.035);
   }
 
   .language-option.active {
@@ -7777,6 +8011,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
   }
 
+  /* A playlist a guest may not switch to, and Copy and Move until a playlist
+     is picked, look like the app's other controls that cannot be used yet. */
+  .playlist-slot-option[aria-disabled='true'],
+  .playlist-transfer-actions .dialog-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   .playlist-slots-dialog .dialog-message {
     margin: 0;
     padding: 4px 32px 0;
@@ -7828,9 +8070,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* The switcher's explanation gives its lines to the list on low screens; it
-     still describes the window to a screen reader. */
+     still describes the window to a screen reader. The reason a person may not
+     switch stays: nothing else on the screen says it. */
   @media not all and (min-height: 420px) {
-    .playlist-slots-dialog .dialog-message {
+    .playlist-slots-dialog .dialog-message:not(.is-reason) {
       display: none;
     }
   }
@@ -8377,7 +8620,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
     transition:
       color 0.2s,
-      background 0.15s;
+      background 0.15s,
+      transform 0.12s ease;
   }
 
   .ob-nav-arrow svg {
@@ -8404,6 +8648,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .ob-slide .ob-title,
     .ob-slide .ob-desc,
     .ob-slide .ob-icon-circle,
+    .ob-nav-arrow,
     .ob-dot {
       transition: none !important;
     }
@@ -8537,6 +8782,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   html:lang(zh-Hans) .dialog-title,
   html:lang(zh-Hant) .dialog-title {
     word-break: keep-all;
+  }
+
+  /* A step's title takes focus when the step opens: its ring fits the words. */
+  :where(html:not([data-keyboard-navigation='off'])) .setup-header-text h2:focus-visible,
+  :where(html:not([data-keyboard-navigation='off'])) .desktop-step-header h2:focus-visible {
+    width: fit-content;
+    border-radius: var(--radius-s);
   }
 
   .setup-header-text p {
@@ -8736,12 +8988,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .setup-qr-scan-button:disabled {
     opacity: 0.42;
-    cursor: default;
+    cursor: not-allowed;
     transform: none;
   }
 
   .setup-qr-scan-button[aria-busy='true'] {
     opacity: 1;
+    cursor: progress;
   }
 
   .setup-qr-scan-symbol {
@@ -8779,10 +9032,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--setup-tile-press);
   }
 
+  /* The box is seldom a whole number of screen pixels wide, so a picture of
+     its exact size can leave a dark line along an edge. It reaches 1px past
+     every side instead, and the box clips it. */
   .setup-qr-camera > video {
-    display: block;
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
     object-fit: cover;
   }
 
@@ -8830,6 +9088,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .setup-code-area-bottom {
+    /* Holds the text for screen readers beside the code, which would scroll
+       the whole screen as well when the step itself scrolls. */
+    position: relative;
     margin-top: 40px;
     padding: 16px 0 32px;
     border-top: none;
@@ -8983,6 +9244,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    /* What is brought into view stops short of the faded edge below. */
+    scroll-padding-top: 8px;
+  }
+
+  /* A long link pushes the sheet up until its card or its message shows. The
+     line leaving under the title fades instead of ending in the middle. */
+  #youtube-url-overlay .setup-join-area.can-scroll-up {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 12px);
   }
 
   #youtube-preview-thumb {
@@ -9166,6 +9436,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: 1.4;
     overflow-wrap: anywhere;
     word-break: break-word;
+    /* Marks stacked on one letter stay in their own bubble instead of covering
+       the messages above. The padding leaves room for tall tone marks and for
+       the focus ring of a link in the text. */
+    overflow: hidden;
     /* When a new same-sender bubble arrives, the former last bubble changes
        from an outer round corner to a connected inner corner. Interpolate
        that regrouping instead of snapping between the two shapes. */
@@ -9295,6 +9569,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-bubble:has(.chat-youtube-btn),
   .chat-bubble.has-youtube {
     background: transparent;
+    /* The card's focus ring is drawn outside it. */
+    overflow: visible;
     padding: 0;
     display: block;
     line-height: 0;
@@ -9399,6 +9675,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The header line of command output (/help, /users, /debug). */
   .chat-group.system .chat-text strong {
     font-weight: var(--font-weight-title);
+  }
+
+  /* The date in front of the first message of a new day. */
+  .chat-date {
+    align-self: center;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: var(--font-weight-body);
+    font-variant-numeric: tabular-nums;
   }
 
   .chat-time {
@@ -9536,16 +9821,27 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* ── Command Autocomplete Dropdown ── */
   .chat-cmd-suggest {
+    /* 98px is the sheet's handle row (36px), the one-line composer (58px) and
+       the gap above it (4px): on a short phone the list ends below the handle
+       and scrolls. */
+    --chat-cmd-room: calc(
+      var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) -
+        var(--safe-nav-bottom, 0px)
+    );
     position: absolute;
     bottom: calc(100% + 4px);
     left: 0;
     right: 0;
     background: var(--surface-1);
     border-radius: 12px;
-    box-shadow: none;
+    /* There the messages end at the list's top edge, and bits of their text
+       would show beside its round corners: a rim in the sheet's colour covers
+       them. */
+    --chat-cmd-rim: 0 0 0 clamp(0px, calc(240px - var(--chat-cmd-room)), 5px) var(--surface-1);
+    box-shadow: var(--chat-cmd-rim);
     overflow: hidden;
     z-index: 10;
-    max-height: 240px;
+    max-height: min(240px, var(--chat-cmd-room));
     overflow-y: auto;
   }
 
@@ -9814,6 +10110,39 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-overflow: ellipsis;
   }
 
+  /* A message, not the starter text. On a full line the label takes at most
+     three fifths and the message the rest; a short one of them leaves its room
+     to the other. The columns are written out: with repeat() Chromium keeps
+     the room the label leaves, and short messages end in an ellipsis. */
+  .chat-preview-text:not([data-i18n]) {
+    display: grid;
+    grid-template-columns:
+      minmax(0, max-content) minmax(0, max-content) minmax(0, max-content)
+      minmax(0, max-content) minmax(0, max-content);
+    align-items: baseline;
+  }
+
+  .chat-preview-label {
+    grid-column: 1 / span 3;
+    /* The space after the colon: the grid drops the one in the text. */
+    margin-inline-end: 0.28em;
+    display: flex;
+    align-items: baseline;
+    overflow: hidden;
+    white-space: pre;
+  }
+
+  .chat-preview-message {
+    grid-column: 4 / span 2;
+  }
+
+  .chat-preview-name,
+  .chat-preview-message {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .chat-preview-badge {
     position: absolute;
     top: -6px;
@@ -10018,12 +10347,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* Reserve dismiss space using the page direction, not the body's dir=auto. */
     padding-inline-end: 40px;
     border: 0;
-    border-radius: var(--radius-pill);
+    /* Square like the banner it fills: only its outlines show the shape. */
+    border-radius: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     text-align: start;
     cursor: pointer;
+  }
+
+  /* It fills the banner, so a ring outside it is cut on three sides (see the X
+     below). The forced-colors block keeps its ring inside as well. */
+  :where(html:not([data-keyboard-navigation='off'])) .chat-pinned-notice-open:focus-visible {
+    outline-offset: -2px;
   }
 
   /* The 32px target's centre, 16px down, is the centre of the header line's
@@ -10136,7 +10472,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Mobile chat grows upward from the input like a native messenger. Desktop
      keeps the conventional panel flow and starts its first message at the top. */
   @media (max-width: 1279.98px), (max-height: 719.98px) {
-    .chat-drawer-messages > .chat-group:first-child {
+    .chat-drawer-messages > :is(.chat-group, .chat-date):first-child {
       margin-top: auto;
     }
   }
@@ -10369,6 +10705,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: url('/icons/youtube/white-14.svg') center / auto 100% no-repeat;
   }
 
+  /* A press adds the link to the playlist. The app's plus, cropped to its arms. */
+  .chat-yt-play-row::after {
+    content: '';
+    flex: 0 0 12px;
+    height: 12px;
+    margin-inline-start: auto;
+    background: currentColor;
+    -webkit-mask: var(--chat-yt-plus) center / 100% no-repeat;
+    mask: var(--chat-yt-plus) center / 100% no-repeat;
+    --chat-yt-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5 5 14 14'%3E%3Cpath d='M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'/%3E%3C/svg%3E");
+  }
+
   /* Whisper cards use the same Grey and White variants as the playlist. */
   html[data-theme='light'] .chat-bubble.whisper .chat-yt-play-row::before {
     background-image: url('/icons/youtube/grey-14.svg');
@@ -10377,6 +10725,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   @media (forced-colors: active) {
     .chat-yt-play-row::before {
       background-image: url('/icons/youtube/red-14.svg') !important;
+    }
+
+    .chat-yt-play-row::after {
+      background: ButtonText;
     }
   }
 
@@ -10394,7 +10746,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: inherit;
     line-height: 1.45;
     text-align: start;
-    word-break: break-all;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -10445,8 +10797,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: white;
   }
 
+  /* A sent whisper is pale with dark text, so its time follows that text. */
+  .chat-bubble.whisper.mine .chat-timestamp {
+    color: inherit;
+  }
+
   .chat-timestamp:active {
     opacity: 0.7;
+  }
+
+  /* The usual ring is as blue as the bubble. */
+  :where(html:not([data-keyboard-navigation='off']))
+    .chat-bubble.mine:not(.whisper)
+    .chat-timestamp:focus-visible {
+    outline-color: white;
   }
 
   /* The light surface uses --play-action-surface. Its resting shadow is
@@ -10625,6 +10989,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     word-break: normal;
   }
 
+  /* Which way + and - move the sound: help text under the field. */
+  .sync-direction-hint {
+    font-size: 13px;
+    font-weight: var(--font-weight-body);
+    line-height: 1.45;
+    color: var(--text-sub);
+    text-align: center;
+  }
+
   .sync-nudge-row[hidden] {
     display: none;
   }
@@ -10721,6 +11094,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
     opacity: 1;
     background: var(--primary-filled-press);
+  }
+
+  /* At 420px or less a wrapped pair and a two-line direction hint no longer
+     fit together without scrolling the nudges away. The hidden hint still
+     describes the field and the nudges. */
+  @media (max-height: 420px) {
+    .sync-direction-hint {
+      display: none;
+    }
   }
 
   /* Short landscape phones keep the manual sync body and its pair in view.
@@ -10938,6 +11320,20 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: 1.3;
     letter-spacing: 0;
     color: var(--text-sub);
+    display: flex;
+    white-space: nowrap;
+  }
+
+  /* One row while a track loads too, so that the name above never moves. */
+  .demo-track-artist > :not(.demo-track-percent) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .demo-track-percent {
+    flex: none;
+    white-space: pre;
   }
 
   .demo-play-button,
@@ -10955,7 +11351,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: transform 0.2s;
   }
 
-  .demo-play-button:not(:disabled):active,
+  .demo-play-button:not(:disabled):not([aria-disabled='true']):active,
   .demo-settings-button:active {
     transform: scale(var(--press-scale));
   }
@@ -11083,12 +11479,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-inline-end: 8px;
   }
 
-  .demo-inline-controls button:disabled {
+  /* A guest cannot use play and next, but a press still says why, so those
+     are aria-disabled instead of disabled. */
+  .demo-inline-controls button:disabled,
+  .demo-inline-controls button[aria-disabled='true'] {
     opacity: 0.45;
-    cursor: default;
+    cursor: not-allowed;
   }
 
-  .demo-inline-controls .ctrl-btn:active {
+  .demo-inline-controls button[aria-busy='true'] {
+    cursor: progress;
+  }
+
+  .demo-inline-controls .ctrl-btn:not([aria-disabled='true']):active {
     opacity: 0.5;
   }
 
@@ -11293,13 +11696,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: grid;
     place-items: center;
     color: var(--text-main);
-    transition:
-      width 0.25s ease,
-      transform 0.2s ease;
-  }
-
-  .demo-session-qr:active {
-    transform: scale(var(--press-scale));
+    transition: width 0.25s ease;
   }
 
   .demo-session-qr .qr-svg {
@@ -11797,7 +12194,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: linear-gradient(to bottom, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0));
   }
 
-  @media (min-width: 720px) {
+  /* The tour's two columns: from 720px, and on a phone held sideways that is
+     narrower than that (an iPhone SE, 667px). There the stacked layout would
+     leave the panel about 110px of height, less than its QR code. */
+  @media (min-width: 720px), (min-width: 640px) and (max-height: 480px) {
     .demo-mobile-shell {
       --demo-shell-pad-block: clamp(16px, 3.2vmin, 34px);
       --demo-shell-pad-inline: clamp(18px, 3.6vmin, 40px);
@@ -11955,7 +12355,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     .demo-step-nav {
       --demo-step-nav-side: clamp(14px, 2.4vw, 32px);
-      --demo-step-dot-size: clamp(46px, 6.2vh, 52px);
+      /* The dots give up a few pixels up to 788px wide, so that a tall
+         window's row fits the stage, which clips it (720px: 319px of 323px). */
+      --demo-step-dot-size: clamp(46px, min(6.2vh, 6.6vw), 52px);
       --demo-step-pill-size: clamp(
         144px,
         calc(
@@ -11990,6 +12392,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     .demo-step-nav button.active span {
       max-width: 128px;
+    }
+  }
+
+  /* Two columns under 720px take tighter gaps, so that the role and effect
+     names and the four step buttons keep the room they have at 720px
+     (640px: a 292px panel, and a 294px row in the 296px stage). What a
+     wider screen adds goes to the panel's sides first, up to the 18px the
+     stage has. */
+  @media (min-width: 640px) and (max-width: 719.98px) and (max-height: 480px) {
+    .demo-mobile-shell {
+      --demo-control-pad-inline: clamp(11px, calc(25vw - 149px), 18px);
+      --demo-column-gap: 12px;
+      --demo-nav-gap: 6px;
+    }
+
+    .demo-step-nav {
+      --demo-step-dot-size: 44px;
     }
   }
 
@@ -12116,6 +12535,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .file-select-btn.unsupported {
     opacity: 0.5;
+    cursor: not-allowed;
   }
 
   /* An option this device cannot use (System audio outside desktop
@@ -12441,6 +12861,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
+  /* Focus scrolling stops as soon as the control itself is in view, flush with
+     the edge of the panel, which then cuts the ring drawn around it. The
+     margin brings the ring (at most 5px out) into view as well. It is on the
+     controls because the current-track follow reads the panel's scroll
+     padding (src/ui/scroll-viewport.ts). */
+  .tab-body :is(a, button, input, [tabindex]) {
+    scroll-margin-block: 8px;
+  }
+
   /* A container where focus waits draws its ring on its own edge: a tab panel
      from the skip link (src/ui/tabs.ts) or when its content leaves under
      focus, the chat log when its scroll-down button hides under focus, the
@@ -12573,6 +13002,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .mode-youtube .fullscreen-btn:active {
+    opacity: 1;
+  }
+
+  /* The dimming would fade the focus ring too. */
+  :where(html:not([data-keyboard-navigation='off'])) .mode-youtube .fullscreen-btn:focus-visible {
     opacity: 1;
   }
 
@@ -12997,6 +13431,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
     margin: 0;
     line-height: 1.35;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -13018,7 +13453,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     [data-i18n='youtube.search_no_results'],
     [data-i18n='youtube.invalid_link'],
     [data-i18n='youtube.search_failed'],
-    [data-i18n='youtube.fetch_failed']
+    [data-i18n='youtube.search_limited'],
+    [data-i18n='youtube.fetch_failed'],
+    [data-i18n='youtube.link_refused'],
+    [data-i18n='youtube.playlist_too_long'],
+    [data-i18n='error.network_issue']
   ) {
     font-weight: var(--font-weight-label);
   }
@@ -13084,6 +13523,41 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     padding: 12px 4px 10px;
     border-bottom: 0;
     align-self: stretch;
+    /* Six lines; a longer text scrolls inside, as in the chat composer. */
+    max-height: 142px;
+  }
+
+  /* An empty box does not clip: its example reaches past the text column. */
+  .yt-search-input-wrapper .yt-intro-text:not(:empty) {
+    overflow-y: auto;
+    /* A scrolled text runs on into both paddings. It ends with the last whole
+       line there instead of a cut one above the underline. */
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 9px,
+      #000 12px,
+      #000 calc(100% - 9px),
+      transparent calc(100% - 6px)
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 9px,
+      #000 12px,
+      #000 calc(100% - 9px),
+      transparent calc(100% - 6px)
+    );
+  }
+
+  /* The example stays on one line. On a 320px phone it is a few pixels wider
+     than the text column, so it may use the end padding and the search
+     button's blank edge. */
+  .yt-search-input-wrapper .yt-intro-text:empty::before {
+    display: block;
+    width: max-content;
+    max-width: calc(100% + 12px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .yt-search-input-wrapper .yt-intro-text:focus {
@@ -13101,7 +13575,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border: 0;
     background: transparent;
     color: var(--surface-3);
-    cursor: default;
+    cursor: not-allowed;
     opacity: 1;
     box-shadow: none;
     transition:
@@ -13114,6 +13588,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .yt-search-submit-btn:not(:disabled) {
     color: var(--primary);
     cursor: pointer;
+  }
+
+  .yt-search-submit-btn[aria-busy='true'] {
+    cursor: progress;
   }
 
   .yt-search-submit-btn:not(:disabled):active {
@@ -13137,6 +13615,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Hidden preview card container that JS toggles to flex */
   .yt-preview-card {
     position: relative;
+    /* A box that clips has no minimum height, so the sheet's column would
+       squeeze it and cut the title off. The sheet scrolls instead. */
+    flex-shrink: 0;
     width: 100%;
     display: grid;
     grid-template-columns: 1fr;
@@ -13157,15 +13638,40 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-top: 0;
   }
 
+  /* On a low screen the full-width picture would push the title under the
+     buttons, so the card takes the shape of a search result: a small picture
+     beside the title. */
+  @media (max-height: 600px) {
+    .yt-preview-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .yt-preview-card .yt-preview-thumb {
+      flex: none;
+      width: 84px;
+    }
+
+    .yt-preview-card .setup-card-mt-8 {
+      flex: 1;
+    }
+  }
+
   .yt-search-results {
     --yt-search-fade-size: 34px;
     display: flex;
     flex-direction: column;
     gap: 0;
     width: 100%;
-    max-height: min(42vh, 360px);
+    /* As long as its rows, up to the space the sheet has left; then it
+       scrolls. Under a long query the sheet scrolls rather than squeeze the
+       list below its first row and the fade. */
+    min-height: calc(74px + var(--yt-search-fade-size));
     margin-top: 10px;
     overflow-y: auto;
+    /* A row the keyboard reaches stops short of the faded edge. */
+    scroll-padding-block: var(--yt-search-fade-size);
     padding: 0;
     border-radius: 0;
     background: transparent;
@@ -13260,14 +13766,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-top: 1px solid var(--divider);
   }
 
+  /* The list clips its rows, so the ring sits inside the row. */
   :where(html:not([data-keyboard-navigation='off'])) .yt-search-result:focus-visible {
-    background: var(--surface-3);
-    outline: none;
+    background: var(--surface-2);
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
   }
 
   :where(html[data-hover-pointer]) .yt-search-result:hover {
-    background: var(--surface-3);
-    outline: none;
+    background: var(--surface-2);
   }
 
   .yt-search-result.selected {
@@ -13306,6 +13813,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 13px;
     font-weight: var(--font-weight-unselected);
     line-height: 1.35;
+    overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -13398,6 +13906,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .yt-play-btn-flex2:disabled {
     opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .yt-play-btn-flex2[aria-busy='true'] {
+    cursor: progress;
   }
 
   /* ─── Debug Memory Overlay ─────────────────────────────────────
@@ -13730,6 +14243,39 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--warning-foreground);
   }
 
+  /* The tabs that are not picked, the veil behind the demo track's title and
+     the light BETA badge paint literals too. The greys take the palette's own,
+     and the veil takes its page colour, or it shows as a square on the page.
+     The OS path repeats these rules. */
+  html[data-contrast='more'] .nav-item:not(.active),
+  html[data-contrast='more'] .nav-item:not(.active) span {
+    color: var(--text-muted);
+  }
+
+  html[data-contrast='more'] .demo-visual-stage::before {
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.52), rgba(0, 0, 0, 0));
+  }
+
+  html[data-theme='light'][data-contrast='more'] .demo-visual-stage::before {
+    background: linear-gradient(to bottom, rgba(242, 242, 242, 0.58), rgba(242, 242, 242, 0));
+  }
+
+  html[data-theme='light'][data-contrast='more'] .feature-badge {
+    color: var(--text-sub);
+  }
+
+  /* The drop sign is white, which is faint on the pale blue wash. */
+  html[data-theme='light'][data-contrast='more'] .file-drop-feedback-icon::before,
+  html[data-theme='light'][data-contrast='more'] .file-drop-feedback-icon::after {
+    background: var(--text-main);
+  }
+
+  /* The picked speaker is black in both themes, where this palette's dark blue
+     drivers sink. It takes the page colour, still solid over the back wall. */
+  html[data-theme='light'][data-contrast='more'] .graphic-speaker.active {
+    fill: var(--bg);
+  }
+
   /* More contrast darkens the filled palette for text on fills (#6b4100),
      which would sink the chat limit gauge, a thin bar, on the near-black
      composer of dark more contrast (2.24:1). With more contrast the gauge
@@ -13896,6 +14442,32 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       color: var(--warning-foreground);
     }
 
+    html:not([data-contrast='normal']) .nav-item:not(.active),
+    html:not([data-contrast='normal']) .nav-item:not(.active) span {
+      color: var(--text-muted);
+    }
+
+    html:not([data-contrast='normal']) .demo-visual-stage::before {
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.52), rgba(0, 0, 0, 0));
+    }
+
+    html[data-theme='light']:not([data-contrast='normal']) .demo-visual-stage::before {
+      background: linear-gradient(to bottom, rgba(242, 242, 242, 0.58), rgba(242, 242, 242, 0));
+    }
+
+    html[data-theme='light']:not([data-contrast='normal']) .feature-badge {
+      color: var(--text-sub);
+    }
+
+    html[data-theme='light']:not([data-contrast='normal']) .file-drop-feedback-icon::before,
+    html[data-theme='light']:not([data-contrast='normal']) .file-drop-feedback-icon::after {
+      background: var(--text-main);
+    }
+
+    html[data-theme='light']:not([data-contrast='normal']) .graphic-speaker.active {
+      fill: var(--bg);
+    }
+
     html:not([data-contrast='normal']) .chat-drawer-input .chat-input-wrapper {
       --chat-limit-warning: var(--warning-foreground);
     }
@@ -13938,18 +14510,28 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       }
     }
 
+    /* The tour's two columns on a narrower phone held sideways. */
+    @media (min-width: 640px) and (max-width: 719.98px) and (max-height: 480px) {
+      html[data-theme='light']:not([data-contrast='more']) .demo-control-stage {
+        box-shadow: var(--shadow-panel);
+      }
+    }
+
     html[data-theme='light']:not([data-contrast='more']) .toast > span,
     html[data-theme='light']:not([data-contrast='more'])
       :is(
         .playlist-reorder-ghost,
         .playlist-reorder-settle,
         .playlist-selection-bar,
-        .chat-cmd-suggest,
         .sync-glass-panel,
         .chat-preview-btn,
         .file-select-btn
       ) {
       box-shadow: var(--shadow-card);
+    }
+
+    html[data-theme='light']:not([data-contrast='more']) .chat-cmd-suggest {
+      box-shadow: var(--chat-cmd-rim), var(--shadow-card);
     }
 
     html[data-theme='light']:not([data-contrast='more'])
@@ -14089,16 +14671,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-bottom: 9px;
     }
   }
-  /* A phone browser with its toolbars open: the slides' text takes the whole
-     width of the step, so long translations need fewer lines. */
-  @media (max-width: 719.98px) and (max-height: 700px) and (orientation: portrait) {
+  /* A phone browser with its toolbars open, or a window that low: the slides'
+     text takes the whole width of the step, so long translations need fewer
+     lines. */
+  @media (max-width: 719.98px) and (max-height: 700px) {
     #setup-welcome-area .ob-slide .ob-desc {
       padding-inline: 0;
     }
   }
-  /* Shorter phones also draw the slides' picture smaller and closer, so the
-     text and the dots stay above the actions. */
-  @media (max-width: 719.98px) and (max-height: 660px) and (orientation: portrait) {
+  /* Shorter phones and windows also draw the slides' picture smaller and
+     closer, so the text and the dots stay above the actions. */
+  @media (max-width: 719.98px) and (max-height: 660px) {
     #setup-welcome-area .ob-slide .ob-icon-circle {
       width: 56px;
       height: 56px;
@@ -14141,6 +14724,45 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-inline: -28px;
     }
   }
+  /* Where a long translation would still end the slides' text, or push the
+     dots, under the actions, src/ui/setup-shared.ts first lets the text reach
+     28px into both sides on any screen, then draws the slides' picture smaller
+     and everything closer. Where that is not enough it leaves the text out:
+     the picture and the title stand alone, and a screen reader still reads
+     it. */
+  #setup-welcome-area > .ob-slider-block,
+  #setup-welcome-area .ob-nav-row {
+    /* It measures right after each change, where the 0.01ms transition that
+       reduced motion puts on everything would still give the size before. */
+    transition-property: none;
+  }
+  #setup-welcome-area.is-wide > .ob-slider-block {
+    width: auto;
+    margin-inline: -28px;
+  }
+  #setup-welcome-area.is-tight .ob-slide .ob-icon-circle {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12.5px;
+  }
+  #setup-welcome-area.is-tight .ob-icon-circle svg {
+    width: 22px;
+    height: 22px;
+  }
+  #setup-welcome-area.is-tight .ob-slide .ob-title {
+    margin-bottom: 4.5px;
+  }
+  #setup-welcome-area.is-tight .ob-nav-row {
+    margin-top: 9.5px;
+  }
+  #setup-welcome-area.has-no-text-room .ob-desc {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   /* A small phone held sideways keeps the one-column screens but has no height
      to spare: they give their empty margins to what the person came for. */
   @media (max-width: 719.98px) and (max-height: 480px) {
@@ -14159,9 +14781,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-bottom: 12px;
     }
   }
-  /* There is no room for the welcome slides between the greeting and the
-     actions: only a cut picture would show, so they stay away. */
-  @media (max-width: 719.98px) and (max-height: 480px) and (orientation: landscape) {
+  /* A phone held sideways, or a window that low, has no room for the welcome
+     slides between the greeting and the actions: only a cut picture would
+     show, so they stay away. The languages with the tallest lines need
+     600px. */
+  @media (max-width: 719.98px) and (max-height: 599.98px) and (orientation: landscape) {
     #setup-welcome-area > .ob-slider-block {
       display: none;
     }
@@ -14188,12 +14812,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin: 0;
     }
 
-    /* The code's own margin is 8% of its square: its first module, not the
-       square, starts where the title does. */
-    #setup-code-area > .setup-host-invite-stage {
-      width: auto;
+    /* The invite code and the scan button leave 8% of their square free on
+       every side: what is drawn, not the square, starts where the title does. */
+    #setup-code-area > .setup-host-invite-stage,
+    #setup-join-area > .setup-guest-qr-stage {
       margin-inline-start: calc(-0.08 * min(272px, max(96px, calc(100vh - 190px))));
       margin-inline-start: calc(-0.08 * min(272px, max(96px, calc(100dvh - 190px))));
+    }
+
+    #setup-code-area > .setup-host-invite-stage {
+      width: auto;
     }
 
     #setup-code-area .setup-host-qr,
@@ -14208,6 +14836,55 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       min-width: 0;
       margin: 0;
       padding: 0;
+    }
+  }
+  /* On a short screen, such as a phone held sideways, the YouTube sheet's
+     title, field and buttons leave its results less than a row. There the whole
+     sheet scrolls in one piece over the buttons, which stay at the bottom, and
+     the list is as long as its rows, so no scroller sits inside another. */
+  @media (max-height: 480px) {
+    #youtube-url-overlay .setup-card.full-screen {
+      overflow-y: auto;
+      /* The buttons row: its padding and 56px pills. */
+      scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      /* The card's end inset, outside the scrollport: as padding, rows would
+         pass under the buttons there. */
+      padding-bottom: 0;
+      border-bottom: 24px solid transparent;
+    }
+
+    #youtube-url-overlay .setup-card.full-screen .setup-join-area {
+      flex: 1 0 auto;
+      overflow: visible;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+
+    #youtube-url-overlay .ob-actions {
+      position: sticky;
+      bottom: 0;
+    }
+
+    .yt-search-results {
+      min-height: 0;
+      overflow: visible;
+      /* The list no longer scrolls, but a fade set while the phone was upright
+         stays on it after a turn. */
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+  /* Below 720px wide the buttons row holds that end inset itself. */
+  @media (max-width: 719.98px) and (max-height: 480px) {
+    #youtube-url-overlay .setup-card.full-screen {
+      scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+      border-bottom-width: 0;
+    }
+
+    /* On some screens the sheet ends between two dots, and the last one would
+       show the list under the buttons, so their row reaches 1px past it. */
+    #youtube-url-overlay .ob-actions {
+      bottom: -1px;
     }
   }
   /* Compact sidebar geometry: 720–1279px wide, or wider but under 720px tall. */
@@ -14426,6 +15103,19 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .bottom-nav button svg {
       width: 18px;
       height: 18px;
+    }
+
+    /* The same 6px dot and gaps on the smaller icon (18px for 24 units). */
+    .nav-unread-dot {
+      cx: 30.7px;
+      cy: 5.3px;
+      r: 4px;
+    }
+
+    /* Read from the left, the label follows on the dot's side. The dot stands
+       closer to the note there, 5px before the word. */
+    html:not([dir='rtl']) .nav-unread-dot {
+      cx: 26px;
     }
 
     .bottom-nav button span {
@@ -14893,7 +15583,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       justify-content: flex-start;
       align-items: flex-start;
       text-align: start;
-      padding-inline-start: var(--safe-left);
+      padding-inline: var(--safe-left) 0;
       padding-block: var(--safe-top) var(--safe-bottom);
       color: var(--text-main);
       position: relative;
@@ -15037,6 +15727,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     .desktop-diagram-area .ob-slider-viewport {
       width: var(--setup-slider-w);
+      /* On a tall narrow window that is wider than the column, which cut long
+         lines at both ends. Without the area's 24px sides and the description's
+         16px ones the text has the whole column, so only cut lines wrap. */
+      max-width: calc(100% + 80px);
     }
 
     /* The phone's visible 28 / 20 / 36px under a 24px title, scaled: about
@@ -15083,7 +15777,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
       height: clamp(170px, min(62%, 48vh), 440px);
-      max-height: 100%;
+      /* Centred, so both ends keep clear of the 46px step buttons 18px above
+         the stage's end, which a low window would let the spectrum reach. */
+      max-height: calc(100% - 128px);
       margin: 0;
       align-self: center;
     }
@@ -15098,6 +15794,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       width: 100%;
       max-width: 366px;
       margin-inline: auto;
+    }
+  }
+
+  /* The tour's two columns on a narrower phone held sideways: the spectrum
+     stands in the stage between the track name and the step buttons. */
+  @media (min-width: 640px) and (max-width: 719.98px) and (max-height: 480px) {
+    body.demo-mobile.viz-spectrum .demo-visualizer-slot .vinyl-wrapper {
+      height: clamp(170px, min(62%, 48vh), 440px);
+      max-height: calc(100% - 128px);
+      margin: 0;
+      align-self: center;
     }
   }
   html:not(.ios-standalone) body {
@@ -15199,7 +15906,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     html.keyboard-open #youtube-url-overlay .setup-card.full-screen {
+      scroll-padding-bottom: calc(64px + var(--safe-bottom));
       padding-top: 0;
+      border-bottom-width: 0;
     }
 
     html.keyboard-open #youtube-url-overlay .ob-actions {
@@ -15289,6 +15998,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   header.loading .header-loading-text {
     transform: translateY(0);
     opacity: 1;
+    visibility: inherit;
   }
   /* Entrance motion owns opacity/transform while the class is present. Sidebar layout supplies centering tokens; the boot guard explicitly excludes these deliberate entrance targets, and reduced motion disables them in safety. */
   .app-entrance {
@@ -15372,9 +16082,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     body:has(#youtube-url-overlay.active) header {
       z-index: 2501;
     }
+    /* These two windows cover only the content area and make the rail inert.
+       Dim its menu and account button like the blocked side panels of the
+       wide layout (css/desktop.css). */
+    body:has(#media-source-overlay.active) .header-right > button,
+    body:has(#youtube-url-overlay.active) .header-right > button {
+      opacity: 0.4;
+    }
     body:has(#media-source-overlay.active) .bottom-nav,
     body:has(#youtube-url-overlay.active) .bottom-nav {
-      opacity: 1;
+      opacity: 0.4;
       pointer-events: auto;
       z-index: 2502;
       transform: translateY(-50%);
@@ -15614,6 +16331,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     outline-offset: 2px !important;
   }
 
+  /* The YouTube sheet clips a ring drawn outside its first row. */
+  .yt-search-input-wrapper .setup-join-input.yt-intro-text:focus {
+    outline-offset: -3px !important;
+  }
+
+  .yt-search-input-wrapper .yt-intro-text:not(:empty) {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
   /* A control's ring follows keyboard navigation, as everywhere else. */
   :where(html:not([data-keyboard-navigation='off']))
     :is(a, button, [role='button'], [role='switch'], [role='tab']):focus-visible {
@@ -15623,14 +16350,47 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   :where(html:not([data-keyboard-navigation='off']))
     .language-dialog
-    .language-option:focus-visible {
+    .language-option:focus-visible,
+  :where(html:not([data-keyboard-navigation='off']))
+    .yt-search-results
+    .yt-search-result:focus-visible {
     outline-offset: -3px !important;
   }
 
+  /* A time link in one's own message sits on a Highlight bubble. */
+  :where(html:not([data-keyboard-navigation='off']))
+    .chat-bubble.mine:not(.whisper)
+    .chat-timestamp:focus-visible,
   :where(html:not([data-keyboard-navigation='off']))
     .language-dialog
-    .language-option.active:focus-visible {
+    .language-option.active:focus-visible,
+  :where(html:not([data-keyboard-navigation='off']))
+    .yt-search-results
+    .yt-search-result.selected:focus-visible {
     outline-color: HighlightText !important;
+  }
+
+  /* The wrapper clips a ring drawn outside the visualizer, and in spectrum
+     mode the canvas fades its own two sides, so there the wrapper draws the
+     resting outline and the ring. */
+  :where(html:not([data-keyboard-navigation='off'])) #visualizerCanvas:focus-visible {
+    outline-offset: -3px !important;
+  }
+
+  body.viz-spectrum .vinyl-wrapper:has(> #visualizerCanvas[role='button']) {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+
+  body.viz-spectrum .vinyl-wrapper:has(> #visualizerCanvas) > canvas {
+    outline: none !important;
+  }
+
+  :where(html:not([data-keyboard-navigation='off']))
+    body.viz-spectrum
+    .vinyl-wrapper:has(> #visualizerCanvas:focus-visible) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
   }
 
   /* The pinned notice X touches the banner's top edge, which the desktop chat
@@ -15645,6 +16405,60 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .chat-pinned-notice
     > .chat-pinned-notice-dismiss:focus-visible {
     outline-offset: -5px !important;
+  }
+
+  /* The notice's own button fills the banner. */
+  :where(html:not([data-keyboard-navigation='off']))
+    .chat-pinned-notice
+    > .chat-pinned-notice-open:focus-visible {
+    outline-offset: -3px !important;
+  }
+
+  /* The invite code has no padding, so the outline every button gets would run
+     through its digits. Here it and the ring stand clear of the text. */
+  .settings-invite-wrapper.invite-meta-cluster {
+    outline-offset: 3px;
+    border-radius: var(--radius-s);
+  }
+
+  /* A window, the open chat sheet and a toast take the page colour here, so an
+     edge shows where they end. A dialog's squircle clip would cut its edge at
+     the corners. */
+  .dialog {
+    border: 1px solid CanvasText;
+    clip-path: none;
+  }
+
+  .sync-glass-panel {
+    border: 1px solid CanvasText;
+  }
+
+  .toast > span {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  /* Drawn over the messages: a system row fills the sheet's whole width and
+     would paint over an outline of the sheet itself. */
+  .chat-drawer.open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid CanvasText;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  /* A link, so the buttons' outline does not reach it. A border leaves its
+     outline to the keyboard ring. */
+  .account-google-button {
+    border: 1px solid ButtonText;
+  }
+
+  /* SVG fills are not forced: the black behind the picked speaker's LinkText
+     drivers would stay in a light contrast theme. */
+  .graphic-speaker.active {
+    fill: Canvas;
   }
 
   /* Selected and filled states keep their Highlight fill and border. Chromium
@@ -15694,6 +16508,27 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: HighlightText !important;
   }
 
+  /* The current track's own icon, while no play state stands in for it. */
+  .track-item.active .type-icon {
+    fill: currentColor;
+  }
+
+  /* While tracks are being picked, only picked rows are filled: the current
+     track is outlined instead, and its icons leave the Highlight they were
+     drawn for. A picked check keeps its own Highlight button. */
+  .playlist-ul.has-removal-selection :is(.track-item, .sub-track-item).active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    background: transparent !important;
+  }
+
+  .playlist-ul.has-removal-selection
+    :is(.track-item, .sub-track-item).active
+    :not([aria-pressed='true'])
+    > svg {
+    color: CanvasText !important;
+  }
+
   /* Tab and option icons paint with the accent fill rather than
      currentColor; in a selected state they follow the icon color above. */
   :is(.nav-item, .ch-opt):is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'])
@@ -15709,6 +16544,23 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .demo-step-nav .demo-step-next:not(.is-final) svg {
     color: HighlightText !important;
+  }
+
+  /* The play button's icon and loading ring are cut out in the page colour,
+     which is also ButtonFace in the built-in contrast themes. A press fills
+     the button with Highlight. */
+  .play-fab {
+    color: ButtonText;
+  }
+
+  .play-fab:not([aria-disabled='true']):not(:disabled):not([aria-busy='true']):active > svg {
+    color: HighlightText;
+  }
+
+  /* Move and Delete for picked tracks sit on Highlight as well. */
+  .playlist-selection-move svg,
+  .playlist-selection-delete svg {
+    color: HighlightText;
   }
 
   /* The tap-to-play pill's fill is Highlight too (--primary-filled). Its icon
@@ -15771,12 +16623,42 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 0.35;
   }
 
+  /* A transparent border shows here, and on a round row a lone bottom line
+     curls up at both ends. */
+  .track-item,
+  .device-row {
+    border-bottom: none;
+  }
+
+  /* The lifted copy of a track row is outlined on all four sides. */
+  .playlist-reorder-ghost,
+  .playlist-reorder-settle {
+    border-bottom: 1px solid transparent;
+  }
+
+  /* So is the row the keyboard lifts, which moves itself and has no copy. */
+  .playlist-ul.is-keyboard-reordering .playlist-entry.is-reorder-source > .track-item {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
   :is(button, [role='button'], [role='switch'], [role='tab']):is(:disabled, [aria-disabled='true']),
   :is(input, textarea, select):disabled {
     border-color: GrayText !important;
     outline-color: GrayText;
     color: GrayText !important;
     opacity: 1 !important;
+  }
+
+  /* Settings sync, YouTube and system audio lock a whole group or list, not
+     the buttons in it, and the fade or blur that shows it is off here (below).
+     A picked button keeps its Highlight fill. */
+  .host-ctrl-locked :is(button, [role='button']),
+  body.mode-youtube .youtube-settings-disabled-wrap :is(button, [role='button']),
+  body.mode-system-audio #tab-playlist .playlist-list :is(button, [role='button']) {
+    border-color: GrayText !important;
+    outline-color: GrayText;
+    color: GrayText !important;
   }
 
   /* The joining code fades through -webkit-text-fill-color, which Chromium
@@ -15842,9 +16724,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   ::placeholder,
   [contenteditable].dialog-input:empty::before,
+  [contenteditable].setup-join-input:empty::before,
   .chat-input:empty::before {
     color: GrayText;
     opacity: 1;
+  }
+
+  /* The arrow's empty-composer grey is --surface-3, the button's own
+     background here, and an icon has no backplate to stand on. */
+  .chat-input:empty ~ .chat-send-btn {
+    color: GrayText;
+  }
+
+  /* The system colours own the page, so no veil matches it. */
+  .demo-visual-stage::before {
+    background: none;
   }
 
   /* Keep vendor pseudo-elements in separate rules. An unknown pseudo-element
@@ -15878,6 +16772,32 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1 !important;
   }
 
+  /* A locked slider's fade is off here, so its rail and thumb go grey. The
+     seek bar is never :disabled and keeps its own fade. */
+  input[type='range']:disabled::-webkit-slider-runnable-track,
+  body.mode-youtube
+    .youtube-settings-disabled-wrap
+    input[type='range']::-webkit-slider-runnable-track {
+    border-color: GrayText !important;
+  }
+
+  input[type='range']:disabled::-moz-range-track,
+  body.mode-youtube .youtube-settings-disabled-wrap input[type='range']::-moz-range-track {
+    border-color: GrayText !important;
+  }
+
+  input[type='range']:disabled::-webkit-slider-thumb,
+  body.mode-youtube .youtube-settings-disabled-wrap input[type='range']::-webkit-slider-thumb {
+    border-color: Canvas !important;
+    background: GrayText !important;
+  }
+
+  input[type='range']:disabled::-moz-range-thumb,
+  body.mode-youtube .youtube-settings-disabled-wrap input[type='range']::-moz-range-thumb {
+    border-color: Canvas !important;
+    background: GrayText !important;
+  }
+
   :where(html:not([data-keyboard-navigation='off'])) input[type='range']:focus-visible {
     outline: 3px solid Highlight !important;
     outline-offset: 2px !important;
@@ -15905,6 +16825,36 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   body.mode-system-audio #tab-playlist .playlist-list {
     filter: none !important;
     opacity: 1 !important;
+  }
+
+  /* The rows' own text and icon, and the role picture beside its locked
+     buttons. */
+  body.mode-system-audio #tab-playlist .playlist-list {
+    --playlist-source-color: GrayText;
+  }
+
+  body.mode-system-audio
+    #tab-playlist
+    .playlist-list
+    :is(.track-idx, .sub-track-item, .sub-idx, .sub-name) {
+    color: GrayText !important;
+  }
+
+  body.mode-youtube .youtube-settings-disabled-wrap .graphic-speaker {
+    stroke: GrayText;
+  }
+
+  body.mode-youtube .youtube-settings-disabled-wrap .graphic-speaker.active .spk-driver {
+    fill: GrayText;
+  }
+
+  /* With no blur under it, the notice would lie across the controls it is
+     about, so it takes its own place above them. */
+  .playback-mode-note {
+    position: static;
+    height: auto;
+    padding-block: 16px;
+    transform: none;
   }
 
   body.mode-system-audio :is(#btn-prev, #btn-next, #play-btn, #seek-slider) {
@@ -15936,6 +16886,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-pinned-notice-time,
   .chat-pinned-notice-close {
     color: #ffc107;
+  }
+
+  /* A file dragged over the app shows a tint and a white sign, both of which
+     turn into the page colour here. */
+  .file-drop-feedback {
+    border: 4px solid Highlight;
+  }
+
+  .file-drop-feedback-icon::before,
+  .file-drop-feedback-icon::after {
+    background: CanvasText;
   }
 
   /* QR readability is functional, not decorative. Preserve a deterministic

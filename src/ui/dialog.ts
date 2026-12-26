@@ -11,6 +11,7 @@ import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { showToast } from './toast.ts';
 import { t } from '../i18n/index.ts';
 import {
+  bindPlainTextDrop,
   finishOverlayExit,
   holdKeyboardPlacement,
   normalizeEmptyContentEditable,
@@ -19,6 +20,7 @@ import {
   startOverlayExit,
   syncOverlayState,
   syncScrollTabStop,
+  toSingleLineText,
   trackOverlayExit,
 } from './dom.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
@@ -553,13 +555,20 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       if (inputCfg.inputMode) input.setAttribute('inputmode', inputCfg.inputMode);
       if (inputCfg.pattern) input.setAttribute('pattern', inputCfg.pattern);
       if (inputCfg.autocomplete) input.setAttribute('autocomplete', inputCfg.autocomplete);
+      // A name is no dictionary word, so nothing may correct or underline it.
+      input.setAttribute('autocorrect', 'off');
+      input.setAttribute('spellcheck', 'false');
       if (inputCfg.defaultValue) input.textContent = inputCfg.defaultValue;
       applyUserTextFontFallback(input, inputCfg.defaultValue || '');
+      const readPlainText = (data: DataTransfer | null): string => {
+        const text = toSingleLineText(data?.getData('text/plain') || '');
+        return maxLen ? text.slice(0, maxLen) : text;
+      };
       input.addEventListener('paste', (e) => {
         e.preventDefault();
-        const text = e.clipboardData?.getData('text/plain') || '';
-        document.execCommand('insertText', false, maxLen ? text.slice(0, maxLen) : text);
+        document.execCommand('insertText', false, readPlainText(e.clipboardData));
       });
+      bindPlainTextDrop(input, readPlainText);
       // Stray-<br> placeholder restore — shared helper, see dom.ts.
       input.addEventListener('input', (e) => {
         normalizeEmptyContentEditable(input, e);

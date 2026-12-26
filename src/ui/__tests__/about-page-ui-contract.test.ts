@@ -10,7 +10,6 @@ let aboutStyles: string;
 let editorialBaseStyles: string;
 let aboutRuntime: string;
 let landingI18n: string;
-let heroPng: Buffer;
 
 beforeAll(() => {
   const source = readFileSync(resolve('.workshop/landing/landing.html'), 'utf8');
@@ -19,17 +18,30 @@ beforeAll(() => {
   editorialBaseStyles = readFileSync(resolve('public/editorial-base.css'), 'utf8');
   aboutRuntime = readFileSync(resolve('.workshop/landing/main.ts'), 'utf8');
   landingI18n = readFileSync(resolve('browser/classic-runtime/landing-i18n.ts'), 'utf8');
-  heroPng = readFileSync(resolve('public/landing/hero.png'));
 });
 
 describe('About page current UI contract', () => {
-  it('uses the current portrait app capture in the hero phone', () => {
-    expect(aboutDocument.querySelector('.lp-phone-3d__frame img')?.getAttribute('src')).toBe(
-      '/landing/hero.png?cache=v480',
-    );
-    expect(heroPng.subarray(1, 4).toString('ascii')).toBe('PNG');
-    expect(heroPng.readUInt32BE(16)).toBe(1179);
-    expect(heroPng.readUInt32BE(20)).toBe(2556);
+  it('sends light pictures in the size each screen shows', () => {
+    const pictures = [...aboutDocument.querySelectorAll('img[src^="/landing/"]')];
+    expect(pictures.map((picture) => picture.getAttribute('src'))).toEqual([
+      '/landing/hero-1179.webp',
+      '/landing/left-600.webp',
+      '/landing/laptop-1200.webp',
+      '/landing/right-600.webp',
+    ]);
+    for (const picture of pictures) {
+      const candidates = (picture.getAttribute('srcset') ?? '').split(', ');
+      expect(candidates).toHaveLength(2);
+      expect(picture.getAttribute('sizes')).toBeTruthy();
+      for (const candidate of candidates) {
+        const [path, width] = candidate.split(' ');
+        const file = readFileSync(resolve(`public${path}`));
+        expect(file.subarray(8, 12).toString('ascii'), path).toBe('WEBP');
+        expect(file.length, path).toBeLessThan(60 * 1024);
+        // The lossy WebP frame header holds the width in its low 14 bits.
+        expect(`${file.readUInt16LE(26) & 0x3fff}w`, path).toBe(width);
+      }
+    }
   });
 
   it('renders the current flat chat and rectangular pinned notice from first paint', () => {
@@ -88,6 +100,11 @@ describe('About page current UI contract', () => {
     const ctaDivider = cta?.previousElementSibling;
 
     expect(aboutStyles).toMatch(/\.lp-copy-link\s*\{[^}]*border-radius:\s*999px;/su);
+    // Long languages widen the button up to the column and keep off its round ends.
+    expect(aboutStyles).toMatch(
+      /\.lp-copy-link\s*\{[^}]*min-width:\s*100%;[^}]*max-width:\s*calc\(100vw - 2 \* var\(--pad-x\)\);[^}]*padding:\s*8px 20px;/su,
+    );
+    expect(aboutStyles).toMatch(/\.lp-copy-link svg\s*\{\s*flex:\s*0 0 auto;/su);
     expect(ctaDivider?.matches('hr.lp-divider.lp-divider--full')).toBe(true);
     expect(aboutDocument.querySelectorAll('.lp-divider--full')).toHaveLength(1);
     expect(aboutStyles).toMatch(

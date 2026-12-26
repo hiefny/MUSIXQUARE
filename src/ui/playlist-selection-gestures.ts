@@ -80,6 +80,8 @@ export function installPlaylistSelectionGestures(
   let gesture: Gesture | null = null;
   let autoScrollFrame = 0;
   let suppressClicksUntil = 0;
+  /** The running two-finger pan's listeners on the rows it started on. */
+  let targetListeners = new AbortController();
 
   function rows(): Row[] {
     return Array.from(list.querySelectorAll<HTMLElement>(SELECT_BUTTON_SELECTOR), (button) => {
@@ -178,6 +180,7 @@ export function installPlaylistSelectionGestures(
   function end(): void {
     const state = gesture;
     gesture = null;
+    targetListeners.abort();
     stopAutoScroll();
     if (!state) return;
     if (state.kind === 'pointer') {
@@ -294,54 +297,73 @@ export function installPlaylistSelectionGestures(
         first.clientY - second.clientY,
       );
       gesture = state;
+      followDetachedTouches(new Set([first.target, second.target]));
     },
     { passive: true, signal },
   );
 
-  list.addEventListener(
-    'touchmove',
-    (event) => {
-      const state = gesture;
-      if (state?.kind !== 'two-finger' || !state.touchIds) return;
-      const first = touchById(event.touches, state.touchIds[0]);
-      const second = touchById(event.touches, state.touchIds[1]);
-      if (!first || !second) return;
-      if (!event.cancelable) {
-        // The page is already scrolling natively; never fight it.
-        if (!state.base) gesture = null;
+  function onTouchMove(event: TouchEvent): void {
+    const state = gesture;
+    if (state?.kind !== 'two-finger' || !state.touchIds) return;
+    const first = touchById(event.touches, state.touchIds[0]);
+    const second = touchById(event.touches, state.touchIds[1]);
+    if (!first || !second) return;
+    if (!event.cancelable) {
+      // The page is already scrolling natively; never fight it.
+      if (!state.base) gesture = null;
+      return;
+    }
+    event.preventDefault();
+    const midY = (first.clientY + second.clientY) / 2;
+    if (!state.base) {
+      const spread = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+      if (Math.abs(spread - state.startSpread) > PINCH_SPREAD_PX) {
+        gesture = null;
         return;
       }
-      event.preventDefault();
-      const midY = (first.clientY + second.clientY) / 2;
-      if (!state.base) {
-        const spread = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
-        if (Math.abs(spread - state.startSpread) > PINCH_SPREAD_PX) {
-          gesture = null;
-          return;
-        }
-        if (Math.abs(midY - state.startClientY) < PLAYLIST_MOVE_TOLERANCE_PX) return;
-        state.lastClientY = midY;
-        begin(state);
-        return;
+      if (Math.abs(midY - state.startClientY) < PLAYLIST_MOVE_TOLERANCE_PX) return;
+      state.lastClientY = midY;
+      begin(state);
+      return;
+    }
+    move(midY);
+  }
+
+  function onTouchFinish(event: TouchEvent): void {
+    const state = gesture;
+    if (state?.kind !== 'two-finger' || !state.touchIds) return;
+    const ids = state.touchIds;
+    if (Array.from(event.changedTouches).some((touch) => ids.includes(touch.identifier))) {
+      end();
+    }
+  }
+
+  // A touch keeps reporting to the element it started on. Once a render takes
+  // that row out of the page, its events reach neither the list nor the
+  // document, so the rest of the pan and its lift are heard on the row itself.
+  function followDetachedTouches(targets: ReadonlySet<EventTarget>): void {
+    targetListeners.abort();
+    targetListeners = new AbortController();
+    for (const target of targets) {
+      const whenDetached = (handle: (event: TouchEvent) => void) => (event: Event) => {
+        if (target instanceof Node && !target.isConnected) handle(event as TouchEvent);
+      };
+      target.addEventListener('touchmove', whenDetached(onTouchMove), {
+        passive: false,
+        signal: targetListeners.signal,
+      });
+      for (const type of ['touchend', 'touchcancel']) {
+        target.addEventListener(type, whenDetached(onTouchFinish), {
+          signal: targetListeners.signal,
+        });
       }
-      move(midY);
-    },
-    { passive: false, signal },
-  );
+    }
+  }
+
+  list.addEventListener('touchmove', onTouchMove, { passive: false, signal });
 
   for (const type of ['touchend', 'touchcancel'] as const) {
-    document.addEventListener(
-      type,
-      (event) => {
-        const state = gesture;
-        if (state?.kind !== 'two-finger' || !state.touchIds) return;
-        const ids = state.touchIds;
-        if (Array.from(event.changedTouches).some((touch) => ids.includes(touch.identifier))) {
-          end();
-        }
-      },
-      { capture: true, signal },
-    );
+    document.addEventListener(type, onTouchFinish, { capture: true, signal });
   }
 
   document.addEventListener(

@@ -236,6 +236,40 @@ describe('Dialog System', () => {
       },
     );
 
+    it('takes pasted and dropped text as one plain line and leaves names unchanged', async () => {
+      const { showDialog, closeDialog } = await import('../dialog.ts');
+      const insert = vi.fn();
+      document.execCommand = insert;
+      try {
+        const promise = showDialog({ title: 'Name', inputField: { maxLength: 8 } });
+        const field = document.querySelector<HTMLElement>('.dialog-input')!;
+        expect(field.getAttribute('spellcheck')).toBe('false');
+        expect(field.getAttribute('autocorrect')).toBe('off');
+        for (const [type, property] of [
+          ['paste', 'clipboardData'],
+          ['drop', 'dataTransfer'],
+        ] as const) {
+          insert.mockClear();
+          const event = new Event(type, { bubbles: true, cancelable: true });
+          Object.defineProperty(event, property, {
+            value: {
+              getData: (format: string) =>
+                format === 'text/plain' ? 'Mina\r\nLee\n' : '<b>Mina</b>',
+              types: ['text/plain', 'text/html'],
+            },
+          });
+          field.dispatchEvent(event);
+          expect(event.defaultPrevented, type).toBe(true);
+          expect(insert.mock.calls, type).toEqual([['insertText', false, 'Mina Lee']]);
+        }
+        closeDialog();
+        await promise;
+      } finally {
+        closeDialog();
+        delete (document as { execCommand?: unknown }).execCommand;
+      }
+    });
+
     it('still resolves a secondary action when its browser activation hook fails', async () => {
       const { showDialog } = await import('../dialog.ts');
       const promise = showDialog({

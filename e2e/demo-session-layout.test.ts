@@ -60,6 +60,7 @@ for (const language of ['en', 'ko', 'ar'] as const) {
 
     for (const viewport of [
       { width: 390, height: 844 },
+      { width: 667, height: 331 },
       { width: 864, height: 303 },
       { width: 1440, height: 900 },
     ]) {
@@ -91,9 +92,11 @@ for (const language of ['en', 'ko', 'ar'] as const) {
           noHorizontalOverflow: true,
         });
       const layout = await readSessionLayout(page);
-      expect(layout.qrWidth).toBeGreaterThanOrEqual(viewport.width >= 720 ? 180 : 164);
+      expect(layout.qrWidth).toBeGreaterThanOrEqual(viewport.width >= 640 ? 180 : 164);
+      // A small phone held sideways shows the whole code without scrolling.
+      if (viewport.width === 667) expect(layout.qrBottom).toBeLessThanOrEqual(layout.stageBottom);
 
-      if (viewport.height === 303) {
+      if (viewport.height < 400) {
         expect(layout.scrollHeight).toBeGreaterThan(layout.clientHeight);
         await expect
           .poll(() =>

@@ -31,7 +31,7 @@ import { verifyPeerCapability } from '../rooms/authority.ts';
 import { isFileRequestId } from './file-request-authority.ts';
 import { parseRoomEffectsState } from '../core/room-effects.ts';
 import { isJoinBootstrapApplied, isJoinBootstrapHello } from './join-bootstrap.ts';
-import { noteHostFrame, refuseWhileHostHidden } from './host-presence.ts';
+import { noteHostFrame, refuseDuringHostDemo, refuseWhileHostHidden } from './host-presence.ts';
 import type { StandardRoomPinKickReason } from '../types/index.ts';
 
 // ─── Kick Reasons ───────────────────────────────────────────────────
@@ -875,15 +875,18 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     }
     if (d.phase === 'accepted') return d.outcome === null && d.code === null;
     if (d.phase !== 'settled') return false;
-    if (d.outcome === 'applied') return d.code === null;
+    if (d.outcome === 'applied') return d.code === null || d.code === 'playlist-refused';
     return (
       d.outcome === 'rejected' &&
       (d.code === 'conflict' ||
         d.code === 'unauthorized' ||
         d.code === 'invalid-target' ||
+        d.code === 'demo-active' ||
         d.code === 'invalid-source' ||
         d.code === 'queue-full' ||
         d.code === 'resolution-failed' ||
+        d.code === 'playlist-refused' ||
+        d.code === 'playlist-too-long' ||
         d.code === 'internal-error')
     );
   },
@@ -1014,7 +1017,8 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     PRO_PEER_ID_RE.test(d.senderId) &&
     isBotChatResult(d.result),
   [MSG.HOST_COMMAND_REJECTED]: (d) =>
-    d.reason === 'host-hidden' && isBoundedWireString(d.command, 64),
+    (d.reason === 'host-hidden' || d.reason === 'demo-active') &&
+    isBoundedWireString(d.command, 64),
   // Guests show only the translated i18nKey, so a notice needs it. The host's
   // fallback `text`, sent up to 9.0.21, is an unread key.
   [MSG.OPERATOR_TOAST]: (d) =>
@@ -1078,6 +1082,7 @@ const PROTOCOL_HANDLER_GUARDED_COMPAT_TYPES: ReadonlySet<MsgType> = new Set([
   MSG.CHAT_FREEZE,
   MSG.CHAT_UNFREEZE,
   MSG.CHAT_CLEAR,
+  MSG.CHAT_NOTICE_CLEAR,
 ]);
 
 function getUnclassifiedProtocolTypes(): MsgType[] {
@@ -1300,6 +1305,8 @@ export async function handleData(data: unknown, conn: DataConnection): Promise<v
   // 2026-10-16), although since App 9.0.851 its own starts go on a clock that
   // kept running.
   if (refuseWhileHostHidden(msgType, msg, conn)) return;
+  // A host in the demo refuses a permitted guest's command for the room's media.
+  if (refuseDuringHostDemo(msgType, conn)) return;
 
   // Dispatch to registered handler
   const handler = _handlers.get(msgType);

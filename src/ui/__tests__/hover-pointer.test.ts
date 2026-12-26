@@ -176,6 +176,77 @@ describe('hover pointer owner', () => {
     expect(flagged()).toBe(true);
   });
 
+  it('ends a text selection when a mouse presses where nothing can be selected', async () => {
+    installAnyHover(true);
+    const { initHoverPointer } = await freshHoverPointer();
+    initHoverPointer();
+    const page = document.createElement('div');
+    page.innerHTML = `
+      <p style="user-select: text">Some words</p>
+      <button style="user-select: none">Play</button>
+      <input style="user-select: text" />
+      <div contenteditable="true">Draft</div>`;
+    document.body.append(page);
+    const [words, play, field, editor] = [...page.children] as HTMLElement[];
+    Object.defineProperty(editor, 'isContentEditable', { value: true });
+    const keptAfter = (target: Element, type = 'mouse', button = 0, selected = words!) => {
+      window.getSelection()!.selectAllChildren(selected);
+      const event = pointer('pointerdown', type);
+      Object.defineProperty(event, 'button', { value: button });
+      target.dispatchEvent(event);
+      return !window.getSelection()!.isCollapsed;
+    };
+    try {
+      expect(keptAfter(play!)).toBe(false);
+      // The browser itself decides on these, and a right press may copy.
+      expect(keptAfter(words!)).toBe(true);
+      expect(keptAfter(field!)).toBe(true);
+      expect(keptAfter(play!, 'mouse', 2)).toBe(true);
+      expect(keptAfter(play!, 'touch')).toBe(true);
+      expect(keptAfter(play!, 'mouse', 0, editor!)).toBe(true);
+    } finally {
+      page.remove();
+    }
+  });
+
+  it('keeps a text selection when a mouse presses a scroll bar', async () => {
+    installAnyHover(true);
+    const { initHoverPointer } = await freshHoverPointer();
+    initHoverPointer();
+    const page = document.createElement('div');
+    page.innerHTML = `
+      <p style="user-select: text">Some words</p>
+      <div class="cscroll-track" style="user-select: none">
+        <div class="cscroll-thumb" style="user-select: none"></div>
+      </div>
+      <div style="user-select: none">A list with the browser's own scroll bar</div>`;
+    document.body.append(page);
+    const list = page.lastElementChild!;
+    const size = { clientWidth: 100, scrollWidth: 100, clientHeight: 80, scrollHeight: 400 };
+    for (const [name, value] of Object.entries(size)) Object.defineProperty(list, name, { value });
+    const keptAfter = (target: Element, offsetX = 5) => {
+      window.getSelection()!.selectAllChildren(page.firstElementChild!);
+      const event = pointer('pointerdown', 'mouse');
+      Object.defineProperties(event, {
+        button: { value: 0 },
+        offsetX: { value: offsetX },
+        offsetY: { value: 5 },
+      });
+      target.dispatchEvent(event);
+      return !window.getSelection()!.isCollapsed;
+    };
+    try {
+      expect(keptAfter(page.querySelector('.cscroll-thumb')!)).toBe(true);
+      expect(keptAfter(page.querySelector('.cscroll-track')!)).toBe(true);
+      expect(keptAfter(list, 108)).toBe(true);
+      // Beside the list's own scroll bar, on the left in a right-to-left page.
+      expect(keptAfter(list, -4)).toBe(true);
+      expect(keptAfter(list, 50)).toBe(false);
+    } finally {
+      page.remove();
+    }
+  });
+
   it('mirrors only the primary button touch and clears it on release, interruption or blur', async () => {
     installAnyHover(true);
     const { initHoverPointer } = await freshHoverPointer();
@@ -1260,6 +1331,82 @@ describe('one keyboard gate for focus rings in the app stylesheets', () => {
         { conditions: [], declarations: ['outline-offset: -2px'] },
       ]);
     }
+  });
+
+  it('draws every ring in the one ring colour, but for the one on a bubble of that colour', () => {
+    const ON_BLUE = '.chat-bubble.mine:not(.whisper) .chat-timestamp:focus-visible';
+    expect(compactRulesFor(`${RING} ${ON_BLUE}`)).toEqual([
+      { conditions: [], declarations: ['outline-color: white'] },
+      // A contrast theme fills the bubble with Highlight.
+      {
+        conditions: ['@media (forced-colors: active)'],
+        declarations: ['outline-color: HighlightText !important'],
+      },
+    ]);
+    const paler = selectorSites()
+      .filter((site) => afterGate(site.selector, RING) !== null)
+      .filter((site) => afterGate(site.selector, RING)?.trim() !== ON_BLUE)
+      .filter((site) => atRuleOf(site.rule.parent) !== FORCED)
+      .flatMap((site) =>
+        declarations(site.rule)
+          .filter((entry) => /^outline(?:-color)?: /u.test(entry) && entry !== 'outline: none')
+          .filter((entry) => !/^outline(?:: 2px solid|-color:) var\(--primary\)$/u.test(entry))
+          .map((entry) => `${site.file}:${site.line} ${entry}`),
+      );
+    expect(paler).toEqual([]);
+  });
+
+  it('brings a focused control into view with room for its ring', () => {
+    expect(compactRulesFor('.tab-body :is(a, button, input, [tabindex])')).toEqual([
+      { conditions: [], declarations: ['scroll-margin-block: 8px'] },
+    ]);
+  });
+
+  it('draws the spectrum ring on the wrapper, which the fade at its sides does not reach', () => {
+    const canvas = '#visualizerCanvas';
+    const wrapper = `${RING} body.viz-spectrum .vinyl-wrapper:has(> ${canvas}:focus-visible)`;
+    expect(compactRulesFor(`body.viz-spectrum ${canvas}`)[0]!.declarations.join()).toContain(
+      'mask-image',
+    );
+    expect(compactRulesFor(wrapper)).toEqual([
+      {
+        conditions: [],
+        declarations: ['outline: 2px solid var(--primary)', 'outline-offset: -3px'],
+      },
+      {
+        conditions: [FORCED],
+        declarations: ['outline: 3px solid Highlight', 'outline-offset: -3px'],
+      },
+    ]);
+    expect(compactRulesFor(`${wrapper} > canvas`)).toEqual([
+      { conditions: [], declarations: ['outline: none'] },
+    ]);
+    // The wrapper clips, so the wider forced ring stays inside the circle too.
+    expect(compactRulesFor(`${RING} ${canvas}:focus-visible`).at(-1)).toEqual({
+      conditions: [FORCED],
+      declarations: ['outline-offset: -3px !important'],
+    });
+  });
+
+  it('keeps the ring of the pinned notice inside the banner it fills, in its square shape', () => {
+    const open = '.chat-pinned-notice-open';
+    expect(compactRulesFor(open)[0]!.declarations).toContain('border-radius: 0');
+    expect(compactRulesFor(`${RING} ${open}:focus-visible`)).toEqual([
+      { conditions: [], declarations: ['outline-offset: -2px'] },
+    ]);
+    expect(compactRulesFor(`${RING} .chat-pinned-notice > ${open}:focus-visible`)).toEqual([
+      { conditions: [FORCED], declarations: ['outline-offset: -3px !important'] },
+    ]);
+  });
+
+  it('shows the dimmed full screen button at full strength under keyboard focus', () => {
+    const focus = `${RING} .mode-youtube .fullscreen-btn:focus-visible`;
+    expect(compactRulesFor(focus)).toEqual([{ conditions: [], declarations: ['opacity: 1'] }]);
+    // Unavailable stays dimmer: the same weight, and later in the same layer.
+    const order = selectorSites().map((site) => compact(site.selector));
+    expect(order.indexOf(compact(focus))).toBeLessThan(
+      order.indexOf(".video-wrapper .fullscreen-btn[aria-disabled='true']"),
+    );
   });
 
   it('keeps a field focus mark on every focus in forced colours and rings controls by keyboard only', () => {

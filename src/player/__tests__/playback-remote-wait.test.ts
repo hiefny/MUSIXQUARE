@@ -11,6 +11,7 @@ import { bus } from '../../core/events.ts';
 import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { markTrackFailed, setCurrentAudioBuffer } from '../_state.ts';
+import { rememberInterruptedGuestFile } from '../guest-file-pause.ts';
 import { initPlayback } from '../playback.ts';
 import { handleData } from '../../network/protocol.ts';
 import { processSyncPong, registerPing, resetClockState } from '../../network/shared-clock.ts';
@@ -134,6 +135,21 @@ describe('remote guest PLAY → remote-share wait escalation (DV-2)', () => {
       type: MSG.REQUEST_CURRENT_FILE,
       queueItemId: QID_C,
       name: 'c.mp3',
+      reason: 'remote_share_wait',
+    });
+  });
+
+  it("waits for and asks for the file a demo interrupted at the host's position after it", async () => {
+    setState('playlist.currentQueueItemId', QID_A);
+    rememberInterruptedGuestFile(QID_A);
+
+    await handleData({ type: MSG.PAUSE, time: 66, queueItemId: QID_A, reason: 'seek' }, hostConn);
+
+    expect(mocks.prepareRemoteShareWait).toHaveBeenCalledWith(QID_A, 'a.mp3', expect.any(Number));
+    expectCorrelatedRequest(mocks.exactHostSend, {
+      type: MSG.REQUEST_CURRENT_FILE,
+      queueItemId: QID_A,
+      name: 'a.mp3',
       reason: 'remote_share_wait',
     });
   });

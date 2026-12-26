@@ -11,6 +11,9 @@ const ur: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'فونز، ٹیبلٹس اور کمپیوٹرز کو ایک ہم وقت وائرلیس آڈیو سسٹم میں بدلیں۔ کسی چیز کو انسٹال کیے بغیر اپنے براؤزر میں موسیقی، YouTube اور سسٹم آڈیو ساتھ چلائیں۔',
+  'app.start_failed': 'ایپ شروع نہیں ہو سکی۔',
+  'app.javascript_required':
+    'MUSIXQUARE کے لیے JavaScript ضروری ہے۔ اپنے براؤزر کی ترتیبات میں JavaScript آن کریں اور دوبارہ کوشش کریں۔',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ٹھیک ہے',
@@ -18,6 +21,8 @@ const ur: Record<I18nKey, string> = {
   'common.delete': 'حذف کریں',
   'common.close': 'بند کریں',
   'common.skip_to_content': 'مواد پر جائیں',
+  'common.skip_to_chat': 'چھوڑیں چیٹ پر جائیں',
+  'common.skip_to_settings': 'چھوڑیں ترتیبات پر جائیں',
   'common.reset': 'ری سیٹ کریں',
   'common.clear_input': 'اندراج صاف کریں',
   'common.refresh': 'ریفریش کریں',
@@ -68,7 +73,7 @@ const ur: Record<I18nKey, string> = {
   'account.stats_count_value': '{{count}}',
   'account.stats_seconds_value': '{{seconds}} سیکنڈ',
   'account.stats_minutes_value': '{{minutes}} منٹ',
-  'account.stats_hours_minutes_value': '{{hours}} گھنٹے {{minutes}} منٹ',
+  'account.stats_hours_minutes_value': 'گھنٹے: {{hours}}، منٹ: {{minutes}}',
   'account.change_nickname': 'عرفی نام تبدیل کریں',
   'account.logout': 'سائن آؤٹ',
   'account.delete_account': 'اکاؤنٹ حذف کریں',
@@ -91,8 +96,8 @@ const ur: Record<I18nKey, string> = {
   'account.deleted': 'آپ کا اکاؤنٹ حذف کر دیا گیا ہے',
   'account.delete_failed':
     'تصدیق نہیں ہو سکی کہ آپ کا اکاؤنٹ حذف ہوا یا نہیں\nتھوڑی دیر بعد اکاؤنٹ ونڈو دوبارہ کھول کر دیکھیں',
-  'common.previous': 'پچھلا',
-  'common.next_desc': 'اگلا',
+  'common.previous': 'پچھلی سلائیڈ',
+  'common.next_desc': 'اگلی سلائیڈ',
   'common.volume_percent': 'آواز: {{val}}%',
   'common.youtube_device_volume': 'YouTube کی آواز آلے کے والیوم بٹنوں سے ایڈجسٹ کریں',
   'common.muted': 'خاموش',
@@ -108,6 +113,7 @@ const ur: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'ہوم',
+  'nav.home_new_chat': 'ہوم، چیٹ میں نئے پیغامات',
   'nav.playlist': 'پلے لسٹ',
   'nav.settings': 'ترتیبات',
   'nav.help': 'مدد',
@@ -154,12 +160,20 @@ const ur: Record<I18nKey, string> = {
   'player.play_speakers': 'اسپیکر کے طور پر استعمال کریں',
   'player.auto_sync_label': 'خودکار سنک (ms)',
   'player.manual_sync_label': 'دستی سنک (ms)',
+  'player.manual_sync_hint': 'اگر اس آلے کی آواز دیر سے آئے تو + اور پہلے آئے تو - دبائیں',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'چلتے ہوئے ٹریک پر جائیں',
   'playlist.item_tracks_aria': '{{title}} کے ٹریک',
   'playlist.reorder_handle': '{{title}} کو دوبارہ ترتیب دیں، مقام {{position}}',
+  'playlist.move_up': 'اوپر لے جائیں',
+  'playlist.move_down': 'نیچے لے جائیں',
   'playlist.reorder_position': '{{title}}، {{total}} میں سے مقام {{position}}',
+  'playlist.reorder_lifted':
+    'اٹھا لیا گیا۔ {{title}}، {{total}} میں سے مقام {{position}}۔ تیر کی کلیدوں یا اوپر لے جائیں اور نیچے لے جائیں بٹنوں سے منتقل کریں، پھر رکھنے کے لیے ہینڈل دوبارہ دبائیں۔',
+  'playlist.reorder_dropped': 'رکھ دیا گیا۔ {{title}}، {{total}} میں سے مقام {{position}}',
+  'playlist.reorder_cancelled':
+    'ترتیب بدلنا منسوخ کر دیا گیا۔ {{title}}، {{total}} میں سے مقام {{position}}',
   'playlist.reorder_failed': 'ٹریک منتقل نہیں ہو سکا',
   'playlist.repeat_all': 'تمام ٹریک دہرانا فعال ہے',
   'playlist.repeat_one': 'موجودہ ٹریک دہرانا فعال ہے',
@@ -211,6 +225,8 @@ const ur: Record<I18nKey, string> = {
   'settings.language_desc': 'زبان منتخب کریں یا سسٹم کی زبان استعمال کریں۔',
   'settings.theme_desc': 'ہلکی یا گہری تھیم منتخب کریں۔',
   'player.visualizer_mode_hint': 'آواز دکھانے کا انداز منتخب کریں۔',
+  'player.visualizer_help':
+    'دائرہ نما اور اسپیکٹرم کے درمیان بدلنے کے لیے ہوم پر آڈیو ویژولائزر دبائیں۔',
   'settings.ui_sounds_desc': 'اطلاع، شامل ہونے، نکلنے اور چھونے کی آوازیں آن یا آف کریں۔',
   'settings.reverb_desc': 'آواز کی بازگشت اور گونج ایڈجسٹ کریں۔',
   'settings.eq_desc': 'آواز کا ٹون ایڈجسٹ کریں۔ اسے آواز کے کنٹرول کے ساتھ استعمال کریں۔',
@@ -227,7 +243,7 @@ const ur: Record<I18nKey, string> = {
   'settings.light': 'ہلکی',
   'player.visualizer_circular': 'دائرہ نما',
   'player.visualizer_spectrum': 'اسپیکٹرم',
-  'settings.language': 'زبان کی ترتیبات',
+  'settings.language': 'زبان · Language',
   'settings.language_select': 'منتخب کریں',
   'settings.language_system': 'سسٹم',
   'settings.language_dialog_title': 'زبان منتخب کریں',
@@ -301,7 +317,7 @@ const ur: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}} کے نام سے منسلک تمام آلات ہٹا دیں؟',
   'connect.device_toggle': '{{name}} کے منسلک آلات',
   'connect.device_label': '{{platform}} آلہ ({{code}})',
-  'connect.platform_other': 'دیگر',
+  'connect.device_label_other': 'دیگر آلہ ({{code}})',
   'connect.current_device': 'موجودہ آلہ',
   'connect.no_session': 'پہلے سیشن شروع کریں',
   'connect.generating_qr': 'QR کوڈ بنایا جا رہا ہے...',
@@ -363,7 +379,7 @@ const ur: Record<I18nKey, string> = {
   'demo.surround': 'سراؤنڈ',
   'demo.role_bass_short': 'بیس',
   'demo.role_center_short': 'مرکز',
-  'demo.step_nav_label': 'ڈیمو کے مراحل',
+  'demo.step_nav_label': 'جائزے کے مراحل',
   'demo.step_connect': '1. کنیکٹ کریں',
   'demo.step_role': '2. کردار چنیں',
   'demo.step_effects': '3. ایفیکٹس',
@@ -371,7 +387,7 @@ const ur: Record<I18nKey, string> = {
   'demo.session_title': 'یہ کمرہ {{code}} ہے۔',
   'demo.session_subtitle': 'آپ کسی بھی وقت ایک اور آلہ مدعو کر سکتے ہیں۔',
   'demo.session_body_connected': 'اس وقت {{count}} آلات منسلک ہیں۔\nہر آلے کا کردار مقرر کریں۔',
-  'demo.session_body_alone': 'اس وقت صرف یہی آلہ چل رہا ہے۔\nابھی ایک اور آلہ مدعو کریں۔',
+  'demo.session_body_alone': 'اس وقت صرف یہی آلہ منسلک ہے۔\nابھی ایک اور آلہ مدعو کریں۔',
   'demo.effects_step_title': 'اپنی بہترین آواز بنائیں۔',
   'demo.effects_step_subtitle':
     'آپ ان اعلیٰ صوتی خصوصیات کو ترتیبات میں کسی بھی وقت باریک بینی سے بدل سکتے ہیں۔',
@@ -379,7 +395,8 @@ const ur: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'فوراً شروع کریں اور دوسروں کے ساتھ چلائیں۔',
   'demo.track_list_label': 'ڈیمو ٹریک لسٹ',
   'demo.host_only_exit': 'صرف میزبان یہ دبا سکتا ہے',
-  'demo.external_playback_stopped': 'ڈیمو موڈ نے موجودہ YouTube یا سسٹم آڈیو پلے بیک روک دیا',
+  'demo.host_ended': 'میزبان نے جائزہ ختم کر دیا',
+  'demo.external_playback_stopped': 'جائزے نے موجودہ YouTube یا سسٹم آڈیو پلے بیک روک دیا',
   'setup.how_to_connect': 'کنیکٹ کرنے کا طریقہ',
   'setup.set_role': 'اس آلے کا کردار مقرر کریں',
   'setup.what_sound': 'یہ آلہ کیا چلائے؟',
@@ -439,6 +456,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'سست موڈ بند ہے',
   'chat.cmd_slowmode_wait': 'بھیجنے سے پہلے {{sec}} سیکنڈ انتظار کریں',
   'chat.cmd_notice_prefix': 'اطلاع',
+  'chat.cmd_notice_off': 'اطلاع سب کے لیے ہٹا دی گئی ہے',
   'chat.system_sender': 'سسٹم',
   'chat.bot_unavailable': 'BOT صرف PRO کمروں میں دستیاب ہے',
   'chat.bot_processing': 'BOT درخواست پر کام کر رہا ہے...',
@@ -456,7 +474,7 @@ const ur: Record<I18nKey, string> = {
     'اس ٹریک کی فائل بہت بڑی ہے اور شاید کچھ آلات پر نہ چلے۔',
   'chat.device_track_unavailable_system_message': 'یہ آلہ موجودہ ٹریک نہیں چلا سکتا۔',
   'chat.system_audio_started_system_message':
-    'سسٹم آڈیو شیئر ہونا شروع ہو گیا ہے۔ میزبان اور مہمان آلات کے درمیان معمولی تاخیر عام ہے۔ بازگشت سے بچنے کے لیے میزبان آلے کی آواز جتنی ہو سکے کم کریں۔',
+    'سسٹم آڈیو شیئر ہونا شروع ہو گیا ہے۔ میزبان اور شرکا کے آلات کے درمیان معمولی تاخیر عام ہے۔ بازگشت سے بچنے کے لیے میزبان آلے کی آواز جتنا ممکن ہو کم رکھنے کا مشورہ ہے۔',
   'chat.system_audio_stopped_system_message':
     'سسٹم آڈیو شیئر ہونا بند ہو گیا ہے۔ میزبان اپنے آلے کی آواز دوبارہ بڑھا سکتا ہے تاکہ وہ پھر اسپیکر بن سکے۔',
   'chat.remote_upload_limited_system_message':
@@ -471,19 +489,23 @@ const ur: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'میزبان کا آلہ جواب نہیں دے رہا۔ کمرہ غیر مستحکم ہو سکتا ہے',
   'chat.host_back_system_message': 'میزبان واپس آ گئے',
+  'chat.missed_while_disconnected':
+    'کنکشن منقطع ہونے کے دوران بھیجے گئے پیغامات نہیں دکھائے جا سکتے',
   'chat.pinned_close': 'اطلاع ہٹائیں',
   'chat.cmd_whisper_from': '{{name}} کی جانب سے نجی پیغام',
   'chat.cmd_whisper_to': '{{name}} کو نجی پیغام',
+  'chat.preview_whisper_from': 'نجی · {{name}}',
+  'chat.preview_whisper_to': 'نجی · {{name}} کو',
   'chat.cmd_target_not_found': 'آلہ نہیں ملا: {{target}}',
   'chat.cmd_no_permission': 'آپ کے پاس اجازت نہیں',
-  'chat.cmd_nick_changed': 'نام بدل کر {{name}} کر دیا گیا',
+  'chat.cmd_nick_changed': 'عرفی نام بدل کر {{name}} کر دیا گیا',
   'chat.cmd_already_op': '{{name}} پہلے ہی منتظم ہیں',
   'chat.cmd_not_op': '{{name}} منتظم نہیں ہیں',
   'chat.cmd_help_title': 'دستیاب کمانڈز',
   'chat.cmd_help_target_hint': '* [device] آلے کا منفرد نمبر ہے (مثلاً #1)',
   'chat.cmd_unknown': 'نامعلوم کمانڈ: ‎/{{cmd}}',
   'chat.cmd_usage': 'استعمال: ‎{{usage}}',
-  'chat.cmd_users_title': 'منسلک صارفین',
+  'chat.cmd_users_title': 'منسلک شرکا',
   'chat.cmd_users_me': 'میں',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -497,15 +519,15 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [seconds]',
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
-  'chat.cmd_u_notice': '/notice [message]',
-  'chat.cmd_u_nick': '/nick [new name]',
+  'chat.cmd_u_notice': '/notice [message | off]',
+  'chat.cmd_u_nick': '/nick [new nickname]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
   'chat.cmd_u_deop': '/deop [device]',
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'کمانڈز کی فہرست',
-  'chat.cmd_d_users': 'منسلک صارفین دیکھیں',
+  'chat.cmd_d_users': 'منسلک شرکا دیکھیں',
   'chat.cmd_d_bot': 'مصنوعی ذہانت سے پلے لسٹ کا انتظام کروائیں',
   'chat.cmd_d_clear': 'چیٹ کے پیغامات صاف کریں',
   'chat.cmd_d_screensaver': 'اسکرین سیور کھولیں',
@@ -524,6 +546,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'سسٹم ڈیبگ کی معلومات',
   'chat.debug_copied': 'ڈیبگ معلومات کاپی ہو گئیں\nاگر خرابی ملی ہے تو انہیں ڈویلپر کو بھیجیں',
   'chat.seek_to': '{{time}} پر جائیں',
+  'chat.seek_past_end': 'یہ ٹریک {{time}} سے چھوٹا ہے',
   'chat.copied': 'پیغام کاپی ہو گیا',
   'chat.copy_hint': 'یہ چیٹ پیغام کاپی کرنے کے لیے Enter دبائیں',
 
@@ -544,17 +567,24 @@ const ur: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube لنک یا تلاش کی اصطلاح درج کریں',
   'youtube.fetching_info': 'ویڈیو کی معلومات لوڈ ہو رہی ہیں...',
   'youtube.fetch_failed': 'ویڈیو کی معلومات لوڈ نہیں ہو سکیں',
+  'youtube.link_refused':
+    'یہ لنک شامل نہیں کیا جا سکتا\nیہ نجی، حذف شدہ یا YouTube سے باہر ممنوع ہو سکتا ہے',
+  'youtube.playlist_too_long':
+    'پلے لسٹ بہت لمبی ہے\nزیادہ سے زیادہ 5,000 ویڈیوز شامل کی جا سکتی ہیں',
+  'youtube.playlist_name_unknown': 'پلے لسٹ کا نام دستیاب نہیں، لیکن اسے شامل کیا جا سکتا ہے',
+  'youtube.playlist_refused_video_added': 'پلے لسٹ لوڈ نہیں ہو سکی، صرف یہ ویڈیو شامل ہو رہی ہے',
   'youtube.enter_link_toast': 'YouTube لنک درج کریں',
-  'youtube.open_link': 'YouTube لنک کھولیں',
   'youtube.tap_to_play': 'چلانے کے لیے دبائیں',
   'youtube.added_to_playlist': 'پلے لسٹ میں شامل ہو گیا',
   'youtube.loading_large_playlist': 'بڑی پلے لسٹ لوڈ ہو رہی ہے...',
   'youtube.indexing_playlist': 'پلے لسٹ کے آئٹمز کا تجزیہ ہو رہا ہے...',
   'youtube.search_button': 'تلاش',
   'youtube.search_prompt': 'ویڈیوز ڈھونڈنے کے لیے Enter یا تلاش دبائیں',
+  'youtube.search_prompt_long': 'پہلے 120 حروف سے تلاش کرنے کے لیے Enter یا تلاش دبائیں',
   'youtube.searching': 'YouTube پر تلاش ہو رہی ہے...',
   'youtube.search_no_results': 'کوئی ویڈیو نہیں ملی',
-  'youtube.search_failed': 'YouTube تلاش دستیاب نہیں',
+  'youtube.search_failed': 'YouTube پر تلاش نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
+  'youtube.search_limited': 'تلاش ابھی دستیاب نہیں\nشامل کرنے کے لیے YouTube لنک پیسٹ کریں',
   'youtube.search_selected': 'منتخب ویڈیو شامل کرنے کے لیے تیار ہے',
   'youtube.search_results': 'YouTube تلاش کے نتائج',
   'youtube.live_sync_warning': 'لائیو اسٹریم کو درست طور پر سنک کرنا مشکل ہے',
@@ -589,6 +619,7 @@ const ur: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'میزبان نے کنکشن ختم کر دیا',
   'toast.host_background_blocked':
     'میزبان کا آلہ پس منظر میں ہے\nمیزبان ایپ دوبارہ کھولے تو آپ کنٹرول کر سکیں گے',
+  'toast.host_demo_blocked': 'میزبان ابھی جائزہ چلا رہا ہے\nجائزہ ختم ہونے کے بعد دوبارہ کوشش کریں',
   'toast.host_unresponsive_chat': 'پیغام نہیں بھیجا جا سکا\nمیزبان کا آلہ جواب نہیں دے رہا',
   'toast.host_unresponsive_blocked': 'درخواست نہیں بھیجی جا سکی\nمیزبان کا آلہ جواب نہیں دے رہا',
   'toast.announcement_available': 'نئی اطلاع موجود ہے\nچیٹ پینل دیکھیں',
@@ -599,6 +630,7 @@ const ur: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'ترتیبات کا سنک آن ہے',
   'toast.settings_sync_admin_required':
     'ترتیبات کا سنک آن ہے\nصرف اس آلے کے لیے اسے ترتیبات میں آف کریں',
+  'toast.language_load_failed': 'زبان لوڈ نہیں ہو سکی\nاپنا انٹرنیٹ کنکشن چیک کریں',
   'toast.virtual_bass_on': 'ورچوئل بیس آن ہے',
   'toast.virtual_bass_off': 'ورچوئل بیس آف ہے',
   'toast.virtual_treble_on': 'ورچوئل ٹریبل آن ہے',
@@ -634,7 +666,7 @@ const ur: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'شامل کرنے کے لیے کوئی تعاون یافتہ آڈیو فائل نہیں',
   'dialog.large_room_file.title': 'بڑے کمرے میں فائل شیئرنگ',
   'dialog.large_room_file.message':
-    'ایک ہی نیٹ ورک پر براہ راست فائل منتقلی میزبان کے علاوہ زیادہ سے زیادہ 8 مہمان آلات تک مستحکم رہتی ہے۔ بڑے مقامی کمروں میں فائلیں Cloudflare R2 کے ذریعے تقسیم ہو سکتی ہیں۔\n\nجاری رکھیں؟',
+    'ایک ہی نیٹ ورک پر شرکا کے 8 سے زیادہ آلات ہیں، اس لیے فائلیں انٹرنیٹ سرور کے ذریعے بھیجی جاتی ہیں۔ اس میں زیادہ وقت لگ سکتا ہے اور 200 MB سے بڑی فائلیں نہیں بھیجی جا سکتیں۔\n\nجاری رکھیں؟',
   'dialog.continue': 'جاری رکھیں',
   'toast.sync_reset': 'سنک آفسیٹ ری سیٹ ہو گیا',
   'toast.stop_sent': 'روکنے کی درخواست بھیج دی گئی',
@@ -656,13 +688,13 @@ const ur: Record<I18nKey, string> = {
     'ابھی خودکار سنک کی کوشش کی گئی\nاگر اب بھی تاخیر محسوس ہو تو قدر ایڈجسٹ کریں',
   'toast.playlist_ended': 'آخری میڈیا آئٹم ختم ہو گیا',
   'toast.connection_closing': 'کنکشن ختم ہو گیا، ترتیب سنک نہیں ہوئی',
-  'toast.host_changed_setting': 'ترتیبات بدل دی گئی ہیں',
+  'toast.host_changed_setting': 'کمرے کی آواز یا آڈیو ایفیکٹس بدل دیے گئے ہیں',
   'toast.session_mismatch': 'سیشن مختلف ہے\nفائل منتقلی دوبارہ آزمائی جائے گی',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'سرور سے ڈیمو ٹریک لوڈ ہو رہا ہے...',
   'transfer.demo_loaded': 'ڈیمو ٹریک تیار ہے',
-  'transfer.demo_load_fail': 'ڈیمو لوڈ ناکام ہوا:',
+  'transfer.demo_load_fail': 'جائزہ لوڈ نہیں ہو سکا\nکچھ دیر بعد دوبارہ کوشش کریں',
   'transfer.demo_loading_short': 'ڈیمو ٹریک لوڈ ہو رہا ہے...',
   'transfer.file_requesting': 'فائل کی درخواست ہو رہی ہے...',
   'transfer.file_sending': 'فائل بھیجی جا رہی ہے…',
@@ -713,7 +745,7 @@ const ur: Record<I18nKey, string> = {
   'error.host_disconnected': 'میزبان سے کنکشن منقطع ہو گیا',
   'error.host_conn_error': 'میزبان سے منسلک ہوتے وقت خرابی ہوئی',
   'error.connect_failed': 'کنکشن ناکام ہوا',
-  'error.peer_not_ready': 'پیئر کنکشن ابھی تیار نہیں',
+  'error.peer_not_ready': 'آلات کے درمیان کنکشن ابھی تیار نہیں',
   'error.network_init_failed': 'نیٹ ورک شروع نہیں ہو سکا',
   'error.no_host_id': 'میزبان کی ID نہیں ملی',
   'error.peer_unavailable': 'سیشن نہیں ملا\nکوڈ دوبارہ چیک کریں',
@@ -722,7 +754,7 @@ const ur: Record<I18nKey, string> = {
   'error.signal_server_fail': 'کمرے کے سرور تک رسائی نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
   'error.server_disconnected': 'سرور سے کنکشن منقطع ہو گیا',
   'error.session_id_unavailable': 'سیشن ID دستیاب نہیں\nدوبارہ کوشش کریں',
-  'error.webrtc_failed': 'WebRTC کنکشن ناکام ہوا\nاپنے براؤزر کی ترتیبات چیک کریں',
+  'error.webrtc_failed': 'آلات آپس میں منسلک نہیں ہو سکے\nکوئی دوسرا نیٹ ورک یا براؤزر آزمائیں',
   'error.browser_unsupported':
     'یہ براؤزر فوری کنکشن نہیں بنا سکتا\nتازہ ترین Chrome یا Safari آزمائیں',
   'error.ssl_required': 'محفوظ کنکشن (HTTPS) درکار ہے',
@@ -776,6 +808,7 @@ const ur: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'اب MUSIXQUARE اپ ڈیٹ ہو چکا ہے۔\nمعمول کے مطابق استعمال جاری رکھنے کے لیے ریفریش کریں۔',
   'dialog.reconnect_ask': 'دوبارہ منسلک ہونا چاہتے ہیں؟',
+  'dialog.last_message_unconfirmed': 'ممکن ہے آپ کا آخری پیغام نہ پہنچا ہو',
   'dialog.reconnect': 'دوبارہ جوڑیں',
   'dialog.go_back': 'واپس جائیں',
   'dialog.step_next': 'اگلا',
@@ -908,17 +941,17 @@ const ur: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ─────────────────────
   'help.install_app_html':
-    'MUSIXQUARE پسند آیا؟ آپ اسے ایپ کے طور پر انسٹال کر سکتے ہیں۔<ul class="help-list"><li><strong>iOS:</strong> شیئر ← ہوم اسکرین میں شامل کریں</li><li><strong>Android:</strong> مینیو ← ایپ انسٹال کریں</li><li><strong>Windows:</strong> ایڈریس بار میں انسٹال آئیکن</li><li><strong>macOS:</strong> شیئر ← Dock میں شامل کریں</li></ul>',
+    'MUSIXQUARE پسند آیا؟ آپ اسے ایپ کے طور پر انسٹال کر سکتے ہیں۔<ul class="help-list"><li><strong>iOS:</strong> شیئر ← ہوم اسکرین میں شامل کریں</li><li><strong>Android:</strong> مینیو ← ایپ انسٹال کریں</li><li><strong>Windows / macOS (Chrome, Edge):</strong> ایڈریس بار میں انسٹال آئیکن</li><li><strong>macOS (Safari):</strong> شیئر ← Dock میں شامل کریں</li></ul>',
   'help.local_recommended_html':
-    'ایک ہی نیٹ ورک پر آڈیو شیئرنگ سب سے زیادہ مستحکم ہوتی ہے۔<ul class="help-list"><li>دور کے شرکا بھی یہی خصوصیات استعمال کر سکتے ہیں، لیکن ہر فائل زیادہ سے زیادہ 200 MB کی ہو سکتی ہے اور سسٹم آڈیو شیئرنگ 2 گھنٹے بعد خودکار طور پر ختم ہو جاتی ہے۔</li><li>دور کے شرکا انٹرنیٹ سرور کے ذریعے جڑتے ہیں، اس لیے نیٹ ورک کے حالات کے مطابق تاخیر بڑھ سکتی ہے یا وصولی ناکام ہو سکتی ہے۔</li><li>VPN یا محدود نیٹ ورک کنکشن کو غیر مستحکم بنا سکتا ہے۔</li></ul>',
+    'ایک ہی نیٹ ورک پر آڈیو شیئرنگ سب سے زیادہ مستحکم ہوتی ہے۔<ul class="help-list"><li>دور کے شرکا بھی یہی خصوصیات استعمال کر سکتے ہیں، لیکن ہر فائل زیادہ سے زیادہ 200 MB کی ہو سکتی ہے اور سسٹم آڈیو شیئرنگ 2 گھنٹے بعد خودکار طور پر ختم ہو جاتی ہے۔</li><li>دور کے شرکا انٹرنیٹ کے ذریعے منسلک ہوتے ہیں، اس لیے نیٹ ورک کے حالات کے مطابق آواز دیر سے آ سکتی ہے یا نہیں بھی آ سکتی۔</li><li>VPN یا محدود نیٹ ورک کنکشن کو غیر مستحکم بنا سکتا ہے۔</li></ul>',
   'setup.how_to_connect_html':
     'منسلک ہونے کے لیے میزبان کا <strong>6 ہندسوں کا کوڈ</strong> درج کریں۔<ul class="help-list"><li><strong>میزبان:</strong> ”کمرہ بنائیں“ ← کوڈ دیکھیں</li><li><strong>شریک:</strong> ”کمرے میں شامل ہوں“ ← کوڈ درج کریں</li><li><strong>میزبان سمیت 100 آلات</strong> تک منسلک ہو سکتے ہیں۔</li></ul>',
   'player.play_speakers_html':
-    'ہر شریک ایک <strong>کردار (آؤٹ پٹ چینل)</strong> منتخب کرتا ہے۔<ul class="help-list"><li><strong>مرکز:</strong> اسٹیریو (ڈیفالٹ) آؤٹ پٹ</li><li><strong>بائیں:</strong> <bdi dir="ltr">L</bdi> چینل آؤٹ پٹ</li><li><strong>دائیں:</strong> <bdi dir="ltr">R</bdi> چینل آؤٹ پٹ</li><li><strong>بیس:</strong> کم فریکوئنسی مکس آؤٹ پٹ</li></ul>آپ کسی بھی وقت <strong>ترتیبات</strong> میں کردار بدل سکتے ہیں۔',
+    'ہر شریک ایک <strong>کردار</strong> منتخب کرتا ہے۔<ul class="help-list"><li><strong>مرکز:</strong> بائیں اور دائیں آواز ایک ساتھ (ڈیفالٹ)</li><li><strong>بائیں:</strong> صرف بائیں آواز</li><li><strong>دائیں:</strong> صرف دائیں آواز</li><li><strong>بیس:</strong> صرف بھاری، نیچی آوازیں</li></ul>آپ کسی بھی وقت <strong>ترتیبات</strong> میں کردار بدل سکتے ہیں۔',
   'player.play_media_action_html':
-    'میزبان کے پاس 3 اختیارات ہیں۔<ul class="help-list"><li><strong>مقامی فائل لوڈ کریں:</strong> اپنے آلے سے موسیقی منتخب کریں۔ درست سنک کی سہولت موجود ہے</li><li><strong>YouTube ساتھ دیکھیں:</strong> ویڈیوز اور پلے لسٹس چلائی جا سکتی ہیں۔ چینل تقسیم اور آڈیو ایفیکٹس دستیاب نہیں</li><li><strong>سسٹم آڈیو شیئرنگ:</strong> اس وقت دستیاب جب میزبان کمپیوٹر پر Chromium پر مبنی براؤزر استعمال کرے</li></ul>',
+    'میزبان یا کمرے کا مالک اور ”میڈیا کا انتظام“ کی اجازت رکھنے والے منتظم میڈیا منتخب کر سکتے ہیں۔<ul class="help-list"><li><strong>مقامی فائل لوڈ کریں:</strong> اپنے آلے سے موسیقی کی فائلیں منتخب کریں۔ یہ درست طور پر سنک ہوتی ہیں۔</li><li><strong>YouTube:</strong> ویڈیو یا پلے لسٹ منتخب کریں۔ بائیں اور دائیں آواز الگ کرنا اور آڈیو ایفیکٹس دستیاب نہیں۔</li><li><strong>سسٹم آڈیو:</strong> صرف میزبان یا کمرے کے مالک کے لیے، کمپیوٹر پر Chromium پر مبنی براؤزر میں۔ شیئر کرنے والے آلے سمیت زیادہ سے زیادہ 4 آلات منسلک ہو سکتے ہیں۔</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>کوڈ درج کیا لیکن کنکشن نہیں ہوا:</strong> کوڈ چیک کر کے کچھ دیر بعد دوبارہ کوشش کریں۔ کمپنی، اسکول یا VPN نیٹ ورک کنکشن محدود کر سکتے ہیں۔</li><li><strong>غیر مستحکم کنکشن:</strong> مقامی شرکا راؤٹر کے قریب رہنے کی کوشش کریں، اور دور کے شرکا مستحکم انٹرنیٹ استعمال کریں۔</li><li><strong>دیگر مسائل:</strong> نیٹ ورک کی حالت چیک کر کے تمام آلات پر ایپ دوبارہ شروع کریں۔ سوال ہو تو <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اکثر پوچھے گئے سوالات</a> دیکھیں یا بالکل نیچے دی گئی ای میل سے رابطہ کریں۔</li></ul>',
+    '<ul class="help-list"><li><strong>کوڈ درج کیا لیکن کنکشن نہیں ہوا:</strong> کوڈ چیک کر کے کچھ دیر بعد دوبارہ کوشش کریں۔ کمپنی، اسکول یا VPN نیٹ ورک کنکشن محدود کر سکتے ہیں۔</li><li><strong>غیر مستحکم کنکشن:</strong> مقامی شرکا راؤٹر کے قریب رہنے کی کوشش کریں، اور دور کے شرکا مستحکم انٹرنیٹ استعمال کریں۔</li><li><strong>آواز نہیں آ رہی:</strong> آلے اور ایپ کی آواز بڑھائیں۔ iPhone پر سائلنٹ موڈ بھی بند کریں۔</li><li><strong>آلات سنک میں نہیں:</strong> ”سنک“ دبائیں۔ اگر کوئی آلہ اب بھی دیر سے یا پہلے چل رہا ہو تو کھلنے والی ونڈو میں اس کی قدر ایڈجسٹ کریں۔</li><li><strong>دیگر مسائل:</strong> نیٹ ورک کی حالت چیک کر کے تمام آلات پر ایپ دوبارہ شروع کریں۔ سروس چل رہی ہے یا نہیں، یہ <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اسٹیٹس کے صفحے</a> پر دیکھیں۔ سوال ہو تو <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اکثر پوچھے گئے سوالات</a> دیکھیں یا بالکل نیچے دی گئی ای میل سے رابطہ کریں۔</li></ul>',
   'chat.peer_connected': '{{name}} شامل ہوئے',
   'chat.peers_connected': '{{count}} لوگ شامل ہوئے',
   'chat.tracks_added': '{{name}} نے {{count}} ٹریک شامل کیے',
@@ -941,7 +974,7 @@ const ur: Record<I18nKey, string> = {
     'ہر آلے کا کردار مقرر کریں۔<br>بائیں اور دائیں آڈیو الگ الگ چلائیں<br>اور سب ووفر سے گہری بیس محسوس کریں۔',
   'setup.advanced_audio_desc_html':
     'میزبان کی ترتیبات کے مطابق<br>ریورب، ایکولائزر، ورچوئل ایفیکٹس<br>اور بہت کچھ پورے سسٹم پر لاگو کریں۔',
-  'youtube.enter_link_desc_html': 'صرف عوامی ویڈیوز یا پلے لسٹس چلائی جا سکتی ہیں۔',
+  'youtube.enter_link_desc_html': 'نجی ویڈیوز اور پلے لسٹس نہیں چلائی جا سکتیں۔',
 
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'سسٹم آڈیو',
@@ -957,14 +990,15 @@ const ur: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     '{{name}} کا سسٹم آڈیو کنکشن غیر مستحکم ہے\nدوبارہ منسلک ہونے کی کوشش ہو رہی ہے',
   'system_audio.capture_denied': 'آڈیو شیئرنگ منسوخ کر دی گئی',
-  'system_audio.no_audio_track': '”آڈیو شیئر کریں“ فعال نہیں تھا\nدوبارہ کوشش کریں',
+  'system_audio.no_audio_track': 'شیئرنگ ونڈو میں آڈیو آن نہیں تھی\nاسے آن کر کے دوبارہ کوشش کریں',
   'system_audio.stop': 'شیئرنگ روکیں',
   'system_audio.stop_compact': 'روکیں',
-  'system_audio.started': 'سسٹم آڈیو میں معمولی تاخیر ہو سکتی ہے\nماخذ کی آواز جتنی ہو سکے کم کریں',
+  'system_audio.started':
+    'سسٹم آڈیو میں معمولی تاخیر ہو سکتی ہے\nاس آلے کی آواز جتنا ممکن ہو کم کریں',
   'system_audio.stopped': 'سسٹم آڈیو شیئرنگ ختم ہو گئی\nپلے لسٹ دوبارہ چل رہی ہے',
   'system_audio.host_channel_locked': 'سسٹم آڈیو شیئر ہوتے وقت کردار نہیں بدلے جا سکتے',
   'system_audio.effects_guest_only':
-    'سسٹم آڈیو فعال ہے\nآڈیو ایفیکٹس صرف مہمان آلات پر لاگو ہوتے ہیں',
+    'سسٹم آڈیو فعال ہے\nآڈیو ایفیکٹس صرف شرکا کے آلات پر لاگو ہوتے ہیں',
   'system_audio.desktop_only':
     'صرف Chromium پر مبنی براؤزر (Chrome، Edge وغیرہ) استعمال کرنے والے کمپیوٹرز پر دستیاب ہے',
   'system_audio.receive_failed':
@@ -979,7 +1013,7 @@ const ur: Record<I18nKey, string> = {
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'سروس سے متعلق معلومات',
   'legal.content_html':
-    '<strong>رازداری کی پالیسی</strong><br><span data-legal-standard-storage>ایک ہی نیٹ ورک پر سیشن کا بیشتر مواد براہ راست آلات کے درمیان جاتا ہے۔ سگنلنگ سرور کمرے کے عمل، توثیق اور دوبارہ کنکشن کا ڈیٹا صرف مختصر وقت کے لیے استعمال کرتا ہے؛ دور یا بڑے سیشن کا کچھ ڈیٹا Cloudflare سے گزرتا ہے۔ دور کی فائلیں نجی Cloudflare اسٹوریج میں زیادہ سے زیادہ 24 گھنٹے رکھی جاتی ہیں؛ صرف کمرے کے شرکا کو عارضی ڈاؤن لوڈ رسائی ملتی ہے۔ MUSIXQUARE ڈیٹا تک صرف سروس فراہم کرنے، چلانے اور محفوظ رکھنے کے لیے ضروری حد تک رسائی حاصل کرتا، اس کا تجزیہ کرتا یا اسے برقرار رکھتا ہے۔</span><span data-legal-pro-storage>PRO کمرے سیشن، ارکان، پلے لسٹ، پلے بیک اور اپ لوڈ کی وہ حالت Cloudflare پر محفوظ کرتے ہیں جو کام کرنے کے لیے ضروری ہے۔ پلے لسٹ کی اصل فائلیں نجی Cloudflare اسٹوریج میں رہتی ہیں؛ صرف کمرے کے شرکا مختصر مدتی روابط کے ذریعے انہیں ڈاؤن لوڈ کر سکتے ہیں۔ فائلیں اس وقت مٹا دی جاتی ہیں جب کمرے کا منتظم انہیں پلے لسٹ سے ہٹاتا ہے یا سروس چلانے والا کمرے کا ڈیٹا حذف کرتا ہے۔ MUSIXQUARE ڈیٹا تک صرف سروس فراہم کرنے، چلانے اور محفوظ رکھنے کے لیے ضروری حد تک رسائی حاصل کرتا، اس کا تجزیہ کرتا یا اسے برقرار رکھتا ہے۔</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">مزید جانیں</a><br><br><strong>حقوق اشاعت کا نوٹس</strong><br>MUSIXQUARE کے ذریعے شیئر کیے گئے مواد کی ملکیت متعلقہ حقوق رکھنے والوں کی ہے۔ سسٹم آڈیو اور فائل شیئرنگ ذاتی استعمال کے لیے ہیں۔ حقوق اشاعت سے محفوظ مواد کی غیر مجاز تقسیم یا عوامی ترسیل کے ذمہ دار صارفین خود ہیں۔ YouTube شیئرنگ سرکاری پلے بیک طریقہ استعمال کرتی ہے، اور دیکھے جانے کی گنتی و حقوق کا انتظام اس سروس کی پالیسیوں اور حقوق رکھنے والوں کی ترتیبات کے مطابق ہوتا ہے۔ <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">مزید جانیں</a><br><br><strong>اعلان دست برداری</strong><br>MUSIXQUARE مفت فراہم کیا جاتا ہے۔ بعض خصوصیات YouTube یا Cloudflare جیسی بیرونی سروسز پر منحصر ہیں، اس لیے ان سروسز میں تبدیلی یا تعطل سے عارضی پابندیاں آ سکتی ہیں۔ حقیقی وقت میں آڈیو سنک اور دور سے شیئرنگ کا معیار نیٹ ورک، براؤزر کی پالیسی اور آلے کی کارکردگی کے مطابق بہت مختلف ہو سکتا ہے۔ Wi‑Fi استعمال نہ کرنے پر موبائل ڈیٹا چارجز لاگو ہو سکتے ہیں۔ <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">مزید جانیں</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">تعارف</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">تاریخ</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ڈیزائن</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ترجمہ</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>رازداری کی پالیسی</strong><br><span data-legal-standard-storage>ایک ہی نیٹ ورک پر سیشن کا بیشتر مواد براہ راست آلات کے درمیان جاتا ہے۔ سگنلنگ سرور کمرے کے عمل، توثیق اور دوبارہ کنکشن کا ڈیٹا صرف مختصر وقت کے لیے استعمال کرتا ہے؛ دور یا بڑے سیشن کا کچھ ڈیٹا Cloudflare سے گزرتا ہے۔ دور کی فائلیں نجی Cloudflare اسٹوریج میں زیادہ سے زیادہ 24 گھنٹے رکھی جاتی ہیں؛ صرف کمرے کے شرکا کو عارضی ڈاؤن لوڈ رسائی ملتی ہے۔ MUSIXQUARE ڈیٹا تک صرف سروس فراہم کرنے، چلانے اور محفوظ رکھنے کے لیے ضروری حد تک رسائی حاصل کرتا، اس کا تجزیہ کرتا یا اسے برقرار رکھتا ہے۔</span><span data-legal-pro-storage>PRO کمرے سیشن، ارکان، پلے لسٹ، پلے بیک اور اپ لوڈ کی وہ حالت Cloudflare پر محفوظ کرتے ہیں جو کام کرنے کے لیے ضروری ہے۔ پلے لسٹ کی اصل فائلیں نجی Cloudflare اسٹوریج میں رہتی ہیں؛ صرف کمرے کے شرکا مختصر مدتی روابط کے ذریعے انہیں ڈاؤن لوڈ کر سکتے ہیں۔ فائلیں اس وقت مٹا دی جاتی ہیں جب کمرے کا منتظم انہیں پلے لسٹ سے ہٹاتا ہے یا سروس چلانے والا کمرے کا ڈیٹا حذف کرتا ہے۔ MUSIXQUARE ڈیٹا تک صرف سروس فراہم کرنے، چلانے اور محفوظ رکھنے کے لیے ضروری حد تک رسائی حاصل کرتا، اس کا تجزیہ کرتا یا اسے برقرار رکھتا ہے۔</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">مزید جانیں</a><br><br><strong>حقوق اشاعت کا نوٹس</strong><br>MUSIXQUARE کے ذریعے شیئر کیے گئے مواد کی ملکیت متعلقہ حقوق رکھنے والوں کی ہے۔ سسٹم آڈیو اور فائل شیئرنگ ذاتی استعمال کے لیے ہیں۔ حقوق اشاعت سے محفوظ مواد کی غیر مجاز تقسیم یا عوامی ترسیل کے ذمہ دار صارفین خود ہیں۔ YouTube شیئرنگ سرکاری پلے بیک طریقہ استعمال کرتی ہے، اور دیکھے جانے کی گنتی و حقوق کا انتظام اس سروس کی پالیسیوں اور حقوق رکھنے والوں کی ترتیبات کے مطابق ہوتا ہے۔ <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">مزید جانیں</a><br><br><strong>اعلان دست برداری</strong><br>MUSIXQUARE مفت فراہم کیا جاتا ہے۔ بعض خصوصیات YouTube یا Cloudflare جیسی بیرونی سروسز پر منحصر ہیں، اس لیے ان سروسز میں تبدیلی یا تعطل سے عارضی پابندیاں آ سکتی ہیں۔ حقیقی وقت میں آڈیو سنک اور دور سے شیئرنگ کا معیار نیٹ ورک، براؤزر کی پالیسی اور آلے کی کارکردگی کے مطابق بہت مختلف ہو سکتا ہے۔ Wi‑Fi استعمال نہ کرنے پر موبائل ڈیٹا چارجز لاگو ہو سکتے ہیں۔ <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">مزید جانیں</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">تعارف</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">اسٹیٹس</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">تاریخ</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ڈیزائن</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ترجمہ</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default ur;

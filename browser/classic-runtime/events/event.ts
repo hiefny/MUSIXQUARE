@@ -435,7 +435,7 @@
       return ['이벤트가 아직 시작되지 않았어요', '이벤트가 시작된 뒤 다시 방문해 주세요.', false];
     }
     if (status === 'ended' || status === 'revoked') {
-      return ['이 이벤트는 종료되었어요', '참여해 주셔서 감사합니다.', false];
+      return ['이 이벤트는 종료됐어요', '참여해 주셔서 감사합니다.', false];
     }
     return ['이벤트를 잠시 이용할 수 없어요', '잠시 후 다시 시도해 주세요.', true];
   }
@@ -1063,21 +1063,35 @@
     }
   }
 
-  async function copyText(value: string): Promise<void> {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(value);
-      return;
+  /**
+   * Copies from a hidden field while the tap is still being handled, as the
+   * app does (copyTextToClipboard in src/ui/dom.ts): the browser inside some
+   * apps refuses the Clipboard API. A classic script cannot import it.
+   */
+  function copyFromField(text: string): boolean {
+    if (typeof document.execCommand !== 'function') return false;
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.readOnly = true;
+    field.setAttribute('aria-hidden', 'true');
+    field.style.cssText =
+      'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+    document.body.appendChild(field);
+    try {
+      field.focus({ preventScroll: true });
+      field.select();
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      field.remove();
+      active?.focus({ preventScroll: true });
     }
-    const textarea = document.createElement('textarea');
-    textarea.value = value;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    const copied = document.execCommand('copy');
-    textarea.remove();
-    if (!copied) throw new Error('COPY_FAILED');
+  }
+
+  async function copyText(value: string): Promise<void> {
+    if (!copyFromField(value)) await navigator.clipboard.writeText(value);
   }
 
   async function requestSetupTarget(

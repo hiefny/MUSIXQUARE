@@ -12,6 +12,9 @@ const te: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ఫోన్‌లు, టాబ్లెట్‌లు, కంప్యూటర్‌లను ఒకే సింక్ చేసిన వైర్‌లెస్ ఆడియో సిస్టమ్‌గా మార్చండి. ఇన్‌స్టాలేషన్ అవసరం లేకుండా బ్రౌజర్‌లో సంగీతం, YouTube, సిస్టమ్ ఆడియోను కలిసి ప్లే చేయండి.',
+  'app.start_failed': 'యాప్‌ను ప్రారంభించలేకపోయాం.',
+  'app.javascript_required':
+    'MUSIXQUARE కోసం JavaScript అవసరం. మీ బ్రౌజర్ సెట్టింగ్‌లలో JavaScriptను ఆన్ చేసి, మళ్లీ ప్రయత్నించండి.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'సరే',
@@ -19,6 +22,8 @@ const te: Record<I18nKey, string> = {
   'common.delete': 'తొలగించు',
   'common.close': 'మూసివేయి',
   'common.skip_to_content': 'కంటెంట్‌కు వెళ్లు',
+  'common.skip_to_chat': 'చాట్‌కు వెళ్ళండి',
+  'common.skip_to_settings': 'సెట్టింగ్‌లకు వెళ్ళండి',
   'common.reset': 'రీసెట్ చేయి',
   'common.clear_input': 'ఇన్‌పుట్‌ను క్లియర్ చేయి',
   'common.refresh': 'రిఫ్రెష్ చేయి',
@@ -92,8 +97,8 @@ const te: Record<I18nKey, string> = {
   'account.deleted': 'మీ ఖాతా తొలగించబడింది',
   'account.delete_failed':
     'మీ ఖాతా తొలగించబడిందో లేదో నిర్ధారించడం సాధ్యపడలేదు\nకొద్దిసేపటి తర్వాత ఖాతా విండోను మళ్లీ తెరిచి చూడండి',
-  'common.previous': 'మునుపటి',
-  'common.next_desc': 'తదుపరి',
+  'common.previous': 'మునుపటి స్లైడ్',
+  'common.next_desc': 'తదుపరి స్లైడ్',
   'common.volume_percent': 'వాల్యూమ్: {{val}}%',
   'common.youtube_device_volume': 'YouTube వాల్యూమ్‌ను పరికరంలోని వాల్యూమ్ బటన్‌లతో సర్దుబాటు చేయండి',
   'common.muted': 'మ్యూట్ చేయబడింది',
@@ -109,6 +114,7 @@ const te: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'హోమ్',
+  'nav.home_new_chat': 'హోమ్, చాట్‌లో కొత్త సందేశాలు',
   'nav.playlist': 'ప్లేలిస్ట్',
   'nav.settings': 'సెట్టింగ్‌లు',
   'nav.help': 'సహాయం',
@@ -155,12 +161,20 @@ const te: Record<I18nKey, string> = {
   'player.play_speakers': 'స్పీకర్‌గా ఉపయోగించు',
   'player.auto_sync_label': 'ఆటో (ms)',
   'player.manual_sync_label': 'మాన్యువల్ సింక్ (ms)',
+  'player.manual_sync_hint': 'ఈ పరికరం శబ్దం ఆలస్యంగా వస్తే +, ముందుగా వస్తే - నొక్కండి',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'ప్రస్తుతం ప్లే అవుతున్న ట్రాక్‌కు వెళ్లు',
   'playlist.item_tracks_aria': '{{title}}లోని ట్రాక్‌లు',
   'playlist.reorder_handle': '{{title}} క్రమాన్ని మార్చు, స్థానం {{position}}',
+  'playlist.move_up': 'పైకి తరలించండి',
+  'playlist.move_down': 'కిందికి తరలించండి',
   'playlist.reorder_position': '{{title}}, మొత్తం {{total}}లో స్థానం {{position}}',
+  'playlist.reorder_lifted':
+    'ఎత్తబడింది. {{title}}, మొత్తం {{total}}లో స్థానం {{position}}. బాణం కీలతో లేదా పైకి తరలించండి, కిందికి తరలించండి బటన్‌లతో తరలించి, ఉంచడానికి హ్యాండిల్‌ను మళ్లీ నొక్కండి.',
+  'playlist.reorder_dropped': 'ఉంచబడింది. {{title}}, మొత్తం {{total}}లో స్థానం {{position}}',
+  'playlist.reorder_cancelled':
+    'క్రమం మార్చడం రద్దు చేయబడింది. {{title}}, మొత్తం {{total}}లో స్థానం {{position}}',
   'playlist.reorder_failed': 'ట్రాక్‌ను తరలించడం సాధ్యపడలేదు',
   'playlist.repeat_all': 'అన్ని ట్రాక్‌ల రిపీట్ ఆన్‌లో ఉంది',
   'playlist.repeat_one': 'ప్రస్తుత ట్రాక్ రిపీట్ ఆన్‌లో ఉంది',
@@ -211,6 +225,7 @@ const te: Record<I18nKey, string> = {
   'settings.language_desc': 'ఒక భాషను ఎంచుకోండి లేదా మీ సిస్టమ్ భాషను ఉపయోగించండి.',
   'settings.theme_desc': 'లైట్ లేదా డార్క్ థీమ్‌ను ఎంచుకోండి.',
   'player.visualizer_mode_hint': 'సౌండ్ ఎలా కనిపించాలో ఎంచుకోండి.',
+  'player.visualizer_help': 'వృత్తాకారం, స్పెక్ట్రమ్ మధ్య మార్చడానికి హోమ్‌లోని ఆడియో విజువలైజర్‌ను నొక్కండి.',
   'settings.ui_sounds_desc': 'నోటిఫికేషన్, చేరడం, వెళ్లిపోవడం, టచ్ సౌండ్‌లను ఆన్ లేదా ఆఫ్ చేయండి.',
   'settings.reverb_desc': 'సౌండ్ రీవర్బ్, ప్రతిధ్వనిని సర్దుబాటు చేయండి.',
   'settings.eq_desc': 'సౌండ్ టోన్‌ను సర్దుబాటు చేయండి. వాల్యూమ్ నియంత్రణతో కలిపి ఉపయోగించండి.',
@@ -225,7 +240,7 @@ const te: Record<I18nKey, string> = {
   'settings.light': 'లైట్',
   'player.visualizer_circular': 'వృత్తాకారం',
   'player.visualizer_spectrum': 'స్పెక్ట్రమ్',
-  'settings.language': 'భాష సెట్టింగ్‌లు',
+  'settings.language': 'భాష · Language',
   'settings.language_select': 'ఎంచుకో',
   'settings.language_system': 'సిస్టమ్',
   'settings.language_dialog_title': 'భాషను ఎంచుకో',
@@ -299,7 +314,7 @@ const te: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}}గా కనెక్ట్ అయిన అన్ని పరికరాలను తొలగించాలా?',
   'connect.device_toggle': '{{name}} కనెక్ట్ అయిన పరికరాలు',
   'connect.device_label': '{{platform}} పరికరం ({{code}})',
-  'connect.platform_other': 'ఇతర',
+  'connect.device_label_other': 'ఇతర పరికరం ({{code}})',
   'connect.current_device': 'ఈ పరికరం',
   'connect.no_session': 'ముందుగా సెషన్‌ను ప్రారంభించండి',
   'connect.generating_qr': 'QR కోడ్ రూపొందుతోంది...',
@@ -359,7 +374,7 @@ const te: Record<I18nKey, string> = {
   'demo.surround': 'సరౌండ్',
   'demo.role_bass_short': 'బేస్',
   'demo.role_center_short': 'సెంటర్',
-  'demo.step_nav_label': 'డెమో దశలు',
+  'demo.step_nav_label': 'టూర్ దశలు',
   'demo.step_connect': '1. కనెక్ట్',
   'demo.step_role': '2. పాత్ర ఎంపిక',
   'demo.step_effects': '3. ఎఫెక్ట్‌లు',
@@ -368,14 +383,15 @@ const te: Record<I18nKey, string> = {
   'demo.session_subtitle': 'మరో పరికరాన్ని ఎప్పుడైనా ఆహ్వానించవచ్చు.',
   'demo.session_body_connected':
     'ప్రస్తుతం {{count}} పరికరాలు కనెక్ట్ అయ్యాయి.\nప్రతి పరికరానికి ఒక పాత్రను సెట్ చేయండి.',
-  'demo.session_body_alone': 'ప్రస్తుతం ఈ పరికరం మాత్రమే ప్లే చేస్తోంది.\nమరో పరికరాన్ని ఆహ్వానించండి.',
+  'demo.session_body_alone': 'ప్రస్తుతం ఈ పరికరం మాత్రమే కనెక్ట్ అయింది.\nమరో పరికరాన్ని ఆహ్వానించండి.',
   'demo.effects_step_title': 'మీ ప్రీమియం సౌండ్‌ను రూపొందించండి.',
   'demo.effects_step_subtitle': 'ఈ అధునాతన అకౌస్టిక్ సెట్టింగ్‌లను ఎప్పుడైనా సెట్టింగ్‌లలో నిశితంగా సర్దుబాటు చేయవచ్చు.',
   'demo.finish_step_title': 'అంతా సిద్ధం!',
   'demo.finish_step_subtitle': 'ఇప్పుడే ప్రారంభించి కలిసి ప్లే చేయండి.',
   'demo.track_list_label': 'డెమో ట్రాక్ జాబితా',
   'demo.host_only_exit': 'హోస్ట్ మాత్రమే దీన్ని నొక్కగలరు',
-  'demo.external_playback_stopped': 'డెమో మోడ్ ప్రస్తుత YouTube లేదా సిస్టమ్-ఆడియో ప్లేబ్యాక్‌ను ఆపింది',
+  'demo.host_ended': 'హోస్ట్ టూర్‌ను ముగించారు',
+  'demo.external_playback_stopped': 'టూర్ ప్రస్తుత YouTube లేదా సిస్టమ్-ఆడియో ప్లేబ్యాక్‌ను ఆపింది',
   'setup.how_to_connect': 'ఎలా కనెక్ట్ చేయాలి',
   'setup.set_role': 'ఈ పరికరం పాత్రను సెట్ చేయి',
   'setup.what_sound': 'ఈ పరికరం ఏమి ప్లే చేయాలి?',
@@ -434,6 +450,7 @@ const te: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'స్లో మోడ్ ఆఫ్ అయింది',
   'chat.cmd_slowmode_wait': 'పంపడానికి ముందు {{sec}} సెకన్లు వేచి ఉండండి',
   'chat.cmd_notice_prefix': 'నోటీస్',
+  'chat.cmd_notice_off': 'నోటీస్ అందరికీ తీసివేయబడింది',
   'chat.system_sender': 'సిస్టమ్',
   'chat.bot_unavailable': 'BOT కేవలం PRO గదుల్లో మాత్రమే అందుబాటులో ఉంటుంది',
   'chat.bot_processing': 'BOT దీనిపై పని చేస్తోంది...',
@@ -447,7 +464,7 @@ const te: Record<I18nKey, string> = {
   'chat.large_local_track_system_message': 'ఈ ట్రాక్ ఫైల్ చాలా పెద్దది; కొన్ని పరికరాల్లో ప్లే కాకపోవచ్చు.',
   'chat.device_track_unavailable_system_message': 'ఈ పరికరంలో ప్రస్తుత ట్రాక్‌ను ప్లే చేయడం సాధ్యం కాదు.',
   'chat.system_audio_started_system_message':
-    'సిస్టమ్ ఆడియో షేరింగ్ ప్రారంభమైంది. హోస్ట్, అతిథి పరికరాల మధ్య కొద్దిపాటి ఆలస్యం సాధారణం. ప్రతిధ్వనిని నివారించడానికి హోస్ట్ పరికరం వాల్యూమ్‌ను తగ్గించాలని సిఫార్సు చేస్తున్నాం.',
+    'సిస్టమ్ ఆడియో షేరింగ్ ప్రారంభమైంది. హోస్ట్, పాల్గొనేవారి పరికరాల మధ్య కొద్దిపాటి ఆలస్యం సాధారణం. ప్రతిధ్వనిని నివారించడానికి హోస్ట్ పరికరం వాల్యూమ్‌ను వీలైనంత తగ్గించాలని సిఫార్సు చేస్తున్నాం.',
   'chat.system_audio_stopped_system_message':
     'సిస్టమ్ ఆడియో షేరింగ్ ముగిసింది. హోస్ట్ పరికరం మళ్లీ స్పీకర్‌గా పనిచేయడానికి హోస్ట్ ఆ పరికరం వాల్యూమ్‌ను తిరిగి పెంచాలి.',
   'chat.remote_upload_limited_system_message':
@@ -460,19 +477,22 @@ const te: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'హోస్ట్ బ్యాక్‌గ్రౌండ్‌లో ఉన్నారు. గది అస్థిరంగా ఉండవచ్చు',
   'chat.host_unresponsive_system_message': 'హోస్ట్ పరికరం స్పందించడం లేదు. గది అస్థిరంగా ఉండవచ్చు',
   'chat.host_back_system_message': 'హోస్ట్ తిరిగి వచ్చారు',
+  'chat.missed_while_disconnected': 'మీరు డిస్‌కనెక్ట్ అయి ఉన్నప్పుడు పంపిన సందేశాలను చూపించడం సాధ్యం కాదు',
   'chat.pinned_close': 'నోటీస్‌ను మూసివేయి',
   'chat.cmd_whisper_from': '{{name}} నుండి ప్రైవేట్ సందేశం',
   'chat.cmd_whisper_to': '{{name}}కు ప్రైవేట్ సందేశం',
+  'chat.preview_whisper_from': 'ప్రైవేట్ · {{name}}',
+  'chat.preview_whisper_to': 'ప్రైవేట్ · {{name}}కు',
   'chat.cmd_target_not_found': 'పరికరం కనబడలేదు: {{target}}',
   'chat.cmd_no_permission': 'మీకు అనుమతి లేదు',
-  'chat.cmd_nick_changed': 'పేరు {{name}}గా మార్చబడింది',
+  'chat.cmd_nick_changed': 'మారుపేరు {{name}}గా మార్చబడింది',
   'chat.cmd_already_op': '{{name}} ఇప్పటికే అడ్మిన్',
   'chat.cmd_not_op': '{{name}} అడ్మిన్ కాదు',
   'chat.cmd_help_title': 'అందుబాటులో ఉన్న కమాండ్‌లు',
   'chat.cmd_help_target_hint': '* [పరికరం] ఒక ప్రత్యేక సంఖ్య (ఉదా. #1)',
   'chat.cmd_unknown': 'తెలియని కమాండ్: /{{cmd}}',
   'chat.cmd_usage': 'వాడుక: {{usage}}',
-  'chat.cmd_users_title': 'కనెక్ట్ అయిన వినియోగదారులు',
+  'chat.cmd_users_title': 'కనెక్ట్ అయిన పాల్గొనేవారు',
   'chat.cmd_users_me': 'నేను',
 
   // ─── Command usage & description (i18n) ─────────────────────────
@@ -486,7 +506,7 @@ const te: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [సెకన్లు]',
   'chat.cmd_u_w': '/w [పరికరం] [సందేశం]',
   'chat.cmd_u_whisper': '/whisper [పరికరం] [సందేశం]',
-  'chat.cmd_u_notice': '/notice [సందేశం]',
+  'chat.cmd_u_notice': '/notice [సందేశం | off]',
   'chat.cmd_u_nick': '/nick [కొత్త పేరు]',
   'chat.cmd_u_kick': '/kick [పరికరం]',
   'chat.cmd_u_op': '/op [పరికరం]',
@@ -494,7 +514,7 @@ const te: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [పరికరం]',
   'chat.cmd_u_unmute': '/unmute [పరికరం]',
   'chat.cmd_d_help': 'కమాండ్‌ల జాబితా',
-  'chat.cmd_d_users': 'కనెక్ట్ అయిన వినియోగదారులను చూడు',
+  'chat.cmd_d_users': 'కనెక్ట్ అయిన పాల్గొనేవారిని చూడు',
   'chat.cmd_d_bot': 'ప్లేలిస్ట్‌ను నిర్వహించమని AIని అడుగు',
   'chat.cmd_d_clear': 'చాట్ చరిత్రను క్లియర్ చేయి',
   'chat.cmd_d_screensaver': 'స్క్రీన్‌సేవర్ తెరువు',
@@ -513,6 +533,7 @@ const te: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'సిస్టమ్ డీబగ్ సమాచారం',
   'chat.debug_copied': 'డీబగ్ సమాచారం కాపీ అయింది\nబగ్ కనిపిస్తే డెవలపర్‌కు పంపండి',
   'chat.seek_to': '{{time}}కు వెళ్లు',
+  'chat.seek_past_end': 'ఈ ట్రాక్ {{time}} కంటే చిన్నది',
   'chat.copied': 'చాట్ కాపీ అయింది',
   'chat.copy_hint': 'ఈ చాట్ సందేశాన్ని కాపీ చేయడానికి Enter నొక్కండి',
 
@@ -524,7 +545,7 @@ const te: Record<I18nKey, string> = {
   'youtube.watch_together': 'కలిసి YouTube చూడండి',
   'youtube.ready': 'YouTube సిద్ధంగా ఉంది!\nప్లే నొక్కండి',
   'youtube.thumbnail': 'YouTube ప్రివ్యూ థంబ్‌నెయిల్',
-  'youtube.load_fail': 'YouTube API లోడ్ కాలేదు\nమీ కనెక్షన్‌ను తనిఖీ చేయండి!',
+  'youtube.load_fail': 'YouTube లోడ్ కాలేదు\nమీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి',
   'youtube.video_unavailable': 'వీడియో అందుబాటులో లేదు, తదుపరి ట్రాక్‌కు వెళుతోంది',
   'youtube.load_timeout': 'YouTube లోడ్ సమయం ముగిసింది\nమళ్లీ ప్రయత్నించండి',
   'youtube.invalid_link': 'చెల్లని YouTube లింక్',
@@ -533,17 +554,23 @@ const te: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube లింక్ లేదా సెర్చ్ పదాన్ని నమోదు చేయండి',
   'youtube.fetching_info': 'వీడియో సమాచారం లోడ్ అవుతోంది...',
   'youtube.fetch_failed': 'వీడియో సమాచారం లోడ్ కాలేదు',
+  'youtube.link_refused':
+    'ఈ లింక్‌ను జోడించడం సాధ్యం కాదు\nఇది ప్రైవేట్, తొలగించబడినది లేదా YouTube వెలుపల అనుమతి లేనిది కావచ్చు',
+  'youtube.playlist_too_long': 'ప్లేలిస్ట్ చాలా పొడవుగా ఉంది\nగరిష్ఠంగా 5,000 వీడియోలను జోడించవచ్చు',
+  'youtube.playlist_name_unknown': 'ప్లేలిస్ట్ పేరు అందుబాటులో లేదు, కానీ జోడించవచ్చు',
+  'youtube.playlist_refused_video_added': 'ప్లేలిస్ట్ లోడ్ కాలేదు, ఈ వీడియో మాత్రమే జోడించబడుతోంది',
   'youtube.enter_link_toast': 'YouTube లింక్‌ను నమోదు చేయండి',
-  'youtube.open_link': 'YouTube లింక్‌ను తెరువు',
   'youtube.tap_to_play': 'ప్లే చేయడానికి ట్యాప్ చేయండి',
   'youtube.added_to_playlist': 'ప్లేలిస్ట్‌కు జోడించబడింది',
   'youtube.loading_large_playlist': 'పెద్ద ప్లేలిస్ట్ లోడ్ అవుతోంది...',
   'youtube.indexing_playlist': 'ప్లేలిస్ట్ అంశాలు విశ్లేషించబడుతున్నాయి...',
   'youtube.search_button': 'సెర్చ్',
   'youtube.search_prompt': 'వీడియోల కోసం Enter లేదా సెర్చ్ నొక్కండి',
+  'youtube.search_prompt_long': 'మొదటి 120 అక్షరాలతో వెతకడానికి Enter లేదా సెర్చ్ నొక్కండి',
   'youtube.searching': 'YouTubeలో వెతుకుతోంది...',
   'youtube.search_no_results': 'వీడియోలు ఏవీ కనిపించలేదు',
-  'youtube.search_failed': 'YouTube సెర్చ్ అందుబాటులో లేదు',
+  'youtube.search_failed': 'YouTubeలో సెర్చ్ చేయడం సాధ్యం కాలేదు\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
+  'youtube.search_limited': 'ప్రస్తుతం సెర్చ్ అందుబాటులో లేదు\nజోడించడానికి YouTube లింక్‌ను పేస్ట్ చేయండి',
   'youtube.search_selected': 'ఎంచుకున్న వీడియో జోడించడానికి సిద్ధంగా ఉంది',
   'youtube.search_results': 'YouTube సెర్చ్ ఫలితాలు',
   'youtube.live_sync_warning': 'లైవ్ స్ట్రీమ్‌లను ఖచ్చితంగా సింక్ చేయడం కష్టం',
@@ -563,7 +590,7 @@ const te: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} కనెక్షన్ లోపం',
   'toast.device_kicked': '{{name}} తొలగించబడ్డారు',
   'toast.remote_decode_device_wait': 'ఒక పరికరం ఈ ట్రాక్‌ను డీకోడ్ చేయలేకపోయింది\nమిగతావారికి ప్లేబ్యాక్ కొనసాగుతోంది',
-  'toast.invite_code_info': '{{count}} కనెక్ట్ అయ్యాయి | కోడ్ {{code}}',
+  'toast.invite_code_info': 'కనెక్ట్ అయిన పరికరాలు: {{count}} | కోడ్ {{code}}',
   'toast.added_tracks': '{{count}} ట్రాక్‌లు జోడించబడ్డాయి',
   'toast.deleted_tracks': '{{count}} ట్రాక్‌లు తొలగించబడ్డాయి',
   'toast.copied_tracks': '{{count}} ట్రాక్‌లు కాపీ చేయబడ్డాయి',
@@ -575,6 +602,7 @@ const te: Record<I18nKey, string> = {
   'toast.file_read_error': 'ఫైల్ రీడ్ లోపం: {{name}}',
   'toast.host_ended_connection': 'హోస్ట్ కనెక్షన్‌ను ముగించారు',
   'toast.host_background_blocked': 'హోస్ట్ పరికరం బ్యాక్‌గ్రౌండ్‌లో ఉంది\nహోస్ట్ యాప్‌ను మళ్లీ తెరిచాక నియంత్రించవచ్చు',
+  'toast.host_demo_blocked': 'హోస్ట్ ప్రస్తుతం టూర్ నడుపుతున్నారు\nఅది ముగిశాక మళ్లీ ప్రయత్నించండి',
   'toast.host_unresponsive_chat': 'సందేశాన్ని పంపడం సాధ్యపడలేదు\nహోస్ట్ పరికరం స్పందించడం లేదు',
   'toast.host_unresponsive_blocked': 'అభ్యర్థనను పంపడం సాధ్యపడలేదు\nహోస్ట్ పరికరం స్పందించడం లేదు',
   'toast.announcement_available': 'కొత్త నోటీస్\nచాట్ ప్యానెల్‌ను చూడండి',
@@ -584,6 +612,7 @@ const te: Record<I18nKey, string> = {
   'toast.email_copied': 'ఈమెయిల్ చిరునామా కాపీ అయింది!',
   'toast.settings_sync_enabled': 'సెట్టింగ్‌ల సింక్ ఆన్‌లో ఉంది',
   'toast.settings_sync_admin_required': 'సెట్టింగ్‌ల సింక్ ఆన్‌లో ఉంది\nఈ పరికరానికి మాత్రమే, సెట్టింగ్‌లలో ఆఫ్ చేయండి',
+  'toast.language_load_failed': 'భాష లోడ్ కాలేదు\nమీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి',
   'toast.virtual_bass_on': 'వర్చువల్ బేస్ ఆన్‌లో ఉంది',
   'toast.virtual_bass_off': 'వర్చువల్ బేస్ ఆఫ్‌లో ఉంది',
   'toast.virtual_treble_on': 'వర్చువల్ ట్రెబుల్ ఆన్‌లో ఉంది',
@@ -612,7 +641,7 @@ const te: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'జోడించడానికి మద్దతు ఉన్న ఆడియో ఫైల్‌లు లేవు',
   'dialog.large_room_file.title': 'పెద్ద గదిలో ఫైల్ షేరింగ్',
   'dialog.large_room_file.message':
-    'ఒకే నెట్‌వర్క్‌లో హోస్ట్‌ను మినహాయించి 8 అతిథి పరికరాల వరకు నేరుగా ఫైల్ బదిలీ స్థిరంగా ఉంటుంది. అంతకంటే పెద్ద లోకల్ గదుల్లో Cloudflare R2 ద్వారా ఫైల్‌లు పంపిణీ చేయబడవచ్చు.\n\nకొనసాగించాలా?',
+    'ఒకే నెట్‌వర్క్‌లో పాల్గొనేవారి పరికరాలు 8 కంటే ఎక్కువ ఉన్నాయి, కాబట్టి ఫైల్‌లు ఇంటర్నెట్ సర్వర్ ద్వారా పంపబడతాయి. దీనికి ఎక్కువ సమయం పట్టవచ్చు, 200 MB కంటే పెద్ద ఫైల్‌లను పంపలేరు.\n\nకొనసాగించాలా?',
   'dialog.continue': 'కొనసాగించు',
   'toast.sync_reset': 'సింక్ ఆఫ్‌సెట్ రీసెట్ అయింది',
   'toast.stop_sent': 'ఆపే అభ్యర్థన పంపబడింది',
@@ -634,13 +663,13 @@ const te: Record<I18nKey, string> = {
     'ఇప్పుడే ఆటోమేటిక్ సింక్ ప్రయత్నించబడింది\nఇంకా ఆలస్యంగా అనిపిస్తే విలువను సర్దుబాటు చేయండి',
   'toast.playlist_ended': 'చివరి మీడియా అంశం ముగిసింది',
   'toast.connection_closing': 'కనెక్షన్ పోయింది, సెట్టింగ్ సింక్ కాలేదు',
-  'toast.host_changed_setting': 'సెట్టింగ్‌లు మార్చబడ్డాయి',
+  'toast.host_changed_setting': 'గది వాల్యూమ్ లేదా ఆడియో ఎఫెక్ట్‌లు మార్చబడ్డాయి',
   'toast.session_mismatch': 'సెషన్ సరిపోలలేదు\nఫైల్ బదిలీ మళ్లీ ప్రయత్నిస్తుంది',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'సర్వర్ నుండి డెమో ట్రాక్ లోడ్ అవుతోంది...',
   'transfer.demo_loaded': 'డెమో ట్రాక్ సిద్ధంగా ఉంది',
-  'transfer.demo_load_fail': 'డెమో లోడ్ విఫలమైంది:',
+  'transfer.demo_load_fail': 'టూర్ లోడ్ విఫలమైంది\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
   'transfer.demo_loading_short': 'డెమో ట్రాక్ లోడ్ అవుతోంది...',
   'transfer.file_requesting': 'ఫైల్ అభ్యర్థించబడుతోంది...',
   'transfer.file_sending': 'ఫైల్ పంపబడుతోంది\u2026',
@@ -689,17 +718,18 @@ const te: Record<I18nKey, string> = {
   'error.host_disconnected': 'హోస్ట్ నుండి డిస్‌కనెక్ట్ అయ్యారు',
   'error.host_conn_error': 'హోస్ట్‌కు కనెక్ట్ అవుతున్నప్పుడు లోపం సంభవించింది',
   'error.connect_failed': 'కనెక్షన్ విఫలమైంది',
-  'error.peer_not_ready': 'పీర్ కనెక్షన్ ఇంకా సిద్ధంగా లేదు',
+  'error.peer_not_ready': 'పరికరాల మధ్య కనెక్షన్ ఇంకా సిద్ధంగా లేదు',
   'error.network_init_failed': 'నెట్‌వర్క్‌ను ప్రారంభించలేకపోయాం',
   'error.no_host_id': 'హోస్ట్ ID కనిపించలేదు',
   'error.peer_unavailable': 'సెషన్ కనిపించలేదు\nకోడ్‌ను మళ్లీ తనిఖీ చేయండి',
   'error.host_left': 'హోస్ట్ సెషన్ నుండి వెళ్లిపోయినట్లు అనిపిస్తోంది',
   'error.network_issue': 'నెట్‌వర్క్ సమస్య ఉంది\nమీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి',
-  'error.signal_server_fail': 'సిగ్నలింగ్ సర్వర్‌ను చేరుకోలేకపోయాం\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
+  'error.signal_server_fail': 'గది సర్వర్‌ను చేరుకోలేకపోయాం\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
   'error.server_disconnected': 'సర్వర్ నుండి డిస్‌కనెక్ట్ అయ్యారు',
   'error.session_id_unavailable': 'సెషన్ ID అందుబాటులో లేదు\nమళ్లీ ప్రయత్నించండి',
-  'error.webrtc_failed': 'WebRTC కనెక్షన్ విఫలమైంది\nమీ బ్రౌజర్ సెట్టింగ్‌లను తనిఖీ చేయండి',
-  'error.browser_unsupported': 'ఈ బ్రౌజర్‌తో రియల్-టైమ్ కనెక్షన్‌లు చేయడం సాధ్యం కాదు\nChrome లేదా Safari ప్రయత్నించండి',
+  'error.webrtc_failed': 'పరికరాలను కనెక్ట్ చేయలేకపోయాం\nవేరే నెట్‌వర్క్ లేదా బ్రౌజర్‌లో ప్రయత్నించండి',
+  'error.browser_unsupported':
+    'ఈ బ్రౌజర్‌తో రియల్-టైమ్ కనెక్షన్‌లు చేయడం సాధ్యం కాదు\nChrome లేదా Safari తాజా వెర్షన్‌ను ప్రయత్నించండి',
   'error.ssl_required': 'సురక్షిత కనెక్షన్ (HTTPS) అవసరం',
   'error.room_password_required': 'ఈ గదికి పాస్‌వర్డ్ అవసరం.',
   'error.room_password_invalid': 'గది పాస్‌వర్డ్ సరిపోలలేదు.',
@@ -747,6 +777,7 @@ const te: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'రిఫ్రెష్ చేయాలి',
   'dialog.feature_refresh_msg': 'MUSIXQUARE అప్‌డేట్ అయింది.\nఎప్పటిలాగే ఉపయోగించడం కొనసాగించడానికి రిఫ్రెష్ చేయండి.',
   'dialog.reconnect_ask': 'మళ్లీ కనెక్ట్ కావాలా?',
+  'dialog.last_message_unconfirmed': 'మీ చివరి సందేశం చేరి ఉండకపోవచ్చు',
   'dialog.reconnect': 'మళ్లీ కనెక్ట్ చేయి',
   'dialog.go_back': 'వెనక్కి వెళ్లు',
   'dialog.step_next': 'తదుపరి',
@@ -792,7 +823,7 @@ const te: Record<I18nKey, string> = {
     'ఈ గది మరో ఖాతాకు అనుసంధానించబడింది. దాన్ని మార్చాలంటే యాజమాన్యాన్ని బదిలీ చేయమని అడ్మిన్‌ను అడగండి.',
   'pro.claim_account_capacity_title': 'ఈ ఖాతాకు మరో గదిని లింక్ చేయలేరు',
   'pro.claim_account_capacity_message':
-    'ఈ ఖాతా PRO గది లింక్ పరిమితిని చేరుకుంది. ఇప్పటికే ఉన్న లింక్‌ను తొలగించి కొత్తదాన్ని అభ్యర్థించండి.',
+    'ఈ ఖాతా జోడించగల PRO గదుల పరిమితిని చేరుకుంది. ఈ ఖాతా నుంచి జోడించిన ఒక గదిని తొలగించి, కొత్త లింక్‌ను అభ్యర్థించండి.',
   'pro.claim_failed_title': 'ఈ అభ్యర్థనను పూర్తి చేయలేకపోయాం',
   'pro.claim_failed_message': 'భద్రత కోసం ఈ లింక్ మళ్లీ ప్రయత్నించబడలేదు. గది అడ్మిన్‌ను కొత్త లింక్ అడగండి.',
   'pro.new_link_message': 'లింక్ గడువు ముగిసింది లేదా ఇప్పటికే ఉపయోగించబడింది. అవసరమైతే అడ్మిన్‌ను కొత్త లింక్ అడగండి.',
@@ -865,17 +896,17 @@ const te: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ──────────────────────
   'help.install_app_html':
-    'MUSIXQUARE నచ్చిందా? దీన్ని యాప్‌గా ఇన్‌స్టాల్ చేసుకోవచ్చు.<ul class="help-list"><li><strong>iOS:</strong> షేర్ → హోమ్ స్క్రీన్‌కు జోడించు</li><li><strong>Android:</strong> మెనూ → యాప్‌ను ఇన్‌స్టాల్ చేయి</li><li><strong>Windows:</strong> అడ్రస్ బార్‌లోని ఇన్‌స్టాల్ ఐకాన్</li><li><strong>macOS:</strong> షేర్ → Dockకు జోడించు</li></ul>',
+    'MUSIXQUARE నచ్చిందా? దీన్ని యాప్‌గా ఇన్‌స్టాల్ చేసుకోవచ్చు.<ul class="help-list"><li><strong>iOS:</strong> షేర్ → హోమ్ స్క్రీన్‌కు జోడించు</li><li><strong>Android:</strong> మెనూ → యాప్‌ను ఇన్‌స్టాల్ చేయి</li><li><strong>Windows / macOS (Chrome, Edge):</strong> అడ్రస్ బార్‌లోని ఇన్‌స్టాల్ ఐకాన్</li><li><strong>macOS (Safari):</strong> షేర్ → Dockకు జోడించు</li></ul>',
   'help.local_recommended_html':
-    'ఒకే నెట్‌వర్క్‌లో ఆడియో షేరింగ్ అత్యంత స్థిరంగా ఉంటుంది.<ul class="help-list"><li>రిమోట్‌గా చేరినవారు కూడా అవే ఫీచర్లను ఉపయోగించవచ్చు. అయితే ఒక్కో ఫైల్ 200 MB వరకు మాత్రమే ఉండవచ్చు, సిస్టమ్ ఆడియో షేరింగ్ 2 గంటల తర్వాత ఆటోమేటిక్‌గా ముగుస్తుంది.</li><li>రిమోట్‌గా చేరినవారి డేటా ఇంటర్నెట్ సర్వర్ ద్వారా వెళ్తుంది, కాబట్టి నెట్‌వర్క్ పరిస్థితులను బట్టి ఆలస్యం పెరగవచ్చు లేదా ఆడియో అందకపోవచ్చు.</li><li>VPN లేదా పరిమితం చేసిన నెట్‌వర్క్ కనెక్షన్‌ను అస్థిరంగా చేయవచ్చు.</li></ul>',
+    'ఒకే నెట్‌వర్క్‌లో ఆడియో షేరింగ్ అత్యంత స్థిరంగా ఉంటుంది.<ul class="help-list"><li>రిమోట్‌గా చేరినవారు కూడా అవే ఫీచర్లను ఉపయోగించవచ్చు. అయితే ఒక్కో ఫైల్ 200 MB వరకు మాత్రమే ఉండవచ్చు, సిస్టమ్ ఆడియో షేరింగ్ 2 గంటల తర్వాత ఆటోమేటిక్‌గా ముగుస్తుంది.</li><li>రిమోట్‌గా చేరినవారు ఇంటర్నెట్ ద్వారా కనెక్ట్ అవుతారు, కాబట్టి నెట్‌వర్క్ పరిస్థితులను బట్టి శబ్దం ఆలస్యంగా రావచ్చు లేదా రాకపోవచ్చు.</li><li>VPN లేదా పరిమితం చేసిన నెట్‌వర్క్ కనెక్షన్‌ను అస్థిరంగా చేయవచ్చు.</li></ul>',
   'setup.how_to_connect_html':
     'కనెక్ట్ కావడానికి హోస్ట్ ఇచ్చిన <strong>6 అంకెల కోడ్‌ను</strong> నమోదు చేయండి.<ul class="help-list"><li><strong>హోస్ట్:</strong> “గదిని సృష్టించు” → కోడ్ చూడండి</li><li><strong>పాల్గొనేవారు:</strong> “గదిలో చేరు” → కోడ్ నమోదు చేయండి</li><li>హోస్ట్‌తో కలిపి గరిష్ఠంగా <strong>100 పరికరాలు</strong> కనెక్ట్ కావచ్చు.</li></ul>',
   'player.play_speakers_html':
-    'ప్రతి ఒక్కరూ ఒక <strong>పాత్రను (అవుట్‌పుట్ ఛానెల్)</strong> ఎంచుకుంటారు.<ul class="help-list"><li><strong>సెంటర్:</strong> స్టీరియో (డిఫాల్ట్) అవుట్‌పుట్</li><li><strong>ఎడమ:</strong> <bdi dir="ltr">L</bdi> ఛానెల్ అవుట్‌పుట్</li><li><strong>కుడి:</strong> <bdi dir="ltr">R</bdi> ఛానెల్ అవుట్‌పుట్</li><li><strong>బేస్:</strong> తక్కువ ఫ్రీక్వెన్సీ మిక్స్ అవుట్‌పుట్</li></ul><strong>సెట్టింగ్‌లలో</strong> పాత్రలను ఎప్పుడైనా మార్చవచ్చు.',
+    'ప్రతి ఒక్కరూ ఒక <strong>పాత్రను</strong> ఎంచుకుంటారు.<ul class="help-list"><li><strong>సెంటర్:</strong> ఎడమ, కుడి శబ్దం కలిపి (డిఫాల్ట్)</li><li><strong>ఎడమ:</strong> ఎడమ శబ్దం మాత్రమే</li><li><strong>కుడి:</strong> కుడి శబ్దం మాత్రమే</li><li><strong>బేస్:</strong> లోతైన, తక్కువ స్థాయి శబ్దాలు మాత్రమే</li></ul><strong>సెట్టింగ్‌లలో</strong> పాత్రలను ఎప్పుడైనా మార్చవచ్చు.',
   'player.play_media_action_html':
-    'హోస్ట్‌కు 3 ఎంపికలు ఉన్నాయి.<ul class="help-list"><li><strong>లోకల్ ఫైల్ లోడ్:</strong> మీ పరికరం నుండి సంగీతాన్ని ఎంచుకోండి. ఖచ్చితమైన సింక్‌కు మద్దతు ఉంది</li><li><strong>కలిసి YouTube:</strong> వీడియోలు, ప్లేలిస్ట్‌లకు మద్దతు ఉంది. ఛానెల్ విభజన లేదా ఆడియో ఎఫెక్ట్‌లు ఉండవు</li><li><strong>సిస్టమ్ ఆడియో షేరింగ్:</strong> హోస్ట్ కంప్యూటర్‌లో Chromium ఆధారిత బ్రౌజర్‌ను ఉపయోగించినప్పుడు అందుబాటులో ఉంటుంది</li></ul>',
+    'హోస్ట్ లేదా గది యజమాని, “మీడియాను నిర్వహించడం” అనుమతి ఉన్న అడ్మిన్‌లు మీడియాను ఎంచుకోవచ్చు.<ul class="help-list"><li><strong>లోకల్ ఫైల్‌ను లోడ్ చేయి:</strong> మీ పరికరం నుండి సంగీత ఫైల్‌లను ఎంచుకోండి. అవి ఖచ్చితంగా సింక్ అవుతాయి.</li><li><strong>YouTube:</strong> వీడియో లేదా ప్లేలిస్ట్‌ను ఎంచుకోండి. ఎడమ, కుడి శబ్దాన్ని వేరు చేయడం, ఆడియో ఎఫెక్ట్‌లు అందుబాటులో లేవు.</li><li><strong>సిస్టమ్ ఆడియో:</strong> హోస్ట్ లేదా గది యజమానికి మాత్రమే, కంప్యూటర్‌లోని Chromium ఆధారిత బ్రౌజర్‌లో అందుబాటులో ఉంటుంది. షేర్ చేసే పరికరంతో కలిపి గరిష్ఠంగా 4 పరికరాలు కనెక్ట్ కావచ్చు.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>కోడ్ నమోదు చేసినా కనెక్ట్ కావడం లేదా:</strong> కోడ్‌ను తనిఖీ చేసి కాసేపట్లో మళ్లీ ప్రయత్నించండి. కంపెనీ, పాఠశాల లేదా VPN నెట్‌వర్క్ కనెక్షన్‌ను పరిమితం చేయవచ్చు.</li><li><strong>కనెక్షన్ అస్థిరంగా ఉందా:</strong> లోకల్‌గా చేరినవారు రౌటర్‌కు దగ్గరగా ఉండండి; రిమోట్‌గా చేరినవారు స్థిరమైన ఇంటర్నెట్ కనెక్షన్‌ను ఉపయోగించండి.</li><li><strong>ఇతర సమస్యలు:</strong> నెట్‌వర్క్ స్థితిని తనిఖీ చేసి అన్ని పరికరాల్లో యాప్‌ను రీస్టార్ట్ చేయండి. ప్రశ్నలు ఉంటే <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> చూడండి లేదా కింద ఉన్న ఈమెయిల్ ద్వారా సంప్రదించండి.</li></ul>',
+    '<ul class="help-list"><li><strong>కోడ్ నమోదు చేసినా కనెక్ట్ కావడం లేదా:</strong> కోడ్‌ను తనిఖీ చేసి కాసేపట్లో మళ్లీ ప్రయత్నించండి. కంపెనీ, పాఠశాల లేదా VPN నెట్‌వర్క్ కనెక్షన్‌ను పరిమితం చేయవచ్చు.</li><li><strong>కనెక్షన్ అస్థిరంగా ఉందా:</strong> లోకల్‌గా చేరినవారు రౌటర్‌కు దగ్గరగా ఉండండి; రిమోట్‌గా చేరినవారు స్థిరమైన ఇంటర్నెట్ కనెక్షన్‌ను ఉపయోగించండి.</li><li><strong>శబ్దం రావడం లేదా:</strong> పరికరంలో, యాప్‌లో వాల్యూమ్ పెంచండి. iPhoneలో సైలెంట్ మోడ్‌ను కూడా ఆఫ్ చేయండి.</li><li><strong>పరికరాలు సింక్‌లో లేవా:</strong> “సింక్” నొక్కండి. ఇంకా ఏదైనా పరికరం ఆలస్యంగా లేదా ముందుగా ప్లే అయితే, తెరుచుకునే విండోలో దాని విలువను సర్దుబాటు చేయండి.</li><li><strong>ఇతర సమస్యలు:</strong> నెట్‌వర్క్ స్థితిని తనిఖీ చేసి అన్ని పరికరాల్లో యాప్‌ను రీస్టార్ట్ చేయండి. సేవ పనిచేస్తోందో లేదో <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">స్థితి పేజీలో</a> చూడండి. ప్రశ్నలు ఉంటే <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> చూడండి లేదా కింద ఉన్న ఈమెయిల్ ద్వారా సంప్రదించండి.</li></ul>',
   'chat.peer_connected': '{{name}} చేరారు',
   'chat.peers_connected': '{{count}} మంది చేరారు',
   'chat.tracks_added': '{{name}} {{count}} ట్రాక్‌లను జోడించారు',
@@ -898,7 +929,7 @@ const te: Record<I18nKey, string> = {
     'ప్రతి పరికరానికి పాత్రను సెట్ చేయండి.<br>ఎడమ, కుడి ఆడియోను విడిగా ప్లే చేసి<br>వూఫర్ నుండి లోతైన బేస్‌ను అనుభవించండి.',
   'setup.advanced_audio_desc_html':
     'రీవర్బ్, EQ, వర్చువల్ ఎఫెక్ట్‌లు మరియు<br>ఇతర సెట్టింగ్‌లను మొత్తం సిస్టమ్‌లో<br>హోస్ట్ సెట్టింగ్‌లకు సరిపోయేలా చేయండి.',
-  'youtube.enter_link_desc_html': 'పబ్లిక్ వీడియోలు లేదా ప్లేలిస్ట్‌లను మాత్రమే ప్లే చేయవచ్చు.',
+  'youtube.enter_link_desc_html': 'ప్రైవేట్ వీడియోలు, ప్లేలిస్ట్‌లను ప్లే చేయలేరు.',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'సిస్టమ్ ఆడియో',
@@ -914,13 +945,13 @@ const te: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     '{{name}} సిస్టమ్ ఆడియో కనెక్షన్ అస్థిరంగా ఉంది\nమళ్లీ కనెక్ట్ చేయడానికి ప్రయత్నిస్తోంది',
   'system_audio.capture_denied': 'ఆడియో షేరింగ్ రద్దు చేయబడింది',
-  'system_audio.no_audio_track': '“ఆడియోను షేర్ చేయి” ఆన్ చేయలేదు\nమళ్లీ ప్రయత్నించండి',
+  'system_audio.no_audio_track': 'షేరింగ్ విండోలో ఆడియో ఆన్‌లో లేదు\nదాన్ని ఆన్ చేసి మళ్లీ ప్రయత్నించండి',
   'system_audio.stop': 'షేరింగ్‌ను ఆపు',
   'system_audio.stop_compact': 'ఆపు',
-  'system_audio.started': 'సిస్టమ్ ఆడియోలో కొద్దిగా ఆలస్యం ఉండవచ్చు\nవీలైతే సోర్స్ వాల్యూమ్‌ను తగ్గించండి',
+  'system_audio.started': 'సిస్టమ్ ఆడియోలో కొద్దిగా ఆలస్యం ఉండవచ్చు\nఈ పరికరం వాల్యూమ్‌ను వీలైనంత తగ్గించండి',
   'system_audio.stopped': 'సిస్టమ్ ఆడియో షేరింగ్ ముగిసింది\nప్లేలిస్ట్ మళ్లీ ప్రారంభమవుతోంది',
   'system_audio.host_channel_locked': 'సిస్టమ్ ఆడియో షేరింగ్ సమయంలో పాత్రలను మార్చలేరు',
-  'system_audio.effects_guest_only': 'సిస్టమ్ ఆడియో యాక్టివ్‌గా ఉంది\nఆడియో ఎఫెక్ట్‌లు అతిథి పరికరాలకు మాత్రమే వర్తిస్తాయి',
+  'system_audio.effects_guest_only': 'సిస్టమ్ ఆడియో యాక్టివ్‌గా ఉంది\nఆడియో ఎఫెక్ట్‌లు పాల్గొనేవారి పరికరాలకు మాత్రమే వర్తిస్తాయి',
   'system_audio.desktop_only':
     'Chromium ఆధారిత బ్రౌజర్‌ను (Chrome, Edge మొదలైనవి) ఉపయోగించే కంప్యూటర్లలో మాత్రమే అందుబాటులో ఉంటుంది',
   'system_audio.receive_failed': 'సిస్టమ్ ఆడియోను స్వీకరించలేకపోయాం\nషేరింగ్‌ను మళ్లీ ప్రారంభించమని హోస్ట్‌ను అడగండి',
@@ -934,7 +965,7 @@ const te: Record<I18nKey, string> = {
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'సేవా గమనికలు',
   'legal.content_html':
-    '<strong>గోప్యతా విధానం</strong><br><span data-legal-standard-storage>ఒకే నెట్‌వర్క్‌లో సెషన్ కంటెంట్‌లో ఎక్కువ భాగం పరికరాల మధ్య నేరుగా వెళ్తుంది. గది నిర్వహణ, ప్రామాణీకరణ, మళ్లీ కనెక్ట్ కావడానికి అవసరమైన డేటాను సిగ్నలింగ్ సర్వర్ కొద్దిసేపు మాత్రమే ప్రాసెస్ చేస్తుంది; కొన్ని రిమోట్ లేదా పెద్ద సెషన్‌ల డేటా Cloudflare ద్వారా వెళ్తుంది. రిమోట్ ఫైల్‌లు ప్రైవేట్ Cloudflare స్టోరేజ్‌లో గరిష్ఠంగా 24 గంటలు ఉంటాయి; గదిలో చేరినవారికి మాత్రమే తాత్కాలిక డౌన్‌లోడ్ యాక్సెస్ లభిస్తుంది. సేవను అందించడానికి, నిర్వహించడానికి, సురక్షితంగా ఉంచడానికి మాత్రమే MUSIXQUARE డేటాను యాక్సెస్ చేస్తుంది, విశ్లేషిస్తుంది లేదా నిల్వ చేస్తుంది.</span><span data-legal-pro-storage>PRO గదుల నిర్వహణకు అవసరమైన సెషన్, సభ్యులు, ప్లేలిస్ట్, ప్లేబ్యాక్, అప్‌లోడ్ స్థితి Cloudflareలో నిల్వ చేయబడతాయి. అసలు ప్లేలిస్ట్ ఫైల్‌లు ప్రైవేట్ Cloudflare స్టోరేజ్‌లో ఉంటాయి; గదిలో చేరినవారు మాత్రమే తక్కువ కాలం చెల్లే URLల ద్వారా వాటిని డౌన్‌లోడ్ చేయగలరు. గది అడ్మిన్ వాటిని ప్లేలిస్ట్ నుండి తీసివేసినప్పుడు లేదా సేవా ఆపరేటర్ గది డేటాను తొలగించినప్పుడు ఫైల్‌లు తొలగించబడతాయి. సేవను అందించడానికి, నిర్వహించడానికి, సురక్షితంగా ఉంచడానికి మాత్రమే MUSIXQUARE డేటాను యాక్సెస్ చేస్తుంది, విశ్లేషిస్తుంది లేదా నిల్వ చేస్తుంది.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">మరింత తెలుసుకోండి</a><br><br><strong>కాపీరైట్ నోటీస్</strong><br>MUSIXQUARE ద్వారా షేర్ చేసిన కంటెంట్ సంబంధిత హక్కుదారులకు చెందుతుంది. సిస్టమ్ ఆడియో షేరింగ్, ఫైల్ షేరింగ్ వ్యక్తిగత ఉపయోగం కోసం మాత్రమే. కాపీరైట్ ఉన్న కంటెంట్‌ను అనుమతి లేకుండా పంపిణీ చేసినా లేదా బహిరంగంగా ప్రసారం చేసినా, దానికి వినియోగదారులే బాధ్యత వహించాలి. YouTube షేరింగ్ అధికారిక ప్లేబ్యాక్ పద్ధతిని ఉపయోగిస్తుంది; వ్యూలు, హక్కుల నిర్వహణ ఆ సేవ విధానాలు, హక్కుదారుల సెట్టింగ్‌లకు లోబడి ఉంటాయి. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">మరింత తెలుసుకోండి</a><br><br><strong>నిరాకరణ</strong><br>MUSIXQUARE ఉచితంగా అందించబడుతుంది. కొన్ని ఫీచర్లు YouTube లేదా Cloudflare వంటి బాహ్య సేవలపై ఆధారపడతాయి, కాబట్టి ఆ సేవలు మారినా లేదా ఆఫ్‌లైన్ అయినా తాత్కాలిక పరిమితులు రావచ్చు. రియల్-టైమ్ ఆడియో సింక్, రిమోట్ షేరింగ్ నాణ్యత నెట్‌వర్క్, బ్రౌజర్ విధానం, పరికరం పనితీరును బట్టి బాగా మారవచ్చు. Wi-Fi ఉపయోగించనప్పుడు మొబైల్ డేటా ఛార్జీలు వర్తించవచ్చు. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">మరింత తెలుసుకోండి</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">మా గురించి</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">చరిత్ర</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">డిజైన్</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">అనువాదం</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>గోప్యతా విధానం</strong><br><span data-legal-standard-storage>ఒకే నెట్‌వర్క్‌లో సెషన్ కంటెంట్‌లో ఎక్కువ భాగం పరికరాల మధ్య నేరుగా వెళ్తుంది. గది నిర్వహణ, ప్రామాణీకరణ, మళ్లీ కనెక్ట్ కావడానికి అవసరమైన డేటాను సిగ్నలింగ్ సర్వర్ కొద్దిసేపు మాత్రమే ప్రాసెస్ చేస్తుంది; కొన్ని రిమోట్ లేదా పెద్ద సెషన్‌ల డేటా Cloudflare ద్వారా వెళ్తుంది. రిమోట్ ఫైల్‌లు ప్రైవేట్ Cloudflare స్టోరేజ్‌లో గరిష్ఠంగా 24 గంటలు ఉంటాయి; గదిలో చేరినవారికి మాత్రమే తాత్కాలిక డౌన్‌లోడ్ యాక్సెస్ లభిస్తుంది. సేవను అందించడానికి, నిర్వహించడానికి, సురక్షితంగా ఉంచడానికి మాత్రమే MUSIXQUARE డేటాను యాక్సెస్ చేస్తుంది, విశ్లేషిస్తుంది లేదా నిల్వ చేస్తుంది.</span><span data-legal-pro-storage>PRO గదుల నిర్వహణకు అవసరమైన సెషన్, సభ్యులు, ప్లేలిస్ట్, ప్లేబ్యాక్, అప్‌లోడ్ స్థితి Cloudflareలో నిల్వ చేయబడతాయి. అసలు ప్లేలిస్ట్ ఫైల్‌లు ప్రైవేట్ Cloudflare స్టోరేజ్‌లో ఉంటాయి; గదిలో చేరినవారు మాత్రమే తక్కువ కాలం చెల్లే URLల ద్వారా వాటిని డౌన్‌లోడ్ చేయగలరు. గది అడ్మిన్ వాటిని ప్లేలిస్ట్ నుండి తీసివేసినప్పుడు లేదా సేవా ఆపరేటర్ గది డేటాను తొలగించినప్పుడు ఫైల్‌లు తొలగించబడతాయి. సేవను అందించడానికి, నిర్వహించడానికి, సురక్షితంగా ఉంచడానికి మాత్రమే MUSIXQUARE డేటాను యాక్సెస్ చేస్తుంది, విశ్లేషిస్తుంది లేదా నిల్వ చేస్తుంది.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">మరింత తెలుసుకోండి</a><br><br><strong>కాపీరైట్ నోటీస్</strong><br>MUSIXQUARE ద్వారా షేర్ చేసిన కంటెంట్ సంబంధిత హక్కుదారులకు చెందుతుంది. సిస్టమ్ ఆడియో షేరింగ్, ఫైల్ షేరింగ్ వ్యక్తిగత ఉపయోగం కోసం మాత్రమే. కాపీరైట్ ఉన్న కంటెంట్‌ను అనుమతి లేకుండా పంపిణీ చేసినా లేదా బహిరంగంగా ప్రసారం చేసినా, దానికి వినియోగదారులే బాధ్యత వహించాలి. YouTube షేరింగ్ అధికారిక ప్లేబ్యాక్ పద్ధతిని ఉపయోగిస్తుంది; వ్యూలు, హక్కుల నిర్వహణ ఆ సేవ విధానాలు, హక్కుదారుల సెట్టింగ్‌లకు లోబడి ఉంటాయి. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">మరింత తెలుసుకోండి</a><br><br><strong>నిరాకరణ</strong><br>MUSIXQUARE ఉచితంగా అందించబడుతుంది. కొన్ని ఫీచర్లు YouTube లేదా Cloudflare వంటి బాహ్య సేవలపై ఆధారపడతాయి, కాబట్టి ఆ సేవలు మారినా లేదా ఆఫ్‌లైన్ అయినా తాత్కాలిక పరిమితులు రావచ్చు. రియల్-టైమ్ ఆడియో సింక్, రిమోట్ షేరింగ్ నాణ్యత నెట్‌వర్క్, బ్రౌజర్ విధానం, పరికరం పనితీరును బట్టి బాగా మారవచ్చు. Wi-Fi ఉపయోగించనప్పుడు మొబైల్ డేటా ఛార్జీలు వర్తించవచ్చు. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">మరింత తెలుసుకోండి</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">మా గురించి</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">స్థితి</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">చరిత్ర</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">డిజైన్</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">అనువాదం</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default te;

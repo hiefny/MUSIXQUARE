@@ -574,8 +574,8 @@ export interface ProtocolMap {
   'kick-device': { reason?: string };
   /** Guests show only the translated i18nKey; a key they do not know shows nothing. */
   'operator-toast': { i18nKey: string; i18nParams?: Record<string, string | number> };
-  /** A hidden Standard host refuses a command that would start or move playback. */
-  'host-command-rejected': { reason: 'host-hidden'; command: string };
+  /** A Standard host that is hidden or in the demo refuses a playback command. */
+  'host-command-rejected': { reason: 'host-hidden' | 'demo-active'; command: string };
   'operator-grant': { capabilities: RoomCapability[]; silent?: boolean };
   'operator-revoke': { silent?: boolean };
 
@@ -641,9 +641,12 @@ export interface ProtocolMap {
       | 'conflict'
       | 'unauthorized'
       | 'invalid-target'
+      | 'demo-active'
       | 'invalid-source'
       | 'queue-full'
       | 'resolution-failed'
+      | 'playlist-refused'
+      | 'playlist-too-long'
       | 'internal-error';
   };
   'request-setting':
@@ -834,6 +837,7 @@ export interface ProtocolMap {
     /** True only for a live publish; false when hydrating a late joiner. */
     attention?: boolean;
   };
+  'chat-notice-clear': NoPayload;
   'chat-slowmode': { seconds: number };
   'chat-filter': { on: boolean };
   'chat-system': {
@@ -1246,6 +1250,11 @@ export interface SystemChatMessageOptions {
   heading?: boolean;
   /** A join or leave notice: a crowd shares one row, and the row cap removes it first. */
   presence?: PresenceNotice;
+  /**
+   * Names a row that says nothing new when it repeats: it is left out while
+   * only system rows follow the last one with this name.
+   */
+  repeatKey?: string;
 }
 
 interface BaseEventMap {
@@ -1421,14 +1430,27 @@ interface BaseEventMap {
   ];
   /** Withdraw only the service-owned notice with this ID, never a room notice. */
   'chat:service-notice-withdrawn': [id: string];
+  /** The room notice was taken down for everyone. */
+  'chat:room-notice-withdrawn': [];
   /**
    * Emitted by chat-render.ts when a chat/whisper message is rendered into
    * the DOM, or when a notice reaches its pinned banner. ui/chat.ts listens to
    * update the preview text and unread badge, keeping drawer state decoupled
    * from render primitives. Unread increments iff !isMine.
+   * `kind` names anything but an ordinary message: a whisper by its direction,
+   * or a notice, shown in the banner and not as a row in the list.
+   * `serviceNoticeId` is set for a MUSIXQUARE service notice only.
+   * `late` marks a notice that a newer one kept off the banner until now. It
+   * shows in the preview and counts as no new message.
    */
-  /** `pinnedOnly`: a notice, shown in the banner and not as a row in the list. */
-  'chat:message-rendered': [sender: string, text: string, isMine: boolean, pinnedOnly?: boolean];
+  'chat:message-rendered': [
+    sender: string,
+    text: string,
+    isMine: boolean,
+    kind?: 'whisper-to' | 'whisper-from' | 'notice',
+    serviceNoticeId?: string,
+    late?: boolean,
+  ];
 
   // ── YouTube ───────────────────────────────────────────────────────
   /**
@@ -1444,6 +1466,8 @@ interface BaseEventMap {
     queueItemId: QueueItemId,
     autoplay?: boolean,
     subIndex?: number,
+    /** The app puts a video back that an interruption had stopped. */
+    restored?: boolean,
   ];
   'youtube:restore-room-playback': [
     payload: {
@@ -1517,9 +1541,15 @@ interface BaseEventMap {
   ];
   'youtube:preview': [url: string];
   'youtube:search-from-input': [];
+  'youtube:search-results-shown': [];
+  'youtube:link-preview-ready': [];
+  // The line under the box says why a link or a search failed.
+  'youtube:input-problem-shown': [];
   'youtube:load-from-input': [];
+  'youtube:input-accepted': [];
   'youtube:queue-video': [videoId: string];
-  'youtube:load-from-chat': [url: string];
+  // The title the card shows, once its lookup has finished.
+  'youtube:load-from-chat': [url: string, title?: string];
   // opts.silent: caller is mid-transition to another mode and will claim
   // playback shortly, so skip the IDLE bounce and avoid a body-class flash.
   'youtube:stop-mode': [opts?: { silent?: boolean }];
@@ -1592,12 +1622,16 @@ interface BaseEventMap {
 
   // ── Playlist ────────────────────────────────────────────────────
   'playlist:remove-tracks': [queueItemIds: QueueItemId[]];
+  /** The room certainly did not apply this deletion; its rows are still there. */
+  'playlist:removal-refused': [queueItemIds: readonly QueueItemId[]];
   'playlist:reorder-track': [
     queueItemId: QueueItemId,
     beforeQueueItemId: QueueItemId | null,
     baseRevision: PlaylistRevision,
   ];
   'playlist:items-added': [queueItemIds: QueueItemId[]];
+  /** Standard host: a track went to a playlist that is not the active one. */
+  'playlist:inactive-items-added': [];
   /** Re-render the current authoritative queue after a local request send fails. */
   'playlist:refresh-requested': [];
   /** Fully verified upstream File; the host remains the sole queue writer. */
@@ -1605,6 +1639,8 @@ interface BaseEventMap {
     file: File,
     acknowledge: (outcome: true | false | 'queue-full') => void,
     sourceConnection?: DataConnection,
+    /** The playlist that was active when the upload began. */
+    targetSlot?: number,
   ];
   'standard-room:operator-file-uplink-progress': [progress: StandardOperatorFileUplinkProgress];
   'standard-room:operator-files-added': [
@@ -1619,9 +1655,12 @@ interface BaseEventMap {
       | 'conflict'
       | 'unauthorized'
       | 'invalid-target'
+      | 'demo-active'
       | 'invalid-source'
       | 'queue-full'
       | 'resolution-failed'
+      | 'playlist-refused'
+      | 'playlist-too-long'
       | 'internal-error',
   ];
 

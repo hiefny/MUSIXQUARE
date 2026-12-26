@@ -11,6 +11,9 @@ const bn: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'ফোন, ট্যাবলেট ও কম্পিউটারকে একটি সিঙ্ক করা ওয়্যারলেস অডিও সিস্টেমে পরিণত করুন। কোনো কিছু ইনস্টল না করেই ব্রাউজারে একসঙ্গে গান, YouTube ও সিস্টেম অডিও চালান।',
+  'app.start_failed': 'অ্যাপটি চালু করা যায়নি।',
+  'app.javascript_required':
+    'MUSIXQUARE ব্যবহারের জন্য JavaScript প্রয়োজন। আপনার ব্রাউজারের সেটিংসে JavaScript চালু করে আবার চেষ্টা করুন।',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'ঠিক আছে',
@@ -18,6 +21,8 @@ const bn: Record<I18nKey, string> = {
   'common.delete': 'মুছে ফেলুন',
   'common.close': 'বন্ধ করুন',
   'common.skip_to_content': 'এড়িয়ে কনটেন্টে যান',
+  'common.skip_to_chat': 'এড়িয়ে চ্যাটে যান',
+  'common.skip_to_settings': 'এড়িয়ে সেটিংসে যান',
   'common.reset': 'রিসেট করুন',
   'common.clear_input': 'ইনপুট মুছুন',
   'common.refresh': 'রিফ্রেশ করুন',
@@ -91,8 +96,8 @@ const bn: Record<I18nKey, string> = {
   'account.deleted': 'আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে',
   'account.delete_failed':
     'আপনার অ্যাকাউন্ট মুছেছে কি না নিশ্চিত করা যায়নি\nএকটু পরে অ্যাকাউন্ট উইন্ডো আবার খুলে দেখুন',
-  'common.previous': 'আগেরটি',
-  'common.next_desc': 'পরবর্তী',
+  'common.previous': 'আগের স্লাইড',
+  'common.next_desc': 'পরবর্তী স্লাইড',
   'common.volume_percent': 'ভলিউম: {{val}}%',
   'common.youtube_device_volume': 'YouTube-এর ভলিউম ডিভাইসের ভলিউম বোতাম দিয়ে সামঞ্জস্য করুন',
   'common.muted': 'মিউট করা',
@@ -108,6 +113,7 @@ const bn: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'হোম',
+  'nav.home_new_chat': 'হোম, চ্যাটে নতুন বার্তা',
   'nav.playlist': 'প্লেলিস্ট',
   'nav.settings': 'সেটিংস',
   'nav.help': 'সহায়তা',
@@ -155,12 +161,20 @@ const bn: Record<I18nKey, string> = {
   'player.play_speakers': 'স্পিকার হিসেবে ব্যবহার করুন',
   'player.auto_sync_label': 'অটো (ms)',
   'player.manual_sync_label': 'ম্যানুয়াল সিঙ্ক (ms)',
+  'player.manual_sync_hint': 'এই ডিভাইসের শব্দ দেরিতে এলে + আর আগে এলে - চাপুন',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'এখন যে ট্র্যাকটি চলছে সেখানে যান',
   'playlist.item_tracks_aria': '{{title}}-এর ট্র্যাকগুলো',
   'playlist.reorder_handle': '{{title}}-এর ক্রম বদলান, অবস্থান {{position}}',
+  'playlist.move_up': 'উপরে সরান',
+  'playlist.move_down': 'নিচে সরান',
   'playlist.reorder_position': '{{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}',
+  'playlist.reorder_lifted':
+    'তোলা হয়েছে। {{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}। তীর কী অথবা উপরে সরান ও নিচে সরান বোতাম দিয়ে সরান, তারপর নামাতে হ্যান্ডেলটি আবার চাপুন।',
+  'playlist.reorder_dropped': 'নামানো হয়েছে। {{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}',
+  'playlist.reorder_cancelled':
+    'ক্রম বদলানো বাতিল করা হয়েছে। {{title}}, মোট {{total}}টির মধ্যে অবস্থান {{position}}',
   'playlist.reorder_failed': 'ট্র্যাকটি সরানো যায়নি',
   'playlist.repeat_all': 'সব ট্র্যাক পুনরাবৃত্তি চালু আছে',
   'playlist.repeat_one': 'বর্তমান ট্র্যাক পুনরাবৃত্তি চালু আছে',
@@ -212,6 +226,8 @@ const bn: Record<I18nKey, string> = {
   'settings.language_desc': 'একটি ভাষা বেছে নিন অথবা সিস্টেমের ভাষা ব্যবহার করুন।',
   'settings.theme_desc': 'লাইট বা ডার্ক থিম বেছে নিন।',
   'player.visualizer_mode_hint': 'শব্দ কীভাবে দৃশ্যমান হবে তা বেছে নিন।',
+  'player.visualizer_help':
+    'হোমে অডিও ভিজ্যুয়ালাইজারে চাপ দিলে বৃত্তাকার ও স্পেকট্রাম রূপের মধ্যে বদলানো যায়।',
   'settings.ui_sounds_desc': 'নোটিশ, যোগ দেওয়া, চলে যাওয়া ও স্পর্শের শব্দ চালু বা বন্ধ করুন।',
   'settings.reverb_desc': 'শব্দের রিভার্ব ও অনুরণন সামঞ্জস্য করুন।',
   'settings.eq_desc': 'শব্দের টোন সামঞ্জস্য করুন। ভলিউম নিয়ন্ত্রণের সঙ্গে এটি ব্যবহার করুন।',
@@ -227,7 +243,7 @@ const bn: Record<I18nKey, string> = {
   'settings.light': 'লাইট',
   'player.visualizer_circular': 'বৃত্তাকার',
   'player.visualizer_spectrum': 'স্পেকট্রাম',
-  'settings.language': 'ভাষার সেটিংস',
+  'settings.language': 'ভাষা · Language',
   'settings.language_select': 'বেছে নিন',
   'settings.language_system': 'সিস্টেম',
   'settings.language_dialog_title': 'ভাষা বেছে নিন',
@@ -301,13 +317,13 @@ const bn: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}} হিসেবে সংযুক্ত সব ডিভাইস সরাবেন?',
   'connect.device_toggle': '{{name}}-এর সংযুক্ত ডিভাইসগুলো',
   'connect.device_label': '{{platform}} ডিভাইস ({{code}})',
-  'connect.platform_other': 'অন্যান্য',
+  'connect.device_label_other': 'অন্য ডিভাইস ({{code}})',
   'connect.current_device': 'এই ডিভাইস',
   'connect.no_session': 'আগে একটি সেশন শুরু করুন',
   'connect.generating_qr': 'QR কোড তৈরি হচ্ছে...',
   'connect.qr_load_failed': 'QR কোড লোড করা যায়নি',
   'connect.kick_title': 'ডিভাইস সরান',
-  'connect.kick_message': 'সেশন থেকে {{name}}-কে সরাবেন?',
+  'connect.kick_message': 'সেশন থেকে {{name}} সরাবেন?',
   'connect.kick_yes': 'সরান',
   'connect.kick_no': 'না',
   'connect.kicked_title': 'সেশন থেকে সরানো হয়েছে',
@@ -363,7 +379,7 @@ const bn: Record<I18nKey, string> = {
   'demo.surround': 'সারাউন্ড',
   'demo.role_bass_short': 'বেস',
   'demo.role_center_short': 'সেন্টার',
-  'demo.step_nav_label': 'ডেমোর ধাপ',
+  'demo.step_nav_label': 'ট্যুরের ধাপ',
   'demo.step_connect': '1. সংযোগ করুন',
   'demo.step_role': '2. ভূমিকা বাছুন',
   'demo.step_effects': '3. ইফেক্ট',
@@ -372,7 +388,7 @@ const bn: Record<I18nKey, string> = {
   'demo.session_subtitle': 'যেকোনো সময় অন্য ডিভাইসকে আমন্ত্রণ জানাতে পারবেন।',
   'demo.session_body_connected':
     'এখন {{count}}টি ডিভাইস সংযুক্ত আছে।\nপ্রতিটি ডিভাইসের ভূমিকা নির্ধারণ করুন।',
-  'demo.session_body_alone': 'এখন শুধু এই ডিভাইসটিতে চলছে।\nএখনই আরেকটি ডিভাইসকে আমন্ত্রণ জানান।',
+  'demo.session_body_alone': 'এখন শুধু এই ডিভাইসটি সংযুক্ত আছে।\nএখনই আরেকটি ডিভাইসকে আমন্ত্রণ জানান।',
   'demo.effects_step_title': 'নিজের পছন্দের প্রিমিয়াম সাউন্ড তৈরি করুন।',
   'demo.effects_step_subtitle':
     'সেটিংস থেকে যেকোনো সময় এই উন্নত অ্যাকুস্টিক সেটিংস সূক্ষ্মভাবে ঠিক করতে পারবেন।',
@@ -380,7 +396,8 @@ const bn: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'এখনই শুরু করুন এবং একসঙ্গে চালান।',
   'demo.track_list_label': 'ডেমো ট্র্যাকের তালিকা',
   'demo.host_only_exit': 'শুধু হোস্ট এটি চাপতে পারবেন',
-  'demo.external_playback_stopped': 'ডেমো মোড বর্তমান YouTube বা সিস্টেম-অডিও প্লেব্যাক থামিয়ে দিয়েছে',
+  'demo.host_ended': 'হোস্ট ট্যুর শেষ করেছেন',
+  'demo.external_playback_stopped': 'ট্যুর বর্তমান YouTube বা সিস্টেম-অডিও প্লেব্যাক থামিয়ে দিয়েছে',
   'setup.how_to_connect': 'কীভাবে সংযোগ করবেন',
   'setup.set_role': 'এই ডিভাইসের ভূমিকা নির্ধারণ করুন',
   'setup.what_sound': 'এই ডিভাইসে কী বাজবে?',
@@ -439,6 +456,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'স্লো মোড বন্ধ আছে',
   'chat.cmd_slowmode_wait': 'পাঠানোর আগে {{sec}} সেকেন্ড অপেক্ষা করুন',
   'chat.cmd_notice_prefix': 'নোটিশ',
+  'chat.cmd_notice_off': 'সবার জন্য নোটিশটি সরানো হয়েছে',
   'chat.system_sender': 'সিস্টেম',
   'chat.bot_unavailable': 'BOT শুধু PRO রুমে পাওয়া যায়',
   'chat.bot_processing': 'BOT অনুরোধটি নিয়ে কাজ করছে...',
@@ -453,7 +471,7 @@ const bn: Record<I18nKey, string> = {
   'chat.large_local_track_system_message': 'এই ট্র্যাকের ফাইল অনেক বড় এবং কিছু ডিভাইসে নাও চলতে পারে।',
   'chat.device_track_unavailable_system_message': 'এই ডিভাইসটি বর্তমান ট্র্যাক চালাতে পারছে না।',
   'chat.system_audio_started_system_message':
-    'সিস্টেম অডিও শেয়ার করা শুরু হয়েছে। হোস্ট ও অতিথি ডিভাইসের মাঝে সামান্য বিলম্ব স্বাভাবিক। প্রতিধ্বনি এড়াতে হোস্ট ডিভাইসের ভলিউম যতটা সম্ভব কমিয়ে দিন।',
+    'সিস্টেম অডিও শেয়ার করা শুরু হয়েছে। হোস্ট ও অংশগ্রহণকারীদের ডিভাইসের মাঝে সামান্য বিলম্ব স্বাভাবিক। প্রতিধ্বনি এড়াতে হোস্ট ডিভাইসের ভলিউম যতটা সম্ভব কমিয়ে রাখুন।',
   'chat.system_audio_stopped_system_message':
     'সিস্টেম অডিও শেয়ার করা শেষ হয়েছে। হোস্ট, আপনার ডিভাইসের ভলিউম আবার বাড়িয়ে দিন, যাতে সেটি আগের মতো স্পিকার হিসেবে কাজ করতে পারে।',
   'chat.remote_upload_limited_system_message':
@@ -466,19 +484,22 @@ const bn: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'হোস্ট ব্যাকগ্রাউন্ডে আছেন। রুম অস্থিতিশীল হতে পারে',
   'chat.host_unresponsive_system_message': 'হোস্ট ডিভাইস সাড়া দিচ্ছে না। রুম অস্থিতিশীল হতে পারে',
   'chat.host_back_system_message': 'হোস্ট আবার ফিরে এসেছেন',
+  'chat.missed_while_disconnected': 'সংযোগ বিচ্ছিন্ন থাকার সময় পাঠানো বার্তাগুলো দেখানো যাবে না',
   'chat.pinned_close': 'নোটিশ সরান',
   'chat.cmd_whisper_from': '{{name}} থেকে ব্যক্তিগত বার্তা',
   'chat.cmd_whisper_to': '{{name}}-কে ব্যক্তিগত বার্তা',
+  'chat.preview_whisper_from': 'ব্যক্তিগত · {{name}}',
+  'chat.preview_whisper_to': 'ব্যক্তিগত · {{name}}-কে',
   'chat.cmd_target_not_found': 'ডিভাইস পাওয়া যায়নি: {{target}}',
   'chat.cmd_no_permission': 'আপনার অনুমতি নেই',
-  'chat.cmd_nick_changed': 'নাম পরিবর্তন করে {{name}} করা হয়েছে',
+  'chat.cmd_nick_changed': 'ডাকনাম পরিবর্তন করে {{name}} করা হয়েছে',
   'chat.cmd_already_op': '{{name}} ইতিমধ্যে অ্যাডমিন',
   'chat.cmd_not_op': '{{name}} অ্যাডমিন নন',
   'chat.cmd_help_title': 'যেসব কমান্ড ব্যবহার করা যাবে',
   'chat.cmd_help_target_hint': '* [ডিভাইস] হলো একটি অনন্য নম্বর (যেমন #1)',
   'chat.cmd_unknown': 'অজানা কমান্ড: /{{cmd}}',
   'chat.cmd_usage': 'ব্যবহার: {{usage}}',
-  'chat.cmd_users_title': 'সংযুক্ত ব্যবহারকারী',
+  'chat.cmd_users_title': 'সংযুক্ত অংশগ্রহণকারী',
   'chat.cmd_users_me': 'আমি',
 
   // ─── Command usage & description (i18n) ─────────────────────────
@@ -492,7 +513,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [সেকেন্ড]',
   'chat.cmd_u_w': '/w [ডিভাইস] [বার্তা]',
   'chat.cmd_u_whisper': '/whisper [ডিভাইস] [বার্তা]',
-  'chat.cmd_u_notice': '/notice [বার্তা]',
+  'chat.cmd_u_notice': '/notice [বার্তা | off]',
   'chat.cmd_u_nick': '/nick [নতুন নাম]',
   'chat.cmd_u_kick': '/kick [ডিভাইস]',
   'chat.cmd_u_op': '/op [ডিভাইস]',
@@ -500,7 +521,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [ডিভাইস]',
   'chat.cmd_u_unmute': '/unmute [ডিভাইস]',
   'chat.cmd_d_help': 'কমান্ডের তালিকা',
-  'chat.cmd_d_users': 'সংযুক্ত ব্যবহারকারীদের দেখুন',
+  'chat.cmd_d_users': 'সংযুক্ত অংশগ্রহণকারীদের দেখুন',
   'chat.cmd_d_bot': 'AI-কে প্লেলিস্ট পরিচালনা করতে বলুন',
   'chat.cmd_d_clear': 'চ্যাটের ইতিহাস মুছুন',
   'chat.cmd_d_screensaver': 'স্ক্রিনসেভার খুলুন',
@@ -519,6 +540,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'সিস্টেম ডিবাগ তথ্য',
   'chat.debug_copied': 'ডিবাগ তথ্য কপি হয়েছে\nকোনো বাগ পেলে ডেভেলপারকে এটি পাঠান',
   'chat.seek_to': '{{time}}-এ যান',
+  'chat.seek_past_end': 'এই ট্র্যাকটি {{time}}-এর চেয়ে ছোট',
   'chat.copied': 'চ্যাট কপি হয়েছে',
   'chat.copy_hint': 'এই চ্যাট বার্তা কপি করতে Enter চাপুন',
 
@@ -530,7 +552,7 @@ const bn: Record<I18nKey, string> = {
   'youtube.watch_together': 'একসঙ্গে YouTube দেখুন',
   'youtube.ready': 'YouTube প্রস্তুত!\nচালানোর বোতাম চাপুন',
   'youtube.thumbnail': 'YouTube প্রিভিউ থাম্বনেইল',
-  'youtube.load_fail': 'YouTube API লোড করা যায়নি\nআপনার সংযোগ পরীক্ষা করুন!',
+  'youtube.load_fail': 'YouTube লোড করা যায়নি\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
   'youtube.video_unavailable': 'ভিডিওটি পাওয়া যাচ্ছে না, পরের ট্র্যাকে যাওয়া হচ্ছে',
   'youtube.load_timeout': 'YouTube লোড হওয়ার সময় শেষ হয়েছে\nআবার চেষ্টা করুন',
   'youtube.invalid_link': 'YouTube লিংকটি সঠিক নয়',
@@ -539,17 +561,23 @@ const bn: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube লিংক বা খোঁজার শব্দ লিখুন',
   'youtube.fetching_info': 'ভিডিওর তথ্য লোড হচ্ছে...',
   'youtube.fetch_failed': 'ভিডিওর তথ্য লোড করা যায়নি',
+  'youtube.link_refused':
+    'এই লিংকটি যোগ করা যাবে না\nএটি ব্যক্তিগত, মুছে ফেলা বা YouTube-এর বাইরে অনুমোদিত নয় এমন হতে পারে',
+  'youtube.playlist_too_long': 'প্লেলিস্টটি খুব বড়\nসর্বোচ্চ ৫,০০০টি ভিডিও যোগ করা যায়',
+  'youtube.playlist_name_unknown': 'প্লেলিস্টের নাম জানা যায়নি, তবে যোগ করা যাবে',
+  'youtube.playlist_refused_video_added': 'প্লেলিস্ট লোড করা যায়নি, শুধু এই ভিডিওটি যোগ করা হচ্ছে',
   'youtube.enter_link_toast': 'একটি YouTube লিংক লিখুন',
-  'youtube.open_link': 'YouTube লিংক খুলুন',
   'youtube.tap_to_play': 'চালাতে ট্যাপ করুন',
   'youtube.added_to_playlist': 'প্লেলিস্টে যোগ করা হয়েছে',
   'youtube.loading_large_playlist': 'বড় প্লেলিস্ট লোড হচ্ছে...',
   'youtube.indexing_playlist': 'প্লেলিস্টের আইটেম বিশ্লেষণ করা হচ্ছে...',
   'youtube.search_button': 'খুঁজুন',
   'youtube.search_prompt': 'ভিডিও খুঁজতে Enter বা “খুঁজুন” চাপুন',
+  'youtube.search_prompt_long': 'প্রথম 120টি অক্ষর দিয়ে খুঁজতে Enter বা “খুঁজুন” চাপুন',
   'youtube.searching': 'YouTube-এ খোঁজা হচ্ছে...',
   'youtube.search_no_results': 'কোনো ভিডিও পাওয়া যায়নি',
-  'youtube.search_failed': 'YouTube-এ খোঁজা যাচ্ছে না',
+  'youtube.search_failed': 'YouTube-এ খোঁজা যায়নি\nএকটু পর আবার চেষ্টা করুন',
+  'youtube.search_limited': 'এখন খোঁজা যাচ্ছে না\nযোগ করতে একটি YouTube লিংক পেস্ট করুন',
   'youtube.search_selected': 'নির্বাচিত ভিডিওটি যোগ করার জন্য প্রস্তুত',
   'youtube.search_results': 'YouTube-এ খোঁজার ফলাফল',
   'youtube.live_sync_warning': 'লাইভ স্ট্রিম নিখুঁতভাবে সিঙ্ক করা কঠিন',
@@ -583,6 +611,7 @@ const bn: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'হোস্ট সংযোগটি শেষ করেছেন',
   'toast.host_background_blocked':
     'হোস্ট ডিভাইস ব্যাকগ্রাউন্ডে আছে\nহোস্ট অ্যাপটি আবার খুললে নিয়ন্ত্রণ করা যাবে',
+  'toast.host_demo_blocked': 'হোস্ট এখন ট্যুর চালাচ্ছেন\nট্যুর শেষ হলে আবার চেষ্টা করুন',
   'toast.host_unresponsive_chat': 'বার্তা পাঠানো যায়নি\nহোস্ট ডিভাইস সাড়া দিচ্ছে না',
   'toast.host_unresponsive_blocked': 'অনুরোধ পাঠানো যায়নি\nহোস্ট ডিভাইস সাড়া দিচ্ছে না',
   'toast.announcement_available': 'নতুন নোটিশ এসেছে\nচ্যাট প্যানেল দেখুন',
@@ -593,6 +622,7 @@ const bn: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'সেটিংস সিঙ্ক চালু আছে',
   'toast.settings_sync_admin_required':
     'সেটিংস সিঙ্ক চালু আছে\nশুধু এই ডিভাইসে বদলাতে সেটিংসে এটি বন্ধ করুন',
+  'toast.language_load_failed': 'ভাষা লোড করা যায়নি\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
   'toast.virtual_bass_on': 'ভার্চুয়াল বেস চালু আছে',
   'toast.virtual_bass_off': 'ভার্চুয়াল বেস বন্ধ আছে',
   'toast.virtual_treble_on': 'ভার্চুয়াল ট্রেবল চালু আছে',
@@ -623,7 +653,7 @@ const bn: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'যোগ করার মতো কোনো সমর্থিত অডিও ফাইল নেই',
   'dialog.large_room_file.title': 'বড় রুমে ফাইল শেয়ারিং',
   'dialog.large_room_file.message':
-    'একই নেটওয়ার্কে হোস্ট বাদে সর্বোচ্চ 8টি অতিথি ডিভাইসে সরাসরি ফাইল পাঠানো স্থিতিশীল থাকে। এর চেয়ে বড় লোকাল রুমে ফাইল Cloudflare R2-এর মাধ্যমে বিতরণ করা হতে পারে।\n\nচালিয়ে যাবেন?',
+    'একই নেটওয়ার্কে অংশগ্রহণকারীদের 8টির বেশি ডিভাইস আছে, তাই ফাইল ইন্টারনেট সার্ভারের মাধ্যমে পাঠানো হয়। এতে বেশি সময় লাগতে পারে এবং 200 MB-এর বড় ফাইল পাঠানো যাবে না।\n\nচালিয়ে যাবেন?',
   'dialog.continue': 'চালিয়ে যান',
   'toast.sync_reset': 'সিঙ্ক অফসেট রিসেট হয়েছে',
   'toast.stop_sent': 'থামানোর অনুরোধ পাঠানো হয়েছে',
@@ -645,13 +675,13 @@ const bn: Record<I18nKey, string> = {
     'এইমাত্র স্বয়ংক্রিয় সিঙ্কের চেষ্টা করা হয়েছে\nএখনো দেরি মনে হলে মানটি সামঞ্জস্য করুন',
   'toast.playlist_ended': 'শেষ মিডিয়া আইটেমটির প্লেব্যাক শেষ হয়েছে',
   'toast.connection_closing': 'সংযোগ বিচ্ছিন্ন হয়েছে, সেটিং সিঙ্ক হয়নি',
-  'toast.host_changed_setting': 'সেটিংস পরিবর্তন করা হয়েছে',
+  'toast.host_changed_setting': 'রুমের ভলিউম বা অডিও ইফেক্ট পরিবর্তন করা হয়েছে',
   'toast.session_mismatch': 'সেশন মিলছে না\nফাইল পাঠানোর চেষ্টা আবার করা হবে',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'সার্ভার থেকে ডেমো ট্র্যাক লোড হচ্ছে...',
   'transfer.demo_loaded': 'ডেমো ট্র্যাক প্রস্তুত',
-  'transfer.demo_load_fail': 'ডেমো লোড ব্যর্থ হয়েছে:',
+  'transfer.demo_load_fail': 'ট্যুর লোড ব্যর্থ হয়েছে\nএকটু পর আবার চেষ্টা করুন',
   'transfer.demo_loading_short': 'ডেমো ট্র্যাক লোড হচ্ছে...',
   'transfer.file_requesting': 'ফাইলের অনুরোধ করা হচ্ছে...',
   'transfer.file_sending': 'ফাইল পাঠানো হচ্ছে\u2026',
@@ -701,18 +731,18 @@ const bn: Record<I18nKey, string> = {
   'error.host_disconnected': 'হোস্টের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে',
   'error.host_conn_error': 'হোস্টের সঙ্গে সংযোগ করার সময় সমস্যা হয়েছে',
   'error.connect_failed': 'সংযোগ ব্যর্থ হয়েছে',
-  'error.peer_not_ready': 'পিয়ার সংযোগ এখনো প্রস্তুত নয়',
+  'error.peer_not_ready': 'ডিভাইসগুলোর সংযোগ এখনো প্রস্তুত নয়',
   'error.network_init_failed': 'নেটওয়ার্ক চালু করা যায়নি',
   'error.no_host_id': 'হোস্ট ID পাওয়া যায়নি',
   'error.peer_unavailable': 'সেশনটি পাওয়া যায়নি\nকোডটি আবার পরীক্ষা করুন',
   'error.host_left': 'মনে হচ্ছে হোস্ট সেশন ছেড়ে গেছেন',
   'error.network_issue': 'নেটওয়ার্কে সমস্যা আছে\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
-  'error.signal_server_fail': 'সিগন্যালিং সার্ভারে পৌঁছানো যাচ্ছে না\nএকটু পর আবার চেষ্টা করুন',
+  'error.signal_server_fail': 'রুম সার্ভারে পৌঁছানো যাচ্ছে না\nএকটু পর আবার চেষ্টা করুন',
   'error.server_disconnected': 'সার্ভারের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে',
   'error.session_id_unavailable': 'সেশন ID পাওয়া যাচ্ছে না\nআবার চেষ্টা করুন',
-  'error.webrtc_failed': 'WebRTC সংযোগ ব্যর্থ হয়েছে\nব্রাউজারের সেটিংস পরীক্ষা করুন',
+  'error.webrtc_failed': 'ডিভাইসগুলো সংযুক্ত করা যায়নি\nঅন্য নেটওয়ার্ক বা ব্রাউজারে চেষ্টা করুন',
   'error.browser_unsupported':
-    'এই ব্রাউজার রিয়েল-টাইম সংযোগ তৈরি করতে পারে না\nChrome বা Safari ব্যবহার করে দেখুন',
+    'এই ব্রাউজার রিয়েল-টাইম সংযোগ তৈরি করতে পারে না\nChrome বা Safari-র নতুন সংস্করণ ব্যবহার করুন',
   'error.ssl_required': 'নিরাপদ সংযোগ (HTTPS) প্রয়োজন',
   'error.room_password_required': 'এই রুমে পাসওয়ার্ড প্রয়োজন।',
   'error.room_password_invalid': 'রুমের পাসওয়ার্ড মিলছে না।',
@@ -762,6 +792,7 @@ const bn: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE আপডেট হয়েছে।\nস্বাভাবিকভাবে ব্যবহার চালিয়ে যেতে রিফ্রেশ করুন।',
   'dialog.reconnect_ask': 'আবার সংযোগ করতে চান?',
+  'dialog.last_message_unconfirmed': 'আপনার শেষ বার্তাটি হয়তো পৌঁছায়নি',
   'dialog.reconnect': 'আবার সংযোগ করুন',
   'dialog.go_back': 'ফিরে যান',
   'dialog.step_next': 'পরবর্তী',
@@ -810,7 +841,7 @@ const bn: Record<I18nKey, string> = {
     'এই রুম অন্য একটি অ্যাকাউন্টের সঙ্গে যুক্ত। পরিবর্তন করতে হলে কোনো অ্যাডমিনকে মালিকানা হস্তান্তর করতে বলুন।',
   'pro.claim_account_capacity_title': 'এই অ্যাকাউন্টে আর কোনো রুম যুক্ত করা যাবে না',
   'pro.claim_account_capacity_message':
-    'এই অ্যাকাউন্টে PRO রুম যুক্ত করার সর্বোচ্চ সীমা পূর্ণ হয়েছে। একটি বিদ্যমান লিংক সরিয়ে নতুন লিংকের অনুরোধ করুন।',
+    'এই অ্যাকাউন্টে PRO রুম যুক্ত করার সর্বোচ্চ সীমা পূর্ণ হয়েছে। এই অ্যাকাউন্ট থেকে একটি যুক্ত রুম সরিয়ে নতুন লিংকের অনুরোধ করুন।',
   'pro.claim_failed_title': 'এই অনুরোধটি সম্পন্ন করা যায়নি',
   'pro.claim_failed_message':
     'নিরাপত্তার জন্য এই লিংক দিয়ে আবার চেষ্টা করা হয়নি। রুম অ্যাডমিনের কাছে নতুন লিংক চান।',
@@ -889,17 +920,17 @@ const bn: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ──────────────────────
   'help.install_app_html':
-    'MUSIXQUARE ভালো লেগেছে? এটিকে অ্যাপ হিসেবে ইনস্টল করতে পারবেন।<ul class="help-list"><li><strong>iOS:</strong> শেয়ার → হোম স্ক্রিনে যোগ করুন</li><li><strong>Android:</strong> মেনু → অ্যাপ ইনস্টল করুন</li><li><strong>Windows:</strong> অ্যাড্রেস বারে ইনস্টল আইকন</li><li><strong>macOS:</strong> শেয়ার → Dock-এ যোগ করুন</li></ul>',
+    'MUSIXQUARE ভালো লেগেছে? এটিকে অ্যাপ হিসেবে ইনস্টল করতে পারবেন।<ul class="help-list"><li><strong>iOS:</strong> শেয়ার → হোম স্ক্রিনে যোগ করুন</li><li><strong>Android:</strong> মেনু → অ্যাপ ইনস্টল করুন</li><li><strong>Windows / macOS (Chrome, Edge):</strong> অ্যাড্রেস বারে ইনস্টল আইকন</li><li><strong>macOS (Safari):</strong> শেয়ার → Dock-এ যোগ করুন</li></ul>',
   'help.local_recommended_html':
-    'একই নেটওয়ার্কে অডিও শেয়ারিং সবচেয়ে স্থিতিশীল থাকে।<ul class="help-list"><li>দূর থেকে যুক্ত অংশগ্রহণকারীরাও একই ফিচার ব্যবহার করতে পারবেন। তবে প্রতিটি ফাইল সর্বোচ্চ 200 MB হতে পারে এবং সিস্টেম অডিও শেয়ারিং 2 ঘণ্টা পর স্বয়ংক্রিয়ভাবে শেষ হয়।</li><li>দূর থেকে যুক্ত অংশগ্রহণকারীদের ডেটা ইন্টারনেট সার্ভারের মাধ্যমে যায়, তাই নেটওয়ার্কের অবস্থার ওপর নির্ভর করে বিলম্ব বাড়তে পারে বা অডিও নাও আসতে পারে।</li><li>VPN বা সীমাবদ্ধ নেটওয়ার্ক সংযোগকে অস্থিতিশীল করতে পারে।</li></ul>',
+    'একই নেটওয়ার্কে অডিও শেয়ারিং সবচেয়ে স্থিতিশীল থাকে।<ul class="help-list"><li>দূর থেকে যুক্ত অংশগ্রহণকারীরাও একই ফিচার ব্যবহার করতে পারবেন। তবে প্রতিটি ফাইল সর্বোচ্চ 200 MB হতে পারে এবং সিস্টেম অডিও শেয়ারিং 2 ঘণ্টা পর স্বয়ংক্রিয়ভাবে শেষ হয়।</li><li>দূর থেকে যুক্ত অংশগ্রহণকারীরা ইন্টারনেটের মাধ্যমে সংযুক্ত হন, তাই নেটওয়ার্কের অবস্থার ওপর নির্ভর করে শব্দ দেরিতে আসতে পারে বা নাও আসতে পারে।</li><li>VPN বা সীমাবদ্ধ নেটওয়ার্ক সংযোগকে অস্থিতিশীল করতে পারে।</li></ul>',
   'setup.how_to_connect_html':
     'সংযোগ করতে হোস্টের দেওয়া <strong>6 সংখ্যার কোড</strong> লিখুন।<ul class="help-list"><li><strong>হোস্ট:</strong> “রুম তৈরি করুন” → কোড দেখুন</li><li><strong>অংশগ্রহণকারী:</strong> “রুমে যোগ দিন” → কোড লিখুন</li><li>হোস্টসহ সর্বোচ্চ <strong>100টি ডিভাইস</strong> সংযুক্ত হতে পারে।</li></ul>',
   'player.play_speakers_html':
-    'প্রত্যেক অংশগ্রহণকারী একটি <strong>ভূমিকা (আউটপুট চ্যানেল)</strong> বেছে নেন।<ul class="help-list"><li><strong>সেন্টার:</strong> স্টেরিও (ডিফল্ট) আউটপুট</li><li><strong>বাম:</strong> <bdi dir="ltr">L</bdi> চ্যানেলের আউটপুট</li><li><strong>ডান:</strong> <bdi dir="ltr">R</bdi> চ্যানেলের আউটপুট</li><li><strong>বেস:</strong> নিম্ন ফ্রিকোয়েন্সির মিক্স আউটপুট</li></ul><strong>সেটিংস</strong> থেকে যেকোনো সময় ভূমিকা পরিবর্তন করতে পারবেন।',
+    'প্রত্যেক অংশগ্রহণকারী একটি <strong>ভূমিকা</strong> বেছে নেন।<ul class="help-list"><li><strong>সেন্টার:</strong> বাম ও ডান শব্দ একসঙ্গে (ডিফল্ট)</li><li><strong>বাম:</strong> শুধু বাম দিকের শব্দ</li><li><strong>ডান:</strong> শুধু ডান দিকের শব্দ</li><li><strong>বেস:</strong> শুধু নিচু সুরের শব্দ</li></ul><strong>সেটিংস</strong> থেকে যেকোনো সময় ভূমিকা পরিবর্তন করতে পারবেন।',
   'player.play_media_action_html':
-    'হোস্টের কাছে 3টি বিকল্প আছে।<ul class="help-list"><li><strong>লোকাল ফাইল লোড করুন:</strong> নিজের ডিভাইস থেকে গান বেছে নিন। নির্ভুল সিঙ্ক সমর্থিত</li><li><strong>একসঙ্গে YouTube দেখুন:</strong> ভিডিও ও প্লেলিস্ট সমর্থিত। চ্যানেল আলাদা করা বা অডিও ইফেক্ট পাওয়া যাবে না</li><li><strong>সিস্টেম অডিও শেয়ারিং:</strong> হোস্ট কম্পিউটারে Chromium-ভিত্তিক ব্রাউজার ব্যবহার করলে পাওয়া যাবে</li></ul>',
+    'হোস্ট বা রুমের মালিক এবং “মিডিয়া পরিচালনা” অনুমতি থাকা অ্যাডমিনরা মিডিয়া বেছে নিতে পারেন।<ul class="help-list"><li><strong>লোকাল ফাইল লোড করুন:</strong> নিজের ডিভাইস থেকে মিউজিক ফাইল বেছে নিন। এগুলো নির্ভুলভাবে সিঙ্ক হয়।</li><li><strong>YouTube:</strong> ভিডিও বা প্লেলিস্ট বেছে নিন। বাম ও ডান শব্দ আলাদা করা বা অডিও ইফেক্ট ব্যবহার করা যাবে না।</li><li><strong>সিস্টেম অডিও:</strong> শুধু হোস্ট বা রুমের মালিক কম্পিউটারে Chromium-ভিত্তিক ব্রাউজারে এটি ব্যবহার করতে পারবেন। শেয়ার করা ডিভাইসসহ সর্বোচ্চ 4টি ডিভাইস সংযুক্ত হতে পারে।</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>কোড লিখেছেন, কিন্তু সংযোগ হচ্ছে না:</strong> কোড পরীক্ষা করে একটু পর আবার চেষ্টা করুন। কোম্পানি, স্কুল বা VPN নেটওয়ার্ক সংযোগে বাধা দিতে পারে।</li><li><strong>সংযোগ অস্থিতিশীল:</strong> লোকাল অংশগ্রহণকারীরা রাউটারের কাছাকাছি থাকার চেষ্টা করুন এবং দূর থেকে যুক্ত অংশগ্রহণকারীরা স্থিতিশীল ইন্টারনেট ব্যবহার করুন।</li><li><strong>অন্যান্য সমস্যা:</strong> নেটওয়ার্কের অবস্থা পরীক্ষা করুন এবং সব ডিভাইসে অ্যাপটি আবার চালু করুন। কোনো প্রশ্ন থাকলে <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> দেখুন অথবা একেবারে নিচে দেওয়া ইমেইলে যোগাযোগ করুন।</li></ul>',
+    '<ul class="help-list"><li><strong>কোড লিখেছেন, কিন্তু সংযোগ হচ্ছে না:</strong> কোড পরীক্ষা করে একটু পর আবার চেষ্টা করুন। কোম্পানি, স্কুল বা VPN নেটওয়ার্ক সংযোগে বাধা দিতে পারে।</li><li><strong>সংযোগ অস্থিতিশীল:</strong> লোকাল অংশগ্রহণকারীরা রাউটারের কাছাকাছি থাকার চেষ্টা করুন এবং দূর থেকে যুক্ত অংশগ্রহণকারীরা স্থিতিশীল ইন্টারনেট ব্যবহার করুন।</li><li><strong>শব্দ শোনা যাচ্ছে না:</strong> ডিভাইস ও অ্যাপের ভলিউম বাড়ান। iPhone-এ সাইলেন্ট মোডও বন্ধ করুন।</li><li><strong>ডিভাইসগুলো সিঙ্কে নেই:</strong> “সিঙ্ক” চাপুন। তারপরও কোনো ডিভাইস দেরিতে বা আগে বাজলে, যে উইন্ডো খুলবে সেখানে তার মান সামঞ্জস্য করুন।</li><li><strong>অন্যান্য সমস্যা:</strong> নেটওয়ার্কের অবস্থা পরীক্ষা করুন এবং সব ডিভাইসে অ্যাপটি আবার চালু করুন। পরিষেবা চালু আছে কি না তা <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">স্ট্যাটাস পেজে</a> দেখুন। কোনো প্রশ্ন থাকলে <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> দেখুন অথবা একেবারে নিচে দেওয়া ইমেইলে যোগাযোগ করুন।</li></ul>',
   'chat.peer_connected': '{{name}} যোগ দিয়েছেন',
   'chat.peers_connected': '{{count}} জন যোগ দিয়েছেন',
   'chat.tracks_added': '{{name}} {{count}}টি ট্র্যাক যোগ করেছেন',
@@ -922,7 +953,7 @@ const bn: Record<I18nKey, string> = {
     'প্রতিটি ডিভাইসের ভূমিকা নির্ধারণ করুন।<br>বাম ও ডান অডিও আলাদাভাবে চালান<br>এবং উফার থেকে গভীর বেস অনুভব করুন।',
   'setup.advanced_audio_desc_html':
     'রিভার্ব, EQ, ভার্চুয়াল ইফেক্টসহ<br>আরও অনেক সেটিং পুরো সিস্টেমে<br>হোস্টের সেটিংসের সঙ্গে মিলিয়ে নিন।',
-  'youtube.enter_link_desc_html': 'শুধু সবার জন্য উন্মুক্ত ভিডিও বা প্লেলিস্ট চালানো যাবে।',
+  'youtube.enter_link_desc_html': 'ব্যক্তিগত ভিডিও ও প্লেলিস্ট চালানো যায় না।',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'সিস্টেম অডিও',
@@ -938,13 +969,15 @@ const bn: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     '{{name}}-এর সিস্টেম অডিও সংযোগ অস্থিতিশীল\nআবার সংযোগ করার চেষ্টা চলছে',
   'system_audio.capture_denied': 'অডিও শেয়ারিং বাতিল করা হয়েছে',
-  'system_audio.no_audio_track': '“অডিও শেয়ার করুন” চালু করা হয়নি\nআবার চেষ্টা করুন',
+  'system_audio.no_audio_track': 'শেয়ার করার উইন্ডোতে অডিও চালু ছিল না\nঅডিও চালু করে আবার চেষ্টা করুন',
   'system_audio.stop': 'শেয়ার করা থামান',
   'system_audio.stop_compact': 'থামান',
-  'system_audio.started': 'সিস্টেম অডিওতে সামান্য বিলম্ব হতে পারে\nসম্ভব হলে উৎসের ভলিউম কমিয়ে দিন',
+  'system_audio.started':
+    'সিস্টেম অডিওতে সামান্য বিলম্ব হতে পারে\nএই ডিভাইসের ভলিউম যতটা সম্ভব কমিয়ে দিন',
   'system_audio.stopped': 'সিস্টেম অডিও শেয়ারিং শেষ হয়েছে\nপ্লেলিস্ট আবার চালু হচ্ছে',
   'system_audio.host_channel_locked': 'সিস্টেম অডিও শেয়ারিংয়ের সময় ভূমিকা পরিবর্তন করা যায় না',
-  'system_audio.effects_guest_only': 'সিস্টেম অডিও চালু আছে\nঅডিও ইফেক্ট শুধু অতিথি ডিভাইসে প্রয়োগ হবে',
+  'system_audio.effects_guest_only':
+    'সিস্টেম অডিও চালু আছে\nঅডিও ইফেক্ট শুধু অংশগ্রহণকারীদের ডিভাইসে প্রয়োগ হবে',
   'system_audio.desktop_only':
     'শুধু Chromium-ভিত্তিক ব্রাউজার (Chrome, Edge ইত্যাদি) চালানো কম্পিউটারে পাওয়া যায়',
   'system_audio.receive_failed': 'সিস্টেম অডিও পাওয়া যায়নি\nহোস্টকে আবার শেয়ার করা শুরু করতে বলুন',
@@ -959,7 +992,7 @@ const bn: Record<I18nKey, string> = {
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'পরিষেবা সম্পর্কিত তথ্য',
   'legal.content_html':
-    '<strong>গোপনীয়তা নীতি</strong><br><span data-legal-standard-storage>একই নেটওয়ার্কে সেশনের অধিকাংশ কনটেন্ট সরাসরি ডিভাইসগুলোর মধ্যে আদান-প্রদান হয়। সিগন্যালিং সার্ভার শুধু অল্প সময়ের জন্য রুম পরিচালনা, পরিচয় যাচাই ও পুনঃসংযোগের ডেটা প্রসেস করে; কিছু রিমোট বা বড় সেশনের ডেটা Cloudflare-এর মাধ্যমে যায়। রিমোট ফাইল ব্যক্তিগত Cloudflare স্টোরেজে সর্বোচ্চ 24 ঘণ্টা রাখা হয়; শুধু রুমের অংশগ্রহণকারীরা সাময়িকভাবে ডাউনলোডের অনুমতি পান। MUSIXQUARE শুধু পরিষেবা দেওয়া, পরিচালনা করা ও নিরাপদ রাখার জন্য ডেটা অ্যাক্সেস করে, বিশ্লেষণ করে বা সংরক্ষণ করে।</span><span data-legal-pro-storage>PRO রুম পরিচালনার জন্য প্রয়োজনীয় সেশন, সদস্য, প্লেলিস্ট, প্লেব্যাক ও আপলোডের অবস্থা Cloudflare-এ সংরক্ষণ করা হয়। প্লেলিস্টের মূল ফাইল ব্যক্তিগত Cloudflare স্টোরেজে থাকে; শুধু রুমের অংশগ্রহণকারীরা স্বল্পমেয়াদি URL দিয়ে সেগুলো ডাউনলোড করতে পারেন। রুম অ্যাডমিন প্লেলিস্ট থেকে সরালে অথবা অপারেটর রুমের ডেটা মুছে দিলে ফাইলগুলো মুছে ফেলা হয়। MUSIXQUARE শুধু পরিষেবা দেওয়া, পরিচালনা করা ও নিরাপদ রাখার জন্য ডেটা অ্যাক্সেস করে, বিশ্লেষণ করে বা সংরক্ষণ করে।</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">আরও জানুন</a><br><br><strong>কপিরাইট নোটিশ</strong><br>MUSIXQUARE-এর মাধ্যমে শেয়ার করা কনটেন্টের অধিকার সংশ্লিষ্ট অধিকারধারীদের। সিস্টেম অডিও শেয়ারিং ও ফাইল শেয়ারিং ব্যক্তিগত ব্যবহারের জন্য। কপিরাইটযুক্ত কনটেন্ট অনুমতি ছাড়া বিতরণ করা বা সর্বসাধারণের কাছে সম্প্রচার করার দায় ব্যবহারকারীদের। YouTube শেয়ারিংয়ে আনুষ্ঠানিক প্লেব্যাক পদ্ধতি ব্যবহার করা হয় এবং ভিউ ও অধিকার ব্যবস্থাপনা সেই পরিষেবার নীতি ও অধিকারধারীর সেটিংস অনুযায়ী হয়। <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">আরও জানুন</a><br><br><strong>দায় অস্বীকার</strong><br>MUSIXQUARE বিনা মূল্যে দেওয়া হয়। কিছু ফিচার YouTube বা Cloudflare-এর মতো বাইরের পরিষেবার ওপর নির্ভরশীল, তাই সেসব পরিষেবা পরিবর্তিত হলে বা অফলাইনে গেলে সাময়িক সীমাবদ্ধতা দেখা দিতে পারে। রিয়েল-টাইম অডিও সিঙ্ক ও রিমোট শেয়ারিংয়ের মান নেটওয়ার্ক, ব্রাউজারের নীতি ও ডিভাইসের ক্ষমতার ওপর নির্ভর করে অনেকটা বদলাতে পারে। Wi-Fi ব্যবহার না করলে মোবাইল ডেটার খরচ প্রযোজ্য হতে পারে। <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">আরও জানুন</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">পরিচিতি</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ইতিহাস</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ডিজাইন</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">অনুবাদ</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>গোপনীয়তা নীতি</strong><br><span data-legal-standard-storage>একই নেটওয়ার্কে সেশনের অধিকাংশ কনটেন্ট সরাসরি ডিভাইসগুলোর মধ্যে আদান-প্রদান হয়। সিগন্যালিং সার্ভার শুধু অল্প সময়ের জন্য রুম পরিচালনা, পরিচয় যাচাই ও পুনঃসংযোগের ডেটা প্রসেস করে; কিছু রিমোট বা বড় সেশনের ডেটা Cloudflare-এর মাধ্যমে যায়। রিমোট ফাইল ব্যক্তিগত Cloudflare স্টোরেজে সর্বোচ্চ 24 ঘণ্টা রাখা হয়; শুধু রুমের অংশগ্রহণকারীরা সাময়িকভাবে ডাউনলোডের অনুমতি পান। MUSIXQUARE শুধু পরিষেবা দেওয়া, পরিচালনা করা ও নিরাপদ রাখার জন্য ডেটা অ্যাক্সেস করে, বিশ্লেষণ করে বা সংরক্ষণ করে।</span><span data-legal-pro-storage>PRO রুম পরিচালনার জন্য প্রয়োজনীয় সেশন, সদস্য, প্লেলিস্ট, প্লেব্যাক ও আপলোডের অবস্থা Cloudflare-এ সংরক্ষণ করা হয়। প্লেলিস্টের মূল ফাইল ব্যক্তিগত Cloudflare স্টোরেজে থাকে; শুধু রুমের অংশগ্রহণকারীরা স্বল্পমেয়াদি URL দিয়ে সেগুলো ডাউনলোড করতে পারেন। রুম অ্যাডমিন প্লেলিস্ট থেকে সরালে অথবা অপারেটর রুমের ডেটা মুছে দিলে ফাইলগুলো মুছে ফেলা হয়। MUSIXQUARE শুধু পরিষেবা দেওয়া, পরিচালনা করা ও নিরাপদ রাখার জন্য ডেটা অ্যাক্সেস করে, বিশ্লেষণ করে বা সংরক্ষণ করে।</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">আরও জানুন</a><br><br><strong>কপিরাইট নোটিশ</strong><br>MUSIXQUARE-এর মাধ্যমে শেয়ার করা কনটেন্টের অধিকার সংশ্লিষ্ট অধিকারধারীদের। সিস্টেম অডিও শেয়ারিং ও ফাইল শেয়ারিং ব্যক্তিগত ব্যবহারের জন্য। কপিরাইটযুক্ত কনটেন্ট অনুমতি ছাড়া বিতরণ করা বা সর্বসাধারণের কাছে সম্প্রচার করার দায় ব্যবহারকারীদের। YouTube শেয়ারিংয়ে আনুষ্ঠানিক প্লেব্যাক পদ্ধতি ব্যবহার করা হয় এবং ভিউ ও অধিকার ব্যবস্থাপনা সেই পরিষেবার নীতি ও অধিকারধারীর সেটিংস অনুযায়ী হয়। <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">আরও জানুন</a><br><br><strong>দায় অস্বীকার</strong><br>MUSIXQUARE বিনা মূল্যে দেওয়া হয়। কিছু ফিচার YouTube বা Cloudflare-এর মতো বাইরের পরিষেবার ওপর নির্ভরশীল, তাই সেসব পরিষেবা পরিবর্তিত হলে বা অফলাইনে গেলে সাময়িক সীমাবদ্ধতা দেখা দিতে পারে। রিয়েল-টাইম অডিও সিঙ্ক ও রিমোট শেয়ারিংয়ের মান নেটওয়ার্ক, ব্রাউজারের নীতি ও ডিভাইসের ক্ষমতার ওপর নির্ভর করে অনেকটা বদলাতে পারে। Wi-Fi ব্যবহার না করলে মোবাইল ডেটার খরচ প্রযোজ্য হতে পারে। <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">আরও জানুন</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">পরিচিতি</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">স্ট্যাটাস</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ইতিহাস</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ডিজাইন</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">অনুবাদ</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default bn;

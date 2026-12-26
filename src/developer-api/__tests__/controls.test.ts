@@ -156,6 +156,9 @@ describe('shared command language', () => {
       'http://youtu.be/' + video,
       'https://auth@youtu.be/' + video,
       'https://youtube.com/playlist?list=PL123',
+      'https://www.youtube.com/embed/videoseries?list=PL123',
+      'https://www.youtube.com/embed/live_stream?channel=UC123',
+      'videoseries',
       'https://youtu.be/' + video + '?x=' + 'a'.repeat(2048),
     ])
       expect(singleVideoId(value)).toBeNull();

@@ -12,7 +12,7 @@ import { getState, setState } from '../core/state.ts';
 import { MSG, PEER_NAME_PREFIX, BOT_RATE_LIMIT_MAX_RETRY_SECONDS } from '../core/constants.ts';
 import { sendToHost } from '../network/peer.ts';
 import { refuseHostCommand } from '../network/host-presence.ts';
-import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
+import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../rooms/authority.ts';
 import { roomCapabilityFeedbackMessage } from '../rooms/permission-feedback.ts';
 import { createProRoomIdempotencyKey } from '../pro-room/idempotency.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
@@ -26,11 +26,15 @@ import type { ConnectedPeer, DeviceInfo } from '../types/index.ts';
 import { groupConnectedRoomMembers } from '../rooms/member-directory.ts';
 import {
   beginLocalBotChatRequest,
+  chatSendWaitSeconds,
   expireBotChatRequest,
+  isNoticeOff,
+  noteChatSentToHost,
   publishBotChatResult,
   rememberPinnedNotice,
   type BotChatResult,
 } from './protocol.ts';
+import { hasVisibleTextContent } from '../../cloudflare/display-name-policy.ts';
 import { playAnnouncementSound } from '../audio/ui-sounds.ts';
 import { extractBotPrompt } from './bot-syntax.ts';
 import { isAccountAuthenticated } from '../account/state.ts';
@@ -197,6 +201,7 @@ function permissionDeniedMessage(permission: Permission): string {
     return roomCapabilityFeedbackMessage('room.configure');
   }
   if (permission === 'physical-host') return t('toast.host_setting_required');
+  if (permission === 'bot' && !isBotRoom()) return t('chat.bot_unavailable');
   return t('chat.cmd_no_permission');
 }
 
@@ -286,6 +291,16 @@ function sendProChatCommand(payload: Parameters<typeof sendProRoomRealtime>[1]):
   return false;
 }
 
+/** Asks the Standard host to run a command; a request that cannot leave keeps the draft. */
+function sendHostChatCommand(command: string, args: string[]): CommandResult {
+  const request = { type: MSG.REQUEST_CHAT_COMMAND, command, args };
+  if (refuseHostCommand(getState('network.hostConn'), request)) return false;
+  if (sendToHost(request) === false) {
+    addSystemChatMessage(t('error.connect_failed'));
+    return false;
+  }
+}
+
 function cmdFreeze(args: string[]): CommandResult {
   const flag = args[0]?.toLowerCase();
   if (flag !== 'on' && flag !== 'off') {
@@ -300,8 +315,7 @@ function cmdFreeze(args: string[]): CommandResult {
     setState('network.chatFrozen', on);
     bus.emit('network:broadcast', { type: on ? MSG.CHAT_FREEZE : MSG.CHAT_UNFREEZE });
   } else {
-    sendToHost({ type: MSG.REQUEST_CHAT_COMMAND, command: 'freeze', args: [flag] });
-    return;
+    return sendHostChatCommand('freeze', [flag]);
   }
   addSystemChatMessage(on ? t('chat.cmd_frozen') : t('chat.cmd_unfrozen'));
 }
@@ -339,7 +353,7 @@ function cmdMute(args: string[]): CommandResult {
     addSystemChatMessage(t('chat.cmd_muted', { name: target.label }));
   } else {
     // OP guest sends request to host
-    sendToHost({ type: MSG.REQUEST_CHAT_COMMAND, command: 'mute', args });
+    return sendHostChatCommand('mute', args);
   }
 }
 
@@ -376,7 +390,7 @@ function cmdUnmute(args: string[]): CommandResult {
     });
     addSystemChatMessage(t('chat.cmd_unmuted', { name: target.label }));
   } else {
-    sendToHost({ type: MSG.REQUEST_CHAT_COMMAND, command: 'unmute', args });
+    return sendHostChatCommand('unmute', args);
   }
 }
 
@@ -388,7 +402,7 @@ function cmdClear(): CommandResult {
     bus.emit('network:broadcast', { type: MSG.CHAT_CLEAR });
     bus.emit('chat:clear-all');
   } else {
-    sendToHost({ type: MSG.REQUEST_CHAT_COMMAND, command: 'clear', args: [] });
+    return sendHostChatCommand('clear', []);
   }
 }
 
@@ -409,7 +423,7 @@ function cmdFilter(args: string[]): CommandResult {
     bus.emit('network:broadcast', { type: MSG.CHAT_FILTER, on });
     addSystemChatMessage(on ? t('chat.cmd_filter_on') : t('chat.cmd_filter_off'));
   } else {
-    sendToHost({ type: MSG.REQUEST_CHAT_COMMAND, command: 'filter', args });
+    return sendHostChatCommand('filter', args);
   }
 }
 
@@ -429,15 +443,29 @@ function cmdSlowmode(args: string[]): CommandResult {
     bus.emit('network:broadcast', { type: MSG.CHAT_SLOWMODE, seconds: sec });
     addSystemChatMessage(sec > 0 ? t('chat.cmd_slowmode_on', { sec }) : t('chat.cmd_slowmode_off'));
   } else {
-    sendToHost({ type: MSG.REQUEST_CHAT_COMMAND, command: 'slowmode', args });
+    return sendHostChatCommand('slowmode', args);
   }
 }
 
+/** Takes the room notice down for everyone. Its close button hides it here only. */
+function takeNoticeDown(): CommandResult {
+  if (getRoomContext().kind === 'pro') {
+    if (!sendProChatCommand({ kind: 'notice-clear' })) return false;
+  } else if (isPhysicalStandardHost()) {
+    bus.emit('network:broadcast', { type: MSG.CHAT_NOTICE_CLEAR });
+  } else {
+    return sendHostChatCommand('notice', ['off']);
+  }
+  bus.emit('chat:room-notice-withdrawn');
+  addSystemChatMessage(t('chat.cmd_notice_off'));
+}
+
 function cmdNotice(_: string[], rawArgs: string): CommandResult {
-  if (!rawArgs.trim()) {
+  if (!hasVisibleTextContent(rawArgs)) {
     addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_notice') }));
     return;
   }
+  if (isNoticeOff(rawArgs)) return takeNoticeDown();
   const senderLabel = getState('network.myDeviceLabel') || 'HOST';
   const payload = {
     type: MSG.CHAT_NOTICE,
@@ -458,7 +486,7 @@ function cmdNotice(_: string[], rawArgs: string): CommandResult {
     addNoticeChatMessage(senderLabel, rawArgs.trim(), payload.ts);
     playAnnouncementSound();
   } else {
-    sendToHost({ type: MSG.REQUEST_CHAT_COMMAND, command: 'notice', args: [rawArgs.trim()] });
+    return sendHostChatCommand('notice', [rawArgs.trim()]);
   }
 }
 
@@ -503,7 +531,7 @@ function cmdWhisper(args: string[], rawArgs: string): CommandResult {
   // Extract message (everything after the target identifier)
   const msgStart = rawArgs.indexOf(args[0]) + args[0].length;
   const msg = rawArgs.slice(msgStart).trim();
-  if (!msg) {
+  if (!hasVisibleTextContent(msg)) {
     addSystemChatMessage(t('chat.cmd_usage', { usage: t('chat.cmd_u_w') }));
     return;
   }
@@ -536,12 +564,19 @@ function cmdWhisper(args: string[], rawArgs: string): CommandResult {
     const conn = connMap.get(target.peerId);
     if (conn) conn.send(payload);
   } else {
-    // Guest sends to host, host forwards to target
+    // Guest sends to host, host forwards to target. Its rate limit counts
+    // whispers and messages together and drops without an answer.
+    const sendWait = chatSendWaitSeconds();
+    if (sendWait > 0) {
+      addSystemChatMessage(t('chat.cmd_slowmode_wait', { sec: sendWait }));
+      return false;
+    }
     if (refuseHostCommand(getState('network.hostConn'), payload)) return false;
     if (sendToHost(payload) === false) {
       addSystemChatMessage(t('error.connect_failed'));
       return false;
     }
+    noteChatSentToHost();
   }
 
   // Show locally as "whisper to X"
@@ -957,6 +992,18 @@ export function executeCommand(
     return;
   }
   if (!hasPermission(def.permission)) {
+    // An administrator's rights rest while the link to the host is closed. The
+    // link is the reason then, and the draft stays for a retry. No link brings
+    // the BOT to a Standard room.
+    if (
+      def.permission !== 'bot' &&
+      isStandardRoomMember() &&
+      getState('network.isOperator') &&
+      getState('network.hostConn')?.open !== true
+    ) {
+      addSystemChatMessage(t('error.connect_failed'));
+      return false;
+    }
     addSystemChatMessage(permissionDeniedMessage(def.permission));
     return;
   }

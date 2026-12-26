@@ -292,7 +292,7 @@ describe('demo native media controls', () => {
     setPlaybackFilePlaying();
     _handlers['pause']();
     expect(isLocalFilePaused()).toBe(true);
-    expect(pause).toHaveBeenCalledWith(undefined, { showToast: false });
+    expect(pause).toHaveBeenCalledWith();
     setPlaybackFilePaused();
     _handlers['play']();
     expect(rejoin).toHaveBeenCalledWith({
@@ -331,7 +331,7 @@ describe('demo native media controls', () => {
       expect(isLocalFilePaused()).toBe(false);
       _handlers[action]();
       expect(isLocalFilePaused()).toBe(true);
-      expect(pause).toHaveBeenCalledWith(undefined, { showToast: false });
+      expect(pause).toHaveBeenCalledWith();
     },
   );
 
@@ -1160,7 +1160,7 @@ describe('initMediaSession', () => {
     setState('network.isOperator', false);
     setPlaybackFilePlaying();
     _handlers['pause']();
-    expect(pause).toHaveBeenCalledWith(undefined, { showToast: false });
+    expect(pause).toHaveBeenCalledWith();
     expect(togglePlay).not.toHaveBeenCalled();
   });
 

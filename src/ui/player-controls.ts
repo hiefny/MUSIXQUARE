@@ -8,8 +8,7 @@
 import { log } from '../core/log.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
-import { MAX_SYSTEM_AUDIO_DEVICES, MSG, PLAYBACK_STATE } from '../core/constants.ts';
-import { safeSend } from '../network/peer.ts';
+import { MAX_SYSTEM_AUDIO_DEVICES, PLAYBACK_STATE } from '../core/constants.ts';
 import { formatSystemAudioProfileLabel } from '../core/system-audio-profile.ts';
 import { IS_ANDROID, IS_IOS, IS_IPHONE, canCaptureSystemAudio } from '../core/platform.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
@@ -20,6 +19,8 @@ import { bindDemoInlineControls } from './demo-inline-controls.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setControlUnavailable } from './control-hint.ts';
 import { switchTab } from './tabs.ts';
+import { trackScrollEdges } from './scroll-edges.ts';
+import { revealWithin } from './scroll-viewport.ts';
 import {
   cycleFocusWithin,
   getUiElement,
@@ -27,13 +28,19 @@ import {
   animateTransition,
   copyTextToClipboard,
   updateTitleWithMarquee,
+  bindPlainTextDrop,
+  isInputOutsideComposition,
   normalizeEmptyContentEditable,
   refuseTextFormatting,
+  toSingleLineText,
   onWindowBack,
+  onOverlayStackChange,
   onFullscreenSurfaceHostChange,
   beginBackSurfaceTransition,
   isVideoFillingScreen,
+  setDisabledKeepingFocus,
 } from './dom.ts';
+import { isFocusLost } from './focus-target.ts';
 import { confirmLeaveSession } from './leave-session-confirmation.ts';
 import { isFilePipelineBusyForPlay, togglePlay } from '../player/transport.ts';
 import { toggleRepeat, toggleShuffle } from '../player/playlist.ts';
@@ -105,7 +112,7 @@ import {
   isSystemAudioCaptureActive,
   isSystemAudioCaptureStartPending,
 } from '../audio/system-audio-policy.ts';
-import { keepUiTouchSoundForPress } from '../audio/ui-sounds.ts';
+import { keepUiTouchSoundForPress, playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
 import {
   canPublishProSystemAudioWithCurrentCoordinator,
   getProSystemAudioOwnerDisplayName,
@@ -149,6 +156,7 @@ let _mediaSourcePreviousFocus: HTMLElement | null = null;
 // shows the fading picker's option back at System Audio.
 let _mediaSourceCloseQueued = false;
 let _youtubePopupPreviousFocus: HTMLElement | null = null;
+let _stopWaitingForOpener: (() => void) | null = null;
 let _mainSyncPending = false;
 let _mainSyncRequestToken = 0;
 let _mediaSourceAttentionButton: HTMLElement | null = null;
@@ -654,8 +662,31 @@ function rememberOverlayOpener(fallbackId: string): HTMLElement | null {
   return getUiElement(fallbackId);
 }
 
+/**
+ * A window that opened over the closing sheet, such as the first YouTube
+ * track's notice, covers the opener, and its own return target is a control of
+ * the closed sheet. Give focus back once nothing covers the opener.
+ */
+function restoreOpenerOnceUncovered(opener: HTMLElement): void {
+  _stopWaitingForOpener = onOverlayStackChange(() => {
+    if (opener.isConnected && opener.closest('[inert]')) return;
+    _stopWaitingForOpener?.();
+    _stopWaitingForOpener = null;
+    // After the closing window has tried its own return target.
+    queueMicrotask(() => {
+      if (opener.isConnected && isFocusLost()) opener.focus({ preventScroll: true });
+    });
+  });
+}
+
 function restoreOverlayOpener(opener: HTMLElement | null, overlay: HTMLElement): void {
+  _stopWaitingForOpener?.();
+  _stopWaitingForOpener = null;
   queueMicrotask(() => {
+    if (opener?.isConnected && opener.closest('[inert]')) {
+      restoreOpenerOnceUncovered(opener);
+      return;
+    }
     const active = document.activeElement;
     if (
       opener?.isConnected &&
@@ -1014,7 +1045,7 @@ function submitYouTubeFromGesture(input: HTMLElement): void {
     });
 }
 
-function closeYouTubePopup(): void {
+function closeYouTubePopup(restoreFocus = true): void {
   invalidateYouTubeGestureSubmit();
   clearManagedTimer('yt-url-focus');
   clearPreviewDebounce();
@@ -1029,11 +1060,26 @@ function closeYouTubePopup(): void {
       if (overlay) {
         overlay.classList.remove('active');
         syncOverlayState();
-        restoreOverlayOpener(returnFocus, overlay);
+        if (restoreFocus) restoreOverlayOpener(returnFocus, overlay);
       }
     },
     { closingWindow: true },
   );
+}
+
+/**
+ * The tour takes the whole screen, on every device of the room. On a desktop
+ * the media windows would be painted over it, and they are inert under it.
+ * A file picker that is already open still adds the file it returns.
+ */
+function closeMediaWindowsForDemo(): void {
+  if (
+    !_mediaSourceCloseQueued &&
+    getUiElement('media-source-overlay')?.classList.contains('active')
+  ) {
+    closeMediaSourcePopup(false);
+  }
+  if (getUiElement('youtube-url-overlay')?.classList.contains('active')) closeYouTubePopup(false);
 }
 
 // ─── File Selector ───────────────────────────────────────────────
@@ -1211,13 +1257,14 @@ function handleDemoSyncBtn(): void {
 }
 
 function syncDemoTransportControls(): void {
-  const disabled =
-    !getState('demo.active') || !!getState('network.hostConn') || getState('demo.loading');
+  const disabled = !getState('demo.active') || getState('demo.loading');
+  // A guest's press still says that the button is the host's.
+  const unavailable = disabled || !!getState('network.hostConn');
   for (const id of ['btn-demo-next-track']) {
     const button = getUiElement<HTMLButtonElement>(id);
     if (!button) continue;
-    button.disabled = disabled;
-    button.setAttribute('aria-disabled', String(disabled));
+    setDisabledKeepingFocus(button, disabled);
+    button.setAttribute('aria-disabled', String(unavailable));
   }
   const syncButton = getUiElement<HTMLButtonElement>('btn-demo-sync');
   if (syncButton) syncButton.disabled = isPlaybackModeSystemAudio();
@@ -1319,11 +1366,20 @@ function syncVolumeSlider(): void {
 
 function syncVolumeAuthorityUI(): void {
   const locked = isSynchronizedVolumeLocked();
+  const focusUnlocked: HTMLElement[] = [];
   for (const id of ['volume-control-group', 'demo-volume-control-group']) {
     const group = getUiElement(id);
     if (!group) continue;
-    if (locked) group.tabIndex = 0;
-    else group.removeAttribute('tabindex');
+    // The lock and its end each take away the element the focus is on: the
+    // group and its slider hand it to each other.
+    const active = document.activeElement;
+    if (locked) {
+      group.tabIndex = 0;
+      if (active !== group && group.contains(active)) group.focus({ preventScroll: true });
+    } else {
+      group.removeAttribute('tabindex');
+      if (active === group) focusUnlocked.push(group);
+    }
     group.setAttribute('aria-label', t('player.volume'));
     // The disabled slider and mute button cannot take a pointer or focus, so
     // the group that receives the attempt carries the reason. A hint is not
@@ -1337,6 +1393,9 @@ function syncVolumeAuthorityUI(): void {
     if (!control) continue;
     control.disabled = locked;
     control.setAttribute('aria-disabled', String(locked));
+  }
+  for (const group of focusUnlocked) {
+    group.querySelector<HTMLElement>('input[type="range"]')?.focus({ preventScroll: true });
   }
 }
 
@@ -1530,6 +1589,7 @@ export function initPlayerControls(): void {
       (event) => {
         event.preventDefault();
         event.stopPropagation();
+        playUiTouchSoundForPress(event);
         openAccountDialog();
       },
       { signal: domSignal },
@@ -1544,6 +1604,7 @@ export function initPlayerControls(): void {
       (e) => {
         e.preventDefault();
         e.stopPropagation();
+        playUiTouchSoundForPress(e);
         handleLogoReturnToMain().catch((error) => {
           log.warn('[Navigation] Logo return-to-main flow failed', error);
           showToast(t('error.network_generic'));
@@ -1722,18 +1783,10 @@ export function initPlayerControls(): void {
   }
   $on('btn-close-media-popup', 'click', () => closeMediaSourcePopup());
 
-  // Demo button (Help tab — desktop + mobile)
+  // Demo button (Help tab — desktop + mobile). The demo decides what a guest's
+  // press does: it knows whether the host's demo is still running.
   function handleDemoMediaClick(): void {
-    if (isCoordinator()) {
-      bus.emit('demo:enter');
-      return;
-    }
-    const hostConn = getState('network.hostConn');
-    if (hasRoomCapability('room.configure') && hostConn?.open) {
-      safeSend(hostConn, { type: MSG.REQUEST_DEMO_ENTER });
-      return;
-    }
-    showToast(t('demo.host_only_exit'));
+    bus.emit('demo:enter');
   }
   $on('btn-demo-media', 'click', handleDemoMediaClick);
   $on('btn-demo-media-mobile', 'click', handleDemoMediaClick);
@@ -1767,6 +1820,7 @@ export function initPlayerControls(): void {
     ytInput.addEventListener(
       'input',
       (e) => {
+        if (isInputOutsideComposition(e)) composing = false;
         invalidateYouTubeGestureSubmit();
         youtubePrimaryRanSearch = false;
         // Stray-<br> placeholder restore — shared helper, see dom.ts.
@@ -1818,8 +1872,18 @@ export function initPlayerControls(): void {
           clipboard?.getData('text/uri-list') ||
           clipboard?.getData('URL') ||
           '';
-        document.execCommand('insertText', false, text);
+        document.execCommand('insertText', false, toSingleLineText(text));
       },
+      { signal: domSignal },
+    );
+    // A dragged link carries its title as text in some browsers, so the
+    // address comes first here.
+    bindPlainTextDrop(
+      ytInput,
+      (data) =>
+        toSingleLineText(
+          data.getData('text/uri-list') || data.getData('URL') || data.getData('text/plain'),
+        ),
       { signal: domSignal },
     );
 
@@ -1862,13 +1926,18 @@ export function initPlayerControls(): void {
   $on('btn-yt-cancel', 'click', () => closeYouTubePopup());
   if (ytInput) {
     $on('youtube-search-btn', 'click', () => submitYouTubeSearch(ytInput));
-    // The big button searches while it reads Search (src/youtube/search.ts
-    // sets data-mode) and adds otherwise.
+    // The big button searches while it reads Search and looks the link up
+    // again while it reads Retry (src/youtube/search.ts sets data-mode). It
+    // adds otherwise.
     $on('youtube-play-btn', 'click', (event) => {
       const playButton = event.currentTarget as HTMLElement;
       if (playButton.dataset.mode === 'search') {
         youtubePrimaryRanSearch = true;
         submitYouTubeSearch(ytInput);
+        return;
+      }
+      if (playButton.dataset.mode === 'retry') {
+        bus.emit('youtube:preview', ytInput.textContent || '');
         return;
       }
       const repeat = youtubePrimaryRanSearch && (event as MouseEvent).detail >= 2;
@@ -1893,6 +1962,25 @@ export function initPlayerControls(): void {
 
   // Keep vertical band drags from scrolling the containing tab on Android.
   installAndroidRangeScrollFix(domSignal);
+
+  // A short screen starts the list, the link's card or the line that says why
+  // nothing can be added below its edge. The Add button already acts on the
+  // first row or the card, and only the line explains why it is off, so bring
+  // each into view.
+  const revealInYouTubeSheet = (selector: string): void => {
+    const sheet = getUiElement('youtube-url-overlay');
+    const target = sheet?.querySelector<HTMLElement>(selector);
+    if (sheet && target) revealWithin(target, sheet);
+  };
+  _busScope.on('youtube:search-results-shown', () => revealInYouTubeSheet('.yt-search-result'));
+  _busScope.on('youtube:link-preview-ready', () => revealInYouTubeSheet('.yt-preview-card'));
+  _busScope.on('youtube:input-problem-shown', () => revealInYouTubeSheet('.yt-preview-meta'));
+  _busScope.on('youtube:input-accepted', () => closeYouTubePopup());
+  const sheetScroller =
+    getUiElement('youtube-url-overlay')?.querySelector<HTMLElement>('.setup-join-area');
+  if (sheetScroller) {
+    domSignal.addEventListener('abort', trackScrollEdges(sheetScroller), { once: true });
+  }
 
   // Volume sync
   _busScope.on('audio:volume-changed', () => {
@@ -2324,7 +2412,9 @@ export function initPlayerControls(): void {
   _busScope.on('sync:close-manual', closeManualSyncOverlay);
   _busScope.on('state:demo.active', () => {
     syncDemoTransportControls();
-    if (!getState('demo.active')) {
+    if (getState('demo.active')) {
+      closeMediaWindowsForDemo();
+    } else {
       closeManualSyncOverlay();
       _closeDemoInlineControls();
     }

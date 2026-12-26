@@ -784,7 +784,8 @@ for (const sample of [cases[0]!, cases.find((sample) => sample.name === 'phone p
     });
     expect(idle.opacity).toBe(0);
     expect(idle.translateY * (sample.width >= 720 ? -1 : 1)).toBeGreaterThan(0);
-    expect(idle.transitions).toEqual(['1s', '0.5s']);
+    // Motion, fade, and the box that hides once the fade has ended.
+    expect(idle.transitions).toEqual(['1s', '0.5s', '0.5s']);
     const entering = await changeLoadingAndMeasureClipping(page, true, sample);
     expect(entering.paintedSamples).toBeGreaterThan(0);
     expect(entering.crossings, 'entering content must be clipped before the unsafe strip').toEqual(
@@ -879,15 +880,18 @@ for (const { sample, waits } of [
       ['opacity', delay, 500],
       ['transform', delay, 1000],
     ];
+    // The status in both directions, and the leaving logo, also change
+    // visibility, for as long as their fade.
+    const hiding = (delay: number) => [...moving(delay), ['visibility', delay, 500]];
 
     await mount(page, sample, true);
     expect(await swap(false)).toEqual({
-      start: { 'header-loading-text': moving(waits ? 260 : 0), 'app-logo': moving(0) },
-      end: { 'header-loading-text': moving(0), 'app-logo': moving(waits ? 110 : 0) },
+      start: { 'header-loading-text': hiding(waits ? 260 : 0), 'app-logo': hiding(0) },
+      end: { 'header-loading-text': hiding(0), 'app-logo': moving(waits ? 110 : 0) },
     });
     expect(await swap(true)).toEqual({
-      start: { 'header-loading-text': moving(0), 'app-logo': moving(0) },
-      end: { 'header-loading-text': moving(0), 'app-logo': moving(0) },
+      start: { 'header-loading-text': hiding(0), 'app-logo': hiding(0) },
+      end: { 'header-loading-text': hiding(0), 'app-logo': moving(0) },
     });
     // mount() without motion emulates reduced motion, which cuts every
     // transition to 0.01 ms: a wait there would leave neither side shown.
@@ -896,9 +900,10 @@ for (const { sample, waits } of [
       ['opacity', 0, 0.01],
       ['transform', 0, 0.01],
     ];
+    const instantHiding = [...instant, ['visibility', 0, 0.01]];
     expect(await swap(false)).toEqual({
-      start: { 'header-loading-text': instant, 'app-logo': instant },
-      end: { 'header-loading-text': instant, 'app-logo': instant },
+      start: { 'header-loading-text': instantHiding, 'app-logo': instantHiding },
+      end: { 'header-loading-text': instantHiding, 'app-logo': instant },
     });
   });
 }
@@ -946,7 +951,10 @@ interface SwapTurn {
   leaving: number;
   turned: boolean;
   loading: boolean;
-  /** Each side's transitions as [property, delay in ms]. */
+  /**
+   * Each side's transitions as [property, delay in ms]. Only the leaving side
+   * changes visibility: the one brought back still shows, or shows at once.
+   */
   status: [string, number][];
   wordmark: [string, number][];
   /** With `again`, the first turn, read as it came. */
@@ -1099,6 +1107,7 @@ test('lets a status under 10% opacity wait when a loader shows again (phone land
     wordmark: [
       ['opacity', 0],
       ['transform', 0],
+      ['visibility', 0],
     ],
   });
 });
@@ -1121,6 +1130,7 @@ test('lets a wordmark under 10% opacity wait when a loader ends (phone landscape
     status: [
       ['opacity', 0],
       ['transform', 0],
+      ['visibility', 0],
     ],
     wordmark: [
       ['opacity', 110],
@@ -1157,6 +1167,7 @@ test('brings a status in at once when a loader shows again while the wordmark wa
     wordmark: [
       ['opacity', 0],
       ['transform', 0],
+      ['visibility', 0],
     ],
   });
 });
@@ -1184,6 +1195,7 @@ test('brings the wordmark back at once when a loader ends while the status waits
     status: [
       ['opacity', 0],
       ['transform', 0],
+      ['visibility', 0],
     ],
     wordmark: [
       ['opacity', 0],

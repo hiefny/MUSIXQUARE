@@ -346,11 +346,11 @@ describe('completed translation factual contracts', () => {
     }
     expect(keys.map((key) => APP_DICTIONARIES.ko[key])).toEqual([
       '암호가 맞지 않아요',
-      '암호가 올바르지 않아요',
+      '암호가 맞지 않아요',
     ]);
     expect(keys.map((key) => APP_DICTIONARIES.en[key])).toEqual([
       'That password did not match',
-      'That password is not correct',
+      'That password did not match',
     ]);
     expect(keys.map((key) => APP_DICTIONARIES.th[key])).toEqual(['รหัสผ่านไม่ตรงกัน', 'รหัสผ่านไม่ถูกต้อง']);
     expect(keys.map((key) => APP_DICTIONARIES['zh-hans'][key])).toEqual([
@@ -405,9 +405,9 @@ describe('completed translation factual contracts', () => {
       ...messageKeys.map((key) => APP_DICTIONARIES.ko[key]),
     ]).toEqual([
       '적용하기',
-      '새 버전이 준비되었어요.\n적용하면 페이지를 새로고침해요.',
-      '새 버전이 준비되었어요.\n적용하려면 방을 다시 열어야 해요.',
-      '새 버전이 준비되었어요.\n적용하려면 방에 다시 입장해야 해요.',
+      '새 버전이 준비됐어요.\n적용하면 페이지를 새로고침해요.',
+      '새 버전이 준비됐어요.\n적용하려면 방을 다시 열어야 해요.',
+      '새 버전이 준비됐어요.\n적용하려면 방에 다시 입장해야 해요.',
     ]);
   });
 
@@ -490,7 +490,7 @@ describe('completed translation factual contracts', () => {
     // needs a refresh to keep working normally; it names no single feature.
     expect([APP_DICTIONARIES.ko[titleKey], APP_DICTIONARIES.ko[messageKey]]).toEqual([
       '새로고침이 필요해요',
-      'MUSIXQUARE가 업데이트되었어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
+      'MUSIXQUARE가 업데이트됐어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
     ]);
     expect([english[titleKey], english[messageKey]]).toEqual([
       'Refresh needed',
@@ -501,12 +501,93 @@ describe('completed translation factual contracts', () => {
     expect([
       APP_DICTIONARIES.ko['dialog.sw_update_title'],
       APP_DICTIONARIES.ko['dialog.sw_update_msg'],
-    ]).toEqual(['업데이트', '새 버전이 준비되었어요\n새로고침하면 업데이트가 적용돼요']);
+    ]).toEqual(['업데이트', '새 버전이 준비됐어요\n새로고침하면 업데이트가 적용돼요']);
     for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
       expect(
         dictionary['dialog.sw_update_msg'].split('\n'),
         `${language} update lines`,
       ).toHaveLength(2);
+    }
+  });
+
+  it('names the Connect and Settings tabs the way the bottom tabs show them', () => {
+    // The short tab label is the word people look for, so the page title and
+    // the guidance use it too. The sentences may inflect it, hence the stem.
+    const stem = (label: string): string => [...label.toLowerCase()].slice(0, 4).join('');
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const connect = dictionary['nav.connect_compact'];
+      const settings = stem(dictionary['nav.settings_compact']);
+      expectContains(dictionary['nav.connect'], connect, `${language} Connect title`);
+      expectContains(
+        dictionary['settings.subtab.connect'],
+        connect,
+        `${language} Connect settings tab`,
+      );
+      expectContains(dictionary['nav.settings'], settings, `${language} Settings title`);
+      for (const key of ['setup.change_later', 'player.play_speakers_html'] as const) {
+        expectContains(dictionary[key], settings, `${language}.${key}`);
+      }
+    }
+    expect(APP_DICTIONARIES.ja['nav.playlist']).toBe(APP_DICTIONARIES.ja['nav.playlist_compact']);
+  });
+
+  it('quotes the Sync button in the introduction by the word the button shows', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const quoted = /[“„«]([^”“»]+)[”“»]/u.exec(dictionary['setup.play_together_desc_html'])?.[1];
+      if (quoted) expect(quoted, language).toBe(dictionary['player.sync_compact']);
+      expect(dictionary['player.syncing_compact'], `${language} while syncing`).not.toBe(
+        dictionary['player.sync_compact'],
+      );
+    }
+  });
+
+  it('shows the word Language in the language setting title, so a wrong pick can be undone', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      expectContains(dictionary['settings.language'], 'Language', language);
+    }
+  });
+
+  it('says "device" once when it asks to remove a device whose name says it', () => {
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const noun = dictionary['connect.device_label'].split(/[\s:]/u)[0]?.toLowerCase();
+      if (!noun || noun.includes('{{')) continue;
+      expect(dictionary['connect.kick_message'].toLowerCase(), language).not.toContain(noun);
+    }
+  });
+
+  it('calls a track by one word in the playlist window and the PRO upload lines', () => {
+    const words = {
+      ru: 'материал',
+      pl: 'materiał',
+      vi: 'mục',
+      th: 'รายการ',
+      tr: 'medya',
+      'zh-hans': '媒体项',
+      'zh-hant': '項',
+    } as const;
+    for (const [language, word] of Object.entries(words)) {
+      const dictionary = APP_DICTIONARIES[language as LanguageCode];
+      for (const key of [
+        'playlist.slot_tracks',
+        'playlist.slots_subtitle',
+        'pro.upload.room_capacity',
+        'pro.upload.playlist_switched',
+        'pro.upload.batch_progress',
+        'pro.upload.batch_failed_title',
+        'pro.upload.batch_failed_message',
+      ] as const) {
+        expectContains(dictionary[key], word, `${language}.${key}`);
+      }
+    }
+  });
+
+  it('names the effects on the About page the way the app settings do', async () => {
+    for (const [language, landing] of Object.entries(await loadLandingDictionary())) {
+      expectContains(
+        landing['sync.effects_value'],
+        APP_DICTIONARIES[language as LanguageCode]['settings.virtual_effects_title'],
+        language,
+      );
     }
   });
 

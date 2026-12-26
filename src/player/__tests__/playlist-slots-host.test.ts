@@ -3,10 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
+import type { DataConnection } from '../../types/index.ts';
 import { registerProPlaybackMediaEndpoint } from '../../pro-room/playback-authority-hooks.ts';
+import { t } from '../../i18n/index.ts';
+import { showToast } from '../../ui/toast.ts';
+import { isStandardHostManualOffsetTransactionPending } from '../../youtube/standard-host-manual-offset-gate.ts';
 import { initPlaylist, switchPlaylist, transferTracks } from '../playlist.ts';
 
 vi.mock('../../ui/toast.ts', () => ({ showToast: vi.fn() }));
+vi.mock('../../youtube/standard-host-manual-offset-gate.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../youtube/standard-host-manual-offset-gate.ts')>()),
+  isStandardHostManualOffsetTransactionPending: vi.fn(() => false),
+}));
 
 function populate(count: number) {
   const items = Array.from({ length: count }, (_, index) => ({
@@ -26,6 +34,7 @@ function populate(count: number) {
 beforeEach(() => {
   resetState();
   bus.clear();
+  vi.mocked(showToast).mockClear();
   setState('network.appRole', 'host');
   setState('network.sessionCode', '123456');
   setState('setup.sessionStarted', true);
@@ -36,6 +45,7 @@ afterEach(() => {
   clearAllManagedTimers();
   registerProPlaybackMediaEndpoint(null);
   bus.clear();
+  vi.mocked(isStandardHostManualOffsetTransactionPending).mockReturnValue(false);
   vi.restoreAllMocks();
 });
 
@@ -106,6 +116,81 @@ describe('standard host playlists', () => {
       { count: 2, bytes: 4 },
       { count: 0, bytes: null },
       { count: 1, bytes: 2 },
+    ]);
+  });
+
+  it('counts only the tracks that were still there to transfer', () => {
+    const items = populate(3);
+    setState('playlist.items', items.slice(1));
+    expect(transferTracks([items[0]!.queueItemId, items[1]!.queueItemId], [1], 'copy')).toBe(true);
+    expect(showToast).toHaveBeenLastCalledWith(t('toast.copied_tracks', { count: 1 }));
+
+    expect(transferTracks([items[0]!.queueItemId], [1], 'copy')).toBe(false);
+    expect(showToast).toHaveBeenLastCalledWith(t('playlist.mutation_retry'));
+  });
+
+  it('says why nothing moved: a full playlist, or a manual sync being applied', () => {
+    const items = populate(600);
+    const ids = items.map((item) => item.queueItemId);
+    expect(transferTracks(ids, [1], 'copy')).toBe(true);
+    expect(transferTracks(ids, [1], 'copy')).toBe(false);
+    expect(showToast).toHaveBeenLastCalledWith(t('playlist.queue_full'));
+
+    setState('playback.mode', 'youtube');
+    vi.mocked(isStandardHostManualOffsetTransactionPending).mockReturnValue(true);
+    expect(transferTracks([ids[0]!], [2], 'move')).toBe(false);
+    expect(showToast).toHaveBeenLastCalledWith(t('toast.sync_not_ready'));
+
+    vi.mocked(showToast).mockClear();
+    expect(switchPlaylist(1)).toBe(false);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.sync_not_ready'));
+    expect(getState('playlist.items')).toBe(items);
+  });
+
+  it('gives the rows of a deletion the host cannot do yet back with the reason', () => {
+    const items = populate(2);
+    setState('playback.mode', 'youtube');
+    vi.mocked(isStandardHostManualOffsetTransactionPending).mockReturnValue(true);
+    const refused = vi.fn();
+    bus.on('playlist:removal-refused', refused);
+    bus.emit('playlist:remove-tracks', [items[0]!.queueItemId]);
+    expect(refused).toHaveBeenCalledExactlyOnceWith([items[0]!.queueItemId]);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.sync_not_ready'));
+  });
+
+  it('puts an administrator file into the playlist it was sent to after a switch', () => {
+    const items = populate(1);
+    setState('playlist.slots', null);
+    expect(switchPlaylist(1)).toBe(true);
+    const conn = { peer: 'admin', open: true, send: vi.fn() } as unknown as DataConnection;
+    setState('network.activeHostConnByPeerId', new Map([[conn.peer, conn]]));
+    setState('network.connectedPeers', [
+      {
+        id: conn.peer,
+        slot: 1,
+        label: 'Admin',
+        conn,
+        isOp: true,
+        preloadedQueueItemIds: new Set(),
+        status: 'connected',
+        isDataTarget: true,
+        joinOrder: 1,
+        connectionType: 'local',
+        lastHeartbeat: Date.now(),
+      },
+    ]);
+    const acknowledge = vi.fn();
+    const file = new File([new Uint8Array(8)], 'late.mp3', { type: 'audio/mpeg' });
+    bus.emit('standard-room:operator-file-received', file, acknowledge, conn, 0);
+
+    expect(acknowledge).toHaveBeenCalledWith(true);
+    expect(getState('playlist.items')).toEqual([]);
+    expect(getState('playlist.currentQueueItemId')).toBeNull();
+    expect(getState('playlist.slots')?.slots[0]).toEqual({ count: 2, bytes: 9 });
+    expect(switchPlaylist(0)).toBe(true);
+    expect(getState('playlist.items').map((item) => item.name)).toEqual([
+      items[0]!.name,
+      'late.mp3',
     ]);
   });
 });

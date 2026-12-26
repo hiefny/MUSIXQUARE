@@ -287,6 +287,7 @@ const PAGE_LOCK_CLAIM_BASELINE: Baseline = new Map<string, Allowance>([
   ['src/core/session-reset.ts', { count: 2, reason: 'reset overlay claim and release' }],
   ['src/ui/chat.ts', { count: 1, reason: 'mobile chat drawer background' }],
   ['src/ui/dom.ts', { count: 3, reason: 'modal stack claim, release and test reset' }],
+  ['src/ui/tabs.ts', { count: 1, reason: 'the Play panel kept rendered behind another tab' }],
 ]);
 
 /** RO-24: `document.body.children` / `.childNodes` walks (the page lock). */
@@ -816,7 +817,7 @@ const AUTHORITY_FENCE_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
  * current foreground media load owns.
  */
 const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
-  ['src/demo/mode.ts', { count: 5, reason: 'guided demo track download and its end' }],
+  ['src/demo/mode.ts', { count: 2, reason: 'the end of a guided demo track load' }],
   [
     'src/player/decode.ts',
     { count: 14, reason: 'file prepare and decode; hides gated by the load session' },

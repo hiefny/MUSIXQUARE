@@ -39,6 +39,13 @@ interface PlayerInstrumentation {
     /** The video is buffering for that first start and has not given it up. */
     buffersFirstStart: boolean;
   } | null;
+  /**
+   * The app's last seek until the video plays on at its target. Kept apart from
+   * `seek`: a sync-offset change drops that record, not the seek's late reports.
+   */
+  unsettledSeek: { target: number; deadlineAt: number; owedPlays: number } | null;
+  /** Where and when the video last reported PLAYING. */
+  playedFrom: { position: number; at: number } | null;
   seekCallback: YouTubeStableActivity | null;
   /** A start owner took the latest callback: no press has reached the app since. */
   startOwned: boolean;
@@ -58,6 +65,8 @@ const MAX_EXPECTED_STATES = 12;
 // immediately; this bound also releases silent/failed provider operations.
 const SEEK_OWNERSHIP_MS = 1_000;
 const SEEK_FEEDBACK_DEADLINE_MS = 4_000;
+/** How far the video can stand from where it played to before somebody moved it. */
+export const NATIVE_JUMP_TOLERANCE_SEC = 1.5;
 const STABLE_METHODS: readonly StableMethodSpec[] = [
   { name: 'playVideo', activity: 'playing', required: true },
   { name: 'pauseVideo', activity: 'paused', required: true },
@@ -134,10 +143,19 @@ function installStableMethod(
 
   const wrapped: PlayerMethod = (...args) => {
     instrumentation.revision += 1;
-    if (spec.alwaysExpect) instrumentation.seek = null;
+    if (spec.alwaysExpect) {
+      instrumentation.seek = null;
+      instrumentation.unsettledSeek = null;
+      instrumentation.playedFrom = null;
+    }
     // A seek ends in what the later command asks for, not in the state it left.
-    else if (instrumentation.seek) {
-      instrumentation.seek.state = spec.activity === 'playing' ? 1 : 2;
+    else {
+      if (instrumentation.seek) instrumentation.seek.state = spec.activity === 'playing' ? 1 : 2;
+      const unsettled = instrumentation.unsettledSeek;
+      // A paused video plays once more for a Play, and not at all before it.
+      if (unsettled) {
+        unsettled.owedPlays = spec.activity === 'playing' ? Math.max(1, unsettled.owedPlays) : 0;
+      }
     }
     const token = armExpectedState(
       player,
@@ -181,6 +199,8 @@ export function instrumentYouTubeStableControls(player: YouTubePlayerInstance): 
       seekSupported: false,
       revision: 0,
       seek: null,
+      unsettledSeek: null,
+      playedFrom: null,
       seekCallback: null,
       startOwned: false,
     };
@@ -204,6 +224,7 @@ function installSeekMethod(player: YouTubePlayerInstance, owner: PlayerInstrumen
     owner.seekCallback = null;
     const previous = owner.seek;
     owner.seek = null;
+    const previousUnsettled = owner.unsettledSeek;
     try {
       const expected = owner.expected[owner.expected.length - 1]?.activity;
       const state = expected ? (expected === 'playing' ? 1 : 2) : player.getPlayerState?.();
@@ -211,6 +232,16 @@ function installSeekMethod(player: YouTubePlayerInstance, owner: PlayerInstrumen
       const liveState = player.getPlayerState?.();
       // A repeated seek takes over the first start the video is buffering for.
       const repeatsFirstStart = liveState === 3 && previous?.fromCue === true;
+      // Each seek of a playing video brings a PLAYING of its own, so one that
+      // answers an earlier seek must not settle this one.
+      const owedPlays = isYouTubeProgrammaticSeekUnsettled(player)
+        ? (previousUnsettled?.owedPlays ?? 0)
+        : 0;
+      owner.unsettledSeek = {
+        target,
+        deadlineAt: performance.now() + SEEK_FEEDBACK_DEADLINE_MS,
+        owedPlays: owedPlays + (state === 1 || state === 3 ? 1 : 0),
+      };
       if (Number.isFinite(target) && Number.isFinite(position)) {
         owner.seek = {
           target,
@@ -226,6 +257,7 @@ function installSeekMethod(player: YouTubePlayerInstance, owner: PlayerInstrumen
       Reflect.apply(original, player, [target, allowSeekAhead]);
     } catch (error) {
       owner.seek = null;
+      owner.unsettledSeek = previousUnsettled;
       throw error;
     }
   };
@@ -265,6 +297,36 @@ export function isYouTubeProgrammaticSeekPending(player: YouTubePlayerInstance):
   return performance.now() <= owner.seek.expiresAt || owner.seek.buffering;
 }
 
+/**
+ * Whether the video has not played on at the target of the app's last seek yet.
+ * Longer than its ownership: a slow provider can still pause late for it.
+ */
+export function isYouTubeProgrammaticSeekUnsettled(player: YouTubePlayerInstance): boolean {
+  const unsettled = instrumentationByPlayer.get(player)?.unsettledSeek;
+  return !!unsettled && performance.now() <= unsettled.deadlineAt;
+}
+
+/**
+ * Whether the video stands where it has played to since its last PLAYING. A seek
+ * inside the video pauses it by itself, but away from there.
+ */
+export function hasYouTubePlayedOn(player: YouTubePlayerInstance): boolean {
+  const playedFrom = instrumentationByPlayer.get(player)?.playedFrom;
+  if (!playedFrom) return false;
+  const expected = playedFrom.position + (performance.now() - playedFrom.at) / 1000;
+  return Math.abs(player.getCurrentTime() - expected) <= NATIVE_JUMP_TOLERANCE_SEC;
+}
+
+function observePlaying(player: YouTubePlayerInstance, owner: PlayerInstrumentation): void {
+  const position = player.getCurrentTime?.() ?? NaN;
+  owner.playedFrom = { position, at: performance.now() };
+  const unsettled = owner.unsettledSeek;
+  if (!unsettled) return;
+  unsettled.owedPlays -= 1;
+  if (unsettled.owedPlays <= 0 && Math.abs(position - unsettled.target) <= 1)
+    owner.unsettledSeek = null;
+}
+
 /** Called for every raw provider state, including PLAYING→PLAYING. Preserve
  * this callback's origin even when it completes and releases the operation. */
 export function observeYouTubeProgrammaticSeekState(
@@ -275,6 +337,7 @@ export function observeYouTubeProgrammaticSeekState(
   if (!owner) return false;
   owner.startOwned = false;
   owner.seekCallback = null;
+  if (state === 1) observePlaying(player, owner);
   if (!isYouTubeProgrammaticSeekPending(player)) {
     // The video played without this seek, so its first start is over.
     if (owner.seek && (state === 1 || state === 2)) owner.seek.fromCue = false;

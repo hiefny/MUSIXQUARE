@@ -181,6 +181,18 @@ describe('app UX markup contract', () => {
     expect(links.map((link) => link.dataset.i18n)).toEqual(['account.privacy', 'account.terms']);
   });
 
+  it('leaves the install steps out of Help in the installed app only', () => {
+    const installTitles = [...appDocument.querySelectorAll('[data-i18n="help.install_app"]')];
+    expect(installTitles).toHaveLength(2);
+    for (const title of installTitles) {
+      expect(title.closest('.help-block')?.classList.contains('help-install-block')).toBe(true);
+    }
+    expect(appDocument.querySelectorAll('.help-install-block')).toHaveLength(2);
+    expect(appStylesheet).toMatch(
+      /html\.standalone \.help-install-block\s*\{\s*display:\s*none;\s*\}/u,
+    );
+  });
+
   it('uses stable cutout question icons on help titles without changing navigation icons', () => {
     const icons = [...appDocument.querySelectorAll<SVGElement>('.help-question-icon')];
     const compactNavPath = appDocument.querySelector('#btn-help-compact path')?.getAttribute('d');
@@ -298,14 +310,35 @@ describe('app UX markup contract', () => {
     );
   });
 
-  // The media picker stays open while a system audio share gets ready, and
-  // the page under it, the toast included, is inert. Its hidden status
-  // repeats each toast for screen readers (src/ui/toast.ts).
-  it('gives the media picker a hidden status that repeats toasts', () => {
-    const echoes = appDocument.querySelectorAll('[data-toast-echo]');
+  // The page under a window, the toast included, is inert. The window's
+  // hidden status repeats each toast for screen readers (src/ui/toast.ts), so
+  // a failed press in a window that stays open is still answered.
+  it.each([
+    'setup-overlay',
+    'demo-overlay',
+    'media-source-overlay',
+    'youtube-url-overlay',
+    'dialog-overlay',
+    'signaling-recovery-overlay',
+    'account-dialog-overlay',
+    'administrator-permissions-overlay',
+    'language-dialog-overlay',
+    'playlist-slots-overlay',
+    'playlist-transfer-overlay',
+    'manual-sync-overlay',
+  ])('gives %s one hidden status that repeats toasts', (id) => {
+    const overlay = appDocument.getElementById(id)!;
+    const echoes = overlay.querySelectorAll('[data-toast-echo]');
     expect(echoes).toHaveLength(1);
     const status = echoes[0]!;
-    expect(appDocument.getElementById('media-source-overlay')?.contains(status)).toBe(true);
+    // A screen reader stays inside the modal element itself.
+    const modal = overlay.matches('[aria-modal="true"]')
+      ? overlay
+      : (overlay.querySelector('[aria-modal="true"]') ?? overlay);
+    expect(modal.contains(status)).toBe(true);
+    expect(status.closest('[aria-hidden="true"], [hidden]')).toBe(
+      overlay.getAttribute('aria-hidden') === 'true' ? overlay : null,
+    );
     expect(status.getAttribute('role')).toBe('status');
     expect(status.getAttribute('aria-live')).toBe('polite');
     expect(status.getAttribute('aria-atomic')).toBe('true');
@@ -658,6 +691,52 @@ describe('app UX markup contract', () => {
     expect(appDocument.getElementById('chat-pinned-notice-text')?.getAttribute('dir')).toBe('auto');
   });
 
+  it('leaves the message two fifths of the closed chat line', () => {
+    // Written out: with repeat() Chromium cuts a short message beside free room.
+    expect(
+      declarationsForSelector('.chat-preview-text:not([data-i18n])')
+        .join('\n')
+        .replace(/\s+/gu, ' '),
+    ).toContain(`grid-template-columns: ${Array(5).fill('minmax(0, max-content)').join(' ')}`);
+    expect(declarationsForSelector('.chat-preview-label').join('\n')).toContain(
+      'grid-column: 1 / span 3',
+    );
+    expect(declarationsForSelector('.chat-preview-message').join('\n')).toContain(
+      'grid-column: 4 / span 2',
+    );
+  });
+
+  it('breaks a YouTube card title inside a word only when the word is longer than the line', () => {
+    const title = declarationsForSelector('.chat-yt-title').join('\n');
+    expect(title).toContain('overflow-wrap: anywhere');
+    expect(title).not.toContain('break-all');
+  });
+
+  it('draws the edge of the open chat sheet over its messages in contrast themes', () => {
+    const edge = declarationsForSelector('.chat-drawer.open::after').join('\n');
+    expect(edge).toContain('border: 1px solid CanvasText');
+    expect(edge).toContain('pointer-events: none');
+  });
+
+  it('keeps the command list inside a short chat sheet', () => {
+    const list = appStylesheet.match(/\.chat-cmd-suggest\s*\{([^}]*)\}/u)?.[1] ?? '';
+    // Handle row 36px (16px above and below its 4px bar), composer 58px
+    // (10px, a 40px line, 6px and the 2px underline), 4px between them.
+    expect(list.replace(/\s+/gu, ' ')).toContain(
+      '--chat-cmd-room: calc( var(--chat-live-height, var(--chat-snap-height)) - 98px - var(--safe-bottom) - var(--safe-nav-bottom, 0px) );',
+    );
+    expect(list).toMatch(/max-height:\s*min\(240px, var\(--chat-cmd-room\)\);/u);
+    // A list that fills the sheet hides the message text beside its corners.
+    expect(list).toContain('clamp(0px, calc(240px - var(--chat-cmd-room)), 5px)');
+    for (const [, shadow = ''] of appStylesheet.matchAll(
+      /\.chat-cmd-suggest[^{}]*\{[^}]*?box-shadow:([^;]*);/gu,
+    )) {
+      expect(shadow).toContain('var(--chat-cmd-rim)');
+    }
+    expect(list).toMatch(/bottom:\s*calc\(100% \+ 4px\);/u);
+    expect(list).toMatch(/overflow-y:\s*auto;/u);
+  });
+
   it('uses content-sized wrappers for every collapsible audio control panel', () => {
     for (const id of ['woofer-cutoff-control', 'reverb-sliders-area', 'eq-sliders-area']) {
       const panel = appDocument.getElementById(id);
@@ -732,7 +811,9 @@ describe('app UX markup contract', () => {
     );
 
     // Each place keeps only its open spacing; .collapsed folds it to 0.
-    expect(rules('.reverb-sliders-area')).toEqual([{ 'padding-top': '24px' }]);
+    // The settings panels reach 5px past their sliders on both sides, so a
+    // slider's focus ring is not clipped; padding keeps the sliders in place.
+    expect(rules('.reverb-sliders-area')).toEqual([{ padding: '24px 5px 0', margin: '0 -5px' }]);
     expect(rules('.device-sublist-reveal')).toEqual([{ 'padding-bottom': '16px' }]);
     // The track list's reveal reaches 4px past the list on the top and both
     // sides, so a sub-row's focus ring is not clipped; padding puts the list
@@ -767,6 +848,16 @@ describe('app UX markup contract', () => {
     expect(
       rules('.playlist-entry.is-reorder-source > .sub-playlist-reveal > .sub-playlist'),
     ).toEqual([{ opacity: '0.28' }]);
+    // A row lifted by the keyboard has no ghost, so it is the one shown full.
+    const keyboardRow = '.playlist-ul.is-keyboard-reordering .playlist-entry.is-reorder-source';
+    expect(rules(`${keyboardRow} > .track-item`)).toEqual([
+      { opacity: '1', background: 'var(--surface-2)' },
+      // Windows contrast themes drop the surface; an outline takes its place.
+      { outline: '1px solid CanvasText', 'outline-offset': '-1px' },
+    ]);
+    expect(rules(`${keyboardRow} > .sub-playlist-reveal > .sub-playlist`)).toEqual([
+      { opacity: '1' },
+    ]);
     expect(
       declarationsForSelector('.playlist-entry > .sub-playlist-reveal > .sub-playlist'),
     ).toHaveLength(1);
@@ -786,7 +877,19 @@ describe('app UX markup contract', () => {
     expect(editor?.getAttribute('role')).toBe('textbox');
     expect(editor?.getAttribute('inputmode')).toBe('text');
     expect(editor?.getAttribute('enterkeyhint')).toBe('done');
-    expect(editor?.getAttribute('aria-describedby')).toBe('manual-sync-range-hint');
+    expect(editor?.getAttribute('aria-describedby')).toBe(
+      'manual-sync-range-hint manual-sync-direction-hint',
+    );
+    // The panel says which way + and - move the sound, in view and on each nudge.
+    const directionHint = appDocument.getElementById('manual-sync-direction-hint');
+    expect(directionHint?.getAttribute('data-i18n')).toBe('player.manual_sync_hint');
+    expect(directionHint?.classList.contains('sr-only')).toBe(false);
+    expect(appStylesheet).toMatch(
+      /@media \(max-height: 420px\) \{[^@]*\.sync-direction-hint\s*\{\s*display:\s*none;\s*\}/u,
+    );
+    for (const nudge of overlay?.querySelectorAll('.sync-nudge-btn') ?? []) {
+      expect(nudge.getAttribute('aria-describedby')).toBe('manual-sync-direction-hint');
+    }
     expect(appDocument.getElementById('manual-sync-range-hint')?.textContent).toContain(
       '-9999 … +9999 ms',
     );
@@ -823,6 +926,11 @@ describe('app UX markup contract', () => {
     expect(youtubeField?.getAttribute('contenteditable')).toBe('true');
     expect(youtubeField?.getAttribute('dir')).toBe('auto');
     expect(youtubeField?.getAttribute('aria-describedby')).toBe('youtube-preview-status');
+    // A phone keyboard neither rewrites a name nor hides that Enter searches.
+    expect(youtubeField?.getAttribute('autocorrect')).toBe('off');
+    expect(youtubeField?.getAttribute('autocapitalize')).toBe('off');
+    expect(youtubeField?.getAttribute('spellcheck')).toBe('false');
+    expect(youtubeField?.getAttribute('enterkeyhint')).toBe('search');
     expect(youtubeInputWrapper?.contains(youtubeSearch ?? null)).toBe(true);
     expect(youtubeSearch?.tagName).toBe('BUTTON');
     expect((youtubeSearch as HTMLButtonElement | null)?.type).toBe('button');

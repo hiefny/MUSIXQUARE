@@ -23,20 +23,36 @@ afterEach(() => {
 });
 
 describe('locale recovery after a cached module failure', () => {
-  it('recovers on online with one data fetch and keeps later healthy events silent', async () => {
+  it('opens in the saved language through one data fetch when its module fails', async () => {
     const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => body() });
     vi.stubGlobal('fetch', fetch);
     const { initI18n, t } = await import('../index.ts');
     await initI18n();
-    expect(document.documentElement.lang).toBe('en');
-    expect(fetch).not.toHaveBeenCalled();
-    window.dispatchEvent(new Event('online'));
-    await vi.waitFor(() => expect(t('setup.host_button')).toBe(ja['setup.host_button']));
+    expect(t('setup.host_button')).toBe(ja['setup.host_button']);
     expect(document.documentElement.lang).toBe('ja');
     expect(fetch).toHaveBeenCalledExactlyOnceWith(url);
+  });
+
+  it.each([
+    ['online', () => window.dispatchEvent(new Event('online'))],
+    ['a visible page', () => document.dispatchEvent(new Event('visibilitychange'))],
+  ])('recovers on %s and keeps later healthy events silent', async (_name, retry) => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValue({ ok: true, json: async () => body() });
+    vi.stubGlobal('fetch', fetch);
+    const { initI18n, t } = await import('../index.ts');
+    await initI18n();
+    expect(document.documentElement.lang).toBe('en');
+    expect(fetch).toHaveBeenCalledOnce();
+    retry();
+    await vi.waitFor(() => expect(t('setup.host_button')).toBe(ja['setup.host_button']));
+    expect(document.documentElement.lang).toBe('ja');
+    expect(fetch).toHaveBeenCalledTimes(2);
     window.dispatchEvent(new Event('online'));
     await Promise.resolve();
-    expect(fetch).toHaveBeenCalledOnce();
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('keeps data failures retryable and deduplicates concurrent user re-selections', async () => {
@@ -47,9 +63,7 @@ describe('locale recovery after a cached module failure', () => {
     vi.stubGlobal('fetch', fetch);
     const { initI18n, setLanguageMode, t } = await import('../index.ts');
     await initI18n();
-    setLanguageMode('ja');
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetch).toHaveBeenCalledOnce();
     expect(document.documentElement.lang).toBe('en');
     setLanguageMode('ja');
     setLanguageMode('ja');
@@ -66,6 +80,7 @@ describe('locale recovery after a cached module failure', () => {
         }),
     );
     vi.stubGlobal('fetch', fetch);
+    localStorage.setItem('musixquare-lang', 'en');
     const { initI18n, setLanguageMode, t } = await import('../index.ts');
     await initI18n();
     setLanguageMode('ja');
@@ -74,7 +89,7 @@ describe('locale recovery after a cached module failure', () => {
     release({ ok: true, json: async () => body() });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.documentElement.lang).toBe('en');
-    expect(t('setup.host_button')).toBe('Create a Room');
+    expect(t('setup.host_button')).toBe('Create a room');
     setLanguageMode('ja');
     await vi.waitFor(() => expect(document.documentElement.lang).toBe('ja'));
     expect(fetch).toHaveBeenCalledOnce();

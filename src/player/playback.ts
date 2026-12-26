@@ -32,7 +32,11 @@ import {
   shouldWaitForRemoteShare,
 } from '../share/remote-share.ts';
 import { registerHandlers, verifyOperator } from '../network/protocol.ts';
-import { clearGuestFilePause, rememberGuestFilePause } from './guest-file-pause.ts';
+import {
+  clearGuestFilePause,
+  rememberGuestFilePause,
+  takeInterruptedGuestFile,
+} from './guest-file-pause.ts';
 import { beginFileRequest, sendFileRequest } from '../network/file-request-authority.ts';
 import type { AnyProtocolMsg, DataConnection, QueueItemId, ResidentFile } from '../types/index.ts';
 import {
@@ -224,6 +228,32 @@ function requestCurrentFile(queueItemId: QueueItemId, name: string, reason: stri
     name,
     reason,
   });
+}
+
+/**
+ * A demo stopped this file while it was arriving. The host has it loaded again
+ * when it sends its position after the demo, so ask then: the file is on its
+ * way before the host plays. Without it, the next PLAY makes the same request.
+ */
+function requestInterruptedFile(queueItemId: QueueItemId): void {
+  const item = getQueueItemById(queueItemId);
+  if (
+    item?.type !== 'file' ||
+    hasOwnedAudioBuffer(queueItemId) ||
+    getState('playback.lifecycle') !== PLAYBACK_STATE.IDLE ||
+    getState('transfer.state') !== TRANSFER_STATE.IDLE ||
+    getState('network.connectionType') === 'unknown' ||
+    isTrackFailed(getTrackKeyFromItem(item))
+  )
+    return;
+  if (isRemoteGuest() || isGuestR2FileDelivery(queueItemId)) {
+    if (!shouldWaitForRemoteShare()) return;
+    prepareRemoteShareWait(queueItemId, item.name, getRemoteWaitSessionId());
+    requestCurrentFile(queueItemId, item.name, 'remote_share_wait');
+    return;
+  }
+  setRecoveryTarget(queueItemId, item.name);
+  requestCurrentFile(queueItemId, item.name, 'no_buffer');
 }
 
 function setRecoveryTarget(queueItemId: QueueItemId, name: string): void {
@@ -682,9 +712,8 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
   setPendingPlayTime(undefined);
 
   // Host reached end of playlist (Repeat OFF). Short-circuit: skip the
-  // regular pause() path which would flash a "일시정지" toast before the
-  // "재생목록 끝" toast overwrites it. Just stop everything and clear
-  // the stale track meta so title/indicator mirror the host's reset.
+  // regular pause() path. Just stop everything and clear the stale track
+  // meta so title/indicator mirror the host's reset.
   if (endOfPlaylist) {
     clearGuestFilePause();
     log.debug('[Guest] Host signalled end of playlist. Clearing track meta');
@@ -710,11 +739,18 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
   // pause() intentionally no-ops once file ownership is already paused, so
   // doing the lifecycle transition first can leave audio audible while the UI
   // looks stopped.
-  pause(time, { holdVisualizer: isUserPause, showToast: isUserPause });
+  pause(time, { holdVisualizer: isUserPause });
 
   // Regular PAUSE enters PAUSED only after the transport has stopped;
   // endOfPlaylist=true returned through the terminal branch above.
   transition({ type: 'PAUSE', time, queueItemId: incomingQueueItemId, endOfPlaylist });
+  if (
+    incomingQueueItemId &&
+    data.reason === 'seek' &&
+    !getState('demo.active') &&
+    takeInterruptedGuestFile(incomingQueueItemId)
+  )
+    requestInterruptedFile(incomingQueueItemId);
 }
 
 /** The room's running file for one device, which joins it without moving the others. */

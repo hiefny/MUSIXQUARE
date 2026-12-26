@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
@@ -101,6 +101,13 @@ function clearLocatorSpies(): void {
   locators.followAfterRender.mockClear();
   locators.jumpAfterRender.mockClear();
 }
+
+// Korean is a lazy dictionary; once loaded, switching to it is synchronous.
+beforeAll(async () => {
+  setLanguageMode('ko');
+  await vi.dynamicImportSettled();
+  setLanguageMode('en');
+});
 
 beforeEach(() => {
   resetState();

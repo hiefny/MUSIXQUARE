@@ -2,8 +2,14 @@
 
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { playUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
 import { t } from '../../i18n/index.ts';
 import { initClearableEditors } from '../clearable-editors.ts';
+
+vi.mock('../../audio/ui-sounds.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../audio/ui-sounds.ts')>()),
+  playUiTouchSoundForPress: vi.fn(),
+}));
 
 type ClearableEditorsController = ReturnType<typeof initClearableEditors>;
 
@@ -126,6 +132,7 @@ describe('clear button behavior', () => {
 
     button?.click();
 
+    expect(playUiTouchSoundForPress).toHaveBeenCalledOnce();
     expect(input.value).toBe('');
     expect(events).toEqual(['input', 'change']);
     expect(document.activeElement).toBe(input);
@@ -462,7 +469,12 @@ describe('clear button accessibility and layout', () => {
     expect(clearButtonFor(input.id)?.style.left).toBe('116px');
   });
 
-  it('keeps the YouTube clear action inside the editor and outside the search hit area', () => {
+  // 196px is a common phone, 164px a phone 320px wide.
+  it.each([
+    [196, 'ltr'],
+    [164, 'ltr'],
+    [164, 'rtl'],
+  ])('keeps the YouTube clear action out of the search hit area at %ipx %s', (width, dir) => {
     document.body.innerHTML = `
       <div class="yt-search-input-wrapper">
         <div id="youtube-url-input" contenteditable="true">city pop</div>
@@ -471,28 +483,69 @@ describe('clear button accessibility and layout', () => {
     `;
     const editor = document.getElementById('youtube-url-input') as HTMLDivElement;
     const search = document.getElementById('youtube-search-btn') as HTMLButtonElement;
-    const editorRect = { ...RECT, width: 196, right: 216 } as DOMRect;
-    const searchRect = {
-      ...RECT,
-      x: 216,
-      left: 216,
-      width: 44,
-      right: 260,
-    } as DOMRect;
+    editor.style.direction = dir;
+    const editorRect = { ...RECT, x: 64, left: 64, width, right: 64 + width } as DOMRect;
+    const searchLeft = dir === 'rtl' ? 20 : editorRect.right;
     renderRect(editor, editorRect);
-    renderRect(search, searchRect);
+    renderRect(search, {
+      ...RECT,
+      x: searchLeft,
+      left: searchLeft,
+      width: 44,
+      right: searchLeft + 44,
+    } as DOMRect);
 
     controller = initClearableEditors();
 
     const clear = clearButtonFor(editor.id);
     expect(editor.nextElementSibling).toBe(clear);
     expect(clear?.nextElementSibling).toBe(search);
-    expect(
-      Number.parseFloat(clear?.style.left || 'NaN') +
-        Number.parseFloat(clear?.style.width || 'NaN'),
-    ).toBeLessThanOrEqual(searchRect.left);
+    const clearLeft = Number.parseFloat(clear?.style.left || 'NaN');
+    expect(clearLeft).toBeGreaterThanOrEqual(editorRect.left);
+    expect(clearLeft + Number.parseFloat(clear?.style.width || 'NaN')).toBeLessThanOrEqual(
+      editorRect.right,
+    );
     expect(editor.style.getPropertyValue('--clearable-editor-reserved-space')).toBe('48px');
   });
+
+  it.each([
+    [44, 30],
+    [122, 108],
+  ])('keeps the YouTube clear action on the last line of a %ipx tall field', (height, top) => {
+    document.body.innerHTML =
+      '<div id="youtube-url-input" contenteditable="true">https://youtu.be/AAAAAAAAAAA</div>';
+    const editor = document.getElementById('youtube-url-input') as HTMLDivElement;
+    renderRect(editor, { ...RECT, height, bottom: RECT.top + height } as DOMRect);
+
+    controller = initClearableEditors();
+
+    // The search button is 44px high and sits at the field's lower edge.
+    expect(clearButtonFor(editor.id)?.style.top).toBe(`${top}px`);
+  });
+
+  // A 44px line is 66px high on a page scaled up for a big desktop window.
+  it.each([
+    ['1.5', 66, 41],
+    ['1.5', 183, 158],
+  ])(
+    'keeps the YouTube clear action level with the search button at scale %s in a %ipx tall field',
+    (scale, height, top) => {
+      document.body.style.setProperty('--desktop-ui-scale', scale);
+      document.body.innerHTML =
+        '<div id="youtube-url-input" contenteditable="true">https://youtu.be/AAAAAAAAAAA</div>';
+      const editor = document.getElementById('youtube-url-input') as HTMLDivElement;
+      renderRect(editor, { ...RECT, height, bottom: RECT.top + height } as DOMRect);
+
+      try {
+        controller = initClearableEditors();
+
+        // The search button is 66px high here, so its middle is 33px above the edge.
+        expect(clearButtonFor(editor.id)?.style.top).toBe(`${top}px`);
+      } finally {
+        document.body.style.removeProperty('--desktop-ui-scale');
+      }
+    },
+  );
 });
 
 describe('clear affordance styling', () => {

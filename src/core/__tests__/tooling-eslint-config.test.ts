@@ -52,7 +52,6 @@ describe('tooling ESLint and runtime TypeScript profiles', () => {
       2,
     ],
     ['browser/service-worker.ts', './tsconfig.service-worker.json', 2],
-    ['browser/ui-kit/app/entry.tsx', './tsconfig.ui-kit.json', 2],
     [
       'cloudflare/app-worker.ts',
       [

@@ -274,7 +274,7 @@ describe('bounded file transport preparation', () => {
     await advance();
     expect(pending).toHaveLength(2);
 
-    pause(100, { showToast: false });
+    pause(100);
     pending[1]!.resolve();
     await expect(start).resolves.toBe(false);
     expect(pending[1]!.signal?.aborted).toBe(true);
@@ -824,7 +824,7 @@ describe('bounded file transport preparation', () => {
       await advance();
       bus.emit('sync:nudge', 100);
       await advance(100);
-      if (successor === 'pause') pause(700, { showToast: false });
+      if (successor === 'pause') pause(700);
       else {
         stopAllMedia({ cancelInFlight: true });
         setState('playback.mode', successor);
@@ -957,7 +957,7 @@ describe('bounded file transport preparation', () => {
       setPlaybackFilePlaying();
       const start = hostSeek(100);
       await advance();
-      if (successor === 'pause') pause(100, { showToast: false });
+      if (successor === 'pause') pause(100);
       else setState('playback.mode', successor);
       await advance(100);
       expect(pending[0]!.signal?.aborted).toBe(true);

@@ -34,19 +34,30 @@ vi.mock('../../i18n/index.ts', () => ({
 }));
 
 import { animateTransition } from '../dom.ts';
-import { setupRenderActions, setupRenderActionsInTransition } from '../setup-shared.ts';
+import {
+  hideSetupOverlay,
+  setupRenderActions,
+  setupRenderActionsInTransition,
+  setupShowCodeArea,
+  setupShowWelcome,
+} from '../setup-shared.ts';
 
 const WELCOME = [
   { id: 'btn-setup-host', textKey: 'setup.host_button' as const, kind: 'primary' as const },
   { id: 'btn-setup-guest', textKey: 'setup.guest_button' as const, kind: 'secondary' as const },
 ];
 const waiting = [
-  { id: 'btn-setup-back', ariaLabel: 'back', kind: 'icon-only' as const },
-  { id: 'btn-setup-confirm', text: 'wait', kind: 'secondary' as const, disabled: true },
+  { id: 'btn-setup-back', ariaLabelKey: 'dialog.go_back' as const, kind: 'icon-only' as const },
+  {
+    id: 'btn-setup-confirm',
+    textKey: 'common.wait' as const,
+    kind: 'secondary' as const,
+    disabled: true,
+  },
 ];
 const ready = [
-  { id: 'btn-setup-back', ariaLabel: 'back', kind: 'icon-only' as const },
-  { id: 'btn-setup-confirm', text: 'start', kind: 'primary' as const },
+  { id: 'btn-setup-back', ariaLabelKey: 'dialog.go_back' as const, kind: 'icon-only' as const },
+  { id: 'btn-setup-confirm', textKey: 'common.start' as const, kind: 'primary' as const },
 ];
 
 /** The visible actions as `layout:id,id` (with each button's text). */
@@ -90,6 +101,59 @@ describe('setup actions inside the area transition', () => {
     else Reflect.deleteProperty(document, 'startViewTransition');
   });
 
+  describe('keyboard focus', () => {
+    beforeEach(() => {
+      Reflect.deleteProperty(document, 'startViewTransition');
+      document.body.innerHTML = `
+        <div id="setup-overlay" class="active">
+          <div id="setup-welcome-area" style="display: flex"><h2>Hello</h2></div>
+          <div id="setup-code-area" hidden><h2>Start</h2></div>
+          <div id="setup-actions"></div>
+        </div>
+        <div id="tab-play" class="tab-content active" tabindex="-1"></div>`;
+      setupRenderActions(WELCOME, 'vertical');
+    });
+    const heading = (area: string) => document.querySelector<HTMLElement>(`#${area} h2`);
+    const showCodeStep = () => {
+      setupShowWelcome(false);
+      setupShowCodeArea(true);
+      setupRenderActions(waiting, 'horizontal-with-back');
+    };
+
+    it('goes to the title of the next step, and does not move again when its code is ready', () => {
+      document.getElementById('btn-setup-host')!.focus();
+
+      showCodeStep();
+      expect(document.activeElement).toBe(heading('setup-code-area'));
+
+      const back = document.getElementById('btn-setup-back')!;
+      back.focus();
+      setupRenderActions(ready, 'horizontal-with-back');
+      expect(document.activeElement).toBe(document.getElementById('btn-setup-back'));
+      expect(document.activeElement).not.toBe(back);
+    });
+
+    it('takes no focus on the first screen or from a control elsewhere', () => {
+      expect(document.activeElement).toBe(document.body);
+      const elsewhere = document.body.appendChild(document.createElement('button'));
+      elsewhere.focus();
+
+      showCodeStep();
+
+      expect(document.activeElement).toBe(elsewhere);
+    });
+
+    it('goes to the open tab when the start screen closes', () => {
+      showCodeStep();
+      setupRenderActions(ready, 'horizontal-with-back');
+      document.getElementById('btn-setup-confirm')!.focus();
+
+      hideSetupOverlay();
+
+      expect(document.activeElement).toBe(document.getElementById('tab-play'));
+    });
+  });
+
   it('keeps the outgoing buttons for the snapshot and swaps them with the areas', async () => {
     const onRendered = vi.fn(() => {
       expect(document.getElementById('btn-setup-confirm')).not.toBeNull();
@@ -114,7 +178,9 @@ describe('setup actions inside the area transition', () => {
     updates.forEach((update) => update());
 
     expect(document.getElementById('setup-welcome-area')!.hidden).toBe(true);
-    expect(describeActions()).toBe('horizontal-with-back:btn-setup-back,btn-setup-confirm(start)');
+    expect(describeActions()).toBe(
+      'horizontal-with-back:btn-setup-back,btn-setup-confirm(common.start)',
+    );
     expect(onRendered).toHaveBeenCalledOnce();
   });
 
@@ -127,7 +193,9 @@ describe('setup actions inside the area transition', () => {
     await Promise.resolve();
     updates.forEach((update) => update());
 
-    expect(describeActions()).toBe('horizontal-with-back:btn-setup-back,btn-setup-confirm(start)');
+    expect(describeActions()).toBe(
+      'horizontal-with-back:btn-setup-back,btn-setup-confirm(common.start)',
+    );
     expect(onRendered).not.toHaveBeenCalled();
   });
 
@@ -137,7 +205,9 @@ describe('setup actions inside the area transition', () => {
 
     setupRenderActionsInTransition(ready, 'horizontal-with-back', onRendered);
 
-    expect(describeActions()).toBe('horizontal-with-back:btn-setup-back,btn-setup-confirm(start)');
+    expect(describeActions()).toBe(
+      'horizontal-with-back:btn-setup-back,btn-setup-confirm(common.start)',
+    );
     expect(onRendered).toHaveBeenCalledOnce();
   });
 });

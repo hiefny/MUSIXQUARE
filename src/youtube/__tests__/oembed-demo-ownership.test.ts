@@ -81,13 +81,12 @@ vi.mock('../../ui/setup-shared.ts', () => ({ hideSetupOverlay: vi.fn() }));
 vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
   animateTransition: (callback: () => void) => callback(),
+  restorePageFocus: vi.fn(),
+  setDisabledKeepingFocus: vi.fn(),
+  syncOverlayStateAfterExternalLock: vi.fn(),
+  runWithoutViewTransitions: (callback: () => void) => callback(),
   updateOverlayOpenClass: vi.fn(),
 }));
-vi.mock('../../ui/theme-chrome.ts', () => ({
-  syncAppThemeChrome: vi.fn(),
-  syncDemoThemeChrome: vi.fn(),
-}));
-
 class DemoXHR {
   static pending: DemoXHR[] = [];
   status = 200;

@@ -26,7 +26,7 @@ const COMPLETION_MESSAGES = {
   it: 'Aggiornamento completato',
   ja: 'アップデートが適用されました',
   kn: 'ನವೀಕರಣ ಪೂರ್ಣಗೊಂಡಿದೆ',
-  ko: '업데이트가 적용되었어요',
+  ko: '업데이트가 적용됐어요',
   ml: 'അപ്‌ഡേറ്റ് പൂർത്തിയായി',
   mr: 'अपडेट पूर्ण झाले',
   ms: 'Kemas kini selesai',

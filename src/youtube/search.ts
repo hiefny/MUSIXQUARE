@@ -10,6 +10,7 @@ import { isCapabilityChallengeCancelled } from '../core/capability.ts';
 import { bus } from '../core/events.ts';
 import { t } from '../i18n/index.ts';
 import { getState } from '../core/state.ts';
+import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { MSG, DELAY } from '../core/constants.ts';
 import { setManagedTimer, clearManagedTimer, delay } from '../core/timers.ts';
 // Import broadcast from the peer-state leaf, not the network/peer facade —
@@ -30,13 +31,26 @@ import {
   YOUTUBE_PLAYLIST_MANIFEST_TIMEOUT_MS,
 } from './constants.ts';
 import { fetchWithTimeout, normalizeExternalTitle } from './oembed.ts';
+import { isYouTubeUnreachable } from './lookup-failure.ts';
+import {
+  extractYouTubePlaylistId,
+  extractYouTubeVideoId,
+  getAddablePlaylistId,
+  getYouTubeSourceUrl,
+  looksLikeUrl,
+  pickYouTubeLink,
+  YouTubePlaylistRefusedError,
+  YouTubePlaylistTooLongError,
+} from './playlist-source.ts';
 import { applyUserTextFontFallback } from '../ui/user-text-font.ts';
 import { setTextInPlace } from '../ui/text-in-place.ts';
 import { cancelResponseBody, readBoundedJsonResponse } from '../core/request-lifetime.ts';
 
 const YOUTUBE_SEARCH_ENDPOINT = '/api/youtube-search';
 const YOUTUBE_PLAYLIST_MANIFEST_ENDPOINT = '/api/youtube-playlist-manifest';
-const YOUTUBE_SEARCH_TIMEOUT_MS = 8000;
+// Longer than the server's own wait for YouTube (UPSTREAM_JSON_TIMEOUT_MS in
+// cloudflare/app-worker.ts, 10 s), so an answer it still gets is not dropped.
+const YOUTUBE_SEARCH_TIMEOUT_MS = 12_000;
 const YOUTUBE_CONTROL_RESPONSE_MAX_BYTES = 256 * 1024;
 const YOUTUBE_OEMBED_RESPONSE_MAX_BYTES = 64 * 1024;
 const YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS = 5_000;
@@ -92,43 +106,22 @@ interface YouTubePlaylistManifestCacheEntry {
 
 // ─── URL Extraction ────────────────────────────────────────────────
 
-const VIDEO_PATTERNS = [
-  /(?:youtube\.com\/watch\?(?:[^&]*&)*v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})(?![a-zA-Z0-9_-])/,
-  /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})(?![a-zA-Z0-9_-])/,
-  /youtube\.com\/live\/([a-zA-Z0-9_-]{11})(?![a-zA-Z0-9_-])/,
-];
-
-export function extractYouTubeVideoId(url: string): string | null {
-  // Hostnames are case-insensitive; paths, query names and video IDs are not.
-  const normalizedHost = url.replace(
-    /^((?:[a-z][a-z0-9+.-]*:)?\/\/)?([^/?#]+)/i,
-    (_authority, prefix: string | undefined, host: string) =>
-      `${prefix || ''}${host.toLowerCase()}`,
-  );
-  for (const pattern of VIDEO_PATTERNS) {
-    const match = normalizedHost.match(pattern);
-    if (match) return match[1];
-  }
-  return null;
-}
-
-export function isYouTubeLiveUrl(url: string): boolean {
-  return /(?:^|\/\/|www\.)youtube\.com\/live\/[a-zA-Z0-9_-]{11}(?:[/?#&]|$)/i.test(
-    String(url || ''),
-  );
-}
-
-export function extractYouTubePlaylistId(url: string): string | null {
-  const match = url.match(/[?&]list=([a-zA-Z0-9_-]+)/);
-  return match ? match[1] : null;
-}
-
-function looksLikeUrl(value: string): boolean {
-  return /^[a-z][a-z0-9+.-]*:\/\//i.test(value) || /^www\./i.test(value);
-}
+export {
+  extractYouTubePlaylistId,
+  extractYouTubeVideoId,
+  isYouTubeLiveUrl,
+} from './playlist-source.ts';
 
 function normalizeSearchQuery(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
+}
+
+/** The search reads no more of a query (QUERY_MAX_LENGTH in
+ *  cloudflare/app-worker.ts; search.test.ts keeps the two equal). */
+const YOUTUBE_SEARCH_QUERY_MAX_LENGTH = 120;
+
+function isLongSearchQuery(query: string): boolean {
+  return query.length > YOUTUBE_SEARCH_QUERY_MAX_LENGTH;
 }
 
 export function getYouTubeInputIntent(value: string): YouTubeInputIntent {
@@ -137,8 +130,9 @@ export function getYouTubeInputIntent(value: string): YouTubeInputIntent {
     return { kind: 'empty', raw, videoId: null, playlistId: null, query: null };
   }
 
-  const videoId = extractYouTubeVideoId(raw);
-  const playlistId = extractYouTubePlaylistId(raw);
+  const link = pickYouTubeLink(raw);
+  const videoId = extractYouTubeVideoId(link);
+  const playlistId = extractYouTubePlaylistId(link);
 
   if (videoId) {
     return { kind: 'video-url', raw, videoId, playlistId, query: null };
@@ -218,11 +212,19 @@ function normalizeSearchResults(value: unknown): YouTubeSearchResult[] {
     .filter((item): item is YouTubeSearchResult => !!item);
 }
 
+/** The search quota or this device's rate limit is spent. When it comes back
+ *  is not known here; a pasted link still works. */
+class YouTubeSearchLimitedError extends Error {}
+
 export async function fetchYouTubeSearchResults(
   query: string,
   externalSignal?: AbortSignal,
 ): Promise<YouTubeSearchResult[]> {
-  const normalizedQuery = normalizeSearchQuery(query);
+  // A pasted text can be longer than an address may be, so send only what the
+  // search reads, without half of a character at the cut.
+  const normalizedQuery = normalizeSearchQuery(query)
+    .slice(0, YOUTUBE_SEARCH_QUERY_MAX_LENGTH)
+    .replace(/[\uD800-\uDBFF]$/u, '');
   if (!normalizedQuery) return [];
 
   const cached = searchCacheGet(normalizedQuery);
@@ -248,7 +250,8 @@ export async function fetchYouTubeSearchResults(
     }
     const reason = payload.reason || payload.error || 'unknown';
     const detail = payload.message ? `: ${payload.message}` : '';
-    throw new Error(`YouTube search HTTP ${response.status} (${reason})${detail}`);
+    const message = `YouTube search HTTP ${response.status} (${reason})${detail}`;
+    throw response.status === 429 ? new YouTubeSearchLimitedError(message) : new Error(message);
   }
 
   const results = normalizeSearchResults(
@@ -256,6 +259,23 @@ export async function fetchYouTubeSearchResults(
   );
   searchCacheSet(normalizedQuery, results);
   return results;
+}
+
+/** YouTube's answers that a list is missing, private, or never handed out
+ *  (Watch later). A spent quota or a key problem is about the server, not the
+ *  list, so any other reason stays a failure worth another try. */
+const PLAYLIST_REFUSAL_REASONS = new Set([
+  'playlistNotFound',
+  'playlistItemsNotAccessible',
+  'playlistOperationUnsupported',
+]);
+
+function isPlaylistRefusal(payload: YouTubeSearchErrorPayload): boolean {
+  return (
+    payload.error === 'YOUTUBE_PLAYLIST_HAS_NO_PLAYABLE_ENTRY' ||
+    payload.upstreamStatus === 404 ||
+    PLAYLIST_REFUSAL_REASONS.has(payload.reason ?? '')
+  );
 }
 
 export async function resolveYouTubePlaylistManifest(
@@ -280,7 +300,12 @@ export async function resolveYouTubePlaylistManifest(
       YOUTUBE_CONTROL_RESPONSE_MAX_BYTES,
     ).catch(() => ({}))) as YouTubeSearchErrorPayload;
     const reason = payload.error || payload.reason || response.statusText || 'unknown';
-    throw new Error(`YouTube playlist manifest HTTP ${response.status} (${reason})`);
+    const message = `YouTube playlist manifest HTTP ${response.status} (${reason})`;
+    if (payload.error === 'YOUTUBE_PLAYLIST_MANIFEST_TOO_LARGE') {
+      throw new YouTubePlaylistTooLongError(message);
+    }
+    if (isPlaylistRefusal(payload)) throw new YouTubePlaylistRefusedError(message);
+    throw new Error(message);
   }
 
   const value: unknown = await readBoundedJsonResponse(
@@ -387,6 +412,11 @@ function bindSearchScrollMask(): void {
   if (!resultsEl || resultsEl.dataset.scrollMaskBound === '1') return;
   resultsEl.dataset.scrollMaskBound = '1';
   resultsEl.addEventListener('scroll', () => updateSearchScrollMask(), { passive: true });
+  // The list fills the sheet, so a resized window or a taller box changes
+  // whether it scrolls.
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => updateSearchScrollMask()).observe(resultsEl);
+  }
 }
 
 /**
@@ -418,13 +448,39 @@ function setStatus(key: I18nKey, tone: 'rest' | 'error' = 'rest'): void {
   else input?.removeAttribute('aria-invalid');
 }
 
-type YouTubePrimaryMode = 'off' | 'search' | 'busy' | 'add';
+/**
+ * Says once that the previewed link can be added. The card takes the place of
+ * the line, so the line stays hidden: its new text is only the box's
+ * description, and a separate region speaks, starting with the card's title.
+ */
+function announcePreviewReady(): void {
+  const status = getStatusText();
+  if (status?.hidden) {
+    setStatus('youtube.search_selected');
+    status.hidden = true;
+  }
+  const announcement = document.getElementById('youtube-preview-announcement');
+  if (!announcement) return;
+  const names = ['youtube-preview-title', 'youtube-preview-channel'].map(
+    (id) => document.getElementById(id)?.innerText,
+  );
+  // A line that shows speaks for itself.
+  const ready = status?.hidden ? t('youtube.search_selected') : '';
+  announcement.textContent = [...names, ready].filter(Boolean).join('\n');
+}
+
+function clearPreviewAnnouncement(): void {
+  document.getElementById('youtube-preview-announcement')?.replaceChildren();
+}
+
+type YouTubePrimaryMode = 'off' | 'search' | 'busy' | 'add' | 'retry';
 
 const YOUTUBE_PRIMARY_LABELS: Record<YouTubePrimaryMode, I18nKey> = {
   off: 'player.play_start',
   search: 'youtube.search_button',
   busy: 'common.wait',
   add: 'player.play_start',
+  retry: 'common.retry',
 };
 
 /**
@@ -450,13 +506,14 @@ function setButtonBusyFocus(button: HTMLButtonElement, state: 'busy' | 'on' | 'o
  * 2026-11-03): 'off' on an empty box or a link it cannot add, 'search' while
  * a query is typed and nothing is picked (it runs the same search as Enter
  * and the magnifier), 'busy' while a search, a link lookup or the iOS prime
- * wait runs, and 'add' once a result is picked or a link previews.
+ * wait runs, 'add' once a result is picked or a link previews, and 'retry'
+ * when a link lookup got no answer, which looks the same link up again.
  * data-mode tells src/ui/player-controls.ts which action a click takes.
  */
 export function setYouTubePrimaryButton(mode: YouTubePrimaryMode): void {
   const playBtn = document.getElementById('youtube-play-btn') as HTMLButtonElement | null;
   if (!playBtn) return;
-  const enabled = mode === 'search' || mode === 'add';
+  const enabled = mode === 'search' || mode === 'add' || mode === 'retry';
   if (mode === 'busy') setButtonBusyFocus(playBtn, 'busy');
   playBtn.disabled = !enabled;
   const label = YOUTUBE_PRIMARY_LABELS[mode];
@@ -466,6 +523,17 @@ export function setYouTubePrimaryButton(mode: YouTubePrimaryMode): void {
   if (mode === 'busy') playBtn.setAttribute('aria-busy', 'true');
   else playBtn.removeAttribute('aria-busy');
   if (mode !== 'busy') setButtonBusyFocus(playBtn, enabled ? 'on' : 'off');
+}
+
+/**
+ * Says why the link or the search leads to nothing. The button changes first:
+ * with a longer label the buttons can need a second row, and the line is brought
+ * into view in the space that is left.
+ */
+function showInputProblem(key: I18nKey, button: YouTubePrimaryMode): void {
+  setStatus(key, 'error');
+  setYouTubePrimaryButton(button);
+  bus.emit('youtube:input-problem-shown');
 }
 
 function setYouTubeSearchButton(enabled: boolean, busy = false): void {
@@ -612,6 +680,7 @@ function renderSearchResults(query: string, results: YouTubeSearchResult[]): voi
   if (results.length > 0) {
     selectSearchResult(results[0], query);
     resultsEl.scrollTop = 0;
+    bus.emit('youtube:search-results-shown');
     scheduleSearchScrollbarRelayout();
   } else {
     clearSearchResults();
@@ -654,14 +723,24 @@ export async function searchYouTubeFromInput(inputValue: string): Promise<void> 
     // still typed, so offer the search again without the red error line.
     if (isCapabilityChallengeCancelled(e)) {
       clearSearchResults();
-      setStatus('youtube.search_prompt');
+      setStatus(
+        isLongSearchQuery(intent.query) ? 'youtube.search_prompt_long' : 'youtube.search_prompt',
+      );
       setYouTubePrimaryButton('search');
       return;
     }
     log.warn('[YouTube Search] Fetch failed:', e);
     clearSearchResults();
-    setStatus('youtube.search_failed', 'error');
-    setYouTubePrimaryButton('search');
+    // A timeout says nothing sure about the connection, so it only asks for
+    // another try.
+    showInputProblem(
+      e instanceof YouTubeSearchLimitedError
+        ? 'youtube.search_limited'
+        : e instanceof TypeError || isBrowserReportedOffline()
+          ? 'error.network_issue'
+          : 'youtube.search_failed',
+      'search',
+    );
   } finally {
     if (_searchAbort === abort) {
       _searchAbort = null;
@@ -671,7 +750,9 @@ export async function searchYouTubeFromInput(inputValue: string): Promise<void> 
 }
 
 export function clearYouTubeInputState(): void {
+  _previewRefusedPlaylistId = null;
   clearPreviewDebounce();
+  clearPreviewAnnouncement();
   abortSearch();
   clearSearchResults();
   _latestSearchQuery = '';
@@ -693,7 +774,23 @@ export function clearYouTubeInputState(): void {
 let _previewAbort: AbortController | null = null;
 let _previewGeneration = 0;
 
-type PreviewManifestPrefetchResult = 'ready' | 'failed';
+/** The list the previewed link names although YouTube refuses it. The sheet
+ *  then offers only the link's video. */
+let _previewRefusedPlaylistId: string | null = null;
+
+/** Read by the submit before it closes the sheet: a refused list needs no
+ *  second request, so the video still starts inside the press. */
+export function isPreviewedYouTubePlaylistRefused(playlistId: string): boolean {
+  return _previewRefusedPlaylistId === playlistId;
+}
+
+type PreviewManifestPrefetchResult = 'ready' | Error;
+
+/** What YouTube's title lookup answers for a missing, private or
+ *  non-embeddable video. Any other failure says nothing about the link. */
+const OEMBED_REFUSAL_STATUSES = new Set([400, 401, 403, 404]);
+
+class YouTubePreviewRefusedError extends Error {}
 
 function abortPreviewRequest(): void {
   if (_previewAbort) {
@@ -712,18 +809,15 @@ function prefetchPreviewPlaylistManifest(
 
   return resolveYouTubePlaylistManifest(playlistId, signal)
     .then((manifest) => {
-      if (signal.aborted) return 'failed' as const;
+      if (signal.aborted) return new Error('Preview closed');
       cachePreviewPlaylistManifest(manifest);
       return 'ready' as const;
     })
     .catch((error: unknown) => {
       if (!signal.aborted) {
-        log.warn(
-          '[YouTube Preview] Playlist manifest prefetch failed; submit will retry complete manifest acquisition:',
-          error,
-        );
+        log.warn('[YouTube Preview] Playlist manifest prefetch failed:', error);
       }
-      return 'failed' as const;
+      return error instanceof Error ? error : new Error(String(error));
     });
 }
 
@@ -734,8 +828,8 @@ async function waitForPreviewManifestBudget(
 ): Promise<PreviewManifestPrefetchResult | 'timeout' | 'aborted'> {
   if (signal.aborted) return 'aborted';
 
+  // A list that has already answered wins also once the budget is spent.
   const remainingMs = Math.max(0, YOUTUBE_PLAYLIST_PREVIEW_BUDGET_MS - (Date.now() - startedAt));
-  if (remainingMs === 0) return 'timeout';
 
   return new Promise((resolve) => {
     let settled = false;
@@ -760,6 +854,78 @@ export function clearPreviewDebounce(): void {
   abortPreviewRequest();
 }
 
+/** Ask YouTube for the name, picture and channel of one address. */
+async function fetchPreviewMetadata(
+  sourceUrl: string,
+  signal: AbortSignal,
+): Promise<Record<string, unknown>> {
+  const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(sourceUrl)}&format=json`;
+  const response = await fetchWithTimeout(oembedUrl, OEMBED_FETCH_TIMEOUT_MS, signal);
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    const message = `YouTube oEmbed HTTP ${response.status}`;
+    throw OEMBED_REFUSAL_STATUSES.has(response.status)
+      ? new YouTubePreviewRefusedError(message)
+      : new Error(message);
+  }
+  return (await readBoundedJsonResponse(response, YOUTUBE_OEMBED_RESPONSE_MAX_BYTES)) as Record<
+    string,
+    unknown
+  >;
+}
+
+function renderPreviewCard(data: Record<string, unknown>): void {
+  const thumb = document.getElementById('youtube-preview-thumb') as HTMLImageElement | null;
+  const title = document.getElementById('youtube-preview-title');
+  const chan = document.getElementById('youtube-preview-channel');
+  if (thumb) {
+    if (typeof data.thumbnail_url === 'string' && data.thumbnail_url) {
+      // Always keep the thumb visible. If the actual fetch fails
+      // (CSP, referrer policy, regional ytimg block, SW cache
+      // mismatch on iOS WebView, etc.) the .yt-preview-thumb CSS
+      // already paints a black 16:9 box via `background: #000` —
+      // far better UX than collapsing the row entirely. Earlier
+      // versions ran an onerror that hid the element, but that
+      // turned every transient image-fetch hiccup into a stuck
+      // empty card, which is what the launch-day reports caught.
+      thumb.hidden = false;
+      thumb.onerror = null;
+      thumb.onload = null;
+      thumb.src = data.thumbnail_url;
+    } else {
+      thumb.hidden = true;
+    }
+  }
+  if (title) {
+    title.innerText = normalizeExternalTitle(data?.title);
+    applyUserTextFontFallback(title, title.innerText);
+  }
+  if (chan) {
+    chan.innerText = normalizeExternalTitle(data?.author_name);
+    applyUserTextFontFallback(chan, chan.innerText);
+  }
+}
+
+/** Another link is needed: nothing here can be added. */
+function showLinkRefusal(error: unknown): void {
+  hidePreviewCard();
+  showInputProblem(
+    error instanceof YouTubePlaylistTooLongError
+      ? 'youtube.playlist_too_long'
+      : 'youtube.link_refused',
+    'off',
+  );
+}
+
+/** The link may be fine: Retry looks the same link up again. */
+function showLookupFailure(error: unknown): void {
+  hidePreviewCard();
+  showInputProblem(
+    isYouTubeUnreachable(error) ? 'error.network_issue' : 'youtube.fetch_failed',
+    'retry',
+  );
+}
+
 export function fetchYouTubePreview(url: string): void {
   const previewContainer = document.getElementById('youtube-preview');
   const statusText = document.getElementById('youtube-preview-status');
@@ -769,6 +935,8 @@ export function fetchYouTubePreview(url: string): void {
   const previewGeneration = ++_previewGeneration;
   clearManagedTimer('yt-preview-debounce');
   abortPreviewRequest();
+  _previewRefusedPlaylistId = null;
+  clearPreviewAnnouncement();
   const intent = getYouTubeInputIntent(url);
 
   if (intent.kind === 'empty') {
@@ -794,7 +962,9 @@ export function fetchYouTubePreview(url: string): void {
         ? 'youtube.searching'
         : selected
           ? 'youtube.search_selected'
-          : 'youtube.search_prompt',
+          : isLongSearchQuery(intent.query || '')
+            ? 'youtube.search_prompt_long'
+            : 'youtube.search_prompt',
     );
     // The same query drawn again while its search runs stays busy.
     setYouTubePrimaryButton(_searchAbort ? 'busy' : selected ? 'add' : 'search');
@@ -807,16 +977,14 @@ export function fetchYouTubePreview(url: string): void {
   setYouTubeSearchButton(false);
 
   const videoId = intent.videoId;
-  // Match the submit path: YouTube Mix (RD...) parameters attached to a
-  // concrete video are treated as single-video intent. Prefetching those
-  // generated lists would unnecessarily hold the primary button for up to
-  // the playlist preview budget even though playback will ignore the list.
-  const playlistId = videoId && intent.playlistId?.startsWith('RD') ? null : intent.playlistId;
+  // Match the submit path: a list it ignores next to a concrete video would
+  // unnecessarily hold the primary button for up to the playlist preview
+  // budget.
+  const playlistId = getAddablePlaylistId(videoId, intent.playlistId);
 
   if (intent.kind === 'invalid-url' || (!videoId && !playlistId)) {
     hidePreviewCard();
-    setStatus('youtube.invalid_link', 'error');
-    setYouTubePrimaryButton('off');
+    showInputProblem('youtube.invalid_link', 'off');
     return;
   }
 
@@ -836,56 +1004,40 @@ export function fetchYouTubePreview(url: string): void {
       const abort = new AbortController();
       _previewAbort = abort;
       const previewStartedAt = Date.now();
-      const manifestPrefetch = playlistId
-        ? prefetchPreviewPlaylistManifest(playlistId, abort.signal)
-        : null;
+      // A Standard guest only asks the host, whose device reads the whole list
+      // itself, so this device waits for the list only when nothing names it.
+      const asksHost =
+        getState('network.hostConn') !== null && getState('room.context').kind === 'standard';
+      let manifestPrefetch =
+        playlistId && !asksHost ? prefetchPreviewPlaylistManifest(playlistId, abort.signal) : null;
       const isCurrentPreview = (): boolean =>
         !abort.signal.aborted && previewGeneration === _previewGeneration;
+      const lookUp = (names: 'video' | 'playlist'): Promise<Record<string, unknown>> =>
+        fetchPreviewMetadata(
+          names === 'playlist'
+            ? getYouTubeSourceUrl(null, playlistId)
+            : getYouTubeSourceUrl(videoId, null),
+          abort.signal,
+        );
 
       try {
-        const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`;
-        const response = await fetchWithTimeout(oembedUrl, OEMBED_FETCH_TIMEOUT_MS, abort.signal);
-        if (!isCurrentPreview()) return;
-        if (!response.ok) {
-          await cancelResponseBody(response);
-          throw new Error('Video not found');
+        // Asked for a link with both, YouTube gives the video's title, but the
+        // link adds the whole list. Only the list's own address names the list.
+        let namesPlaylist = playlistId !== null;
+        let data: Record<string, unknown>;
+        try {
+          data = await lookUp(namesPlaylist ? 'playlist' : 'video');
+        } catch (error) {
+          // YouTube names no private or generated list. The video beside it
+          // has a title.
+          if (!namesPlaylist || !videoId || isYouTubeUnreachable(error)) throw error;
+          if (!isCurrentPreview()) return;
+          namesPlaylist = false;
+          data = await lookUp('video');
         }
-        const data = (await readBoundedJsonResponse(
-          response,
-          YOUTUBE_OEMBED_RESPONSE_MAX_BYTES,
-        )) as Record<string, unknown>;
         if (!isCurrentPreview()) return;
 
-        const thumb = document.getElementById('youtube-preview-thumb') as HTMLImageElement | null;
-        const title = document.getElementById('youtube-preview-title');
-        const chan = document.getElementById('youtube-preview-channel');
-        if (thumb) {
-          if (typeof data.thumbnail_url === 'string' && data.thumbnail_url) {
-            // Always keep the thumb visible. If the actual fetch fails
-            // (CSP, referrer policy, regional ytimg block, SW cache
-            // mismatch on iOS WebView, etc.) the .yt-preview-thumb CSS
-            // already paints a black 16:9 box via `background: #000` —
-            // far better UX than collapsing the row entirely. Earlier
-            // versions ran an onerror that hid the element, but that
-            // turned every transient image-fetch hiccup into a stuck
-            // empty card, which is what the launch-day reports caught.
-            thumb.hidden = false;
-            thumb.onerror = null;
-            thumb.onload = null;
-            thumb.src = data.thumbnail_url;
-          } else {
-            thumb.hidden = true;
-          }
-        }
-        if (title) {
-          title.innerText = normalizeExternalTitle(data?.title);
-          applyUserTextFontFallback(title, title.innerText);
-        }
-        if (chan) {
-          chan.innerText = normalizeExternalTitle(data?.author_name);
-          applyUserTextFontFallback(chan, chan.innerText);
-        }
-
+        renderPreviewCard(data);
         freshPreview.hidden = false;
         freshStatus.hidden = true;
 
@@ -896,7 +1048,22 @@ export function fetchYouTubePreview(url: string): void {
             abort.signal,
           );
           if (!isCurrentPreview() || manifestResult === 'aborted') return;
-          if (manifestResult === 'timeout') {
+          if (manifestResult instanceof YouTubePlaylistRefusedError) {
+            if (!videoId) {
+              showLinkRefusal(manifestResult);
+              return;
+            }
+            if (namesPlaylist) {
+              const videoData = await lookUp('video');
+              if (!isCurrentPreview()) return;
+              renderPreviewCard(videoData);
+            }
+            _previewRefusedPlaylistId = playlistId;
+            setStatus('youtube.playlist_refused_video_added');
+          } else if (manifestResult instanceof Error) {
+            showLookupFailure(manifestResult);
+            return;
+          } else if (manifestResult === 'timeout') {
             log.info(
               `[YouTube Preview] Playlist manifest prefetch exceeded ${YOUTUBE_PLAYLIST_PREVIEW_BUDGET_MS}ms; enabling submit-time manifest acquisition.`,
             );
@@ -904,12 +1071,33 @@ export function fetchYouTubePreview(url: string): void {
         }
 
         setYouTubePrimaryButton('add');
+        announcePreviewReady();
+        bus.emit('youtube:link-preview-ready');
       } catch (e) {
         if (!isCurrentPreview()) return;
         log.error('[YouTube Preview] Error:', e);
         freshPreview.hidden = true;
-        setStatus('youtube.fetch_failed', 'error');
-        setYouTubePrimaryButton('off');
+        // YouTube Music's own playlists have no title here, yet the list can
+        // be read. The list decides what the link can still do.
+        if (playlistId)
+          manifestPrefetch ??= prefetchPreviewPlaylistManifest(playlistId, abort.signal);
+        const manifestResult = manifestPrefetch
+          ? await waitForPreviewManifestBudget(manifestPrefetch, previewStartedAt, abort.signal)
+          : null;
+        if (!isCurrentPreview() || manifestResult === 'aborted') return;
+        if (manifestResult === 'ready') {
+          // An earlier link's title must not name this list.
+          const title = document.getElementById('youtube-preview-title');
+          if (title) title.textContent = '';
+          setStatus('youtube.playlist_name_unknown');
+          setYouTubePrimaryButton('add');
+          return;
+        }
+        const videoRefused = !videoId || e instanceof YouTubePreviewRefusedError;
+        const playlistRefused =
+          !playlistId || manifestResult instanceof YouTubePlaylistRefusedError;
+        if (videoRefused && playlistRefused) showLinkRefusal(manifestResult);
+        else showLookupFailure(manifestResult instanceof Error ? manifestResult : e);
         abort.abort();
       } finally {
         if (_previewAbort === abort) {

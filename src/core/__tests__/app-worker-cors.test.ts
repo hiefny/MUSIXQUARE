@@ -4576,6 +4576,69 @@ describe('Cloudflare app worker YouTube search proxy', () => {
     expect(payload.results?.[0]?.title).toBe('Ain\'t & "Too Cool" <Live> \u2019');
     expect(payload.results?.[0]?.channelTitle).toBe('LunchMoney & Crew &constructor; &unknown;');
   });
+
+  function searchAs(address: string, query: string, extra: Record<string, unknown> = {}) {
+    return appWorker.fetch(
+      new Request(`https://musixquare.com/api/youtube-search?q=${encodeURIComponent(query)}`, {
+        headers: { Origin: 'https://musixquare.com', 'CF-Connecting-IP': address },
+      }),
+      {
+        MXQR_ALLOW_UNGUARDED_PAID_APIS: 'true',
+        YOUTUBE_API_KEY: 'test-key',
+        MUSIXQUARE_SERVICE_CONTROL: createAtomicRateControlBinding().binding,
+        ...extra,
+      },
+    );
+  }
+
+  it('asks YouTube once for the same search from several devices', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('caches', {
+      default: {
+        match: async (request: Request) => {
+          const value = store.get(request.url);
+          return value === undefined ? undefined : new Response(value);
+        },
+        put: async (request: Request, response: Response) => {
+          expect(response.headers.get('cache-control')).toBe('public, max-age=600');
+          store.set(request.url, await response.text());
+        },
+      },
+    });
+    const upstream = vi.fn(async () =>
+      Response.json({ items: [{ id: { videoId: 'AAAAAAAAAAA' }, snippet: { title: 'Found' } }] }),
+    );
+    vi.stubGlobal('fetch', upstream);
+
+    const first = await searchAs('203.0.113.51', 'City Pop');
+    const second = await searchAs('203.0.113.52', 'city  pop');
+    expect(upstream).toHaveBeenCalledTimes(1);
+    expect(second.status).toBe(200);
+    const { results } = (await first.json()) as { results: unknown[] };
+    expect(results).toHaveLength(1);
+    expect(await second.json()).toEqual({ query: 'city  pop', results });
+
+    // A setting that changes the answer asks again.
+    await searchAs('203.0.113.52', 'city pop', { YOUTUBE_REGION_CODE: 'KR' });
+    expect(upstream).toHaveBeenCalledTimes(2);
+  });
+
+  it('logs a spent shared allowance without the search words', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({ error: { errors: [{ reason: 'quotaExceeded' }] } }, { status: 403 }),
+      ),
+    );
+    const response = await searchAs('203.0.113.53', 'private words');
+    expect(response.status).toBe(429);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[YouTube]'), {
+      reason: 'quotaExceeded',
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('private');
+    warn.mockRestore();
+  });
 });
 
 describe('Cloudflare app worker YouTube playlist entry route', () => {
@@ -5496,12 +5559,8 @@ describe('Cloudflare app worker admin dashboard', () => {
     );
 
     expect(hide.status).toBe(200);
-    const hidePayload = (await hide.json()) as {
-      cacheVersion?: string;
-      hidden?: boolean;
-    };
+    const hidePayload = (await hide.json()) as { hidden?: boolean };
     expect(hidePayload.hidden).toBe(true);
-    expect(hidePayload.cacheVersion).toMatch(/^[A-Za-z0-9._:-]+$/);
 
     const blog = await appWorker.fetch(new Request('https://musixquare.com/blog'), env);
     const blogHtml = await blog.text();
@@ -5522,16 +5581,20 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(blog.headers.get('Cloudflare-CDN-Cache-Control')).toBe('no-store');
     expect(blog.headers.get('Pragma')).toBe('no-cache');
     expect(blog.headers.get('Expires')).toBe('0');
-    expect(blog.headers.get('X-Soro-Blog-Cache-Version')).toBe(hidePayload.cacheVersion);
-    expect(blog.headers.get('ETag')).toBe(`W/"soro-blog-${hidePayload.cacheVersion}"`);
-    expect(blogHtml).toContain(
-      `name="soro-blog-cache-version" content="${hidePayload.cacheVersion}"`,
-    );
+    expect(blog.headers.get('ETag')).toBeNull();
     expect(blogHtml).toContain('Visible Article');
     expect(blogHtml).not.toContain('Hidden Article');
     expect(hiddenArticle.status).toBe(404);
     expect(visibleArticle.status).toBe(200);
     expect(visibleArticleHtml).toContain('<title>Visible Article · MUSIXQUARE</title>');
+    const legacyLink = await appWorker.fetch(
+      new Request('https://musixquare.com/blog?utm=mail&post=visible-article'),
+      env,
+    );
+    expect(legacyLink.status).toBe(301);
+    expect(legacyLink.headers.get('Location')).toBe(
+      'https://musixquare.com/blog/visible-article?utm=mail',
+    );
     expect(visibleArticleHtml).toContain(
       '<body id="top" class="editorial-page editorial-blog" data-soro-source="backup" data-soro-view="article">',
     );
@@ -5684,6 +5747,58 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(html).toMatch(/\/soro-images\/featured\/fast-article\.[A-Za-z0-9_-]{43}\.webp/);
     expect(env.SORO_IMAGE_BUCKET.head).not.toHaveBeenCalled();
     expect(waitUntil).toHaveBeenCalledTimes(1);
+  });
+
+  it('publishes a feed that names a character that does not exist', async () => {
+    const feed = createSoroRssWithImage().replace(
+      '<title>Fast Article</title>',
+      '<title>Fast &#99999999; &#x1F3B5; Article</title>',
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(feed, { headers: { 'Content-Type': 'application/rss+xml' } })),
+    );
+    const env = {
+      MUSIXQUARE_ADMIN_DB: createSoroVisibilityDatabase(),
+      SORO_RSS_BACKUP: createKvStore(),
+      ASSETS: {
+        fetch: async () =>
+          new Response('<html><head></head><body><div id="soro-blog"></div></body></html>', {
+            headers: { 'Content-Type': 'text/html' },
+          }),
+      },
+    };
+
+    const response = await appWorker.fetch(new Request('https://musixquare.com/blog'), env);
+
+    expect(response.headers.get('X-Soro-Index-Source')).toBe('live');
+    expect(await response.text()).toContain('Fast &amp;#99999999; \u{1F3B5} Article');
+  });
+
+  it('never asks the blog feed about the name of a public page', async () => {
+    const feedFetch = vi.fn(async () => new Response(createSoroRss()));
+    vi.stubGlobal('fetch', feedFetch);
+    const env = {
+      MUSIXQUARE_ADMIN_DB: createSoroVisibilityDatabase(),
+      SORO_RSS_BACKUP: createKvStore(),
+      ASSETS: { fetch: async () => new Response('Not found', { status: 404 }) },
+    };
+    const visit = (pathname: string) =>
+      appWorker.fetch(new Request(`https://musixquare.com${pathname}`), env);
+
+    for (const name of [
+      ...['about', 'privacy', 'terms', 'faq', 'translate', 'history', 'designsystem'],
+      ...['landing', 'changelog', 'roadmap', 'index', 'robots', 'sitemap', 'status'],
+    ]) {
+      await visit(`/${name}`);
+      await visit(`/${name}/`);
+      expect(feedFetch, name).not.toHaveBeenCalled();
+    }
+    // An article's old address without /blog does ask.
+    expect((await visit('/visible-article')).headers.get('Location')).toBe(
+      'https://musixquare.com/blog/visible-article',
+    );
+    expect(feedFetch).toHaveBeenCalled();
   });
 
   it.each(['blog shell', 'standalone fallback'])(
@@ -6073,6 +6188,7 @@ describe('Cloudflare app worker admin dashboard', () => {
       enabled: true,
       id: saved.announcement?.id,
       message: 'Maintenance starts in five minutes.',
+      postedAt: '2026-06-18T12:00:00.000Z',
       expiresAt: '2026-06-18T13:00:00.000Z',
       revision: 1,
     });
@@ -6526,6 +6642,56 @@ describe('Cloudflare app worker admin dashboard', () => {
       }),
     ).toMatchObject({ status: 'ok' });
     expect(await read(envA)).toEqual({ enabled: false, revision: 2 });
+  });
+
+  it('publishes when an announcement was posted, also after only its expiry changed', async () => {
+    vi.useFakeTimers();
+    const now = Date.UTC(2030, 0, 1, 8);
+    const hour = 3_600_000;
+    vi.setSystemTime(now);
+    const env = { MUSIXQUARE_SERVICE_CONTROL: createAnnouncementControlBinding() };
+    const readPostedAt = async () => {
+      const response = await appWorker.fetch(
+        new Request('https://musixquare.com/api/announcement/current'),
+        env,
+      );
+      return ((await response.json()) as { postedAt?: string }).postedAt;
+    };
+    let revision = 0;
+    const save = async (message: string, enabled: boolean, expiresAt: string | null) => {
+      expect(
+        await updateAdminAnnouncementControl(env, {
+          message,
+          enabled,
+          expiresAt,
+          expectedRevision: revision,
+          requestId: `announcement-posted-at-${revision}`,
+          baseHistory: [],
+        }),
+      ).toMatchObject({ status: 'ok' });
+      revision += 1;
+    };
+    const at = (time: number) => new Date(time).toISOString();
+
+    await save('Maintenance in thirty minutes', true, null);
+    expect(await readPostedAt()).toBe(at(now));
+    vi.setSystemTime(now + hour);
+    await save('Maintenance in thirty minutes', true, at(now + 2 * hour));
+    expect(await readPostedAt()).toBe(at(now));
+
+    // Another text, and the same text put up again, are posted anew.
+    vi.setSystemTime(now + 3 * hour);
+    await save('Maintenance in thirty minutes', true, null);
+    expect(await readPostedAt()).toBe(at(now + 3 * hour));
+    vi.setSystemTime(now + 4 * hour);
+    await save('Maintenance in thirty minutes', false, null);
+    expect(await readPostedAt()).toBeUndefined();
+    vi.setSystemTime(now + 5 * hour);
+    await save('Maintenance in thirty minutes', true, null);
+    expect(await readPostedAt()).toBe(at(now + 5 * hour));
+    vi.setSystemTime(now + 6 * hour);
+    await save('Maintenance is over', true, null);
+    expect(await readPostedAt()).toBe(at(now + 6 * hour));
   });
 
   it('returns an uncacheable unavailable response during a healthy announcement mutation', async () => {
@@ -8602,7 +8768,7 @@ describe('Cloudflare app worker admin dashboard', () => {
     expect(assetFetch).toHaveBeenCalledTimes(3);
   });
 
-  it('permanently retires every development-only UI kit alias before public routing', async () => {
+  it('permanently retires every address of the removed UI kit before public routing', async () => {
     const aliases = [
       '/ui_kits',
       '/ui_kits/',
@@ -13934,6 +14100,14 @@ describe('Cloudflare app worker invite route', () => {
     ['/developers/', '/developers'],
     ['/status/', '/status'],
     ['/designsystem/', '/designsystem'],
+    ['/blog/index.html', '/blog'],
+    ['/history/index.html', '/history'],
+    ['/designsystem/index.html', '/designsystem'],
+    ['/designsystem/loading.html', '/designsystem/loading'],
+    ['/privacy.html', '/privacy'],
+    ['/terms.html', '/terms'],
+    ['/FAQ.html/', '/faq'],
+    ['/developers.html', '/developers'],
     ['/in/', '/id/'],
     ['/iw/', '/he/'],
     ['/no/', '/nb/'],
@@ -13957,6 +14131,11 @@ describe('Cloudflare app worker invite route', () => {
     ['/EN/About/', '/en/about'],
     ['/TL//', '/fil/'],
     ['/HISTORY/', '/history'],
+    ['/faq.html', '/faq'],
+    ['/landing', '/about'],
+    ['/changelog/', '/history'],
+    ['/roadmap', '/history'],
+    ['/blog/visible-article/', '/blog/visible-article'],
   ])(
     'preserves query and fragment state while canonicalizing locale alias %s',
     async (sourcePath, canonicalPath) => {

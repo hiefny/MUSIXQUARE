@@ -35,7 +35,7 @@ const read = (file: string): string => readFileSync(resolve(file), 'utf8');
 /** Each served public stylesheet and inline <style>, by name. */
 const SOURCES = new Map<string, string>();
 for (const { html, dist, sheets } of PUBLIC_FONT_PAGES) {
-  // The UI kit is served in development only.
+  // The build leaves this page out, so nobody is served it.
   if (dist === null) continue;
   for (const sheet of sheets) SOURCES.set(sheet, read(sheet));
   inlineStyles(read(html)).forEach((css, index) => {
@@ -89,7 +89,6 @@ const KEPT_IN_EVERY_LANGUAGE: Readonly<Record<string, string>> = {
   'public/editorial-design.css .palette-text strong, .palette-text code':
     'token names and hex values',
   'public/editorial-design.css .palette-band strong': 'token names',
-  'public/designsystem/preview/type-weights.html <style> .sp': 'the weight specimens: Aa',
   'public/404.html <style> .headline': 'the not-found headline: an English-only page',
   'public/account-complete.css .brand': 'the MUSIXQUARE wordmark: the Latin brand',
 };

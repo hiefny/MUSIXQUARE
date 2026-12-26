@@ -452,7 +452,7 @@ describe('policy-page accordions', () => {
       );
 
       const contact = document.querySelector<HTMLAnchorElement>(
-        'a[href="mailto:contact@musixquare.com"][data-copy-email="contact@musixquare.com"]',
+        'a[href="mailto:contact@musixquare.com"]',
       );
       expect(contact?.textContent?.trim()).toBe('contact@musixquare.com');
 

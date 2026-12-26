@@ -36,9 +36,9 @@ const SHARED_TOAST_KEYS = [
   'chat.remote_file_too_large_system_message',
   'chat.remote_upload_failed_system_message',
   'chat.remote_upload_limited_system_message',
+  'chat.seek_past_end',
   'common.granted',
   'common.muted',
-  'common.pause',
   'common.revoked',
   'common.stop',
   'common.unknown',
@@ -48,6 +48,7 @@ const SHARED_TOAST_KEYS = [
   'connect.room_password_apply_pending',
   'connect.room_password_disabled',
   'demo.external_playback_stopped',
+  'demo.host_ended',
   'demo.host_only_exit',
   'demo.try_later_toast',
   'error.all_tracks_failed',
@@ -100,6 +101,7 @@ const SHARED_TOAST_KEYS = [
   'role.left_placement',
   'role.right_placement',
   'role.subwoofer_placement',
+  'screensaver.name',
   'setup.camera_not_found',
   'setup.camera_permission_denied',
   'setup.camera_stream_stalled',
@@ -150,10 +152,13 @@ const SHARED_TOAST_KEYS = [
   'youtube.enter_source_toast',
   'youtube.fetch_failed',
   'youtube.invalid_link',
+  'youtube.link_refused',
   'youtube.live_sync_warning',
   'youtube.load_fail',
   'youtube.load_timeout',
   'youtube.loading_large_playlist',
+  'youtube.playlist_refused_video_added',
+  'youtube.playlist_too_long',
   'youtube.ready',
   'youtube.video_unavailable',
 ] as const;
@@ -219,7 +224,12 @@ const UNDER_FIELD_KEYS = [
   'youtube.search_no_results',
   'youtube.invalid_link',
   'youtube.search_failed',
+  'youtube.search_limited',
   'youtube.fetch_failed',
+  'youtube.link_refused',
+  'youtube.playlist_too_long',
+  'youtube.playlist_name_unknown',
+  'youtube.playlist_refused_video_added',
   ...PIN_REFUSAL_KEYS,
 ] as const;
 
@@ -382,7 +392,7 @@ describe('toast copy policy', () => {
 
   it('keeps every line under a field free of sentence-final periods, one sentence per line', () => {
     expect(new Set(UNDER_FIELD_KEYS).size).toBe(UNDER_FIELD_KEYS.length);
-    expect(UNDER_FIELD_KEYS).toHaveLength(47);
+    expect(UNDER_FIELD_KEYS).toHaveLength(52);
     const texts = copyTexts(UNDER_FIELD_KEYS);
     // Every key reaches the line in every locale; the two wait messages also
     // have plural forms, which the line shows the same way.
@@ -395,6 +405,11 @@ describe('toast copy policy', () => {
       for (const violation of policyViolations(text)) violations.push(`${where}: ${violation}`);
     }
     expect(violations).toEqual([]);
+  });
+
+  it('names no developer interface in a line under a field', () => {
+    const named = copyTexts(UNDER_FIELD_KEYS).filter(({ text }) => /API/u.test(text));
+    expect(named.map(({ where }) => where)).toEqual([]);
   });
 
   it('keeps the PIN refusal under the boxes to one line', () => {
@@ -451,7 +466,7 @@ describe('toast copy policy', () => {
 
   it('pins representative copies', () => {
     expect(APP_DICTIONARIES.en['account.action_failed']).toBe(
-      'Could not update your account\nPlease try again',
+      "Couldn't update your account\nPlease try again",
     );
     expect(APP_DICTIONARIES.ko['account.action_failed']).toBe(
       '계정 정보를 변경하지 못했어요\n잠시 후 다시 시도해 주세요',

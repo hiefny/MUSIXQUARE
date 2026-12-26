@@ -716,7 +716,8 @@ function boxOf(metrics: typeof INTER_FACE_METRICS): BakedLineBox {
 
 /**
  * The baked families in sheet order. JP, SC and TC take Google's shards from
- * the folders the static pages also use, which keep them unchanged.
+ * folders only the font tools read: the app and the pages outside it load the
+ * baked copies.
  */
 export const APP_FACE_FAMILIES: readonly AppFaceFamilySpec[] = [
   {

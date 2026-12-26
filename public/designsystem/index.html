@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="/designsystem/colors_and_type.css" />
     <link rel="stylesheet" href="/editorial-base.css" />
     <link rel="stylesheet" href="/editorial-design.css" />
+    <script defer src="/hover-pointer.js"></script>
     <!-- Cloudflare Web Analytics -->
     <script defer src="/analytics-bootstrap.js"></script>
     <!-- End Cloudflare Web Analytics -->
@@ -64,10 +65,10 @@
       </div>
     </nav>
 
+    <main>
     <!-- ── HERO ───────────────────────────────────── -->
-    <section class="hero" data-animate>
+    <section class="hero is-visible" data-animate>
       <div class="editorial-hero__copy">
-        <p class="editorial-kicker">Design System</p>
         <h1 class="lp-h1">Design<br />language.</h1>
         <p class="lp-lead">
           Minimal, spacious, and welcoming. Clear hierarchy, concise language, rounded forms, and
@@ -112,17 +113,6 @@
           <rect x="237.2337931" y="30.7587928" width="18" height="4.5" />
         </svg>
       </div>
-      <div class="meta">
-        <a href="https://musixquare.com" target="_blank" rel="noopener noreferrer">App</a><br />
-        <a href="../about/">About</a><br />
-        <span class="cur">Design System</span><br />
-        <a href="../history/">History</a>
-      </div>
-      <p class="tag">
-        Multi-device audio on the web: one web app, many speakers.
-        <strong>Dark-first, flat, and surface-driven</strong>, built Korean-first with inline SVG
-        iconography.
-      </p>
     </section>
 
     <div class="page">
@@ -627,7 +617,7 @@
             <span class="tag">20 / 700</span><span class="s20">Night Drive 야간 드라이브</span>
             <span class="tag">16 / 400</span><span class="s16">Nickname</span>
             <span class="tag">15 / 600</span><span class="btn-label">Load local files</span>
-            <span class="tag">13 / 600</span><span class="sync-col-label">Invitation code</span>
+            <span class="tag">13 / 600</span><span class="sync-col-label">Invite code</span>
             <span class="tag">12 / 400</span><span class="s12">Use up to 12 characters</span>
             <span class="tag">12 / 400</span><span class="s12">00:42 / 03:18</span>
           </div>
@@ -769,7 +759,7 @@
 
         <div class="block" style="margin-top: 48px">
           <h3 class="block-title">Motion recipes</h3>
-          <div class="grid-3">
+          <div class="grid-3" data-motion-samples>
             <div class="motion-card m1">
               <div class="nm">ease-out</div>
               <div class="fn">cubic-bezier(0.2, 0.8, 0.2, 1)</div>
@@ -826,7 +816,7 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
                   </button>
                 </div>
-                <div class="identity-row" aria-label="Current identity and status surfaces">
+                <div class="identity-row" role="group" aria-label="Current identity and status surfaces">
                   <span class="role-sample">LOGIN</span>
                   <span class="role-sample connected">HOST</span>
                   <span class="role-sample connected">PRO</span>
@@ -892,7 +882,7 @@
 
                 <div class="range-specimen range-volume-demo">
                   <div class="range-specimen-title">Volume</div>
-                  <div class="range-volume-control">
+                  <div class="range-volume-control" data-motion-samples>
                     <button
                       type="button"
                       class="range-icon-button volume-cycle-demo"
@@ -1026,7 +1016,7 @@
             <div class="comp playlist-comp">
               <div class="playlist-area-header">
                 <div class="lbl">Playlist area</div>
-                <div class="playlist-title-area-sample" aria-label="Playlist header actions">
+                <div class="playlist-title-area-sample" role="group" aria-label="Playlist header actions">
                   <button
                     type="button"
                     class="tab-action-btn-sample active-one"
@@ -1480,7 +1470,7 @@
 
             <div class="comp loading-comp">
               <div class="lbl">Loading states</div>
-              <div class="loading-showcase">
+              <div class="loading-showcase" data-motion-samples>
                 <div class="large-spinner-stage" role="status" aria-label="Loading">
                   <span
                     class="material-elastic-spinner material-elastic-spinner--large"
@@ -1643,7 +1633,7 @@
               <div class="input-demo-grid">
                 <div class="input-specimen">
                   <div class="block-title">Code entry</div>
-                  <div class="setup-code-label" id="design-code-label">Invitation code</div>
+                  <div class="setup-code-label" id="design-code-label">Invite code</div>
                   <input
                     type="text"
                     class="setup-join-input"
@@ -1696,7 +1686,7 @@
                     value="000000"
                     inputmode="numeric"
                     maxlength="6"
-                    aria-label="Invitation code"
+                    aria-label="Invite code"
                   />
                   <div class="spec">
                     <span class="tag">32 / 700</span><span>Start-screen code, tabular, box 56</span>
@@ -1839,7 +1829,7 @@
                     value="000001"
                     inputmode="numeric"
                     maxlength="6"
-                    aria-label="Invitation code that was not found"
+                    aria-label="Invite code that was not found"
                     aria-invalid="true"
                   />
                   <p class="setup-inline-error">Couldn't find the session&#10;Please check the code again</p>
@@ -1852,9 +1842,9 @@
                     value="000000"
                     inputmode="numeric"
                     maxlength="6"
-                    aria-label="Invitation code with a connection problem"
+                    aria-label="Invite code with a connection problem"
                   />
-                  <p class="setup-inline-error">Could not connect to the PRO room</p>
+                  <p class="setup-inline-error">Couldn't connect to the PRO room</p>
                 </div>
                 <div class="input-specimen">
                   <div class="block-title">Joining (disabled)</div>
@@ -1864,7 +1854,7 @@
                     value="000000"
                     inputmode="numeric"
                     maxlength="6"
-                    aria-label="Invitation code while joining"
+                    aria-label="Invite code while joining"
                     disabled
                   />
                 </div>
@@ -1898,7 +1888,7 @@
                   <div class="ob-actions">
                     <button type="button" class="btn-ob-secondary">Cancel</button>
                     <button type="button" class="btn-ob-primary" data-mode="off" disabled>
-                      Add to Playlist
+                      Add to playlist
                     </button>
                   </div>
                 </div>
@@ -2019,7 +2009,7 @@
                   <div class="ob-actions">
                     <button type="button" class="btn-ob-secondary">Cancel</button>
                     <button type="button" class="btn-ob-primary" data-mode="add">
-                      Add to Playlist
+                      Add to playlist
                     </button>
                   </div>
                 </div>
@@ -2050,7 +2040,8 @@
                         </svg>
                       </button>
                     </div>
-                    <p class="yt-preview-meta error" data-i18n="youtube.search_failed">YouTube search is unavailable</p>
+                    <p class="yt-preview-meta error" data-i18n="youtube.search_failed">Couldn't search YouTube
+Try again in a moment</p>
                   </div>
                   <div class="ob-actions">
                     <button type="button" class="btn-ob-secondary">Cancel</button>
@@ -2060,9 +2051,10 @@
               </div>
               <p class="input-note">
                 The big button reads Search while a search term is typed and nothing is picked,
-                Please wait... while busy, and Add to Playlist once a result or a link preview is
-                ready. The magnifier always searches. Enter searches until a result is picked or a
-                link previews, then adds it.
+                Please wait... while busy, Add to playlist once a result or a link preview is ready,
+                and Retry when a link lookup got no answer, which looks the same link up again. The
+                magnifier always searches. Enter searches until a result is picked or a link
+                previews, then adds it.
               </p>
               <div class="input-demo-grid">
                 <div class="input-specimen">
@@ -2397,13 +2389,14 @@
             <div class="feedback-layout">
               <div class="toast" role="status"><span>Invite code copied</span></div>
               <div class="dialog">
-                <div class="dialog-header"><div class="dialog-title">Leave room?</div></div>
+                <div class="dialog-header"><div class="dialog-title">Leave session</div></div>
                 <div class="dialog-message">
-                  Return to the start screen? You will be disconnected.
+                  Return to the start screen?<br />
+                  You will be disconnected from the current session.
                 </div>
                 <div class="dialog-actions adaptive-action-group">
                   <button type="button" class="dialog-secondary">Stay</button>
-                  <button type="button" class="dialog-primary">Leave</button>
+                  <button type="button" class="dialog-primary dialog-danger">Leave</button>
                 </div>
               </div>
             </div>
@@ -2652,6 +2645,7 @@
         </div>
       </section>
     </div>
+    </main>
 
     <footer>
       <span>

@@ -375,6 +375,17 @@
       bottom: max(var(--toast-rest-bottom), calc(var(--chat-composer-height, 0px) + 16px));
     }
 
+    /* Above the Done button of the language window, as css/style.css has it:
+       the rule for the composer outranks that one here. */
+    @media (max-height: 799.98px) {
+      body:has(.language-dialog-overlay.show) #toast {
+        bottom: max(
+          var(--toast-rest-bottom),
+          calc((var(--app-height, 100dvh) - min(500px, calc(var(--app-height, 100dvh) - 48px))) / 2 + 124px)
+        );
+      }
+    }
+
     /* Desktop entrance animation for chat (can't use .app-entrance
        because mobile .chat-drawer has its own transform/transition
        for the slide-up drawer that conflicts) */
@@ -668,14 +679,14 @@
       flex: 1;
     }
 
-    /* Limit preview thumbnail to avoid pushing buttons off-screen */
-    #youtube-preview {
-      max-height: calc(var(--desktop-viewport-height) - 420px);
-      overflow-y: auto;
-    }
-
+    /* The picture takes what a low window leaves: 420px for the sheet around
+       the card and 90px for the card's padding, title and channel, so those
+       lines and the buttons stay in view. */
     #youtube-preview-thumb {
-      max-height: calc(40vh * var(--desktop-layout-ratio));
+      max-height: min(
+        calc(40vh * var(--desktop-layout-ratio)),
+        calc(var(--desktop-viewport-height) - 510px)
+      );
     }
 
     .desktop-help-section {

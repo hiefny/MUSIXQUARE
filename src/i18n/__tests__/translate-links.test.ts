@@ -34,6 +34,19 @@ describe('app translation contribution links', () => {
     expect(APP_DICTIONARIES.ko['settings.help_translate']).toBe('번역 참여');
   });
 
+  it('keeps each dot of the link row on the line of the link before it', () => {
+    for (const { code } of LANGUAGE_OPTIONS) {
+      const about = parse(APP_DICTIONARIES[code]['legal.content_html']).querySelector(
+        'a[href="/about"]',
+      );
+      const separators = [...about!.parentNode!.childNodes]
+        .filter((node) => node.nodeType === 3 && node.previousSibling?.nodeName === 'A')
+        .map((node) => node.textContent ?? '')
+        .filter((text) => text.includes('·'));
+      expect(separators, code).toEqual(Array(6).fill('\u00a0· '));
+    }
+  });
+
   it('keeps both initial legal fallbacks identical to the complete English legal copy', () => {
     const document = parse(appHtml);
     const fallbacks = document.querySelectorAll('[data-i18n-html="legal.content_html"]');

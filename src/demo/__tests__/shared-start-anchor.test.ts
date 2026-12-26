@@ -133,14 +133,13 @@ vi.mock('../../ui/dialog.ts', () => ({ showDialog: vi.fn() }));
 vi.mock('../../ui/setup-shared.ts', () => ({ hideSetupOverlay: vi.fn() }));
 vi.mock('../../ui/dom.ts', () => ({
   beginBackSurfaceTransition: vi.fn(() => vi.fn()),
+  restorePageFocus: vi.fn(),
+  setDisabledKeepingFocus: vi.fn(),
+  syncOverlayStateAfterExternalLock: vi.fn(),
+  runWithoutViewTransitions: (callback: () => void) => callback(),
   updateOverlayOpenClass: vi.fn(),
   animateTransition: vi.fn((fn: () => void) => fn()),
 }));
-vi.mock('../../ui/theme-chrome.ts', () => ({
-  syncAppThemeChrome: vi.fn(),
-  syncDemoThemeChrome: vi.fn(),
-}));
-
 import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';

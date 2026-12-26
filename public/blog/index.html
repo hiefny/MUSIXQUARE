@@ -139,18 +139,14 @@
       display: none !important;
     }
 
-    #soro-blog .soro-blog-card:focus,
-    #soro-blog .soro-blog-card:focus-visible {
-      outline: 0;
-      box-shadow: none;
-    }
-
-    #soro-blog .soro-blog-card:hover {
+    :where(html[data-hover-pointer]) #soro-blog .soro-blog-card:hover {
       background: rgba(59, 130, 246, 0.09);
       transform: translateY(-1px);
     }
 
     #soro-blog .soro-blog-card:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
       background: rgba(59, 130, 246, 0.09);
       transform: translateY(-1px);
     }
@@ -211,7 +207,7 @@
       text-underline-offset: 4px;
     }
 
-    #soro-blog .soro-blog-back:hover {
+    :where(html[data-hover-pointer]) #soro-blog .soro-blog-back:hover {
       color: var(--text-main);
     }
 
@@ -321,13 +317,18 @@
         opacity var(--dur-fast) var(--ease-out);
     }
 
-    #soro-blog .soro-blog-page-button:hover:not(:disabled) {
+    :where(html[data-hover-pointer]) #soro-blog .soro-blog-page-button:hover:not(:disabled) {
+      background: rgba(59, 130, 246, 0.12);
+      color: var(--text-main);
+    }
+
+    #soro-blog .soro-blog-page-button:active:not(:disabled) {
       background: rgba(59, 130, 246, 0.12);
       color: var(--text-main);
     }
 
     #soro-blog .soro-blog-page-button:focus-visible {
-      outline: 2px solid #86b7ff;
+      outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
 
@@ -364,10 +365,15 @@
       stroke-linejoin: round;
     }
 
-    #soro-blog .soro-blog-page-button--nav:hover:not(:disabled) {
+    :where(html[data-hover-pointer]) #soro-blog .soro-blog-page-button--nav:hover:not(:disabled) {
       background: transparent;
       color: var(--text-main);
       transform: translateY(-1px);
+    }
+
+    #soro-blog .soro-blog-page-button--nav:active:not(:disabled) {
+      background: transparent;
+      color: var(--text-main);
     }
 
     #soro-blog .soro-blog-page-ellipsis {
@@ -434,6 +440,7 @@
       }
     }
   </style>
+  <script defer src="/hover-pointer.js"></script>
   <!-- Cloudflare Web Analytics -->
   <script defer src="/analytics-bootstrap.js"></script>
   <!-- End Cloudflare Web Analytics -->
@@ -459,7 +466,8 @@
   </div>
 </nav>
 
-<section class="hero blog-hero" data-animate>
+<main>
+<section class="hero blog-hero is-visible" data-animate>
   <div class="editorial-hero__copy">
     <h1 class="lp-h1">Articles</h1>
     <p class="lp-lead">Listening ideas, setup notes, and practical audio guides for playing together.</p>
@@ -470,7 +478,7 @@
       </a>
     </div>
   </div>
-  <div class="blog-hero-index" aria-label="MUSIXQUARE article guide">
+  <div class="blog-hero-index" role="group" aria-label="MUSIXQUARE article guide">
     <div class="blog-hero-line">
       <strong>Setup notes</strong>
     </div>
@@ -483,7 +491,7 @@
   </div>
 </section>
 
-<main class="page blog-page">
+<div class="page blog-page">
   <section class="section blog-section" id="articles" data-animate>
     <div class="section-head">
       <h2>Latest articles</h2>
@@ -491,6 +499,7 @@
 
     <div id="soro-blog"></div>
   </section>
+</div>
 </main>
 
 <footer>

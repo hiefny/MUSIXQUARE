@@ -1,6 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { I18nKey } from '../index.ts';
 
@@ -74,6 +76,7 @@ describe('i18n functions', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Not Found', { status: 404 }));
     window.history.replaceState(null, '', '/');
     localStorage.clear();
+    sessionStorage.clear();
     document.head.innerHTML = localizedHeadMarkup({
       lang: 'en',
       canonical: 'https://musixquare.com/',
@@ -101,7 +104,8 @@ describe('i18n functions', () => {
       document.querySelector<HTMLAnchorElement>('a[href$="/about"]');
 
     expect(aboutLink()?.getAttribute('href')).toBe('/en/about');
-    await setLanguageMode('ko');
+    setLanguageMode('ko');
+    await vi.dynamicImportSettled();
     expect(aboutLink()?.getAttribute('href')).toBe('/ko/about');
     await setLanguageMode('en');
     expect(aboutLink()?.getAttribute('href')).toBe('/en/about');
@@ -285,6 +289,7 @@ describe('i18n functions', () => {
       const { setLanguageMode, initI18n } = await import('../index.ts');
       await initI18n();
       setLanguageMode('ko');
+      await vi.dynamicImportSettled();
       expect(document.documentElement.getAttribute('lang')).toBe('ko');
     });
 
@@ -557,126 +562,76 @@ describe('i18n functions', () => {
       window.removeEventListener('mxqr:locale-navigation-request', navigationRequest);
     });
 
+    // The invite document as cloudflare/app-worker.ts serves it: index.html
+    // with every tag that its rewriteInviteMeta names rewritten.
+    function openInviteDocument(): Record<string, string> {
+      const source = new DOMParser().parseFromString(
+        readFileSync(resolve(process.cwd(), 'index.html'), 'utf8'),
+        'text/html',
+      );
+      document.head.innerHTML = Array.from(
+        source.querySelectorAll('title, meta[name], meta[property], link[rel="canonical"]'),
+        (element) => element.outerHTML,
+      ).join('');
+      const original = readShareTags();
+      const rewrite = /function rewriteInviteMeta\([\s\S]*?\n\}/u.exec(
+        readFileSync(resolve(process.cwd(), 'cloudflare/app-worker.ts'), 'utf8'),
+      )![0];
+      const names = Array.from(rewrite.matchAll(/rewritten, '([^']+)'/gu), (match) => match[1]!);
+      expect(names).toContain('og:title');
+      for (const name of names) {
+        document
+          .querySelector<HTMLMetaElement>(`meta[property="${name}"], meta[name="${name}"]`)!
+          .setAttribute(
+            'content',
+            name.endsWith(':title') ? 'Session 123456 · MUSIXQUARE' : `invite ${name}`,
+          );
+      }
+      return original;
+    }
+
+    function readShareTags(): Record<string, string> {
+      return Object.fromEntries(
+        Array.from(document.head.querySelectorAll('meta, link'), (element) => [
+          element.getAttribute('property') ??
+            element.getAttribute('name') ??
+            element.getAttribute('rel') ??
+            '',
+          element.getAttribute('content') ?? element.getAttribute('href') ?? '',
+        ]),
+      );
+    }
+
     it.each([
-      {
-        code: 'en' as const,
-        targetPath: '/',
-        fetchPath: '/',
-        canonical: 'https://musixquare.com/',
-        title: 'MUSIXQUARE',
-        lang: 'en',
-        websiteSchema: true,
-      },
-      ...['/', '/index.html'].map((targetPath) => ({
-        code: 'ko' as const,
-        targetPath,
-        fetchPath: '/',
-        canonical: 'https://musixquare.com/',
-        title: 'MUSIXQUARE',
-        lang: 'en',
-        websiteSchema: true,
-      })),
-      {
-        code: 'ko' as const,
-        targetPath: '/ko/',
-        fetchPath: '/ko/',
-        canonical: 'https://musixquare.com/ko/',
-        title: 'MUSIXQUARE',
-        lang: 'ko',
-        websiteSchema: false,
-      },
+      { code: 'en' as const, tabTitle: 'Session 123456 · MUSIXQUARE', expected: 'MUSIXQUARE' },
+      { code: 'ko' as const, tabTitle: 'Session 123456 · MUSIXQUARE', expected: 'MUSIXQUARE' },
+      { code: 'ko' as const, tabTitle: 'One · MUSIXQUARE', expected: 'One · MUSIXQUARE' },
     ])(
-      'restores $targetPath metadata with $code UI after a joined room URL is cleaned in place',
-      async ({ code, targetPath, fetchPath, canonical, title, lang, websiteSchema }) => {
+      'restores the root metadata without a download after an invite address is cleaned ($code, $tabTitle)',
+      async ({ code, tabTitle, expected }) => {
         window.history.replaceState(null, '', '/123456?source=invite#queue');
-        document.head.innerHTML = localizedHeadMarkup({
-          lang: 'en',
-          canonical: 'https://musixquare.com/123456',
-          title: 'MUSIXQUARE',
-        });
-        document.querySelector<HTMLMetaElement>('meta[property="og:title"]')!.content =
-          'Session 123456 · MUSIXQUARE';
-        document.querySelector<HTMLMetaElement>('meta[name="description"]')!.content =
-          'Join session 123456 on MUSIXQUARE.';
-        document.querySelector<HTMLMetaElement>('meta[property="og:description"]')!.content =
-          'Join session 123456 on MUSIXQUARE.';
-        document.querySelector<HTMLMetaElement>('meta[property="og:image"]')!.content =
-          'https://musixquare.com/og-invite.png';
-        document.querySelector<HTMLMetaElement>('meta[property="og:image:alt"]')!.content =
-          'MUSIXQUARE · Session 123456';
-        document.querySelector<HTMLMetaElement>('meta[name="twitter:title"]')!.content =
-          'Session 123456 · MUSIXQUARE';
-        document.querySelector<HTMLMetaElement>('meta[name="twitter:description"]')!.content =
-          'Join session 123456 on MUSIXQUARE.';
-        document.querySelector<HTMLMetaElement>('meta[name="twitter:image"]')!.content =
-          'https://musixquare.com/og-invite.png';
+        const rootTags = openInviteDocument();
+        document.title = tabTitle;
         localStorage.setItem('musixquare-lang', code);
         document.body.innerHTML = '<button data-i18n="setup.host_button"></button>';
-        Object.defineProperty(navigator, 'languages', {
-          value: ['en-US'],
-          configurable: true,
-        });
         const { getResolvedLanguage, initI18n, synchronizeCurrentLocalizedAppHead } =
           await import('../index.ts');
         await initI18n();
-        expect(getResolvedLanguage()).toBe(code);
         const visibleContent = document.body.innerHTML;
         const historyState = { guard: 'joined-session', roomId: '123456' };
-
-        vi.mocked(fetch).mockResolvedValue(
-          new Response(
-            localizedDocument({
-              lang,
-              canonical,
-              title,
-              websiteSchema,
-              ogLocale: lang === 'ko' ? 'ko_KR' : 'en_US',
-            }),
-            { status: 200, headers: { 'Content-Type': 'text/html' } },
-          ),
-        );
-        window.history.replaceState(historyState, '', `${targetPath}?source=invite#queue`);
-        const historyLength = window.history.length;
+        window.history.replaceState(historyState, '', '/?source=invite#queue');
 
         synchronizeCurrentLocalizedAppHead();
 
-        expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href).toBe(
-          canonical,
-        );
-        expect(document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.content).toBe(
-          canonical,
-        );
-        await vi.waitFor(() => {
-          expect(document.title).toBe(title);
-          expect(
-            document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content,
-          ).toBe(title);
-          expect(document.querySelector<HTMLMetaElement>('meta[name="description"]')?.content).toBe(
-            `${title} description`,
-          );
-          expect(
-            document.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content,
-          ).toBe('https://musixquare.com/og-image.png');
-          expect(
-            document.querySelector<HTMLMetaElement>('meta[name="twitter:image"]')?.content,
-          ).toBe('https://musixquare.com/og-image.png');
-          expect(
-            document.querySelector<HTMLMetaElement>('meta[property="og:locale"]')?.content,
-          ).toBe(lang === 'ko' ? 'ko_KR' : 'en_US');
-          expect(document.querySelector('[data-mxqr-website-schema]') !== null).toBe(websiteSchema);
-        });
+        expect(readShareTags()).toEqual(rootTags);
+        expect(document.title).toBe(expected);
+        await new Promise((resolveTurn) => setTimeout(resolveTurn, 0));
+        expect(fetch).not.toHaveBeenCalled();
         expect(getResolvedLanguage()).toBe(code);
-        expect(document.documentElement.lang).toBe(code);
         expect(document.body.innerHTML).toBe(visibleContent);
-        expect(window.location.pathname).toBe(targetPath);
         expect(window.location.search).toBe('?source=invite');
         expect(window.location.hash).toBe('#queue');
         expect(window.history.state).toEqual(historyState);
-        expect(window.history.length).toBe(historyLength);
-        expect(fetch).toHaveBeenCalledWith(
-          fetchPath,
-          expect.objectContaining({ credentials: 'same-origin' }),
-        );
       },
     );
 
@@ -712,120 +667,6 @@ describe('i18n functions', () => {
         );
       });
     });
-
-    it.each([
-      { laterPath: '/', expectedCanonical: 'https://musixquare.com/', expectedOgLocale: 'en_US' },
-      {
-        laterPath: '/en/',
-        expectedCanonical: 'https://musixquare.com/ja/',
-        expectedOgLocale: 'ja_JP',
-      },
-    ])(
-      'keeps delayed root recovery consistent after a Japanese selection on $laterPath',
-      async ({ laterPath, expectedCanonical, expectedOgLocale }) => {
-        window.history.replaceState(null, '', '/123456?source=invite#queue');
-        document.head.innerHTML = localizedHeadMarkup({
-          lang: 'en',
-          canonical: 'https://musixquare.com/123456',
-          title: 'MUSIXQUARE',
-          description: 'Join session 123456 on MUSIXQUARE.',
-        });
-        document.body.innerHTML = '<button data-i18n="setup.host_button"></button>';
-        localStorage.setItem('musixquare-lang', 'ko');
-        const englishRequest: { resolve?: (response: Response) => void } = {};
-        vi.mocked(fetch).mockImplementation((input) => {
-          if (String(input) === '/') {
-            return new Promise<Response>((resolve) => {
-              englishRequest.resolve = resolve;
-            });
-          }
-          return Promise.resolve(
-            new Response(
-              localizedDocument({
-                lang: 'ja',
-                canonical: 'https://musixquare.com/ja/',
-                title: 'MUSIXQUARE',
-                description: 'Japanese app description',
-                ogLocale: 'ja_JP',
-              }),
-              { status: 200 },
-            ),
-          );
-        });
-        const {
-          getResolvedLanguage,
-          initI18n,
-          setLanguageMode,
-          synchronizeCurrentLocalizedAppHead,
-        } = await import('../index.ts');
-        await initI18n();
-        const historyState = { guard: 'joined-session', roomId: '123456' };
-        window.history.replaceState(historyState, '', '/?source=invite#queue');
-        synchronizeCurrentLocalizedAppHead();
-        await vi.waitFor(() => expect(englishRequest.resolve).toBeTypeOf('function'));
-
-        if (laterPath !== '/') {
-          window.history.replaceState(historyState, '', `${laterPath}?source=invite#queue`);
-        }
-        const historyLength = window.history.length;
-        setLanguageMode('ja');
-        const { default: ja } = await import('../ja.ts');
-        await vi.waitFor(() => {
-          expect(getResolvedLanguage()).toBe('ja');
-          expect(document.querySelector('button')?.textContent).toBe(ja['setup.host_button']);
-          if (laterPath !== '/') {
-            expect(
-              document.querySelector<HTMLMetaElement>('meta[property="og:locale"]')?.content,
-            ).toBe('ja_JP');
-          }
-        });
-
-        const releaseEnglish = englishRequest.resolve;
-        if (typeof releaseEnglish !== 'function')
-          throw new Error('Root head request was not captured');
-        releaseEnglish(
-          new Response(
-            localizedDocument({
-              lang: 'en',
-              canonical: 'https://musixquare.com/',
-              title: 'MUSIXQUARE',
-              description: 'English app description',
-              websiteSchema: true,
-            }),
-            { status: 200 },
-          ),
-        );
-        await new Promise((resolve) => setTimeout(resolve, 0));
-
-        await vi.waitFor(() => {
-          expect(document.querySelector<HTMLMetaElement>('meta[name="description"]')?.content).toBe(
-            laterPath === '/' ? 'English app description' : 'Japanese app description',
-          );
-        });
-        expect(document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href).toBe(
-          expectedCanonical,
-        );
-        expect(document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.content).toBe(
-          expectedCanonical,
-        );
-        expect(document.querySelector<HTMLMetaElement>('meta[property="og:locale"]')?.content).toBe(
-          expectedOgLocale,
-        );
-        expect(document.querySelector('[data-mxqr-website-schema]') !== null).toBe(
-          laterPath === '/',
-        );
-        expect(getResolvedLanguage()).toBe('ja');
-        expect(document.documentElement.lang).toBe('ja');
-        expect(document.querySelector('button')?.textContent).toBe(ja['setup.host_button']);
-        expect(localStorage.getItem('musixquare-lang')).toBe('ja');
-        expect(window.location.pathname).toBe(laterPath === '/' ? '/' : '/ja/');
-        expect(window.location.search).toBe('?source=invite');
-        expect(window.location.hash).toBe('#queue');
-        expect(window.history.state).toEqual(historyState);
-        expect(window.history.length).toBe(historyLength);
-        expect(fetch).toHaveBeenCalledTimes(laterPath === '/' ? 1 : 2);
-      },
-    );
 
     it('keeps the translated app and target URL when background head synchronization fails', async () => {
       window.history.replaceState(null, '', '/ko/?campaign=offline#player');
@@ -1127,6 +968,45 @@ describe('i18n functions', () => {
       },
     );
 
+    it('keeps System selected when the address and the device agree on the language', async () => {
+      window.history.replaceState(null, '', '/ja/');
+      localStorage.setItem('musixquare-lang', 'system');
+      Object.defineProperty(navigator, 'languages', { value: ['ja-JP'], configurable: true });
+      const { getLanguageMode, getResolvedLanguage, initI18n } = await import('../index.ts');
+
+      await initI18n();
+
+      expect(getLanguageMode()).toBe('system');
+      expect(getResolvedLanguage()).toBe('ja');
+    });
+
+    it('shows the language carried from a localized visit once and never saves it', async () => {
+      localStorage.setItem('musixquare-lang', 'ko');
+      sessionStorage.setItem('mxqr-visit-language', 'ja');
+      const { getLanguageMode, getResolvedLanguage, initI18n } = await import('../index.ts');
+
+      await initI18n();
+
+      expect(getResolvedLanguage()).toBe('ja');
+      expect(getLanguageMode()).toBe('ja');
+      expect(localStorage.getItem('musixquare-lang')).toBe('ko');
+      expect(sessionStorage.getItem('mxqr-visit-language')).toBeNull();
+    });
+
+    it('gives an older history entry the chosen language when Back returns to it', async () => {
+      window.history.replaceState(null, '', '/ja/');
+      const { initI18n, setLanguageMode } = await import('../index.ts');
+      await initI18n();
+      setLanguageMode('ko');
+      expect(window.location.pathname).toBe('/ko/');
+
+      window.history.replaceState({ guard: 1 }, '', '/ja/');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: { guard: 1 } }));
+
+      expect(window.location.pathname).toBe('/ko/');
+      expect(window.history.state).toEqual({ guard: 1 });
+    });
+
     it.each(['system', 'ja'])(
       'lets the English alias control this document without replacing the saved %s preference',
       async (savedPreference) => {
@@ -1342,8 +1222,8 @@ describe('i18n functions', () => {
     });
 
     it.each([
-      ['ja', 1, '1 Connected Device', '1台の接続中デバイス'],
-      ['ru', 21, '21 Connected Devices', 'Подключено 21 устройство'],
+      ['ja', 1, '1 connected device', '1台の接続中デバイス'],
+      ['ru', 21, '21 connected devices', 'Подключено 21 устройство'],
     ] as const)(
       'uses English plural rules in the live device titles while %s is unavailable',
       async (language, count, fallbackTitle, restoredTitle) => {
@@ -1431,6 +1311,133 @@ describe('i18n functions', () => {
       expect(document.documentElement.getAttribute('lang')).toBe('ja');
     });
 
+    it('keeps the language on screen and says so when a picked language cannot load', async () => {
+      localStorage.setItem('musixquare-lang', 'ko');
+      document.body.innerHTML = '<button data-i18n="setup.host_button"></button>';
+      vi.doMock('../ja.ts', () => {
+        throw new Error('simulated lazy chunk 404');
+      });
+      const { initI18n, setLanguageMode, getSelectedLanguage, t } = await import('../index.ts');
+      const { bus } = await import('../../core/events.ts');
+      const { default: ko } = await vi.importActual<typeof import('../ko.ts')>('../ko.ts');
+      await initI18n();
+      const toasts: unknown[] = [];
+      const off = bus.on('ui:show-toast', (message) => {
+        toasts.push(message);
+      });
+
+      setLanguageMode('ja');
+      // While it loads, the picker already marks the pick; the page stays Korean.
+      expect(getSelectedLanguage()).toBe('ja');
+      expect(document.documentElement.lang).toBe('ko');
+      await vi.waitFor(() => expect(toasts).toEqual([ko['toast.language_load_failed']]));
+      off();
+
+      expect(getSelectedLanguage()).toBe('ko');
+      expect(t('setup.host_button')).toBe(ko['setup.host_button']);
+      expect(document.querySelector('button')?.textContent).toBe(ko['setup.host_button']);
+      expect(document.documentElement.lang).toBe('ko');
+    });
+
+    it('keeps the picker on the shown language while a silent retry fails', async () => {
+      localStorage.setItem('musixquare-lang', 'ko');
+      let failRetry: (() => void) | undefined;
+      let stall = false;
+      vi.doMock('../ja.ts', async () => {
+        if (stall) {
+          await new Promise<void>((resolve) => {
+            failRetry = resolve;
+          });
+        }
+        throw new Error('simulated lazy chunk 404');
+      });
+      const { initI18n, setLanguageMode, getSelectedLanguage } = await import('../index.ts');
+      const { bus } = await import('../../core/events.ts');
+      await initI18n();
+      const toast = vi.fn();
+      const offToast = bus.on('ui:show-toast', toast);
+      setLanguageMode('ja');
+      await vi.waitFor(() => expect(toast).toHaveBeenCalledOnce());
+      const changed = vi.fn();
+      const offChanged = bus.on('i18n:changed', changed);
+
+      // A failed retry announces nothing, so a list opened meanwhile would keep its check.
+      stall = true;
+      window.dispatchEvent(new Event('online'));
+      await vi.waitFor(() => expect(failRetry).toBeTypeOf('function'));
+      expect(getSelectedLanguage()).toBe('ko');
+
+      // Picking it again is the user's own wait, even when it joins that retry.
+      setLanguageMode('ja');
+      expect(getSelectedLanguage()).toBe('ja');
+      failRetry?.();
+      await vi.waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
+      expect(getSelectedLanguage()).toBe('ko');
+      expect(changed).toHaveBeenCalledExactlyOnceWith('ko');
+      offToast();
+      offChanged();
+    });
+
+    it('opens in English without a toast on a stalled load and switches when it arrives', async () => {
+      localStorage.setItem('musixquare-lang', 'ja');
+      document.body.innerHTML = '<button data-i18n="setup.host_button"></button>';
+      const { default: ja } = await vi.importActual<typeof import('../ja.ts')>('../ja.ts');
+      const { default: en } = await vi.importActual<typeof import('../en.ts')>('../en.ts');
+      let deliver!: () => void;
+      vi.doMock('../ja.ts', async () => {
+        await new Promise<void>((resolve) => {
+          deliver = resolve;
+        });
+        return { default: ja };
+      });
+      const { initI18n } = await import('../index.ts');
+      const { bus } = await import('../../core/events.ts');
+      const toast = vi.fn();
+      const off = bus.on('ui:show-toast', toast);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        let ready = false;
+        void initI18n().then(
+          () => {
+            ready = true;
+          },
+          () => undefined,
+        );
+        await vi.advanceTimersByTimeAsync(4_000);
+        expect(ready).toBe(true);
+        expect(document.querySelector('button')?.textContent).toBe(en['setup.host_button']);
+        expect(document.documentElement.lang).toBe('en');
+      } finally {
+        vi.useRealTimers();
+      }
+      deliver();
+      await vi.waitFor(() =>
+        expect(document.querySelector('button')?.textContent).toBe(ja['setup.host_button']),
+      );
+      expect(document.documentElement.lang).toBe('ja');
+      expect(toast).not.toHaveBeenCalled();
+      off();
+    });
+
+    it('retries for a localized address without replacing the saved preference', async () => {
+      window.history.replaceState(null, '', '/ja/');
+      localStorage.setItem('musixquare-lang', 'ko');
+      let failJaImport = true;
+      vi.doMock('../ja.ts', async (importOriginal) => {
+        if (failJaImport) throw new Error('simulated lazy chunk 404');
+        return await importOriginal();
+      });
+      const { initI18n } = await import('../index.ts');
+      await initI18n();
+      expect(document.documentElement.lang).toBe('en');
+
+      failJaImport = false;
+      window.dispatchEvent(new Event('online'));
+
+      await vi.waitFor(() => expect(document.documentElement.lang).toBe('ja'));
+      expect(localStorage.getItem('musixquare-lang')).toBe('ko');
+    });
+
     it('does not let a late lazy-locale retry stomp a newer language selection', async () => {
       localStorage.setItem('musixquare-lang', 'ja');
       Object.defineProperty(navigator, 'languages', {
@@ -1466,9 +1473,11 @@ describe('i18n functions', () => {
         expect(slowJaRequest.release).toBeTypeOf('function');
       });
 
-      // Switch to a preloaded locale while the retry is still unresolved.
+      // Switch to a locale that arrives while the retry is still unresolved.
       setLanguageMode('ko');
-      expect(t('setup.host_button')).toBe(ko['setup.host_button']);
+      await vi.waitFor(() => {
+        expect(t('setup.host_button')).toBe(ko['setup.host_button']);
+      });
       expect(document.querySelector('button')?.textContent).toBe(ko['setup.host_button']);
 
       // A stale completion can leave the DOM looking correct yet still emit a

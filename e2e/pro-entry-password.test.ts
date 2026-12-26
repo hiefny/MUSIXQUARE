@@ -231,7 +231,7 @@ test('a refused PIN shows as the line under the boxes, not in place of the promp
   await expect(hint).toHaveClass(/\berror\b/);
   // Only the refusal, on one line and without a full stop: the empty boxes
   // already ask for a retry.
-  await expect(hint).toHaveText('That password is not correct');
+  await expect(hint).toHaveText('That password did not match');
   await expect(page.locator('.dialog-input-split')).toHaveClass(/\binvalid\b/);
   await expect(segments.first()).toHaveAttribute('aria-invalid', 'true');
   await expect(segments.last()).toHaveAttribute('aria-invalid', 'true');
@@ -458,6 +458,8 @@ function measureDialog(page: Page) {
       );
     };
     const overflowing = [...panel.querySelectorAll<HTMLElement>('*')].filter((node) => {
+      // The text for screen readers is a clipped dot beside the panel's edge.
+      if (node.classList.contains('sr-only')) return false;
       const rect = node.getBoundingClientRect();
       return rect.width > 0 && (rect.right > box.right + 0.5 || rect.left < box.left - 0.5);
     }).length;

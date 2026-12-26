@@ -10,6 +10,8 @@ import { bus } from '../core/events.ts';
 import { setManagedTimer } from '../core/timers.ts';
 import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { FULLSCREEN_CHANGE_EVENTS, getFullscreenElement } from '../core/fullscreen.ts';
+import { isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
+import { revealWithin } from './scroll-viewport.ts';
 
 /** Look up replaceable UI elements when each operation runs; never cache nodes. */
 export function getUiElement<T extends HTMLElement = HTMLElement>(id: string): T | null {
@@ -35,7 +37,11 @@ export function cycleFocusWithin(
       ? 0
       : currentIndex + 1;
   event.preventDefault();
-  focusable[nextIndex]?.focus({ preventScroll: true });
+  const next = focusable[nextIndex];
+  if (!next) return;
+  // The browser's own focus scroll could also move the page behind the window.
+  next.focus({ preventScroll: true });
+  revealWithin(next, fallback);
 }
 
 /**
@@ -695,6 +701,11 @@ interface OverlayDef {
    * the chrome visible underneath the dim backdrop.
    */
   fullscreen: boolean;
+  /**
+   * A fullscreen overlay that fades over the page and lies above all of it.
+   * The chrome stays in place under it, so both fade as one picture.
+   */
+  keepsChrome?: boolean;
 }
 
 const OVERLAYS = [
@@ -702,7 +713,7 @@ const OVERLAYS = [
   { id: 'demo-overlay', cls: 'active', fullscreen: true },
   { id: 'media-source-overlay', cls: 'active', fullscreen: true },
   { id: 'youtube-url-overlay', cls: 'active', fullscreen: true },
-  { id: 'screensaver-overlay', cls: 'active', fullscreen: true },
+  { id: 'screensaver-overlay', cls: 'active', fullscreen: true, keepsChrome: true },
   { id: 'dialog-overlay', cls: 'show', fullscreen: false },
   { id: 'signaling-recovery-overlay', cls: 'show', fullscreen: false },
   { id: 'account-dialog-overlay', cls: 'show', fullscreen: false },
@@ -759,13 +770,24 @@ export function isAnyOverlayShown(): boolean {
   return document.querySelector('.debug-memory-overlay') !== null;
 }
 
+/** Whether a centred window, such as a dialog, is open over the page. */
+export function isCenteredWindowOpen(): boolean {
+  return OVERLAYS.some((o) => !o.fullscreen && isShown(o));
+}
+
+export function isScreensaverOpen(): boolean {
+  return OVERLAYS.some((o) => o.id === 'screensaver-overlay' && isShown(o));
+}
+
 // ─── Effect 1: body.overlay-open class ───────────────────────────
 // Exported for hot-path callers (setup-shared, player-controls) that
 // flip `.active` and want the body class updated synchronously without
 // waiting for the MutationObserver microtask.
 export function updateOverlayOpenClass(): void {
   try {
-    const anyFullscreenActive = OVERLAYS.some((o) => o.fullscreen && isShown(o));
+    const anyFullscreenActive = OVERLAYS.some(
+      (o: OverlayDef) => o.fullscreen && !o.keepsChrome && isShown(o),
+    );
     if (document.body) document.body.classList.toggle('overlay-open', anyFullscreenActive);
   } catch (e) {
     log.debug('[DOM] Overlay class toggle error:', e);
@@ -1270,7 +1292,8 @@ export function hasOpenWindow(): boolean {
 
 /**
  * Re-derive the stack after a lock outside it, such as an abandoned session
- * reset, releases the page. A window that opened under that lock could not
+ * reset, releases the page, or after the demo's curtain has covered the change
+ * to its window. A window that opened under that lock could not
  * take focus then, or only parked it on its own container, so move focus
  * into it unless a control inside already holds it.
  */
@@ -1279,6 +1302,45 @@ export function syncOverlayStateAfterExternalLock(): void {
   const top = _topModalId && _topModalId !== BASE_SCREEN_ID ? topModalElement() : null;
   const active = document.activeElement;
   if (top && (active === top || !top.contains(active))) focusTopModal();
+}
+
+/**
+ * After a surface that covered the whole page closed, give focus back to what
+ * opened it. The app can be on another tab by then, where the opener is off the
+ * screen: the open tab's button in the bottom navigation takes focus, or, where
+ * a layout has no such button, the open tab itself. Focus a dialog took stays
+ * there.
+ */
+export function restorePageFocus(opener: HTMLElement | null): void {
+  syncOverlayState();
+  if (!isFocusLost()) return;
+  const target = [opener, document.querySelector<HTMLElement>('.bottom-nav .nav-item.active')].find(
+    (control) => isAvailableFocusTarget(control) && control.getClientRects().length > 0,
+  );
+  (target ?? document.querySelector<HTMLElement>('.tab-content.active'))?.focus({
+    preventScroll: true,
+  });
+}
+
+const _focusedWhenDisabled = new WeakSet<HTMLButtonElement>();
+
+/**
+ * Disables a button while its press works, or enables it again. Browsers take
+ * the focus off a button they disable, so one that had it gets it back when it
+ * can be pressed again, unless something else took the focus meanwhile.
+ */
+export function setDisabledKeepingFocus(button: HTMLButtonElement, disabled: boolean): void {
+  if (disabled && !button.disabled && document.activeElement === button) {
+    _focusedWhenDisabled.add(button);
+    document.addEventListener('focusin', () => _focusedWhenDisabled.delete(button), {
+      capture: true,
+      once: true,
+    });
+  }
+  button.disabled = disabled;
+  if (disabled || !_focusedWhenDisabled.delete(button)) return;
+  const active = document.activeElement;
+  if (active === null || active === document.body) button.focus({ preventScroll: true });
 }
 
 /** Offer Back to `root`'s layers, the topmost first, then to `root` itself. */
@@ -1427,6 +1489,68 @@ export function refuseTextFormatting(el: HTMLElement, signal?: AbortSignal): voi
       if (/^format(?!Set\w+TextDirection$)/.test(e.inputType)) e.preventDefault();
     },
     { signal },
+  );
+}
+
+/**
+ * Whether an input event proves that no composition is open, even when one
+ * ended without a compositionend, as Chromium ends one whose text is removed
+ * with focus kept (the clear button). A composition's own events carry
+ * insertCompositionText or deleteCompositionText (Chromium) and
+ * insertFromComposition or deleteByComposition (WebKit).
+ */
+export function isInputOutsideComposition(e: Event): boolean {
+  const { isComposing, inputType } = e as InputEvent;
+  return !isComposing && !(inputType ?? '').includes('Composition');
+}
+
+/** Pasted or dropped text for a one-line field: a line break between words
+ *  becomes a space, and one at either end is dropped. */
+export function toSingleLineText(text: string): string {
+  return text.replace(/^[\r\n]+|[\r\n]+$/g, '').replace(/[\r\n]+/g, ' ');
+}
+
+/**
+ * Puts what `read` takes from a drop into a one-value contenteditable in
+ * place of what it held, as one plain-text edit. Without it the browser
+ * inserts the dragged element, so a link leaves its title and a picture
+ * nothing to read. A drag of the field's own text stays the browser's move.
+ */
+export function bindPlainTextDrop(
+  field: HTMLElement,
+  read: (data: DataTransfer) => string,
+  options: AddEventListenerOptions = {},
+): void {
+  let ownDrag = false;
+  field.addEventListener('dragstart', () => (ownDrag = true), options);
+  field.addEventListener('dragend', () => (ownDrag = false), options);
+  field.addEventListener(
+    'dragover',
+    (e) => {
+      // A linked picture also carries a file, which the page-wide file drop
+      // refuses while a window is open.
+      if (ownDrag || !e.dataTransfer?.types.includes('text/uri-list')) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    },
+    options,
+  );
+  field.addEventListener(
+    'drop',
+    (e) => {
+      if (ownDrag) {
+        ownDrag = false;
+        return;
+      }
+      if (!e.dataTransfer) return;
+      e.preventDefault();
+      const text = read(e.dataTransfer);
+      if (!text) return;
+      field.focus({ preventScroll: true });
+      window.getSelection()?.selectAllChildren(field);
+      document.execCommand('insertText', false, text);
+    },
+    options,
   );
 }
 

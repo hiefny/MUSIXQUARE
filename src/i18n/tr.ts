@@ -10,6 +10,9 @@ const tr: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Telefonları, tabletleri ve bilgisayarları tek bir senkronize kablosuz ses sistemine dönüştürün. Müzik, YouTube ve sistem sesini kurulum gerektirmeden tarayıcınızda birlikte oynatın.',
+  'app.start_failed': 'Uygulama başlatılamadı.',
+  'app.javascript_required':
+    'MUSIXQUARE için JavaScript gerekir. Tarayıcı ayarlarından JavaScript’i etkinleştirip tekrar dene.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'Tamam',
@@ -17,6 +20,8 @@ const tr: Record<I18nKey, string> = {
   'common.delete': 'Sil',
   'common.close': 'Kapat',
   'common.skip_to_content': 'İçeriğe geç',
+  'common.skip_to_chat': 'Sohbete geç',
+  'common.skip_to_settings': 'Ayarlara geç',
   'common.reset': 'Sıfırla',
   'common.clear_input': 'Girişi temizle',
   'common.refresh': 'Yenile',
@@ -89,8 +94,8 @@ const tr: Record<I18nKey, string> = {
   'account.deleted': 'Hesabın silindi',
   'account.delete_failed':
     'Hesabının silinip silinmediği doğrulanamadı\nBiraz sonra hesap penceresini yeniden açıp kontrol et',
-  'common.previous': 'Önceki',
-  'common.next_desc': 'Sonraki',
+  'common.previous': 'Önceki slayt',
+  'common.next_desc': 'Sonraki slayt',
   'common.volume_percent': 'Ses düzeyi: %{{val}}',
   'common.youtube_device_volume': 'YouTube ses düzeyini cihazın ses düğmeleriyle ayarla',
   'common.muted': 'Sessiz',
@@ -106,6 +111,7 @@ const tr: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Ana sayfa',
+  'nav.home_new_chat': 'Ana sayfa, sohbette yeni mesajlar',
   'nav.playlist': 'Çalma listesi',
   'nav.settings': 'Ayarlar',
   'nav.help': 'Yardım',
@@ -152,12 +158,20 @@ const tr: Record<I18nKey, string> = {
   'player.play_speakers': 'Hoparlör olarak kullan',
   'player.auto_sync_label': 'Otomatik (ms)',
   'player.manual_sync_label': 'Manuel senkronizasyon (ms)',
+  'player.manual_sync_hint': 'Bu cihazın sesi geç geliyorsa +, erken geliyorsa - düğmesine bas',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Oynatılan medyaya git',
   'playlist.item_tracks_aria': '{{title}} içindeki medya öğeleri',
   'playlist.reorder_handle': '{{title}} sırasını değiştir, konum {{position}}',
+  'playlist.move_up': 'Yukarı taşı',
+  'playlist.move_down': 'Aşağı taşı',
   'playlist.reorder_position': '{{title}}, {{total}} öğe içinde {{position}}. sırada',
+  'playlist.reorder_lifted':
+    'Alındı. {{title}}, {{total}} öğe içinde {{position}}. sırada. Ok tuşlarıyla veya Yukarı taşı ve Aşağı taşı düğmeleriyle taşı, bırakmak için tutamaca yeniden bas.',
+  'playlist.reorder_dropped': 'Bırakıldı. {{title}}, {{total}} öğe içinde {{position}}. sırada',
+  'playlist.reorder_cancelled':
+    'Sıralama değişikliği iptal edildi. {{title}}, {{total}} öğe içinde {{position}}. sırada',
   'playlist.reorder_failed': 'Medya taşınamadı',
   'playlist.repeat_all': 'Tümünü tekrarlama açık',
   'playlist.repeat_one': 'Mevcut medyayı tekrarlama açık',
@@ -174,7 +188,7 @@ const tr: Record<I18nKey, string> = {
   'playlist.selected_count': '{{count}} seçilmiş',
   'playlist.slots_title': 'Birden fazla çalma listesi',
   'playlist.slots_subtitle':
-    'Birden fazla çalma listesi kullanarak parça grupları arasında hızlıca geçiş yapabilirsin.',
+    'Birden fazla çalma listesi kullanarak medya grupları arasında hızlıca geçiş yapabilirsin.',
   'playlist.slot_tracks': '{{count}} medya öğesi',
   'playlist.move_title': '{{count}} medya öğesini taşı',
   'playlist.copy_action': 'Kopyala',
@@ -210,6 +224,8 @@ const tr: Record<I18nKey, string> = {
   'settings.language_desc': 'Bir dil seç veya sistem dilini kullan.',
   'settings.theme_desc': 'Aydınlık veya karanlık temayı seç.',
   'player.visualizer_mode_hint': 'Sesin nasıl görselleştirileceğini seç.',
+  'player.visualizer_help':
+    'Daire ile spektrum arasında geçiş yapmak için ana sayfadaki ses görselleştiricisine bas.',
   'settings.ui_sounds_desc': 'Bildirim, giriş-çıkış ve dokunma seslerini açıp kapat.',
   'settings.reverb_desc': 'Sesin yankısını ve çınlamasını ayarla.',
   'settings.eq_desc': 'Sesin tonunu ayarla. Ses düzeyi denetimiyle birlikte kullan.',
@@ -226,7 +242,7 @@ const tr: Record<I18nKey, string> = {
   'settings.light': 'Aydınlık',
   'player.visualizer_circular': 'Dairesel',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Dil ayarları',
+  'settings.language': 'Dil · Language',
   'settings.language_select': 'Seç',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Dil seç',
@@ -274,7 +290,7 @@ const tr: Record<I18nKey, string> = {
   'settings.invite_share': 'Davet ve paylaşım',
   'settings.subtab.general': 'Genel',
   'settings.subtab.audio': 'Ses',
-  'settings.subtab.connect': 'Bağlantı',
+  'settings.subtab.connect': 'Bağlan',
   'settings.subtab.help': 'Yardım',
 
   // ─── Connect ───────────────────────────────────────────────────
@@ -301,7 +317,7 @@ const tr: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}} olarak bağlı tüm cihazlar çıkarılsın mı?',
   'connect.device_toggle': '{{name}} adlı katılımcının cihazları',
   'connect.device_label': '{{platform}} cihazı ({{code}})',
-  'connect.platform_other': 'Diğer',
+  'connect.device_label_other': 'Diğer cihaz ({{code}})',
   'connect.current_device': 'Bu cihaz',
   'connect.no_session': 'Önce bir oda oluştur',
   'connect.generating_qr': 'QR kodu oluşturuluyor...',
@@ -352,9 +368,9 @@ const tr: Record<I18nKey, string> = {
   'demo.prompt_cta': 'Tura başla',
   'demo.prompt_later': 'Daha sonra',
   'demo.try_later_toast': 'Turu istediğin zaman Yardım sekmesinden başlatabilirsin',
-  'demo.track_info': 'Şarkı bilgisi',
+  'demo.track_info': 'Medya bilgisi',
   'demo.exit': 'Turu sonlandır',
-  'demo.credit': 'Demo şarkı',
+  'demo.credit': 'Demo medyası',
   'demo.role_title': 'Bu cihazın rolünü ayarla',
   'demo.effects_title': 'Ses efektlerini dene',
   'demo.reverb': 'Yankı',
@@ -369,25 +385,24 @@ const tr: Record<I18nKey, string> = {
   'demo.step_effects': '3. Efektler',
   'demo.step_finish': '4. Turu bitir',
   'demo.session_title': 'Odan: {{code}}',
-  'demo.session_subtitle': 'İstediğin zaman yeni bir cihaz davet edebilirsin',
+  'demo.session_subtitle': 'İstediğin zaman yeni bir cihaz davet edebilirsin.',
   'demo.session_body_connected': 'Şu anda {{count}} cihaz bağlı.\nHer cihaz için bir rol belirle.',
-  'demo.session_body_alone':
-    'Şu anda yalnızca bu cihaz oynatıyor.\nŞimdi başka bir cihaz davet et.',
+  'demo.session_body_alone': 'Şu anda yalnızca bu cihaz bağlı.\nŞimdi başka bir cihaz davet et.',
   'demo.effects_step_title': 'Kendi gelişmiş ses deneyimini oluştur.',
   'demo.effects_step_subtitle':
     'Daha ayrıntılı ayarları istediğin zaman Ayarlar sekmesinden yapabilirsin.',
   'demo.finish_step_title': 'Her şey hazır!',
   'demo.finish_step_subtitle': 'Hemen başla ve birlikte oynat!',
-  'demo.track_list_label': 'Demo şarkı listesi',
+  'demo.track_list_label': 'Demo medya listesi',
   'demo.host_only_exit': 'Bunu yalnızca oda sahibi yapabilir',
-  'demo.external_playback_stopped':
-    'Demo turu, mevcut YouTube veya sistem sesi oynatımını durdurdu',
+  'demo.host_ended': 'Oda sahibi turu sonlandırdı',
+  'demo.external_playback_stopped': 'Tur, mevcut YouTube veya sistem sesi oynatımını durdurdu',
   'setup.how_to_connect': 'Nasıl bağlanılır',
   'setup.set_role': 'Bu cihazın rolünü ayarla',
   'setup.what_sound': 'Bu cihaz neyi oynatmalı?',
   'setup.change_later': "Bunu istediğin zaman Ayarlar'dan değiştirebilirsin.",
   'setup.welcome_title': 'Hoş geldin',
-  'setup.join_session_subtitle': '{{code}} numaralı odaya katılmak üzeresin',
+  'setup.join_session_subtitle': '{{code}} numaralı odaya katılmak üzeresin.',
   'setup.select_role': 'Bir rol seç',
   'setup.select_role_alt': 'Bir rol seç',
   'setup.greeting': 'Merhaba!',
@@ -440,6 +455,7 @@ const tr: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Yavaş mod kapatıldı',
   'chat.cmd_slowmode_wait': 'Göndermeden önce {{sec}} saniye bekle',
   'chat.cmd_notice_prefix': 'Duyuru',
+  'chat.cmd_notice_off': 'Duyuru herkes için kaldırıldı',
   'chat.system_sender': 'SİSTEM',
   'chat.bot_unavailable': 'BOT yalnızca PRO odalarında kullanılabilir',
   'chat.bot_processing': 'BOT isteği işliyor...',
@@ -470,9 +486,12 @@ const tr: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Oda sahibinin cihazı yanıt vermiyor. Oda kararsız olabilir',
   'chat.host_back_system_message': 'Oda sahibi geri döndü',
+  'chat.missed_while_disconnected': 'Bağlantın kopukken gönderilen mesajlar gösterilemiyor',
   'chat.pinned_close': 'Duyuruyu kapat',
   'chat.cmd_whisper_from': '{{name}} adlı katılımcıdan özel mesaj',
   'chat.cmd_whisper_to': '{{name}} adlı katılımcıya özel mesaj',
+  'chat.preview_whisper_from': 'Özel · {{name}}',
+  'chat.preview_whisper_to': 'Özel · alıcı {{name}}',
   'chat.cmd_target_not_found': 'Cihaz bulunamadı: {{target}}',
   'chat.cmd_no_permission': 'Bu komutu kullanmak için gerekli iznin yok',
   'chat.cmd_nick_changed': 'Takma adın {{name}} olarak değiştirildi',
@@ -496,7 +515,7 @@ const tr: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [saniye]',
   'chat.cmd_u_w': '/w [cihaz] [mesaj]',
   'chat.cmd_u_whisper': '/whisper [cihaz] [mesaj]',
-  'chat.cmd_u_notice': '/notice [mesaj]',
+  'chat.cmd_u_notice': '/notice [mesaj | off]',
   'chat.cmd_u_nick': '/nick [yeni takma ad]',
   'chat.cmd_u_kick': '/kick [cihaz]',
   'chat.cmd_u_op': '/op [cihaz]',
@@ -524,6 +543,7 @@ const tr: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Tanılama bilgileri panoya kopyalandı\nBir hatayla karşılaştıysan geliştiriciye ilet',
   'chat.seek_to': '{{time}} konumuna git',
+  'chat.seek_past_end': 'Bu medya öğesi {{time}} süresinden kısa',
   'chat.copied': 'Sohbet mesajı kopyalandı',
   'chat.copy_hint': 'Bu sohbet mesajını kopyalamak için Enter tuşuna bas',
 
@@ -535,7 +555,7 @@ const tr: Record<I18nKey, string> = {
   'youtube.watch_together': 'YouTube birlikte izleme',
   'youtube.ready': "YouTube hazır!\nOynat'a bas",
   'youtube.thumbnail': 'YouTube önizleme görseli',
-  'youtube.load_fail': "YouTube API'si yüklenemedi\nİnternet bağlantını kontrol et!",
+  'youtube.load_fail': 'YouTube yüklenemedi\nİnternet bağlantını kontrol et',
   'youtube.video_unavailable': 'Video kullanılamıyor, sonraki medyaya geçiliyor...',
   'youtube.load_timeout': 'YouTube yükleme işlemi zaman aşımına uğradı\nTekrar dene',
   'youtube.invalid_link': 'Geçersiz YouTube bağlantısı',
@@ -544,17 +564,24 @@ const tr: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube bağlantısı veya arama terimi gir',
   'youtube.fetching_info': 'Video bilgileri alınıyor...',
   'youtube.fetch_failed': 'Video bilgisi alınamadı',
+  'youtube.link_refused':
+    'Bu bağlantı eklenemez\nGizli, silinmiş veya YouTube dışında izin verilmeyen bir bağlantı olabilir',
+  'youtube.playlist_too_long': 'Çalma listesi çok uzun\nEn fazla 5.000 video eklenebilir',
+  'youtube.playlist_name_unknown': 'Çalma listesinin adı alınamadı ama ekleyebilirsin',
+  'youtube.playlist_refused_video_added': 'Çalma listesi yüklenemedi, yalnızca bu video ekleniyor',
   'youtube.enter_link_toast': 'YouTube bağlantısı gir',
-  'youtube.open_link': 'YouTube bağlantısını aç',
   'youtube.tap_to_play': 'OYNATMAK İÇİN DOKUN',
   'youtube.added_to_playlist': 'Çalma listesine eklendi',
   'youtube.loading_large_playlist': 'Büyük çalma listesi yükleniyor...',
   'youtube.indexing_playlist': 'Çalma listesi analiz ediliyor...',
   'youtube.search_button': 'Ara',
   'youtube.search_prompt': "Video bulmak için Enter'a veya 'Ara'ya bas",
+  'youtube.search_prompt_long': "İlk 120 karakterle aramak için Enter'a veya 'Ara'ya bas",
   'youtube.searching': 'YouTube üzerinde aranıyor...',
   'youtube.search_no_results': 'Sonuç bulunamadı',
-  'youtube.search_failed': 'YouTube arama işlevi şu anda kullanılamıyor',
+  'youtube.search_failed': "YouTube'da arama yapılamadı\nBirazdan tekrar dene",
+  'youtube.search_limited':
+    'Arama şu anda kullanılamıyor\nEklemek için bir YouTube bağlantısı yapıştır',
   'youtube.search_selected': 'Seçilen videoyu sıraya ekleyebilirsin',
   'youtube.search_results': 'YouTube arama sonuçları',
   'youtube.live_sync_warning': 'Canlı yayınların tam olarak senkronize edilmesi zor olabilir',
@@ -588,6 +615,7 @@ const tr: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Oda sahibi bağlantıyı kapattı',
   'toast.host_background_blocked':
     'Oda sahibinin cihazı arka planda\nOda sahibi uygulamaya dönünce kontroller yeniden çalışır',
+  'toast.host_demo_blocked': 'Oda sahibi turu yürütüyor\nTur bitince lütfen tekrar dene',
   'toast.host_unresponsive_chat': 'Mesaj gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
   'toast.host_unresponsive_blocked': 'İstek gönderilemedi\nOda sahibinin cihazı yanıt vermiyor',
   'toast.announcement_available': 'Yeni bir duyuru var\nSohbet panelini kontrol et',
@@ -598,6 +626,7 @@ const tr: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Ayar senkronizasyonu açık',
   'toast.settings_sync_admin_required':
     "Ayar senkronizasyonu açık\nSadece bu cihaz için Ayarlar'dan kapat",
+  'toast.language_load_failed': 'Dil yüklenemedi\nİnternet bağlantını kontrol et',
   'toast.virtual_bass_on': 'Sanal bas açık',
   'toast.virtual_bass_off': 'Sanal bas kapalı',
   'toast.virtual_treble_on': 'Sanal tiz açık',
@@ -627,7 +656,7 @@ const tr: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Eklenebilecek ses dosyası yok',
   'dialog.large_room_file.title': 'Kalabalık odada dosya paylaşımı',
   'dialog.large_room_file.message':
-    'Aynı ağda doğrudan dosya aktarımı, oda sahibinin cihazı hariç en fazla 8 katılımcı cihazıyla kararlı çalışır. Daha büyük yerel odalarda dosyalar Cloudflare R2 üzerinden dağıtılabilir.\n\nDevam etmek istiyor musun?',
+    'Aynı ağda 8’den fazla katılımcı cihazı var, bu yüzden dosyalar bir internet sunucusu üzerinden gönderilir. Bu daha uzun sürebilir ve 200 MB’tan büyük dosyalar gönderilemez.\n\nDevam etmek istiyor musun?',
   'dialog.continue': 'Devam et',
   'toast.sync_reset': 'Senkronizasyon ofseti sıfırlandı',
   'toast.stop_sent': 'Durdurma isteği gönderildi',
@@ -649,14 +678,14 @@ const tr: Record<I18nKey, string> = {
     'Az önce otomatik senkronizasyon denendi\nGecikme devam ediyorsa değeri manuel olarak ayarla',
   'toast.playlist_ended': 'Çalma listesi sona erdi',
   'toast.connection_closing': 'Bağlantı koptu, ayarlar senkronize edilmedi',
-  'toast.host_changed_setting': 'Ayarlar değiştirildi',
+  'toast.host_changed_setting': 'Odanın ses düzeyi veya ses efektleri değiştirildi',
   'toast.session_mismatch': 'Oda verileri eşleşmiyor\nDosya aktarımı tekrar denenecek',
 
   // ─── Transfer ────────────────────────────────────────────────────
-  'transfer.demo_loading': 'Demo şarkısı sunucudan yükleniyor...',
-  'transfer.demo_loaded': 'Demo şarkısı hazır',
-  'transfer.demo_load_fail': 'Demo yüklenemedi:',
-  'transfer.demo_loading_short': 'Demo şarkısı yükleniyor...',
+  'transfer.demo_loading': 'Demo medyası sunucudan yükleniyor...',
+  'transfer.demo_loaded': 'Demo medyası hazır',
+  'transfer.demo_load_fail': 'Tur yüklenemedi\nBirazdan tekrar dene',
+  'transfer.demo_loading_short': 'Demo medyası yükleniyor...',
   'transfer.file_requesting': 'Dosya talep ediliyor...',
   'transfer.file_sending': 'Dosya gönderiliyor…',
   'transfer.file_wait': 'Dosya bekleniyor...\nBiraz bekle',
@@ -708,16 +737,16 @@ const tr: Record<I18nKey, string> = {
   'error.host_disconnected': 'Oda sahibiyle bağlantı koptu',
   'error.host_conn_error': 'Oda sahibine bağlanırken hata oluştu',
   'error.connect_failed': 'Bağlantı başarısız',
-  'error.peer_not_ready': 'P2P bağlantısı henüz hazır değil',
+  'error.peer_not_ready': 'Cihazlar arasındaki bağlantı henüz hazır değil',
   'error.network_init_failed': 'Ağ başlatma başarısız',
   'error.no_host_id': 'Oda sahibi kimliği bulunamadı',
   'error.peer_unavailable': 'Oda bulunamadı\nKodu tekrar kontrol et',
   'error.host_left': 'Oda sahibi odadan ayrılmış görünüyor',
   'error.network_issue': 'Ağ bağlantısı sorunu yaşanıyor\nİnternet bağlantını kontrol et',
-  'error.signal_server_fail': 'Sinyalleşme sunucusuna bağlanılamıyor\nKısa süre sonra tekrar dene',
+  'error.signal_server_fail': 'Oda sunucusuna bağlanılamıyor\nKısa süre sonra tekrar dene',
   'error.server_disconnected': 'Sunucuyla bağlantı koptu',
   'error.session_id_unavailable': 'Oda kimliği alınamadı\nTekrar dene',
-  'error.webrtc_failed': 'WebRTC bağlantısı başarısız oldu\nTarayıcı ayarlarını kontrol et',
+  'error.webrtc_failed': 'Cihazlar birbirine bağlanamadı\nBaşka bir ağ veya tarayıcı dene',
   'error.browser_unsupported':
     'Bu tarayıcı gerçek zamanlı bağlantıyı desteklemiyor\nGüncel Chrome veya Safari ile dene',
   'error.ssl_required': 'Güvenli bir bağlantı (HTTPS) gereklidir',
@@ -733,7 +762,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.return_home_msg': 'Başlangıç ekranına dönmek istiyor musun?',
   'dialog.return_home_detail': 'Bağlantın kesilecek.',
   'dialog.return_home_host_detail': 'Çıkarsan oda kapanır ve herkesin bağlantısı kesilir.',
-  'dialog.return_home_uploads': 'Yüklenmekte olan {{count}} parça iptal edilecek.',
+  'dialog.return_home_uploads': 'Yüklenmekte olan {{count}} medya öğesi iptal edilecek.',
   'dialog.leaving_session': 'Odadan ayrılınıyor...',
   'dialog.refreshing_session': 'Oda yenileniyor...',
   'dialog.background_resume_title': 'Uygulama kısa süreliğine arka plana geçti',
@@ -771,6 +800,7 @@ const tr: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE güncellendi.\nNormal şekilde kullanmaya devam etmek için sayfayı yenile.',
   'dialog.reconnect_ask': 'Yeniden bağlanmayı denemek istiyor musun?',
+  'dialog.last_message_unconfirmed': 'Son mesajın iletilmemiş olabilir',
   'dialog.reconnect': 'Yeniden bağlan',
   'dialog.go_back': 'Geri',
   'dialog.step_next': 'İleri',
@@ -817,7 +847,7 @@ const tr: Record<I18nKey, string> = {
     'Bu oda başka bir hesaba bağlı. Değiştirmen gerekiyorsa yöneticiden sahipliği aktarmasını iste.',
   'pro.claim_account_capacity_title': 'Bu hesaba başka bir oda bağlanamıyor',
   'pro.claim_account_capacity_message':
-    'Bu hesap PRO oda bağlantı sınırına ulaştı. Mevcut bir bağlantıyı kaldırıp yeni bağlantı iste.',
+    'Bu hesap, bağlı oda sınırına ulaştı. Hesaptan bağlı bir odayı kaldırıp yeni bir PRO bağlantısı iste.',
   'pro.claim_failed_title': 'İstek tamamlanamadı',
   'pro.claim_failed_message':
     'Güvenlik için istek otomatik olarak tekrarlanmadı. Oda yöneticisinden yeni bir bağlantı iste.',
@@ -873,19 +903,20 @@ const tr: Record<I18nKey, string> = {
   'pro.upload.file_too_large': 'Bu dosya, dosya başına 200 MB sınırını aşıyor.',
   'pro.upload.quota_exceeded': 'Bu PRO odasının 1 GB depolama sınırı doldu.',
   'pro.upload.playlist_full': 'Çalma listesi dolu.',
-  'pro.upload.room_capacity': 'Bu PRO odasına daha fazla parça eklenemiyor.',
+  'pro.upload.room_capacity': 'Bu PRO odasına daha fazla medya öğesi eklenemiyor.',
   'pro.upload.room_state_limit':
     'Bu PRO odası şu anda daha fazla değişiklik kabul edemiyor. Biraz sonra dosyayı yeniden seç.',
   'pro.upload.pending_limit':
     'Bu PRO odasında tamamlanmamış çok fazla yükleme var. Biraz sonra tekrar dene.',
   'pro.upload.playlist_switched':
-    'Bu parça eklenmeden önce başka bir çalma listesi etkin oldu. Dosyayı yeniden seç.',
+    'Bu medya öğesi eklenmeden önce başka bir çalma listesi etkin oldu. Dosyayı yeniden seç.',
   'pro.upload.permission_required': 'Medya yönetimi izni gerekli.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Yükleme tamamlanıyor {{current}}/{{total}}',
-  'pro.upload.batch_progress': 'Parçalar yükleniyor {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Bazı parçalar yüklenemedi',
-  'pro.upload.batch_failed_message': 'İstenen {{total}} parçanın {{failed}} tanesi yüklenemedi.',
+  'pro.upload.batch_progress': 'Medya öğeleri yükleniyor {{current}}/{{total}}',
+  'pro.upload.batch_failed_title': 'Bazı medya öğeleri yüklenemedi',
+  'pro.upload.batch_failed_message':
+    'İstenen {{total}} medya öğesinin {{failed}} tanesi yüklenemedi.',
   'pro.upload.cancel_file': '{{name}} yüklemesini iptal et',
   'pro.upload.confirming_file': '{{name}} yüklemesi tamamlanıyor',
   'pro.downloading': 'Dosya yükleniyor...',
@@ -897,17 +928,17 @@ const tr: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'MUSIXQUARE\'i beğendin mi? Uygulama olarak yükleyebilirsin.<ul class="help-list"><li><strong>iOS:</strong> Paylaş → Ana Ekrana Ekle</li><li><strong>Android:</strong> Menü → Uygulamayı Yükle</li><li><strong>Windows:</strong> Adres çubuğundaki simgeden yükle</li><li><strong>macOS:</strong> Paylaş → Dock\'a Ekle</li></ul>',
+    'MUSIXQUARE\'i beğendin mi? Uygulama olarak yükleyebilirsin.<ul class="help-list"><li><strong>iOS:</strong> Paylaş → Ana Ekrana Ekle</li><li><strong>Android:</strong> Menü → Uygulamayı Yükle</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Adres çubuğundaki simgeden yükle</li><li><strong>macOS (Safari):</strong> Paylaş → Dock\'a Ekle</li></ul>',
   'help.local_recommended_html':
-    'Ses paylaşımı aynı ağ üzerinde en kararlı şekilde çalışır.<ul class="help-list"><li>Uzaktaki katılımcılar da aynı özellikleri kullanabilir, ancak her dosya en fazla 200 MB olabilir ve sistem sesi paylaşımı 2 saat sonra otomatik olarak sona erer.</li><li>Uzaktaki katılımcılar internetteki bir sunucu üzerinden bağlanır; bu nedenle ağ koşullarına bağlı olarak gecikme artabilir veya bağlantı kopabilir.</li><li>VPN veya kısıtlı şirket ağları bağlantıyı kararsız hâle getirebilir.</li></ul>',
+    'Ses paylaşımı aynı ağ üzerinde en kararlı şekilde çalışır.<ul class="help-list"><li>Uzaktaki katılımcılar da aynı özellikleri kullanabilir, ancak her dosya en fazla 200 MB olabilir ve sistem sesi paylaşımı 2 saat sonra otomatik olarak sona erer.</li><li>Uzaktaki katılımcılar internet üzerinden bağlanır; bu nedenle ağ koşullarına bağlı olarak ses geç gelebilir veya hiç gelmeyebilir.</li><li>VPN veya kısıtlı şirket ağları bağlantıyı kararsız hâle getirebilir.</li></ul>',
   'setup.how_to_connect_html':
     'Bağlanmak için oda sahibinden aldığın <strong>6 haneli kodu</strong> gir.<ul class="help-list"><li><strong>Oda sahibi:</strong> “Oda oluştur” → Kodu al</li><li><strong>Katılımcı:</strong> “Odaya katıl” → Kodu gir</li><li>Oda sahibi dâhil en fazla <strong>100 cihaz</strong> bağlanabilir.</li></ul>',
   'player.play_speakers_html':
-    'Her katılımcı bir <strong>rol (çıkış kanalı)</strong> seçer.<ul class="help-list"><li><strong>Merkez:</strong> Stereo çıkış (varsayılan)</li><li><strong>Sol:</strong> <bdi dir="ltr">L</bdi> kanalı çıkışı</li><li><strong>Sağ:</strong> <bdi dir="ltr">R</bdi> kanalı çıkışı</li><li><strong>Bas:</strong> Düşük frekans karışımı çıkışı</li></ul>Rolleri istediğin zaman <strong>Ayarlar</strong> bölümünden değiştirebilirsin.',
+    'Her katılımcı bir <strong>rol</strong> seçer.<ul class="help-list"><li><strong>Merkez:</strong> Sol ve sağ ses birlikte (varsayılan)</li><li><strong>Sol:</strong> Yalnızca sol ses</li><li><strong>Sağ:</strong> Yalnızca sağ ses</li><li><strong>Bas:</strong> Yalnızca kalın sesler</li></ul>Rolleri istediğin zaman <strong>Ayarlar</strong> bölümünden değiştirebilirsin.',
   'player.play_media_action_html':
-    'Oda sahibinin 3 oynatma seçeneği vardır.<ul class="help-list"><li><strong>Yerel dosya yükle:</strong> Cihazından müzik seç. Hassas senkronizasyon desteklenir</li><li><strong>YouTube\'u birlikte izle:</strong> Video ve çalma listesi desteği. Ses kanalı ayırma ve efektler kullanılamaz</li><li><strong>Sistem sesi paylaşımı:</strong> Oda sahibi bilgisayarda Chromium tabanlı bir tarayıcı kullandığında kullanılabilir</li></ul>',
+    'Medyayı oda sahibi ve “Medya yönetimi” izni olan yöneticiler seçebilir.<ul class="help-list"><li><strong>Yerel dosyayı yükle:</strong> Cihazından müzik dosyaları seç. Hassas şekilde eşitlenirler.</li><li><strong>YouTube:</strong> Bir video veya çalma listesi seç. Sol ve sağ sesi ayırma ile ses efektleri kullanılamaz.</li><li><strong>Sistem sesi:</strong> Yalnızca oda sahibi, bilgisayarda Chromium tabanlı bir tarayıcıda kullanabilir. Paylaşan cihaz dâhil en fazla 4 cihaz bağlanabilir.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Kodu girdim ama bağlanamıyorum:</strong> Kodu doğrula ve kısa süre sonra tekrar dene. Şirket, okul veya VPN ağları bağlantıyı engelliyor olabilir.</li><li><strong>Kararsız bağlantı:</strong> Yerel katılımcıların Wi-Fi yönlendiricisine yakın durması, uzaktaki katılımcıların ise kararlı bir internet bağlantısı kullanması önerilir.</li><li><strong>Diğer sorunlar:</strong> Ağ durumunu kontrol et ve uygulamayı tüm cihazlarda yeniden başlat. Başka soruların için <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Sıkça Sorulan Sorular (SSS)</a> sayfasına bakabilir veya en alttaki e-posta adresinden bize ulaşabilirsin.</li></ul>',
+    '<ul class="help-list"><li><strong>Kodu girdim ama bağlanamıyorum:</strong> Kodu doğrula ve kısa süre sonra tekrar dene. Şirket, okul veya VPN ağları bağlantıyı engelliyor olabilir.</li><li><strong>Kararsız bağlantı:</strong> Yerel katılımcıların Wi-Fi yönlendiricisine yakın durması, uzaktaki katılımcıların ise kararlı bir internet bağlantısı kullanması önerilir.</li><li><strong>Ses gelmiyor:</strong> Cihazın ve uygulamanın ses düzeyini artır. iPhone’da sessiz modu da kapat.</li><li><strong>Cihazlar eşzamanlı çalmıyor:</strong> “Eşitle” düğmesine bas. Bir cihaz hâlâ geride veya ilerideyse açılan pencerede o cihazın değerini ayarla.</li><li><strong>Diğer sorunlar:</strong> Ağ durumunu kontrol et ve uygulamayı tüm cihazlarda yeniden başlat. Hizmetin çalışıp çalışmadığını <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">durum sayfasında</a> görebilirsin. Başka soruların için <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Sıkça Sorulan Sorular (SSS)</a> sayfasına bakabilir veya en alttaki e-posta adresinden bize ulaşabilirsin.</li></ul>',
   'chat.peer_connected': '{{name}} odaya katıldı',
   'chat.peers_connected': '{{count}} kişi odaya katıldı',
   'chat.tracks_added': '{{name}} {{count}} medya öğesi ekledi',
@@ -925,13 +956,12 @@ const tr: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'Birden fazla cihazı kablosuz olarak bağlayıp<br>devasa bir ses sistemi oluştur.<br>Bağlanmak için 6 haneli davet kodunu kullan.',
   'setup.play_together_desc_html':
-    'Oda sahibi medyayı oynattığında<br>tüm bağlı cihazlar senkronize oynatır.<br>Eşitlemek için senkronizasyon düğmesine bas.',
+    'Oda sahibi medyayı oynattığında<br>tüm bağlı cihazlar senkronize oynatır.<br>Hizalamak için “Eşitle” düğmesine bas.',
   'setup.spatial_audio_desc_html':
-    'Her cihaz için rol belirle.<br>Sol ve sağ sesleri ayrı cihazlarda oynat<br>ve subwoofer moduyla basları hisset.',
+    'Her cihaz için rol belirle.<br>Sol ve sağ sesleri ayrı cihazlarda oynat<br>ve “Bas” rolüyle derin basları hisset.',
   'setup.advanced_audio_desc_html':
     'Oda sahibinin ayarlarıyla eşleşen<br>yankı, EQ, sanal efektler ve daha fazlasını<br>tüm ses sisteminde uygula.',
-  'youtube.enter_link_desc_html':
-    'Yalnızca herkese açık videolar veya çalma listeleri oynatılabilir.',
+  'youtube.enter_link_desc_html': 'Gizli videolar ve çalma listeleri oynatılamaz.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Sistem sesi',
@@ -947,10 +977,11 @@ const tr: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     '{{name}} adlı katılımcının sistem sesi bağlantısı kararsız\nBağlantı yeniden kurulmaya çalışılıyor',
   'system_audio.capture_denied': 'Ses paylaşımı iptal edildi',
-  'system_audio.no_audio_track': '"Sesi paylaş" etkinleştirilmedi\nTekrar dene',
+  'system_audio.no_audio_track': 'Paylaşım penceresinde ses açık değildi\nSesi açıp tekrar dene',
   'system_audio.stop': 'Paylaşımı durdur',
   'system_audio.stop_compact': 'Durdur',
-  'system_audio.started': 'Sistem sesinde hafif gecikme yaşanabilir\nMümkünse kaynak sesini azalt',
+  'system_audio.started':
+    'Sistem sesinde hafif gecikme yaşanabilir\nBu cihazın sesini olabildiğince kıs',
   'system_audio.stopped': 'Sistem sesi paylaşımı sona erdi\nÇalma listesinden devam ediliyor',
   'system_audio.host_channel_locked': 'Sistem sesi paylaşımı sırasında roller değiştirilemez',
   'system_audio.effects_guest_only':
@@ -971,7 +1002,7 @@ const tr: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Hizmet notları',
   'legal.content_html':
-    '<strong>Gizlilik Politikası</strong><br><span data-legal-standard-storage>Aynı ağda oturum içeriğinin çoğu doğrudan cihazlar arasında aktarılır. Sinyalleşme sunucusu oda işletimi, kimlik doğrulama ve yeniden bağlantı verilerini kısa süre işler; uzak/büyük oturumlarda bazı veriler Cloudflare\'dan geçer. Uzak dosyalar özel Cloudflare deposunda 24 saate dek tutulur; yalnız oda katılımcıları süreli indirme izni alır. MUSIXQUARE verilere yalnız hizmet sunumu, işletimi ve güvenliği için erişir, onları bu amaçlar dışında analiz etmez veya saklamaz.</span><span data-legal-pro-storage>PRO odalarında işletim için gereken oturum, üye, çalma listesi, oynatma ve yükleme durumları Cloudflare\'da saklanır. Listedeki özgün dosyalar özel Cloudflare deposunda tutulur; bunları yalnız oda katılımcıları kısa ömürlü URL\'lerle indirebilir. Dosyalar oda yöneticisi onları listeden kaldırdığında veya işletmeci oda verilerini sildiğinde silinir. MUSIXQUARE verilere yalnız hizmet sunumu, işletimi ve güvenliği için erişir, onları bu amaçlar dışında analiz etmez veya saklamaz.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Daha fazla bilgi</a><br><br><strong>Telif Hakkı Uyarısı</strong><br>MUSIXQUARE üzerinden paylaşılan içeriklerin telif hakları ilgili hak sahiplerine aittir. Sistem sesi ve dosya paylaşımı özellikleri kişisel kullanım içindir. Telif hakkıyla korunan içeriklerin yetkisiz dağıtımından ve kamuya açık iletiminden kullanıcı sorumludur. YouTube birlikte izleme özelliği resmî oynatma yöntemini kullanır; izlenmeler ve hak işlemleri hizmetin politikalarına ve hak sahiplerinin ayarlarına göre yürütülür. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Daha fazla bilgi</a><br><br><strong>Sorumluluk Reddi</strong><br>MUSIXQUARE ücretsiz bir hizmettir. Bazı özellikler YouTube veya Cloudflare gibi harici üçüncü taraf servislerine dayandığından, bu servislerdeki değişiklikler veya kesintiler geçici işlevsel sınırlamalara yol açabilir. Gerçek zamanlı ses senkronizasyonu ve uzaktan paylaşım kalitesi; ağ koşullarına, tarayıcı politikalarına ve cihaz performansına bağlı olarak büyük ölçüde değişiklik gösterebilir. Wi-Fi ağına bağlı olunmadığında mobil veri kullanım ücretleri geçerli olabilir. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Daha fazla bilgi</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Hakkında</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tarihçe</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tasarım</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Çeviri</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Gizlilik Politikası</strong><br><span data-legal-standard-storage>Aynı ağda oturum içeriğinin çoğu doğrudan cihazlar arasında aktarılır. Sinyalleşme sunucusu oda işletimi, kimlik doğrulama ve yeniden bağlantı verilerini kısa süre işler; uzak/büyük oturumlarda bazı veriler Cloudflare\'dan geçer. Uzak dosyalar özel Cloudflare deposunda 24 saate dek tutulur; yalnız oda katılımcıları süreli indirme izni alır. MUSIXQUARE verilere yalnız hizmet sunumu, işletimi ve güvenliği için erişir, onları bu amaçlar dışında analiz etmez veya saklamaz.</span><span data-legal-pro-storage>PRO odalarında işletim için gereken oturum, üye, çalma listesi, oynatma ve yükleme durumları Cloudflare\'da saklanır. Listedeki özgün dosyalar özel Cloudflare deposunda tutulur; bunları yalnız oda katılımcıları kısa ömürlü URL\'lerle indirebilir. Dosyalar oda yöneticisi onları listeden kaldırdığında veya işletmeci oda verilerini sildiğinde silinir. MUSIXQUARE verilere yalnız hizmet sunumu, işletimi ve güvenliği için erişir, onları bu amaçlar dışında analiz etmez veya saklamaz.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Daha fazla bilgi</a><br><br><strong>Telif Hakkı Uyarısı</strong><br>MUSIXQUARE üzerinden paylaşılan içeriklerin telif hakları ilgili hak sahiplerine aittir. Sistem sesi ve dosya paylaşımı özellikleri kişisel kullanım içindir. Telif hakkıyla korunan içeriklerin yetkisiz dağıtımından ve kamuya açık iletiminden kullanıcı sorumludur. YouTube birlikte izleme özelliği resmî oynatma yöntemini kullanır; izlenmeler ve hak işlemleri hizmetin politikalarına ve hak sahiplerinin ayarlarına göre yürütülür. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Daha fazla bilgi</a><br><br><strong>Sorumluluk Reddi</strong><br>MUSIXQUARE ücretsiz bir hizmettir. Bazı özellikler YouTube veya Cloudflare gibi harici üçüncü taraf servislerine dayandığından, bu servislerdeki değişiklikler veya kesintiler geçici işlevsel sınırlamalara yol açabilir. Gerçek zamanlı ses senkronizasyonu ve uzaktan paylaşım kalitesi; ağ koşullarına, tarayıcı politikalarına ve cihaz performansına bağlı olarak büyük ölçüde değişiklik gösterebilir. Wi-Fi ağına bağlı olunmadığında mobil veri kullanım ücretleri geçerli olabilir. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Daha fazla bilgi</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Hakkında</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Durum</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tarihçe</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tasarım</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Çeviri</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default tr;

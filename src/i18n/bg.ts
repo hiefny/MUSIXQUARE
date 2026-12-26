@@ -11,6 +11,9 @@ const bg: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Превърни телефоните, таблетите и компютрите в една синхронизирана безжична аудиосистема. Възпроизвеждай заедно музика, съдържание от YouTube и системен звук направо в браузъра. Не е необходима инсталация.',
+  'app.start_failed': 'Приложението не може да се стартира.',
+  'app.javascript_required':
+    'MUSIXQUARE изисква JavaScript. Включи JavaScript от настройките на браузъра и опитай отново.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -18,6 +21,8 @@ const bg: Record<I18nKey, string> = {
   'common.delete': 'Изтриване',
   'common.close': 'Затваряне',
   'common.skip_to_content': 'Напред към съдържанието',
+  'common.skip_to_chat': 'Напред към чата',
+  'common.skip_to_settings': 'Напред към настройките',
   'common.reset': 'Нулиране',
   'common.clear_input': 'Изчистване на полето',
   'common.refresh': 'Опресняване',
@@ -91,8 +96,8 @@ const bg: Record<I18nKey, string> = {
   'account.deleted': 'Профилът ти е изтрит',
   'account.delete_failed':
     'Не бе потвърдено дали профилът ти е изтрит\nОтвори отново прозореца на профила след малко, за да провериш',
-  'common.previous': 'Назад',
-  'common.next_desc': 'Напред',
+  'common.previous': 'Предишен слайд',
+  'common.next_desc': 'Следващ слайд',
   'common.volume_percent': 'Сила на звука: {{val}}%',
   'common.youtube_device_volume':
     'Регулирай звука на YouTube с бутоните за сила на звука на устройството',
@@ -109,6 +114,7 @@ const bg: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Начало',
+  'nav.home_new_chat': 'Начало, нови съобщения в чата',
   'nav.playlist': 'Плейлист',
   'nav.settings': 'Настройки',
   'nav.help': 'Помощ',
@@ -158,12 +164,21 @@ const bg: Record<I18nKey, string> = {
   'player.play_speakers': 'Използване като тонколона',
   'player.auto_sync_label': 'Автоматично (ms)',
   'player.manual_sync_label': 'Ръчна синхронизация (ms)',
+  'player.manual_sync_hint':
+    'Натисни +, ако звукът на това устройство закъснява, или -, ако избързва',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Към текущата песен',
   'playlist.item_tracks_aria': 'Песни в {{title}}',
   'playlist.reorder_handle': 'Преместване на {{title}}, позиция {{position}}',
+  'playlist.move_up': 'Преместване нагоре',
+  'playlist.move_down': 'Преместване надолу',
   'playlist.reorder_position': '{{title}}, позиция {{position}} от {{total}}',
+  'playlist.reorder_lifted':
+    'Взето. {{title}}, позиция {{position}} от {{total}}. Премести със стрелките или с бутоните „Преместване нагоре“ и „Преместване надолу“, после натисни дръжката отново, за да оставиш.',
+  'playlist.reorder_dropped': 'Оставено. {{title}}, позиция {{position}} от {{total}}',
+  'playlist.reorder_cancelled':
+    'Преместването е отменено. {{title}}, позиция {{position}} от {{total}}',
   'playlist.reorder_failed': 'Преместването на песента е неуспешно',
   'playlist.repeat_all': 'Повторението на всички песни е включено',
   'playlist.repeat_one': 'Повторението на текущата песен е включено',
@@ -217,6 +232,8 @@ const bg: Record<I18nKey, string> = {
   'settings.language_desc': 'Избери език или използвай системния език.',
   'settings.theme_desc': 'Избери светла или тъмна тема.',
   'player.visualizer_mode_hint': 'Избери как да се визуализира звукът.',
+  'player.visualizer_help':
+    'Натисни визуализацията на звука в началото, за да превключиш между кръгова форма и спектър.',
   'settings.ui_sounds_desc':
     'Включи или изключи звуците за известия, присъединяване, напускане и докосване.',
   'settings.reverb_desc': 'Регулирай реверберацията и резонанса на звука.',
@@ -233,7 +250,7 @@ const bg: Record<I18nKey, string> = {
   'settings.light': 'Светла',
   'player.visualizer_circular': 'Кръгова',
   'player.visualizer_spectrum': 'Спектър',
-  'settings.language': 'Езикови настройки',
+  'settings.language': 'Език · Language',
   'settings.language_select': 'Избиране',
   'settings.language_system': 'Системен',
   'settings.language_dialog_title': 'Избор на език',
@@ -308,7 +325,7 @@ const bg: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Да се премахнат ли всички устройства, свързани като {{name}}?',
   'connect.device_toggle': 'Свързани устройства на {{name}}',
   'connect.device_label': 'Устройство с платформа {{platform}} ({{code}})',
-  'connect.platform_other': 'Друга',
+  'connect.device_label_other': 'Друго устройство ({{code}})',
   'connect.current_device': 'Текущо устройство',
   'connect.no_session': 'Първо създай стая',
   'connect.generating_qr': 'Генериране на QR код...',
@@ -362,7 +379,7 @@ const bg: Record<I18nKey, string> = {
   'demo.prompt_later': 'По-късно',
   'demo.try_later_toast': 'Можеш да я стартираш по всяко време от раздела „Помощ“',
   'demo.track_info': 'Информация за песента',
-  'demo.exit': 'Изход от демото',
+  'demo.exit': 'Край на обиколката',
   'demo.credit': 'Демонстрационна песен',
   'demo.role_title': 'Задай роля на това устройство',
   'demo.effects_title': 'Изпробвай ефектите',
@@ -372,7 +389,7 @@ const bg: Record<I18nKey, string> = {
   'demo.surround': 'Съраунд',
   'demo.role_bass_short': 'Бас',
   'demo.role_center_short': 'Център',
-  'demo.step_nav_label': 'Стъпки на демонстрацията',
+  'demo.step_nav_label': 'Стъпки на обиколката',
   'demo.step_connect': '1. Свързване',
   'demo.step_role': '2. Роля',
   'demo.step_effects': '3. Ефекти',
@@ -382,7 +399,7 @@ const bg: Record<I18nKey, string> = {
   'demo.session_body_connected':
     'Свързани устройства в момента: {{count}}.\nЗадай роля на всяко устройство.',
   'demo.session_body_alone':
-    'В момента възпроизвежда само това устройство.\nПокани друго устройство сега.',
+    'В момента е свързано само това устройство.\nПокани друго устройство сега.',
   'demo.effects_step_title': 'Създай своя първокласен звук.',
   'demo.effects_step_subtitle':
     'Можеш да настройваш прецизно тези разширени акустични параметри по всяко време от „Настройки“.',
@@ -390,8 +407,9 @@ const bg: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Започни веднага със съвместното възпроизвеждане.',
   'demo.track_list_label': 'Списък с демонстрационни песни',
   'demo.host_only_exit': 'Само хостът може да натисне това',
+  'demo.host_ended': 'Хостът приключи обиколката',
   'demo.external_playback_stopped':
-    'Демонстрационният режим спря текущото възпроизвеждане от YouTube или на системен звук',
+    'Обиколката спря текущото възпроизвеждане от YouTube или на системен звук',
   'setup.how_to_connect': 'Как се свързва',
   'setup.set_role': 'Задай роля на това устройство',
   'setup.what_sound': 'Какво да възпроизвежда това устройство?',
@@ -453,6 +471,7 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Бавният режим е изключен',
   'chat.cmd_slowmode_wait': 'Изчакай {{sec}} сек преди изпращане',
   'chat.cmd_notice_prefix': 'Известие',
+  'chat.cmd_notice_off': 'Известието е премахнато за всички',
   'chat.system_sender': 'СИСТЕМА',
   'chat.bot_unavailable': 'BOT е достъпен само в PRO стаи',
   'chat.bot_processing': 'BOT обработва заявката...',
@@ -471,7 +490,7 @@ const bg: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Това устройство не може да възпроизведе текущата песен.',
   'chat.system_audio_started_system_message':
-    'Споделянето на системен звук започна. Леко закъснение между устройствата на хоста и гостите е нормално. За да избегнеш ехо, намали звука на устройството на хоста колкото може повече.',
+    'Споделянето на системен звук започна. Леко закъснение между устройствата на хоста и участниците е нормално. Препоръчваме да намалиш максимално звука на устройството на хоста, за да избегнеш ехо.',
   'chat.system_audio_stopped_system_message':
     'Споделянето на системен звук приключи. Хостът може отново да увеличи звука, за да използва своето устройство като тонколона.',
   'chat.remote_upload_limited_system_message':
@@ -485,19 +504,23 @@ const bg: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Устройството на хоста не отговаря. Стаята може да е нестабилна',
   'chat.host_back_system_message': 'Хостът се върна',
+  'chat.missed_while_disconnected':
+    'Съобщенията, изпратени докато връзката ти беше прекъсната, не могат да се покажат',
   'chat.pinned_close': 'Скриване на известието',
   'chat.cmd_whisper_from': 'Лично съобщение от {{name}}',
   'chat.cmd_whisper_to': 'Лично съобщение до {{name}}',
+  'chat.preview_whisper_from': 'Лично от {{name}}',
+  'chat.preview_whisper_to': 'Лично до {{name}}',
   'chat.cmd_target_not_found': 'Устройството не е намерено: {{target}}',
   'chat.cmd_no_permission': 'Нямаш необходимото разрешение',
-  'chat.cmd_nick_changed': 'Името е променено на {{name}}',
+  'chat.cmd_nick_changed': 'Псевдонимът е променен на {{name}}',
   'chat.cmd_already_op': '{{name}} вече е администратор',
   'chat.cmd_not_op': '{{name}} не е администратор',
   'chat.cmd_help_title': 'Налични команди',
   'chat.cmd_help_target_hint': '* [устройство] е уникален номер (например #1)',
   'chat.cmd_unknown': 'Неизвестна команда: /{{cmd}}',
   'chat.cmd_usage': 'Употреба: {{usage}}',
-  'chat.cmd_users_title': 'Свързани потребители',
+  'chat.cmd_users_title': 'Свързани участници',
   'chat.cmd_users_me': 'аз',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -511,7 +534,7 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [секунди]',
   'chat.cmd_u_w': '/w [устройство] [съобщение]',
   'chat.cmd_u_whisper': '/whisper [устройство] [съобщение]',
-  'chat.cmd_u_notice': '/notice [съобщение]',
+  'chat.cmd_u_notice': '/notice [съобщение | off]',
   'chat.cmd_u_nick': '/nick [ново име]',
   'chat.cmd_u_kick': '/kick [устройство]',
   'chat.cmd_u_op': '/op [устройство]',
@@ -519,7 +542,7 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [устройство]',
   'chat.cmd_u_unmute': '/unmute [устройство]',
   'chat.cmd_d_help': 'Списък с команди',
-  'chat.cmd_d_users': 'Преглед на свързаните потребители',
+  'chat.cmd_d_users': 'Преглед на свързаните участници',
   'chat.cmd_d_bot': 'Заявка към AI за управление на плейлиста',
   'chat.cmd_d_clear': 'Изчистване на историята на чата',
   'chat.cmd_d_screensaver': 'Отваряне на скрийнсейвъра',
@@ -539,6 +562,7 @@ const bg: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Диагностичната информация е копирана\nАко откриеш грешка, изпрати я на разработчика',
   'chat.seek_to': 'Превъртане до {{time}}',
+  'chat.seek_past_end': 'Песента е по-кратка от {{time}}',
   'chat.copied': 'Съобщението е копирано',
   'chat.copy_hint': 'Натисни Enter, за да копираш това съобщение',
 
@@ -560,17 +584,24 @@ const bg: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Въведи връзка към YouTube или дума за търсене',
   'youtube.fetching_info': 'Зареждане на информацията за видеоклипа...',
   'youtube.fetch_failed': 'Информацията за видеоклипа не бе заредена',
+  'youtube.link_refused':
+    'Тази връзка не може да се добави\nМоже да е частна, изтрита или недостъпна извън YouTube',
+  'youtube.playlist_too_long': 'Плейлистът е твърде дълъг\nМоже да съдържа до 5 000 видеоклипа',
+  'youtube.playlist_name_unknown': 'Името на плейлиста е неизвестно, но може да се добави',
+  'youtube.playlist_refused_video_added': 'Плейлистът не бе зареден, добавя се само този видеоклип',
   'youtube.enter_link_toast': 'Въведи връзка към YouTube',
-  'youtube.open_link': 'Отваряне на връзката към YouTube',
   'youtube.tap_to_play': 'ДОКОСНИ ЗА ПУСКАНЕ',
   'youtube.added_to_playlist': 'Добавено към плейлиста',
   'youtube.loading_large_playlist': 'Зареждане на голям плейлист...',
   'youtube.indexing_playlist': 'Анализиране на елементите в плейлиста...',
   'youtube.search_button': 'Търсене',
   'youtube.search_prompt': 'Натисни Enter или „Търсене“, за да намериш видеоклипове',
+  'youtube.search_prompt_long': 'Натисни Enter или „Търсене“, за да търсиш с първите 120 знака',
   'youtube.searching': 'Търсене в YouTube...',
   'youtube.search_no_results': 'Няма намерени видеоклипове',
-  'youtube.search_failed': 'Търсенето в YouTube не е достъпно',
+  'youtube.search_failed': 'Търсенето в YouTube не бе успешно\nОпитай след малко',
+  'youtube.search_limited':
+    'Търсенето не е достъпно в момента\nПостави връзка към YouTube, за да я добавиш',
   'youtube.search_selected': 'Избраният видеоклип е готов за добавяне',
   'youtube.search_results': 'Резултати от търсенето в YouTube',
   'youtube.live_sync_warning': 'Предаванията на живо се синхронизират трудно с висока точност',
@@ -606,6 +637,7 @@ const bg: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Хостът прекрати връзката',
   'toast.host_background_blocked':
     'Устройството на хоста е във фонов режим\nЩе можеш да управляваш, щом хостът отвори приложението',
+  'toast.host_demo_blocked': 'Хостът показва обиколката\nОпитай отново, след като приключи',
   'toast.host_unresponsive_chat': 'Съобщението не бе изпратено\nУстройството на хоста не отговаря',
   'toast.host_unresponsive_blocked': 'Заявката не бе изпратена\nУстройството на хоста не отговаря',
   'toast.announcement_available': 'Ново известие\nПровери панела за чат',
@@ -616,6 +648,7 @@ const bg: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Синхронизирането на настройките е включено',
   'toast.settings_sync_admin_required':
     'Синхронизирането на настройките е включено\nСамо за това устройство: изключи го в Настройки',
+  'toast.language_load_failed': 'Езикът не бе зареден\nПровери интернет връзката си',
   'toast.virtual_bass_on': 'Виртуалният бас е включен',
   'toast.virtual_bass_off': 'Виртуалният бас е изключен',
   'toast.virtual_treble_on': 'Виртуалните високи честоти са включени',
@@ -651,7 +684,7 @@ const bg: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Няма поддържани аудиофайлове за добавяне',
   'dialog.large_room_file.title': 'Споделяне на файлове в голяма стая',
   'dialog.large_room_file.message':
-    'В една и съща мрежа директното прехвърляне на файлове е стабилно за до 8 гостуващи устройства, без да се брои хостът. В по-големи локални стаи файловете може да се разпространяват чрез Cloudflare R2.\n\nДа продължим ли?',
+    'В една и съща мрежа има повече от 8 устройства на участници, затова файловете се изпращат през интернет сървър. Това може да отнеме повече време, а файлове над 200 MB не могат да се изпратят.\n\nДа продължим ли?',
   'dialog.continue': 'Продължаване',
   'toast.sync_reset': 'Отместването за синхрон е нулирано',
   'toast.stop_sent': 'Заявката за спиране е изпратена',
@@ -674,13 +707,13 @@ const bg: Record<I18nKey, string> = {
     'Току-що бе направен опит за автоматичен синхрон\nАко все още усещаш закъснение, настрой стойността сега',
   'toast.playlist_ended': 'Последният медиен елемент приключи',
   'toast.connection_closing': 'Връзката е прекъсната; настройката не е синхронизирана',
-  'toast.host_changed_setting': 'Настройките бяха променени',
+  'toast.host_changed_setting': 'Силата на звука или звуковите ефекти в стаята са променени',
   'toast.session_mismatch': 'Сесиите не съвпадат\nПрехвърлянето на файла ще се повтори',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Зареждане на демонстрационната песен от сървъра...',
   'transfer.demo_loaded': 'Демонстрационната песен е готова',
-  'transfer.demo_load_fail': 'Демонстрацията не бе заредена:',
+  'transfer.demo_load_fail': 'Обиколката не бе заредена\nОпитай след малко',
   'transfer.demo_loading_short': 'Зареждане на демонстрационната песен...',
   'transfer.file_requesting': 'Заявяване на файла...',
   'transfer.file_sending': 'Изпращане на файла…',
@@ -733,7 +766,7 @@ const bg: Record<I18nKey, string> = {
   'error.host_disconnected': 'Връзката с хоста е прекъсната',
   'error.host_conn_error': 'Възникна грешка при свързването с хоста',
   'error.connect_failed': 'Свързването е неуспешно',
-  'error.peer_not_ready': 'Връзката с участника още не е готова',
+  'error.peer_not_ready': 'Връзката между устройствата още не е готова',
   'error.network_init_failed': 'Инициализирането на мрежата е неуспешно',
   'error.no_host_id': 'Не е намерен идентификатор на хоста',
   'error.peer_unavailable': 'Стаята не бе намерена\nПровери кода отново',
@@ -742,9 +775,9 @@ const bg: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Сървърът на стаята е недостъпен\nОпитай отново след малко',
   'error.server_disconnected': 'Връзката със сървъра е прекъсната',
   'error.session_id_unavailable': 'Идентификаторът на стаята не е достъпен\nОпитай отново',
-  'error.webrtc_failed': 'WebRTC връзката е неуспешна\nПровери настройките на браузъра',
+  'error.webrtc_failed': 'Устройствата не можаха да се свържат\nОпитай с друга мрежа или браузър',
   'error.browser_unsupported':
-    'Този браузър не може да установява връзки в реално време\nОпитай с Chrome или Safari',
+    'Този браузър не може да установява връзки в реално време\nОпитай с най-новата версия на Chrome или Safari',
   'error.ssl_required': 'Необходима е защитена връзка (HTTPS)',
   'error.room_password_required': 'Тази стая изисква парола.',
   'error.room_password_invalid': 'Паролата за стаята не съвпада.',
@@ -798,6 +831,7 @@ const bg: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE се обнови.\nОпресни страницата, за да продължиш да го използваш нормално.',
   'dialog.reconnect_ask': 'Искаш ли да се свържеш отново?',
+  'dialog.last_message_unconfirmed': 'Последното ти съобщение може да не е доставено',
   'dialog.reconnect': 'Свържи отново',
   'dialog.go_back': 'Назад',
   'dialog.step_next': 'Напред',
@@ -847,7 +881,7 @@ const bg: Record<I18nKey, string> = {
     'Тази стая е свързана с друг профил. Ако трябва да го промениш, помоли администратор да прехвърли собствеността.',
   'pro.claim_account_capacity_title': 'Към този профил не може да се свърже друга стая',
   'pro.claim_account_capacity_message':
-    'Профилът е достигнал лимита си за свързани PRO стаи. Премахни от профила една от свързаните стаи и след това поискай нова връзка.',
+    'Профилът е достигнал лимита си за свързани стаи. Премахни една свързана стая от профила и след това поискай нова PRO връзка.',
   'pro.claim_failed_title': 'Заявката не може да бъде изпълнена',
   'pro.claim_failed_message':
     'От съображения за сигурност връзката не бе използвана повторно. Поискай нова връзка от администратора на стаята.',
@@ -928,17 +962,17 @@ const bg: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'Харесва ти MUSIXQUARE? Можеш да инсталираш услугата като приложение.<ul class="help-list"><li><strong>iOS:</strong> Споделяне → Добавяне към начален екран</li><li><strong>Android:</strong> Меню → Инсталиране на приложението</li><li><strong>Windows:</strong> Икона за инсталиране в адресната лента</li><li><strong>macOS:</strong> Споделяне → Добавяне към Dock</li></ul>',
+    'Харесва ти MUSIXQUARE? Можеш да инсталираш услугата като приложение.<ul class="help-list"><li><strong>iOS:</strong> Споделяне → Добавяне към начален екран</li><li><strong>Android:</strong> Меню → Инсталиране на приложението</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Икона за инсталиране в адресната лента</li><li><strong>macOS (Safari):</strong> Споделяне → Добавяне към Dock</li></ul>',
   'help.local_recommended_html':
-    'Споделянето на звук е най-стабилно в една и съща мрежа.<ul class="help-list"><li>Отдалечените участници могат да използват същите функции, но всеки файл може да е до 200 MB, а споделянето на системен звук приключва автоматично след 2 часа.</li><li>Отдалечените участници се свързват през интернет сървър, затова според състоянието на мрежата закъснението може да се увеличи или получаването да е неуспешно.</li><li>VPN или ограничена мрежа може да направи връзката нестабилна.</li></ul>',
+    'Споделянето на звук е най-стабилно в една и съща мрежа.<ul class="help-list"><li>Отдалечените участници могат да използват същите функции, но всеки файл може да е до 200 MB, а споделянето на системен звук приключва автоматично след 2 часа.</li><li>Отдалечените участници се свързват през интернет, затова според състоянието на мрежата звукът може да закъснява или да не се чува.</li><li>VPN или ограничена мрежа може да направи връзката нестабилна.</li></ul>',
   'setup.how_to_connect_html':
     'За да се свържеш, въведи <strong>6-цифрения код</strong> от хоста.<ul class="help-list"><li><strong>Хост:</strong> „Създаване на стая“ → преглед на кода</li><li><strong>Участник:</strong> „Присъединяване към стая“ → въвеждане на кода</li><li>Могат да се свържат до <strong>100 устройства, включително хостът</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Всеки участник избира <strong>роля (изходен канал)</strong>.<ul class="help-list"><li><strong>Център:</strong> стерео изход (по подразбиране)</li><li><strong>Ляво:</strong> изход на <bdi dir="ltr">L</bdi> канал</li><li><strong>Дясно:</strong> изход на <bdi dir="ltr">R</bdi> канал</li><li><strong>Бас:</strong> смесен нискочестотен изход</li></ul>Можеш да променяш ролите по всяко време в <strong>Настройки</strong>.',
+    'Всеки участник избира <strong>роля</strong>.<ul class="help-list"><li><strong>Център:</strong> левият и десният звук заедно (по подразбиране)</li><li><strong>Ляво:</strong> само левият звук</li><li><strong>Дясно:</strong> само десният звук</li><li><strong>Бас:</strong> само ниските звуци</li></ul>Можеш да променяш ролите по всяко време в <strong>Настройки</strong>.',
   'player.play_media_action_html':
-    'Хостът има 3 възможности.<ul class="help-list"><li><strong>Зареждане на локален файл:</strong> избор на музика от устройството. Поддържа прецизен синхрон</li><li><strong>YouTube заедно:</strong> поддържа видеоклипове и плейлисти. Няма разделяне по канали или звукови ефекти</li><li><strong>Споделяне на системен звук:</strong> достъпно, когато хостът използва браузър, базиран на Chromium, на компютър</li></ul>',
+    'Хостът или собственикът на стаята и администраторите с право „Управление на медията“ могат да избират медия.<ul class="help-list"><li><strong>Локален файл:</strong> избери музикални файлове от устройството. Синхронизират се прецизно.</li><li><strong>YouTube:</strong> избери видеоклип или плейлист. Разделянето на левия и десния звук и звуковите ефекти не са достъпни.</li><li><strong>Системен звук:</strong> само за хоста или собственика на стаята, в браузър, базиран на Chromium, на компютър. Могат да се свържат до 4 устройства, включително споделящото.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Кодът е въведен, но няма връзка:</strong> провери кода и опитай отново след малко. Фирмени, училищни или VPN мрежи може да ограничават връзката.</li><li><strong>Нестабилна връзка:</strong> локалните участници трябва да се приближат до маршрутизатора, а отдалечените да използват стабилна интернет връзка.</li><li><strong>Други проблеми:</strong> провери състоянието на мрежата и рестартирай приложението на всички устройства. Ако имаш въпроси, виж <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ЧЗВ</a> или пиши на имейла в най-долната част на страницата.</li></ul>',
+    '<ul class="help-list"><li><strong>Кодът е въведен, но няма връзка:</strong> провери кода и опитай отново след малко. Фирмени, училищни или VPN мрежи може да ограничават връзката.</li><li><strong>Нестабилна връзка:</strong> локалните участници трябва да се приближат до маршрутизатора, а отдалечените да използват стабилна интернет връзка.</li><li><strong>Няма звук:</strong> увеличи звука на устройството и в приложението. На iPhone изключи и безшумния режим.</li><li><strong>Устройствата не са в синхрон:</strong> натисни „Синхрон.“. Ако някое устройство все още закъснява или избързва, промени стойността му в прозореца, който се отваря.</li><li><strong>Други проблеми:</strong> провери състоянието на мрежата и рестартирай приложението на всички устройства. На <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">страницата за състоянието</a> можеш да видиш дали услугата работи. Ако имаш въпроси, виж <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">ЧЗВ</a> или пиши на имейла в най-долната част на страницата.</li></ul>',
   'chat.peer_connected': '{{name}} се присъедини',
   'chat.peers_connected': 'Присъединили се участници: {{count}}',
   'chat.tracks_added': '{{name}} добави песни: {{count}}',
@@ -962,7 +996,7 @@ const bg: Record<I18nKey, string> = {
   'setup.advanced_audio_desc_html':
     'Синхронизирай настройките на хоста<br>за реверберация, еквалайзер, виртуални ефекти<br>и още параметри в цялата система.',
   'youtube.enter_link_desc_html':
-    'Могат да се възпроизвеждат само публични видеоклипове или плейлисти.',
+    'Частните видеоклипове и плейлисти не могат да се възпроизвеждат.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Системен звук',
@@ -978,16 +1012,17 @@ const bg: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'Връзката за системен звук на {{name}} е нестабилна\nИзвършва се повторно свързване',
   'system_audio.capture_denied': 'Споделянето на звук бе отменено',
-  'system_audio.no_audio_track': 'Опцията „Споделяне на звук“ не е включена\nОпитай отново',
+  'system_audio.no_audio_track':
+    'Звукът не беше включен в прозореца за споделяне\nВключи го и опитай отново',
   'system_audio.stop': 'Спиране на споделянето',
   'system_audio.stop_compact': 'Спиране',
   'system_audio.started':
-    'Системният звук може да има леко закъснение\nНамали звука на източника колкото може повече',
+    'Системният звук може да има леко закъснение\nНамали максимално звука на това устройство',
   'system_audio.stopped': 'Споделянето на системен звук приключи\nПлейлистът продължава',
   'system_audio.host_channel_locked':
     'Ролите не могат да се променят при споделяне на системен звук',
   'system_audio.effects_guest_only':
-    'Системният звук е активен\nЗвуковите ефекти се прилагат само към устройствата на гостите',
+    'Системният звук е активен\nЗвуковите ефекти се прилагат само към устройствата на участниците',
   'system_audio.desktop_only':
     'Достъпно е само на компютри с браузър, базиран на Chromium (Chrome, Edge и др.)',
   'system_audio.receive_failed':
@@ -1004,7 +1039,7 @@ const bg: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Бележки за услугата',
   'legal.content_html':
-    '<strong>Политика за поверителност</strong><br><span data-legal-standard-storage>В една и съща мрежа по-голямата част от съдържанието на сесията се предава директно между устройствата. Сървърът за сигнализация обработва само за кратко данните, необходими за работата на стаята, удостоверяването и повторното свързване; част от данните при отдалечени или големи сесии преминават през Cloudflare. Отдалечените файлове се съхраняват до 24 часа в частно хранилище на Cloudflare; само участниците в стаята получават временен достъп за изтегляне. MUSIXQUARE осъществява достъп до данни, анализира ги или ги съхранява единствено с цел предоставяне, експлоатация и защита на услугата.</span><span data-legal-pro-storage>PRO стаите съхраняват в Cloudflare необходимото за работата състояние на сесията, участниците, плейлиста, възпроизвеждането и качванията. Оригиналните файлове от плейлиста остават в частно хранилище на Cloudflare; само участниците в стаята могат да ги изтеглят чрез кратковременни URL адреси. Файловете се изтриват, когато администратор на стаята ги премахне от плейлиста или операторът изтрие данните на стаята. MUSIXQUARE осъществява достъп до данни, анализира ги или ги съхранява единствено с цел предоставяне, експлоатация и защита на услугата.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Научи повече</a><br><br><strong>Известие за авторски права</strong><br>Съдържанието, споделено чрез MUSIXQUARE, принадлежи на съответните носители на права. Споделянето на системен звук и файлове е предназначено за лична употреба. Потребителите носят отговорност за неразрешено разпространение или публично предаване на защитено с авторски права съдържание. Споделянето от YouTube използва официалния начин за възпроизвеждане, а отчитането на гледанията и управлението на правата следват правилата на услугата и настройките на носителите на права. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Научи повече</a><br><br><strong>Отказ от отговорност</strong><br>MUSIXQUARE се предоставя безплатно. Някои функции разчитат на външни услуги като YouTube или Cloudflare, затова при промени или прекъсвания в тези услуги може да възникнат временни ограничения. Качеството на синхронизирането на звук в реално време и отдалеченото споделяне може да се различава значително според мрежата, правилата на браузъра и производителността на устройството. При връзка извън Wi-Fi може да се начислят такси за мобилни данни. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Научи повече</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">За нас</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">История</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Дизайн</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Превод</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Политика за поверителност</strong><br><span data-legal-standard-storage>В една и съща мрежа по-голямата част от съдържанието на сесията се предава директно между устройствата. Сървърът за сигнализация обработва само за кратко данните, необходими за работата на стаята, удостоверяването и повторното свързване; част от данните при отдалечени или големи сесии преминават през Cloudflare. Отдалечените файлове се съхраняват до 24 часа в частно хранилище на Cloudflare; само участниците в стаята получават временен достъп за изтегляне. MUSIXQUARE осъществява достъп до данни, анализира ги или ги съхранява единствено с цел предоставяне, експлоатация и защита на услугата.</span><span data-legal-pro-storage>PRO стаите съхраняват в Cloudflare необходимото за работата състояние на сесията, участниците, плейлиста, възпроизвеждането и качванията. Оригиналните файлове от плейлиста остават в частно хранилище на Cloudflare; само участниците в стаята могат да ги изтеглят чрез кратковременни URL адреси. Файловете се изтриват, когато администратор на стаята ги премахне от плейлиста или операторът изтрие данните на стаята. MUSIXQUARE осъществява достъп до данни, анализира ги или ги съхранява единствено с цел предоставяне, експлоатация и защита на услугата.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Научи повече</a><br><br><strong>Известие за авторски права</strong><br>Съдържанието, споделено чрез MUSIXQUARE, принадлежи на съответните носители на права. Споделянето на системен звук и файлове е предназначено за лична употреба. Потребителите носят отговорност за неразрешено разпространение или публично предаване на защитено с авторски права съдържание. Споделянето от YouTube използва официалния начин за възпроизвеждане, а отчитането на гледанията и управлението на правата следват правилата на услугата и настройките на носителите на права. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Научи повече</a><br><br><strong>Отказ от отговорност</strong><br>MUSIXQUARE се предоставя безплатно. Някои функции разчитат на външни услуги като YouTube или Cloudflare, затова при промени или прекъсвания в тези услуги може да възникнат временни ограничения. Качеството на синхронизирането на звук в реално време и отдалеченото споделяне може да се различава значително според мрежата, правилата на браузъра и производителността на устройството. При връзка извън Wi-Fi може да се начислят такси за мобилни данни. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Научи повече</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">За нас</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Състояние</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">История</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Дизайн</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Превод</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default bg;

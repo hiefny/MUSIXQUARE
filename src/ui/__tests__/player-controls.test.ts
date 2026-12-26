@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { bus } from '../../core/events.ts';
 import { log } from '../../core/log.ts';
-import { MSG, PLAYBACK_STATE } from '../../core/constants.ts';
+import { PLAYBACK_STATE } from '../../core/constants.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { getResolvedLanguage, setLanguageMode, t } from '../../i18n/index.ts';
@@ -41,6 +41,7 @@ import {
 import { showToast } from '../toast.ts';
 import { __resetAccountStateForTests, applyAccountSession } from '../../account/state.ts';
 import { initSettings } from '../settings.ts';
+import { closeDialog, showDialog } from '../dialog.ts';
 import { __resetModalStackForTests } from '../dom.ts';
 import { destroyCustomScrollbarForTests, initCustomScrollbar } from '../custom-scrollbar.ts';
 import {
@@ -49,7 +50,7 @@ import {
   configureSystemAudioCaptureStartProbe,
 } from '../../audio/system-audio-policy.ts';
 import type { SystemAudioSurface } from '../../core/system-audio-profile.ts';
-import { keepUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
+import { keepUiTouchSoundForPress, playUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
 import { createSharingActionMotion } from '../sharing-action-motion.ts';
 import { registerSharingActionMotion } from '../sharing-action-motion-port.ts';
 import {
@@ -166,6 +167,7 @@ vi.mock('../toast.ts', () => ({
 vi.mock('../../audio/ui-sounds.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../audio/ui-sounds.ts')>()),
   keepUiTouchSoundForPress: vi.fn(),
+  playUiTouchSoundForPress: vi.fn(),
 }));
 
 vi.mock('../../pro-room/system-audio-bridge.ts', () => ({
@@ -280,7 +282,7 @@ describe('YouTube search keyboard and result activation', () => {
     });
     const submit = vi.fn(() => {
       const videoId = getSelectedYouTubeSearchResult(input.textContent || '')?.videoId;
-      // The real player closes and clears the popup synchronously on acceptance.
+      // On acceptance the popup is cleared at once and then closes.
       clearYouTubeInputState();
       input.textContent = '';
       document.getElementById('youtube-url-overlay')!.classList.remove('active');
@@ -310,6 +312,90 @@ describe('YouTube search keyboard and result activation', () => {
     const { input } = setup();
     const bold = new InputEvent('beforeinput', { inputType: 'formatBold', cancelable: true });
     expect(input.dispatchEvent(bold)).toBe(false);
+  });
+
+  it('brings the picked first row into view when a short screen starts the list below its edge', async () => {
+    const { input, pending } = setup();
+    const sheet = document.getElementById('youtube-url-overlay')!;
+    sheet.style.overflowY = 'auto';
+    vi.spyOn(sheet, 'clientHeight', 'get').mockReturnValue(200);
+    const rects = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    rects.mockImplementation(function (this: HTMLElement) {
+      const top = this.classList.contains('yt-search-result') ? 250 - sheet.scrollTop : 0;
+      return new DOMRect(0, top, 300, 74);
+    });
+    try {
+      enter(input);
+      await Promise.all(pending);
+      expect(sheet.scrollTop).toBe(124);
+    } finally {
+      rects.mockRestore();
+    }
+  });
+
+  it('brings the card of a found link into view when a short screen starts it below its edge', () => {
+    setup();
+    const sheet = document.getElementById('youtube-url-overlay')!;
+    sheet.style.overflowY = 'auto';
+    const card = document.getElementById('youtube-preview')!;
+    card.className = 'yt-preview-card';
+    vi.spyOn(sheet, 'clientHeight', 'get').mockReturnValue(200);
+    vi.spyOn(card, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 180 - sheet.scrollTop, 300, 80),
+    );
+    bus.emit('youtube:link-preview-ready');
+    expect(sheet.scrollTop).toBe(60);
+  });
+
+  it('brings the line that refuses a link into view once the button has its new label', () => {
+    const { input } = setup();
+    const sheet = document.getElementById('youtube-url-overlay')!;
+    const button = document.getElementById('youtube-play-btn')!;
+    const line = document.getElementById('youtube-preview-status')!;
+    line.className = 'yt-preview-meta';
+    sheet.style.overflowY = 'auto';
+    // The label of the button that is off takes a second row of the buttons.
+    vi.spyOn(sheet, 'clientHeight', 'get').mockImplementation(() =>
+      button.dataset.mode === 'off' ? 100 : 200,
+    );
+    vi.spyOn(line, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 90 - sheet.scrollTop, 300, 60),
+    );
+    input.focus();
+    input.textContent = 'https://youtube.example/abc';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+
+    expect(line.dataset.i18n).toBe('youtube.invalid_link');
+    expect(button.dataset.mode).toBe('off');
+    expect(sheet.scrollTop).toBe(50);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('closes after an accepted add as Cancel does, with focus back on the opener', async () => {
+    const { input } = setup();
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<button id="btn-media-source"></button>
+       <div id="media-source-overlay"></div>
+       <button id="btn-youtube-source"></button>`,
+    );
+    setActiveStandardHost();
+    initPlayerControls();
+    const overlay = document.getElementById('youtube-url-overlay')!;
+    overlay.classList.remove('active');
+    const opener = document.getElementById('btn-media-source')!;
+    opener.focus();
+    opener.click();
+    document.getElementById('btn-youtube-source')!.click();
+    await vi.waitFor(() => expect(overlay.classList.contains('active')).toBe(true));
+    input.focus();
+    input.textContent = 'https://youtu.be/AAAAAAAAAAA';
+
+    bus.emit('youtube:input-accepted');
+    // The add that follows in the same press must find an empty box.
+    expect(input.textContent).toBe('');
+    await vi.waitFor(() => expect(overlay.classList.contains('active')).toBe(false));
+    await vi.waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
   it('searches on the first Enter and adds the default first result on the next Enter', async () => {
@@ -929,7 +1015,10 @@ describe('logo hard reset update hand-off', () => {
   }
 
   it('hands service-worker activation to the navigation owner before navigating home', async () => {
+    vi.mocked(playUiTouchSoundForPress).mockClear();
     await tapLogoAndPaint();
+    // The logo stops its click, so it reports the press to the touch sound.
+    expect(playUiTouchSoundForPress).toHaveBeenCalledOnce();
     expect(hardResetNavigation.activatePendingServiceWorkerForHardReset).toHaveBeenCalledOnce();
     // The prepare step's signal reaches the hand-off, which stops on it (C6-10).
     const [signal] = hardResetNavigation.activatePendingServiceWorkerForHardReset.mock.calls[0]!;
@@ -1455,6 +1544,37 @@ describe('YouTube popup initial focus', () => {
     expect(document.activeElement).toBe(elements.input);
   });
 
+  it('gives focus back to the opener after a notice that an accepted add brought up', async () => {
+    const elements = setup();
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div id="dialog-overlay" aria-hidden="true">
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-message"></p>
+        <button id="btn-dialog-secondary"></button>
+        <button id="btn-dialog-ok"></button>
+      </div>`,
+    );
+    openFromKeyboard(elements);
+    const add = document.getElementById('youtube-play-btn') as HTMLButtonElement;
+    add.disabled = false;
+    add.focus();
+
+    // The add and the notice of the first YouTube track share one task.
+    bus.emit('youtube:input-accepted');
+    const notice = showDialog({ title: 'Keep the app open', buttonText: 'Got it' });
+    // The browser refuses focus to a control of the closed sheet.
+    vi.spyOn(add, 'focus').mockImplementation(() => {});
+    await vi.advanceTimersByTimeAsync(100);
+    expect(elements.overlay.classList.contains('active')).toBe(false);
+    expect(document.activeElement).toBe(document.getElementById('btn-dialog-ok'));
+
+    closeDialog('ok');
+    await notice;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(document.activeElement).toBe(elements.opener);
+  });
+
   it.each(['body', 'overlay'] as const)(
     'still initializes the editable when focus remains on the %s',
     (target) => {
@@ -1700,8 +1820,8 @@ describe('PRO room media-source capabilities', () => {
 
     const previousLanguage = getResolvedLanguage();
     try {
-      await setLanguageMode('ko');
-      bus.emit('i18n:changed', 'ko');
+      setLanguageMode('ko');
+      await vi.dynamicImportSettled();
       for (const button of buttons) {
         expect(button.title).toBe(roomCapabilityFeedbackTip('queue.mutate'));
         expect(button.title).toBe('미디어 관리 권한 필요');
@@ -1821,6 +1941,36 @@ describe('PRO room media-source capabilities', () => {
     expect(overlay.classList.contains('active')).toBe(true);
   });
 
+  it.each(['media-source-overlay', 'youtube-url-overlay'])(
+    'closes %s when the tour starts, without giving focus back under it',
+    async (id) => {
+      document.body.innerHTML = `
+        <button id="btn-media-source"></button>
+        <div id="media-source-overlay" role="dialog" aria-modal="true" tabindex="-1">
+          <button id="btn-youtube-source"></button>
+        </div>
+        <div id="youtube-url-overlay" role="dialog" aria-modal="true" tabindex="-1">
+          <div id="youtube-url-input" contenteditable="true"></div>
+        </div>
+      `;
+      setState('network.appRole', 'host');
+      setState('network.standardRoomCapabilities', ['media.add', 'asset.upload']);
+      initPlayerControls();
+      const trigger = document.getElementById('btn-media-source') as HTMLButtonElement;
+      trigger.focus();
+      trigger.click();
+      if (id === 'youtube-url-overlay') document.getElementById('btn-youtube-source')!.click();
+      const overlay = document.getElementById(id)!;
+      expect(overlay.classList.contains('active')).toBe(true);
+
+      setState('demo.active', true);
+      await vi.waitFor(() => expect(overlay.classList.contains('active')).toBe(false));
+      await Promise.resolve();
+      expect(document.activeElement).not.toBe(trigger);
+      setState('demo.active', false);
+    },
+  );
+
   it('updates the Han order while typing a YouTube search query', () => {
     document.body.innerHTML = `<div id="youtube-url-input" contenteditable="true"></div>`;
     const input = document.getElementById('youtube-url-input') as HTMLDivElement;
@@ -1865,6 +2015,134 @@ describe('PRO room media-source capabilities', () => {
     playButton.disabled = false;
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(load).toHaveBeenCalledOnce();
+  });
+
+  describe('text brought into the YouTube field', () => {
+    let replaced: string[] = [];
+    /** jsdom has no editing commands: insertText replaces the whole field. */
+    function mountField(): { input: HTMLElement; search: ReturnType<typeof vi.fn> } {
+      document.body.innerHTML = `
+        <div id="youtube-url-input" contenteditable="true" tabindex="0"></div>
+        <button id="youtube-search-btn" disabled></button>
+        <button id="youtube-play-btn" disabled></button>
+      `;
+      const input = document.getElementById('youtube-url-input')!;
+      replaced = [];
+      document.execCommand = vi.fn((_command: string, _ui?: boolean, value?: string) => {
+        replaced.push(window.getSelection()!.toString());
+        input.textContent = value ?? '';
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+        return true;
+      });
+      const search = vi.fn();
+      bus.on('youtube:search-from-input', search);
+      initPlayerControls();
+      return { input, search };
+    }
+    function transfer(type: 'paste' | 'drop' | 'dragover', data: Record<string, string>): Event {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, type === 'paste' ? 'clipboardData' : 'dataTransfer', {
+        value: {
+          getData: (format: string) => data[format] ?? '',
+          types: Object.keys(data),
+          dropEffect: 'none',
+        },
+      });
+      return event;
+    }
+    const enter = () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+
+    afterEach(() => {
+      delete (document as { execCommand?: unknown }).execCommand;
+    });
+
+    it.each([
+      ['Dynamite\r\nBTS\n', 'Dynamite BTS'],
+      [
+        'https://youtu.be/AAAAAAAAAAA\nListen to this one',
+        'https://youtu.be/AAAAAAAAAAA Listen to this one',
+      ],
+    ])('pastes lines apart (%j)', (pasted, expected) => {
+      const { input } = mountField();
+      input.dispatchEvent(transfer('paste', { 'text/plain': pasted }));
+      expect(input.textContent).toBe(expected);
+    });
+
+    it('takes the address of a dropped link, in place of what the field held', () => {
+      const { input } = mountField();
+      input.textContent = 'old words';
+      const link = 'https://www.youtube.com/watch?v=AAAAAAAAAAA';
+      const data = {
+        'text/uri-list': link,
+        'text/plain': 'A video title',
+        'text/html': '<a>A video title</a>',
+        Files: '',
+      };
+      const over = transfer('dragover', data);
+      input.dispatchEvent(over);
+      expect(over.defaultPrevented).toBe(true);
+      expect((over as DragEvent).dataTransfer!.dropEffect).toBe('copy');
+      const drop = transfer('drop', data);
+      input.dispatchEvent(drop);
+      expect(drop.defaultPrevented).toBe(true);
+      expect(input.textContent).toBe(link);
+      expect(replaced).toEqual(['old words']);
+    });
+
+    it('leaves a drag of its own text to the browser', () => {
+      const { input } = mountField();
+      input.textContent = 'city pop live';
+      input.dispatchEvent(new Event('dragstart', { bubbles: true }));
+      const drop = transfer('drop', { 'text/plain': 'city' });
+      input.dispatchEvent(drop);
+      expect(drop.defaultPrevented).toBe(false);
+      expect(input.textContent).toBe('city pop live');
+    });
+
+    it('takes Enter again after the clear button removed an open composition', () => {
+      const { input, search } = mountField();
+      input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+      input.dispatchEvent(
+        new InputEvent('input', {
+          bubbles: true,
+          inputType: 'insertCompositionText',
+          isComposing: true,
+        }),
+      );
+      input.textContent = 'city pop';
+      input.dispatchEvent(enter());
+      expect(search).not.toHaveBeenCalled();
+      // Chromium sends no compositionend for text removed with focus kept.
+      input.textContent = '';
+      input.dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+      );
+      input.dispatchEvent(transfer('paste', { 'text/plain': 'city pop' }));
+      input.dispatchEvent(enter());
+      expect(search).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('looks the same link up again while the big button reads Retry', () => {
+    document.body.innerHTML = `
+      <div id="youtube-url-input" contenteditable="true">https://youtu.be/AAAAAAAAAAA</div>
+      <button id="youtube-search-btn" disabled></button>
+      <button id="youtube-play-btn" data-mode="retry"></button>
+    `;
+    const preview = vi.fn();
+    const load = vi.fn();
+    bus.on('youtube:preview', preview);
+    bus.on('youtube:load-from-input', load);
+    initPlayerControls();
+    document.getElementById('youtube-play-btn')!.click();
+    document
+      .getElementById('youtube-url-input')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(preview.mock.calls).toEqual([
+      ['https://youtu.be/AAAAAAAAAAA'],
+      ['https://youtu.be/AAAAAAAAAAA'],
+    ]);
+    expect(load).not.toHaveBeenCalled();
   });
 
   it('does not let Enter bypass a disabled YouTube preview submit gate', () => {
@@ -4464,6 +4742,27 @@ describe('initPlayerControls volume icon', () => {
     expect(slider.disabled).toBe(false);
   });
 
+  it('hands the focus between the volume slider and its group as the lock comes and goes', () => {
+    renderVolumeControls();
+    const slider = document.getElementById('volume-slider') as HTMLInputElement;
+    const group = document.getElementById('volume-control-group')!;
+    setState('setup.sessionStarted', true);
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host'));
+    setState('audio.settingsSyncEnabled', false);
+    initPlayerControls();
+    slider.focus();
+
+    setState('audio.settingsSyncEnabled', true);
+    bus.emit('settings-sync:changed', true);
+    expect(slider.disabled).toBe(true);
+    expect(document.activeElement).toBe(group);
+
+    setState('audio.settingsSyncEnabled', false);
+    bus.emit('settings-sync:changed', false);
+    expect(document.activeElement).toBe(slider);
+  });
+
   it.each(['standard guest', 'standard restricted admin', 'pro member'] as const)(
     'explains locked volume without changing or publishing settings for a %s',
     (role) => {
@@ -4642,6 +4941,40 @@ describe('initPlayerControls sync button', () => {
     await Promise.resolve();
   }
 
+  it('gives the next demo track button its focus back once the track loaded', () => {
+    renderSyncControls();
+    setState('demo.active', true);
+    initPlayerControls();
+    document.getElementById('btn-demo-settings')!.click();
+    const next = document.getElementById('btn-demo-next-track') as HTMLButtonElement;
+    const load = (meanwhile: () => void) => {
+      next.focus();
+      setState('demo.loading', true);
+      expect(next.disabled).toBe(true);
+      // Browsers blur a button that is disabled; jsdom blurs only an enabled one.
+      next.disabled = false;
+      next.blur();
+      next.disabled = true;
+      expect(document.activeElement).toBe(document.body);
+      meanwhile();
+      setState('demo.loading', false);
+      expect(next.disabled).toBe(false);
+    };
+
+    load(() => {});
+    expect(document.activeElement).toBe(next);
+
+    // Someone who moved on is not pulled back, even from an empty place.
+    const sync = document.getElementById('btn-demo-sync')!;
+    load(() => sync.focus());
+    expect(document.activeElement).toBe(sync);
+    load(() => {
+      sync.focus();
+      sync.blur();
+    });
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('expands inline demo controls while loading and opens sync with the existing device offset', async () => {
     renderSyncControls();
     setState('demo.active', true);
@@ -4805,10 +5138,14 @@ describe('initPlayerControls sync button', () => {
     slider.dispatchEvent(new Event('input', { bubbles: true }));
     expect(volume).toHaveBeenCalledExactlyOnceWith(0.63);
     setState('network.hostConn', makeConnection('host-1'));
-    expect(nextButton.disabled).toBe(true);
+    // Unavailable to a guest, but the press reaches the demo, which says why.
+    expect(nextButton.disabled).toBe(false);
     expect(nextButton.getAttribute('aria-disabled')).toBe('true');
     nextButton.click();
-    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledTimes(2);
+    setState('demo.loading', true);
+    expect(nextButton.disabled).toBe(true);
+    setState('demo.loading', false);
 
     setState('network.hostConn', null);
     expect(nextButton.disabled).toBe(false);
@@ -4816,17 +5153,17 @@ describe('initPlayerControls sync button', () => {
     expect(nextButton.disabled).toBe(true);
     expect(nextButton.getAttribute('aria-disabled')).toBe('true');
     nextButton.click();
-    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledTimes(2);
     setState('demo.loading', false);
     expect(nextButton.disabled).toBe(false);
     expect(nextButton.getAttribute('aria-disabled')).toBe('false');
     nextButton.click();
-    expect(next).toHaveBeenCalledTimes(2);
+    expect(next).toHaveBeenCalledTimes(3);
 
     setState('demo.active', false);
     expect(nextButton.disabled).toBe(true);
     nextButton.click();
-    expect(next).toHaveBeenCalledTimes(2);
+    expect(next).toHaveBeenCalledTimes(3);
   });
 
   it('mutes and restores the same prior volume from either synchronized volume icon', async () => {
@@ -5189,6 +5526,7 @@ describe('initPlayerControls sync button', () => {
     );
     expect(showToast).toHaveBeenCalledWith(
       'Automatic sync was just attempted\nIf it still feels delayed, adjust the value now',
+      { clearOf: document.querySelector('#manual-sync-overlay [role="dialog"]') },
     );
   });
 
@@ -5256,6 +5594,18 @@ describe('initPlayerControls sync button', () => {
 
     expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(false);
     expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('tells a file guest that an automatic sync ran when its panel opens', async () => {
+    const resync = vi.fn();
+    bus.on('sync:force-resync', resync);
+    await openEditableFileSyncControls();
+
+    expect(resync).toHaveBeenCalledOnce();
+    expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(true);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.yt_manual_sync_prompt'), {
+      clearOf: document.querySelector('#manual-sync-overlay [role="dialog"]'),
+    });
   });
 
   it('discards an unfinished manual offset when its guest connection is retired', async () => {
@@ -5995,7 +6345,9 @@ describe('initPlayerControls sync button', () => {
       expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(true);
     });
     expect(broadcastSpy).not.toHaveBeenCalled();
-    expect(showToast).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('toast.yt_manual_sync_prompt'), {
+      clearOf: document.querySelector('#manual-sync-overlay [role="dialog"]'),
+    });
   });
 
   it('opens PRO file sync after reconciliation temporarily replaces the decoded resource', async () => {
@@ -6270,110 +6622,30 @@ describe('initPlayerControls sync button', () => {
   });
 });
 
-describe('demo button host gate', () => {
-  function renderDemoButtons(): { desktopBtn: HTMLButtonElement; mobileBtn: HTMLButtonElement } {
-    const desktopBtn = document.createElement('button');
-    desktopBtn.id = 'btn-demo-media';
-    const mobileBtn = document.createElement('button');
-    mobileBtn.id = 'btn-demo-media-mobile';
-    document.body.appendChild(desktopBtn);
-    document.body.appendChild(mobileBtn);
-    return { desktopBtn, mobileBtn };
-  }
-
-  it('allows the host to trigger demo:enter without showing toast', () => {
-    const { desktopBtn, mobileBtn } = renderDemoButtons();
-    setActiveStandardHost();
+describe('demo button', () => {
+  // The demo itself answers a guest: the host-only toast, a request to the
+  // host, or the host's demo again (demo/mode.ts).
+  it.each(['host', 'guest'] as const)('hands a press of a %s to the demo', (role) => {
+    const buttons = ['btn-demo-media', 'btn-demo-media-mobile'].map((id) => {
+      const button = document.createElement('button');
+      button.id = id;
+      document.body.appendChild(button);
+      return button;
+    });
+    if (role === 'host') setActiveStandardHost();
+    else {
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', makeConnection('host-peer'));
+      setState('network.sessionCode', '123456');
+      setState('setup.sessionStarted', true);
+    }
     const enterListener = vi.fn();
     bus.on('demo:enter', enterListener);
-
     initPlayerControls();
 
-    desktopBtn.click();
-    expect(enterListener).toHaveBeenCalledTimes(1);
-    expect(showToast).not.toHaveBeenCalled();
+    for (const button of buttons) button.click();
 
-    mobileBtn.click();
     expect(enterListener).toHaveBeenCalledTimes(2);
-    expect(showToast).not.toHaveBeenCalled();
-  });
-
-  it('blocks a guest from entering demo mode, showing host-only toast instead', () => {
-    const { desktopBtn, mobileBtn } = renderDemoButtons();
-    setState('network.appRole', 'guest');
-    setState('network.hostConn', makeConnection('host-peer'));
-    setState('network.sessionCode', '123456');
-    setState('setup.sessionStarted', true);
-
-    const enterListener = vi.fn();
-    bus.on('demo:enter', enterListener);
-
-    initPlayerControls();
-
-    desktopBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(t('demo.host_only_exit'));
-
-    mobileBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledTimes(2);
-    expect(showToast).toHaveBeenLastCalledWith(t('demo.host_only_exit'));
-  });
-
-  it('blocks an operator without room.configure from entering demo mode, showing host-only toast instead', () => {
-    const { desktopBtn, mobileBtn } = renderDemoButtons();
-    const conn = makeConnection('host-peer');
-    setState('network.appRole', 'guest');
-    setState('network.hostConn', conn);
-    setState('network.sessionCode', '123456');
-    setState('setup.sessionStarted', true);
-    setState('network.isOperator', true);
-    setState('network.standardRoomCapabilities', [
-      'media.add',
-      'playback.control',
-      'members.manage',
-    ]);
-
-    const enterListener = vi.fn();
-    bus.on('demo:enter', enterListener);
-
-    initPlayerControls();
-
-    desktopBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(conn.send).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(t('demo.host_only_exit'));
-
-    mobileBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(conn.send).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledTimes(2);
-    expect(showToast).toHaveBeenLastCalledWith(t('demo.host_only_exit'));
-  });
-
-  it('proxies demo:enter request to the host when a guest device has room.configure capability', () => {
-    const { desktopBtn, mobileBtn } = renderDemoButtons();
-    const conn = makeConnection('host-peer');
-    setState('network.appRole', 'guest');
-    setState('network.hostConn', conn);
-    setState('network.sessionCode', '123456');
-    setState('setup.sessionStarted', true);
-    setState('network.isOperator', true);
-    setState('network.standardRoomCapabilities', [...STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES]);
-
-    const enterListener = vi.fn();
-    bus.on('demo:enter', enterListener);
-
-    initPlayerControls();
-
-    desktopBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(conn.send).toHaveBeenCalledWith({ type: MSG.REQUEST_DEMO_ENTER });
-    expect(showToast).not.toHaveBeenCalled();
-
-    mobileBtn.click();
-    expect(enterListener).not.toHaveBeenCalled();
-    expect(conn.send).toHaveBeenCalledTimes(2);
     expect(showToast).not.toHaveBeenCalled();
   });
 });

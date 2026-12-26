@@ -176,8 +176,6 @@ describe('filled UI brand colors', () => {
         'public/legal-pages.css',
         'public/designsystem/colors_and_type.css',
         'public/designsystem/index.html',
-        'public/designsystem/preview/colors-dark.html',
-        'public/designsystem/preview/colors-light.html',
       ].map(async (path) => [path, (await readFile(path, 'utf8')).toLowerCase()] as const),
     );
     const sourceByPath = new Map(sources);
@@ -190,7 +188,6 @@ describe('filled UI brand colors', () => {
       'public/legal-pages.css',
       'public/designsystem/colors_and_type.css',
       'public/designsystem/index.html',
-      'public/designsystem/preview/colors-dark.html',
     ]) {
       expect(sourceByPath.get(path), `${path} dark surface-2`).toContain('#202020');
     }
@@ -199,7 +196,6 @@ describe('filled UI brand colors', () => {
       'css/style.css',
       'public/designsystem/colors_and_type.css',
       'public/designsystem/index.html',
-      'public/designsystem/preview/colors-light.html',
     ]) {
       expect(sourceByPath.get(path), `${path} light surface-2`).toContain('#f0f0f2');
     }

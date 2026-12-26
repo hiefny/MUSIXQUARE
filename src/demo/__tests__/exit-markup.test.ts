@@ -38,6 +38,15 @@ function declared(selector: string, property: string): string[] {
   return values;
 }
 
+describe('demo tour window', () => {
+  it('is a named dialog, so opening it is read out', () => {
+    const overlay = markup.getElementById('demo-overlay')!;
+    expect(overlay.getAttribute('role')).toBe('dialog');
+    expect(overlay.getAttribute('aria-modal')).toBe('true');
+    expect(overlay.getAttribute('data-i18n-aria-label')).toBe('setup.demo_button');
+  });
+});
+
 describe('demo tour exits', () => {
   it('has no exit in the header: steps 1 to 3 leave through Back', () => {
     const header = markup.querySelector('#demo-overlay .demo-track-header')!;

@@ -74,16 +74,6 @@ const typeAwarePromiseProjects = defineConfig(
     rules: promiseOwnershipRules,
   },
   {
-    files: ['browser/ui-kit/app/*.{ts,tsx}'],
-    languageOptions: {
-      parserOptions: {
-        project: './tsconfig.ui-kit.json',
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-    rules: promiseOwnershipRules,
-  },
-  {
     files: ['cloudflare/**/*.ts'],
     languageOptions: {
       parserOptions: {

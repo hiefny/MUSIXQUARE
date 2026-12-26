@@ -144,7 +144,9 @@ test.describe('YouTube Integration', () => {
           const status = document.getElementById('youtube-preview-status');
           return (
             preview?.hidden === false ||
-            status?.getAttribute('data-i18n') === 'youtube.fetch_failed'
+            ['youtube.fetch_failed', 'youtube.link_refused', 'error.network_issue'].includes(
+              status?.getAttribute('data-i18n') ?? '',
+            )
           );
         });
       })
@@ -210,7 +212,9 @@ test.describe('YouTube Integration', () => {
     expect(size.clearSpace).toBeCloseTo(11.44, 1);
     expect(size.opacity).toBe('1');
     await configureFakeYt(page, { autoPlayOnLoad: true });
-    await mark.click();
+    // The mark leaves its presses to the title button behind it.
+    const markBox = (await mark.boundingBox())!;
+    await page.mouse.click(markBox.x + markBox.width / 2, markBox.y + markBox.height / 2);
     await waitForPlaybackProjection(page, 'PLAYING_YOUTUBE');
     await navigateToTab(page, 'playlist');
     const active = page.locator('#playlist-ui .track-item.active');

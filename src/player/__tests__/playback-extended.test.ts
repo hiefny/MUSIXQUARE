@@ -21,6 +21,7 @@ import {
   setCurrentAudioBuffer,
   setPlayerNode,
 } from '../_state.ts';
+import { rememberInterruptedGuestFile } from '../guest-file-pause.ts';
 import { initPlayback } from '../playback.ts';
 import {
   pause,
@@ -317,6 +318,16 @@ describe('pause', () => {
     expect(hold).toHaveBeenCalledTimes(1);
     expect(getState('playback.mode')).toBe('file');
     expect(getState('playback.activity')).toBe('paused');
+  });
+
+  it('shows no toast: the play button already tells that it is paused', () => {
+    vi.mocked(showToast).mockClear();
+    setPlaybackFilePlaying();
+
+    pause();
+
+    expect(getState('playback.activity')).toBe('paused');
+    expect(showToast).not.toHaveBeenCalled();
   });
 
   it('does not hold the visualizer for programmatic rendezvous pauses', () => {
@@ -863,6 +874,40 @@ describe('handlePlayMsg orphaned-pipeline recovery', () => {
       name: 'new.mp3',
       reason: 'no_buffer',
     });
+  });
+
+  it("asks once for the file a demo interrupted, at the host's position after the demo", async () => {
+    const exactHostSend = vi.fn();
+    const hostConn = dataConnection('host-1', exactHostSend);
+    setState('network.hostConn', hostConn);
+    setState('network.connectionType', 'local');
+    setState('playlist.items', [playlistItem(QID_NEW, 'new.mp3', 'New')]);
+    setState('playlist.currentQueueItemId', QID_NEW);
+    setCurrentAudioBuffer(null);
+    initPlayback();
+    const position = { type: MSG.PAUSE, time: 66, queueItemId: QID_NEW, reason: 'seek' } as const;
+    const isRequest = ([frame]: unknown[]) =>
+      (frame as { type?: string }).type === MSG.REQUEST_CURRENT_FILE;
+
+    // A seek in a paused room names a file no demo interrupted.
+    await handleData(position, hostConn);
+    expect(exactHostSend.mock.calls.filter(isRequest)).toHaveLength(0);
+
+    rememberInterruptedGuestFile(QID_NEW);
+    await handleData({ ...position, time: 0, reason: 'stop' }, hostConn);
+    expect(exactHostSend.mock.calls.filter(isRequest)).toHaveLength(0);
+
+    await handleData(position, hostConn);
+    expect(getState('player.pausedAt')).toBe(66);
+    expectCorrelatedRequest(exactHostSend, {
+      type: MSG.REQUEST_CURRENT_FILE,
+      queueItemId: QID_NEW,
+      name: 'new.mp3',
+      reason: 'no_buffer',
+    });
+
+    await handleData(position, hostConn);
+    expect(exactHostSend.mock.calls.filter(isRequest)).toHaveLength(1);
   });
 
   it('does not fire the recovery request while a pipeline is inbound (DOWNLOADING)', async () => {

@@ -2,13 +2,14 @@ import { createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { formatSystemAudioProfileLabel } from '../core/system-audio-profile.ts';
-import { getResolvedLanguage, t } from '../i18n/index.ts';
+import { getDisplayedLanguage, t } from '../i18n/index.ts';
 import { languageDirection } from '../i18n/locales.ts';
 import { getTrackDisplayTitle } from '../player/track-display.ts';
 import { beginBackSurfaceTransition, getUiElement, onWindowBack, syncOverlayState } from './dom.ts';
 import { showToast } from './toast.ts';
 import { beginScreensaverEntry, type ScreensaverEntry } from './screensaver-entry.ts';
 import { startScreensaverBassGlow } from './screensaver-bass.ts';
+import { setVisualizerCover } from './visualizer-visibility.ts';
 
 const OVERLAY_ID = 'screensaver-overlay';
 const CLOSE_TIMER = 'screensaver-close';
@@ -28,8 +29,8 @@ function currentMusic(): { title: string; subtitle: string } {
   const systemAudio = track.systemAudioMode || track.systemAudioPlaceholder;
   const title = systemAudio
     ? track.name === 'system-audio-receiving'
-      ? 'Receiving system audio'
-      : 'System audio'
+      ? t('system_audio.receiving')
+      : t('system_audio.sharing')
     : getTrackDisplayTitle(track);
   const fallback = systemAudio
     ? formatSystemAudioProfileLabel(track.systemAudioSurface)
@@ -83,7 +84,15 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
     'sandbox',
     'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox',
   );
-  Object.assign(frame.style, { width: '100%', height: '100%', border: '0', display: 'block' });
+  Object.assign(frame.style, {
+    width: '100%',
+    height: '100%',
+    border: '0',
+    display: 'block',
+    // A frame whose colour scheme differs from its page's is painted opaque: on a light device the
+    // dark theme would put white behind the white Back button until the display has loaded.
+    colorScheme: 'normal',
+  });
   const fallbackBack = document.createElement('button');
   fallbackBack.type = 'button';
   fallbackBack.textContent = t('screensaver.back');
@@ -92,6 +101,8 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
     top: 'max(20px, env(safe-area-inset-top))',
     left: '50%',
     transform: 'translateX(-50%)',
+    width: 'max-content',
+    maxWidth: '94vw',
     color: '#fff',
     background: 'transparent',
     border: '0',
@@ -112,20 +123,16 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
   let entryFrame: number | null = null;
   let stopBassGlow: (() => void) | null = null;
   let lastPayload = '';
-  const setVisualizerCovered = (covered: boolean): void => {
-    if ((document.body.dataset.visualizerCovered === 'true') === covered) return;
-    if (covered) document.body.dataset.visualizerCovered = 'true';
-    else delete document.body.dataset.visualizerCovered;
-    document.dispatchEvent(new Event('mxqr:visualizer-visibility'));
-  };
   const finishCover = (): void => {
     clearManagedTimer(COVER_TIMER);
-    if (!disposed && !closing && overlay.style.opacity === '1') setVisualizerCovered(true);
+    if (!disposed && !closing && overlay.style.opacity === '1')
+      setVisualizerCover('screensaver', true);
   };
   const sendUpdate = (force = false): void => {
     if (disposed || closing || !ready) return;
-    const lang = getResolvedLanguage();
+    const lang = getDisplayedLanguage();
     const payload = {
+      name: t('screensaver.name'),
       backLabel: t('screensaver.back'),
       ...currentMusic(),
       lang,
@@ -152,7 +159,7 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
     if (entryFrame !== null) cancelAnimationFrame(entryFrame);
     clearManagedTimer(CLOSE_TIMER);
     clearManagedTimer(COVER_TIMER);
-    setVisualizerCovered(false);
+    setVisualizerCover('screensaver', false);
     scope.dispose();
     subtitleObserver.disconnect();
     stopBassGlow?.();
@@ -179,7 +186,7 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
     clearManagedTimer(COVER_TIMER);
     // The underlying canvas becomes visible during the exit fade, so wake it
     // before changing opacity instead of waiting for removal from the modal stack.
-    setVisualizerCovered(false);
+    setVisualizerCover('screensaver', false);
     if (immediate || motion?.matches || overlay.style.opacity === '0') {
       finishClose();
       return;
@@ -237,6 +244,14 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
       if (!overlay.closest('[inert]')) cleanup();
     }
   };
+  // The display marks its document before the frame's load event. A load without the mark is an
+  // error page or a display whose script did not arrive, and neither ever reports ready.
+  const onLoad = (): void => {
+    if (disposed || closing || ready) return;
+    if (frame.contentDocument?.querySelector('html[data-screensaver="ready"]')) return;
+    cleanup(true);
+    showToast(t('error.load_failed', { msg: t('screensaver.name') }));
+  };
   const onKey = (event: KeyboardEvent): void => {
     if (event.isComposing || overlay.closest('[inert]')) return;
     if (event.key === 'Escape') {
@@ -248,6 +263,7 @@ export function openScreensaver(pendingEntry?: ScreensaverEntry): void {
       fallbackBack.focus();
     }
   };
+  frame.addEventListener('load', onLoad);
   fallbackBack.addEventListener('click', () => cleanup());
   // The overlay leaves the DOM when it closes, and its listener with it.
   onWindowBack(overlay, () => {

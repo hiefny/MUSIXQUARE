@@ -41,6 +41,7 @@
     <link rel="stylesheet" href="/web-fonts/first.css" vite-ignore />
     <link rel="stylesheet" href="/web-fonts/stacks.css" vite-ignore />
     <link rel="stylesheet" href="/legal-pages.css" />
+    <script defer src="/hover-pointer.js"></script>
     <!-- Cloudflare Web Analytics -->
     <script defer src="/analytics-bootstrap.js"></script>
     <!-- End Cloudflare Web Analytics -->
@@ -113,8 +114,10 @@
                 identifiers, nicknames and roles, coarse device-platform data, playlist metadata,
                 playback and queue state, upload metadata, and short-lived command, idempotency, and
                 rate-limit records. PRO-room chat messages and notices pass through MUSIXQUARE
-                signaling but are not retained as room chat history. Moderation state and
-                short-lived AI BOT correlation records may be stored.
+                signaling but are not retained as room chat history. Only the last notice, with the
+                name of the person who posted it and the time, is stored so that people who join
+                later can see it. Its text is deleted when the notice is taken down or the room is
+                empty. Moderation state and short-lived AI BOT correlation records may be stored.
               </dd>
             </div>
             <div>
@@ -533,7 +536,7 @@
           <p>
             For privacy questions, access or deletion requests, or concerns about the handling of
             data, contact
-            <a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com"
+            <a href="mailto:contact@musixquare.com"
               >contact@musixquare.com</a
             >. Requests will be reviewed and addressed where technically and legally applicable.
           </p>
@@ -555,6 +558,7 @@
         <span>© 2026 MUSIXQUARE</span>
         <nav aria-label="Footer">
           <a href="/about">About</a>
+          <a href="/blog">Blog</a>
           <a href="/terms">Terms</a>
           <a href="/faq">FAQ</a>
           <a href="/status">Status</a>

@@ -67,7 +67,7 @@ const HALF_TEXT = 'color-mix(in srgb, var(--text-main) 50%, transparent)';
 // :focus-visible, so its mirrored rules stay ungated.
 const KEYBOARD = ":where(html:not([data-keyboard-navigation='off']))";
 const YOUTUBE_STATUS_WEIGHT =
-  ".yt-preview-meta:is([data-i18n='youtube.searching'], [data-i18n='youtube.fetching_info'], [data-i18n='youtube.search_no_results'], [data-i18n='youtube.invalid_link'], [data-i18n='youtube.search_failed'], [data-i18n='youtube.fetch_failed'])";
+  ".yt-preview-meta:is([data-i18n='youtube.searching'], [data-i18n='youtube.fetching_info'], [data-i18n='youtube.search_no_results'], [data-i18n='youtube.invalid_link'], [data-i18n='youtube.search_failed'], [data-i18n='youtube.search_limited'], [data-i18n='youtube.fetch_failed'], [data-i18n='youtube.link_refused'], [data-i18n='youtube.playlist_too_long'], [data-i18n='error.network_issue'])";
 
 const read = (path: string): string => readFileSync(resolve(path), 'utf8');
 const collapse = (value: string): string => value.replace(/\s+/gu, ' ').trim();

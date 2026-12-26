@@ -13,7 +13,7 @@ import { MANUAL_SYNC_OFFSET_LIMIT_SEC } from '../core/constants.ts';
 import { getState, setState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { getCurrentQueueItemId, getQueueItemById } from '../player/queue-model.ts';
-import { IMMEDIATE_ACTION_COOLDOWN_MS } from './constants.ts';
+import { STATE_BROADCAST_DEDUP_MS } from './constants.ts';
 import {
   clearProCoordinatorYouTubeNudgeAnchor,
   getYouTubeManualOffsetEndpointIdentity,
@@ -484,7 +484,9 @@ export function deferPastStandardHostManualOffset(
 
 /**
  * Drop the waiting draft and the running edit; the setting stays. The room's
- * position stays anchored for a moment, until the next command takes it.
+ * position stays anchored for the command that ends the edit, which takes it at
+ * once. The window only outlasts that command's own iframe callback: until it
+ * ends, no alignment and no press inside the video reaches the room.
  */
 function retireActiveEdit(): boolean {
   const reservation = activeReservation;
@@ -497,7 +499,7 @@ function retireActiveEdit(): boolean {
     setManagedTimer(
       PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER,
       clearProCoordinatorYouTubeNudgeAnchor,
-      IMMEDIATE_ACTION_COOLDOWN_MS,
+      STATE_BROADCAST_DEDUP_MS,
     );
   bus.emit('sync:display-update');
   return true;

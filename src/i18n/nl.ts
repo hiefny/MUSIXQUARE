@@ -15,12 +15,17 @@ const nl: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Maak van telefoons, tablets en computers één gesynchroniseerd draadloos audiosysteem. Speel muziek, YouTube en systeemaudio samen af in je browser, zonder iets te installeren.',
+  'app.start_failed': 'De app kon niet worden gestart.',
+  'app.javascript_required':
+    'MUSIXQUARE heeft JavaScript nodig. Schakel JavaScript in via de instellingen van je browser en probeer het opnieuw.',
   // Common
   'common.ok': 'OK',
   'common.cancel': 'Annuleren',
   'common.delete': 'Verwijderen',
   'common.close': 'Sluiten',
   'common.skip_to_content': 'Ga naar de inhoud',
+  'common.skip_to_chat': 'Ga naar de chat',
+  'common.skip_to_settings': 'Ga naar Opties',
   'common.reset': 'Resetten',
   'common.clear_input': 'Invoer wissen',
   'common.refresh': 'Vernieuwen',
@@ -92,8 +97,8 @@ const nl: Record<I18nKey, string> = {
   'account.deleted': 'Je account is verwijderd',
   'account.delete_failed':
     'Kon niet bevestigen of je account is verwijderd\nOpen het accountvenster straks opnieuw om dit te controleren',
-  'common.previous': 'Vorige',
-  'common.next_desc': 'Volgende',
+  'common.previous': 'Vorige dia',
+  'common.next_desc': 'Volgende dia',
   'common.volume_percent': 'Volume: {{val}}%',
   'common.youtube_device_volume':
     'Gebruik de volumeknoppen van het apparaat om het YouTube-volume aan te passen',
@@ -110,8 +115,9 @@ const nl: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'Home',
+  'nav.home_new_chat': 'Home, nieuwe chatberichten',
   'nav.playlist': 'Afspeellijst',
-  'nav.settings': 'Instellingen',
+  'nav.settings': 'Opties',
   'nav.help': 'Help',
   'nav.connect': 'Verbinden',
   'nav.playlist_compact': 'Lijst',
@@ -157,12 +163,20 @@ const nl: Record<I18nKey, string> = {
   'player.play_speakers': 'Als luidspreker gebruiken',
   'player.auto_sync_label': 'Automatisch (ms)',
   'player.manual_sync_label': 'Handmatige synchronisatie (ms)',
+  'player.manual_sync_hint': 'Druk op + als dit apparaat achterloopt, of op - als het voorloopt',
 
   // Playlist
   'playlist.jump_to_current': 'Naar de track die nu speelt',
   'playlist.item_tracks_aria': 'Tracks in {{title}}',
   'playlist.reorder_handle': '{{title}} verplaatsen, positie {{position}}',
+  'playlist.move_up': 'Omhoog verplaatsen',
+  'playlist.move_down': 'Omlaag verplaatsen',
   'playlist.reorder_position': '{{title}}, positie {{position}} van {{total}}',
+  'playlist.reorder_lifted':
+    'Opgepakt. {{title}}, positie {{position}} van {{total}}. Verplaats met de pijltoetsen of de knoppen Omhoog verplaatsen en Omlaag verplaatsen en druk nogmaals op de greep om neer te zetten.',
+  'playlist.reorder_dropped': 'Neergezet. {{title}}, positie {{position}} van {{total}}',
+  'playlist.reorder_cancelled':
+    'Het verplaatsen is geannuleerd. {{title}}, positie {{position}} van {{total}}',
   'playlist.reorder_failed': 'Track verplaatsen mislukt',
   'playlist.repeat_all': 'Alle tracks herhalen aan',
   'playlist.repeat_one': 'Huidige track herhalen aan',
@@ -216,6 +230,8 @@ const nl: Record<I18nKey, string> = {
   'settings.language_desc': 'Kies een taal of volg de systeemtaal.',
   'settings.theme_desc': 'Kies een licht of donker thema.',
   'player.visualizer_mode_hint': 'Kies hoe het geluid wordt gevisualiseerd.',
+  'player.visualizer_help':
+    'Druk op de audiovisualisatie op het startscherm om te wisselen tussen cirkel en spectrum.',
   'settings.ui_sounds_desc':
     'Schakel meldings-, binnenkomst-, vertrek- en aanraakgeluiden in of uit.',
   'settings.reverb_desc': 'Pas de galm en resonantie van het geluid aan.',
@@ -235,7 +251,7 @@ const nl: Record<I18nKey, string> = {
   'settings.light': 'Licht',
   'player.visualizer_circular': 'Cirkel',
   'player.visualizer_spectrum': 'Spectrum',
-  'settings.language': 'Taalinstellingen',
+  'settings.language': 'Taal · Language',
   'settings.language_select': 'Kiezen',
   'settings.language_system': 'Systeem',
   'settings.language_dialog_title': 'Taal kiezen',
@@ -308,8 +324,8 @@ const nl: Record<I18nKey, string> = {
   'connect.permission_inherited': 'Inbegrepen',
   'connect.kick_member_message': 'Alle apparaten verwijderen die als {{name}} zijn verbonden?',
   'connect.device_toggle': 'Verbonden apparaten van {{name}}',
-  'connect.device_label': 'Apparaat ({{platform}}, {{code}})',
-  'connect.platform_other': 'Overig',
+  'connect.device_label': '{{platform}}-apparaat ({{code}})',
+  'connect.device_label_other': 'Ander apparaat ({{code}})',
   'connect.current_device': 'Dit apparaat',
   'connect.no_session': 'Maak eerst een kamer',
   'connect.generating_qr': 'QR-code maken...',
@@ -373,7 +389,7 @@ const nl: Record<I18nKey, string> = {
   'demo.surround': 'Surroundgeluid',
   'demo.role_bass_short': 'Bas',
   'demo.role_center_short': 'Midden',
-  'demo.step_nav_label': 'Demostappen',
+  'demo.step_nav_label': 'Stappen van de rondleiding',
   'demo.step_connect': '1. Verbinden',
   'demo.step_role': '2. Rol kiezen',
   'demo.step_effects': '3. Effecten',
@@ -383,20 +399,21 @@ const nl: Record<I18nKey, string> = {
   'demo.session_body_connected':
     'Er zijn nu {{count}} apparaten verbonden.\nStel voor elk apparaat een rol in.',
   'demo.session_body_alone':
-    'Er wordt nu alleen op dit apparaat afgespeeld.\nNodig nu een ander apparaat uit.',
+    'Alleen dit apparaat is nu verbonden.\nNodig nu een ander apparaat uit.',
   'demo.effects_step_title': 'Stel je ideale geluid samen.',
   'demo.effects_step_subtitle':
-    'Je kunt deze geavanceerde audio-effecten later altijd verfijnen in Instellingen.',
+    'Je kunt deze geavanceerde audio-effecten later altijd verfijnen in Opties.',
   'demo.finish_step_title': 'Je bent klaar!',
   'demo.finish_step_subtitle': 'Ga terug naar de app en speel samen muziek af.',
   'demo.track_list_label': 'Demotracklijst',
   'demo.host_only_exit': 'Alleen de host kan hierop drukken',
+  'demo.host_ended': 'De host heeft de rondleiding beëindigd',
   'demo.external_playback_stopped':
-    'De demo heeft de huidige YouTube- of systeemaudioweergave gestopt',
+    'De rondleiding heeft de huidige YouTube- of systeemaudioweergave gestopt',
   'setup.how_to_connect': 'Zo maak je verbinding',
   'setup.set_role': 'Rol van dit apparaat instellen',
   'setup.what_sound': 'Wat moet dit apparaat afspelen?',
-  'setup.change_later': 'Je kunt dit later altijd aanpassen in Instellingen.',
+  'setup.change_later': 'Je kunt dit later altijd aanpassen in Opties.',
   'setup.welcome_title': 'Welkom',
   'setup.join_session_subtitle': 'Je gaat deelnemen aan kamer {{code}}.',
   'setup.select_role': 'Kies een rol',
@@ -452,6 +469,7 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Langzame modus uit',
   'chat.cmd_slowmode_wait': 'Wacht {{sec}} seconden voordat je een bericht verstuurt',
   'chat.cmd_notice_prefix': 'Aankondiging',
+  'chat.cmd_notice_off': 'De aankondiging is voor iedereen verwijderd',
   'chat.system_sender': 'SYSTEEM',
   'chat.bot_unavailable': 'De BOT is alleen beschikbaar in PRO-kamers',
   'chat.bot_processing': 'BOT verwerkt het verzoek...',
@@ -485,19 +503,23 @@ const nl: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Het hostapparaat reageert niet. De kamer kan instabiel zijn',
   'chat.host_back_system_message': 'De host is terug',
+  'chat.missed_while_disconnected':
+    'Berichten die zijn verstuurd terwijl je verbinding was verbroken, kunnen niet worden getoond',
   'chat.pinned_close': 'Aankondiging sluiten',
   'chat.cmd_whisper_from': 'Privébericht van {{name}}',
   'chat.cmd_whisper_to': 'Privébericht aan {{name}}',
+  'chat.preview_whisper_from': 'Privé van {{name}}',
+  'chat.preview_whisper_to': 'Privé aan {{name}}',
   'chat.cmd_target_not_found': 'Deelnemer niet gevonden: {{target}}',
   'chat.cmd_no_permission': 'Je hebt geen toestemming',
-  'chat.cmd_nick_changed': 'Naam gewijzigd in {{name}}',
+  'chat.cmd_nick_changed': 'Bijnaam gewijzigd in {{name}}',
   'chat.cmd_already_op': '{{name}} is al beheerder',
   'chat.cmd_not_op': '{{name}} is geen beheerder',
   'chat.cmd_help_title': 'Beschikbare opdrachten',
   'chat.cmd_help_target_hint': '* [apparaat] is een uniek nummer (bijv. #1)',
   'chat.cmd_unknown': 'Onbekende opdracht: /{{cmd}}',
   'chat.cmd_usage': 'Gebruik: {{usage}}',
-  'chat.cmd_users_title': 'Verbonden gebruikers',
+  'chat.cmd_users_title': 'Verbonden deelnemers',
   'chat.cmd_users_me': 'ik',
   'chat.cmd_u_help': '/help',
   'chat.cmd_u_users': '/users',
@@ -509,7 +531,7 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [seconden]',
   'chat.cmd_u_w': '/w [apparaat] [bericht]',
   'chat.cmd_u_whisper': '/whisper [apparaat] [bericht]',
-  'chat.cmd_u_notice': '/notice [bericht]',
+  'chat.cmd_u_notice': '/notice [bericht | off]',
   'chat.cmd_u_nick': '/nick [nieuwe naam]',
   'chat.cmd_u_kick': '/kick [apparaat]',
   'chat.cmd_u_op': '/op [apparaat]',
@@ -517,7 +539,7 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [apparaat]',
   'chat.cmd_u_unmute': '/unmute [apparaat]',
   'chat.cmd_d_help': 'Opdrachtenlijst',
-  'chat.cmd_d_users': 'Verbonden gebruikers bekijken',
+  'chat.cmd_d_users': 'Verbonden deelnemers bekijken',
   'chat.cmd_d_bot': 'AI vragen de afspeellijst te beheren',
   'chat.cmd_d_clear': 'Chatgeschiedenis wissen',
   'chat.cmd_d_screensaver': 'Schermbeveiliging openen',
@@ -537,6 +559,7 @@ const nl: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Debug-info gekopieerd\nStuur dit naar de ontwikkelaar als je een fout hebt gevonden',
   'chat.seek_to': 'Spoel naar {{time}}',
+  'chat.seek_past_end': 'Deze track is korter dan {{time}}',
   'chat.copied': 'Chatbericht gekopieerd',
   'chat.copy_hint': 'Druk op Enter om dit chatbericht te kopiëren',
   'chat.peer_connected': '{{name}} neemt nu deel',
@@ -562,7 +585,7 @@ const nl: Record<I18nKey, string> = {
   'youtube.watch_together': 'Samen YouTube kijken',
   'youtube.ready': 'YouTube is klaar!\nDruk op Afspelen',
   'youtube.thumbnail': 'YouTube-voorbeeldminiatuur',
-  'youtube.load_fail': 'YouTube-API laden mislukt\nControleer je verbinding!',
+  'youtube.load_fail': 'YouTube laden mislukt\nControleer je internetverbinding',
   'youtube.video_unavailable': 'Video niet beschikbaar, naar de volgende track',
   'youtube.load_timeout': 'YouTube laden duurde te lang\nProbeer opnieuw',
   'youtube.invalid_link': 'Ongeldige YouTube-link',
@@ -571,17 +594,26 @@ const nl: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Voer een YouTube-link of zoekterm in',
   'youtube.fetching_info': 'Video-info laden...',
   'youtube.fetch_failed': 'Video-info kon niet worden geladen',
+  'youtube.link_refused':
+    'Deze link kan niet worden toegevoegd\nMisschien is hij privé, verwijderd of niet toegestaan buiten YouTube',
+  'youtube.playlist_too_long':
+    "De afspeellijst is te lang\nJe kunt maximaal 5.000 video's toevoegen",
+  'youtube.playlist_name_unknown': 'Naam van de afspeellijst onbekend, maar je kunt hem toevoegen',
+  'youtube.playlist_refused_video_added':
+    'Afspeellijst kon niet worden geladen, alleen deze video wordt toegevoegd',
   'youtube.enter_link_toast': 'Voer een YouTube-link in',
-  'youtube.open_link': 'YouTube-link openen',
   'youtube.tap_to_play': 'TIK OM AF TE SPELEN',
   'youtube.added_to_playlist': 'Toegevoegd aan afspeellijst',
   'youtube.loading_large_playlist': 'Grote afspeellijst laden...',
   'youtube.indexing_playlist': 'Items in de afspeellijst analyseren...',
   'youtube.search_button': 'Zoeken',
   'youtube.search_prompt': "Druk op Enter of Zoeken om video's te vinden",
+  'youtube.search_prompt_long': 'Druk op Enter of Zoeken om met de eerste 120 tekens te zoeken',
   'youtube.searching': 'Zoeken op YouTube...',
   'youtube.search_no_results': "Geen video's gevonden",
-  'youtube.search_failed': 'Zoeken op YouTube is niet beschikbaar',
+  'youtube.search_failed': 'Zoeken op YouTube is mislukt\nProbeer het zo opnieuw',
+  'youtube.search_limited':
+    'Zoeken is nu niet beschikbaar\nPlak een YouTube-link om die toe te voegen',
   'youtube.search_selected': 'Gekozen video klaar om toe te voegen',
   'youtube.search_results': 'YouTube-zoekresultaten',
   'youtube.live_sync_warning': 'Livestreams zijn moeilijk precies te synchroniseren',
@@ -617,6 +649,8 @@ const nl: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'De host heeft de verbinding beëindigd',
   'toast.host_background_blocked':
     'Het hostapparaat staat op de achtergrond\nDe bediening werkt weer zodra de host de app opent',
+  'toast.host_demo_blocked':
+    'De host geeft nu de rondleiding\nProbeer het opnieuw als die is afgelopen',
   'toast.host_unresponsive_chat':
     'Bericht kon niet worden verzonden\nHet hostapparaat reageert niet',
   'toast.host_unresponsive_blocked':
@@ -626,7 +660,8 @@ const nl: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mailadres gekopieerd!',
   'toast.settings_sync_enabled': 'Instellingensynchronisatie staat aan',
   'toast.settings_sync_admin_required':
-    'Instellingensynchronisatie staat aan\nZet uit in Instellingen voor alleen dit apparaat',
+    'Instellingensynchronisatie staat aan\nZet uit in Opties voor alleen dit apparaat',
+  'toast.language_load_failed': 'De taal kon niet worden geladen\nControleer je internetverbinding',
   'toast.virtual_bass_on': 'Virtuele bas staat aan',
   'toast.virtual_bass_off': 'Virtuele bas staat uit',
   'toast.virtual_treble_on': 'Virtuele hoge tonen staan aan',
@@ -682,14 +717,14 @@ const nl: Record<I18nKey, string> = {
     'Automatische synchronisatie is zojuist geprobeerd\nPas de waarde nu aan als je nog vertraging merkt',
   'toast.playlist_ended': 'Het laatste item is afgelopen',
   'toast.connection_closing': 'Verbinding verloren, instelling niet gesynchroniseerd',
-  'toast.host_changed_setting': 'Instellingen zijn gewijzigd',
+  'toast.host_changed_setting': 'Het volume of de audio-effecten van de kamer zijn gewijzigd',
   'toast.session_mismatch':
     'De kamer komt niet overeen\nDe bestandsoverdracht wordt opnieuw geprobeerd',
 
   // Transfer and remote sharing
   'transfer.demo_loading': 'Demotrack laden vanaf server...',
   'transfer.demo_loaded': 'Demotrack klaar',
-  'transfer.demo_load_fail': 'Demo laden mislukt:',
+  'transfer.demo_load_fail': 'Rondleiding laden mislukt\nProbeer het zo opnieuw',
   'transfer.demo_loading_short': 'Demotrack laden...',
   'transfer.file_requesting': 'Bestand aanvragen...',
   'transfer.file_sending': 'Bestand versturen…',
@@ -746,12 +781,13 @@ const nl: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Kamer niet gevonden\nControleer de code opnieuw',
   'error.host_left': 'De host lijkt de kamer te hebben verlaten',
   'error.network_issue': 'Er is een netwerkprobleem\nControleer je internetverbinding',
-  'error.signal_server_fail': 'De signaleringsserver is niet bereikbaar\nProbeer het zo opnieuw',
+  'error.signal_server_fail': 'De kamerserver is niet bereikbaar\nProbeer het zo opnieuw',
   'error.server_disconnected': 'Verbinding met server verbroken',
   'error.session_id_unavailable': 'Kamer-ID is niet beschikbaar\nProbeer het opnieuw',
-  'error.webrtc_failed': 'WebRTC-verbinding mislukt\nControleer je browserinstellingen',
+  'error.webrtc_failed':
+    'De apparaten konden niet worden verbonden\nProbeer een ander netwerk of een andere browser',
   'error.browser_unsupported':
-    'Deze browser ondersteunt geen realtime verbindingen\nProbeer Chrome of Safari',
+    'Deze browser ondersteunt geen realtime verbindingen\nProbeer de nieuwste versie van Chrome of Safari',
   'error.ssl_required': 'Een beveiligde verbinding (HTTPS) is vereist',
   'error.room_password_required': 'Deze kamer vereist een wachtwoord.',
   'error.room_password_invalid': 'Het kamerwachtwoord klopt niet.',
@@ -760,7 +796,7 @@ const nl: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Bestanden delen in een grote kamer',
   'dialog.large_room_file.message':
-    'Op hetzelfde netwerk is directe bestandsoverdracht stabiel voor maximaal 8 deelnemersapparaten, exclusief de host. In grotere lokale kamers kunnen bestanden via Cloudflare R2 worden verdeeld.\n\nDoorgaan?',
+    'Er zijn meer dan 8 deelnemersapparaten op hetzelfde netwerk, dus bestanden worden via een internetserver verzonden. Dit kan langer duren en bestanden groter dan 200 MB kunnen niet worden verzonden.\n\nDoorgaan?',
   'dialog.continue': 'Doorgaan',
   'dialog.file_drop.title': 'Lokale bestanden toevoegen',
   'dialog.file_drop.message': '{{count}} bestanden toevoegen?',
@@ -810,6 +846,7 @@ const nl: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE is bijgewerkt.\nVernieuw de pagina om het normaal te blijven gebruiken.',
   'dialog.reconnect_ask': 'Opnieuw verbinden?',
+  'dialog.last_message_unconfirmed': 'Je laatste bericht is mogelijk niet bezorgd',
   'dialog.reconnect': 'Herverbinden',
   'dialog.go_back': 'Terug',
   'dialog.step_next': 'Volgende',
@@ -940,17 +977,17 @@ const nl: Record<I18nKey, string> = {
 
   // HTML help blocks
   'help.install_app_html':
-    'Vind je MUSIXQUARE handig? Je kunt het als app installeren.<ul class="help-list"><li><strong>iOS:</strong> Delen → Zet op beginscherm</li><li><strong>Android:</strong> Menu → App installeren</li><li><strong>Windows:</strong> Installatie-icoon in de adresbalk</li><li><strong>macOS:</strong> Delen → Voeg toe aan Dock</li></ul>',
+    'Vind je MUSIXQUARE handig? Je kunt het als app installeren.<ul class="help-list"><li><strong>iOS:</strong> Delen → Zet op beginscherm</li><li><strong>Android:</strong> Menu → App installeren</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Installatie-icoon in de adresbalk</li><li><strong>macOS (Safari):</strong> Delen → Voeg toe aan Dock</li></ul>',
   'help.local_recommended_html':
-    'Audio delen is het stabielst op hetzelfde netwerk.<ul class="help-list"><li>Deelnemers op afstand kunnen dezelfde functies gebruiken, maar elk bestand mag maximaal 200 MB zijn en het delen van systeemaudio stopt automatisch na 2 uur.</li><li>Deelnemers op afstand zijn verbonden via een server op internet, waardoor de vertraging kan toenemen of de ontvangst kan mislukken, afhankelijk van het netwerk.</li><li>Een VPN of beperkt netwerk kan de verbinding instabiel maken.</li></ul>',
+    'Audio delen is het stabielst op hetzelfde netwerk.<ul class="help-list"><li>Deelnemers op afstand kunnen dezelfde functies gebruiken, maar elk bestand mag maximaal 200 MB zijn en het delen van systeemaudio stopt automatisch na 2 uur.</li><li>Deelnemers op afstand maken verbinding via internet, waardoor het geluid te laat of helemaal niet kan aankomen, afhankelijk van het netwerk.</li><li>Een VPN of beperkt netwerk kan de verbinding instabiel maken.</li></ul>',
   'setup.how_to_connect_html':
     'Voer de <strong>6-cijferige code</strong> van de host in om verbinding te maken.<ul class="help-list"><li><strong>Host:</strong> “Kamer maken” → code bekijken</li><li><strong>Deelnemer:</strong> “Deelnemen aan een kamer” → code invoeren</li><li>Er kunnen maximaal <strong>100 apparaten, inclusief de host</strong>, verbinding maken.</li></ul>',
   'player.play_speakers_html':
-    'Elke deelnemer kiest een <strong>rol (uitvoerkanaal)</strong>.<ul class="help-list"><li><strong>Midden:</strong> stereo-uitvoer (standaard)</li><li><strong>Links:</strong> uitvoer van het <bdi dir="ltr">L</bdi>-kanaal</li><li><strong>Rechts:</strong> uitvoer van het <bdi dir="ltr">R</bdi>-kanaal</li><li><strong>Bas:</strong> mix van lage frequenties</li></ul>Je kunt rollen altijd wijzigen in <strong>Instellingen</strong>.',
+    'Elke deelnemer kiest een <strong>rol</strong>.<ul class="help-list"><li><strong>Midden:</strong> linker- en rechtergeluid samen (standaard)</li><li><strong>Links:</strong> alleen het linkergeluid</li><li><strong>Rechts:</strong> alleen het rechtergeluid</li><li><strong>Bas:</strong> alleen de lage tonen</li></ul>Je kunt rollen altijd wijzigen in <strong>Opties</strong>.',
   'player.play_media_action_html':
-    'De host heeft 3 opties.<ul class="help-list"><li><strong>Lokaal bestand laden:</strong> kies muziek op je apparaat. Nauwkeurige synchronisatie wordt ondersteund</li><li><strong>Samen YouTube kijken:</strong> video’s en afspeellijsten worden ondersteund. Geen kanaalsplitsing of audio-effecten</li><li><strong>Systeemaudio delen:</strong> beschikbaar wanneer de host een computer met een Chromium-browser gebruikt (Chrome, Edge enz.)</li></ul>',
+    'De host of kamereigenaar en beheerders met het recht “Media beheren” kunnen media kiezen.<ul class="help-list"><li><strong>Lokaal bestand laden:</strong> kies muziekbestanden op je apparaat. Ze worden nauwkeurig gesynchroniseerd.</li><li><strong>YouTube:</strong> kies een video of afspeellijst. Links en rechts splitsen en audio-effecten zijn niet beschikbaar.</li><li><strong>Systeemaudio:</strong> alleen voor de host of kamereigenaar, op een computer met een Chromium-browser (Chrome, Edge enz.). Er kunnen maximaal 4 apparaten verbonden zijn, inclusief het apparaat dat deelt.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Code ingevoerd maar geen verbinding:</strong> controleer de code en probeer het zo opnieuw. Bedrijfs-, school- of VPN-netwerken kunnen de verbinding beperken.</li><li><strong>Instabiele verbinding:</strong> lokale deelnemers kunnen het best dicht bij de router blijven; deelnemers op afstand kunnen het best een stabiele internetverbinding gebruiken.</li><li><strong>Andere problemen:</strong> controleer de netwerkstatus en start de app op alle apparaten opnieuw. Lees de <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> of neem contact op via het e-mailadres onderaan.</li></ul>',
+    '<ul class="help-list"><li><strong>Code ingevoerd maar geen verbinding:</strong> controleer de code en probeer het zo opnieuw. Bedrijfs-, school- of VPN-netwerken kunnen de verbinding beperken.</li><li><strong>Instabiele verbinding:</strong> lokale deelnemers kunnen het best dicht bij de router blijven; deelnemers op afstand kunnen het best een stabiele internetverbinding gebruiken.</li><li><strong>Geen geluid:</strong> zet het volume van het apparaat en van de app hoger. Zet op een iPhone ook de stille modus uit.</li><li><strong>Apparaten lopen niet gelijk:</strong> druk op “Sync”. Loopt een apparaat nog achter of voor, pas dan de waarde aan in het venster dat opent.</li><li><strong>Andere problemen:</strong> controleer de netwerkstatus en start de app op alle apparaten opnieuw. Op de <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">statuspagina</a> zie je of de dienst werkt. Lees de <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> of neem contact op via het e-mailadres onderaan.</li></ul>',
   'setup.invite_share_desc_html':
     'Verbind meerdere apparaten draadloos<br>en bouw een groot audiosysteem.<br>Gebruik een 6-cijferige uitnodigingscode om verbinding te maken.',
   'setup.play_together_desc_html':
@@ -960,7 +997,7 @@ const nl: Record<I18nKey, string> = {
   'setup.advanced_audio_desc_html':
     'Neem de instellingen van de host over<br>met galm, EQ, virtuele effecten<br>en meer in het hele systeem.',
   'youtube.enter_link_desc_html':
-    "Alleen openbare video's of afspeellijsten kunnen worden afgespeeld.",
+    "Privévideo's en privéafspeellijsten kunnen niet worden afgespeeld.",
 
   // System audio sharing
   'system_audio.button': 'Systeemaudio',
@@ -976,11 +1013,12 @@ const nl: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'De systeemaudioverbinding van {{name}} is instabiel\nWe proberen deze te herstellen',
   'system_audio.capture_denied': 'Het delen van systeemaudio is geannuleerd',
-  'system_audio.no_audio_track': '"Audio delen" was niet ingeschakeld\nProbeer opnieuw',
+  'system_audio.no_audio_track':
+    'Audio stond niet aan in het deelvenster\nZet het aan en probeer opnieuw',
   'system_audio.stop': 'Delen stoppen',
   'system_audio.stop_compact': 'Stoppen',
   'system_audio.started':
-    'Systeemaudio kan een kleine vertraging hebben\nZet het bronvolume zo mogelijk lager',
+    'Systeemaudio kan een kleine vertraging hebben\nZet het volume van dit apparaat zo laag mogelijk',
   'system_audio.stopped': 'Het delen van systeemaudio is gestopt\nDe afspeellijst wordt hervat',
   'system_audio.host_channel_locked': 'Rollen wijzigen kan niet tijdens het delen van systeemaudio',
   'system_audio.effects_guest_only':
@@ -1001,7 +1039,7 @@ const nl: Record<I18nKey, string> = {
   // Legal
   'legal.title': 'Service-informatie',
   'legal.content_html':
-    '<strong>Privacybeleid</strong><br><span data-legal-standard-storage>Binnen hetzelfde netwerk gaat de inhoud van een kamer meestal direct tussen apparaten. De signaleringsserver verwerkt gegevens voor kamerbeheer, authenticatie en herverbinding slechts kort; bij deelnemers op afstand of in grote kamers gaan sommige gegevens via Cloudflare. Bestanden die op afstand worden gedeeld, staan maximaal 24 uur in privéopslag van Cloudflare; alleen kamerdeelnemers mogen ze tijdelijk downloaden. MUSIXQUARE raadpleegt, analyseert of bewaart gegevens alleen om de dienst te leveren, beheren en beveiligen.</span><span data-legal-pro-storage>PRO-kamers bewaren op Cloudflare de voor beheer nodige kamer-, leden-, afspeellijst-, afspeel- en uploadstatus. Originele afspeellijstbestanden staan in privéopslag van Cloudflare; alleen kamerdeelnemers kunnen ze via kort geldige URL’s downloaden. Ze worden verwijderd als een kamerbeheerder ze uit de afspeellijst haalt of de exploitant de kamergegevens wist. MUSIXQUARE raadpleegt, analyseert of bewaart gegevens alleen om de dienst te leveren, beheren en beveiligen.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>Auteursrecht</strong><br>Inhoud die via MUSIXQUARE wordt gedeeld, blijft eigendom van de betreffende rechthebbenden. Systeemaudio delen en bestanden delen zijn bedoeld voor persoonlijk gebruik. Gebruikers zijn verantwoordelijk voor ongeautoriseerde verspreiding of openbare doorgifte van auteursrechtelijk beschermde inhoud. YouTube-delen gebruikt de officiële afspeelmethode; weergaven en rechtenafhandeling volgen het beleid van die dienst en de instellingen van rechthebbenden. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE wordt gratis aangeboden. Sommige functies zijn afhankelijk van externe diensten zoals YouTube of Cloudflare, dus tijdelijke beperkingen kunnen optreden als die diensten wijzigen of offline gaan. Realtime-audiosynchronisatie en de kwaliteit van delen op afstand kunnen sterk verschillen per netwerk, browserbeleid en apparaatprestaties. Zonder wifi kunnen kosten voor mobiele data gelden. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>&copy; 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Over ons</a> &middot; <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Geschiedenis</a> &middot; <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Vertalen</a> &middot; <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> &middot; <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Privacybeleid</strong><br><span data-legal-standard-storage>Binnen hetzelfde netwerk gaat de inhoud van een kamer meestal direct tussen apparaten. De signaleringsserver verwerkt gegevens voor kamerbeheer, authenticatie en herverbinding slechts kort; bij deelnemers op afstand of in grote kamers gaan sommige gegevens via Cloudflare. Bestanden die op afstand worden gedeeld, staan maximaal 24 uur in privéopslag van Cloudflare; alleen kamerdeelnemers mogen ze tijdelijk downloaden. MUSIXQUARE raadpleegt, analyseert of bewaart gegevens alleen om de dienst te leveren, beheren en beveiligen.</span><span data-legal-pro-storage>PRO-kamers bewaren op Cloudflare de voor beheer nodige kamer-, leden-, afspeellijst-, afspeel- en uploadstatus. Originele afspeellijstbestanden staan in privéopslag van Cloudflare; alleen kamerdeelnemers kunnen ze via kort geldige URL’s downloaden. Ze worden verwijderd als een kamerbeheerder ze uit de afspeellijst haalt of de exploitant de kamergegevens wist. MUSIXQUARE raadpleegt, analyseert of bewaart gegevens alleen om de dienst te leveren, beheren en beveiligen.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>Auteursrecht</strong><br>Inhoud die via MUSIXQUARE wordt gedeeld, blijft eigendom van de betreffende rechthebbenden. Systeemaudio delen en bestanden delen zijn bedoeld voor persoonlijk gebruik. Gebruikers zijn verantwoordelijk voor ongeautoriseerde verspreiding of openbare doorgifte van auteursrechtelijk beschermde inhoud. YouTube-delen gebruikt de officiële afspeelmethode; weergaven en rechtenafhandeling volgen het beleid van die dienst en de instellingen van rechthebbenden. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE wordt gratis aangeboden. Sommige functies zijn afhankelijk van externe diensten zoals YouTube of Cloudflare, dus tijdelijke beperkingen kunnen optreden als die diensten wijzigen of offline gaan. Realtime-audiosynchronisatie en de kwaliteit van delen op afstand kunnen sterk verschillen per netwerk, browserbeleid en apparaatprestaties. Zonder wifi kunnen kosten voor mobiele data gelden. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Meer informatie</a><br><br><strong>&copy; 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Over ons</a>&nbsp;&middot; <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a>&nbsp;&middot; <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Geschiedenis</a>&nbsp;&middot; <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Vertalen</a>&nbsp;&middot; <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;&middot; <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default nl;

@@ -1,7 +1,10 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { build } from 'esbuild';
 import { transformWithEsbuild, type Plugin } from 'vite';
 
+import { APP_DICTIONARIES } from '../src/i18n/catalogs.ts';
+import { LANGUAGE_OPTIONS } from '../src/i18n/locales.ts';
 import { useAsyncConnectMiddleware } from './async-connect-middleware.ts';
 
 export interface ClassicRuntimeAsset {
@@ -14,11 +17,21 @@ export interface ClassicRuntimeAsset {
   readonly minify?: boolean;
   /** Preserve an older execution floor when the historic runtime requires it. */
   readonly target?: 'es2018' | 'es2022';
+  /** Build-time JSON values, for a runtime that cannot import them. */
+  readonly define?: Readonly<Record<string, string>>;
 }
 
 export interface CompiledClassicRuntimeAsset extends ClassicRuntimeAsset {
   readonly code: string;
 }
+
+/** Copy of the start-failure screen by html[lang]; the authored HTML holds the English. */
+const START_FAILURE_COPY = Object.fromEntries(
+  LANGUAGE_OPTIONS.filter(({ code }) => code !== 'en').map(({ code, htmlLang }) => [
+    htmlLang,
+    [APP_DICTIONARIES[code]['app.start_failed'], APP_DICTIONARIES[code]['common.retry']],
+  ]),
+);
 
 /**
  * The single source of truth for synchronous, non-module browser runtimes.
@@ -74,12 +87,17 @@ export const CLASSIC_RUNTIME_ASSETS = [
     outputPath: 'fouc-cleanup.js',
     minify: true,
     target: 'es2018',
+    define: { __MXQR_START_FAILURE_COPY__: JSON.stringify(START_FAILURE_COPY) },
   },
   {
     sourcePath: 'browser/classic-runtime/han-order.ts',
     outputPath: 'han-order.js',
     minify: true,
     target: 'es2018',
+  },
+  {
+    sourcePath: 'browser/classic-runtime/hover-pointer.ts',
+    outputPath: 'hover-pointer.js',
   },
   {
     sourcePath: 'browser/classic-runtime/landing-bootstrap.ts',
@@ -248,8 +266,7 @@ export async function compileClassicRuntimeAsset(
   asset: ClassicRuntimeAsset,
 ): Promise<CompiledClassicRuntimeAsset> {
   const source = await readFile(path.resolve(repoRoot, asset.sourcePath), 'utf8');
-  const transformed = await transformWithEsbuild(source, asset.sourcePath, {
-    loader: 'ts',
+  const options = {
     format: 'iife',
     target: asset.target ?? 'es2022',
     sourcemap: false,
@@ -258,9 +275,28 @@ export async function compileClassicRuntimeAsset(
     minifyIdentifiers: asset.minify ?? false,
     legalComments: 'inline',
     charset: 'utf8',
-  });
-  assertClassicRuntimeJavaScript(asset, transformed.code);
-  return { ...asset, code: transformed.code };
+    ...(asset.define ? { define: { ...asset.define } } : {}),
+  } as const;
+  let code: string | undefined;
+  if (/^import\b/mu.test(source)) {
+    // Code shared with a page module is copied in: the page still loads one script.
+    const bundled = await build({
+      ...options,
+      absWorkingDir: repoRoot,
+      entryPoints: [path.resolve(repoRoot, asset.sourcePath)],
+      bundle: true,
+      write: false,
+      platform: 'browser',
+      logLevel: 'silent',
+    });
+    code = bundled.outputFiles[0]?.text;
+    if (code === undefined) throw new Error(`Expected compiled output for ${asset.sourcePath}.`);
+  } else {
+    code = (await transformWithEsbuild(source, asset.sourcePath, { ...options, loader: 'ts' }))
+      .code;
+  }
+  assertClassicRuntimeJavaScript(asset, code);
+  return { ...asset, code };
 }
 
 export async function compileClassicRuntimeAssets(

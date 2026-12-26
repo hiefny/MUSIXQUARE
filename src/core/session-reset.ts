@@ -70,6 +70,7 @@ import {
   RESET_FIRST_FRAME_LIMIT_MS,
   RESET_PAINT_FALLBACK_MS,
 } from './navigation-contract.ts';
+import { carryVisitLanguage } from '../i18n/visit-language.ts';
 
 const OVERLAY_ID = 'session-reset-overlay';
 const MESSAGE_ID = 'session-reset-message';
@@ -1090,6 +1091,7 @@ function startQueuedReload(): void {
         // A safe pending claim is restored only for the sink call; settle()
         // scrubs it again if this document stays.
         reloadFence.restoreClaim();
+        carryVisitLanguage();
         window.location.reload();
       },
     },

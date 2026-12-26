@@ -81,6 +81,10 @@ describe('phone portrait setup centering', () => {
       /\.setup-guest-qr-stage \{[^}]*width: min\(272px, 56vw, 36vh\);\s*width: min\(272px, 56vw, 36dvh\);/,
     );
     expect(css).toMatch(/\.setup-qr-scan-button,\s*\.setup-qr-camera \{[^}]*width: 84%;/);
+    // The picture reaches past the box, whose edge can fall between two pixels.
+    expect(css).toMatch(
+      /\.setup-qr-camera > video \{\s*position: absolute;\s*top: -1px;\s*left: -1px;\s*width: calc\(100% \+ 2px\);\s*height: calc\(100% \+ 2px\);/,
+    );
     expect(css).toMatch(/\.setup-join-input \{[^}]*padding: 8px 0;\s*font-size: 32px;/);
     expect(invite).toContain("const HOST_INVITE_ROOT = 'MUSIXQUARE.COM';");
     expect(invite).toMatch(/type: 'svg',\s*margin: 2,\s*errorCorrectionLevel: 'L'/);
@@ -118,10 +122,16 @@ describe('short phone held upright', () => {
     expect(Number(shrink) * Number(basis)).toBeCloseTo(32, 1);
   });
 
+  it('keeps text that has no room for screen readers, whatever its language', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const rule = css.match(/#setup-welcome-area\.has-no-text-room \.ob-desc \{([^}]*)\}/)?.[1];
+    expect(rule).toContain('clip-path: inset(50%);');
+    expect(rule).not.toMatch(/display: none|visibility: hidden/);
+    expect(css).not.toMatch(/\.ob-desc:(?:is\(\s*)?:?lang\(/);
+  });
+
   it('draws the smaller picture from 660px down, below the 664px of a larger phone', async () => {
-    const css = await block(
-      '(max-width: 719.98px) and (max-height: 660px) and (orientation: portrait)',
-    );
+    const css = await block('(max-width: 719.98px) and (max-height: 660px)');
     expect(css).toMatch(/#setup-welcome-area \.ob-slide \.ob-icon-circle \{\s*width: 56px;/);
   });
 });
@@ -130,12 +140,15 @@ describe('small phone held sideways', () => {
   it('shows no welcome slides where only a cut picture would fit', async () => {
     const responsive = await stylesheetLayer('responsive');
     expect(responsive).toMatch(
-      /@media \(max-width: 719\.98px\) and \(max-height: 480px\) and \(orientation: landscape\) \{\s*#setup-welcome-area > \.ob-slider-block \{\s*display: none;/,
+      /@media \(max-width: 719\.98px\) and \(max-height: 599\.98px\) and \(orientation: landscape\) \{\s*#setup-welcome-area > \.ob-slider-block \{\s*display: none;/,
     );
   });
 
-  it('starts the drawn QR code, not its square, where the title starts', async () => {
+  it('starts the drawn QR code and scan button, not their square, where the title starts', async () => {
     const responsive = await stylesheetLayer('responsive');
+    expect(responsive).toMatch(
+      /#setup-code-area > \.setup-host-invite-stage,\s*#setup-join-area > \.setup-guest-qr-stage \{\s*margin-inline-start: calc\(-0\.08/,
+    );
     const width = (unit: string) => `min(272px, max(96px, calc(100${unit} - 190px)))`;
     for (const unit of ['vh', 'dvh']) {
       expect(responsive).toContain(`      width: ${width(unit)};`);

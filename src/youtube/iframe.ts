@@ -17,7 +17,11 @@ import { broadcastSystemMessage } from '../chat/protocol.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { fmtTime } from '../player/transport.ts';
 import { setEngineMode, setYouTubeWrapperParked } from '../player/video.ts';
-import { getCurrentQueueItemId, getQueueItemById } from '../player/queue-model.ts';
+import {
+  commitPlaylistItems,
+  getCurrentQueueItemId,
+  getQueueItemById,
+} from '../player/queue-model.ts';
 import {
   claimTrackLoadFailureNotice,
   forgetTrackLoadFailureNotice,
@@ -114,6 +118,7 @@ import {
 import {
   consumePendingAutoSyncOnReadyFromIframe,
   isYouTubeAutoSyncPending,
+  joinLateNamedYouTubeLive,
 } from './player-runtime-bridge.ts';
 import { isYouTubePauseGateHeld, readYouTubeAppAudio } from './iframe-audio.ts';
 import {
@@ -123,7 +128,7 @@ import {
 } from './native-control-authority.ts';
 import { consumeYouTubeStartOwnedState } from './native-control-origin.ts';
 import { applyYouTubeCaptionPolicy } from './caption-policy.ts';
-import { isYouTubeLive } from './live-start.ts';
+import { isUnresolvedFreshYouTubeStart, isYouTubeLive } from './live-start.ts';
 import {
   RetainedYouTubePlayerController,
   type RetainedPlayerHandoffRequest,
@@ -159,7 +164,7 @@ import {
   PRO_YOUTUBE_UNBARRIERED_PREPARE_TIMEOUT_MS,
 } from './constants.ts';
 
-import type { QueueItemId } from '../types/index.ts';
+import type { PlaylistItem, QueueItemId } from '../types/index.ts';
 import type {
   YouTubePlayerInstance,
   YTNamespace,
@@ -834,6 +839,13 @@ function rememberPersistedTitleAttempt(
   }
 }
 
+/** Whether a track is still named by its video ID or the link it was added from. */
+function isPlaceholderYouTubeName(name: string, item: PlaylistItem, videoId: string): boolean {
+  if (name === videoId) return true;
+  // The title of one video is not the title of a playlist link.
+  return !item.playlistId && name.includes('/') && name.includes(videoId) && !/\s/u.test(name);
+}
+
 function persistResolvedProYouTubeTitle(
   queueItemId: QueueItemId | null,
   videoId: string,
@@ -853,13 +865,14 @@ function persistResolvedProYouTubeTitle(
 
   const name = item.name.trim();
   const title = item.title?.trim();
-  if (name !== videoId || (title !== undefined && title !== videoId)) {
+  const isPlaceholder = (value: string): boolean => isPlaceholderYouTubeName(value, item, videoId);
+  if (!isPlaceholder(name) || (title !== undefined && !isPlaceholder(title))) {
     persistedResolvedTitleByQueueItem.delete(queueItemId);
     return false;
   }
 
   const nextTitle = resolvedTitle.trim();
-  if (!nextTitle || nextTitle === videoId) return false;
+  if (!nextTitle || nextTitle === videoId || nextTitle === name) return false;
   const authorityIdentity = `${roomContext.roomId ?? ''}\n${roomContext.epoch}\n${roomContext.coordinatorId ?? ''}`;
   const writeIdentity = `${videoId}\n${nextTitle}`;
   const nowMs = Date.now();
@@ -893,6 +906,37 @@ function persistResolvedProYouTubeTitle(
 }
 
 export const persistResolvedProYouTubeTitleForTests = persistResolvedProYouTubeTitle;
+
+/** Name a track whose title lookup never answered by the title it plays with. */
+function persistResolvedYouTubeTitle(
+  queueItemId: QueueItemId | null,
+  videoId: string,
+  resolvedTitle: string,
+): void {
+  if (getRoomContext().kind === 'pro') {
+    persistResolvedProYouTubeTitle(queueItemId, videoId, resolvedTitle);
+    return;
+  }
+  const title = resolvedTitle.trim();
+  const item = getQueueItemById(queueItemId);
+  if (
+    !title ||
+    title === videoId ||
+    title === item?.name ||
+    item?.type !== 'youtube' ||
+    item.videoId !== videoId ||
+    !isPlaceholderYouTubeName(item.name.trim(), item, videoId)
+  ) {
+    return;
+  }
+  const snapshot = commitPlaylistItems(
+    getState('playlist.items').map((candidate) =>
+      candidate.queueItemId === queueItemId ? { ...candidate, name: title, title } : candidate,
+    ),
+  );
+  broadcast({ type: MSG.PLAYLIST_UPDATE, ...snapshot });
+}
+export const persistResolvedYouTubeTitleForTests = persistResolvedYouTubeTitle;
 
 function resetYouTubePlayerHost(container: HTMLElement): void {
   const playerHost = document.createElement('div');
@@ -1197,6 +1241,9 @@ function healYouTubeHostHeartbeat(): void {
 
 const LIVE_DURATION_GROWTH_MIN_SEC = 0.2;
 const LIVE_DURATION_GROWTH_FRAMES = 3;
+// How long the live stream warning is left to be read before another notice of
+// the same video may take its place.
+const LIVE_SYNC_WARNING_READ_MS = 3000;
 
 // ─── Iframe Runtime State ─────────────────────────────────────────
 // All mutable iframe-layer module state in one place. Previously scattered
@@ -1250,6 +1297,8 @@ interface IframeRuntime {
   liveDurationGrowthFrames: number;
   /** Toast guard so each loaded video warns only once. */
   liveStreamToastShown: boolean;
+  /** When the live stream warning last showed, on the performance clock. */
+  liveStreamToastAt: number;
 }
 
 const _ifr: IframeRuntime = {
@@ -1268,6 +1317,7 @@ const _ifr: IframeRuntime = {
   liveDurationSample: 0,
   liveDurationGrowthFrames: 0,
   liveStreamToastShown: false,
+  liveStreamToastAt: -Infinity,
 };
 
 function resetLiveStreamDetection(): void {
@@ -1306,7 +1356,9 @@ function updateLiveStreamDetection(rawDuration: number, state: number): void {
 export function showLiveStreamSyncWarning(): void {
   if (_ifr.liveStreamToastShown) return;
   _ifr.liveStreamToastShown = true;
-  showToast(t('youtube.live_sync_warning'));
+  _ifr.liveStreamToastAt = performance.now();
+  // The first YouTube track also opens the keep-open window.
+  showToast(t('youtube.live_sync_warning'), { afterWindow: () => true });
 }
 
 export function markYtStateBroadcast(): void {
@@ -1604,6 +1656,8 @@ type LoadYouTubeVideoOptions = {
    * of the load it belongs to (see YtIndexingSession in _state.ts).
    */
   indexingCallback?: (ids: string[]) => void;
+  /** The app puts a video back that an interruption had stopped. */
+  restored?: boolean;
 };
 
 /**
@@ -1933,7 +1987,9 @@ export function loadYouTubeVideo(
   setCachedYtDuration(0); // Reset duration cache for new video
   _ifr.lastDurationVideoId = ''; // Force duration re-read on next updateYouTubeUI tick
   _ifr.videoDataPollCount = VIDEO_DATA_POLL_EVERY_NTH_TICK - 1;
+  const liveStreamJustTold = performance.now() - _ifr.liveStreamToastAt < LIVE_SYNC_WARNING_READ_MS;
   resetLiveStreamDetection();
+  _ifr.liveStreamToastShown = liveStreamJustTold;
   _ifr.lastStateBroadcast = 0; // Allow immediate first broadcast for new session
   _ifr.lastBroadcastState = -1; // Reset so first state is never treated as duplicate
   if (isSameVideoReuse && videoId) {
@@ -1973,9 +2029,19 @@ export function loadYouTubeVideo(
     );
   }
 
-  // A PRO room's automatic retry of a track that already failed here is quiet.
-  if (!isTrackLoadFailureNoticed(getCurrentQueueItemId())) {
-    showToast(t('youtube.effects_disabled'));
+  // From one YouTube video to the next the effects are already off. The first
+  // YouTube track also opens the keep-open window (src/ui/keep-open-notice.ts),
+  // so this waits for it, unless YouTube has ended by then. When the app puts
+  // YouTube back by itself, the toast that says why stays; so does the live
+  // stream warning of the video that starts here. A PRO room's automatic retry
+  // of a track that already failed here is quiet.
+  if (
+    !isYouTubeToYouTube &&
+    !opts.restored &&
+    !liveStreamJustTold &&
+    !isTrackLoadFailureNoticed(getCurrentQueueItemId())
+  ) {
+    showToast(t('youtube.effects_disabled'), { afterWindow: isPlaybackModeYouTube });
   }
 
   const container = ensureYouTubePlayerContainer();
@@ -3674,6 +3740,17 @@ function updateYouTubeUI(): void {
       updateLiveStreamDetection(rawDuration, state);
     }
 
+    // A start from the top asks once whether the video is a live; a slow iframe
+    // can name it later. A start still aligning its guests asks by itself.
+    if (
+      state === 1 &&
+      isUnresolvedFreshYouTubeStart(player) &&
+      !isYouTubeStartRoomStateHeld() &&
+      readVideoData()?.isLive
+    ) {
+      joinLateNamedYouTubeLive();
+    }
+
     // ── Host-side title sync (mirrors guest's handleYouTubeState path) ──
     // currentTrackMeta is initialized from the playlist row, which carries
     // the playlist's name (or the "loading…" oEmbed placeholder if the
@@ -3694,7 +3771,7 @@ function updateYouTubeUI(): void {
           title: vTitle,
           ...(typeof videoData.author === 'string' ? { artist: videoData.author } : {}),
         });
-        persistResolvedProYouTubeTitle(getCurrentQueueItemId(), videoData?.video_id || '', vTitle);
+        persistResolvedYouTubeTitle(getCurrentQueueItemId(), videoData?.video_id || '', vTitle);
       } else if (vTitle) {
         // loadVideoById can briefly report the outgoing video's metadata.
         // Retry on the next UI tick instead of publishing a stale channel.
@@ -3886,11 +3963,7 @@ function updateYouTubeUI(): void {
             ...(typeof vData.author === 'string' ? { artist: vData.author } : {}),
           });
           if (titleChanged) {
-            persistResolvedProYouTubeTitle(
-              getCurrentQueueItemId(),
-              vData.video_id || '',
-              vData.title,
-            );
+            persistResolvedYouTubeTitle(getCurrentQueueItemId(), vData.video_id || '', vData.title);
           }
         } else if (typeof vData.author === 'string') {
           updatePlaybackTrackDetails({
@@ -3964,6 +4037,8 @@ function showYouTubeSyncOverlay(show: boolean): void {
     if (!overlay) {
       const overlayButton = document.createElement('button');
       overlayButton.type = 'button';
+      // Declared keys, so the prompt follows a language change while it waits.
+      overlayButton.setAttribute('data-i18n-aria-label', 'youtube.tap_to_play');
       overlayButton.setAttribute('aria-label', t('youtube.tap_to_play'));
       overlay = overlayButton;
       overlay.id = overlayId;
@@ -4067,7 +4142,12 @@ function showYouTubeSyncOverlay(show: boolean): void {
       path.setAttribute('d', 'M8 5v14l11-7z');
       icon.appendChild(path);
 
-      chip.append(icon, document.createTextNode(t('youtube.tap_to_play')));
+      // The key replaces its element's whole text, so the icon stays outside it.
+      const label = document.createElement('span');
+      label.dataset.i18n = 'youtube.tap_to_play';
+      label.textContent = t('youtube.tap_to_play');
+
+      chip.append(icon, label);
       overlay.replaceChildren(chip);
       const wrapper = document.querySelector('.video-wrapper');
       if (wrapper) wrapper.appendChild(overlay);

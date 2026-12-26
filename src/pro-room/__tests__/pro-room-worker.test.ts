@@ -29901,7 +29901,9 @@ describe('PRO room multiple playlists', () => {
           .status,
       ).toBe(200);
 
-      const accepted = await manager.transferTracks([first!], [1], mode);
+      await expect(manager.transferTracks([first!], [1], mode)).rejects.toMatchObject({
+        code: 'PRO_ROOM_PLAYLIST_TRANSFER_STALE',
+      });
 
       expect(api.transferPlaylistTracks).toHaveBeenCalledOnce();
       await expect(api.transferPlaylistTracks.mock.results[0]?.value).rejects.toMatchObject({
@@ -29911,7 +29913,7 @@ describe('PRO room multiple playlists', () => {
       expect(api.getSnapshot).toHaveBeenCalledTimes(2);
       // The tracks left the active playlist with the switch, so the rebase
       // has nothing left to copy or move.
-      expect(accepted.playlistSlots?.activeSlot).toBe(1);
+      expect(manager.snapshot?.playlistSlots.activeSlot).toBe(1);
       expect(internal.room.playlist).toEqual([]);
       expect(internal.room.playlistSlots.inactive[0].map((item: any) => item.queueItemId)).toEqual([
         first,

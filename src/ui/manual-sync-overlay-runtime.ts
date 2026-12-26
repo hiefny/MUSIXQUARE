@@ -25,6 +25,7 @@ import { broadcastYouTubeSync, guestRendezvousSync } from '../youtube/sync.ts';
 import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
 import {
   holdKeyboardPlacement,
+  isInputOutsideComposition,
   normalizeEmptyContentEditable,
   refuseTextFormatting,
   onWindowBack,
@@ -245,6 +246,7 @@ function bindEditor(editor: HTMLElement): void {
     if (!event.isComposing && !isComposing) completeEdit();
   });
   editor.addEventListener('input', (event) => {
+    if (isInputOutsideComposition(event)) isComposing = false;
     normalizeEmptyContentEditable(editor, event);
     if (!isComposing) normalizeDraft(editor);
   });
@@ -356,6 +358,14 @@ function open(fromDemo = false): boolean {
   return true;
 }
 
+/** Opens the panel after an automatic sync and says that one was just tried. */
+function openAfterAutomaticSync(): void {
+  if (!open()) return;
+  showToast(t('toast.yt_manual_sync_prompt'), {
+    clearOf: document.querySelector<HTMLElement>('#manual-sync-overlay [role="dialog"]'),
+  });
+}
+
 export function openDemoSyncRuntime(): void {
   manualSyncRequest += 1;
   open(true);
@@ -425,7 +435,7 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
           showToast(t('toast.sync_not_ready'));
           return;
         }
-        open();
+        openAfterAutomaticSync();
       })
       .catch((error) => {
         if (!isCurrentRequest()) return;
@@ -448,7 +458,7 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
     }
     const openAfterSync = (): void => {
       if (!isCurrentRequest()) return;
-      if (open()) showToast(t('toast.yt_manual_sync_prompt'));
+      openAfterAutomaticSync();
     };
     const result = guestRendezvousSync({
       suppressProgressToast: true,
@@ -483,7 +493,7 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
     return;
   }
   bus.emit('sync:force-resync');
-  open();
+  openAfterAutomaticSync();
 }
 
 export function closeManualSyncOverlayRuntime(cancelPending = true): void {

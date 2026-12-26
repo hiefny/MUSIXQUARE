@@ -12,6 +12,9 @@ const ro: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Transformă telefoanele, tabletele și computerele într-un singur sistem audio wireless sincronizat. Redă împreună muzică, conținut YouTube și sunetul sistemului direct în browser, fără instalare.',
+  'app.start_failed': 'Aplicația nu a putut fi pornită.',
+  'app.javascript_required':
+    'MUSIXQUARE necesită JavaScript. Activează JavaScript din setările browserului și încearcă din nou.',
 
   // ─── General ─────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -19,6 +22,8 @@ const ro: Record<I18nKey, string> = {
   'common.delete': 'Șterge',
   'common.close': 'Închide',
   'common.skip_to_content': 'Sari la conținut',
+  'common.skip_to_chat': 'Sari la chat',
+  'common.skip_to_settings': 'Sari la setări',
   'common.reset': 'Resetează',
   'common.clear_input': 'Șterge textul introdus',
   'common.refresh': 'Reîncarcă',
@@ -92,8 +97,8 @@ const ro: Record<I18nKey, string> = {
   'account.deleted': 'Contul tău a fost șters',
   'account.delete_failed':
     'Nu s-a putut confirma dacă contul a fost șters\nRedeschide fereastra contului peste puțin timp pentru a verifica',
-  'common.previous': 'Înapoi',
-  'common.next_desc': 'Înainte',
+  'common.previous': 'Diapozitivul anterior',
+  'common.next_desc': 'Diapozitivul următor',
   'common.volume_percent': 'Volum: {{val}}%',
   'common.youtube_device_volume':
     'Reglează volumul YouTube cu butoanele de volum ale dispozitivului',
@@ -110,6 +115,7 @@ const ro: Record<I18nKey, string> = {
 
   // ─── Navigare ────────────────────────────────────────────────────
   'nav.home': 'Acasă',
+  'nav.home_new_chat': 'Acasă, mesaje noi în chat',
   'nav.playlist': 'Listă de redare',
   'nav.settings': 'Setări',
   'nav.help': 'Ajutor',
@@ -158,12 +164,21 @@ const ro: Record<I18nKey, string> = {
   'player.play_speakers': 'Folosește drept difuzor',
   'player.auto_sync_label': 'Automat (ms)',
   'player.manual_sync_label': 'Sincronizare manuală (ms)',
+  'player.manual_sync_hint':
+    'Apasă + dacă sunetul acestui dispozitiv întârzie sau - dacă este în avans',
 
   // ─── Listă de redare ─────────────────────────────────────────────
   'playlist.jump_to_current': 'Mergi la pista redată acum',
   'playlist.item_tracks_aria': 'Piste din {{title}}',
   'playlist.reorder_handle': 'Reordonează {{title}}, poziția {{position}}',
+  'playlist.move_up': 'Mută în sus',
+  'playlist.move_down': 'Mută în jos',
   'playlist.reorder_position': '{{title}}, poziția {{position}} din {{total}}',
+  'playlist.reorder_lifted':
+    'Ridicată. {{title}}, poziția {{position}} din {{total}}. Mut-o cu tastele săgeți sau cu butoanele Mută în sus și Mută în jos, apoi apasă din nou pe mâner ca să o lași.',
+  'playlist.reorder_dropped': 'Lăsată. {{title}}, poziția {{position}} din {{total}}',
+  'playlist.reorder_cancelled':
+    'Reordonarea a fost anulată. {{title}}, poziția {{position}} din {{total}}',
   'playlist.reorder_failed': 'Nu s-a putut muta pista',
   'playlist.repeat_all': 'Repetarea tuturor pistelor este activată',
   'playlist.repeat_one': 'Repetarea pistei curente este activată',
@@ -217,6 +232,8 @@ const ro: Record<I18nKey, string> = {
   'settings.language_desc': 'Alege o limbă sau folosește limba sistemului.',
   'settings.theme_desc': 'Alege o temă luminoasă sau întunecată.',
   'player.visualizer_mode_hint': 'Alege modul de vizualizare a sunetului.',
+  'player.visualizer_help':
+    'Apasă pe vizualizatorul audio din pagina principală pentru a comuta între cerc și spectru.',
   'settings.ui_sounds_desc':
     'Activează sau dezactivează sunetele pentru notificări, intrări, ieșiri și atingeri.',
   'settings.reverb_desc': 'Reglează reverberația și rezonanța sunetului.',
@@ -235,7 +252,7 @@ const ro: Record<I18nKey, string> = {
   'settings.light': 'Luminoasă',
   'player.visualizer_circular': 'Circular',
   'player.visualizer_spectrum': 'Spectru',
-  'settings.language': 'Setări de limbă',
+  'settings.language': 'Limbă · Language',
   'settings.language_select': 'Selectează',
   'settings.language_system': 'Sistem',
   'settings.language_dialog_title': 'Selectează limba',
@@ -310,13 +327,13 @@ const ro: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Elimini toate dispozitivele conectate cu numele {{name}}?',
   'connect.device_toggle': 'Dispozitive conectate pentru {{name}}',
   'connect.device_label': 'Dispozitiv {{platform}} ({{code}})',
-  'connect.platform_other': 'de alt tip',
+  'connect.device_label_other': 'Alt dispozitiv ({{code}})',
   'connect.current_device': 'Dispozitivul actual',
   'connect.no_session': 'Creează mai întâi o cameră',
   'connect.generating_qr': 'Se generează codul QR...',
   'connect.qr_load_failed': 'Codul QR nu a putut fi încărcat',
   'connect.kick_title': 'Elimină dispozitivul',
-  'connect.kick_message': 'Elimini {{name}} din cameră?',
+  'connect.kick_message': 'Elimini din cameră: {{name}}?',
   'connect.kick_yes': 'Elimină',
   'connect.kick_no': 'Nu',
   'connect.kicked_title': 'Ai fost eliminat',
@@ -373,7 +390,7 @@ const ro: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bas',
   'demo.role_center_short': 'Centru',
-  'demo.step_nav_label': 'Pașii demonstrației',
+  'demo.step_nav_label': 'Pașii turului',
   'demo.step_connect': '1. Conectare',
   'demo.step_role': '2. Alege rolul',
   'demo.step_effects': '3. Efecte',
@@ -382,7 +399,8 @@ const ro: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Poți invita oricând un alt dispozitiv.',
   'demo.session_body_connected':
     'În acest moment sunt conectate {{count}} dispozitive.\nSetează un rol pentru fiecare.',
-  'demo.session_body_alone': 'Momentan redă doar acest dispozitiv.\nInvită acum un alt dispozitiv.',
+  'demo.session_body_alone':
+    'Momentan este conectat doar acest dispozitiv.\nInvită acum un alt dispozitiv.',
   'demo.effects_step_title': 'Creează-ți sunetul premium.',
   'demo.effects_step_subtitle':
     'Poți regla oricând în detaliu aceste efecte acustice avansate din Setări.',
@@ -390,8 +408,9 @@ const ro: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Intră direct și începe să redai împreună cu ceilalți.',
   'demo.track_list_label': 'Lista pistelor demonstrative',
   'demo.host_only_exit': 'Doar gazda poate apăsa aici',
+  'demo.host_ended': 'Gazda a încheiat turul',
   'demo.external_playback_stopped':
-    'Modul demonstrativ a oprit redarea curentă de pe YouTube sau a sunetului sistemului',
+    'Turul a oprit redarea curentă de pe YouTube sau a sunetului sistemului',
   'setup.how_to_connect': 'Cum te conectezi',
   'setup.set_role': 'Setează rolul acestui dispozitiv',
   'setup.what_sound': 'Ce ar trebui să redea acest dispozitiv?',
@@ -453,6 +472,7 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Modul lent este dezactivat',
   'chat.cmd_slowmode_wait': 'Așteaptă {{sec}} secunde înainte de a trimite',
   'chat.cmd_notice_prefix': 'Anunț',
+  'chat.cmd_notice_off': 'Anunțul a fost eliminat pentru toți',
   'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT este disponibil numai în camerele PRO',
   'chat.bot_processing': 'BOT procesează cererea...',
@@ -469,7 +489,7 @@ const ro: Record<I18nKey, string> = {
     'Fișierul acestei piste este foarte mare și este posibil să nu fie redat pe unele dispozitive.',
   'chat.device_track_unavailable_system_message': 'Acest dispozitiv nu poate reda pista curentă.',
   'chat.system_audio_started_system_message':
-    'Partajarea sunetului sistemului a început. O mică latență între dispozitivul gazdă și dispozitivele invitate este normală. Îți recomandăm să reduci cât mai mult volumul dispozitivului gazdă pentru a evita ecoul.',
+    'Partajarea sunetului sistemului a început. O mică latență între dispozitivul gazdă și dispozitivele participanților este normală. Îți recomandăm să reduci cât mai mult volumul dispozitivului gazdă pentru a evita ecoul.',
   'chat.system_audio_stopped_system_message':
     'Partajarea sunetului sistemului s-a încheiat. Gazdă, poți mări din nou volumul dispozitivului, pentru ca acesta să poată funcționa din nou ca difuzor.',
   'chat.remote_upload_limited_system_message':
@@ -484,19 +504,22 @@ const ro: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Dispozitivul gazdă nu răspunde. Camera poate fi instabilă',
   'chat.host_back_system_message': 'Gazda a revenit',
+  'chat.missed_while_disconnected': 'Mesajele trimise cât timp erai deconectat nu pot fi afișate',
   'chat.pinned_close': 'Închide anunțul',
   'chat.cmd_whisper_from': 'Șoaptă de la {{name}}',
   'chat.cmd_whisper_to': 'Șoaptă către {{name}}',
+  'chat.preview_whisper_from': 'Șoaptă de la {{name}}',
+  'chat.preview_whisper_to': 'Șoaptă către {{name}}',
   'chat.cmd_target_not_found': 'Dispozitivul nu a fost găsit: {{target}}',
   'chat.cmd_no_permission': 'Nu ai permisiunea necesară',
-  'chat.cmd_nick_changed': 'Numele a fost schimbat în {{name}}',
+  'chat.cmd_nick_changed': 'Pseudonimul a fost schimbat în {{name}}',
   'chat.cmd_already_op': '{{name}} este deja administrator',
   'chat.cmd_not_op': '{{name}} nu este administrator',
   'chat.cmd_help_title': 'Comenzi disponibile',
   'chat.cmd_help_target_hint': '* [dispozitiv] este un număr unic (de ex. #1)',
   'chat.cmd_unknown': 'Comandă necunoscută: /{{cmd}}',
   'chat.cmd_usage': 'Utilizare: {{usage}}',
-  'chat.cmd_users_title': 'Utilizatori conectați',
+  'chat.cmd_users_title': 'Participanți conectați',
 
   'chat.cmd_users_me': 'eu',
 
@@ -511,7 +534,7 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [secunde]',
   'chat.cmd_u_w': '/w [dispozitiv] [mesaj]',
   'chat.cmd_u_whisper': '/whisper [dispozitiv] [mesaj]',
-  'chat.cmd_u_notice': '/notice [mesaj]',
+  'chat.cmd_u_notice': '/notice [mesaj | off]',
   'chat.cmd_u_nick': '/nick [nume nou]',
   'chat.cmd_u_kick': '/kick [dispozitiv]',
   'chat.cmd_u_op': '/op [dispozitiv]',
@@ -519,7 +542,7 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [dispozitiv]',
   'chat.cmd_u_unmute': '/unmute [dispozitiv]',
   'chat.cmd_d_help': 'Lista comenzilor',
-  'chat.cmd_d_users': 'Vezi utilizatorii conectați',
+  'chat.cmd_d_users': 'Vezi participanții conectați',
   'chat.cmd_d_bot': 'Cere AI-ului să gestioneze lista de redare',
   'chat.cmd_d_clear': 'Șterge istoricul chatului',
   'chat.cmd_d_screensaver': 'Deschide economizorul de ecran',
@@ -539,6 +562,7 @@ const ro: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Informațiile de depanare au fost copiate\nTrimite-le dezvoltatorului dacă ai găsit o eroare',
   'chat.seek_to': 'Mergi la {{time}}',
+  'chat.seek_past_end': 'Pista durează mai puțin de {{time}}',
   'chat.copied': 'Mesaj copiat',
   'chat.copy_hint': 'Apasă Enter pentru a copia acest mesaj din chat',
 
@@ -550,7 +574,7 @@ const ro: Record<I18nKey, string> = {
   'youtube.watch_together': 'Urmărește YouTube împreună cu ceilalți',
   'youtube.ready': 'YouTube este gata!\nApasă Redare',
   'youtube.thumbnail': 'Miniatură de previzualizare YouTube',
-  'youtube.load_fail': 'API-ul YouTube nu a putut fi încărcat\nVerifică conexiunea!',
+  'youtube.load_fail': 'YouTube nu a putut fi încărcat\nVerifică conexiunea la internet',
   'youtube.video_unavailable': 'Videoclip indisponibil, se trece la pista următoare',
   'youtube.load_timeout': 'Încărcarea YouTube a expirat\nÎncearcă din nou',
   'youtube.invalid_link': 'Link YouTube nevalid',
@@ -560,17 +584,27 @@ const ro: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Introdu un link YouTube sau un termen de căutare',
   'youtube.fetching_info': 'Se încarcă informațiile videoclipului...',
   'youtube.fetch_failed': 'Nu s-au putut încărca informațiile video',
+  'youtube.link_refused':
+    'Acest link nu poate fi adăugat\nPoate fi privat, șters sau nepermis în afara YouTube',
+  'youtube.playlist_too_long':
+    'Lista de redare este prea lungă\nSe pot adăuga cel mult 5.000 de videoclipuri',
+  'youtube.playlist_name_unknown': 'Numele listei de redare nu este disponibil, dar o poți adăuga',
+  'youtube.playlist_refused_video_added':
+    'Lista de redare nu a putut fi încărcată, se adaugă doar acest videoclip',
   'youtube.enter_link_toast': 'Introdu un link YouTube',
-  'youtube.open_link': 'Deschide linkul YouTube',
   'youtube.tap_to_play': 'APASĂ PENTRU REDARE',
   'youtube.added_to_playlist': 'Adăugat în lista de redare',
   'youtube.loading_large_playlist': 'Se încarcă lista de redare mare...',
   'youtube.indexing_playlist': 'Se analizează elementele listei de redare...',
   'youtube.search_button': 'Caută',
   'youtube.search_prompt': 'Apasă Enter sau Caută pentru a găsi videoclipuri',
+  'youtube.search_prompt_long':
+    'Apasă Enter sau Caută pentru a căuta după primele 120 de caractere',
   'youtube.searching': 'Se caută pe YouTube...',
   'youtube.search_no_results': 'Nu s-au găsit videoclipuri',
-  'youtube.search_failed': 'Căutarea pe YouTube nu este disponibilă',
+  'youtube.search_failed': 'Nu s-a putut căuta pe YouTube\nÎncearcă din nou peste câteva momente',
+  'youtube.search_limited':
+    'Căutarea nu este disponibilă acum\nLipește un link YouTube pentru a-l adăuga',
   'youtube.search_selected': 'Videoclipul selectat este gata de adăugat',
   'youtube.search_results': 'Rezultate ale căutării pe YouTube',
   'youtube.live_sync_warning': 'Fluxurile live sunt dificil de sincronizat cu precizie',
@@ -605,6 +639,7 @@ const ro: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Gazda a încheiat conexiunea',
   'toast.host_background_blocked':
     'Dispozitivul gazdă este în fundal\nÎncearcă din nou după ce gazda redeschide aplicația',
+  'toast.host_demo_blocked': 'Gazda rulează turul\nÎncearcă din nou după ce se termină',
   'toast.host_unresponsive_chat': 'Mesajul nu a putut fi trimis\nDispozitivul gazdă nu răspunde',
   'toast.host_unresponsive_blocked':
     'Cererea nu a putut fi trimisă\nDispozitivul gazdă nu răspunde',
@@ -616,6 +651,7 @@ const ro: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Sincronizarea setărilor este activată',
   'toast.settings_sync_admin_required':
     'Sincronizarea setărilor este activată\nDoar pe acest dispozitiv: dezactiveaz-o în Setări',
+  'toast.language_load_failed': 'Limba nu a putut fi încărcată\nVerifică conexiunea la internet',
   'toast.virtual_bass_on': 'Basul virtual este activat',
   'toast.virtual_bass_off': 'Basul virtual este dezactivat',
   'toast.virtual_treble_on': 'Înaltele virtuale sunt activate',
@@ -651,7 +687,7 @@ const ro: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Nu există fișiere audio compatibile de adăugat',
   'dialog.large_room_file.title': 'Partajarea fișierelor într-o cameră mare',
   'dialog.large_room_file.message':
-    'În aceeași rețea, transferul direct de fișiere este stabil pentru cel mult 8 dispozitive invitate, fără a include gazda. În camerele locale mai mari, fișierele pot fi distribuite prin Cloudflare R2.\n\nContinui?',
+    'În aceeași rețea sunt mai mult de 8 dispozitive ale participanților, așa că fișierele se trimit printr-un server de pe internet. Poate dura mai mult, iar fișierele de peste 200 MB nu pot fi trimise.\n\nContinui?',
   'dialog.continue': 'Continuă',
   'toast.sync_reset': 'Decalajul de sincronizare a fost resetat',
   'toast.stop_sent': 'Cererea de oprire a fost trimisă',
@@ -677,13 +713,13 @@ const ro: Record<I18nKey, string> = {
     'Tocmai s-a încercat sincronizarea automată\nDacă întârzierea persistă, reglează acum valoarea',
   'toast.playlist_ended': 'Ultimul element media s-a încheiat',
   'toast.connection_closing': 'Conexiune pierdută; setarea nu a fost sincronizată',
-  'toast.host_changed_setting': 'Setările au fost modificate',
+  'toast.host_changed_setting': 'Volumul sau efectele audio ale camerei au fost modificate',
   'toast.session_mismatch': 'Datele camerei nu corespund\nTransferul fișierului va fi reluat',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Se încarcă pista demonstrativă de pe server...',
   'transfer.demo_loaded': 'Pista demonstrativă este gata',
-  'transfer.demo_load_fail': 'Încărcarea demonstrației a eșuat:',
+  'transfer.demo_load_fail': 'Încărcarea turului a eșuat\nÎncearcă din nou peste câteva momente',
   'transfer.demo_loading_short': 'Se încarcă pista demonstrativă...',
   'transfer.file_requesting': 'Se solicită fișierul...',
   'transfer.file_sending': 'Se trimite fișierul…',
@@ -744,13 +780,12 @@ const ro: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Camera nu a fost găsită\nVerifică din nou codul',
   'error.host_left': 'Se pare că gazda a părăsit camera',
   'error.network_issue': 'Există o problemă de rețea\nVerifică conexiunea la internet',
-  'error.signal_server_fail':
-    'Serverul de semnalizare nu poate fi contactat\nÎncearcă din nou în curând',
+  'error.signal_server_fail': 'Serverul camerei nu poate fi contactat\nÎncearcă din nou în curând',
   'error.server_disconnected': 'Conexiunea la server s-a întrerupt',
   'error.session_id_unavailable': 'ID-ul camerei nu este disponibil\nÎncearcă din nou',
-  'error.webrtc_failed': 'Conexiunea WebRTC a eșuat\nVerifică setările browserului',
+  'error.webrtc_failed': 'Dispozitivele nu s-au putut conecta\nÎncearcă altă rețea sau alt browser',
   'error.browser_unsupported':
-    'Acest browser nu poate realiza conexiuni în timp real\nÎncearcă Chrome sau Safari',
+    'Acest browser nu poate realiza conexiuni în timp real\nÎncearcă ultima versiune de Chrome sau Safari',
   'error.ssl_required': 'Este necesară o conexiune securizată (HTTPS)',
   'error.room_password_required': 'Această cameră necesită o parolă.',
   'error.room_password_invalid': 'Parola camerei nu corespunde.',
@@ -803,6 +838,7 @@ const ro: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE a fost actualizat.\nReîncarcă pagina pentru a-l folosi în continuare normal.',
   'dialog.reconnect_ask': 'Vrei să te reconectezi?',
+  'dialog.last_message_unconfirmed': 'Este posibil ca ultimul tău mesaj să nu fi fost livrat',
   'dialog.reconnect': 'Reconectează',
   'dialog.go_back': 'Înapoi',
   'dialog.step_next': 'Înainte',
@@ -852,7 +888,7 @@ const ro: Record<I18nKey, string> = {
     'Această cameră este asociată altui cont. Dacă trebuie să schimbi contul, cere unui administrator să transfere dreptul de proprietate.',
   'pro.claim_account_capacity_title': 'Acest cont nu mai poate asocia o cameră',
   'pro.claim_account_capacity_message':
-    'Acest cont a atins limita de camere PRO asociate. Elimină o asociere existentă, apoi solicită una nouă.',
+    'Acest cont a atins limita de camere PRO asociate. Elimină o cameră asociată din acest cont, apoi solicită un link nou.',
   'pro.claim_failed_title': 'Solicitarea nu a putut fi finalizată',
   'pro.claim_failed_message':
     'Din motive de siguranță, acest link nu a fost reîncercat. Cere administratorului camerei un link nou.',
@@ -893,7 +929,7 @@ const ro: Record<I18nKey, string> = {
     'Un alt dispozitiv conectat la contul tău a deconectat acest dispozitiv de la cameră.',
   'pro.owner_only': 'Numai proprietarul camerei poate face acest lucru',
   'pro.connect_failed': 'Conectarea la camera PRO a eșuat',
-  'pro.track_load_failed': 'Piesa nu a putut fi încărcată',
+  'pro.track_load_failed': 'Pista nu a putut fi încărcată',
   'pro.room_full': 'Această cameră PRO este plină',
   'pro.room_full_detail':
     'Poate avea cel mult 100 de dispozitive, inclusiv pe cel al proprietarului\nUn loc este mereu rezervat pentru proprietar',
@@ -934,17 +970,17 @@ const ro: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'Îți place MUSIXQUARE? Îl poți instala ca aplicație.<ul class="help-list"><li><strong>iOS:</strong> Partajare → Adaugă pe ecranul principal</li><li><strong>Android:</strong> Meniu → Instalează aplicația</li><li><strong>Windows:</strong> Pictograma de instalare din bara de adrese</li><li><strong>macOS:</strong> Partajare → Adaugă în Dock</li></ul>',
+    'Îți place MUSIXQUARE? Îl poți instala ca aplicație.<ul class="help-list"><li><strong>iOS:</strong> Partajare → Adaugă pe ecranul principal</li><li><strong>Android:</strong> Meniu → Instalează aplicația</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Pictograma de instalare din bara de adrese</li><li><strong>macOS (Safari):</strong> Partajare → Adaugă în Dock</li></ul>',
   'help.local_recommended_html':
-    'Partajarea sunetului este cea mai stabilă în aceeași rețea.<ul class="help-list"><li>Participanții de la distanță pot folosi aceleași funcții, dar fiecare fișier poate avea cel mult 200 MB, iar partajarea sunetului sistemului se încheie automat după 2 ore.</li><li>Participanții de la distanță se conectează printr-un server de pe internet, astfel încât latența poate crește sau recepția poate eșua în funcție de starea rețelei.</li><li>Un VPN sau o rețea restricționată poate destabiliza conexiunea.</li></ul>',
+    'Partajarea sunetului este cea mai stabilă în aceeași rețea.<ul class="help-list"><li>Participanții de la distanță pot folosi aceleași funcții, dar fiecare fișier poate avea cel mult 200 MB, iar partajarea sunetului sistemului se încheie automat după 2 ore.</li><li>Participanții de la distanță se conectează prin internet, astfel încât sunetul poate întârzia sau poate să nu ajungă, în funcție de starea rețelei.</li><li>Un VPN sau o rețea restricționată poate destabiliza conexiunea.</li></ul>',
   'setup.how_to_connect_html':
     'Introdu <strong>codul din 6 cifre</strong> primit de la gazdă pentru a te conecta.<ul class="help-list"><li><strong>Gazdă:</strong> „Creează o cameră” → verifică codul</li><li><strong>Participant:</strong> „Intră într-o cameră” → introdu codul</li><li>Se pot conecta până la <strong>100 de dispozitive, inclusiv gazda</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Fiecare participant selectează un <strong>rol (canal de ieșire)</strong>.<ul class="help-list"><li><strong>Centru:</strong> ieșire stereo (implicită)</li><li><strong>Stânga:</strong> ieșire pe canalul <bdi dir="ltr">L</bdi></li><li><strong>Dreapta:</strong> ieșire pe canalul <bdi dir="ltr">R</bdi></li><li><strong>Bas:</strong> ieșire mixtă de joasă frecvență</li></ul>Poți schimba oricând rolurile din <strong>Setări</strong>.',
+    'Fiecare participant selectează un <strong>rol</strong>.<ul class="help-list"><li><strong>Centru:</strong> sunetul din stânga și din dreapta împreună (implicit)</li><li><strong>Stânga:</strong> doar sunetul din stânga</li><li><strong>Dreapta:</strong> doar sunetul din dreapta</li><li><strong>Bas:</strong> doar sunetele joase</li></ul>Poți schimba oricând rolurile din <strong>Setări</strong>.',
   'player.play_media_action_html':
-    'Gazda are 3 opțiuni.<ul class="help-list"><li><strong>Încarcă un fișier local:</strong> alege muzică de pe dispozitiv. Acceptă sincronizare precisă</li><li><strong>YouTube împreună:</strong> acceptă videoclipuri și liste de redare. Fără separarea canalelor sau efecte audio</li><li><strong>Partajarea sunetului sistemului:</strong> disponibilă când gazda folosește pe computer un browser bazat pe Chromium</li></ul>',
+    'Gazda sau proprietarul camerei și administratorii cu permisiunea „Gestionează conținutul media” pot alege conținutul media.<ul class="help-list"><li><strong>Încarcă fișier local:</strong> alege fișiere muzicale de pe dispozitiv. Se sincronizează precis.</li><li><strong>YouTube:</strong> alege un videoclip sau o listă de redare. Separarea sunetului din stânga și din dreapta și efectele audio nu sunt disponibile.</li><li><strong>Sunetul sistemului:</strong> doar pentru gazdă sau proprietarul camerei, pe un computer, într-un browser bazat pe Chromium. Se pot conecta până la 4 dispozitive, inclusiv cel care partajează.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Ai introdus codul, dar nu te poți conecta:</strong> verifică-l și încearcă din nou în curând. Rețelele companiilor, școlilor sau rețelele VPN pot restricționa conexiunea.</li><li><strong>Conexiune instabilă:</strong> participanții locali ar trebui să stea mai aproape de router, iar cei de la distanță să folosească o conexiune stabilă la internet.</li><li><strong>Alte probleme:</strong> verifică starea rețelei și repornește aplicația pe toate dispozitivele. Dacă ai întrebări, consultă <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> sau contactează-ne la adresa de e-mail din partea de jos.</li></ul>',
+    '<ul class="help-list"><li><strong>Ai introdus codul, dar nu te poți conecta:</strong> verifică-l și încearcă din nou în curând. Rețelele companiilor, școlilor sau rețelele VPN pot restricționa conexiunea.</li><li><strong>Conexiune instabilă:</strong> participanții locali ar trebui să stea mai aproape de router, iar cei de la distanță să folosească o conexiune stabilă la internet.</li><li><strong>Nu se aude nimic:</strong> mărește volumul pe dispozitiv și în aplicație. Pe iPhone, dezactivează și modul silențios.</li><li><strong>Dispozitivele nu sunt sincronizate:</strong> apasă „Sincron”. Dacă un dispozitiv este încă în urmă sau în avans, reglează-i valoarea în fereastra care se deschide.</li><li><strong>Alte probleme:</strong> verifică starea rețelei și repornește aplicația pe toate dispozitivele. Vezi pe <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">pagina de stare</a> dacă serviciul funcționează. Dacă ai întrebări, consultă <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> sau contactează-ne la adresa de e-mail din partea de jos.</li></ul>',
   'chat.peer_connected': '{{name}} a intrat',
   'chat.peers_connected': 'Persoane care au intrat: {{count}}',
   'chat.tracks_added': '{{name}} a adăugat {{count}} piste',
@@ -967,7 +1003,7 @@ const ro: Record<I18nKey, string> = {
     'Setează rolul fiecărui dispozitiv.<br>Redă separat sunetul din stânga și din dreapta<br>și simte basul profund al wooferului.',
   'setup.advanced_audio_desc_html':
     'Aplică setările gazdei în întregul sistem<br>cu reverberație, EQ, efecte virtuale<br>și multe altele.',
-  'youtube.enter_link_desc_html': 'Pot fi redate numai videoclipuri sau liste publice.',
+  'youtube.enter_link_desc_html': 'Videoclipurile și listele de redare private nu pot fi redate.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Sunetul sistemului',
@@ -984,16 +1020,16 @@ const ro: Record<I18nKey, string> = {
     'Conexiunea lui {{name}} pentru sunetul sistemului este instabilă\nSe încearcă reconectarea',
   'system_audio.capture_denied': 'Partajarea sunetului a fost anulată',
   'system_audio.no_audio_track':
-    'Opțiunea „Partajează sunetul” nu a fost activată\nÎncearcă din nou',
+    'Sunetul nu era activat în fereastra de partajare\nActivează-l și încearcă din nou',
   'system_audio.stop': 'Oprește partajarea',
   'system_audio.stop_compact': 'Oprește',
   'system_audio.started':
-    'Sunetul sistemului poate avea o mică latență\nRedu volumul sursei, dacă este posibil',
+    'Sunetul sistemului poate avea o mică latență\nRedu cât mai mult volumul acestui dispozitiv',
   'system_audio.stopped': 'Partajarea sunetului sistemului s-a încheiat\nSe reia lista de redare',
   'system_audio.host_channel_locked':
     'Rolurile nu pot fi schimbate în timpul partajării sunetului sistemului',
   'system_audio.effects_guest_only':
-    'Sunetul sistemului este activ\nEfectele sonore se aplică numai dispozitivelor invitate',
+    'Sunetul sistemului este activ\nEfectele sonore se aplică numai dispozitivelor participanților',
   'system_audio.desktop_only':
     'Disponibil numai pe computere care folosesc un browser bazat pe Chromium (Chrome, Edge etc.)',
   'system_audio.receive_failed':
@@ -1010,7 +1046,7 @@ const ro: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Informații despre serviciu',
   'legal.content_html':
-    '<strong>Politica de confidențialitate</strong><br><span data-legal-standard-storage>În aceeași rețea, cea mai mare parte a conținutului sesiunii este transmisă direct între dispozitive. Serverul de semnalizare procesează temporar numai datele necesare funcționării camerei, autentificării și reconectării; unele date din sesiuni la distanță sau de mari dimensiuni sunt transmise prin Cloudflare. Fișierele la distanță sunt păstrate cel mult 24 de ore în spațiul privat Cloudflare; numai participanții camerei primesc acces temporar pentru descărcare. MUSIXQUARE accesează, analizează sau păstrează date numai pentru a furniza, opera și securiza serviciul.</span><span data-legal-pro-storage>Camerele PRO stochează în Cloudflare datele despre sesiune, membri, lista de redare, redare și încărcări necesare funcționării. Fișierele originale din lista de redare rămân în spațiul privat Cloudflare; numai participanții camerei le pot descărca prin adrese URL cu durată scurtă de valabilitate. Fișierele sunt șterse când un administrator al camerei le elimină din lista de redare sau când operatorul șterge datele camerei. MUSIXQUARE accesează, analizează sau păstrează date numai pentru a furniza, opera și securiza serviciul.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Află mai multe</a><br><br><strong>Notificare privind drepturile de autor</strong><br>Conținutul partajat prin MUSIXQUARE aparține titularilor drepturilor respective. Partajarea sunetului sistemului și partajarea fișierelor sunt destinate uzului personal. Utilizatorii răspund pentru distribuirea neautorizată sau transmiterea publică a conținutului protejat prin drepturi de autor. Partajarea YouTube folosește metoda oficială de redare, iar vizualizările și gestionarea drepturilor respectă politicile serviciului și setările titularilor de drepturi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Află mai multe</a><br><br><strong>Declinarea răspunderii</strong><br>MUSIXQUARE este oferit gratuit. Unele funcții depind de servicii externe precum YouTube sau Cloudflare, astfel încât pot apărea limitări temporare dacă acestea se schimbă sau devin indisponibile. Calitatea sincronizării audio în timp real și a partajării la distanță poate varia semnificativ în funcție de rețea, politica browserului și performanța dispozitivului. Se pot aplica tarife pentru date mobile când nu folosești Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Află mai multe</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Despre</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Istoric</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Traducere</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Politica de confidențialitate</strong><br><span data-legal-standard-storage>În aceeași rețea, cea mai mare parte a conținutului sesiunii este transmisă direct între dispozitive. Serverul de semnalizare procesează temporar numai datele necesare funcționării camerei, autentificării și reconectării; unele date din sesiuni la distanță sau de mari dimensiuni sunt transmise prin Cloudflare. Fișierele la distanță sunt păstrate cel mult 24 de ore în spațiul privat Cloudflare; numai participanții camerei primesc acces temporar pentru descărcare. MUSIXQUARE accesează, analizează sau păstrează date numai pentru a furniza, opera și securiza serviciul.</span><span data-legal-pro-storage>Camerele PRO stochează în Cloudflare datele despre sesiune, membri, lista de redare, redare și încărcări necesare funcționării. Fișierele originale din lista de redare rămân în spațiul privat Cloudflare; numai participanții camerei le pot descărca prin adrese URL cu durată scurtă de valabilitate. Fișierele sunt șterse când un administrator al camerei le elimină din lista de redare sau când operatorul șterge datele camerei. MUSIXQUARE accesează, analizează sau păstrează date numai pentru a furniza, opera și securiza serviciul.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Află mai multe</a><br><br><strong>Notificare privind drepturile de autor</strong><br>Conținutul partajat prin MUSIXQUARE aparține titularilor drepturilor respective. Partajarea sunetului sistemului și partajarea fișierelor sunt destinate uzului personal. Utilizatorii răspund pentru distribuirea neautorizată sau transmiterea publică a conținutului protejat prin drepturi de autor. Partajarea YouTube folosește metoda oficială de redare, iar vizualizările și gestionarea drepturilor respectă politicile serviciului și setările titularilor de drepturi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Află mai multe</a><br><br><strong>Declinarea răspunderii</strong><br>MUSIXQUARE este oferit gratuit. Unele funcții depind de servicii externe precum YouTube sau Cloudflare, astfel încât pot apărea limitări temporare dacă acestea se schimbă sau devin indisponibile. Calitatea sincronizării audio în timp real și a partajării la distanță poate varia semnificativ în funcție de rețea, politica browserului și performanța dispozitivului. Se pot aplica tarife pentru date mobile când nu folosești Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Află mai multe</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Despre</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Stare</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Istoric</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Traducere</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default ro;

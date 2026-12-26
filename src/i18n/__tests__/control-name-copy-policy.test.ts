@@ -83,16 +83,11 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'common.pause': { kinds: ['next-action'] },
   'common.previous': { kinds: ['action'] },
   'common.sync': { kinds: ['action'] },
-  'common.youtube_video': {
-    kinds: ['thing', 'visible'],
-    exempt: {
-      enSentenceCase:
-        'also the visible subtitle and search fallback title, which keep the 9.0.18 English',
-    },
-  },
+  'common.youtube_video': { kinds: ['thing', 'visible'] },
   'dialog.go_back': { kinds: ['action'] },
   'nav.connect': { kinds: ['thing'] },
   'nav.go_home': { kinds: ['action'] },
+  'nav.home_new_chat': { kinds: ['status'], allowsValueSuffix: true },
   'nav.playlist': { kinds: ['thing'] },
   'nav.settings': { kinds: ['thing', 'disclosure'] },
 
@@ -106,6 +101,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.add_media': { kinds: ['action'] },
   'player.admin_permission_checking_tip': { kinds: ['tip'] },
   'player.fullscreen': { kinds: ['toggle'] },
+  'player.manual_sync_hint': { kinds: ['visible', 'description'] },
   'player.manual_sync_label': { kinds: ['value'] },
   'player.media_management_checking_tip': { kinds: ['tip'] },
   'player.media_management_required_tip': { kinds: ['tip'] },
@@ -117,6 +113,10 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.not_ready_tip': { kinds: ['tip'] },
   'player.play_aria': { kinds: ['next-action'] },
   'player.play_media': { kinds: ['action'] },
+  'player.play_start': {
+    kinds: ['action', 'visible'],
+    exempt: { enSentenceCase: 'also the visible label of the add button in the YouTube window' },
+  },
   'player.playback_control_checking_tip': { kinds: ['tip'] },
   'player.playback_control_required_tip': { kinds: ['tip'] },
   'player.prev_track': { kinds: ['action'] },
@@ -133,14 +133,8 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.visualizer_spectrum': { kinds: ['cycle'] },
   'player.volume': { kinds: ['value'] },
   'player.volume_locked_tip': { kinds: ['tip'] },
-  'system_audio.sharing': {
-    kinds: ['visible', 'tip'],
-    exempt: { enSentenceCase: 'the visible System Audio title family' },
-  },
-  'system_audio.stop': {
-    kinds: ['visible', 'action'],
-    exempt: { enSentenceCase: 'the visible System Audio button family' },
-  },
+  'system_audio.sharing': { kinds: ['visible', 'tip'] },
+  'system_audio.stop': { kinds: ['visible', 'action'] },
 
   // Playlist.
   'playlist.item_tracks_aria': { kinds: ['disclosure'] },
@@ -200,6 +194,8 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'screensaver.name': { kinds: ['thing'] },
   'setup.carousel_dot_aria': { kinds: ['thing'] },
   'setup.carousel_pause': { kinds: ['description'] },
+  // The tour's window is named by the button that opens it.
+  'setup.demo_button': { kinds: ['visible'] },
   'setup.enter_code': { kinds: ['value'] },
   'setup.enter_code_connect': { kinds: ['visible'] },
   'setup.scan_qr': { kinds: ['action'] },
@@ -207,7 +203,6 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
 
   // YouTube.
   'youtube.enter_source': { kinds: ['value'] },
-  'youtube.open_link': { kinds: ['action'] },
   'youtube.search_button': { kinds: ['action'] },
   'youtube.search_results': { kinds: ['thing'] },
   'youtube.tap_to_play': {
@@ -751,13 +746,12 @@ describe('hint and accessible-name copy policy', () => {
     expect(misses).toEqual([]);
   });
 
-  it('keeps the visible English of a name that is also screen text', () => {
-    // Owner decision (2026-10-27, late evening): this train changes no English
-    // screen text. common.youtube_video names the YouTube frame and is also
-    // the subtitle of a YouTube track without an artist and the title of a
-    // search result without one, so it keeps 9.0.18's 'YouTube Video'.
-    expect(en['common.youtube_video']).toBe('YouTube Video');
-    expect(REGISTRY['common.youtube_video']?.exempt?.enSentenceCase).toBeTruthy();
+  it('writes the English of a name that is also screen text in sentence case', () => {
+    // common.youtube_video names the YouTube frame and is also the subtitle of
+    // a YouTube track without an artist and the title of a search result
+    // without one. English titles and buttons capitalize only the first word.
+    expect(en['common.youtube_video']).toBe('YouTube video');
+    expect(REGISTRY['common.youtube_video']?.exempt?.enSentenceCase).toBeUndefined();
   });
 
   it('keeps the 9.0.18 Korean of the visible labels the owner kept', () => {
@@ -864,6 +858,31 @@ const finalMark = (value: string): string => /[.。．।۔…!?！？؟]$/u.exe
 /** The keys that are registered as anything but a description. */
 const notDescriptions = (keys: Iterable<string>): string[] =>
   [...keys].filter((key) => REGISTRY[key]?.kinds.join() !== 'description');
+
+describe('the Settings tab in guidance', () => {
+  it('sends people to the tab by the name on its button in every locale', () => {
+    const guidance = [
+      'common.skip_to_settings',
+      'demo.effects_step_subtitle',
+      'player.play_speakers_html',
+      'setup.change_later',
+      'toast.settings_sync_admin_required',
+    ];
+    const problems: string[] = [];
+    for (const [locale, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      const byKey = dictionary as Readonly<Record<string, string>>;
+      // A case ending may change the last letters of the name.
+      const name = byKey['nav.settings']!.toLowerCase();
+      const stem = name.slice(0, Math.max(3, name.length - 3));
+      for (const key of guidance) {
+        // The toast's first line names settings sync, not the tab.
+        const place = byKey[key]!.split('\n').pop()!.toLowerCase();
+        if (!place.includes(stem)) problems.push(`${locale}.${key}: ${place}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});
 
 describe('lock reason description copy', () => {
   it('describes a lock with description keys only', () => {

@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { resetState } from '../../core/state.ts';
 
@@ -157,6 +157,23 @@ describe('initTabs', () => {
     expect(document.activeElement).toBe(document.getElementById('tab-settings'));
   });
 
+  it('takes the dashboard links past the playlist to the chat field and the settings', () => {
+    document.querySelector('.skip-link')!.insertAdjacentHTML(
+      'afterend',
+      `<a class="skip-link skip-link-column" href="#chat-input">Skip to chat</a>
+       <a class="skip-link skip-link-column" href="#tab-settings">Skip to settings</a>`,
+    );
+    document.body.insertAdjacentHTML('beforeend', '<div id="chat-input" tabindex="0"></div>');
+    initTabs();
+    const [chat, settings] = document.querySelectorAll<HTMLAnchorElement>('.skip-link-column');
+
+    chat!.click();
+    expect(document.activeElement).toBe(document.getElementById('chat-input'));
+    settings!.click();
+    expect(document.activeElement).toBe(document.getElementById('tab-settings'));
+    expect(document.getElementById('tab-play')!.classList.contains('active')).toBe(true);
+  });
+
   it('retains tab focus for keyboard or assistive-tech click activation', () => {
     initTabs();
     const settings = document.querySelector<HTMLButtonElement>('[data-tab="settings"]')!;
@@ -176,6 +193,55 @@ describe('initTabs', () => {
     settings.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
 
     expect(document.activeElement).not.toBe(settings);
+  });
+});
+
+describe('the Play panel behind another tab', () => {
+  const play = () => document.getElementById('tab-play')!;
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function useLayout(desktop: boolean): (next: boolean) => void {
+    const listeners = new Set<() => void>();
+    const query = {
+      matches: desktop,
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: () => undefined,
+    };
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => query),
+    );
+    return (next) => {
+      query.matches = next;
+      listeners.forEach((listener) => listener());
+    };
+  }
+
+  it('takes no keyboard focus while YouTube keeps it rendered, and does again on return', () => {
+    useLayout(false);
+    initTabs();
+    expect(play().hasAttribute('inert')).toBe(false);
+
+    switchTab('settings');
+    expect(play().hasAttribute('inert')).toBe(true);
+
+    switchTab('play');
+    expect(play().hasAttribute('inert')).toBe(false);
+  });
+
+  it('stays reachable on the dashboard, which shows it beside every tab', () => {
+    const setDesktop = useLayout(true);
+    initTabs();
+    switchTab('settings');
+    expect(play().hasAttribute('inert')).toBe(false);
+
+    setDesktop(false);
+    expect(play().hasAttribute('inert')).toBe(true);
+    setDesktop(true);
+    expect(play().hasAttribute('inert')).toBe(false);
   });
 });
 
@@ -210,6 +276,41 @@ describe('tabs the layout hides', () => {
 
     play.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     expect(document.activeElement).toBe(devices);
+  });
+
+  it('goes to the tab on the side of the arrow, in a row and in a column', () => {
+    initTabs();
+    const nav = document.querySelector<HTMLElement>('.bottom-nav')!;
+    const press = (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(event);
+      return [(document.activeElement as HTMLElement).dataset.tab, event.defaultPrevented];
+    };
+    document.querySelector<HTMLElement>('[data-tab="play"]')!.focus();
+
+    // Beside a row of tabs, Up and Down go on scrolling the page.
+    expect(press('ArrowDown')).toEqual(['play', false]);
+    expect(press('ArrowUp')).toEqual(['play', false]);
+
+    nav.style.direction = 'rtl';
+    expect(press('ArrowLeft')).toEqual(['settings', true]);
+    expect(press('ArrowRight')).toEqual(['play', true]);
+    nav.style.direction = '';
+
+    nav.style.flexDirection = 'column';
+    window.dispatchEvent(new Event('resize'));
+    expect(nav.getAttribute('aria-orientation')).toBe('vertical');
+    expect(press('ArrowDown')).toEqual(['settings', true]);
+    expect(press('ArrowUp')).toEqual(['play', true]);
+
+    // Past either end the key stays with the browser, so a TV remote can leave.
+    expect(press('ArrowUp')).toEqual(['play', false]);
+    expect(press('End')).toEqual(['devices', true]);
+    expect(press('ArrowDown')).toEqual(['devices', false]);
+
+    nav.style.flexDirection = '';
+    window.dispatchEvent(new Event('resize'));
+    expect(nav.hasAttribute('aria-orientation')).toBe(false);
   });
 
   it('keeps a shown tab in the Tab order while the hidden Help tab is selected', () => {

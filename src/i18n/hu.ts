@@ -11,6 +11,9 @@ const hu: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Alakítsd a telefonokat, táblagépeket és számítógépeket egyetlen szinkronizált vezeték nélküli hangrendszerré. Játssz le együtt zenét, YouTube-videókat és rendszerhangot közvetlenül a böngészőben, telepítés nélkül.',
+  'app.start_failed': 'Az alkalmazást nem sikerült elindítani.',
+  'app.javascript_required':
+    'A MUSIXQUARE használatához JavaScript szükséges. Engedélyezd a JavaScriptet a böngésző beállításaiban, majd próbáld újra.',
 
   // ─── General ─────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -18,6 +21,8 @@ const hu: Record<I18nKey, string> = {
   'common.delete': 'Törlés',
   'common.close': 'Bezárás',
   'common.skip_to_content': 'Ugrás a tartalomhoz',
+  'common.skip_to_chat': 'Ugrás a csevegéshez',
+  'common.skip_to_settings': 'Ugrás az Opciókhoz',
   'common.reset': 'Visszaállítás',
   'common.clear_input': 'Beírt szöveg törlése',
   'common.refresh': 'Frissítés',
@@ -91,8 +96,8 @@ const hu: Record<I18nKey, string> = {
   'account.deleted': 'A fiókod törölve lett',
   'account.delete_failed':
     'Nem sikerült megerősíteni, hogy a fiók törlődött-e\nHamarosan nyisd meg újra a fiókablakot, és ellenőrizd',
-  'common.previous': 'Vissza',
-  'common.next_desc': 'Tovább',
+  'common.previous': 'Előző dia',
+  'common.next_desc': 'Következő dia',
   'common.volume_percent': 'Hangerő: {{val}}%',
   'common.youtube_device_volume': 'A YouTube hangerejét az eszköz hangerőgombjaival állítsd be',
   'common.muted': 'Némítva',
@@ -108,10 +113,11 @@ const hu: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Kezdőlap',
+  'nav.home_new_chat': 'Kezdőlap, új üzenetek a csevegésben',
   'nav.playlist': 'Lejátszási lista',
-  'nav.settings': 'Beállítások',
+  'nav.settings': 'Opciók',
   'nav.help': 'Súgó',
-  'nav.connect': 'Kapcsolódás',
+  'nav.connect': 'Kapcsolat',
   'nav.playlist_compact': 'Lista',
   'nav.connect_compact': 'Kapcsolat',
   'nav.settings_compact': 'Opciók',
@@ -156,12 +162,21 @@ const hu: Record<I18nKey, string> = {
   'player.play_speakers': 'Használat hangszóróként',
   'player.auto_sync_label': 'Automatikus (ms)',
   'player.manual_sync_label': 'Kézi szinkronizálás (ms)',
+  'player.manual_sync_hint':
+    'Ha ennek az eszköznek a hangja késik, nyomd meg a + gombot, ha siet, a - gombot',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Ugrás az aktuális számhoz',
   'playlist.item_tracks_aria': '{{title}} számai',
   'playlist.reorder_handle': '{{title}} átrendezése, {{position}}. hely',
+  'playlist.move_up': 'Mozgatás felfelé',
+  'playlist.move_down': 'Mozgatás lefelé',
   'playlist.reorder_position': '{{title}}, {{position}}. hely, összesen {{total}}',
+  'playlist.reorder_lifted':
+    'Felemelve. {{title}}, {{position}}. hely, összesen {{total}}. Mozgasd a nyílbillentyűkkel vagy a Mozgatás felfelé és a Mozgatás lefelé gombbal, majd a fogantyú újbóli megnyomásával tedd le.',
+  'playlist.reorder_dropped': 'Letéve. {{title}}, {{position}}. hely, összesen {{total}}',
+  'playlist.reorder_cancelled':
+    'Az átrendezés megszakítva. {{title}}, {{position}}. hely, összesen {{total}}',
   'playlist.reorder_failed': 'Nem sikerült áthelyezni a számot',
   'playlist.repeat_all': 'Az összes szám ismétlése bekapcsolva',
   'playlist.repeat_one': 'Az aktuális szám ismétlése bekapcsolva',
@@ -215,6 +230,8 @@ const hu: Record<I18nKey, string> = {
   'settings.language_desc': 'Válassz nyelvet, vagy használd a rendszer nyelvét.',
   'settings.theme_desc': 'Válassz világos vagy sötét témát.',
   'player.visualizer_mode_hint': 'Válaszd ki a hang megjelenítési módját.',
+  'player.visualizer_help':
+    'A kezdőlapon a hangmegjelenítőt megnyomva válthatsz a kör és a spektrum között.',
   'settings.ui_sounds_desc':
     'Kapcsold be vagy ki az értesítések, belépések, kilépések és érintések hangját.',
   'settings.reverb_desc': 'Állítsd be a hang zengetését és rezonanciáját.',
@@ -231,7 +248,7 @@ const hu: Record<I18nKey, string> = {
   'settings.light': 'Világos',
   'player.visualizer_circular': 'Kör',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Nyelv',
+  'settings.language': 'Nyelv · Language',
   'settings.language_select': 'Kiválasztás',
   'settings.language_system': 'Rendszer',
   'settings.language_dialog_title': 'Nyelv kiválasztása',
@@ -306,13 +323,13 @@ const hu: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Eltávolítod az összes {{name}} néven csatlakoztatott eszközt?',
   'connect.device_toggle': '{{name}} csatlakoztatott eszközei',
   'connect.device_label': '{{platform}} eszköz ({{code}})',
-  'connect.platform_other': 'Egyéb',
+  'connect.device_label_other': 'Egyéb eszköz ({{code}})',
   'connect.current_device': 'Ez az eszköz',
   'connect.no_session': 'Előbb hozz létre egy szobát',
   'connect.generating_qr': 'QR-kód létrehozása...',
   'connect.qr_load_failed': 'Nem sikerült betölteni a QR-kódot',
   'connect.kick_title': 'Eszköz eltávolítása',
-  'connect.kick_message': 'Eltávolítod ezt az eszközt a szobából: {{name}}?',
+  'connect.kick_message': 'Eltávolítod a szobából: {{name}}?',
   'connect.kick_yes': 'Eltávolítás',
   'connect.kick_no': 'Nem',
   'connect.kicked_title': 'Eltávolítva',
@@ -378,20 +395,22 @@ const hu: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Bármikor meghívhatsz egy másik eszközt.',
   'demo.session_body_connected':
     'Jelenleg {{count}} eszköz csatlakozik.\nÁllíts be mindegyikhez egy szerepet.',
-  'demo.session_body_alone': 'Jelenleg csak ez az eszköz szól.\nHívj meg most egy másik eszközt.',
+  'demo.session_body_alone':
+    'Jelenleg csak ez az eszköz csatlakozik.\nHívj meg most egy másik eszközt.',
   'demo.effects_step_title': 'Alakítsd ki a prémium hangzást.',
   'demo.effects_step_subtitle':
-    'Ezeket a speciális akusztikai beállításokat bármikor finomhangolhatod a Beállításokban.',
+    'Ezeket a speciális akusztikai beállításokat bármikor finomhangolhatod az Opciókban.',
   'demo.finish_step_title': 'Minden készen áll!',
   'demo.finish_step_subtitle': 'Vágj bele a közös lejátszásba.',
   'demo.track_list_label': 'Bemutatószámok listája',
   'demo.host_only_exit': 'Ezt csak a házigazda nyomhatja meg',
+  'demo.host_ended': 'A házigazda befejezte a bemutatót',
   'demo.external_playback_stopped':
-    'A bemutató mód leállította a YouTube vagy a rendszerhang aktuális lejátszását',
+    'A bemutató leállította a YouTube vagy a rendszerhang aktuális lejátszását',
   'setup.how_to_connect': 'Csatlakozás menete',
   'setup.set_role': 'Állítsd be az eszköz szerepét',
   'setup.what_sound': 'Mit játsszon le ez az eszköz?',
-  'setup.change_later': 'Ezt bármikor módosíthatod a Beállításokban.',
+  'setup.change_later': 'Ezt bármikor módosíthatod az Opciókban.',
   'setup.welcome_title': 'Üdvözlünk',
   'setup.join_session_subtitle': 'Csatlakozni készülsz ehhez a szobához: {{code}}.',
   'setup.select_role': 'Válassz szerepet',
@@ -449,6 +468,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Lassú mód kikapcsolva',
   'chat.cmd_slowmode_wait': 'Várj {{sec}} másodpercet a küldés előtt',
   'chat.cmd_notice_prefix': 'Közlemény',
+  'chat.cmd_notice_off': 'A közlemény mindenkinél eltávolítva',
   'chat.system_sender': 'RENDSZER',
   'chat.bot_unavailable': 'A BOT csak PRO-szobákban érhető el',
   'chat.bot_processing': 'A BOT dolgozik a kérésen...',
@@ -467,7 +487,7 @@ const hu: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Ez az eszköz nem tudja lejátszani az aktuális számot.',
   'chat.system_audio_started_system_message':
-    'Elindult a rendszerhang megosztása. A házigazda és a résztvevők eszközei közötti kis késés normális. A visszhang elkerüléséhez csökkentsd a házigazda eszközének hangerejét.',
+    'Elindult a rendszerhang megosztása. A házigazda és a résztvevők eszközei közötti kis késés normális. A visszhang elkerüléséhez csökkentsd minél jobban a házigazda eszközének hangerejét.',
   'chat.system_audio_stopped_system_message':
     'A rendszerhang megosztása véget ért. A házigazda ismét felhangosíthatja az eszközét, hogy az újból hangszóróként működjön.',
   'chat.remote_upload_limited_system_message':
@@ -481,19 +501,23 @@ const hu: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'A házigazda eszköze nem válaszol. A szoba instabil lehet',
   'chat.host_back_system_message': 'A házigazda visszatért',
+  'chat.missed_while_disconnected':
+    'A kapcsolat megszakadása alatt küldött üzenetek nem jeleníthetők meg',
   'chat.pinned_close': 'Közlemény bezárása',
   'chat.cmd_whisper_from': 'Privát üzenet tőle: {{name}}',
   'chat.cmd_whisper_to': 'Privát üzenet neki: {{name}}',
+  'chat.preview_whisper_from': 'Privát · {{name}}',
+  'chat.preview_whisper_to': 'Privát neki: {{name}}',
   'chat.cmd_target_not_found': 'Az eszköz nem található: {{target}}',
   'chat.cmd_no_permission': 'Nincs jogosultságod',
-  'chat.cmd_nick_changed': 'A név erre változott: {{name}}',
+  'chat.cmd_nick_changed': 'A becenév erre változott: {{name}}',
   'chat.cmd_already_op': '{{name}} már adminisztrátor',
   'chat.cmd_not_op': '{{name}} nem adminisztrátor',
   'chat.cmd_help_title': 'Elérhető parancsok',
   'chat.cmd_help_target_hint': '* Az [eszköz] egyedi szám (például #1)',
   'chat.cmd_unknown': 'Ismeretlen parancs: /{{cmd}}',
   'chat.cmd_usage': 'Használat: {{usage}}',
-  'chat.cmd_users_title': 'Csatlakozott felhasználók',
+  'chat.cmd_users_title': 'Csatlakozott résztvevők',
 
   'chat.cmd_users_me': 'én',
 
@@ -508,7 +532,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [másodperc]',
   'chat.cmd_u_w': '/w [eszköz] [üzenet]',
   'chat.cmd_u_whisper': '/whisper [eszköz] [üzenet]',
-  'chat.cmd_u_notice': '/notice [üzenet]',
+  'chat.cmd_u_notice': '/notice [üzenet | off]',
   'chat.cmd_u_nick': '/nick [új név]',
   'chat.cmd_u_kick': '/kick [eszköz]',
   'chat.cmd_u_op': '/op [eszköz]',
@@ -516,7 +540,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [eszköz]',
   'chat.cmd_u_unmute': '/unmute [eszköz]',
   'chat.cmd_d_help': 'Parancslista',
-  'chat.cmd_d_users': 'Csatlakozott felhasználók megtekintése',
+  'chat.cmd_d_users': 'Csatlakozott résztvevők megtekintése',
   'chat.cmd_d_bot': 'A lejátszási lista kezelése AI segítségével',
   'chat.cmd_d_clear': 'Csevegési előzmények törlése',
   'chat.cmd_d_screensaver': 'Képernyőkímélő megnyitása',
@@ -536,6 +560,7 @@ const hu: Record<I18nKey, string> = {
   'chat.debug_copied':
     'A hibakeresési adatok kimásolva\nHa hibát találtál, küldd el őket a fejlesztőnek',
   'chat.seek_to': 'Ugrás ide: {{time}}',
+  'chat.seek_past_end': 'Ez a szám rövidebb, mint {{time}}',
   'chat.copied': 'Üzenet kimásolva',
   'chat.copy_hint': 'Az üzenet másolásához nyomd meg az Entert',
 
@@ -547,7 +572,7 @@ const hu: Record<I18nKey, string> = {
   'youtube.watch_together': 'Közös YouTube-nézés',
   'youtube.ready': 'A YouTube készen áll!\nNyomd meg a Lejátszás gombot',
   'youtube.thumbnail': 'YouTube előnézeti kép',
-  'youtube.load_fail': 'Nem sikerült betölteni a YouTube API-t\nEllenőrizd a kapcsolatot!',
+  'youtube.load_fail': 'Nem sikerült betölteni a YouTube-ot\nEllenőrizd az internetkapcsolatot',
   'youtube.video_unavailable': 'A videó nem érhető el, ugrás a következő számra',
   'youtube.load_timeout': 'A YouTube betöltése túllépte az időkorlátot\nPróbáld újra',
   'youtube.invalid_link': 'Érvénytelen YouTube-hivatkozás',
@@ -556,17 +581,26 @@ const hu: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Adj meg YouTube-hivatkozást vagy keresőkifejezést',
   'youtube.fetching_info': 'Videóadatok betöltése...',
   'youtube.fetch_failed': 'Nem sikerült betölteni a videó adatait',
+  'youtube.link_refused':
+    'Ez a hivatkozás nem adható hozzá\nLehet, hogy privát, törölték, vagy a YouTube-on kívül nem engedélyezett',
+  'youtube.playlist_too_long': 'A lejátszási lista túl hosszú\nLegfeljebb 5 000 videó adható hozzá',
+  'youtube.playlist_name_unknown': 'A lejátszási lista neve nem elérhető, de hozzáadható',
+  'youtube.playlist_refused_video_added':
+    'Nem sikerült betölteni a lejátszási listát, csak ez a videó kerül be',
   'youtube.enter_link_toast': 'Adj meg egy YouTube-hivatkozást',
-  'youtube.open_link': 'YouTube-hivatkozás megnyitása',
   'youtube.tap_to_play': 'KOPPINTS A LEJÁTSZÁSHOZ',
   'youtube.added_to_playlist': 'Hozzáadva a lejátszási listához',
   'youtube.loading_large_playlist': 'Nagy lejátszási lista betöltése...',
   'youtube.indexing_playlist': 'Lejátszásilista-elemek elemzése...',
   'youtube.search_button': 'Keresés',
   'youtube.search_prompt': 'Videók kereséséhez nyomd meg az Entert vagy a Keresés gombot',
+  'youtube.search_prompt_long':
+    'Az első 120 karakterrel való kereséshez nyomd meg az Entert vagy a Keresés gombot',
   'youtube.searching': 'Keresés a YouTube-on...',
   'youtube.search_no_results': 'Nem található videó',
-  'youtube.search_failed': 'A YouTube-keresés nem érhető el',
+  'youtube.search_failed': 'Nem sikerült keresni a YouTube-on\nPróbáld újra egy pillanat múlva',
+  'youtube.search_limited':
+    'A keresés most nem érhető el\nIllessz be egy YouTube-hivatkozást a hozzáadáshoz',
   'youtube.search_selected': 'A kiválasztott videó hozzáadható',
   'youtube.search_results': 'YouTube-keresési eredmények',
   'youtube.live_sync_warning': 'Az élő közvetítések nehezen szinkronizálhatók pontosan',
@@ -601,6 +635,7 @@ const hu: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'A házigazda megszakította a kapcsolatot',
   'toast.host_background_blocked':
     'A házigazda eszköze háttérbe került\nÚjra vezérelhetsz, ha a házigazda megnyitja az alkalmazást',
+  'toast.host_demo_blocked': 'A házigazda éppen a bemutatót futtatja\nPróbáld újra, ha véget ért',
   'toast.host_unresponsive_chat':
     'Nem sikerült elküldeni az üzenetet\nA házigazda eszköze nem válaszol',
   'toast.host_unresponsive_blocked':
@@ -612,7 +647,9 @@ const hu: Record<I18nKey, string> = {
   'toast.email_copied': 'E-mail-cím kimásolva!',
   'toast.settings_sync_enabled': 'Beállításszinkronizálás bekapcsolva',
   'toast.settings_sync_admin_required':
-    'Beállításszinkronizálás bekapcsolva\nEhhez az eszközhöz kapcsold ki a Beállításokban',
+    'Beállításszinkronizálás bekapcsolva\nEhhez az eszközhöz kapcsold ki az Opciókban',
+  'toast.language_load_failed':
+    'Nem sikerült betölteni a nyelvet\nEllenőrizd az internetkapcsolatot',
   'toast.virtual_bass_on': 'Virtuális mélyhang bekapcsolva',
   'toast.virtual_bass_off': 'Virtuális mélyhang kikapcsolva',
   'toast.virtual_treble_on': 'Virtuális magashang bekapcsolva',
@@ -648,7 +685,7 @@ const hu: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Nincs hozzáadható támogatott hangfájl',
   'dialog.large_room_file.title': 'Fájlmegosztás nagy szobában',
   'dialog.large_room_file.message':
-    'Azonos hálózaton a közvetlen fájlátvitel a házigazdán felül legfeljebb 8 résztvevői eszközig stabil. Nagyobb helyi szobákban a fájlok Cloudflare R2-n keresztül terjeszthetők.\n\nFolytatod?',
+    'Több mint 8 résztvevői eszköz van ugyanazon a hálózaton, ezért a fájlok internetes szerveren keresztül mennek. Ez tovább tarthat, és a 200 MB-nál nagyobb fájlok nem küldhetők el.\n\nFolytatod?',
   'dialog.continue': 'Folytatás',
   'toast.sync_reset': 'Szinkronizálási eltolás nullázva',
   'toast.stop_sent': 'Leállítási kérés elküldve',
@@ -672,13 +709,13 @@ const hu: Record<I18nKey, string> = {
     'Az automatikus szinkronizálás most futott le\nHa továbbra is késést észlelsz, állítsd be most az értéket',
   'toast.playlist_ended': 'A lejátszási lista utolsó médiaeleme véget ért',
   'toast.connection_closing': 'A kapcsolat megszakadt, a beállítás nem szinkronizálódott',
-  'toast.host_changed_setting': 'A beállítások módosultak',
+  'toast.host_changed_setting': 'A szoba hangereje vagy hangeffektusai megváltoztak',
   'toast.session_mismatch': 'A munkamenetek nem egyeznek\nA fájlátvitel újraindul',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Bemutatószám betöltése a kiszolgálóról...',
   'transfer.demo_loaded': 'A bemutatószám készen áll',
-  'transfer.demo_load_fail': 'A bemutató betöltése sikertelen:',
+  'transfer.demo_load_fail': 'A bemutató betöltése sikertelen\nPróbáld újra egy pillanat múlva',
   'transfer.demo_loading_short': 'Bemutatószám betöltése...',
   'transfer.file_requesting': 'Fájl kérése...',
   'transfer.file_sending': 'Fájl küldése…',
@@ -736,12 +773,13 @@ const hu: Record<I18nKey, string> = {
   'error.peer_unavailable': 'A szoba nem található\nEllenőrizd újra a kódot',
   'error.host_left': 'Úgy tűnik, a házigazda kilépett a szobából',
   'error.network_issue': 'Hálózati probléma van\nEllenőrizd az internetkapcsolatot',
-  'error.signal_server_fail': 'A jelzéskiszolgáló nem érhető el\nPróbáld újra hamarosan',
+  'error.signal_server_fail': 'A szobakiszolgáló nem érhető el\nPróbáld újra hamarosan',
   'error.server_disconnected': 'Megszakadt a kapcsolat a kiszolgálóval',
   'error.session_id_unavailable': 'A szobaazonosító nem érhető el\nPróbáld újra',
-  'error.webrtc_failed': 'A WebRTC-kapcsolat sikertelen\nEllenőrizd a böngésző beállításait',
+  'error.webrtc_failed':
+    'Nem sikerült összekapcsolni az eszközöket\nPróbáld meg másik hálózattal vagy böngészővel',
   'error.browser_unsupported':
-    'Ez a böngésző nem támogat valós idejű kapcsolatokat\nPróbáld a Chrome-ot vagy a Safarit',
+    'Ez a böngésző nem támogat valós idejű kapcsolatokat\nPróbáld a Chrome vagy a Safari legújabb verzióját',
   'error.ssl_required': 'Biztonságos kapcsolat (HTTPS) szükséges',
   'error.room_password_required': 'Ehhez a szobához jelszó szükséges.',
   'error.room_password_invalid': 'A szobajelszó nem egyezik.',
@@ -783,17 +821,18 @@ const hu: Record<I18nKey, string> = {
   'dialog.keep_open_message_pro':
     'Ha másik alkalmazásra váltasz, vagy kikapcsol a képernyő, a YouTube-számok leállhatnak, vagy elcsúszhat a szinkronizálásuk.',
   'dialog.sw_update_title': 'Frissítés',
-  'dialog.sw_update_msg': 'Új verzió érhető el\nA frissítéshez töltsd újra az oldalt',
+  'dialog.sw_update_msg': 'Új verzió érhető el\nA használatához frissítsd az oldalt',
   'dialog.sw_update_apply': 'Alkalmaz',
   'dialog.sw_update_apply_msg': 'Új verzió érhető el.\nHa alkalmazod, az oldal újratöltődik.',
   'dialog.sw_update_room_host_msg':
     'Új verzió érhető el.\nAz alkalmazásához újra meg kell nyitnod a szobát.',
   'dialog.sw_update_room_guest_msg':
     'Új verzió érhető el.\nAz alkalmazásához újra csatlakoznod kell a szobához.',
-  'dialog.feature_refresh_title': 'Újratöltés szükséges',
+  'dialog.feature_refresh_title': 'Frissítés szükséges',
   'dialog.feature_refresh_msg':
-    'A MUSIXQUARE frissült.\nA zavartalan használathoz töltsd újra az oldalt.',
+    'A MUSIXQUARE frissült.\nA zavartalan használathoz frissítsd az oldalt.',
   'dialog.reconnect_ask': 'Újracsatlakozol?',
+  'dialog.last_message_unconfirmed': 'Lehet, hogy az utolsó üzeneted nem érkezett meg',
   'dialog.reconnect': 'Újrakapcsolás',
   'dialog.go_back': 'Vissza',
   'dialog.step_next': 'Tovább',
@@ -924,17 +963,17 @@ const hu: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'Tetszik a MUSIXQUARE? Alkalmazásként is telepítheted.<ul class="help-list"><li><strong>iOS:</strong> Megosztás → Hozzáadás a Főképernyőhöz</li><li><strong>Android:</strong> Menü → Alkalmazás telepítése</li><li><strong>Windows:</strong> Telepítés ikon a címsorban</li><li><strong>macOS:</strong> Megosztás → Hozzáadás a Dockhoz</li></ul>',
+    'Tetszik a MUSIXQUARE? Alkalmazásként is telepítheted.<ul class="help-list"><li><strong>iOS:</strong> Megosztás → Hozzáadás a Főképernyőhöz</li><li><strong>Android:</strong> Menü → Alkalmazás telepítése</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Telepítés ikon a címsorban</li><li><strong>macOS (Safari):</strong> Megosztás → Hozzáadás a Dockhoz</li></ul>',
   'help.local_recommended_html':
-    'A hangmegosztás azonos hálózaton a legstabilabb.<ul class="help-list"><li>A távoli résztvevők ugyanazokat a funkciókat használhatják, de egy fájl legfeljebb 200 MB lehet, és a rendszerhang megosztása 2 óra után automatikusan véget ér.</li><li>A távoli résztvevők egy internetes szerveren keresztül csatlakoznak, ezért a hálózati viszonyoktól függően nőhet a késés vagy meghiúsulhat a fogadás.</li><li>A VPN vagy a korlátozott hálózat instabillá teheti a kapcsolatot.</li></ul>',
+    'A hangmegosztás azonos hálózaton a legstabilabb.<ul class="help-list"><li>A távoli résztvevők ugyanazokat a funkciókat használhatják, de egy fájl legfeljebb 200 MB lehet, és a rendszerhang megosztása 2 óra után automatikusan véget ér.</li><li>A távoli résztvevők az interneten keresztül csatlakoznak, ezért a hálózati viszonyoktól függően a hang késhet vagy elmaradhat.</li><li>A VPN vagy a korlátozott hálózat instabillá teheti a kapcsolatot.</li></ul>',
   'setup.how_to_connect_html':
     'A kapcsolódáshoz add meg a házigazdától kapott <strong>hatjegyű kódot</strong>.<ul class="help-list"><li><strong>Házigazda:</strong> „Szoba létrehozása” → kód megtekintése</li><li><strong>Résztvevő:</strong> „Csatlakozás szobához” → kód megadása</li><li>Legfeljebb <strong>100 eszköz csatlakozhat a házigazdával együtt</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Minden résztvevő kiválaszt egy <strong>szerepet (kimeneti csatornát)</strong>.<ul class="help-list"><li><strong>Közép:</strong> sztereó (alapértelmezett) kimenet</li><li><strong>Bal:</strong> <bdi dir="ltr">L</bdi> csatorna kimenete</li><li><strong>Jobb:</strong> <bdi dir="ltr">R</bdi> csatorna kimenete</li><li><strong>Mély:</strong> kevert mélyfrekvenciás kimenet</li></ul>A szerepek bármikor módosíthatók a <strong>Beállításokban</strong>.',
+    'Minden résztvevő kiválaszt egy <strong>szerepet</strong>.<ul class="help-list"><li><strong>Közép:</strong> bal és jobb hang együtt (alapértelmezett)</li><li><strong>Bal:</strong> csak a bal oldali hang</li><li><strong>Jobb:</strong> csak a jobb oldali hang</li><li><strong>Mély:</strong> csak a mély hangok</li></ul>A szerepek bármikor módosíthatók az <strong>Opciókban</strong>.',
   'player.play_media_action_html':
-    'A házigazdának 3 lehetősége van.<ul class="help-list"><li><strong>Helyi fájl betöltése:</strong> zene kiválasztása az eszközről. Támogatja a pontos szinkronizálást</li><li><strong>Közös YouTube-nézés:</strong> videók és lejátszási listák támogatása. Nincs csatornaszétválasztás vagy hangeffektus</li><li><strong>Rendszerhang megosztása:</strong> akkor érhető el, ha a házigazda Chromium-alapú böngészőt használ számítógépen</li></ul>',
+    'Médiát a házigazda vagy a szobatulajdonos, valamint a „Média kezelése” jogosultsággal rendelkező adminisztrátorok választhatnak.<ul class="help-list"><li><strong>Helyi fájl betöltése:</strong> válassz zenefájlokat az eszközödről. Pontosan szinkronizálódnak.</li><li><strong>YouTube:</strong> válassz videót vagy lejátszási listát. A bal és jobb hang szétválasztása és a hangeffektusok nem érhetők el.</li><li><strong>Rendszerhang:</strong> csak a házigazdának vagy a szobatulajdonosnak, számítógépen, Chromium-alapú böngészőben. Legfeljebb 4 eszköz csatlakozhat, a megosztó eszközzel együtt.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Megadtad a kódot, de nem tudsz csatlakozni:</strong> ellenőrizd a kódot, majd próbáld újra hamarosan. A vállalati, iskolai vagy VPN-hálózatok korlátozhatják a kapcsolatot.</li><li><strong>Instabil kapcsolat:</strong> a helyi résztvevők menjenek közelebb az útválasztóhoz, a távoli résztvevők pedig használjanak stabil internetkapcsolatot.</li><li><strong>Egyéb problémák:</strong> ellenőrizd a hálózat állapotát, és indítsd újra az alkalmazást minden eszközön. Ha kérdésed van, nézd meg a <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GYIK-et</a>, vagy írj az oldal alján látható e-mail-címre.</li></ul>',
+    '<ul class="help-list"><li><strong>Megadtad a kódot, de nem tudsz csatlakozni:</strong> ellenőrizd a kódot, majd próbáld újra hamarosan. A vállalati, iskolai vagy VPN-hálózatok korlátozhatják a kapcsolatot.</li><li><strong>Instabil kapcsolat:</strong> a helyi résztvevők menjenek közelebb az útválasztóhoz, a távoli résztvevők pedig használjanak stabil internetkapcsolatot.</li><li><strong>Nincs hang:</strong> növeld a hangerőt az eszközön és az alkalmazásban. iPhone-on a néma módot is kapcsold ki.</li><li><strong>Az eszközök nem egyszerre szólnak:</strong> nyomd meg a „Szinkron” gombot. Ha egy eszköz még mindig késik vagy siet, állítsd be az értékét a megnyíló ablakban.</li><li><strong>Egyéb problémák:</strong> ellenőrizd a hálózat állapotát, és indítsd újra az alkalmazást minden eszközön. Az <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">állapotoldalon</a> láthatod, hogy működik-e a szolgáltatás. Ha kérdésed van, nézd meg a <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GYIK-et</a>, vagy írj az oldal alján látható e-mail-címre.</li></ul>',
   'chat.peer_connected': '{{name}} csatlakozott',
   'chat.peers_connected': '{{count}} résztvevő csatlakozott',
   'chat.tracks_added': '{{name}} hozzáadott {{count}} számot',
@@ -957,7 +996,7 @@ const hu: Record<I18nKey, string> = {
     'Állítsd be minden eszköz szerepét.<br>Játszd le külön a bal és jobb csatornát,<br>és érezd a mélynyomó erőteljes basszusát.',
   'setup.advanced_audio_desc_html':
     'A házigazda beállításai szerint<br>zengetés, hangszínszabályzó, virtuális effektusok<br>és még sok más érvényesül az egész rendszerben.',
-  'youtube.enter_link_desc_html': 'Csak nyilvános videók vagy lejátszási listák játszhatók le.',
+  'youtube.enter_link_desc_html': 'Privát videók és lejátszási listák nem játszhatók le.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Rendszerhang',
@@ -973,11 +1012,12 @@ const hu: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     '{{name}} rendszerhang-kapcsolata instabil\nÚjracsatlakozás folyamatban',
   'system_audio.capture_denied': 'Hangmegosztás megszakítva',
-  'system_audio.no_audio_track': 'A „Hang megosztása” nem volt bekapcsolva\nPróbáld újra',
+  'system_audio.no_audio_track':
+    'A megosztási ablakban nem volt bekapcsolva a hang\nKapcsold be, és próbáld újra',
   'system_audio.stop': 'Megosztás leállítása',
   'system_audio.stop_compact': 'Leállítás',
   'system_audio.started':
-    'A rendszerhang kis késéssel érkezhet\nHa lehet, csökkentsd a forrás hangerejét',
+    'A rendszerhang kis késéssel érkezhet\nVedd a lehető leghalkabbra ezt az eszközt',
   'system_audio.stopped': 'A rendszerhang megosztása véget ért\nA lejátszási lista folytatódik',
   'system_audio.host_channel_locked': 'Rendszerhang megosztása közben nem módosíthatók a szerepek',
   'system_audio.effects_guest_only':
@@ -998,7 +1038,7 @@ const hu: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Szolgáltatási tudnivalók',
   'legal.content_html':
-    '<strong>Adatvédelmi szabályzat</strong><br><span data-legal-standard-storage>Azonos hálózaton a munkamenet tartalmának nagy része közvetlenül az eszközök között halad. A jelzéskiszolgáló csak rövid ideig dolgozza fel a szoba működéséhez, a hitelesítéshez és az újracsatlakozáshoz szükséges adatokat; egyes távoli vagy nagy munkamenetek adatai a Cloudflare-en keresztül haladnak. A távoli fájlok legfeljebb 24 óráig maradnak a Cloudflare privát tárhelyén; ideiglenes letöltési hozzáférést csak a szoba résztvevői kapnak. A MUSIXQUARE kizárólag a szolgáltatás nyújtása, működtetése és védelme érdekében fér hozzá az adatokhoz, elemzi vagy őrzi meg őket.</span><span data-legal-pro-storage>A PRO-szobák a működéshez szükséges munkamenet-, résztvevő-, lejátszásilista-, lejátszási és feltöltési állapotot a Cloudflare-en tárolják. A lejátszási lista eredeti fájljai a Cloudflare privát tárhelyén maradnak; csak a szoba résztvevői tölthetik le őket rövid élettartamú URL-címeken keresztül. A fájlok törlődnek, amikor egy szobaadminisztrátor eltávolítja őket a lejátszási listáról, vagy az üzemeltető törli a szoba adatait. A MUSIXQUARE kizárólag a szolgáltatás nyújtása, működtetése és védelme érdekében fér hozzá az adatokhoz, elemzi vagy őrzi meg őket.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>Szerzői jogi közlemény</strong><br>A MUSIXQUARE-en keresztül megosztott tartalom az adott jogtulajdonosok tulajdona. A rendszerhang és a fájlok megosztása személyes használatra szolgál. A szerzői joggal védett tartalom jogosulatlan terjesztéséért vagy nyilvános közvetítéséért a felhasználó felel. A YouTube-megosztás a hivatalos lejátszási módot használja, a megtekintések és a jogkezelés pedig a szolgáltatás szabályzatait és a jogtulajdonosok beállításait követi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>Felelősségkizárás</strong><br>A MUSIXQUARE ingyenesen használható. Egyes funkciók külső szolgáltatásokra, például a YouTube-ra vagy a Cloudflare-re támaszkodnak, ezért azok módosulása vagy kiesése átmeneti korlátozásokat okozhat. A valós idejű hangszinkronizálás és a távoli megosztás minősége jelentősen változhat a hálózattól, a böngésző szabályaitól és az eszköz teljesítményétől függően. Wi-Fi nélkül mobiladat-forgalmi díjak merülhetnek fel. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Névjegy</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Történet</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dizájn</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Fordítás</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Adatvédelmi szabályzat</strong><br><span data-legal-standard-storage>Azonos hálózaton a munkamenet tartalmának nagy része közvetlenül az eszközök között halad. A jelzéskiszolgáló csak rövid ideig dolgozza fel a szoba működéséhez, a hitelesítéshez és az újracsatlakozáshoz szükséges adatokat; egyes távoli vagy nagy munkamenetek adatai a Cloudflare-en keresztül haladnak. A távoli fájlok legfeljebb 24 óráig maradnak a Cloudflare privát tárhelyén; ideiglenes letöltési hozzáférést csak a szoba résztvevői kapnak. A MUSIXQUARE kizárólag a szolgáltatás nyújtása, működtetése és védelme érdekében fér hozzá az adatokhoz, elemzi vagy őrzi meg őket.</span><span data-legal-pro-storage>A PRO-szobák a működéshez szükséges munkamenet-, résztvevő-, lejátszásilista-, lejátszási és feltöltési állapotot a Cloudflare-en tárolják. A lejátszási lista eredeti fájljai a Cloudflare privát tárhelyén maradnak; csak a szoba résztvevői tölthetik le őket rövid élettartamú URL-címeken keresztül. A fájlok törlődnek, amikor egy szobaadminisztrátor eltávolítja őket a lejátszási listáról, vagy az üzemeltető törli a szoba adatait. A MUSIXQUARE kizárólag a szolgáltatás nyújtása, működtetése és védelme érdekében fér hozzá az adatokhoz, elemzi vagy őrzi meg őket.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>Szerzői jogi közlemény</strong><br>A MUSIXQUARE-en keresztül megosztott tartalom az adott jogtulajdonosok tulajdona. A rendszerhang és a fájlok megosztása személyes használatra szolgál. A szerzői joggal védett tartalom jogosulatlan terjesztéséért vagy nyilvános közvetítéséért a felhasználó felel. A YouTube-megosztás a hivatalos lejátszási módot használja, a megtekintések és a jogkezelés pedig a szolgáltatás szabályzatait és a jogtulajdonosok beállításait követi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>Felelősségkizárás</strong><br>A MUSIXQUARE ingyenesen használható. Egyes funkciók külső szolgáltatásokra, például a YouTube-ra vagy a Cloudflare-re támaszkodnak, ezért azok módosulása vagy kiesése átmeneti korlátozásokat okozhat. A valós idejű hangszinkronizálás és a távoli megosztás minősége jelentősen változhat a hálózattól, a böngésző szabályaitól és az eszköz teljesítményétől függően. Wi-Fi nélkül mobiladat-forgalmi díjak merülhetnek fel. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">További információ</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Névjegy</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Állapot</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Történet</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dizájn</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Fordítás</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default hu;

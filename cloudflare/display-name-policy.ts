@@ -117,6 +117,15 @@ export function hasVisibleDisplayNameContent(value: unknown): boolean {
 }
 
 /**
+ * Chat text needs one character that shows. This only answers the question: the
+ * text itself is sent as written, because joined emoji and several scripts need
+ * the invisible joiners the check skips.
+ */
+export function hasVisibleTextContent(value: unknown): boolean {
+  return sanitizeDisplayNameForValidation(value).trim().length > 0;
+}
+
+/**
  * Validate both the display spelling and its compatibility-normalized form.
  * This closes compatibility-filler aliases without changing the visible NFC
  * spelling stored by account and PRO room services.

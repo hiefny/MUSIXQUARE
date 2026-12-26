@@ -20,6 +20,7 @@ import {
   playAnnouncementSound,
   playChatSystemEventSound,
   playUiTouchSound,
+  playUiTouchSoundForPress,
   resetUiSoundsForTests,
   setUiSoundsEnabled,
 } from '../ui-sounds.ts';
@@ -430,6 +431,24 @@ describe('UI sounds', () => {
       const taken = press(option);
       keepUiTouchSoundForPress(taken);
       onClick(taken);
+      await flushSounds();
+      expect(context.createBufferSource).toHaveBeenCalledOnce();
+    });
+
+    it('plays for a control that stops its click and reports the press itself', async () => {
+      document.body.innerHTML = '<button type="button">Stops its click</button>';
+      const button = document.querySelector('button')!;
+
+      // Off by default, as for every other button.
+      playUiTouchSoundForPress(press(button));
+      setUiSoundsEnabled(true);
+      button.disabled = true;
+      playUiTouchSoundForPress(press(button));
+      await flushSounds();
+      expect(context.createBufferSource).not.toHaveBeenCalled();
+
+      button.disabled = false;
+      playUiTouchSoundForPress(press(button));
       await flushSounds();
       expect(context.createBufferSource).toHaveBeenCalledOnce();
     });

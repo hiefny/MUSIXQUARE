@@ -14,12 +14,17 @@ const fr: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Transformez téléphones, tablettes et ordinateurs en un seul système audio sans fil synchronisé. Profitez ensemble de la musique, de YouTube et de l’audio système dans votre navigateur, sans rien installer.',
+  'app.start_failed': 'Impossible de démarrer l’application.',
+  'app.javascript_required':
+    'MUSIXQUARE nécessite JavaScript. Activez JavaScript dans les réglages de votre navigateur, puis réessayez.',
   // Common
   'common.ok': 'OK',
   'common.cancel': 'Annuler',
   'common.delete': 'Supprimer',
   'common.close': 'Fermer',
   'common.skip_to_content': 'Aller au contenu',
+  'common.skip_to_chat': 'Aller au chat',
+  'common.skip_to_settings': 'Aller aux réglages',
   'common.reset': 'Réinitialiser',
   'common.clear_input': 'Effacer le champ',
   'common.refresh': 'Actualiser',
@@ -93,8 +98,8 @@ const fr: Record<I18nKey, string> = {
   'account.deleted': 'Votre compte a été supprimé',
   'account.delete_failed':
     'Impossible de confirmer la suppression de votre compte\nRouvrez la fenêtre du compte dans un instant pour vérifier',
-  'common.previous': 'Précédent',
-  'common.next_desc': 'Suivant',
+  'common.previous': 'Diapositive précédente',
+  'common.next_desc': 'Diapositive suivante',
   'common.volume_percent': 'Volume : {{val}} %',
   'common.youtube_device_volume':
     'Réglez le volume de YouTube avec les boutons de volume de l’appareil',
@@ -111,6 +116,7 @@ const fr: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'Accueil',
+  'nav.home_new_chat': 'Accueil, nouveaux messages dans le chat',
   'nav.playlist': 'Playlist',
   'nav.settings': 'Réglages',
   'nav.help': 'Aide',
@@ -144,6 +150,8 @@ const fr: Record<I18nKey, string> = {
   'settings.language_desc': 'Choisissez une langue ou utilisez celle du système.',
   'settings.theme_desc': 'Choisissez un thème clair ou sombre.',
   'player.visualizer_mode_hint': 'Choisissez le mode de visualisation du son.',
+  'player.visualizer_help':
+    'Appuyez sur le visualiseur audio de l’accueil pour passer du cercle au spectre et inversement.',
   'settings.ui_sounds_desc':
     'Activez ou désactivez les sons des notifications, des arrivées, des départs et des interactions tactiles.',
   'settings.reverb_desc': 'Réglez la réverbération et la résonance du son.',
@@ -160,7 +168,7 @@ const fr: Record<I18nKey, string> = {
   'settings.light': 'Clair',
   'player.visualizer_circular': 'Circulaire',
   'player.visualizer_spectrum': 'Spectre',
-  'settings.language': 'Langue',
+  'settings.language': 'Langue · Language',
   'settings.language_select': 'Choisir',
   'settings.language_system': 'Système',
   'settings.language_dialog_title': 'Choisir la langue',
@@ -250,12 +258,21 @@ const fr: Record<I18nKey, string> = {
   'player.play_speakers': 'Utiliser comme enceinte',
   'player.auto_sync_label': 'Auto (ms)',
   'player.manual_sync_label': 'Synchronisation manuelle (ms)',
+  'player.manual_sync_hint':
+    'Appuyez sur + si le son de cet appareil est en retard, ou sur - s’il est en avance',
 
   // Playlist
   'playlist.jump_to_current': 'Aller à la piste en cours de lecture',
   'playlist.item_tracks_aria': 'Pistes de {{title}}',
   'playlist.reorder_handle': 'Réorganiser {{title}}, position {{position}}',
+  'playlist.move_up': 'Déplacer vers le haut',
+  'playlist.move_down': 'Déplacer vers le bas',
   'playlist.reorder_position': '{{title}}, position {{position}} sur {{total}}',
+  'playlist.reorder_lifted':
+    'Piste saisie. {{title}}, position {{position}} sur {{total}}. Déplacez-la avec les flèches ou les boutons Déplacer vers le haut et Déplacer vers le bas, puis appuyez de nouveau sur la poignée pour la déposer.',
+  'playlist.reorder_dropped': 'Piste déposée. {{title}}, position {{position}} sur {{total}}',
+  'playlist.reorder_cancelled':
+    'La réorganisation a été annulée. {{title}}, position {{position}} sur {{total}}',
   'playlist.reorder_failed': 'Impossible de déplacer la piste',
   'playlist.repeat_all': 'Répétition de toutes les pistes activée',
   'playlist.repeat_one': 'Répétition de la piste actuelle activée',
@@ -308,7 +325,7 @@ const fr: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Expulser tous les appareils utilisés par {{name}} ?',
   'connect.device_toggle': 'Appareils connectés de {{name}}',
   'connect.device_label': 'Appareil {{platform}} ({{code}})',
-  'connect.platform_other': 'Autre',
+  'connect.device_label_other': 'Autre appareil ({{code}})',
   'connect.current_device': 'Cet appareil',
   'connect.no_session': 'Créez d’abord un salon',
   'connect.generating_qr': 'Génération du code QR…',
@@ -372,7 +389,7 @@ const fr: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Graves',
   'demo.role_center_short': 'Centre',
-  'demo.step_nav_label': 'Étapes de la démo',
+  'demo.step_nav_label': 'Étapes de la visite',
   'demo.step_connect': '1. Connexion',
   'demo.step_role': '2. Rôle',
   'demo.step_effects': '3. Effets',
@@ -382,7 +399,7 @@ const fr: Record<I18nKey, string> = {
   'demo.session_body_connected':
     '{{count}} appareils sont actuellement connectés.\nDéfinissez un rôle pour chaque appareil.',
   'demo.session_body_alone':
-    'Pour l’instant, la lecture se fait uniquement sur cet appareil.\nInvitez-en un autre maintenant.',
+    'Pour l’instant, seul cet appareil est connecté.\nInvitez-en un autre maintenant.',
   'demo.effects_step_title': 'Créez votre expérience sonore haut de gamme.',
   'demo.effects_step_subtitle':
     'Vous pouvez affiner ces effets avancés à tout moment dans les Réglages.',
@@ -390,8 +407,9 @@ const fr: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Lancez-vous et démarrez une lecture synchronisée.',
   'demo.track_list_label': 'Liste des pistes de démo',
   'demo.host_only_exit': 'Seul l’hôte peut appuyer ici',
+  'demo.host_ended': 'L’hôte a terminé la visite',
   'demo.external_playback_stopped':
-    'Le mode démo a arrêté la lecture YouTube ou le partage de l’audio système en cours',
+    'La visite a arrêté la lecture YouTube ou le partage de l’audio système en cours',
   'setup.how_to_connect': 'Comment se connecter',
   'setup.set_role': 'Définir le rôle de cet appareil',
   'setup.what_sound': 'Quel son cet appareil doit-il diffuser ?',
@@ -439,7 +457,7 @@ const fr: Record<I18nKey, string> = {
   'youtube.watch_together': 'Regarder YouTube ensemble',
   'youtube.ready': 'YouTube est prêt !\nAppuyez sur Lecture',
   'youtube.thumbnail': 'Miniature d’aperçu YouTube',
-  'youtube.load_fail': 'Impossible de charger l’API YouTube\nVérifiez votre connexion !',
+  'youtube.load_fail': 'Impossible de charger YouTube\nVérifiez votre connexion Internet',
   'youtube.video_unavailable': 'Vidéo indisponible, passage à la piste suivante',
   'youtube.load_timeout': 'Le chargement de YouTube a pris trop de temps\nVeuillez réessayer',
   'youtube.invalid_link': 'Lien YouTube invalide',
@@ -448,17 +466,27 @@ const fr: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Saisissez un lien YouTube ou une recherche',
   'youtube.fetching_info': 'Chargement des informations de la vidéo…',
   'youtube.fetch_failed': 'Impossible de charger les informations de la vidéo',
+  'youtube.link_refused':
+    'Impossible d’ajouter ce lien\nIl est peut-être privé, supprimé ou non autorisé hors de YouTube',
+  'youtube.playlist_too_long':
+    'La playlist est trop longue\nVous pouvez ajouter jusqu’à 5 000 vidéos',
+  'youtube.playlist_name_unknown': 'Nom de la playlist indisponible, mais vous pouvez l’ajouter',
+  'youtube.playlist_refused_video_added':
+    'Impossible de charger la playlist, seule cette vidéo est ajoutée',
   'youtube.enter_link_toast': 'Veuillez saisir un lien YouTube',
-  'youtube.open_link': 'Ouvrir le lien YouTube',
   'youtube.tap_to_play': 'APPUYER POUR LANCER LA LECTURE',
   'youtube.added_to_playlist': 'Ajouté à la playlist',
   'youtube.loading_large_playlist': 'Chargement d’une playlist volumineuse…',
   'youtube.indexing_playlist': 'Analyse des éléments de la playlist…',
   'youtube.search_button': 'Rechercher',
   'youtube.search_prompt': 'Appuyez sur Entrée ou Rechercher pour trouver des vidéos',
+  'youtube.search_prompt_long':
+    'Appuyez sur Entrée ou Rechercher pour lancer la recherche avec les 120 premiers caractères',
   'youtube.searching': 'Recherche sur YouTube…',
   'youtube.search_no_results': 'Aucune vidéo trouvée',
-  'youtube.search_failed': 'La recherche YouTube est indisponible',
+  'youtube.search_failed': 'Impossible de rechercher sur YouTube\nRéessayez dans un instant',
+  'youtube.search_limited':
+    'La recherche est indisponible pour le moment\nCollez un lien YouTube pour l’ajouter',
   'youtube.search_selected': 'La vidéo sélectionnée est prête à être ajoutée',
   'youtube.search_results': 'Résultats de recherche YouTube',
   'youtube.live_sync_warning': 'Les directs sont difficiles à synchroniser précisément',
@@ -475,7 +503,7 @@ const fr: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Chargement de la piste de démo depuis le serveur…',
   'transfer.demo_loaded': 'Piste de démo prête',
-  'transfer.demo_load_fail': 'Échec du chargement de la démo :',
+  'transfer.demo_load_fail': 'Échec du chargement de la visite\nRéessayez dans un instant',
   'transfer.demo_loading_short': 'Chargement de la piste de démo…',
   'transfer.file_requesting': 'Demande du fichier…',
   'transfer.file_sending': 'Envoi du fichier…',
@@ -525,7 +553,8 @@ const fr: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'La connexion audio système de {{name}} est instable\nTentative de rétablissement',
   'system_audio.capture_denied': 'Le partage audio a été annulé',
-  'system_audio.no_audio_track': '« Partager l’audio » n’a pas été activé\nVeuillez réessayer',
+  'system_audio.no_audio_track':
+    'L’audio n’était pas activé dans la fenêtre de partage\nActivez-le puis réessayez',
   'system_audio.stop': 'Arrêter le partage',
   'system_audio.stop_compact': 'Arrêter',
   'system_audio.started':
@@ -556,7 +585,7 @@ const fr: Record<I18nKey, string> = {
   'toast.device_kicked': 'L’appareil {{name}} a été expulsé',
   'toast.remote_decode_device_wait':
     'Un appareil n’a pas pu décoder cette piste\nLa lecture continue pour les autres',
-  'toast.invite_code_info': '{{count}} connectés | Code {{code}}',
+  'toast.invite_code_info': 'Appareils connectés : {{count}} | Code {{code}}',
   'toast.added_tracks': '{{count}} pistes ajoutées',
   'toast.deleted_tracks': '{{count}} pistes supprimées',
   'toast.copied_tracks': '{{count}} pistes copiées',
@@ -569,6 +598,7 @@ const fr: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'L’hôte a mis fin à la connexion',
   'toast.host_background_blocked':
     'L’appareil de l’hôte est en arrière-plan\nRéessayez quand l’hôte aura rouvert l’application',
+  'toast.host_demo_blocked': 'L’hôte présente la visite\nRéessayez une fois qu’elle est terminée',
   'toast.host_unresponsive_chat':
     'Impossible d’envoyer le message\nL’appareil de l’hôte ne répond pas',
   'toast.host_unresponsive_blocked':
@@ -579,6 +609,8 @@ const fr: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'La synchronisation des réglages est activée',
   'toast.settings_sync_admin_required':
     'La synchronisation des réglages est activée\nSur cet appareil : désactivez-la dans Réglages',
+  'toast.language_load_failed':
+    'Impossible de charger la langue\nVérifiez votre connexion Internet',
   'toast.virtual_bass_on': 'Les graves virtuels sont activés',
   'toast.virtual_bass_off': 'Les graves virtuels sont désactivés',
   'toast.virtual_treble_on': 'Les aigus virtuels sont activés',
@@ -634,7 +666,7 @@ const fr: Record<I18nKey, string> = {
     'La synchronisation automatique vient d’être tentée\nSi le décalage persiste, ajustez la valeur maintenant',
   'toast.playlist_ended': 'La lecture du dernier média est terminée',
   'toast.connection_closing': 'Connexion perdue : le réglage n’a pas été synchronisé',
-  'toast.host_changed_setting': 'Les réglages ont changé',
+  'toast.host_changed_setting': 'Le volume ou les effets audio du salon ont changé',
   'toast.session_mismatch': 'Le salon ne correspond pas\nLe transfert du fichier va être relancé',
 
   // Error
@@ -653,19 +685,20 @@ const fr: Record<I18nKey, string> = {
   'error.host_disconnected': 'Déconnecté de l’hôte',
   'error.host_conn_error': 'Une erreur est survenue lors de la connexion à l’hôte',
   'error.connect_failed': 'Échec de la connexion',
-  'error.peer_not_ready': 'La connexion pair à pair n’est pas encore prête',
+  'error.peer_not_ready': 'La connexion entre les appareils n’est pas encore prête',
   'error.network_init_failed': 'Échec de l’initialisation réseau',
   'error.no_host_id': 'Aucun identifiant d’hôte trouvé',
   'error.peer_unavailable': 'Salon introuvable\nVérifiez de nouveau le code',
   'error.host_left': 'L’hôte semble avoir quitté le salon',
   'error.network_issue': 'Il y a un problème réseau\nVérifiez votre connexion Internet',
   'error.signal_server_fail':
-    'Impossible de joindre le serveur de signalisation\nRéessayez dans un instant',
+    'Impossible de joindre le serveur du salon\nRéessayez dans un instant',
   'error.server_disconnected': 'Déconnecté du serveur',
   'error.session_id_unavailable': 'L’identifiant du salon est indisponible\nVeuillez réessayer',
-  'error.webrtc_failed': 'Échec de la connexion WebRTC\nVérifiez les réglages du navigateur',
+  'error.webrtc_failed':
+    'Impossible de connecter les appareils\nEssayez un autre réseau ou navigateur',
   'error.browser_unsupported':
-    'Ce navigateur ne prend pas en charge les connexions en temps réel\nEssayez Chrome ou Safari',
+    'Ce navigateur ne prend pas en charge les connexions en temps réel\nEssayez la dernière version de Chrome ou Safari',
   'error.ssl_required': 'Une connexion sécurisée (HTTPS) est requise',
   'error.room_password_required': 'Ce salon nécessite un mot de passe.',
   'error.room_password_invalid': 'Le mot de passe du salon ne correspond pas.',
@@ -675,7 +708,7 @@ const fr: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Partage de fichiers dans un grand salon',
   'dialog.large_room_file.message':
-    'Sur le même réseau, le transfert direct de fichiers est stable jusqu’à 8 appareils de participants, sans compter celui de l’hôte. Dans les grands salons locaux, les fichiers peuvent être distribués via Cloudflare R2.\n\nContinuer ?',
+    'Plus de 8 appareils de participants sont sur le même réseau, donc les fichiers passent par un serveur Internet. L’envoi peut prendre plus de temps, et les fichiers de plus de 200 Mo ne peuvent pas être envoyés.\n\nContinuer ?',
   'dialog.continue': 'Continuer',
   'dialog.file_drop.title': 'Ajouter des fichiers locaux',
   'dialog.file_drop.message': 'Ajouter {{count}} fichiers ?',
@@ -724,6 +757,7 @@ const fr: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE a été mis à jour.\nActualisez la page pour continuer à l’utiliser normalement.',
   'dialog.reconnect_ask': 'Voulez-vous vous reconnecter ?',
+  'dialog.last_message_unconfirmed': 'Votre dernier message n’a peut-être pas été remis',
   'dialog.reconnect': 'Se reconnecter',
   'dialog.go_back': 'Retour',
   'dialog.step_next': 'Suivant',
@@ -875,6 +909,7 @@ const fr: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Mode lent désactivé',
   'chat.cmd_slowmode_wait': 'Attendez {{sec}} secondes avant d’envoyer',
   'chat.cmd_notice_prefix': 'Annonce',
+  'chat.cmd_notice_off': 'L’annonce a été retirée pour tout le monde',
   'chat.system_sender': 'SYSTÈME',
   'chat.bot_unavailable': 'Le BOT est disponible uniquement dans les salons PRO',
   'chat.bot_processing': 'Le BOT traite la demande…',
@@ -892,7 +927,7 @@ const fr: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Cet appareil ne peut pas lire la piste en cours.',
   'chat.system_audio_started_system_message':
-    'Le partage de l’audio système a démarré. Une légère latence entre l’hôte et les participants est normale. Nous recommandons de baisser le volume de l’appareil de l’hôte pour éviter les échos.',
+    'Le partage de l’audio système a démarré. Une légère latence entre l’hôte et les participants est normale. Nous recommandons de baisser au maximum le volume de l’appareil de l’hôte pour éviter les échos.',
   'chat.system_audio_stopped_system_message':
     'Le partage de l’audio système est terminé. L’hôte peut remonter le volume de son appareil afin qu’il serve de nouveau d’enceinte.',
   'chat.remote_upload_limited_system_message':
@@ -906,9 +941,13 @@ const fr: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'L’appareil de l’hôte ne répond pas. Le salon peut être instable',
   'chat.host_back_system_message': 'L’hôte est de retour',
+  'chat.missed_while_disconnected':
+    'Les messages envoyés pendant votre déconnexion ne peuvent pas être affichés',
   'chat.pinned_close': 'Masquer l’annonce',
   'chat.cmd_whisper_from': 'Message privé de {{name}}',
   'chat.cmd_whisper_to': 'Message privé envoyé à {{name}}',
+  'chat.preview_whisper_from': 'Privé de {{name}}',
+  'chat.preview_whisper_to': 'Privé à {{name}}',
   'chat.cmd_target_not_found': 'Appareil introuvable : {{target}}',
   'chat.cmd_no_permission': 'Vous n’avez pas les droits nécessaires',
   'chat.cmd_nick_changed': 'Pseudo remplacé par {{name}}',
@@ -930,7 +969,7 @@ const fr: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [secondes]',
   'chat.cmd_u_w': '/w [appareil] [message]',
   'chat.cmd_u_whisper': '/whisper [appareil] [message]',
-  'chat.cmd_u_notice': '/notice [message]',
+  'chat.cmd_u_notice': '/notice [message | off]',
   'chat.cmd_u_nick': '/nick [nouveau pseudo]',
   'chat.cmd_u_kick': '/kick [appareil]',
   'chat.cmd_u_op': '/op [appareil]',
@@ -958,6 +997,7 @@ const fr: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Informations de débogage copiées\nEnvoyez-les au développeur si vous avez rencontré un problème',
   'chat.seek_to': 'Aller à {{time}}',
+  'chat.seek_past_end': 'Cette piste dure moins de {{time}}',
   'chat.copied': 'Message copié',
   'chat.copy_hint': 'Appuyez sur Entrée pour copier ce message',
   'chat.peer_connected': '{{name}} a rejoint le salon',
@@ -975,17 +1015,17 @@ const fr: Record<I18nKey, string> = {
   'chat.limit_reached': 'Longueur maximale du message atteinte',
   'chat.scroll_to_bottom': 'Aller au dernier message',
   'help.install_app_html':
-    'Vous aimez MUSIXQUARE ? Vous pouvez l’installer comme une application.<ul class="help-list"><li><strong>iOS :</strong> Partager → Sur l’écran d’accueil</li><li><strong>Android :</strong> Menu → Installer l’application</li><li><strong>Windows :</strong> Icône d’installation dans la barre d’adresse</li><li><strong>macOS :</strong> Partager → Ajouter au Dock</li></ul>',
+    'Vous aimez MUSIXQUARE ? Vous pouvez l’installer comme une application.<ul class="help-list"><li><strong>iOS :</strong> Partager → Sur l’écran d’accueil</li><li><strong>Android :</strong> Menu → Installer l’application</li><li><strong>Windows / macOS (Chrome, Edge) :</strong> Icône d’installation dans la barre d’adresse</li><li><strong>macOS (Safari) :</strong> Partager → Ajouter au Dock</li></ul>',
   'help.local_recommended_html':
-    'Le partage audio est plus stable sur le même réseau.<ul class="help-list"><li>Les participants distants peuvent utiliser les mêmes fonctionnalités, mais chaque fichier est limité à 200 Mo et le partage de l’audio système prend fin automatiquement après 2 heures.</li><li>Leur connexion passe par un serveur sur Internet ; la latence peut donc augmenter ou la réception échouer selon l’état du réseau.</li><li>Un VPN ou un réseau restreint peut rendre la connexion instable.</li></ul>',
+    'Le partage audio est plus stable sur le même réseau.<ul class="help-list"><li>Les participants distants peuvent utiliser les mêmes fonctionnalités, mais chaque fichier est limité à 200 Mo et le partage de l’audio système prend fin automatiquement après 2 heures.</li><li>Les participants distants se connectent par Internet ; le son peut donc arriver en retard ou ne pas arriver selon l’état du réseau.</li><li>Un VPN ou un réseau restreint peut rendre la connexion instable.</li></ul>',
   'setup.how_to_connect_html':
     'Saisissez le <strong>code à 6 chiffres</strong> de l’hôte pour vous connecter.<ul class="help-list"><li><strong>Hôte :</strong> « Créer un salon » → consulter le code</li><li><strong>Participant :</strong> « Rejoindre un salon » → saisir le code</li><li>Jusqu’à <strong>100 appareils, hôte compris</strong>, peuvent se connecter.</li></ul>',
   'player.play_speakers_html':
-    'Chaque participant sélectionne un <strong>rôle (canal de sortie)</strong>.<ul class="help-list"><li><strong>Centre :</strong> sortie stéréo (par défaut)</li><li><strong>Gauche :</strong> sortie du canal <bdi dir="ltr">G</bdi></li><li><strong>Droite :</strong> sortie du canal <bdi dir="ltr">D</bdi></li><li><strong>Graves :</strong> sortie mixée des basses fréquences</li></ul>Vous pouvez changer de rôle à tout moment dans les <strong>Réglages</strong>.',
+    'Chaque participant sélectionne un <strong>rôle</strong>.<ul class="help-list"><li><strong>Centre :</strong> son gauche et droit ensemble (par défaut)</li><li><strong>Gauche :</strong> son gauche uniquement</li><li><strong>Droite :</strong> son droit uniquement</li><li><strong>Graves :</strong> sons graves uniquement</li></ul>Vous pouvez changer de rôle à tout moment dans les <strong>Réglages</strong>.',
   'player.play_media_action_html':
-    'L’hôte dispose de 3 options.<ul class="help-list"><li><strong>Fichier local :</strong> choisissez de la musique sur votre appareil. Synchronisation précise prise en charge</li><li><strong>Regarder YouTube ensemble :</strong> vidéos et playlists prises en charge. Pas de séparation des canaux ni d’effets audio</li><li><strong>Partage de l’audio système :</strong> disponible lorsque l’hôte utilise un navigateur pour ordinateur basé sur Chromium</li></ul>',
+    'L’hôte ou le propriétaire du salon, ainsi que les administrateurs ayant l’autorisation « Gérer les médias », peuvent choisir les médias.<ul class="help-list"><li><strong>Fichier local :</strong> choisissez des fichiers de musique sur votre appareil. Ils sont synchronisés avec précision.</li><li><strong>YouTube :</strong> choisissez une vidéo ou une playlist. Impossible de séparer le son gauche et droit ou d’utiliser les effets audio.</li><li><strong>Audio système :</strong> réservé à l’hôte ou au propriétaire du salon, dans un navigateur basé sur Chromium sur un ordinateur. Jusqu’à 4 appareils peuvent être connectés, y compris celui qui partage.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Code saisi mais connexion impossible :</strong> Vérifiez le code puis réessayez dans un instant. Les réseaux d’entreprise, d’école ou les VPN peuvent limiter la connexion.</li><li><strong>Connexion instable :</strong> Les participants locaux devraient rester plus près du routeur, et les participants distants utiliser une connexion Internet stable.</li><li><strong>Autres problèmes :</strong> Vérifiez l’état du réseau et redémarrez l’application sur tous les appareils. Pour toute question, consultez la <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> ou contactez-nous via l’e-mail tout en bas.</li></ul>',
+    '<ul class="help-list"><li><strong>Code saisi mais connexion impossible :</strong> Vérifiez le code puis réessayez dans un instant. Les réseaux d’entreprise, d’école ou les VPN peuvent limiter la connexion.</li><li><strong>Connexion instable :</strong> Les participants locaux devraient rester plus près du routeur, et les participants distants utiliser une connexion Internet stable.</li><li><strong>Aucun son :</strong> Augmentez le volume de l’appareil et de l’application. Sur un iPhone, désactivez aussi le mode silencieux.</li><li><strong>Appareils désynchronisés :</strong> Appuyez sur « Synchro ». Si un appareil est encore en retard ou en avance, ajustez sa valeur dans la fenêtre qui s’ouvre.</li><li><strong>Autres problèmes :</strong> Vérifiez l’état du réseau et redémarrez l’application sur tous les appareils. Consultez la <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">page d’état</a> pour savoir si le service fonctionne. Pour toute question, consultez la <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> ou contactez-nous via l’e-mail tout en bas.</li></ul>',
   'setup.invite_share_desc_html':
     'Connectez plusieurs appareils sans fil<br>pour créer un grand système audio.<br>Utilisez un code d’invitation à 6 chiffres pour vous connecter.',
   'setup.play_together_desc_html':
@@ -994,10 +1034,10 @@ const fr: Record<I18nKey, string> = {
     'Définissez le rôle de chaque appareil.<br>Lisez les canaux gauche et droit séparément<br>et profitez de graves profonds avec le caisson de basses.',
   'setup.advanced_audio_desc_html':
     'Appliquez les réglages de l’hôte<br>(réverbération, égaliseur, effets virtuels, etc.)<br>à l’ensemble du système.',
-  'youtube.enter_link_desc_html': 'Seules les vidéos ou playlists publiques peuvent être lues.',
+  'youtube.enter_link_desc_html': 'Les vidéos et playlists privées ne peuvent pas être lues.',
   'legal.title': 'Informations sur le service',
   'legal.content_html':
-    '<strong>Politique de confidentialité</strong><br><span data-legal-standard-storage>Sur le même réseau, la majeure partie du contenu du salon est échangée directement entre les appareils. Le serveur de signalisation ne traite que brièvement les données nécessaires à la gestion du salon, à l’authentification et à la reconnexion ; certaines données des salons distants ou comptant de nombreux participants transitent par Cloudflare. Les fichiers partagés à distance sont conservés pendant 24 h au maximum dans un espace privé Cloudflare ; seuls les participants du salon obtiennent un accès temporaire au téléchargement. MUSIXQUARE accède aux données, les analyse ou les conserve uniquement pour fournir, exploiter et sécuriser le service.</span><span data-legal-pro-storage>Les salons PRO stockent sur Cloudflare l’état nécessaire à leur fonctionnement : salon, participants, playlist, lecture et fichiers envoyés. Les fichiers originaux de la playlist restent dans un espace privé Cloudflare ; seuls les participants du salon peuvent les télécharger au moyen d’URL à durée de vie limitée. Ils sont effacés lorsqu’un administrateur les retire de la playlist ou lorsque l’opérateur supprime les données du salon. MUSIXQUARE accède aux données, les analyse ou les conserve uniquement pour fournir, exploiter et sécuriser le service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">En savoir plus</a><br><br><strong>Avis de droit d’auteur</strong><br>Le contenu partagé via MUSIXQUARE appartient aux titulaires des droits concernés. Le partage de l’audio système et de fichiers est destiné à un usage personnel. Les utilisateurs sont responsables de toute distribution non autorisée ou transmission publique de contenu protégé par le droit d’auteur. Le partage YouTube utilise la méthode de lecture officielle ; le décompte des vues et la gestion des droits suivent les règles de ce service et les paramètres définis par les titulaires des droits. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">En savoir plus</a><br><br><strong>Clause de non-responsabilité</strong><br>MUSIXQUARE est fourni gratuitement. Certaines fonctionnalités dépendent de services externes tels que YouTube ou Cloudflare ; des limitations temporaires peuvent donc survenir si ces services changent ou deviennent indisponibles. La qualité de la synchronisation audio en temps réel et du partage à distance peut varier fortement selon le réseau, les règles du navigateur et les performances de l’appareil. Des frais de données mobiles peuvent s’appliquer hors Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">En savoir plus</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">À propos</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historique</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Traduire</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Politique de confidentialité</strong><br><span data-legal-standard-storage>Sur le même réseau, la majeure partie du contenu du salon est échangée directement entre les appareils. Le serveur de signalisation ne traite que brièvement les données nécessaires à la gestion du salon, à l’authentification et à la reconnexion ; certaines données des salons distants ou comptant de nombreux participants transitent par Cloudflare. Les fichiers partagés à distance sont conservés pendant 24 h au maximum dans un espace privé Cloudflare ; seuls les participants du salon obtiennent un accès temporaire au téléchargement. MUSIXQUARE accède aux données, les analyse ou les conserve uniquement pour fournir, exploiter et sécuriser le service.</span><span data-legal-pro-storage>Les salons PRO stockent sur Cloudflare l’état nécessaire à leur fonctionnement : salon, participants, playlist, lecture et fichiers envoyés. Les fichiers originaux de la playlist restent dans un espace privé Cloudflare ; seuls les participants du salon peuvent les télécharger au moyen d’URL à durée de vie limitée. Ils sont effacés lorsqu’un administrateur les retire de la playlist ou lorsque l’opérateur supprime les données du salon. MUSIXQUARE accède aux données, les analyse ou les conserve uniquement pour fournir, exploiter et sécuriser le service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">En savoir plus</a><br><br><strong>Avis de droit d’auteur</strong><br>Le contenu partagé via MUSIXQUARE appartient aux titulaires des droits concernés. Le partage de l’audio système et de fichiers est destiné à un usage personnel. Les utilisateurs sont responsables de toute distribution non autorisée ou transmission publique de contenu protégé par le droit d’auteur. Le partage YouTube utilise la méthode de lecture officielle ; le décompte des vues et la gestion des droits suivent les règles de ce service et les paramètres définis par les titulaires des droits. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">En savoir plus</a><br><br><strong>Clause de non-responsabilité</strong><br>MUSIXQUARE est fourni gratuitement. Certaines fonctionnalités dépendent de services externes tels que YouTube ou Cloudflare ; des limitations temporaires peuvent donc survenir si ces services changent ou deviennent indisponibles. La qualité de la synchronisation audio en temps réel et du partage à distance peut varier fortement selon le réseau, les règles du navigateur et les performances de l’appareil. Des frais de données mobiles peuvent s’appliquer hors Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">En savoir plus</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">À propos</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">État</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historique</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Traduire</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default fr;

@@ -13,12 +13,17 @@ const id: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Ubah ponsel, tablet, dan komputer menjadi satu sistem audio nirkabel yang tersinkron. Putar musik, YouTube, dan audio sistem bersama langsung di browser tanpa instalasi.',
+  'app.start_failed': 'Aplikasi tidak dapat dimulai.',
+  'app.javascript_required':
+    'MUSIXQUARE memerlukan JavaScript. Aktifkan JavaScript di pengaturan browser Anda, lalu coba lagi.',
   // Common
   'common.ok': 'OK',
   'common.cancel': 'Batal',
   'common.delete': 'Hapus',
   'common.close': 'Tutup',
   'common.skip_to_content': 'Lewati ke konten',
+  'common.skip_to_chat': 'Lewati ke chat',
+  'common.skip_to_settings': 'Lewati ke pengaturan',
   'common.reset': 'Atur ulang',
   'common.clear_input': 'Hapus isi',
   'common.refresh': 'Muat ulang',
@@ -92,8 +97,8 @@ const id: Record<I18nKey, string> = {
   'account.deleted': 'Akun Anda telah dihapus',
   'account.delete_failed':
     'Tidak dapat memastikan apakah akun Anda sudah dihapus\nBuka lagi jendela akun sebentar lagi untuk memeriksanya',
-  'common.previous': 'Sebelumnya',
-  'common.next_desc': 'Berikutnya',
+  'common.previous': 'Slide sebelumnya',
+  'common.next_desc': 'Slide berikutnya',
   'common.volume_percent': 'Volume: {{val}}%',
   'common.youtube_device_volume': 'Gunakan tombol volume perangkat untuk mengatur volume YouTube',
   'common.muted': 'Dibisukan',
@@ -109,6 +114,7 @@ const id: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'Beranda',
+  'nav.home_new_chat': 'Beranda, pesan chat baru',
   'nav.playlist': 'Daftar putar',
   'nav.settings': 'Pengaturan',
   'nav.help': 'Bantuan',
@@ -142,6 +148,8 @@ const id: Record<I18nKey, string> = {
   'settings.language_desc': 'Pilih bahasa atau ikuti bahasa sistem.',
   'settings.theme_desc': 'Pilih tema terang atau gelap.',
   'player.visualizer_mode_hint': 'Pilih cara audio divisualisasikan.',
+  'player.visualizer_help':
+    'Tekan visualisasi audio di Beranda untuk beralih antara lingkaran dan spektrum.',
   'settings.ui_sounds_desc':
     'Aktifkan atau nonaktifkan suara pemberitahuan, masuk, keluar, dan sentuhan.',
   'settings.reverb_desc': 'Atur gema dan resonansi suara.',
@@ -250,12 +258,21 @@ const id: Record<I18nKey, string> = {
   'player.play_speakers': 'Gunakan sebagai speaker',
   'player.auto_sync_label': 'Otomatis (ms)',
   'player.manual_sync_label': 'Sinkronisasi manual (ms)',
+  'player.manual_sync_hint':
+    'Tekan + jika suara perangkat ini terlambat, atau - jika terlalu cepat',
 
   // Playlist
   'playlist.jump_to_current': 'Lompat ke media yang sedang diputar',
   'playlist.item_tracks_aria': 'Media di {{title}}',
   'playlist.reorder_handle': 'Urutkan ulang {{title}}, posisi {{position}}',
+  'playlist.move_up': 'Pindahkan ke atas',
+  'playlist.move_down': 'Pindahkan ke bawah',
   'playlist.reorder_position': '{{title}}, posisi {{position}} dari {{total}}',
+  'playlist.reorder_lifted':
+    'Diangkat. {{title}}, posisi {{position}} dari {{total}}. Pindahkan dengan tombol panah atau tombol Pindahkan ke atas dan Pindahkan ke bawah, lalu tekan gagangnya lagi untuk meletakkan.',
+  'playlist.reorder_dropped': 'Diletakkan. {{title}}, posisi {{position}} dari {{total}}',
+  'playlist.reorder_cancelled':
+    'Pengurutan ulang dibatalkan. {{title}}, posisi {{position}} dari {{total}}',
   'playlist.reorder_failed': 'Tidak dapat memindahkan media',
   'playlist.repeat_all': 'Pengulangan semua media diaktifkan',
   'playlist.repeat_one': 'Pengulangan media saat ini diaktifkan',
@@ -308,7 +325,7 @@ const id: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Keluarkan semua perangkat yang terhubung sebagai {{name}}?',
   'connect.device_toggle': 'Perangkat terhubung milik {{name}}',
   'connect.device_label': 'Perangkat {{platform}} ({{code}})',
-  'connect.platform_other': 'Lainnya',
+  'connect.device_label_other': 'Perangkat lain ({{code}})',
   'connect.current_device': 'Perangkat ini',
   'connect.no_session': 'Buat ruang terlebih dahulu',
   'connect.generating_qr': 'Membuat kode QR...',
@@ -371,7 +388,7 @@ const id: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Tengah',
-  'demo.step_nav_label': 'Langkah demo',
+  'demo.step_nav_label': 'Langkah tur',
   'demo.step_connect': '1. Hubungkan',
   'demo.step_role': '2. Atur peran',
   'demo.step_effects': '3. Efek audio',
@@ -381,7 +398,7 @@ const id: Record<I18nKey, string> = {
   'demo.session_body_connected':
     '{{count}} perangkat sedang tersambung.\nAtur peran untuk setiap perangkat.',
   'demo.session_body_alone':
-    'Saat ini hanya perangkat ini yang memutar audio.\nUndang perangkat lain sekarang.',
+    'Saat ini hanya perangkat ini yang tersambung.\nUndang perangkat lain sekarang.',
   'demo.effects_step_title': 'Buat pengalaman suara premium Anda sendiri.',
   'demo.effects_step_subtitle':
     'Akustik lanjutan ini dapat Anda sesuaikan kapan saja di Pengaturan.',
@@ -389,8 +406,8 @@ const id: Record<I18nKey, string> = {
   'demo.finish_step_subtitle': 'Langsung mulai dan putar bersama!',
   'demo.track_list_label': 'Daftar media demo',
   'demo.host_only_exit': 'Hanya host yang bisa menekan ini',
-  'demo.external_playback_stopped':
-    'Mode demo menghentikan pemutaran YouTube atau audio sistem saat ini',
+  'demo.host_ended': 'Host mengakhiri tur',
+  'demo.external_playback_stopped': 'Tur menghentikan pemutaran YouTube atau audio sistem saat ini',
   'setup.how_to_connect': 'Cara menghubungkan',
   'setup.set_role': 'Atur peran perangkat',
   'setup.what_sound': 'Suara apa yang akan diputar perangkat ini?',
@@ -437,7 +454,7 @@ const id: Record<I18nKey, string> = {
   'youtube.watch_together': 'Tonton YouTube bersama',
   'youtube.ready': 'YouTube siap!\nTekan Putar',
   'youtube.thumbnail': 'Gambar mini pratinjau YouTube',
-  'youtube.load_fail': 'Gagal memuat API YouTube\nPeriksa koneksi Anda!',
+  'youtube.load_fail': 'Gagal memuat YouTube\nPeriksa koneksi internet Anda',
   'youtube.video_unavailable': 'Video tidak tersedia, beralih ke media berikutnya',
   'youtube.load_timeout': 'Memuat YouTube terlalu lama\nCoba lagi',
   'youtube.invalid_link': 'Tautan YouTube tidak valid',
@@ -446,17 +463,26 @@ const id: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Masukkan tautan YouTube atau kata pencarian',
   'youtube.fetching_info': 'Memuat info video...',
   'youtube.fetch_failed': 'Tidak dapat memuat info video',
+  'youtube.link_refused':
+    'Tautan ini tidak dapat ditambahkan\nMungkin pribadi, sudah dihapus, atau tidak diizinkan di luar YouTube',
+  'youtube.playlist_too_long':
+    'Daftar putar terlalu panjang\nMaksimal 5.000 video dapat ditambahkan',
+  'youtube.playlist_name_unknown': 'Nama daftar putar tidak tersedia, tetapi dapat ditambahkan',
+  'youtube.playlist_refused_video_added':
+    'Tidak dapat memuat daftar putar, hanya video ini yang ditambahkan',
   'youtube.enter_link_toast': 'Masukkan tautan YouTube',
-  'youtube.open_link': 'Buka tautan YouTube',
   'youtube.tap_to_play': 'KETUK UNTUK MEMUTAR',
   'youtube.added_to_playlist': 'Ditambahkan ke daftar putar',
   'youtube.loading_large_playlist': 'Memuat daftar putar besar...',
   'youtube.indexing_playlist': 'Menganalisis item daftar putar...',
   'youtube.search_button': 'Cari',
   'youtube.search_prompt': 'Tekan Enter atau Cari untuk menemukan video',
+  'youtube.search_prompt_long': 'Tekan Enter atau Cari untuk mencari dengan 120 karakter pertama',
   'youtube.searching': 'Mencari di YouTube...',
   'youtube.search_no_results': 'Tidak ada video yang ditemukan',
-  'youtube.search_failed': 'Pencarian YouTube tidak tersedia',
+  'youtube.search_failed': 'Tidak dapat mencari di YouTube\nCoba lagi sebentar lagi',
+  'youtube.search_limited':
+    'Pencarian sedang tidak tersedia\nTempel tautan YouTube untuk menambahkannya',
   'youtube.search_selected': 'Video terpilih siap ditambahkan',
   'youtube.search_results': 'Hasil pencarian YouTube',
   'youtube.live_sync_warning': 'Siaran langsung sulit disinkronkan secara presisi',
@@ -473,7 +499,7 @@ const id: Record<I18nKey, string> = {
   // Transfer
   'transfer.demo_loading': 'Memuat media demo dari server...',
   'transfer.demo_loaded': 'Media demo siap',
-  'transfer.demo_load_fail': 'Gagal memuat demo:',
+  'transfer.demo_load_fail': 'Gagal memuat tur\nCoba lagi sebentar lagi',
   'transfer.demo_loading_short': 'Memuat media demo...',
   'transfer.file_requesting': 'Meminta file...',
   'transfer.file_sending': 'Mengirim file…',
@@ -521,11 +547,11 @@ const id: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'Koneksi audio sistem {{name}} tidak stabil\nMencoba memulihkannya',
   'system_audio.capture_denied': 'Berbagi audio dibatalkan',
-  'system_audio.no_audio_track': '"Bagikan audio" belum diaktifkan\nCoba lagi',
+  'system_audio.no_audio_track': 'Audio belum aktif di jendela berbagi\nAktifkan lalu coba lagi',
   'system_audio.stop': 'Hentikan berbagi',
   'system_audio.stop_compact': 'Hentikan',
   'system_audio.started':
-    'Audio sistem mungkin memiliki sedikit latensi\nTurunkan volume sumber jika memungkinkan',
+    'Audio sistem mungkin memiliki sedikit latensi\nTurunkan volume perangkat ini sebisa mungkin',
   'system_audio.stopped': 'Berbagi audio sistem berakhir\nMelanjutkan daftar putar',
   'system_audio.host_channel_locked': 'Tidak dapat mengubah peran saat berbagi audio sistem',
   'system_audio.effects_guest_only':
@@ -563,6 +589,7 @@ const id: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Host telah mengakhiri koneksi',
   'toast.host_background_blocked':
     'Perangkat host sedang berada di latar belakang\nKontrol aktif lagi saat host membuka ulang aplikasi',
+  'toast.host_demo_blocked': 'Host sedang menjalankan tur\nSilakan coba lagi setelah tur selesai',
   'toast.host_unresponsive_chat': 'Tidak dapat mengirim pesan\nPerangkat host tidak merespons',
   'toast.host_unresponsive_blocked':
     'Tidak dapat mengirim permintaan\nPerangkat host tidak merespons',
@@ -572,6 +599,7 @@ const id: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Sinkronisasi pengaturan aktif',
   'toast.settings_sync_admin_required':
     'Sinkronisasi pengaturan aktif\nKhusus perangkat ini, matikan di Pengaturan',
+  'toast.language_load_failed': 'Gagal memuat bahasa\nPeriksa koneksi internet Anda',
   'toast.virtual_bass_on': 'Bass virtual aktif',
   'toast.virtual_bass_off': 'Bass virtual nonaktif',
   'toast.virtual_treble_on': 'Treble virtual aktif',
@@ -622,7 +650,7 @@ const id: Record<I18nKey, string> = {
     'Sinkronisasi otomatis baru saja dicoba\nJika masih terasa terlambat, atur nilainya sekarang',
   'toast.playlist_ended': 'Media terakhir selesai diputar',
   'toast.connection_closing': 'Koneksi hilang, pengaturan tidak disinkronkan',
-  'toast.host_changed_setting': 'Pengaturan telah diubah',
+  'toast.host_changed_setting': 'Volume atau efek audio ruang telah diubah',
   'toast.session_mismatch': 'Sesi tidak cocok\nTransfer file akan dicoba ulang',
 
   // Error
@@ -647,12 +675,12 @@ const id: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Ruang tidak ditemukan\nPeriksa kode lagi',
   'error.host_left': 'Host sepertinya telah meninggalkan ruang',
   'error.network_issue': 'Ada masalah jaringan\nPeriksa koneksi internet Anda',
-  'error.signal_server_fail': 'Tidak dapat menjangkau server pensinyalan\nCoba lagi sebentar lagi',
+  'error.signal_server_fail': 'Tidak dapat menjangkau server ruang\nCoba lagi sebentar lagi',
   'error.server_disconnected': 'Terputus dari server',
   'error.session_id_unavailable': 'ID ruang tidak tersedia\nCoba lagi',
-  'error.webrtc_failed': 'Koneksi WebRTC gagal\nPeriksa pengaturan browser',
+  'error.webrtc_failed': 'Perangkat tidak dapat dihubungkan\nCoba jaringan atau browser lain',
   'error.browser_unsupported':
-    'Browser ini tidak dapat membuat koneksi waktu nyata\nCoba Chrome atau Safari',
+    'Browser ini tidak dapat membuat koneksi waktu nyata\nCoba versi terbaru Chrome atau Safari',
   'error.ssl_required': 'Koneksi aman (HTTPS) diperlukan',
   'error.room_password_required': 'Ruang ini memerlukan sandi.',
   'error.room_password_invalid': 'Sandi ruang tidak cocok.',
@@ -661,7 +689,7 @@ const id: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Berbagi file di ruang besar',
   'dialog.large_room_file.message':
-    'Di jaringan yang sama, transfer file langsung stabil untuk hingga 8 perangkat peserta, tidak termasuk perangkat host. Di ruang lokal yang lebih besar, file dapat didistribusikan melalui Cloudflare R2.\n\nLanjutkan?',
+    'Ada lebih dari 8 perangkat peserta di jaringan yang sama, jadi file dikirim melalui server internet. Ini bisa memakan waktu lebih lama, dan file di atas 200 MB tidak dapat dikirim.\n\nLanjutkan?',
   'dialog.continue': 'Lanjutkan',
   'dialog.file_drop.title': 'Tambahkan file lokal',
   'dialog.file_drop.message': 'Tambahkan {{count}} file?',
@@ -710,6 +738,7 @@ const id: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE telah diperbarui.\nMuat ulang agar tetap bisa digunakan dengan normal.',
   'dialog.reconnect_ask': 'Ingin menyambung ulang?',
+  'dialog.last_message_unconfirmed': 'Pesan terakhir Anda mungkin tidak terkirim',
   'dialog.reconnect': 'Sambung ulang',
   'dialog.go_back': 'Kembali',
   'dialog.step_next': 'Berikutnya',
@@ -757,7 +786,7 @@ const id: Record<I18nKey, string> = {
     'Ruang ini terhubung ke akun lain. Minta admin mentransfer kepemilikan jika Anda perlu mengubahnya.',
   'pro.claim_account_capacity_title': 'Akun ini tidak dapat menautkan ruang lain',
   'pro.claim_account_capacity_message':
-    'Akun ini telah mencapai batas ruang PRO tertaut. Hapus tautan yang ada, lalu minta tautan baru.',
+    'Akun ini telah mencapai batas ruang PRO yang terhubung. Lepaskan salah satu ruang dari akun ini, lalu minta tautan baru.',
   'pro.claim_failed_title': 'Permintaan tidak dapat diselesaikan',
   'pro.claim_failed_message':
     'Demi keamanan, tautan ini tidak dicoba ulang. Minta tautan baru kepada admin ruang.',
@@ -857,6 +886,7 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Mode lambat dinonaktifkan',
   'chat.cmd_slowmode_wait': 'Tunggu {{sec}} dtk sebelum mengirim',
   'chat.cmd_notice_prefix': 'Pengumuman',
+  'chat.cmd_notice_off': 'Pengumuman telah dihapus untuk semua orang',
   'chat.system_sender': 'SISTEM',
   'chat.bot_unavailable': 'BOT hanya tersedia di ruang PRO',
   'chat.bot_processing': 'BOT sedang memproses permintaan...',
@@ -890,19 +920,23 @@ const id: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Perangkat host tidak merespons. Ruang mungkin tidak stabil',
   'chat.host_back_system_message': 'Host sudah kembali',
+  'chat.missed_while_disconnected':
+    'Pesan yang dikirim saat koneksi Anda terputus tidak dapat ditampilkan',
   'chat.pinned_close': 'Tutup pengumuman',
   'chat.cmd_whisper_from': 'Pesan pribadi dari {{name}}',
   'chat.cmd_whisper_to': 'Pesan pribadi kepada {{name}}',
+  'chat.preview_whisper_from': 'Pribadi dari {{name}}',
+  'chat.preview_whisper_to': 'Pribadi ke {{name}}',
   'chat.cmd_target_not_found': 'Perangkat tidak ditemukan: {{target}}',
   'chat.cmd_no_permission': 'Anda tidak memiliki izin',
-  'chat.cmd_nick_changed': 'Nama diubah menjadi {{name}}',
+  'chat.cmd_nick_changed': 'Nama panggilan diubah menjadi {{name}}',
   'chat.cmd_already_op': '{{name}} sudah menjadi admin',
   'chat.cmd_not_op': '{{name}} bukan admin',
   'chat.cmd_help_title': 'Perintah yang tersedia',
   'chat.cmd_help_target_hint': '* [perangkat] adalah nomor unik (mis. #1)',
   'chat.cmd_unknown': 'Perintah tidak dikenal: /{{cmd}}',
   'chat.cmd_usage': 'Penggunaan: {{usage}}',
-  'chat.cmd_users_title': 'Pengguna yang tersambung',
+  'chat.cmd_users_title': 'Peserta yang tersambung',
   'chat.cmd_users_me': 'saya',
   'chat.cmd_u_help': '/help',
   'chat.cmd_u_users': '/users',
@@ -914,7 +948,7 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [detik]',
   'chat.cmd_u_w': '/w [perangkat] [pesan]',
   'chat.cmd_u_whisper': '/whisper [perangkat] [pesan]',
-  'chat.cmd_u_notice': '/notice [pesan]',
+  'chat.cmd_u_notice': '/notice [pesan | off]',
   'chat.cmd_u_nick': '/nick [nama baru]',
   'chat.cmd_u_kick': '/kick [perangkat]',
   'chat.cmd_u_op': '/op [perangkat]',
@@ -922,7 +956,7 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [perangkat]',
   'chat.cmd_u_unmute': '/unmute [perangkat]',
   'chat.cmd_d_help': 'Daftar perintah',
-  'chat.cmd_d_users': 'Lihat pengguna yang tersambung',
+  'chat.cmd_d_users': 'Lihat peserta yang tersambung',
   'chat.cmd_d_bot': 'Minta AI mengelola daftar putar',
   'chat.cmd_d_clear': 'Bersihkan riwayat chat',
   'chat.cmd_d_screensaver': 'Buka screensaver',
@@ -941,6 +975,7 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'Info debug sistem',
   'chat.debug_copied': 'Info debug disalin\nKirimkan kepada pengembang jika Anda menemukan bug',
   'chat.seek_to': 'Pindah ke {{time}}',
+  'chat.seek_past_end': 'Media ini lebih pendek dari {{time}}',
   'chat.copied': 'Pesan chat disalin',
   'chat.copy_hint': 'Tekan Enter untuk menyalin pesan chat ini',
   'chat.peer_connected': '{{name}} bergabung',
@@ -958,17 +993,17 @@ const id: Record<I18nKey, string> = {
   'chat.limit_reached': 'Batas panjang pesan tercapai',
   'chat.scroll_to_bottom': 'Gulir ke bawah',
   'help.install_app_html':
-    'Suka MUSIXQUARE? Anda bisa memasangnya sebagai aplikasi.<ul class="help-list"><li><strong>iOS:</strong> Bagikan → Tambah ke Layar Utama</li><li><strong>Android:</strong> Menu → Instal aplikasi</li><li><strong>Windows:</strong> Ikon instal di bilah alamat</li><li><strong>macOS:</strong> Bagikan → Tambah ke Dock</li></ul>',
+    'Suka MUSIXQUARE? Anda bisa memasangnya sebagai aplikasi.<ul class="help-list"><li><strong>iOS:</strong> Bagikan → Tambah ke Layar Utama</li><li><strong>Android:</strong> Menu → Instal aplikasi</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Ikon instal di bilah alamat</li><li><strong>macOS (Safari):</strong> Bagikan → Tambah ke Dock</li></ul>',
   'help.local_recommended_html':
-    'Berbagi audio paling stabil di jaringan yang sama.<ul class="help-list"><li>Peserta jarak jauh dapat menggunakan fitur yang sama, tetapi setiap file maksimal 200 MB dan berbagi audio sistem berakhir otomatis setelah 2 jam.</li><li>Peserta jarak jauh terhubung melalui server internet, sehingga latensi dapat meningkat atau penerimaan dapat gagal tergantung kondisi jaringan.</li><li>VPN atau jaringan terbatas dapat membuat koneksi tidak stabil.</li></ul>',
+    'Berbagi audio paling stabil di jaringan yang sama.<ul class="help-list"><li>Peserta jarak jauh dapat menggunakan fitur yang sama, tetapi setiap file maksimal 200 MB dan berbagi audio sistem berakhir otomatis setelah 2 jam.</li><li>Peserta jarak jauh terhubung melalui internet, sehingga suara dapat terlambat atau tidak sampai tergantung kondisi jaringan.</li><li>VPN atau jaringan terbatas dapat membuat koneksi tidak stabil.</li></ul>',
   'setup.how_to_connect_html':
     'Masukkan <strong>kode 6 digit</strong> dari host untuk terhubung.<ul class="help-list"><li><strong>Host:</strong> “Buat ruang” → cek kode</li><li><strong>Peserta:</strong> “Gabung ke ruang” → masukkan kode</li><li>Hingga <strong>100 perangkat, termasuk host</strong>, dapat terhubung.</li></ul>',
   'player.play_speakers_html':
-    'Setiap peserta memilih <strong>peran (kanal keluaran)</strong>.<ul class="help-list"><li><strong>Tengah:</strong> Keluaran stereo (bawaan)</li><li><strong>Kiri:</strong> Keluaran kanal <bdi dir="ltr">L</bdi></li><li><strong>Kanan:</strong> Keluaran kanal <bdi dir="ltr">R</bdi></li><li><strong>Bass:</strong> Keluaran campuran frekuensi rendah</li></ul>Anda dapat mengubah peran kapan saja di <strong>Pengaturan</strong>.',
+    'Setiap peserta memilih <strong>peran</strong>.<ul class="help-list"><li><strong>Tengah:</strong> Suara kiri dan kanan bersama (bawaan)</li><li><strong>Kiri:</strong> Hanya suara kiri</li><li><strong>Kanan:</strong> Hanya suara kanan</li><li><strong>Bass:</strong> Hanya suara rendah</li></ul>Anda dapat mengubah peran kapan saja di <strong>Pengaturan</strong>.',
   'player.play_media_action_html':
-    'Host memiliki 3 opsi.<ul class="help-list"><li><strong>Muat file lokal:</strong> Pilih musik dari perangkat Anda. Sinkronisasi presisi didukung</li><li><strong>YouTube Bersama:</strong> Video dan daftar putar didukung. Tidak ada pemisahan kanal atau efek audio</li><li><strong>Berbagi Audio Sistem:</strong> Tersedia saat host menggunakan browser berbasis Chromium di komputer</li></ul>',
+    'Host atau pemilik ruang, serta admin dengan izin “Kelola media”, dapat memilih media.<ul class="help-list"><li><strong>Muat file lokal:</strong> Pilih file musik dari perangkat Anda. Sinkronisasinya presisi.</li><li><strong>YouTube:</strong> Pilih video atau daftar putar. Pemisahan suara kiri dan kanan serta efek audio tidak tersedia.</li><li><strong>Audio sistem:</strong> Hanya untuk host atau pemilik ruang, di browser berbasis Chromium di komputer. Hingga 4 perangkat dapat terhubung, termasuk yang berbagi.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Kode sudah dimasukkan tetapi tidak bisa terhubung:</strong> Periksa kode lalu coba lagi sebentar lagi. Jaringan perusahaan, sekolah, atau VPN dapat membatasi koneksi.</li><li><strong>Koneksi tidak stabil:</strong> Peserta lokal sebaiknya lebih dekat ke router, dan peserta jarak jauh sebaiknya memakai koneksi internet yang stabil.</li><li><strong>Masalah lain:</strong> Periksa status jaringan dan mulai ulang aplikasi di semua perangkat. Jika ada pertanyaan, lihat <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> atau hubungi kami lewat email di bagian paling bawah.</li></ul>',
+    '<ul class="help-list"><li><strong>Kode sudah dimasukkan tetapi tidak bisa terhubung:</strong> Periksa kode lalu coba lagi sebentar lagi. Jaringan perusahaan, sekolah, atau VPN dapat membatasi koneksi.</li><li><strong>Koneksi tidak stabil:</strong> Peserta lokal sebaiknya lebih dekat ke router, dan peserta jarak jauh sebaiknya memakai koneksi internet yang stabil.</li><li><strong>Tidak ada suara:</strong> Naikkan volume di perangkat dan di aplikasi. Di iPhone, matikan juga mode senyap.</li><li><strong>Perangkat tidak sinkron:</strong> Tekan “Sinkron”. Jika ada perangkat yang masih terlambat atau terlalu cepat, atur nilainya di jendela yang terbuka.</li><li><strong>Masalah lain:</strong> Periksa status jaringan dan mulai ulang aplikasi di semua perangkat. Lihat <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">halaman status</a> untuk mengetahui apakah layanan berfungsi. Jika ada pertanyaan, lihat <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> atau hubungi kami lewat email di bagian paling bawah.</li></ul>',
   'setup.invite_share_desc_html':
     'Hubungkan beberapa perangkat secara nirkabel<br>untuk membuat sistem audio berskala besar.<br>Gunakan kode undangan 6 digit untuk terhubung.',
   'setup.play_together_desc_html':
@@ -977,10 +1012,10 @@ const id: Record<I18nKey, string> = {
     'Tetapkan peran untuk setiap perangkat.<br>Putar audio kiri dan kanan secara terpisah<br>dan rasakan bass yang dalam dari woofer.',
   'setup.advanced_audio_desc_html':
     'Terapkan gema, EQ, efek virtual,<br>dan lainnya di seluruh sistem<br>sesuai pengaturan host.',
-  'youtube.enter_link_desc_html': 'Hanya video atau daftar putar publik yang dapat diputar.',
+  'youtube.enter_link_desc_html': 'Video dan daftar putar pribadi tidak dapat diputar.',
   'legal.title': 'Catatan layanan',
   'legal.content_html':
-    '<strong>Kebijakan Privasi</strong><br><span data-legal-standard-storage>Di jaringan yang sama, mayoritas konten sesi dikirim langsung antarperangkat. Server pensinyalan hanya memproses sementara data operasi ruang, autentikasi, dan koneksi ulang; sebagian data sesi jarak jauh/besar melewati Cloudflare. File jarak jauh disimpan sementara hingga 24 jam di penyimpanan privat Cloudflare; izin unduh sementara hanya bagi peserta ruang. MUSIXQUARE tidak mengakses, menganalisis, atau menyimpan data selain untuk penyediaan, operasi, dan keamanan layanan.</span><span data-legal-pro-storage>Cloudflare menyimpan status sesi, anggota, daftar putar, pemutaran, dan unggahan untuk operasi ruang PRO. File asli daftar putar disimpan di penyimpanan privat Cloudflare dan hanya dapat diunduh peserta ruang melalui URL sementara. File dihapus saat admin ruang menghapusnya dari daftar putar atau operator menghapus data ruang. MUSIXQUARE tidak mengakses, menganalisis, atau menyimpan data selain untuk penyediaan, operasi, dan keamanan layanan.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Pelajari lebih lanjut</a><br><br><strong>Pemberitahuan Hak Cipta</strong><br>Konten yang dibagikan melalui MUSIXQUARE adalah milik pemegang hak masing-masing. Berbagi audio sistem dan berbagi file ditujukan untuk penggunaan pribadi. Pengguna bertanggung jawab atas distribusi tanpa izin atau transmisi publik atas konten berhak cipta. Berbagi YouTube menggunakan metode pemutaran resmi, dan penayangan serta penanganan hak mengikuti kebijakan layanan tersebut dan pengaturan pemegang hak. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Pelajari lebih lanjut</a><br><br><strong>Penafian</strong><br>MUSIXQUARE disediakan secara gratis. Beberapa fitur bergantung pada layanan eksternal seperti YouTube atau Cloudflare, sehingga pembatasan sementara dapat terjadi jika layanan tersebut berubah atau tidak aktif. Sinkronisasi audio waktu nyata dan kualitas berbagi jarak jauh dapat sangat bervariasi tergantung jaringan, kebijakan browser, dan performa perangkat. Biaya data seluler dapat berlaku saat tidak memakai Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Pelajari lebih lanjut</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tentang</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Riwayat</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Desain</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Terjemahkan</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Kebijakan Privasi</strong><br><span data-legal-standard-storage>Di jaringan yang sama, mayoritas konten sesi dikirim langsung antarperangkat. Server pensinyalan hanya memproses sementara data operasi ruang, autentikasi, dan koneksi ulang; sebagian data sesi jarak jauh/besar melewati Cloudflare. File jarak jauh disimpan sementara hingga 24 jam di penyimpanan privat Cloudflare; izin unduh sementara hanya bagi peserta ruang. MUSIXQUARE tidak mengakses, menganalisis, atau menyimpan data selain untuk penyediaan, operasi, dan keamanan layanan.</span><span data-legal-pro-storage>Cloudflare menyimpan status sesi, anggota, daftar putar, pemutaran, dan unggahan untuk operasi ruang PRO. File asli daftar putar disimpan di penyimpanan privat Cloudflare dan hanya dapat diunduh peserta ruang melalui URL sementara. File dihapus saat admin ruang menghapusnya dari daftar putar atau operator menghapus data ruang. MUSIXQUARE tidak mengakses, menganalisis, atau menyimpan data selain untuk penyediaan, operasi, dan keamanan layanan.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Pelajari lebih lanjut</a><br><br><strong>Pemberitahuan Hak Cipta</strong><br>Konten yang dibagikan melalui MUSIXQUARE adalah milik pemegang hak masing-masing. Berbagi audio sistem dan berbagi file ditujukan untuk penggunaan pribadi. Pengguna bertanggung jawab atas distribusi tanpa izin atau transmisi publik atas konten berhak cipta. Berbagi YouTube menggunakan metode pemutaran resmi, dan penayangan serta penanganan hak mengikuti kebijakan layanan tersebut dan pengaturan pemegang hak. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Pelajari lebih lanjut</a><br><br><strong>Penafian</strong><br>MUSIXQUARE disediakan secara gratis. Beberapa fitur bergantung pada layanan eksternal seperti YouTube atau Cloudflare, sehingga pembatasan sementara dapat terjadi jika layanan tersebut berubah atau tidak aktif. Sinkronisasi audio waktu nyata dan kualitas berbagi jarak jauh dapat sangat bervariasi tergantung jaringan, kebijakan browser, dan performa perangkat. Biaya data seluler dapat berlaku saat tidak memakai Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Pelajari lebih lanjut</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tentang</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Riwayat</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Desain</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Terjemahkan</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default id;

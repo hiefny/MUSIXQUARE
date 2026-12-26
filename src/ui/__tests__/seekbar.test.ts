@@ -6,9 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
-import { initSeekBar } from '../seekbar.ts';
+import { initSeekBar, seekFromTimeLink } from '../seekbar.ts';
+import { showToast } from '../toast.ts';
 import { installRangeDragGuard } from '../range-drag.ts';
-import { getTrackPosition, isFilePipelineBusyForPlay, seekTo } from '../../player/transport.ts';
+import {
+  getCurrentTrackLength,
+  getTrackPosition,
+  isFilePipelineBusyForPlay,
+  seekTo,
+} from '../../player/transport.ts';
 import { isProPlaybackTrackSelectionPending } from '../../pro-room/playback-authority-hooks.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../../network/standard-room-authority.ts';
 import { t } from '../../i18n/index.ts';
@@ -32,10 +38,16 @@ const zeroStartFacade = vi.hoisted(() => ({ active: false, inFlight: false }));
 
 vi.mock('../../player/transport.ts', () => ({
   fmtTime: vi.fn((seconds: number) => `fmt:${Math.floor(seconds)}`),
+  getCurrentTrackLength: vi.fn(() => 0),
   getTrackPosition: vi.fn(() => 0),
   isFilePipelineBusyForPlay: vi.fn(() => false),
   seekTo: vi.fn(),
 }));
+
+vi.mock('../toast.ts', async (importOriginal): Promise<Record<string, unknown>> => {
+  const actual = await importOriginal<typeof import('../toast.ts')>();
+  return { ...actual, showToast: vi.fn(actual.showToast) };
+});
 
 vi.mock('../../pro-room/playback-authority-hooks.ts', () => ({
   isProPlaybackTrackSelectionPending: vi.fn(() => false),
@@ -51,6 +63,8 @@ beforeEach(() => {
   bus.clear();
   clearAllManagedTimers();
   vi.mocked(seekTo).mockClear();
+  vi.mocked(showToast).mockClear();
+  vi.mocked(getCurrentTrackLength).mockReturnValue(0);
   vi.mocked(getTrackPosition).mockReturnValue(0);
   vi.mocked(isFilePipelineBusyForPlay).mockReturnValue(false);
   vi.mocked(isProPlaybackTrackSelectionPending).mockReturnValue(false);
@@ -68,6 +82,100 @@ beforeEach(() => {
     <span id="time-curr"></span>
     <span id="time-dur"></span>
   `;
+});
+
+describe('chat time links', () => {
+  function playFile(activity: 'playing' | 'paused' | 'pending' = 'playing'): void {
+    setState('playback.mode', 'file');
+    setState('playback.activity', activity);
+    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
+  }
+
+  it('says that the track is shorter instead of ending it', () => {
+    playFile();
+    vi.mocked(getCurrentTrackLength).mockReturnValue(180);
+
+    seekFromTimeLink(1170, '19:30');
+
+    expect(seekTo).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('chat.seek_past_end', { time: '19:30' }));
+  });
+
+  it.each([
+    ['the exact end', 180, 180],
+    ['a length not known yet', 0, 1170],
+  ])('follows the link at %s', (_label, length, seconds) => {
+    playFile();
+    vi.mocked(getCurrentTrackLength).mockReturnValue(length);
+
+    seekFromTimeLink(seconds, 'time');
+
+    expect(seekTo).toHaveBeenCalledExactlyOnceWith(seconds);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it('does not measure the track that a selection in a PRO room is about to replace', () => {
+    playFile();
+    vi.mocked(getCurrentTrackLength).mockReturnValue(180);
+    vi.mocked(isProPlaybackTrackSelectionPending).mockReturnValue(true);
+
+    seekFromTimeLink(300, '5:00');
+
+    // seekTo refuses it with the reason.
+    expect(seekTo).toHaveBeenCalledExactlyOnceWith(300);
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no media', (): void => {}, 'player.no_media'],
+    [
+      'a file being prepared',
+      () => {
+        playFile('pending');
+        vi.mocked(isFilePipelineBusyForPlay).mockReturnValue(true);
+      },
+      'toast.sync_not_ready',
+    ],
+    [
+      'shared system audio',
+      () => {
+        setState('playback.mode', 'system-audio');
+        setState('playback.activity', 'playing');
+      },
+      'player.seek_unavailable_system_audio',
+    ],
+  ] as const)('gives the reason the bar gives for %s', (_label, arrange, key) => {
+    arrange();
+
+    seekFromTimeLink(90, '1:30');
+
+    expect(seekTo).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t(key));
+  });
+
+  it('still moves a YouTube start that is being prepared', () => {
+    setState('playback.mode', 'youtube');
+    setState('playback.activity', 'playing');
+    zeroStartFacade.inFlight = true;
+    zeroStartFacade.active = true;
+
+    seekFromTimeLink(90, '1:30');
+
+    expect(seekTo).toHaveBeenCalledExactlyOnceWith(90);
+  });
+
+  it("sends an administrator's press to the host while this device still loads", () => {
+    const host = { peer: 'host', open: true } as DataConnection;
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', host);
+    playFile('pending');
+    vi.mocked(isFilePipelineBusyForPlay).mockReturnValue(true);
+
+    seekFromTimeLink(90, '1:30');
+
+    expect(seekTo).toHaveBeenCalledExactlyOnceWith(90);
+    expect(showToast).not.toHaveBeenCalled();
+  });
 });
 
 describe('initSeekBar playback mode gates', () => {
@@ -1425,7 +1533,7 @@ describe('seek bar work while nothing changes on screen', () => {
     }
   });
 
-  it.each(['page', 'screensaver'] as const)(
+  it.each(['page', 'screensaver', 'demo'] as const)(
     'parks the loop while the %s hides the seek bar and repaints as it returns',
     (cover) => {
       const frames = installFrameQueue();
@@ -1435,6 +1543,8 @@ describe('seek bar work while nothing changes on screen', () => {
         if (cover === 'page') {
           hidden = next;
           document.dispatchEvent(new Event('visibilitychange'));
+        } else if (cover === 'demo') {
+          setState('demo.active', next);
         } else {
           if (next) document.body.dataset.visualizerCovered = 'true';
           else delete document.body.dataset.visualizerCovered;

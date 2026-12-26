@@ -115,6 +115,30 @@ test.describe('Chat System', () => {
     expect(hostMessages).toContain('Message 3 from host');
   });
 
+  test('the closed chat line shows a short message whole beside free room', async () => {
+    const { hostPage: host, guestPage: guest } = pair;
+    await connectHostAndGuest(host, guest);
+    const messages = ['thanks', 'hello!', '좋아요', '감사합니다', 'good song', 'one more please'];
+    for (const width of [320, 390]) {
+      await host.setViewportSize({ width, height: 844 });
+      const cut = await host.evaluate((texts) => {
+        const bus = (
+          window as unknown as {
+            __MUSIXQUARE_BUS__: { emit(name: string, ...args: unknown[]): void };
+          }
+        ).__MUSIXQUARE_BUS__;
+        return ['Minsu', 'DJ', '지은', 'Guest2'].flatMap((sender) =>
+          texts.filter((text) => {
+            bus.emit('chat:message-rendered', sender, text, false);
+            const message = document.querySelector<HTMLElement>('.chat-preview-message')!;
+            return message.scrollWidth > message.clientWidth;
+          }),
+        );
+      }, messages);
+      expect(cut, `${width}px`).toEqual([]);
+    }
+  });
+
   for (const language of ['he', 'en']) {
     test(`${language} chat remains inside its drawer after sending mixed-direction text`, async ({}, testInfo) => {
       const { hostPage: host, guestPage: guest } = pair;

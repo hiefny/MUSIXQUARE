@@ -12,6 +12,9 @@ const ta: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'தொலைபேசிகள், டேப்லெட்டுகள், கணினிகளை ஒரே ஒத்திசைக்கப்பட்ட வயர்லெஸ் ஆடியோ சிஸ்டமாக மாற்றுங்கள். நிறுவல் தேவையின்றி உலாவியில் இசை, YouTube, சிஸ்டம் ஆடியோவை ஒன்றாக இயக்குங்கள்.',
+  'app.start_failed': 'செயலியைத் தொடங்க முடியவில்லை.',
+  'app.javascript_required':
+    'MUSIXQUARE-க்கு JavaScript தேவை. உங்கள் உலாவியின் அமைப்புகளில் JavaScript-ஐ இயக்கி, மீண்டும் முயலவும்.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'சரி',
@@ -19,6 +22,8 @@ const ta: Record<I18nKey, string> = {
   'common.delete': 'நீக்கு',
   'common.close': 'மூடு',
   'common.skip_to_content': 'உள்ளடக்கத்திற்குச் செல்க',
+  'common.skip_to_chat': 'அரட்டைக்கு செல்க',
+  'common.skip_to_settings': 'அமைப்புகளுக்கு செல்க',
   'common.reset': 'மீட்டமை',
   'common.clear_input': 'உள்ளீட்டை அழி',
   'common.refresh': 'புதுப்பி',
@@ -92,8 +97,8 @@ const ta: Record<I18nKey, string> = {
   'account.deleted': 'உங்கள் கணக்கு நீக்கப்பட்டது',
   'account.delete_failed':
     'உங்கள் கணக்கு நீக்கப்பட்டதா என்பதை உறுதிப்படுத்த முடியவில்லை\nசிறிது நேரத்திற்குப் பிறகு கணக்குச் சாளரத்தை மீண்டும் திறந்து சரிபார்க்கவும்',
-  'common.previous': 'முந்தையது',
-  'common.next_desc': 'அடுத்தது',
+  'common.previous': 'முந்தைய ஸ்லைடு',
+  'common.next_desc': 'அடுத்த ஸ்லைடு',
   'common.volume_percent': 'ஒலியளவு: {{val}}%',
   'common.youtube_device_volume': 'YouTube ஒலியளவைச் சாதனத்தின் ஒலியளவு பொத்தான்களால் சரிசெய்யுங்கள்',
   'common.muted': 'ஒலி முடக்கப்பட்டது',
@@ -109,10 +114,11 @@ const ta: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'முகப்பு',
+  'nav.home_new_chat': 'முகப்பு, அரட்டையில் புதிய செய்திகள்',
   'nav.playlist': 'பிளேலிஸ்ட்',
   'nav.settings': 'அமைப்புகள்',
   'nav.help': 'உதவி',
-  'nav.connect': 'இணைப்பு',
+  'nav.connect': 'இணை',
   'nav.playlist_compact': 'பட்டியல்',
   'nav.connect_compact': 'இணை',
   'nav.settings_compact': 'அமைப்பு',
@@ -155,12 +161,20 @@ const ta: Record<I18nKey, string> = {
   'player.play_speakers': 'ஸ்பீக்கராகப் பயன்படுத்து',
   'player.auto_sync_label': 'தானாக (ms)',
   'player.manual_sync_label': 'கைமுறை ஒத்திசைவு (ms)',
+  'player.manual_sync_hint': 'இந்தச் சாதனத்தின் ஒலி தாமதமானால் +, முன்னதாக வந்தால் - அழுத்தவும்',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'தற்போது இயங்கும் டிராக்குக்குச் செல்',
   'playlist.item_tracks_aria': '{{title}}-இல் உள்ள டிராக்குகள்',
   'playlist.reorder_handle': '{{title}}-ஐ மறுவரிசைப்படுத்து, இடம் {{position}}',
+  'playlist.move_up': 'மேலே நகர்த்து',
+  'playlist.move_down': 'கீழே நகர்த்து',
   'playlist.reorder_position': '{{title}}, மொத்தம் {{total}}-இல் இடம் {{position}}',
+  'playlist.reorder_lifted':
+    'எடுக்கப்பட்டது. {{title}}, மொத்தம் {{total}}-இல் இடம் {{position}}. அம்புக்குறி விசைகள் அல்லது மேலே நகர்த்து, கீழே நகர்த்து பொத்தான்களால் நகர்த்தி, வைக்க கைப்பிடியை மீண்டும் அழுத்தவும்.',
+  'playlist.reorder_dropped': 'வைக்கப்பட்டது. {{title}}, மொத்தம் {{total}}-இல் இடம் {{position}}',
+  'playlist.reorder_cancelled':
+    'வரிசை மாற்றம் ரத்துசெய்யப்பட்டது. {{title}}, மொத்தம் {{total}}-இல் இடம் {{position}}',
   'playlist.reorder_failed': 'டிராக்கை நகர்த்த முடியவில்லை',
   'playlist.repeat_all': 'அனைத்து டிராக்குகளின் மீளியக்கம் இயக்கப்பட்டுள்ளது',
   'playlist.repeat_one': 'தற்போதைய டிராக்கின் மீளியக்கம் இயக்கப்பட்டுள்ளது',
@@ -212,6 +226,8 @@ const ta: Record<I18nKey, string> = {
   'settings.language_desc': 'ஒரு மொழியைத் தேர்வுசெய்யுங்கள் அல்லது சிஸ்டம் மொழியைப் பயன்படுத்துங்கள்.',
   'settings.theme_desc': 'லைட் அல்லது டார்க் தீமைத் தேர்வுசெய்யுங்கள்.',
   'player.visualizer_mode_hint': 'ஒலி எவ்வாறு காட்சியாக்கப்பட வேண்டும் என்பதைத் தேர்வுசெய்யுங்கள்.',
+  'player.visualizer_help':
+    'வட்ட வடிவத்துக்கும் ஸ்பெக்ட்ரமுக்கும் இடையே மாற்ற, முகப்பில் உள்ள ஆடியோ காட்சியாக்கியை அழுத்துங்கள்.',
   'settings.ui_sounds_desc':
     'அறிவிப்பு, சேர்தல், வெளியேறுதல் மற்றும் தொடுதல் ஒலிகளை இயக்கவும் அல்லது முடக்கவும்.',
   'settings.reverb_desc': 'ஒலியின் ரீவர்ப் மற்றும் அதிர்வைச் சரிசெய்யுங்கள்.',
@@ -228,7 +244,7 @@ const ta: Record<I18nKey, string> = {
   'settings.light': 'லைட்',
   'player.visualizer_circular': 'வட்ட வடிவம்',
   'player.visualizer_spectrum': 'ஸ்பெக்ட்ரம்',
-  'settings.language': 'மொழி அமைப்புகள்',
+  'settings.language': 'மொழி · Language',
   'settings.language_select': 'தேர்வு',
   'settings.language_system': 'சிஸ்டம்',
   'settings.language_dialog_title': 'மொழியைத் தேர்ந்தெடு',
@@ -302,7 +318,7 @@ const ta: Record<I18nKey, string> = {
   'connect.kick_member_message': '{{name}} என இணைந்துள்ள எல்லாச் சாதனங்களையும் நீக்கவா?',
   'connect.device_toggle': '{{name}}-இன் இணைக்கப்பட்ட சாதனங்கள்',
   'connect.device_label': '{{platform}} சாதனம் ({{code}})',
-  'connect.platform_other': 'மற்றவை',
+  'connect.device_label_other': 'பிற சாதனம் ({{code}})',
   'connect.current_device': 'இந்தச் சாதனம்',
   'connect.no_session': 'முதலில் ஓர் அமர்வைத் தொடங்கவும்',
   'connect.generating_qr': 'QR குறியீடு உருவாக்கப்படுகிறது...',
@@ -372,15 +388,15 @@ const ta: Record<I18nKey, string> = {
   'demo.session_subtitle': 'மற்றொரு சாதனத்தை எப்போது வேண்டுமானாலும் அழைக்கலாம்.',
   'demo.session_body_connected':
     'இப்போது {{count}} சாதனங்கள் இணைந்துள்ளன.\nஒவ்வொரு சாதனத்திற்கும் ஒரு பங்கை அமைக்கவும்.',
-  'demo.session_body_alone': 'இப்போது இந்தச் சாதனம் மட்டுமே இயங்குகிறது.\nமற்றொரு சாதனத்தை அழைக்கவும்.',
+  'demo.session_body_alone': 'இப்போது இந்தச் சாதனம் மட்டுமே இணைந்துள்ளது.\nமற்றொரு சாதனத்தை அழைக்கவும்.',
   'demo.effects_step_title': 'உங்கள் ஒலியை மேம்படுத்துங்கள்.',
   'demo.effects_step_subtitle': 'இந்த விளைவுகளை எப்போது வேண்டுமானாலும் அமைப்புகளில் நுட்பமாகச் சரிசெய்யலாம்.',
   'demo.finish_step_title': 'எல்லாம் தயார்!',
   'demo.finish_step_subtitle': 'இப்போதே தொடங்கி ஒன்றாக இயக்குங்கள்.',
   'demo.track_list_label': 'டெமோ டிராக் பட்டியல்',
   'demo.host_only_exit': 'ஹோஸ்ட் மட்டுமே இதை அழுத்த முடியும்',
-  'demo.external_playback_stopped':
-    'டெமோ பயன்முறை தற்போதைய YouTube அல்லது சிஸ்டம்-ஆடியோ பிளேபேக்கை நிறுத்தியது',
+  'demo.host_ended': 'ஹோஸ்ட் டெமோவை முடித்தார்',
+  'demo.external_playback_stopped': 'டெமோ தற்போதைய YouTube அல்லது சிஸ்டம்-ஆடியோ பிளேபேக்கை நிறுத்தியது',
   'setup.how_to_connect': 'இணைப்பது எப்படி',
   'setup.set_role': 'இந்தச் சாதனத்தின் பங்கை அமை',
   'setup.what_sound': 'இந்தச் சாதனம் எதை இயக்க வேண்டும்?',
@@ -440,6 +456,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'மெதுவான பயன்முறை முடக்கப்பட்டது',
   'chat.cmd_slowmode_wait': 'அனுப்புவதற்கு முன் {{sec}} வினாடிகள் காத்திருக்கவும்',
   'chat.cmd_notice_prefix': 'அறிவிப்பு',
+  'chat.cmd_notice_off': 'அறிவிப்பு அனைவருக்கும் அகற்றப்பட்டது',
   'chat.system_sender': 'சிஸ்டம்',
   'chat.bot_unavailable': 'BOT ஆனது PRO அறைகளில் மட்டுமே கிடைக்கும்',
   'chat.bot_processing': 'BOT இதைச் செயலாக்குகிறது...',
@@ -455,7 +472,7 @@ const ta: Record<I18nKey, string> = {
     'இந்த டிராக்கின் கோப்பு மிகப் பெரியது; சில சாதனங்களில் இயங்காமல் போகலாம்.',
   'chat.device_track_unavailable_system_message': 'இந்தச் சாதனத்தால் தற்போதைய டிராக்கை இயக்க முடியாது.',
   'chat.system_audio_started_system_message':
-    'சிஸ்டம் ஆடியோ பகிர்வு தொடங்கியது. ஹோஸ்ட் மற்றும் விருந்தினர் சாதனங்களுக்கு இடையிலான சிறிய தாமதம் இயல்பானது. எதிரொலியைத் தவிர்க்க ஹோஸ்ட் சாதனத்தின் ஒலியளவைக் குறைக்கப் பரிந்துரைக்கிறோம்.',
+    'சிஸ்டம் ஆடியோ பகிர்வு தொடங்கியது. ஹோஸ்ட் மற்றும் பங்கேற்பாளர் சாதனங்களுக்கு இடையிலான சிறிய தாமதம் இயல்பானது. எதிரொலியைத் தவிர்க்க ஹோஸ்ட் சாதனத்தின் ஒலியளவை முடிந்தவரை குறைக்கப் பரிந்துரைக்கிறோம்.',
   'chat.system_audio_stopped_system_message':
     'சிஸ்டம் ஆடியோ பகிர்வு முடிந்தது. ஹோஸ்ட், உங்கள் சாதனம் மீண்டும் ஸ்பீக்கராகச் செயல்பட அதன் ஒலியளவை அதிகரிக்கவும்.',
   'chat.remote_upload_limited_system_message':
@@ -468,19 +485,22 @@ const ta: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'ஹோஸ்ட் பின்னணியில் உள்ளார். அறை நிலையற்றதாக இருக்கலாம்',
   'chat.host_unresponsive_system_message': 'ஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை. அறை நிலையற்றதாக இருக்கலாம்',
   'chat.host_back_system_message': 'ஹோஸ்ட் மீண்டும் வந்துவிட்டார்',
+  'chat.missed_while_disconnected': 'இணைப்பு துண்டிக்கப்பட்டிருந்தபோது அனுப்பப்பட்ட செய்திகளைக் காட்ட முடியாது',
   'chat.pinned_close': 'அறிவிப்பை மூடு',
   'chat.cmd_whisper_from': '{{name}} அனுப்பிய தனிச் செய்தி',
   'chat.cmd_whisper_to': '{{name}}-க்குத் தனிச் செய்தி',
+  'chat.preview_whisper_from': 'தனி · {{name}}',
+  'chat.preview_whisper_to': 'தனி · {{name}}-க்கு',
   'chat.cmd_target_not_found': 'சாதனம் கிடைக்கவில்லை: {{target}}',
   'chat.cmd_no_permission': 'உங்களுக்கு அனுமதி இல்லை',
-  'chat.cmd_nick_changed': 'பெயர் {{name}} என மாற்றப்பட்டது',
+  'chat.cmd_nick_changed': 'புனைப்பெயர் {{name}} என மாற்றப்பட்டது',
   'chat.cmd_already_op': '{{name}} ஏற்கனவே நிர்வாகியாக உள்ளார்',
   'chat.cmd_not_op': '{{name}} நிர்வாகி அல்ல',
   'chat.cmd_help_title': 'கிடைக்கும் கட்டளைகள்',
   'chat.cmd_help_target_hint': '* [சாதனம்] என்பது தனித்துவமான எண் (எ.கா. #1)',
   'chat.cmd_unknown': 'தெரியாத கட்டளை: /{{cmd}}',
   'chat.cmd_usage': 'பயன்படுத்தும் முறை: {{usage}}',
-  'chat.cmd_users_title': 'இணைக்கப்பட்ட பயனர்கள்',
+  'chat.cmd_users_title': 'இணைக்கப்பட்ட பங்கேற்பாளர்கள்',
   'chat.cmd_users_me': 'நான்',
 
   // ─── Command usage & description (i18n) ─────────────────────────
@@ -494,7 +514,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [வினாடிகள்]',
   'chat.cmd_u_w': '/w [சாதனம்] [செய்தி]',
   'chat.cmd_u_whisper': '/whisper [சாதனம்] [செய்தி]',
-  'chat.cmd_u_notice': '/notice [செய்தி]',
+  'chat.cmd_u_notice': '/notice [செய்தி | off]',
   'chat.cmd_u_nick': '/nick [புதிய பெயர்]',
   'chat.cmd_u_kick': '/kick [சாதனம்]',
   'chat.cmd_u_op': '/op [சாதனம்]',
@@ -502,7 +522,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [சாதனம்]',
   'chat.cmd_u_unmute': '/unmute [சாதனம்]',
   'chat.cmd_d_help': 'கட்டளைப் பட்டியல்',
-  'chat.cmd_d_users': 'இணைக்கப்பட்ட பயனர்களைப் பார்',
+  'chat.cmd_d_users': 'இணைக்கப்பட்ட பங்கேற்பாளர்களைப் பார்',
   'chat.cmd_d_bot': 'பிளேலிஸ்ட்டை நிர்வகிக்க AI-யிடம் கேள்',
   'chat.cmd_d_clear': 'அரட்டை வரலாற்றை அழி',
   'chat.cmd_d_screensaver': 'திரைக்காப்பானைத் திற',
@@ -521,6 +541,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'சிஸ்டம் பிழைத்திருத்தத் தகவல்',
   'chat.debug_copied': 'பிழைத்திருத்தத் தகவல் நகலெடுக்கப்பட்டது\nபிழையைக் கண்டால் உருவாக்குநருக்கு அனுப்பவும்',
   'chat.seek_to': '{{time}}-க்குச் செல்',
+  'chat.seek_past_end': 'இந்த டிராக் {{time}}-ஐ விடக் குறுகியது',
   'chat.copied': 'அரட்டை நகலெடுக்கப்பட்டது',
   'chat.copy_hint': 'இந்த அரட்டைச் செய்தியை நகலெடுக்க Enter-ஐ அழுத்தவும்',
 
@@ -532,7 +553,7 @@ const ta: Record<I18nKey, string> = {
   'youtube.watch_together': 'YouTube-ஐ ஒன்றாகப் பாருங்கள்',
   'youtube.ready': 'YouTube தயாராக உள்ளது!\nஇயக்கு என்பதை அழுத்தவும்',
   'youtube.thumbnail': 'YouTube முன்னோட்டச் சிறுபடம்',
-  'youtube.load_fail': 'YouTube API-ஐ ஏற்ற முடியவில்லை\nஇணைப்பைச் சரிபார்க்கவும்!',
+  'youtube.load_fail': 'YouTube-ஐ ஏற்ற முடியவில்லை\nஇணைய இணைப்பைச் சரிபார்க்கவும்',
   'youtube.video_unavailable': 'வீடியோ கிடைக்கவில்லை, அடுத்த டிராக் இயக்கப்படுகிறது',
   'youtube.load_timeout': 'YouTube ஏற்ற நேரம் முடிந்தது\nமீண்டும் முயலவும்',
   'youtube.invalid_link': 'தவறான YouTube இணைப்பு',
@@ -541,17 +562,24 @@ const ta: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'YouTube இணைப்பு அல்லது தேடல் சொல்லை உள்ளிடவும்',
   'youtube.fetching_info': 'வீடியோ தகவல் ஏற்றப்படுகிறது...',
   'youtube.fetch_failed': 'வீடியோ தகவலை ஏற்ற முடியவில்லை',
+  'youtube.link_refused':
+    'இந்த இணைப்பைச் சேர்க்க முடியாது\nஇது தனிப்பட்டதாகவோ, நீக்கப்பட்டதாகவோ, YouTube-க்கு வெளியே அனுமதிக்கப்படாததாகவோ இருக்கலாம்',
+  'youtube.playlist_too_long': 'பிளேலிஸ்ட் மிக நீளமாக உள்ளது\nஅதிகபட்சம் 5,000 வீடியோக்களைச் சேர்க்கலாம்',
+  'youtube.playlist_name_unknown': 'பிளேலிஸ்ட்டின் பெயர் கிடைக்கவில்லை, ஆனால் சேர்க்கலாம்',
+  'youtube.playlist_refused_video_added':
+    'பிளேலிஸ்ட்டை ஏற்ற முடியவில்லை, இந்த வீடியோ மட்டும் சேர்க்கப்படுகிறது',
   'youtube.enter_link_toast': 'YouTube இணைப்பை உள்ளிடவும்',
-  'youtube.open_link': 'YouTube இணைப்பைத் திற',
   'youtube.tap_to_play': 'இயக்கத் தட்டவும்',
   'youtube.added_to_playlist': 'பிளேலிஸ்ட்டில் சேர்க்கப்பட்டது',
   'youtube.loading_large_playlist': 'பெரிய பிளேலிஸ்ட் ஏற்றப்படுகிறது...',
   'youtube.indexing_playlist': 'பிளேலிஸ்ட் உருப்படிகள் பகுப்பாய்வு செய்யப்படுகின்றன...',
   'youtube.search_button': 'தேடு',
   'youtube.search_prompt': 'வீடியோக்களைக் கண்டறிய Enter அல்லது தேடு என்பதை அழுத்தவும்',
+  'youtube.search_prompt_long': 'முதல் 120 எழுத்துகளைக் கொண்டு தேட Enter அல்லது தேடு என்பதை அழுத்தவும்',
   'youtube.searching': 'YouTube-இல் தேடுகிறது...',
   'youtube.search_no_results': 'வீடியோக்கள் எதுவும் கிடைக்கவில்லை',
-  'youtube.search_failed': 'YouTube தேடல் கிடைக்கவில்லை',
+  'youtube.search_failed': 'YouTube-இல் தேட முடியவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
+  'youtube.search_limited': 'தேடல் இப்போது கிடைக்கவில்லை\nசேர்க்க YouTube இணைப்பை ஒட்டவும்',
   'youtube.search_selected': 'தேர்ந்தெடுத்த வீடியோ சேர்க்கத் தயாராக உள்ளது',
   'youtube.search_results': 'YouTube தேடல் முடிவுகள்',
   'youtube.live_sync_warning': 'நேரலைகளைத் துல்லியமாக ஒத்திசைப்பது கடினம்',
@@ -585,6 +613,7 @@ const ta: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'ஹோஸ்ட் இணைப்பை முடித்தார்',
   'toast.host_background_blocked':
     'ஹோஸ்ட் சாதனம் பின்னணியில் உள்ளது\nஹோஸ்ட் பயன்பாட்டை மீண்டும் திறந்ததும் கட்டுப்படுத்தலாம்',
+  'toast.host_demo_blocked': 'ஹோஸ்ட் இப்போது டெமோவை நடத்துகிறார்\nஅது முடிந்த பிறகு மீண்டும் முயலவும்',
   'toast.host_unresponsive_chat': 'செய்தியை அனுப்ப முடியவில்லை\nஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை',
   'toast.host_unresponsive_blocked': 'கோரிக்கையை அனுப்ப முடியவில்லை\nஹோஸ்ட் சாதனம் பதிலளிக்கவில்லை',
   'toast.announcement_available': 'புதிய அறிவிப்பு\nஅரட்டைப் பலகையைப் பார்க்கவும்',
@@ -595,6 +624,7 @@ const ta: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'அமைப்புகள் ஒத்திசைவு இயக்கப்பட்டுள்ளது',
   'toast.settings_sync_admin_required':
     'அமைப்புகள் ஒத்திசைவு இயக்கப்பட்டுள்ளது\nஇதில் மட்டும் மாற்ற, அமைப்புகளில் முடக்கவும்',
+  'toast.language_load_failed': 'மொழியை ஏற்ற முடியவில்லை\nஇணைய இணைப்பைச் சரிபார்க்கவும்',
   'toast.virtual_bass_on': 'விர்ச்சுவல் பேஸ் இயக்கப்பட்டுள்ளது',
   'toast.virtual_bass_off': 'விர்ச்சுவல் பேஸ் முடக்கப்பட்டுள்ளது',
   'toast.virtual_treble_on': 'விர்ச்சுவல் டிரெபிள் இயக்கப்பட்டுள்ளது',
@@ -629,7 +659,7 @@ const ta: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'சேர்க்க ஆதரிக்கப்படும் ஆடியோ கோப்புகள் இல்லை',
   'dialog.large_room_file.title': 'பெரிய அறையில் கோப்புப் பகிர்வு',
   'dialog.large_room_file.message':
-    'ஒரே நெட்வொர்க்கில், ஹோஸ்டைத் தவிர 8 விருந்தினர் சாதனங்கள் வரை நேரடிக் கோப்புப் பரிமாற்றம் நிலையாக இருக்கும். இதைவிடப் பெரிய உள்ளூர் அறைகளில் கோப்புகள் Cloudflare R2 மூலம் வழங்கப்படலாம்.\n\nதொடரவா?',
+    'ஒரே நெட்வொர்க்கில் 8-க்கும் மேற்பட்ட பங்கேற்பாளர் சாதனங்கள் உள்ளன, எனவே கோப்புகள் இணைய சேவையகம் வழியாக அனுப்பப்படுகின்றன. இதற்கு அதிக நேரம் ஆகலாம், மேலும் 200 MB-க்கு மேற்பட்ட கோப்புகளை அனுப்ப முடியாது.\n\nதொடரவா?',
   'dialog.continue': 'தொடர்',
   'toast.sync_reset': 'ஒத்திசைவு ஆஃப்செட் மீட்டமைக்கப்பட்டது',
   'toast.stop_sent': 'நிறுத்தும் கோரிக்கை அனுப்பப்பட்டது',
@@ -651,13 +681,13 @@ const ta: Record<I18nKey, string> = {
     'தானியங்கி ஒத்திசைவு இப்போது முயற்சிக்கப்பட்டது\nஇன்னும் தாமதமாகத் தெரிந்தால் மதிப்பைச் சரிசெய்யவும்',
   'toast.playlist_ended': 'கடைசி மீடியா உருப்படி முடிந்தது',
   'toast.connection_closing': 'இணைப்பு துண்டிக்கப்பட்டது; அமைப்பு ஒத்திசைக்கப்படவில்லை',
-  'toast.host_changed_setting': 'அமைப்புகள் மாற்றப்பட்டன',
+  'toast.host_changed_setting': 'அறையின் ஒலியளவு அல்லது ஆடியோ விளைவுகள் மாற்றப்பட்டன',
   'toast.session_mismatch': 'அமர்வு பொருந்தவில்லை\nகோப்புப் பரிமாற்றம் மீண்டும் முயலும்',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'சர்வரிலிருந்து டெமோ டிராக் ஏற்றப்படுகிறது...',
   'transfer.demo_loaded': 'டெமோ டிராக் தயாராக உள்ளது',
-  'transfer.demo_load_fail': 'டெமோவை ஏற்ற முடியவில்லை:',
+  'transfer.demo_load_fail': 'டெமோவை ஏற்ற முடியவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
   'transfer.demo_loading_short': 'டெமோ டிராக் ஏற்றப்படுகிறது...',
   'transfer.file_requesting': 'கோப்பு கோரப்படுகிறது...',
   'transfer.file_sending': 'கோப்பு அனுப்பப்படுகிறது\u2026',
@@ -709,18 +739,18 @@ const ta: Record<I18nKey, string> = {
   'error.host_disconnected': 'ஹோஸ்டுடனான இணைப்பு துண்டிக்கப்பட்டது',
   'error.host_conn_error': 'ஹோஸ்டுடன் இணைக்கும்போது பிழை ஏற்பட்டது',
   'error.connect_failed': 'இணைப்பு தோல்வியடைந்தது',
-  'error.peer_not_ready': 'பியர் இணைப்பு இன்னும் தயாராகவில்லை',
+  'error.peer_not_ready': 'சாதனங்களுக்கு இடையிலான இணைப்பு இன்னும் தயாராகவில்லை',
   'error.network_init_failed': 'நெட்வொர்க்கைத் தொடங்க முடியவில்லை',
   'error.no_host_id': 'ஹோஸ்ட் ID கிடைக்கவில்லை',
   'error.peer_unavailable': 'அமர்வு கிடைக்கவில்லை\nகுறியீட்டை மீண்டும் சரிபார்க்கவும்',
   'error.host_left': 'ஹோஸ்ட் அமர்விலிருந்து வெளியேறியதாகத் தெரிகிறது',
   'error.network_issue': 'நெட்வொர்க் சிக்கல் உள்ளது\nஇணைய இணைப்பைச் சரிபார்க்கவும்',
-  'error.signal_server_fail': 'சிக்னலிங் சர்வரை அணுக முடியவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
+  'error.signal_server_fail': 'அறை சர்வரை அணுக முடியவில்லை\nசிறிது நேரத்தில் மீண்டும் முயலவும்',
   'error.server_disconnected': 'சர்வருடனான இணைப்பு துண்டிக்கப்பட்டது',
   'error.session_id_unavailable': 'அமர்வு ID கிடைக்கவில்லை\nமீண்டும் முயலவும்',
-  'error.webrtc_failed': 'WebRTC இணைப்பு தோல்வியடைந்தது\nஉலாவி அமைப்புகளைச் சரிபார்க்கவும்',
+  'error.webrtc_failed': 'சாதனங்களை இணைக்க முடியவில்லை\nவேறு நெட்வொர்க் அல்லது உலாவியில் முயலவும்',
   'error.browser_unsupported':
-    'இந்த உலாவியால் நிகழ்நேர இணைப்புகளை உருவாக்க முடியாது\nChrome அல்லது Safari-ஐ முயன்று பாருங்கள்',
+    'இந்த உலாவியால் நிகழ்நேர இணைப்புகளை உருவாக்க முடியாது\nChrome அல்லது Safari-இன் புதிய பதிப்பை முயலவும்',
   'error.ssl_required': 'பாதுகாப்பான இணைப்பு (HTTPS) தேவை',
   'error.room_password_required': 'இந்த அறைக்குக் கடவுச்சொல் தேவை.',
   'error.room_password_invalid': 'அறைக் கடவுச்சொல் பொருந்தவில்லை.',
@@ -761,17 +791,18 @@ const ta: Record<I18nKey, string> = {
   'dialog.keep_open_message_pro':
     'வேறு பயன்பாட்டுக்கு மாறினால் அல்லது திரை அணைந்தால் YouTube டிராக்குகள் நின்றுவிடலாம் அல்லது ஒத்திசைவு தவறலாம்.',
   'dialog.sw_update_title': 'புதுப்பிப்பு',
-  'dialog.sw_update_msg': 'புதிய பதிப்பு தயாராக உள்ளது\nபுதுப்பிக்க மீண்டும் ஏற்றவும்',
+  'dialog.sw_update_msg': 'புதிய பதிப்பு தயாராக உள்ளது\nபயன்படுத்தப் பக்கத்தைப் புதுப்பிக்கவும்',
   'dialog.sw_update_apply': 'பயன்படுத்து',
   'dialog.sw_update_apply_msg': 'புதிய பதிப்பு தயாராக உள்ளது.\nபயன்படுத்தினால் பக்கம் மீண்டும் ஏற்றப்படும்.',
   'dialog.sw_update_room_host_msg':
     'புதிய பதிப்பு தயாராக உள்ளது.\nபயன்படுத்த அறையை மீண்டும் திறக்க வேண்டும்.',
   'dialog.sw_update_room_guest_msg':
     'புதிய பதிப்பு தயாராக உள்ளது.\nபயன்படுத்த அறையில் மீண்டும் சேர வேண்டும்.',
-  'dialog.feature_refresh_title': 'மீண்டும் ஏற்ற வேண்டும்',
+  'dialog.feature_refresh_title': 'பக்கத்தைப் புதுப்பிக்க வேண்டும்',
   'dialog.feature_refresh_msg':
-    'MUSIXQUARE புதுப்பிக்கப்பட்டுள்ளது.\nவழக்கம்போல் தொடர்ந்து பயன்படுத்தப் பக்கத்தை மீண்டும் ஏற்றவும்.',
+    'MUSIXQUARE புதுப்பிக்கப்பட்டுள்ளது.\nவழக்கம்போல் தொடர்ந்து பயன்படுத்தப் பக்கத்தைப் புதுப்பிக்கவும்.',
   'dialog.reconnect_ask': 'மீண்டும் இணைக்க விரும்புகிறீர்களா?',
+  'dialog.last_message_unconfirmed': 'உங்கள் கடைசி செய்தி சென்றடையாமல் இருக்கலாம்',
   'dialog.reconnect': 'மீண்டும் இணை',
   'dialog.go_back': 'திரும்பிச் செல்',
   'dialog.step_next': 'அடுத்து',
@@ -820,7 +851,7 @@ const ta: Record<I18nKey, string> = {
     'இந்த அறை வேறொரு கணக்குடன் இணைக்கப்பட்டுள்ளது. இதை மாற்ற வேண்டுமெனில் உரிமையை மாற்றுமாறு நிர்வாகியிடம் கேட்கவும்.',
   'pro.claim_account_capacity_title': 'இந்தக் கணக்குடன் மற்றொரு அறையை இணைக்க முடியாது',
   'pro.claim_account_capacity_message':
-    'இந்தக் கணக்கு அதன் PRO அறை இணைப்பு வரம்பை எட்டியுள்ளது. ஏற்கனவே உள்ள இணைப்பை அகற்றிவிட்டு புதிய ஒன்றைக் கோரவும்.',
+    'இந்தக் கணக்கு சேர்க்கக்கூடிய PRO அறைகளின் வரம்பை எட்டியுள்ளது. இந்தக் கணக்கிலிருந்து ஓர் அறையை நீக்கிவிட்டுப் புதிய இணைப்பைக் கோரவும்.',
   'pro.claim_failed_title': 'இந்தக் கோரிக்கையை நிறைவு செய்ய முடியவில்லை',
   'pro.claim_failed_message':
     'பாதுகாப்பிற்காக இந்த இணைப்பு மீண்டும் முயலப்படவில்லை. அறை நிர்வாகியிடம் புதிய இணைப்பைக் கேட்கவும்.',
@@ -902,17 +933,17 @@ const ta: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ──────────────────────
   'help.install_app_html':
-    'MUSIXQUARE பிடித்திருக்கிறதா? இதைப் பயன்பாடாக நிறுவலாம்.<ul class="help-list"><li><strong>iOS:</strong> பகிர் → முகப்புத் திரையில் சேர்</li><li><strong>Android:</strong> மெனு → பயன்பாட்டை நிறுவு</li><li><strong>Windows:</strong> முகவரிப் பட்டையில் நிறுவல் ஐகான்</li><li><strong>macOS:</strong> பகிர் → Dock-இல் சேர்</li></ul>',
+    'MUSIXQUARE பிடித்திருக்கிறதா? இதைப் பயன்பாடாக நிறுவலாம்.<ul class="help-list"><li><strong>iOS:</strong> பகிர் → முகப்புத் திரையில் சேர்</li><li><strong>Android:</strong> மெனு → பயன்பாட்டை நிறுவு</li><li><strong>Windows / macOS (Chrome, Edge):</strong> முகவரிப் பட்டையில் நிறுவல் ஐகான்</li><li><strong>macOS (Safari):</strong> பகிர் → Dock-இல் சேர்</li></ul>',
   'help.local_recommended_html':
-    'ஒரே நெட்வொர்க்கில் ஆடியோ பகிர்வு மிகவும் நிலையாக இருக்கும்.<ul class="help-list"><li>தொலைநிலைப் பங்கேற்பாளர்களும் அதே அம்சங்களைப் பயன்படுத்தலாம். ஆனால் ஒவ்வொரு கோப்பும் அதிகபட்சம் 200 MB இருக்கலாம்; சிஸ்டம் ஆடியோ பகிர்வு 2 மணி நேரத்திற்குப் பிறகு தானாக முடியும்.</li><li>தொலைநிலைப் பங்கேற்பாளர்களின் தரவு இணையச் சேவையகம் வழியாகச் செல்வதால், நெட்வொர்க் நிலையைப் பொறுத்துத் தாமதம் அதிகரிக்கலாம் அல்லது ஆடியோ கிடைக்காமல் போகலாம்.</li><li>VPN அல்லது கட்டுப்படுத்தப்பட்ட நெட்வொர்க் இணைப்பை நிலையற்றதாக்கலாம்.</li></ul>',
+    'ஒரே நெட்வொர்க்கில் ஆடியோ பகிர்வு மிகவும் நிலையாக இருக்கும்.<ul class="help-list"><li>தொலைநிலைப் பங்கேற்பாளர்களும் அதே அம்சங்களைப் பயன்படுத்தலாம். ஆனால் ஒவ்வொரு கோப்பும் அதிகபட்சம் 200 MB இருக்கலாம்; சிஸ்டம் ஆடியோ பகிர்வு 2 மணி நேரத்திற்குப் பிறகு தானாக முடியும்.</li><li>தொலைநிலைப் பங்கேற்பாளர்கள் இணையம் வழியாக இணைவதால், நெட்வொர்க் நிலையைப் பொறுத்து ஒலி தாமதமாக வரலாம் அல்லது வராமல் போகலாம்.</li><li>VPN அல்லது கட்டுப்படுத்தப்பட்ட நெட்வொர்க் இணைப்பை நிலையற்றதாக்கலாம்.</li></ul>',
   'setup.how_to_connect_html':
     'இணைக்க ஹோஸ்ட் வழங்கிய <strong>6 இலக்கக் குறியீட்டை</strong> உள்ளிடவும்.<ul class="help-list"><li><strong>ஹோஸ்ட்:</strong> “அறையை உருவாக்கு” → குறியீட்டைப் பார்</li><li><strong>பங்கேற்பாளர்:</strong> “அறையில் சேர்” → குறியீட்டை உள்ளிடு</li><li>ஹோஸ்ட் உட்பட அதிகபட்சம் <strong>100 சாதனங்கள்</strong> இணையலாம்.</li></ul>',
   'player.play_speakers_html':
-    'ஒவ்வொரு பங்கேற்பாளரும் ஒரு <strong>பங்கை (வெளியீட்டுச் சேனல்)</strong> தேர்வுசெய்வார்.<ul class="help-list"><li><strong>நடு:</strong> ஸ்டீரியோ (இயல்புநிலை) வெளியீடு</li><li><strong>இடது:</strong> <bdi dir="ltr">L</bdi> சேனல் வெளியீடு</li><li><strong>வலது:</strong> <bdi dir="ltr">R</bdi> சேனல் வெளியீடு</li><li><strong>பேஸ்:</strong> குறைந்த அதிர்வெண் மிக்ஸ் வெளியீடு</li></ul><strong>அமைப்புகளில்</strong> எப்போது வேண்டுமானாலும் பங்கை மாற்றலாம்.',
+    'ஒவ்வொரு பங்கேற்பாளரும் ஒரு <strong>பங்கை</strong> தேர்வுசெய்வார்.<ul class="help-list"><li><strong>நடு:</strong> இடது, வலது ஒலி இரண்டும் (இயல்புநிலை)</li><li><strong>இடது:</strong> இடது ஒலி மட்டும்</li><li><strong>வலது:</strong> வலது ஒலி மட்டும்</li><li><strong>பேஸ்:</strong> ஆழமான, தாழ்ந்த ஒலிகள் மட்டும்</li></ul><strong>அமைப்புகளில்</strong> எப்போது வேண்டுமானாலும் பங்கை மாற்றலாம்.',
   'player.play_media_action_html':
-    'ஹோஸ்டுக்கு 3 விருப்பங்கள் உள்ளன.<ul class="help-list"><li><strong>உள்ளூர் கோப்பை ஏற்று:</strong> உங்கள் சாதனத்திலிருந்து இசையைத் தேர்வுசெய்யுங்கள். துல்லிய ஒத்திசைவு ஆதரிக்கப்படுகிறது</li><li><strong>YouTube-ஐ ஒன்றாகப் பார்:</strong> வீடியோக்களும் பிளேலிஸ்ட்களும் ஆதரிக்கப்படுகின்றன. சேனல் பிரிப்பும் ஆடியோ விளைவுகளும் கிடையாது</li><li><strong>சிஸ்டம் ஆடியோ பகிர்வு:</strong> ஹோஸ்ட் கணினியில் Chromium சார்ந்த உலாவியைப் பயன்படுத்தும்போது கிடைக்கும்</li></ul>',
+    'ஹோஸ்ட் அல்லது அறை உரிமையாளரும் “மீடியாவை நிர்வகித்தல்” அனுமதி உள்ள நிர்வாகிகளும் மீடியாவைத் தேர்வுசெய்யலாம்.<ul class="help-list"><li><strong>உள்ளூர் கோப்பை ஏற்று:</strong> உங்கள் சாதனத்திலிருந்து இசைக் கோப்புகளைத் தேர்வுசெய்யுங்கள். அவை துல்லியமாக ஒத்திசையும்.</li><li><strong>YouTube:</strong> வீடியோ அல்லது பிளேலிஸ்ட்டைத் தேர்வுசெய்யுங்கள். இடது, வலது ஒலியைப் பிரிப்பதும் ஆடியோ விளைவுகளும் கிடைக்காது.</li><li><strong>சிஸ்டம் ஆடியோ:</strong> ஹோஸ்ட் அல்லது அறை உரிமையாளருக்கு மட்டும், கணினியில் Chromium சார்ந்த உலாவியில் கிடைக்கும். பகிரும் சாதனம் உட்பட அதிகபட்சம் 4 சாதனங்கள் இணையலாம்.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>குறியீட்டை உள்ளிட்டும் இணைய முடியவில்லையா:</strong> குறியீட்டைச் சரிபார்த்துச் சிறிது நேரத்தில் மீண்டும் முயலவும். நிறுவனம், பள்ளி அல்லது VPN நெட்வொர்க் இணைப்பைக் கட்டுப்படுத்தலாம்.</li><li><strong>இணைப்பு நிலையற்றதா:</strong> உள்ளூர்ப் பங்கேற்பாளர்கள் ரூட்டருக்கு அருகில் இருக்க முயலவும்; தொலைநிலைப் பங்கேற்பாளர்கள் நிலையான இணைய இணைப்பைப் பயன்படுத்தவும்.</li><li><strong>மற்ற சிக்கல்கள்:</strong> நெட்வொர்க் நிலையைச் சரிபார்த்து எல்லாச் சாதனங்களிலும் பயன்பாட்டை மறுதொடக்கம் செய்யவும். கேள்விகள் இருந்தால் <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>-ஐப் பார்க்கவும் அல்லது கீழே உள்ள மின்னஞ்சல் மூலம் தொடர்புகொள்ளவும்.</li></ul>',
+    '<ul class="help-list"><li><strong>குறியீட்டை உள்ளிட்டும் இணைய முடியவில்லையா:</strong> குறியீட்டைச் சரிபார்த்து சிறிது நேரத்தில் மீண்டும் முயலவும். நிறுவனம், பள்ளி அல்லது VPN நெட்வொர்க் இணைப்பைக் கட்டுப்படுத்தலாம்.</li><li><strong>இணைப்பு நிலையற்றதா:</strong> உள்ளூர்ப் பங்கேற்பாளர்கள் ரூட்டருக்கு அருகில் இருக்க முயலவும்; தொலைநிலைப் பங்கேற்பாளர்கள் நிலையான இணைய இணைப்பைப் பயன்படுத்தவும்.</li><li><strong>ஒலி கேட்கவில்லையா:</strong> சாதனத்திலும் பயன்பாட்டிலும் ஒலியளவை அதிகரிக்கவும். iPhone-இல் சைலண்ட் பயன்முறையையும் அணைக்கவும்.</li><li><strong>சாதனங்கள் ஒத்திசையவில்லையா:</strong> “சின்க்” பொத்தானை அழுத்தவும். இன்னும் ஒரு சாதனம் தாமதமாகவோ முன்னதாகவோ ஒலித்தால், திறக்கும் சாளரத்தில் அதன் மதிப்பைச் சரிசெய்யவும்.</li><li><strong>மற்ற சிக்கல்கள்:</strong> நெட்வொர்க் நிலையைச் சரிபார்த்து எல்லாச் சாதனங்களிலும் பயன்பாட்டை மறுதொடக்கம் செய்யவும். சேவை இயங்குகிறதா என்பதை <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">நிலைப் பக்கத்தில்</a> பார்க்கலாம். கேள்விகள் இருந்தால் <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a>-ஐப் பார்க்கவும் அல்லது கீழே உள்ள மின்னஞ்சல் மூலம் தொடர்புகொள்ளவும்.</li></ul>',
   'chat.peer_connected': '{{name}} சேர்ந்தார்',
   'chat.peers_connected': '{{count}} பேர் சேர்ந்தனர்',
   'chat.tracks_added': '{{name}} {{count}} டிராக்குகளைச் சேர்த்தார்',
@@ -930,12 +961,12 @@ const ta: Record<I18nKey, string> = {
   'setup.invite_share_desc_html':
     'பல சாதனங்களைக் கம்பியின்றி இணைத்து<br>ஒரு மிகப்பெரிய ஆடியோ சிஸ்டத்தை உருவாக்குங்கள்.<br>இணைக்க 6 இலக்க அழைப்புக் குறியீட்டைப் பயன்படுத்துங்கள்.',
   'setup.play_together_desc_html':
-    'ஹோஸ்ட் மீடியாவை இயக்கும்போது,<br>இணைக்கப்பட்ட எல்லாச் சாதனங்களும் ஒத்திசைந்து இயங்கும்.<br>சீரமைக்க ஒத்திசைவு பொத்தானை அழுத்துங்கள்.',
+    'ஹோஸ்ட் மீடியாவை இயக்கும்போது,<br>இணைக்கப்பட்ட எல்லாச் சாதனங்களும் ஒத்திசைந்து இயங்கும்.<br>சீரமைக்க “சின்க்” பொத்தானை அழுத்துங்கள்.',
   'setup.spatial_audio_desc_html':
     'ஒவ்வொரு சாதனத்தின் பங்கையும் அமைக்கவும்.<br>இடது மற்றும் வலது ஆடியோவைத் தனித்தனியாக இயக்கி<br>வூஃபரின் ஆழமான பேஸை உணருங்கள்.',
   'setup.advanced_audio_desc_html':
     'ரீவர்ப், EQ, விர்ச்சுவல் விளைவுகள் மற்றும்<br>பலவற்றை முழு சிஸ்டத்திலும்<br>ஹோஸ்ட் அமைப்புகளுடன் பொருத்துங்கள்.',
-  'youtube.enter_link_desc_html': 'பொது வீடியோக்கள் அல்லது பிளேலிஸ்ட்களை மட்டுமே இயக்க முடியும்.',
+  'youtube.enter_link_desc_html': 'தனிப்பட்ட வீடியோக்களையும் பிளேலிஸ்ட்களையும் இயக்க முடியாது.',
 
   // ─── System Audio Sharing ────────────────────────────────────────
   'system_audio.button': 'சிஸ்டம் ஆடியோ',
@@ -951,14 +982,15 @@ const ta: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     '{{name}}-இன் சிஸ்டம் ஆடியோ இணைப்பு நிலையற்றது\nமீண்டும் இணைக்க முயல்கிறது',
   'system_audio.capture_denied': 'ஆடியோ பகிர்வு ரத்துசெய்யப்பட்டது',
-  'system_audio.no_audio_track': '“ஆடியோவைப் பகிர்” இயக்கப்படவில்லை\nமீண்டும் முயலவும்',
+  'system_audio.no_audio_track': 'பகிர்வுச் சாளரத்தில் ஆடியோ இயக்கப்படவில்லை\nஅதை இயக்கி மீண்டும் முயலவும்',
   'system_audio.stop': 'பகிர்வை நிறுத்து',
   'system_audio.stop_compact': 'நிறுத்து',
-  'system_audio.started': 'சிஸ்டம் ஆடியோவில் சிறிது தாமதம் இருக்கலாம்\nமுடிந்தால் மூல ஒலியளவைக் குறைக்கவும்',
+  'system_audio.started':
+    'சிஸ்டம் ஆடியோவில் சிறிது தாமதம் இருக்கலாம்\nஇந்தச் சாதனத்தின் ஒலியளவை முடிந்தவரை குறைக்கவும்',
   'system_audio.stopped': 'சிஸ்டம் ஆடியோ பகிர்வு முடிந்தது\nபிளேலிஸ்ட் மீண்டும் தொடங்குகிறது',
   'system_audio.host_channel_locked': 'சிஸ்டம் ஆடியோ பகிர்வின்போது பங்குகளை மாற்ற முடியாது',
   'system_audio.effects_guest_only':
-    'சிஸ்டம் ஆடியோ இயங்குகிறது\nஆடியோ விளைவுகள் விருந்தினர் சாதனங்களுக்கு மட்டுமே பயன்படுத்தப்படும்',
+    'சிஸ்டம் ஆடியோ இயங்குகிறது\nஆடியோ விளைவுகள் பங்கேற்பாளர் சாதனங்களுக்கு மட்டுமே பயன்படுத்தப்படும்',
   'system_audio.desktop_only':
     'Chromium சார்ந்த உலாவியை (Chrome, Edge போன்றவை) பயன்படுத்தும் கணினிகளில் மட்டுமே கிடைக்கும்',
   'system_audio.receive_failed':
@@ -975,7 +1007,7 @@ const ta: Record<I18nKey, string> = {
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'சேவைக் குறிப்புகள்',
   'legal.content_html':
-    '<strong>தனியுரிமைக் கொள்கை</strong><br><span data-legal-standard-storage>ஒரே நெட்வொர்க்கில் அமர்வின் பெரும்பாலான உள்ளடக்கம் சாதனங்களுக்கிடையே நேரடியாகச் செல்கிறது. அறை இயக்கம், அங்கீகாரம் மற்றும் மறு இணைப்புத் தரவை சிக்னலிங் சர்வர் சிறிது நேரம் மட்டுமே செயலாக்குகிறது; சில தொலைநிலை அல்லது பெரிய அமர்வுகளின் தரவு Cloudflare வழியாகச் செல்கிறது. தொலைநிலைக் கோப்புகள் தனிப்பட்ட Cloudflare சேமிப்பகத்தில் அதிகபட்சம் 24 மணி நேரம் வைக்கப்படும்; அறைப் பங்கேற்பாளர்களுக்கு மட்டுமே தற்காலிகப் பதிவிறக்க அணுகல் கிடைக்கும். சேவையை வழங்கவும் இயக்கவும் பாதுகாக்கவும் மட்டுமே MUSIXQUARE தரவை அணுகுகிறது, பகுப்பாய்வு செய்கிறது அல்லது தக்கவைக்கிறது.</span><span data-legal-pro-storage>PRO அறைகளின் செயல்பாட்டிற்குத் தேவையான அமர்வு, உறுப்பினர், பிளேலிஸ்ட், பிளேபேக் மற்றும் பதிவேற்ற நிலை Cloudflare-இல் சேமிக்கப்படும். அசல் பிளேலிஸ்ட் கோப்புகள் தனிப்பட்ட Cloudflare சேமிப்பகத்தில் இருக்கும்; குறுகிய கால URL-கள் மூலம் அறைப் பங்கேற்பாளர்கள் மட்டுமே அவற்றைப் பதிவிறக்க முடியும். அறை நிர்வாகி அவற்றைப் பிளேலிஸ்ட்டிலிருந்து அகற்றும்போது அல்லது இயக்குநர் அறைத் தரவை நீக்கும்போது கோப்புகள் அழிக்கப்படும். சேவையை வழங்கவும் இயக்கவும் பாதுகாக்கவும் மட்டுமே MUSIXQUARE தரவை அணுகுகிறது, பகுப்பாய்வு செய்கிறது அல்லது தக்கவைக்கிறது.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">மேலும் அறிக</a><br><br><strong>பதிப்புரிமை அறிவிப்பு</strong><br>MUSIXQUARE மூலம் பகிரப்படும் உள்ளடக்கம் அந்தந்த உரிமையாளர்களுக்குச் சொந்தமானது. சிஸ்டம் ஆடியோ பகிர்வும் கோப்புப் பகிர்வும் தனிப்பட்ட பயன்பாட்டிற்கானவை. பதிப்புரிமை உள்ள உள்ளடக்கத்தை அனுமதியின்றி விநியோகிப்பதற்கோ பொதுவில் ஒளிபரப்புவதற்கோ பயனர்களே பொறுப்பு. YouTube பகிர்வு அதிகாரப்பூர்வ பிளேபேக் முறையைப் பயன்படுத்துகிறது; பார்வைகளும் உரிமை நிர்வாகமும் அந்தச் சேவையின் கொள்கைகள் மற்றும் உரிமையாளரின் அமைப்புகளுக்கு உட்பட்டவை. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">மேலும் அறிக</a><br><br><strong>பொறுப்புத்துறப்பு</strong><br>MUSIXQUARE இலவசமாக வழங்கப்படுகிறது. சில அம்சங்கள் YouTube அல்லது Cloudflare போன்ற வெளிப்புறச் சேவைகளைச் சார்ந்திருப்பதால், அவை மாறினாலோ செயலிழந்தாலோ தற்காலிகக் கட்டுப்பாடுகள் ஏற்படலாம். நிகழ்நேர ஆடியோ ஒத்திசைவு மற்றும் தொலைநிலைப் பகிர்வின் தரம் நெட்வொர்க், உலாவிக் கொள்கை மற்றும் சாதனத்தின் செயல்திறனைப் பொறுத்துப் பெரிதும் மாறலாம். Wi-Fi பயன்படுத்தாதபோது மொபைல் தரவுக் கட்டணம் விதிக்கப்படலாம். <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">மேலும் அறிக</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">அறிமுகம்</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">வரலாறு</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">வடிவமைப்பு</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">மொழிபெயர்ப்பு</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>தனியுரிமைக் கொள்கை</strong><br><span data-legal-standard-storage>ஒரே நெட்வொர்க்கில் அமர்வின் பெரும்பாலான உள்ளடக்கம் சாதனங்களுக்கிடையே நேரடியாகச் செல்கிறது. அறை இயக்கம், அங்கீகாரம் மற்றும் மறு இணைப்புத் தரவை சிக்னலிங் சர்வர் சிறிது நேரம் மட்டுமே செயலாக்குகிறது; சில தொலைநிலை அல்லது பெரிய அமர்வுகளின் தரவு Cloudflare வழியாகச் செல்கிறது. தொலைநிலைக் கோப்புகள் தனிப்பட்ட Cloudflare சேமிப்பகத்தில் அதிகபட்சம் 24 மணி நேரம் வைக்கப்படும்; அறைப் பங்கேற்பாளர்களுக்கு மட்டுமே தற்காலிகப் பதிவிறக்க அணுகல் கிடைக்கும். சேவையை வழங்கவும் இயக்கவும் பாதுகாக்கவும் மட்டுமே MUSIXQUARE தரவை அணுகுகிறது, பகுப்பாய்வு செய்கிறது அல்லது தக்கவைக்கிறது.</span><span data-legal-pro-storage>PRO அறைகளின் செயல்பாட்டிற்குத் தேவையான அமர்வு, உறுப்பினர், பிளேலிஸ்ட், பிளேபேக் மற்றும் பதிவேற்ற நிலை Cloudflare-இல் சேமிக்கப்படும். அசல் பிளேலிஸ்ட் கோப்புகள் தனிப்பட்ட Cloudflare சேமிப்பகத்தில் இருக்கும்; குறுகிய கால URL-கள் மூலம் அறைப் பங்கேற்பாளர்கள் மட்டுமே அவற்றைப் பதிவிறக்க முடியும். அறை நிர்வாகி அவற்றைப் பிளேலிஸ்ட்டிலிருந்து அகற்றும்போது அல்லது இயக்குநர் அறைத் தரவை நீக்கும்போது கோப்புகள் அழிக்கப்படும். சேவையை வழங்கவும் இயக்கவும் பாதுகாக்கவும் மட்டுமே MUSIXQUARE தரவை அணுகுகிறது, பகுப்பாய்வு செய்கிறது அல்லது தக்கவைக்கிறது.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">மேலும் அறிக</a><br><br><strong>பதிப்புரிமை அறிவிப்பு</strong><br>MUSIXQUARE மூலம் பகிரப்படும் உள்ளடக்கம் அந்தந்த உரிமையாளர்களுக்குச் சொந்தமானது. சிஸ்டம் ஆடியோ பகிர்வும் கோப்புப் பகிர்வும் தனிப்பட்ட பயன்பாட்டிற்கானவை. பதிப்புரிமை உள்ள உள்ளடக்கத்தை அனுமதியின்றி விநியோகிப்பதற்கோ பொதுவில் ஒளிபரப்புவதற்கோ பயனர்களே பொறுப்பு. YouTube பகிர்வு அதிகாரப்பூர்வ பிளேபேக் முறையைப் பயன்படுத்துகிறது; பார்வைகளும் உரிமை நிர்வாகமும் அந்தச் சேவையின் கொள்கைகள் மற்றும் உரிமையாளரின் அமைப்புகளுக்கு உட்பட்டவை. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">மேலும் அறிக</a><br><br><strong>பொறுப்புத்துறப்பு</strong><br>MUSIXQUARE இலவசமாக வழங்கப்படுகிறது. சில அம்சங்கள் YouTube அல்லது Cloudflare போன்ற வெளிப்புறச் சேவைகளைச் சார்ந்திருப்பதால், அவை மாறினாலோ செயலிழந்தாலோ தற்காலிகக் கட்டுப்பாடுகள் ஏற்படலாம். நிகழ்நேர ஆடியோ ஒத்திசைவு மற்றும் தொலைநிலைப் பகிர்வின் தரம் நெட்வொர்க், உலாவிக் கொள்கை மற்றும் சாதனத்தின் செயல்திறனைப் பொறுத்துப் பெரிதும் மாறலாம். Wi-Fi பயன்படுத்தாதபோது மொபைல் தரவுக் கட்டணம் விதிக்கப்படலாம். <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">மேலும் அறிக</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">அறிமுகம்</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">நிலை</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">வரலாறு</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">வடிவமைப்பு</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">மொழிபெயர்ப்பு</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default ta;

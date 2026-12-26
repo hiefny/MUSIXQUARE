@@ -12,6 +12,9 @@ const nb: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Gjør telefoner, nettbrett og datamaskiner om til ett synkronisert trådløst lydsystem. Spill av musikk, YouTube-innhold og systemlyd sammen direkte i nettleseren – uten installasjon.',
+  'app.start_failed': 'Appen kunne ikke starte.',
+  'app.javascript_required':
+    'MUSIXQUARE krever JavaScript. Slå på JavaScript i nettleserens innstillinger, og prøv igjen.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'OK',
@@ -19,6 +22,8 @@ const nb: Record<I18nKey, string> = {
   'common.delete': 'Slett',
   'common.close': 'Lukk',
   'common.skip_to_content': 'Gå til innhold',
+  'common.skip_to_chat': 'Gå til chat',
+  'common.skip_to_settings': 'Gå til «Valg»',
   'common.reset': 'Tilbakestill',
   'common.clear_input': 'Tøm feltet',
   'common.refresh': 'Oppdater',
@@ -93,8 +98,8 @@ const nb: Record<I18nKey, string> = {
   'account.deleted': 'Kontoen din er slettet',
   'account.delete_failed':
     'Kunne ikke bekrefte om kontoen din ble slettet\nÅpne kontovinduet igjen om litt for å sjekke',
-  'common.previous': 'Forrige',
-  'common.next_desc': 'Neste',
+  'common.previous': 'Forrige bilde',
+  'common.next_desc': 'Neste bilde',
   'common.volume_percent': 'Volum: {{val}} %',
   'common.youtube_device_volume': 'Bruk volumknappene på enheten til å justere volumet på YouTube',
   'common.muted': 'Dempet',
@@ -110,8 +115,9 @@ const nb: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'Hjem',
+  'nav.home_new_chat': 'Hjem, nye chatmeldinger',
   'nav.playlist': 'Spilleliste',
-  'nav.settings': 'Innstillinger',
+  'nav.settings': 'Valg',
   'nav.help': 'Hjelp',
   'nav.connect': 'Koble til',
   'nav.playlist_compact': 'Spilleliste',
@@ -157,12 +163,21 @@ const nb: Record<I18nKey, string> = {
   'player.play_speakers': 'Bruk som høyttaler',
   'player.auto_sync_label': 'Automatisk (ms)',
   'player.manual_sync_label': 'Manuell synkronisering (ms)',
+  'player.manual_sync_hint':
+    'Trykk på + hvis lyden på denne enheten er forsinket, eller - hvis den er for tidlig',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'Gå til sporet som spilles av nå',
   'playlist.item_tracks_aria': 'Spor i {{title}}',
   'playlist.reorder_handle': 'Flytt {{title}}, posisjon {{position}}',
+  'playlist.move_up': 'Flytt opp',
+  'playlist.move_down': 'Flytt ned',
   'playlist.reorder_position': '{{title}}, posisjon {{position}} av {{total}}',
+  'playlist.reorder_lifted':
+    'Løftet. {{title}}, posisjon {{position}} av {{total}}. Flytt med piltastene eller knappene Flytt opp og Flytt ned, og trykk på håndtaket igjen for å slippe.',
+  'playlist.reorder_dropped': 'Sluppet. {{title}}, posisjon {{position}} av {{total}}',
+  'playlist.reorder_cancelled':
+    'Flyttingen ble avbrutt. {{title}}, posisjon {{position}} av {{total}}',
   'playlist.reorder_failed': 'Kunne ikke flytte sporet',
   'playlist.repeat_all': 'Gjentakelse av alle spor er slått på',
   'playlist.repeat_one': 'Gjentakelse av gjeldende spor er slått på',
@@ -216,6 +231,8 @@ const nb: Record<I18nKey, string> = {
   'settings.language_desc': 'Velg et språk, eller følg systemspråket.',
   'settings.theme_desc': 'Velg et lyst eller mørkt tema.',
   'player.visualizer_mode_hint': 'Velg hvordan lyden skal visualiseres.',
+  'player.visualizer_help':
+    'Trykk på lydvisualiseringen i Hjem-fanen for å bytte mellom sirkel og spektrum.',
   'settings.ui_sounds_desc':
     'Slå lyder for varsler, tilkobling, frakobling og berøring av eller på.',
   'settings.reverb_desc': 'Juster lydens romklang og resonans.',
@@ -233,7 +250,7 @@ const nb: Record<I18nKey, string> = {
   'settings.light': 'Lyst',
   'player.visualizer_circular': 'Sirkulær',
   'player.visualizer_spectrum': 'Spektrum',
-  'settings.language': 'Språkinnstillinger',
+  'settings.language': 'Språk · Language',
   'settings.language_select': 'Velg',
   'settings.language_system': 'System',
   'settings.language_dialog_title': 'Velg språk',
@@ -307,8 +324,8 @@ const nb: Record<I18nKey, string> = {
   'connect.permission_inherited': 'Inkludert',
   'connect.kick_member_message': 'Vil du fjerne alle enheter som er tilkoblet som {{name}}?',
   'connect.device_toggle': 'Tilkoblede enheter for {{name}}',
-  'connect.device_label': 'Enhet ({{platform}}, {{code}})',
-  'connect.platform_other': 'Annen',
+  'connect.device_label': '{{platform}}-enhet ({{code}})',
+  'connect.device_label_other': 'Annen enhet ({{code}})',
   'connect.current_device': 'Denne enheten',
   'connect.no_session': 'Start en økt først',
   'connect.generating_qr': 'Oppretter QR-kode…',
@@ -371,7 +388,7 @@ const nb: Record<I18nKey, string> = {
   'demo.surround': 'Surround',
   'demo.role_bass_short': 'Bass',
   'demo.role_center_short': 'Senter',
-  'demo.step_nav_label': 'Demotrinn',
+  'demo.step_nav_label': 'Trinn i omvisningen',
   'demo.step_connect': '1. Koble til',
   'demo.step_role': '2. Angi rolle',
   'demo.step_effects': '3. Lydeffekter',
@@ -380,20 +397,21 @@ const nb: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Du kan invitere en annen enhet når som helst.',
   'demo.session_body_connected':
     '{{count}} enheter er tilkoblet nå.\nAngi en rolle for hver enhet.',
-  'demo.session_body_alone': 'Bare denne enheten spiller av nå.\nInviter en annen enhet.',
+  'demo.session_body_alone': 'Bare denne enheten er tilkoblet nå.\nInviter en annen enhet.',
   'demo.effects_step_title': 'Skap den ideelle lyden din.',
   'demo.effects_step_subtitle':
-    'Du kan når som helst finjustere disse avanserte lydinnstillingene under Innstillinger.',
+    'Du kan når som helst finjustere disse avanserte lydinnstillingene under «Valg».',
   'demo.finish_step_title': 'Alt er klart!',
   'demo.finish_step_subtitle': 'Kom i gang med en gang, og begynn å spille av sammen.',
   'demo.track_list_label': 'Liste over demospor',
   'demo.host_only_exit': 'Bare verten kan trykke her',
+  'demo.host_ended': 'Verten avsluttet omvisningen',
   'demo.external_playback_stopped':
-    'Demomodusen stoppet gjeldende avspilling fra YouTube eller systemlyd',
+    'Omvisningen stoppet gjeldende avspilling fra YouTube eller systemlyd',
   'setup.how_to_connect': 'Slik kobler du til',
   'setup.set_role': 'Angi rollen til denne enheten',
   'setup.what_sound': 'Hva skal denne enheten spille av?',
-  'setup.change_later': 'Du kan endre dette når som helst under Innstillinger.',
+  'setup.change_later': 'Du kan endre dette når som helst under «Valg».',
   'setup.welcome_title': 'Velkommen',
   'setup.join_session_subtitle': 'Du er i ferd med å bli med i rom {{code}}.',
   'setup.select_role': 'Velg en rolle',
@@ -449,6 +467,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Sakte modus er slått av',
   'chat.cmd_slowmode_wait': 'Vent {{sec}} sekunder før du sender',
   'chat.cmd_notice_prefix': 'Varsel',
+  'chat.cmd_notice_off': 'Varselet er fjernet for alle',
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'BOT er bare tilgjengelig i PRO-rom',
   'chat.bot_processing': 'BOT jobber med saken…',
@@ -466,7 +485,7 @@ const nb: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Denne enheten kan ikke spille av gjeldende spor.',
   'chat.system_audio_started_system_message':
-    'Deling av systemlyd er startet. En liten forsinkelse mellom vertens og gjestenes enheter er normal. Senk volumet på vertsenheten så mye som mulig for å unngå ekko.',
+    'Deling av systemlyd er startet. En liten forsinkelse mellom vertens og deltakernes enheter er normal. Vi anbefaler å senke volumet på vertsenheten så mye som mulig for å unngå ekko.',
   'chat.system_audio_stopped_system_message':
     'Deling av systemlyd er avsluttet. Verten kan skru opp volumet igjen, slik at vertsenheten kan fungere som høyttaler.',
   'chat.remote_upload_limited_system_message':
@@ -479,19 +498,22 @@ const nb: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Verten har appen i bakgrunnen. Rommet kan være ustabilt',
   'chat.host_unresponsive_system_message': 'Vertsenheten svarer ikke. Rommet kan være ustabilt',
   'chat.host_back_system_message': 'Verten er tilbake',
+  'chat.missed_while_disconnected': 'Meldinger som ble sendt mens du var frakoblet, kan ikke vises',
   'chat.pinned_close': 'Lukk varselet',
   'chat.cmd_whisper_from': 'Privat melding fra {{name}}',
   'chat.cmd_whisper_to': 'Privat melding til {{name}}',
+  'chat.preview_whisper_from': 'Privat fra {{name}}',
+  'chat.preview_whisper_to': 'Privat til {{name}}',
   'chat.cmd_target_not_found': 'Fant ikke enheten: {{target}}',
   'chat.cmd_no_permission': 'Du har ikke tillatelse',
-  'chat.cmd_nick_changed': 'Navnet er endret til {{name}}',
+  'chat.cmd_nick_changed': 'Kallenavnet er endret til {{name}}',
   'chat.cmd_already_op': '{{name}} er allerede administrator',
   'chat.cmd_not_op': '{{name}} er ikke administrator',
   'chat.cmd_help_title': 'Tilgjengelige kommandoer',
   'chat.cmd_help_target_hint': '* [enhet] er et unikt nummer (f.eks. #1)',
   'chat.cmd_unknown': 'Ukjent kommando: /{{cmd}}',
   'chat.cmd_usage': 'Bruk: {{usage}}',
-  'chat.cmd_users_title': 'Tilkoblede brukere',
+  'chat.cmd_users_title': 'Tilkoblede deltakere',
   'chat.cmd_users_me': 'meg',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -505,7 +527,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [sekunder]',
   'chat.cmd_u_w': '/w [enhet] [melding]',
   'chat.cmd_u_whisper': '/whisper [enhet] [melding]',
-  'chat.cmd_u_notice': '/notice [melding]',
+  'chat.cmd_u_notice': '/notice [melding | off]',
   'chat.cmd_u_nick': '/nick [nytt navn]',
   'chat.cmd_u_kick': '/kick [enhet]',
   'chat.cmd_u_op': '/op [enhet]',
@@ -513,7 +535,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_u_mute': '/mute [enhet]',
   'chat.cmd_u_unmute': '/unmute [enhet]',
   'chat.cmd_d_help': 'Kommandoliste',
-  'chat.cmd_d_users': 'Vis tilkoblede brukere',
+  'chat.cmd_d_users': 'Vis tilkoblede deltakere',
   'chat.cmd_d_bot': 'Be AI om å administrere spillelisten',
   'chat.cmd_d_clear': 'Tøm chatloggen',
   'chat.cmd_d_screensaver': 'Åpne skjermsparer',
@@ -533,6 +555,7 @@ const nb: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Feilsøkingsinformasjonen er kopiert\nSend den til utvikleren hvis du har funnet en feil',
   'chat.seek_to': 'Spol til {{time}}',
+  'chat.seek_past_end': 'Sporet er kortere enn {{time}}',
   'chat.copied': 'Chatmelding kopiert',
   'chat.copy_hint': 'Trykk på Enter for å kopiere denne chatmeldingen',
 
@@ -553,17 +576,25 @@ const nb: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Skriv inn en YouTube-lenke eller et søkeord',
   'youtube.fetching_info': 'Laster inn videoinformasjon…',
   'youtube.fetch_failed': 'Kunne ikke laste inn videoinformasjon',
+  'youtube.link_refused':
+    'Denne lenken kan ikke legges til\nDen kan være privat, slettet eller ikke tillatt utenfor YouTube',
+  'youtube.playlist_too_long': 'Spillelisten er for lang\nOpptil 5 000 videoer kan legges til',
+  'youtube.playlist_name_unknown': 'Navnet på spillelisten er ukjent, men den kan legges til',
+  'youtube.playlist_refused_video_added':
+    'Kunne ikke laste inn spillelisten, bare denne videoen legges til',
   'youtube.enter_link_toast': 'Skriv inn en YouTube-lenke',
-  'youtube.open_link': 'Åpne YouTube-lenken',
   'youtube.tap_to_play': 'TRYKK FOR Å SPILLE AV',
   'youtube.added_to_playlist': 'Lagt til i spillelisten',
   'youtube.loading_large_playlist': 'Laster inn en stor spilleliste…',
   'youtube.indexing_playlist': 'Analyserer elementene i spillelisten…',
   'youtube.search_button': 'Søk',
   'youtube.search_prompt': 'Trykk på Enter eller Søk for å finne videoer',
+  'youtube.search_prompt_long': 'Trykk på Enter eller Søk for å søke med de første 120 tegnene',
   'youtube.searching': 'Søker på YouTube…',
   'youtube.search_no_results': 'Fant ingen videoer',
-  'youtube.search_failed': 'YouTube-søk er utilgjengelig',
+  'youtube.search_failed': 'Kunne ikke søke på YouTube\nPrøv igjen om litt',
+  'youtube.search_limited':
+    'Søk er ikke tilgjengelig akkurat nå\nLim inn en YouTube-lenke for å legge den til',
   'youtube.search_selected': 'Den valgte videoen er klar til å legges til',
   'youtube.search_results': 'Søkeresultater fra YouTube',
   'youtube.live_sync_warning': 'Direktesendinger er vanskelige å synkronisere nøyaktig',
@@ -598,6 +629,7 @@ const nb: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Verten har avsluttet tilkoblingen',
   'toast.host_background_blocked':
     'Vertsenheten er i bakgrunnen\nNår verten åpner appen igjen, kan du styre avspillingen',
+  'toast.host_demo_blocked': 'Verten kjører omvisningen\nPrøv igjen når den er ferdig',
   'toast.host_unresponsive_chat': 'Kunne ikke sende meldingen\nVertsenheten svarer ikke',
   'toast.host_unresponsive_blocked': 'Kunne ikke sende forespørselen\nVertsenheten svarer ikke',
   'toast.announcement_available': 'Nytt varsel\nSe chatpanelet',
@@ -607,7 +639,8 @@ const nb: Record<I18nKey, string> = {
   'toast.email_copied': 'E-postadressen er kopiert!',
   'toast.settings_sync_enabled': 'Synkronisering av innstillinger er slått på',
   'toast.settings_sync_admin_required':
-    'Synkronisering av innstillinger er slått på\nBare på denne enheten: Slå av i Innstillinger',
+    'Synkronisering av innstillinger er slått på\nBare på denne enheten: Slå av under «Valg»',
+  'toast.language_load_failed': 'Kunne ikke laste inn språket\nSjekk internettilkoblingen',
   'toast.virtual_bass_on': 'Virtuell bass er slått på',
   'toast.virtual_bass_off': 'Virtuell bass er slått av',
   'toast.virtual_treble_on': 'Virtuell diskant er slått på',
@@ -639,7 +672,7 @@ const nb: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'Det finnes ingen støttede lydfiler å legge til',
   'dialog.large_room_file.title': 'Fildeling i et stort rom',
   'dialog.large_room_file.message':
-    'På samme nettverk er direkte filoverføring stabil for opptil 8 gjesteenheter, utenom verten. I større lokale rom kan filer distribueres via Cloudflare R2.\n\nVil du fortsette?',
+    'Det er mer enn 8 deltakerenheter på samme nettverk, så filer sendes via en internettserver. Det kan ta lengre tid, og filer på over 200 MB kan ikke sendes.\n\nVil du fortsette?',
   'dialog.continue': 'Fortsett',
   'toast.sync_reset': 'Synkroniseringsforskyvningen er tilbakestilt',
   'toast.stop_sent': 'Forespørselen om å stoppe er sendt',
@@ -663,13 +696,13 @@ const nb: Record<I18nKey, string> = {
     'Automatisk synkronisering ble nettopp forsøkt\nHvis det fortsatt føles forsinket, kan du justere verdien nå',
   'toast.playlist_ended': 'Det siste medieelementet er ferdig avspilt',
   'toast.connection_closing': 'Tilkobling brutt, innstilling ikke synkronisert',
-  'toast.host_changed_setting': 'Innstillingene er endret',
+  'toast.host_changed_setting': 'Volumet eller lydeffektene i rommet er endret',
   'toast.session_mismatch': 'Økten samsvarer ikke\nFiloverføringen prøver på nytt',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'Laster inn demosporet fra serveren…',
   'transfer.demo_loaded': 'Demosporet er klart',
-  'transfer.demo_load_fail': 'Kunne ikke laste inn demoen:',
+  'transfer.demo_load_fail': 'Kunne ikke laste inn omvisningen\nPrøv igjen om litt',
   'transfer.demo_loading_short': 'Laster inn demospor…',
   'transfer.file_requesting': 'Ber om filen…',
   'transfer.file_sending': 'Sender filen…',
@@ -729,7 +762,8 @@ const nb: Record<I18nKey, string> = {
   'error.signal_server_fail': 'Kan ikke nå romserveren\nPrøv igjen om litt',
   'error.server_disconnected': 'Tilkoblingen til serveren ble brutt',
   'error.session_id_unavailable': 'Økt-ID-en er utilgjengelig\nPrøv igjen',
-  'error.webrtc_failed': 'WebRTC-tilkoblingen mislyktes\nSjekk nettleserinnstillingene',
+  'error.webrtc_failed':
+    'Enhetene kunne ikke kobles sammen\nPrøv et annet nettverk eller en annen nettleser',
   'error.browser_unsupported':
     'Denne nettleseren kan ikke opprette sanntidstilkoblinger\nPrøv den nyeste versjonen av Chrome eller Safari',
   'error.ssl_required': 'En sikker tilkobling (HTTPS) kreves',
@@ -784,6 +818,7 @@ const nb: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE er oppdatert.\nOppdater siden for å fortsette å bruke det som vanlig.',
   'dialog.reconnect_ask': 'Vil du koble til på nytt?',
+  'dialog.last_message_unconfirmed': 'Den siste meldingen din ble kanskje ikke levert',
   'dialog.reconnect': 'Koble til igjen',
   'dialog.go_back': 'Gå tilbake',
   'dialog.step_next': 'Neste',
@@ -913,17 +948,17 @@ const nb: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ────────────────────
   'help.install_app_html':
-    'Liker du MUSIXQUARE? Du kan installere tjenesten som en app.<ul class="help-list"><li><strong>iOS:</strong> Del → Legg til på Hjem-skjermen</li><li><strong>Android:</strong> Meny → Installer app</li><li><strong>Windows:</strong> Installasjonsikonet i adressefeltet</li><li><strong>macOS:</strong> Del → Legg til i Dock</li></ul>',
+    'Liker du MUSIXQUARE? Du kan installere tjenesten som en app.<ul class="help-list"><li><strong>iOS:</strong> Del → Legg til på Hjem-skjermen</li><li><strong>Android:</strong> Meny → Installer app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Installasjonsikonet i adressefeltet</li><li><strong>macOS (Safari):</strong> Del → Legg til i Dock</li></ul>',
   'help.local_recommended_html':
-    'Lyddeling er mest stabil på samme nettverk.<ul class="help-list"><li>Fjerndeltakere kan bruke de samme funksjonene, men hver fil kan være på maks. 200 MB, og deling av systemlyd avsluttes automatisk etter 2 timer.</li><li>Fjerndeltakere er tilkoblet via en server på internett, så forsinkelsen kan øke eller mottaket mislykkes avhengig av nettverksforholdene.</li><li>En VPN-tilkobling eller et begrenset nettverk kan gjøre tilkoblingen ustabil.</li></ul>',
+    'Lyddeling er mest stabil på samme nettverk.<ul class="help-list"><li>Fjerndeltakere kan bruke de samme funksjonene, men hver fil kan være på maks. 200 MB, og deling av systemlyd avsluttes automatisk etter 2 timer.</li><li>Fjerndeltakere kobles til via internett, så lyden kan komme for sent eller ikke i det hele tatt, avhengig av nettverksforholdene.</li><li>En VPN-tilkobling eller et begrenset nettverk kan gjøre tilkoblingen ustabil.</li></ul>',
   'setup.how_to_connect_html':
     'Skriv inn vertens <strong>6-sifrede kode</strong> for å koble til.<ul class="help-list"><li><strong>Vert:</strong> «Opprett et rom» → se koden</li><li><strong>Deltaker:</strong> «Bli med i et rom» → skriv inn koden</li><li>Opptil <strong>100 enheter inkludert verten</strong> kan koble til.</li></ul>',
   'player.play_speakers_html':
-    'Hver deltaker velger en <strong>rolle (utgangskanal)</strong>.<ul class="help-list"><li><strong>Senter:</strong> Stereo (standardutgang)</li><li><strong>Venstre:</strong> <bdi dir="ltr">L</bdi>-kanalutgang</li><li><strong>Høyre:</strong> <bdi dir="ltr">R</bdi>-kanalutgang</li><li><strong>Bass:</strong> Miks av lave frekvenser</li></ul>Du kan når som helst endre roller under <strong>Innstillinger</strong>.',
+    'Hver deltaker velger en <strong>rolle</strong>.<ul class="help-list"><li><strong>Senter:</strong> Venstre og høyre lyd sammen (standard)</li><li><strong>Venstre:</strong> Bare venstre lyd</li><li><strong>Høyre:</strong> Bare høyre lyd</li><li><strong>Bass:</strong> Bare de dype tonene</li></ul>Du kan når som helst endre roller under <strong>Valg</strong>.',
   'player.play_media_action_html':
-    'Verten har 3 alternativer.<ul class="help-list"><li><strong>Last inn lokal fil:</strong> Velg musikk på enheten. Presis synkronisering støttes</li><li><strong>YouTube sammen:</strong> Videoer og spillelister støttes. Kanalseparasjon og lydeffekter støttes ikke</li><li><strong>Deling av systemlyd:</strong> Tilgjengelig når verten bruker en Chromium-basert nettleser på en datamaskin</li></ul>',
+    'Verten eller romeieren og administratorer med tillatelsen «Administrer medier» kan velge medier.<ul class="help-list"><li><strong>Last inn lokal fil:</strong> Velg musikkfiler på enheten. De synkroniseres presist.</li><li><strong>YouTube:</strong> Velg en video eller spilleliste. Deling av venstre og høyre lyd og lydeffekter er ikke tilgjengelig.</li><li><strong>Systemlyd:</strong> Bare for verten eller romeieren, i en Chromium-basert nettleser på en datamaskin. Opptil 4 enheter kan være tilkoblet, inkludert den som deler.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Du skrev inn koden, men kan ikke koble til:</strong> Sjekk koden, og prøv igjen om litt. Bedrifts-, skole- eller VPN-nettverk kan begrense tilkoblingen.</li><li><strong>Ustabil tilkobling:</strong> Lokale deltakere bør prøve å være nærmere ruteren, og fjerndeltakere bør bruke en stabil internettilkobling.</li><li><strong>Andre problemer:</strong> Sjekk nettverksstatusen, og start appen på nytt på alle enheter. Hvis du har spørsmål, kan du se vår <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> eller kontakte oss på e-postadressen nederst.</li></ul>',
+    '<ul class="help-list"><li><strong>Du skrev inn koden, men kan ikke koble til:</strong> Sjekk koden, og prøv igjen om litt. Bedrifts-, skole- eller VPN-nettverk kan begrense tilkoblingen.</li><li><strong>Ustabil tilkobling:</strong> Lokale deltakere bør prøve å være nærmere ruteren, og fjerndeltakere bør bruke en stabil internettilkobling.</li><li><strong>Ingen lyd:</strong> Skru opp volumet på enheten og i appen. Slå også av lydløs modus på en iPhone.</li><li><strong>Enhetene er ikke i takt:</strong> Trykk på «Synk». Hvis en enhet fortsatt er forsinket eller for tidlig, kan du justere verdien i vinduet som åpnes.</li><li><strong>Andre problemer:</strong> Sjekk nettverksstatusen, og start appen på nytt på alle enheter. Se på <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">statussiden</a> om tjenesten fungerer. Hvis du har spørsmål, kan du se vår <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> eller kontakte oss på e-postadressen nederst.</li></ul>',
   'chat.peer_connected': '{{name}} ble med',
   'chat.peers_connected': '{{count}} personer ble med',
   'chat.tracks_added': '{{name}} la til {{count}} spor',
@@ -946,8 +981,7 @@ const nb: Record<I18nKey, string> = {
     'Angi en rolle for hver enhet.<br>Spill av venstre og høyre lyd separat,<br>og kjenn den dype bassen fra subwooferen.',
   'setup.advanced_audio_desc_html':
     'Samkjør med vertens innstillinger<br>for romklang, EQ, virtuelle effekter<br>og mye mer i hele systemet.',
-  'youtube.enter_link_desc_html':
-    'Bare offentlig tilgjengelige videoer eller spillelister kan spilles av.',
+  'youtube.enter_link_desc_html': 'Private videoer og spillelister kan ikke spilles av.',
 
   // ─── System Audio Sharing ─────────────────────────────────────
   'system_audio.button': 'Systemlyd',
@@ -963,14 +997,16 @@ const nb: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'Systemlydtilkoblingen til {{name}} er ustabil\nPrøver å koble til på nytt',
   'system_audio.capture_denied': 'Lyddelingen ble avbrutt',
-  'system_audio.no_audio_track': '«Del lyd» var ikke slått på\nPrøv igjen',
+  'system_audio.no_audio_track':
+    'Lyden var ikke slått på i delingsvinduet\nSlå den på, og prøv igjen',
   'system_audio.stop': 'Stopp deling',
   'system_audio.stop_compact': 'Stopp',
   'system_audio.started':
-    'Systemlyd kan ha en liten forsinkelse\nSenk kildevolumet så mye som mulig',
+    'Systemlyd kan ha en liten forsinkelse\nSenk volumet på denne enheten så mye som mulig',
   'system_audio.stopped': 'Delingen av systemlyd er avsluttet\nGjenopptar spillelisten',
   'system_audio.host_channel_locked': 'Roller kan ikke endres mens systemlyd deles',
-  'system_audio.effects_guest_only': 'Systemlyd er aktiv\nLydeffekter brukes bare på gjesteenheter',
+  'system_audio.effects_guest_only':
+    'Systemlyd er aktiv\nLydeffekter brukes bare på deltakernes enheter',
   'system_audio.desktop_only':
     'Bare tilgjengelig på datamaskiner med en Chromium-basert nettleser (Chrome, Edge osv.)',
   'system_audio.receive_failed':
@@ -986,7 +1022,7 @@ const nb: Record<I18nKey, string> = {
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': 'Informasjon om tjenesten',
   'legal.content_html':
-    '<strong>Personvernerklæring</strong><br><span data-legal-standard-storage>På samme nettverk sendes mesteparten av øktinnholdet direkte mellom enhetene. Signalserveren behandler bare kortvarig data om romdrift, autentisering og gjenoppretting av tilkoblingen. Enkelte data fra fjerndeltakere eller store økter sendes via Cloudflare. Fjernfiler oppbevares i opptil 24 timer i privat lagring hos Cloudflare. Bare deltakere i rommet får midlertidig tilgang til å laste dem ned. MUSIXQUARE får bare tilgang til, analyserer eller oppbevarer data i den grad det er nødvendig for å levere, drive og sikre tjenesten.</span><span data-legal-pro-storage>PRO-rom lagrer informasjonen om økt, medlemmer, spilleliste, avspilling og opplasting som er nødvendig for driften, hos Cloudflare. De opprinnelige filene i spillelisten forblir i privat lagring hos Cloudflare. Bare deltakere i rommet kan laste dem ned via kortvarige nettadresser. Filer slettes når en romadministrator fjerner dem fra spillelisten, eller når tjenesteoperatøren sletter romdataene. MUSIXQUARE får bare tilgang til, analyserer eller oppbevarer data i den grad det er nødvendig for å levere, drive og sikre tjenesten.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Les mer</a><br><br><strong>Opphavsrettsmerknad</strong><br>Innhold som deles via MUSIXQUARE, tilhører de respektive rettighetshaverne. Deling av systemlyd og filer er beregnet for personlig bruk. Brukerne er ansvarlige for uautorisert distribusjon eller offentlig overføring av opphavsrettsbeskyttet innhold. Deling fra YouTube bruker den offisielle avspillingsmetoden. Opptelling av visninger og håndtering av rettigheter følger tjenestens retningslinjer og rettighetshavernes innstillinger. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Les mer</a><br><br><strong>Ansvarsfraskrivelse</strong><br>MUSIXQUARE tilbys kostnadsfritt. Noen funksjoner er avhengige av eksterne tjenester som YouTube eller Cloudflare, så midlertidige begrensninger kan oppstå hvis disse tjenestene endres eller blir utilgjengelige. Kvaliteten på lydsynkronisering i sanntid og fjerndeling kan variere mye avhengig av nettverket, nettleserens retningslinjer og enhetens ytelse. Kostnader for mobildata kan påløpe når Wi-Fi ikke brukes. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Les mer</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Om</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historikk</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Oversett</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Personvernerklæring</strong><br><span data-legal-standard-storage>På samme nettverk sendes mesteparten av øktinnholdet direkte mellom enhetene. Signalserveren behandler bare kortvarig data om romdrift, autentisering og gjenoppretting av tilkoblingen. Enkelte data fra fjerndeltakere eller store økter sendes via Cloudflare. Fjernfiler oppbevares i opptil 24 timer i privat lagring hos Cloudflare. Bare deltakere i rommet får midlertidig tilgang til å laste dem ned. MUSIXQUARE får bare tilgang til, analyserer eller oppbevarer data i den grad det er nødvendig for å levere, drive og sikre tjenesten.</span><span data-legal-pro-storage>PRO-rom lagrer informasjonen om økt, medlemmer, spilleliste, avspilling og opplasting som er nødvendig for driften, hos Cloudflare. De opprinnelige filene i spillelisten forblir i privat lagring hos Cloudflare. Bare deltakere i rommet kan laste dem ned via kortvarige nettadresser. Filer slettes når en romadministrator fjerner dem fra spillelisten, eller når tjenesteoperatøren sletter romdataene. MUSIXQUARE får bare tilgang til, analyserer eller oppbevarer data i den grad det er nødvendig for å levere, drive og sikre tjenesten.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Les mer</a><br><br><strong>Opphavsrettsmerknad</strong><br>Innhold som deles via MUSIXQUARE, tilhører de respektive rettighetshaverne. Deling av systemlyd og filer er beregnet for personlig bruk. Brukerne er ansvarlige for uautorisert distribusjon eller offentlig overføring av opphavsrettsbeskyttet innhold. Deling fra YouTube bruker den offisielle avspillingsmetoden. Opptelling av visninger og håndtering av rettigheter følger tjenestens retningslinjer og rettighetshavernes innstillinger. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Les mer</a><br><br><strong>Ansvarsfraskrivelse</strong><br>MUSIXQUARE tilbys kostnadsfritt. Noen funksjoner er avhengige av eksterne tjenester som YouTube eller Cloudflare, så midlertidige begrensninger kan oppstå hvis disse tjenestene endres eller blir utilgjengelige. Kvaliteten på lydsynkronisering i sanntid og fjerndeling kan variere mye avhengig av nettverket, nettleserens retningslinjer og enhetens ytelse. Kostnader for mobildata kan påløpe når Wi-Fi ikke brukes. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Les mer</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Om</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Historikk</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Oversett</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default nb;

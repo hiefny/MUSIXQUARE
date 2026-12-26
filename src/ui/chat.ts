@@ -29,14 +29,21 @@ import {
 } from '../chat/commands.ts';
 import { createProRoomIdempotencyKey } from '../pro-room/idempotency.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
-import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
+import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../rooms/authority.ts';
 import { filterProfanity } from '../chat/profanity.ts';
 import {
   CHAT_LIMIT_FLASH_HOLD_MS,
   CHAT_LIMIT_WARN_START,
   fitToMessageLength,
 } from '../chat/message-length.ts';
-import { clearLatestPinnedNotice, registerChatProtocolHandlers } from '../chat/protocol.ts';
+import {
+  chatSendWaitSeconds,
+  withdrawLatestPinnedNotice,
+  noteChatSentToHost,
+  registerChatProtocolHandlers,
+} from '../chat/protocol.ts';
+import { hasVisibleTextContent } from '../../cloudflare/display-name-policy.ts';
+import type { EventMap } from '../types/index.ts';
 import {
   addChatMessage,
   addSystemChatMessage,
@@ -47,8 +54,10 @@ import {
   formatChatDisplayName,
   isContainerAtBottom,
   keepFocusInChatDrawer,
+  refreshPinnedNoticeLabel,
+  WHISPER_NAME_TOKEN,
 } from './chat-render.ts';
-import { seekTo } from '../player/transport.ts';
+import { seekFromTimeLink } from './seekbar.ts';
 import { showToast } from './toast.ts';
 import { beginScreensaverEntry } from './screensaver-entry.ts';
 import {
@@ -74,6 +83,7 @@ import {
 } from './chat-drawer-detents.ts';
 import { scrollToWithPreferredMotion } from './scroll-motion.ts';
 import { initChatCopyGestures } from './chat-copy.ts';
+import { setVisualizerCover } from './visualizer-visibility.ts';
 
 // ─── Chat State ──────────────────────────────────────────────────
 
@@ -81,6 +91,8 @@ import { initChatCopyGestures } from './chat-copy.ts';
 const CHAT_LIMIT_FLASH_TIMER = 'chat-limit-flash';
 
 let _unreadCount = 0;
+/** The part of the unread count that came while another tab was open. */
+let _unreadOffMainTab = 0;
 /**
  * Whether the person is at the newest message. Only scrolling up ends it. The
  * list also loses height on its own (a pinned notice, a growing composer, a
@@ -125,34 +137,151 @@ function _getChatLabelBase(): string {
 
 // ─── Chat Preview ────────────────────────────────────────────────
 
-function updateChatPreview(sender: string, text: string): void {
-  const previewBtn = getUiElement('chat-preview-btn');
-  if (!previewBtn) return;
-
-  const previewText = previewBtn.querySelector('.chat-preview-text');
-  if (previewText instanceof HTMLElement) {
-    previewText.textContent = `\u2068${sender}\u2069: \u2068${text}\u2069`;
-    applyUserTextFontFallback(previewText, `${sender}: ${text}`);
-  }
+interface ChatPreview {
+  sender: string;
+  text: string;
+  kind: EventMap['chat:message-rendered'][3];
 }
 
-function incrementUnread(): void {
-  if (isChatDrawerOpen()) return;
-  _unreadCount++;
+/** The newest message, whisper or room notice; null shows the starter text. */
+let _messagePreview: ChatPreview | null = null;
+/**
+ * The room notice that can still be taken down: the preview it replaced, and
+ * the counts it still takes part in.
+ */
+let _roomNotice: {
+  preview: ChatPreview;
+  before: ChatPreview | null;
+  unread: boolean;
+  offMainTab: boolean;
+} | null = null;
+/**
+ * The service notice that can still be withdrawn. Its preview shows until a
+ * newer message arrives, and the marks say which counts it still takes part in.
+ */
+let _serviceNotice: {
+  id: string;
+  preview: ChatPreview | null;
+  unread: boolean;
+  offMainTab: boolean;
+} | null = null;
+
+/** The words before and after the sender's name. */
+function chatPreviewLabel({ sender, kind }: ChatPreview): [string, string] {
+  if (kind === 'whisper-to' || kind === 'whisper-from') {
+    const key = kind === 'whisper-to' ? 'chat.preview_whisper_to' : 'chat.preview_whisper_from';
+    const [before = '', after = ''] = t(key, { name: WHISPER_NAME_TOKEN }).split(
+      WHISPER_NAME_TOKEN,
+    );
+    return [before, after];
+  }
+  if (kind !== 'notice') return ['', ''];
+  const prefix = t('chat.cmd_notice_prefix');
+  return [sender ? `${prefix} · ` : prefix, ''];
+}
+
+function renderChatPreview(): void {
+  const previewText = getUiElement('chat-preview-btn')?.querySelector('.chat-preview-text');
+  if (!(previewText instanceof HTMLElement)) return;
+
+  const preview = _serviceNotice?.preview ?? _messagePreview;
+  if (!preview) {
+    // Only the starter text follows the language through its translation key.
+    previewText.setAttribute('data-i18n', 'chat.start');
+    previewText.textContent = t('chat.start');
+    applyUserTextFontFallback(previewText, '');
+    return;
+  }
+  previewText.removeAttribute('data-i18n');
+  // The name and the message keep their own direction, and each ends in its own
+  // ellipsis: a long label must not push the message off the line.
+  const [before, after] = chatPreviewLabel(preview);
+  const name = document.createElement('span');
+  name.className = 'chat-preview-name';
+  name.dir = 'auto';
+  name.textContent = preview.sender;
+  const label = document.createElement('span');
+  label.className = 'chat-preview-label';
+  label.append(before, name, `${after}:`);
+  const message = document.createElement('span');
+  message.className = 'chat-preview-message';
+  message.dir = 'auto';
+  message.textContent = preview.text;
+  previewText.replaceChildren(label, ' ', message);
+  applyUserTextFontFallback(previewText, `${preview.sender}: ${preview.text}`);
+}
+
+function isMainTabOpen(): boolean {
+  const tab = getUiElement('tab-play');
+  return !tab || tab.classList.contains('active');
+}
+
+/** The unread badge on the main tab, and the dot that stands for it on the others. */
+function renderUnread(): void {
   const badge = getUiElement('chat-preview-badge');
   if (badge) {
     badge.textContent = _unreadCount > 9 ? '9+' : String(_unreadCount);
-    badge.classList.add('show');
+    badge.classList.toggle('show', _unreadCount > 0);
   }
+
+  const tabButton = getUiElement('nav-play');
+  if (!tabButton) return;
+  const hasDot = _unreadOffMainTab > 0;
+  if (tabButton.classList.contains('has-unread') === hasDot) return;
+  tabButton.classList.toggle('has-unread', hasDot);
+  if (hasDot) {
+    tabButton.setAttribute('data-i18n-aria-label', 'nav.home_new_chat');
+    tabButton.setAttribute('aria-label', t('nav.home_new_chat'));
+  } else {
+    // The visible label names the tab again.
+    tabButton.removeAttribute('data-i18n-aria-label');
+    tabButton.removeAttribute('aria-label');
+  }
+}
+
+/** Counts a message unless the chat is on screen, where it has been seen. */
+function incrementUnread(): boolean {
+  if (isChatDrawerOpen() || _isDesktop.matches) return false;
+  _unreadCount++;
+  if (!isMainTabOpen()) _unreadOffMainTab++;
+  renderUnread();
+  return true;
 }
 
 function resetUnread(): void {
   _unreadCount = 0;
-  const badge = getUiElement('chat-preview-badge');
-  if (badge) {
-    badge.textContent = '0';
-    badge.classList.remove('show');
-  }
+  if (_serviceNotice) _serviceNotice.unread = false;
+  if (_roomNotice) _roomNotice.unread = false;
+  markUnreadSeenOnMainTab();
+}
+
+/** The open main tab shows the badge, so the dot waits for something newer. */
+function markUnreadSeenOnMainTab(): void {
+  _unreadOffMainTab = 0;
+  if (_serviceNotice) _serviceNotice.offMainTab = false;
+  if (_roomNotice) _roomNotice.offMainTab = false;
+  renderUnread();
+}
+
+/** Takes the service notice out of the preview and the counts it is still in. */
+function dropServiceNotice(): void {
+  if (!_serviceNotice) return;
+  if (_serviceNotice.unread) _unreadCount--;
+  if (_serviceNotice.offMainTab) _unreadOffMainTab--;
+  _serviceNotice = null;
+  renderUnread();
+  renderChatPreview();
+}
+
+/** Takes the room notice out of the preview and the counts it is still in. */
+function dropRoomNotice(): void {
+  if (!_roomNotice) return;
+  if (_roomNotice.unread) _unreadCount--;
+  if (_roomNotice.offMainTab) _unreadOffMainTab--;
+  if (_messagePreview === _roomNotice.preview) _messagePreview = _roomNotice.before;
+  _roomNotice = null;
+  renderUnread();
+  renderChatPreview();
 }
 
 /** The red number on the scroll-down button, apart from the Play tab's. */
@@ -333,10 +462,34 @@ function isMobileChatDrawer(): boolean {
   return !_isDesktop.matches;
 }
 
+/**
+ * A full-height sheet at rest hides the whole play panel, so what moves behind it rests as it does
+ * under the screensaver. Call with `resting` false before the sheet starts to move, and true once
+ * it has settled. The desktop panel sits beside the player and never covers it.
+ */
+function syncChatDrawerCover(drawer: HTMLElement, resting: boolean): void {
+  setVisualizerCover(
+    'chat',
+    resting &&
+      isMobileChatDrawer() &&
+      _chatDrawerState === 'full' &&
+      drawer.classList.contains('open') &&
+      // A dragged or snapping sheet has a height of its own.
+      !drawer.style.getPropertyValue('--chat-live-height'),
+  );
+}
+
 function setChatDrawerBackgroundInert(makeInert: boolean): void {
   for (const element of document.querySelectorAll<HTMLElement>(CHAT_DRAWER_BACKGROUND_SELECTOR)) {
     setElementInertForOwner(element, 'chat-drawer', makeInert);
   }
+}
+
+/** The drawer's name, and its handle's while the handle is a control. */
+function syncChatDrawerLabels(drawer: HTMLElement): void {
+  drawer.setAttribute('aria-label', t('chat.title'));
+  const header = drawer.querySelector<HTMLElement>('.chat-drawer-header');
+  if (header?.hasAttribute('role')) header.setAttribute('aria-label', t('chat.title'));
 }
 
 function updateChatDrawerHandleAccessibility(drawer: HTMLElement): void {
@@ -529,6 +682,7 @@ function setChatDrawerDetent(
         ? 0
         : null;
 
+  syncChatDrawerCover(drawer, false);
   clearPendingChatDrawerSnap();
   stopChatDrawerBottomAnchor();
 
@@ -581,6 +735,7 @@ function setChatDrawerDetent(
     if (messageBottomGap !== null && messages) {
       scrollChatMessagesToBottomGap(messages, messageBottomGap);
     }
+    if (!_pendingChatDrawerTransition) syncChatDrawerCover(drawer, true);
     if (isChatDrawerOpen() && drawer.classList.contains('open')) {
       bus.emit('ui:scrollbar-reveal', drawer);
     }
@@ -626,6 +781,7 @@ export function toggleChatDrawer(
     _chatDrawerLayoutMode = getChatDrawerLayoutMode(context);
     setChatDrawerDetent(drawer, detent, false);
   } else {
+    syncChatDrawerCover(drawer, false);
     _cancelActiveChatDrawerDrag?.(false);
     blurChatDrawerInput(drawer);
     if (preserveLiveGeometryOnClose) {
@@ -705,6 +861,7 @@ export function toggleChatDrawer(
     if (settled) return;
     settled = true;
     clearPendingChatDrawerTransition();
+    syncChatDrawerCover(drawerEl, true);
     settleDrawerScrollbar();
   };
   const onTransitionEnd = (e: TransitionEvent) => {
@@ -836,6 +993,7 @@ function initChatSwipeToDismiss(): void {
         : Math.max(0, messages.scrollHeight - messages.scrollTop - messages.clientHeight)
       : null;
     isDragging = true;
+    syncChatDrawerCover(drawer, false);
     clearPendingChatDrawerSnap();
     stopChatDrawerBottomAnchor();
     setChatDrawerLiveGeometry(
@@ -1019,6 +1177,10 @@ function initChatDrawerViewportReconciliation(): void {
   const { signal } = _chatDrawerViewportAC;
 
   const scheduleReconciliation = () => {
+    // Widening into the desktop layout uncovers the player at once.
+    const openDrawer = isMobileChatDrawer() ? null : getUiElement('chat-drawer');
+    if (openDrawer) syncChatDrawerCover(openDrawer, false);
+
     if (document.documentElement.classList.contains('keyboard-open')) return;
 
     setManagedTimer(
@@ -1061,7 +1223,11 @@ function initChatDrawerViewportReconciliation(): void {
           canUseChatDrawerHalfDetent(context)
         ) {
           setChatDrawerDetent(drawer, 'half', true);
+          return;
         }
+
+        // An orientation change that kept the layout left the sheet uncovered.
+        syncChatDrawerCover(drawer, !_pendingChatDrawerSnap && !_pendingChatDrawerTransition);
       },
       550,
     );
@@ -1269,7 +1435,8 @@ export function sendChatMessage(): void {
   const input = getUiElement('chat-input') as HTMLDivElement | null;
   if (!input) return;
   let text = readComposerText(input).trim();
-  if (!text) return;
+  // Invisible characters alone would show everyone an empty bubble.
+  if (!hasVisibleTextContent(text)) return;
   const submissionText = text;
 
   // Dedup: block identical message within 500ms (guards against double-fire from
@@ -1294,7 +1461,10 @@ export function sendChatMessage(): void {
   if (initialCommand && !isVisibleBotCommand) {
     text = boundChatSubmission(text);
     const command = parseCommand(text) ?? initialCommand;
-    const needsTransportAdmission = getRoomContext().kind === 'pro' || isWhisperCommand(command);
+    // Only the Standard host runs every command itself. Anyone else may ask the
+    // server or the host, and a whisper always leaves the device.
+    const needsTransportAdmission =
+      getRoomContext().kind === 'pro' || isStandardRoomMember() || isWhisperCommand(command);
     showNewestChatMessages();
     if (needsTransportAdmission) {
       input.focus();
@@ -1342,6 +1512,17 @@ export function sendChatMessage(): void {
       addSystemChatMessage(t('chat.cmd_slowmode_wait', { sec: Math.ceil(slowmode - elapsed) }));
       return;
     }
+  }
+
+  // ── Host rate limit check ──
+  // The host drops a guest's message over its limit without an answer, so the
+  // same limit, a little lower, holds it here and keeps the draft.
+  const asksHost = !isProRoom && !!hostConn;
+  const sendWait = asksHost ? chatSendWaitSeconds() : 0;
+  if (sendWait > 0) {
+    showNewestChatMessages();
+    addSystemChatMessage(t('chat.cmd_slowmode_wait', { sec: sendWait }));
+    return;
   }
   text = boundChatSubmission(text);
 
@@ -1416,6 +1597,7 @@ export function sendChatMessage(): void {
       addSystemChatMessage(t('error.connect_failed'));
       return;
     }
+    noteChatSentToHost();
   }
 
   // Admission only: no remote delivery ACK is implied. A known local refusal
@@ -1482,6 +1664,22 @@ function isConversionEnter(event: KeyboardEvent, committed: string): boolean {
 let _chatDelegationAC: AbortController | null = null;
 let _langObserver: MutationObserver | null = null;
 
+// The card stays where it is after a press on the desktop layout, so a double
+// click or a held Enter would add the same link again.
+const YOUTUBE_CARD_REPEAT_MS = 500;
+let _lastYouTubeCardPress = { url: '', at: 0 };
+
+function isRepeatedYouTubeCardPress(url: string): boolean {
+  const previous = _lastYouTubeCardPress;
+  _lastYouTubeCardPress = { url, at: performance.now() };
+  return previous.url === url && _lastYouTubeCardPress.at - previous.at < YOUTUBE_CARD_REPEAT_MS;
+}
+
+function followTimeLink(link: Element): void {
+  const seconds = Number(link.getAttribute('data-seek'));
+  if (Number.isFinite(seconds)) seekFromTimeLink(seconds, link.textContent);
+}
+
 function initChatEventDelegation(): void {
   // Tear down previous listeners on re-init
   _chatDelegationAC?.abort();
@@ -1493,9 +1691,7 @@ function initChatEventDelegation(): void {
     'click',
     (e) => {
       const target = (e.target as HTMLElement)?.closest?.('.chat-timestamp[data-seek]');
-      if (!target) return;
-      const sec = Number(target.getAttribute('data-seek'));
-      if (Number.isFinite(sec)) seekTo(sec);
+      if (target) followTimeLink(target);
     },
     { signal },
   );
@@ -1508,8 +1704,8 @@ function initChatEventDelegation(): void {
       if (e.defaultPrevented || (e.key !== 'Enter' && e.key !== ' ')) return;
       e.preventDefault();
       e.stopPropagation();
-      const sec = Number(target.getAttribute('data-seek'));
-      if (Number.isFinite(sec)) seekTo(sec);
+      // A held key seeks once.
+      if (!e.repeat) followTimeLink(target);
     },
     { signal },
   );
@@ -1518,10 +1714,12 @@ function initChatEventDelegation(): void {
   document.addEventListener(
     'click',
     (e) => {
-      const btn = (e.target as HTMLElement)?.closest?.('.chat-youtube-btn[data-youtube-url]');
-      if (!btn) return;
-      const url = btn.getAttribute('data-youtube-url');
-      if (url) bus.emit('youtube:load-from-chat', url);
+      const btn = (e.target as HTMLElement)?.closest?.<HTMLElement>(
+        '.chat-youtube-btn[data-youtube-url]',
+      );
+      const url = btn?.dataset.youtubeUrl;
+      if (!url || isRepeatedYouTubeCardPress(url)) return;
+      bus.emit('youtube:load-from-chat', url, btn.dataset.youtubeTitle);
     },
     { signal },
   );
@@ -2647,13 +2845,16 @@ export function initChat(): void {
 
     updateLimitGauge();
 
-    // Re-render ghost text on language change. Store the observer ref so
-    // re-init (HMR, future re-wiring) disconnects the prior one instead of
-    // stacking. Matches the connect.ts _langObserver pattern.
+    // Re-render ghost text and the other composed names on language change.
+    // Store the observer ref so re-init (HMR, future re-wiring) disconnects
+    // the prior one instead of stacking. Matches the connect.ts _langObserver pattern.
     if (_langObserver) _langObserver.disconnect();
     _langObserver = new MutationObserver(() => {
       updateGhost();
       updateLimitGauge();
+      refreshPinnedNoticeLabel();
+      const drawer = getUiElement('chat-drawer');
+      if (drawer) syncChatDrawerLabels(drawer);
     });
     _langObserver.observe(document.documentElement, {
       attributes: true,
@@ -2685,12 +2886,75 @@ export function initChat(): void {
   // Render primitives emit this when a chat, whisper, or banner-only notice
   // reaches the UI.
   // Keeps drawer/unread state out of chat-render.ts (single-direction dep).
-  _busScope.on('chat:message-rendered', (sender, text, isMine, pinnedOnly) => {
-    updateChatPreview(sender, text);
-    if (isMine) return;
-    incrementUnread();
+  _busScope.on('chat:message-rendered', (sender, text, isMine, kind, serviceNoticeId, late) => {
+    const preview: ChatPreview = { sender, text, kind };
+    // A late notice is older than any chat this device has shown, so it takes
+    // the line only from another notice or the starter text.
+    const isShown = !late || !_messagePreview || _messagePreview.kind === 'notice';
+    if (serviceNoticeId === undefined) {
+      const before = _messagePreview;
+      if (isShown) _messagePreview = preview;
+      if (_serviceNotice) _serviceNotice.preview = null;
+      const unread = !isMine && !late && incrementUnread();
+      if (kind === 'notice') {
+        _roomNotice = {
+          preview,
+          before: before && before === _roomNotice?.preview ? _roomNotice.before : before,
+          unread,
+          offMainTab: unread && !isMainTabOpen(),
+        };
+      }
+    } else {
+      // A new service notice replaces the one before it, in the banner too.
+      dropServiceNotice();
+      const unread = !late && incrementUnread();
+      _serviceNotice = {
+        id: serviceNoticeId,
+        preview: isShown ? preview : null,
+        unread,
+        offMainTab: unread && !isMainTabOpen(),
+      };
+    }
+    renderChatPreview();
     // A pinned notice shows above the list, so it is not missed below it.
-    if (!pinnedOnly && !_chatFollowsNewest) setMissedBelow(_missedBelowCount + 1);
+    if (!isMine && kind !== 'notice' && !_chatFollowsNewest) setMissedBelow(_missedBelowCount + 1);
+  });
+  // The label of a whisper or notice follows the language.
+  _busScope.on('i18n:changed', renderChatPreview);
+
+  _busScope.on('ui:tab-changed', () => {
+    if (isMainTabOpen()) markUnreadSeenOnMainTab();
+  });
+  // The wide layout always shows the chat, so everything in it is seen.
+  _isDesktop.addEventListener(
+    'change',
+    () => {
+      if (_isDesktop.matches) resetUnread();
+    },
+    { signal: uiSignal },
+  );
+
+  // A PRO room keeps no chat history: what others write while this device's
+  // channel is down never arrives, and only this device knows of the gap. A
+  // phone loses the channel at every screen lock, so gaps without a message
+  // between them share one row, and nobody else in the room means no row.
+  let hadCompanyInGap = false;
+  const hasCompany = (): boolean => {
+    const myId = getState('network.myId');
+    return (getState('network.lastKnownDeviceList') || []).some((device) => device.id !== myId);
+  };
+  _busScope.on('state:network.signalingHealth', () => {
+    const { status } = getState('network.signalingHealth');
+    if (getRoomContext().kind !== 'pro' || status === 'healthy') {
+      hadCompanyInGap = false;
+      return;
+    }
+    hadCompanyInGap ||= hasCompany();
+    if (status !== 'recovered') return;
+    if (hadCompanyInGap) {
+      addSystemChatMessage(t('chat.missed_while_disconnected'), { repeatKey: 'missed-messages' });
+    }
+    hadCompanyInGap = false;
   });
 
   // Close chat drawer (used by YouTube load-from-chat)
@@ -2734,7 +2998,7 @@ export function initChat(): void {
     } catch (error) {
       entry.release();
       log.error('[Chat] Failed to load screensaver', error);
-      if (!uiSignal.aborted) showToast(t('error.load_failed', { msg: 'Screensaver' }));
+      if (!uiSignal.aborted) showToast(t('error.load_failed', { msg: t('screensaver.name') }));
     } finally {
       pendingScope.dispose();
       uiSignal.removeEventListener('abort', cancel);
@@ -2750,8 +3014,20 @@ export function initChat(): void {
   // Notice messages (host-side for OP-initiated notices)
   _busScope.on('chat:notice-message', (sender, text, timestamp, service) => {
     addNoticeChatMessage(sender, text, timestamp, service);
+    // One that stays below a newer room notice renders nothing, but it still
+    // replaces the service notice before it.
+    if (service && _serviceNotice?.id !== service.id) dropServiceNotice();
   });
-  _busScope.on('chat:service-notice-withdrawn', (id) => clearPinnedNotice(id));
+  _busScope.on('chat:service-notice-withdrawn', (id) => {
+    clearPinnedNotice(id);
+    if (_serviceNotice?.id === id) dropServiceNotice();
+  });
+
+  _busScope.on('chat:room-notice-withdrawn', () => {
+    withdrawLatestPinnedNotice();
+    clearRoomPinnedNotice();
+    dropRoomNotice();
+  });
 
   // The protocol owns mute state; editor presentation also catches up when
   // moderation arrived before binding, or session cleanup clears that state.
@@ -2792,7 +3068,11 @@ export function initChat(): void {
       if (heldFocus) keepFocusInChatDrawer();
     }
     resetUnread();
-    clearLatestPinnedNotice();
+    // A service notice is not part of the room's chat and stays, as its banner does.
+    _messagePreview = null;
+    _roomNotice = null;
+    renderChatPreview();
+    withdrawLatestPinnedNotice();
     clearRoomPinnedNotice();
   });
 

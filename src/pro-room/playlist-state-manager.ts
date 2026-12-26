@@ -118,6 +118,8 @@ interface AddProRoomYouTubeInput {
   title?: string;
   artist?: string;
   thumbnail?: string;
+  /** Refuse the add when another playlist is active by the time it commits. */
+  targetSlot?: number;
   signal?: AbortSignal;
 }
 
@@ -166,6 +168,11 @@ interface ProRoomPlaylistMutationOptions {
 interface AddProRoomLocalFileResult {
   snapshot: ProRoomSnapshot;
   queueItemId: QueueItemId;
+}
+
+interface TransferProRoomTracksResult {
+  snapshot: ProRoomSnapshot;
+  count: number;
 }
 
 interface UpdateProRoomPlaybackInput {
@@ -395,7 +402,7 @@ export class ProRoomPlaylistStateManager {
           ...(input.videoIds === undefined ? {} : { videoIds: [...input.videoIds] }),
         },
       });
-      return this.#appendCanonicalItem(item, input.signal);
+      return this.#appendCanonicalItem(item, input.signal, input.targetSlot);
     });
   }
 
@@ -612,17 +619,18 @@ export class ProRoomPlaylistStateManager {
   /**
    * Copy or move active-playlist rows to the end of other playlists, in
    * active-playlist order. A rebase drops rows and targets that no longer
-   * qualify instead of failing the whole request.
+   * qualify instead of failing the whole request; `count` is what went. With
+   * nothing left to transfer the request fails as stale.
    */
   transferTracks(
     queueItemIds: readonly QueueItemId[],
     targetSlots: readonly number[],
     mode: PlaylistTransferMode,
     options: ProRoomPlaylistMutationOptions = {},
-  ): Promise<ProRoomSnapshot> {
+  ): Promise<TransferProRoomTracksResult> {
     const requested = new Set(queueItemIds);
     const targets = [...new Set(targetSlots)];
-    return this.#enqueue(() => {
+    return this.#enqueue(async () => {
       if (
         requested.size === 0 ||
         [...requested].some((queueItemId) => !isProRoomQueueItemId(queueItemId)) ||
@@ -632,13 +640,17 @@ export class ProRoomPlaylistStateManager {
       ) {
         throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_TRANSFER_INVALID');
       }
-      return this.#slotMutation((snapshot) => {
+      let count = 0;
+      const snapshot = await this.#slotMutation((snapshot) => {
         const { activeSlot } = snapshot.playlistSlots;
         const ids = snapshot.playlist
           .filter((item) => requested.has(item.queueItemId))
           .map((item) => item.queueItemId);
         const slots = targets.filter((target) => target !== activeSlot);
-        if (ids.length === 0 || slots.length === 0) return null;
+        if (ids.length === 0 || slots.length === 0) {
+          throw new ProRoomPlaylistStateError('PRO_ROOM_PLAYLIST_TRANSFER_STALE');
+        }
+        count = ids.length;
         return (baseRevision, idempotencyKey, signal) =>
           this.#slotApi().transferPlaylistTracks(
             {
@@ -652,6 +664,7 @@ export class ProRoomPlaylistStateManager {
             signal,
           );
       }, options.signal);
+      return { snapshot, count };
     });
   }
 

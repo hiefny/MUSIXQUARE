@@ -729,10 +729,17 @@ const YOUTUBE_STATUS_ROLES = {
   'youtube.search_no_results': 'label',
   'youtube.invalid_link': 'label',
   'youtube.search_failed': 'label',
+  'youtube.search_limited': 'label',
   'youtube.fetch_failed': 'label',
+  'youtube.link_refused': 'label',
+  'youtube.playlist_too_long': 'label',
+  'error.network_issue': 'label',
   'youtube.enter_link_prompt': 'body',
   'youtube.search_prompt': 'body',
+  'youtube.search_prompt_long': 'body',
   'youtube.search_selected': 'body',
+  'youtube.playlist_name_unknown': 'body',
+  'youtube.playlist_refused_video_added': 'body',
 } as const satisfies Readonly<Record<string, WeightRole>>;
 
 // Named text whose role the generic checks cannot see: one element per
@@ -1224,13 +1231,15 @@ describe('weight role contract', () => {
   });
 
   it('gives every line the YouTube add sheet writes under its input a role', () => {
-    // src/youtube/search.ts writes the line through setStatus and, for a
-    // failed lookup, directly; each write names its key in data-i18n, which
+    // src/youtube/search.ts writes the line through setStatus and
+    // showInputProblem and, for a failed lookup, directly; each write names its key in data-i18n, which
     // the label rule reads.
     const source = read('src/youtube/search.ts');
     const written = new Set<string>();
-    for (const call of source.matchAll(/(?<!function )setStatus\(([^;]*)\);/gu)) {
-      for (const key of call[1]!.matchAll(/'(youtube\.\w+)'/gu)) written.add(key[1]!);
+    for (const call of source.matchAll(
+      /(?<!function )(?:setStatus|showInputProblem)\(([^;]*)\);/gu,
+    )) {
+      for (const key of call[1]!.matchAll(/'((?:youtube|error)\.\w+)'/gu)) written.add(key[1]!);
     }
     for (const write of source.matchAll(/Status\.setAttribute\('data-i18n', '([\w.]+)'\)/gu)) {
       written.add(write[1]!);

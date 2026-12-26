@@ -8,6 +8,7 @@ import { t } from '../i18n/index.ts';
 import { hasRoomCapability } from '../rooms/authority.ts';
 import { isHostSilentFor } from '../network/host-presence.ts';
 import type { StandardOperatorFileUplinkProgress } from '../types/index.ts';
+import { isCenteredWindowOpen, isScreensaverOpen, onOverlayStackChange } from './dom.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 
 // Authored toast copy is shown in full: a long line wraps instead of being cut
@@ -27,7 +28,8 @@ const TOAST_COLON_RE = /: |：\s?/u;
 const TOAST_DEFAULT_DURATION_MS = 2000;
 const TOAST_MAX_DURATION_MS = 7000;
 const TOAST_READING_MS_PER_CHAR = 50;
-// How long a toast takes to fade once it hides (css/style.css, .toast).
+// How long a toast takes to fade once it hides (css/style.css, .toast). Its text
+// can go after that.
 const TOAST_FADE_OUT_MS = 200;
 const ELLIPSIS = '…';
 
@@ -56,8 +58,11 @@ const HEADER_PROGRESS_ARIA = [
   'aria-valuenow',
 ] as const;
 
+/** A status that can outlast a language change passes a function, read again on each render. */
+type LoaderText = string | (() => string);
+
 interface LoaderHolder {
-  text: string;
+  text: LoaderText;
   percent: number;
   showPercent: boolean;
   /**
@@ -798,7 +803,8 @@ function renderLoader(holder: LoaderHolder, animateText = true): void {
   const progressBg = document.getElementById('header-progress-bg') as HTMLElement | null;
   const progressBar = document.getElementById(HEADER_PROGRESS_BAR_ID);
   if (loadingTextContent) {
-    const text = holder.showPercent ? `${holder.text} ${Math.floor(holder.percent)}%` : holder.text;
+    const label = typeof holder.text === 'function' ? holder.text() : holder.text;
+    const text = holder.showPercent ? `${label} ${Math.floor(holder.percent)}%` : label;
     setStatusText(loadingText, loadingTextContent, text, animateText, holder.showPercent);
     watchStatusCount(loadingTextContent, text);
   }
@@ -844,7 +850,7 @@ export function updateLoader(percent: number, id?: string): void {
 
 export function showLoader(
   show: boolean,
-  txt?: string,
+  txt?: LoaderText,
   id?: string,
   options: LoaderOptions = {},
 ): void {
@@ -990,15 +996,19 @@ function toastDurationMs(displayText: string, requestedMs: number | undefined): 
 
 // A window on top makes the rest of the page inert and aria-hidden
 // (src/ui/dom.ts), the toast included, so a screen reader no longer hears
-// it. A window whose own actions answer through toasts (the media picker,
-// which stays open while a system audio share gets ready) carries a visually
-// hidden status marked data-toast-echo. While that window is the one on top,
-// the toast is repeated there until it hides.
+// it. Every window in index.html carries a visually hidden status marked
+// data-toast-echo, so that what was done in the window is still answered.
+// While that window is the one on top, the toast is repeated there until it
+// hides. A window can open in the same moment as its toast, and a status
+// that appears with its text already in it is often not read, so the text
+// follows a moment later.
+const TOAST_ECHO_DELAY_MS = 100;
 const TOAST_ECHO_SELECTOR = '[data-toast-echo]';
 const HIDDEN_FROM_ASSISTIVE_TECHNOLOGY = '[inert], [aria-hidden="true"], [hidden]';
 let _toastEcho: HTMLElement | null = null;
 
 function clearToastEcho(): void {
+  clearManagedTimer('toast-echo');
   if (_toastEcho) _toastEcho.textContent = '';
   _toastEcho = null;
 }
@@ -1006,16 +1016,118 @@ function clearToastEcho(): void {
 function echoToast(toast: HTMLElement, displayText: string): void {
   clearToastEcho();
   if (!toast.closest(HIDDEN_FROM_ASSISTIVE_TECHNOLOGY)) return;
-  const echo = Array.from(document.querySelectorAll<HTMLElement>(TOAST_ECHO_SELECTOR)).find(
-    (region) => !region.closest(HIDDEN_FROM_ASSISTIVE_TECHNOLOGY),
+  setManagedTimer(
+    'toast-echo',
+    () => {
+      const echo = Array.from(document.querySelectorAll<HTMLElement>(TOAST_ECHO_SELECTOR)).find(
+        (region) => !region.closest(HIDDEN_FROM_ASSISTIVE_TECHNOLOGY),
+      );
+      if (!echo) return;
+      echo.textContent = displayText;
+      _toastEcho = echo;
+    },
+    TOAST_ECHO_DELAY_MS,
   );
-  if (!echo) return;
-  echo.textContent = displayText;
-  _toastEcho = echo;
 }
 
-/** Shows a toast and returns how many milliseconds later it has faded out. */
-export function showToast(msg: unknown, options: { durationMs?: number } = {}): number {
+interface ToastOptions {
+  durationMs?: number;
+  /** Aborting it takes this toast down, but never a newer one in its place. */
+  signal?: AbortSignal;
+  /**
+   * For a toast that can come together with a centred window and would cover
+   * its buttons: it waits until the window is closed and any other toast has
+   * gone, and shows then only if this still returns true. Under a window that
+   * opens later, from something else the person does, it runs out as usual.
+   */
+  afterWindow?: () => boolean;
+  /**
+   * Leaves the toast out while the screensaver is open. For a notice of normal
+   * work that comes with every track: from across the room it reads as a fault.
+   */
+  skipOverScreensaver?: boolean;
+  /**
+   * The panel of a window that opens with this toast. Where the toast would
+   * lie over its controls, only a screen reader gets the message, through the
+   * window's own status.
+   */
+  clearOf?: HTMLElement | null;
+}
+
+interface ToastRequest {
+  msg: unknown;
+  options: ToastOptions;
+}
+
+// A window that opens this soon after a toast was opened by the same action.
+const TOAST_WITH_WINDOW_MS = 300;
+let _shownToast: ToastRequest | null = null;
+let _shownToastAt = 0;
+let _waitingToast: ToastRequest | null = null;
+let _stopWatchingWindows: (() => void) | null = null;
+
+function settleWaitingToast(): void {
+  const windowOpen = isCenteredWindowOpen();
+  if (
+    windowOpen &&
+    _shownToast?.options.afterWindow &&
+    performance.now() - _shownToastAt < TOAST_WITH_WINDOW_MS
+  ) {
+    // The window opened over it.
+    _waitingToast = _shownToast;
+    hideToast();
+    return;
+  }
+  if (_waitingToast && !windowOpen && !_shownToast) {
+    const { msg, options } = _waitingToast;
+    _waitingToast = null;
+    if (options.afterWindow?.()) showToast(msg, options);
+  }
+  if (!_waitingToast && !_shownToast?.options.afterWindow) {
+    _stopWatchingWindows?.();
+    _stopWatchingWindows = null;
+  }
+}
+
+// The least space between a toast and the panel it has to stay clear of.
+const TOAST_PANEL_GAP_PX = 8;
+
+/** Offsets leave out the entrance motion of both, so this is where they come to rest. */
+function wouldCover(toast: HTMLElement, panel: HTMLElement): boolean {
+  return toast.offsetTop < panel.offsetTop + panel.offsetHeight + TOAST_PANEL_GAP_PX;
+}
+
+/** `fullText` is the tooltip of a message shown shortened. */
+function writeToastText(msgEl: HTMLElement, displayText: string, fullText = ''): void {
+  msgEl.innerText = displayText;
+  msgEl.title = fullText;
+}
+
+function hideToast(): void {
+  _shownToast = null;
+  clearToastEcho();
+  document.getElementById('toast')?.classList.remove('show');
+  // The hidden toast stays in the page, where a screen reader would still
+  // find its last text. Only the text goes: hiding the live region itself
+  // could keep the next toast from being read.
+  setManagedTimer(
+    'toast-hide',
+    () => {
+      const msgEl = document.getElementById('toast-msg');
+      if (msgEl) writeToastText(msgEl, '');
+    },
+    TOAST_FADE_OUT_MS,
+  );
+  settleWaitingToast();
+}
+
+/**
+ * Shows a toast and returns how many milliseconds later it has faded out, or 0
+ * when nothing shows now.
+ */
+export function showToast(msg: unknown, options: ToastOptions = {}): number {
+  if (options.signal?.aborted) return 0;
+  if (options.skipOverScreensaver && isScreensaverOpen()) return 0;
   try {
     const t = document.getElementById('toast');
     const msgEl = document.getElementById('toast-msg');
@@ -1027,9 +1139,27 @@ export function showToast(msg: unknown, options: { durationMs?: number } = {}): 
       return 0;
     }
 
-    msgEl.innerText = displayText;
+    const request: ToastRequest = { msg, options };
+    if (options.afterWindow) {
+      _stopWatchingWindows ??= onOverlayStackChange(settleWaitingToast);
+      if (isCenteredWindowOpen()) {
+        _waitingToast = request;
+        return 0;
+      }
+      _waitingToast = null;
+    }
+    _shownToast = request;
+    _shownToastAt = performance.now();
+    options.signal?.addEventListener(
+      'abort',
+      () => {
+        if (_shownToast === request) hideToast();
+      },
+      { once: true },
+    );
+
+    writeToastText(msgEl, displayText, displayText === text ? '' : text);
     applyUserTextFontFallback(msgEl, displayText);
-    msgEl.title = displayText === text ? '' : text;
     // If `.show` is already on (back-to-back toasts), briefly remove it and
     // force a reflow so the entrance animation replays — otherwise the new
     // text swaps in mid-display without any visual cue.
@@ -1038,22 +1168,11 @@ export function showToast(msg: unknown, options: { durationMs?: number } = {}): 
       // Access offsetWidth to flush pending style changes before re-adding.
       void t.offsetWidth;
     }
-    t.classList.add('show');
+    if (!options.clearOf || !wouldCover(t, options.clearOf)) t.classList.add('show');
     echoToast(t, displayText);
 
     const durationMs = toastDurationMs(displayText, options.durationMs);
-    setManagedTimer(
-      'toast-hide',
-      () => {
-        clearToastEcho();
-        try {
-          t.classList.remove('show');
-        } catch {
-          /* noop */
-        }
-      },
-      durationMs,
-    );
+    setManagedTimer('toast-hide', hideToast, durationMs);
     return durationMs + TOAST_FADE_OUT_MS;
   } catch {
     console.info('[Toast fallback]', msg);
@@ -1133,8 +1252,11 @@ function standardQueueMutationErrorMessage(reason: string, code: string | null):
   if (reason === 'accept-timeout') return t('playlist.host_update_required');
   if (code === 'queue-full') return t('playlist.queue_full');
   if (code === 'invalid-source') return t('youtube.invalid_link');
+  if (code === 'playlist-refused') return t('youtube.link_refused');
+  if (code === 'playlist-too-long') return t('youtube.playlist_too_long');
   if (code === 'resolution-failed') return t('youtube.fetch_failed');
   if (code === 'unauthorized') return t('toast.media_management_required');
+  if (code === 'demo-active') return t('toast.host_demo_blocked');
   if (reason === 'settle-timeout' || code === 'conflict' || code === 'invalid-target') {
     return t('playlist.mutation_retry');
   }
@@ -1150,7 +1272,7 @@ function handleOperatorFileUplinkProgress(progress: StandardOperatorFileUplinkPr
   if (progress.phase === 'waiting') {
     if (_operatorUplinkTerminalIds.has(loaderId)) return;
     _operatorUplinkLoaderIds.add(loaderId);
-    showLoader(true, operatorUplinkLoaderText(progress), loaderId);
+    showLoader(true, () => operatorUplinkLoaderText(progress), loaderId);
     updateLoader(0, loaderId);
     return;
   }
@@ -1158,7 +1280,7 @@ function handleOperatorFileUplinkProgress(progress: StandardOperatorFileUplinkPr
   if (progress.phase === 'uploading' || progress.phase === 'assembling') {
     if (_operatorUplinkTerminalIds.has(loaderId)) return;
     _operatorUplinkLoaderIds.add(loaderId);
-    showLoader(true, operatorUplinkLoaderText(progress), loaderId);
+    showLoader(true, () => operatorUplinkLoaderText(progress), loaderId);
     updateLoader(operatorUplinkPercent(progress.loaded, progress.total), loaderId);
     return;
   }
@@ -1195,6 +1317,10 @@ export function initToast(): void {
   _toastBusScope.dispose();
   for (const loaderId of _operatorUplinkLoaderIds) showLoader(false, undefined, loaderId);
   _operatorUplinkLoaderIds.clear();
+  _toastBusScope.on('i18n:changed', () => {
+    const foreground = foregroundLoader();
+    if (foreground) renderLoader(foreground[1]);
+  });
   _toastBusScope.on(
     'standard-room:operator-file-uplink-progress',
     handleOperatorFileUplinkProgress,

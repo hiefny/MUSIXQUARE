@@ -4076,6 +4076,69 @@ describe('standard operator queue mutation requests', () => {
     );
   });
 
+  it("refuses a change of the chosen track or playlist during the host's demo, and accepts the rest", async () => {
+    const { conn, send } = setupOperator();
+    setState('network.connectedPeers', [
+      {
+        ...makeConnectedPeer(conn.peer, true),
+        conn,
+        roomCapabilities: ['media.add', 'queue.mutate', 'asset.upload'],
+      },
+    ]);
+    const a = fileItem('a.mp3');
+    const b = fileItem('b.mp3');
+    const c = fileItem('c.mp3');
+    setState('playlist.items', [a, b, c]);
+    setState('playlist.currentQueueItemId', a.queueItemId);
+    setState('demo.active', true);
+    const stopped = vi.fn();
+    bus.on('player:stop-all-media', stopped);
+    const request = async (body: Record<string, unknown>) => {
+      send.mockClear();
+      const requestId = nextQueueItemId();
+      await handleData({ requestId, baseRevision: getState('playlist.revision'), ...body }, conn);
+      return send.mock.calls
+        .map(([frame]) => frame as Record<string, unknown>)
+        .filter((frame) => frame.type === MSG.OPERATOR_QUEUE_MUTATION_RESULT)
+        .at(-1);
+    };
+    const refused = { outcome: 'rejected', code: 'demo-active' };
+
+    expect(await request({ type: MSG.REQUEST_PLAYLIST_SWITCH, slot: 1 })).toMatchObject(refused);
+    expect(
+      await request({
+        type: MSG.REQUEST_PLAYLIST_TRANSFER,
+        queueItemIds: [a.queueItemId],
+        targetSlots: [1],
+        mode: 'move',
+      }),
+    ).toMatchObject(refused);
+    expect(
+      await request({ type: MSG.REQUEST_PLAYLIST_REMOVE, queueItemIds: [a.queueItemId] }),
+    ).toMatchObject(refused);
+    expect(getState('playlist.items')).toEqual([a, b, c]);
+    expect(getState('playlist.currentQueueItemId')).toBe(a.queueItemId);
+
+    expect(
+      await request({ type: MSG.REQUEST_PLAYLIST_REMOVE, queueItemIds: [b.queueItemId] }),
+    ).toMatchObject({ outcome: 'applied' });
+    expect(getState('playlist.items')).toEqual([a, c]);
+    // With nothing chosen, emptying the playlist would still stop all media.
+    setState('playlist.currentQueueItemId', null);
+    expect(
+      await request({
+        type: MSG.REQUEST_PLAYLIST_REMOVE,
+        queueItemIds: [a.queueItemId, c.queueItemId],
+      }),
+    ).toMatchObject(refused);
+    expect(stopped).not.toHaveBeenCalled();
+
+    setState('demo.active', false);
+    expect(await request({ type: MSG.REQUEST_PLAYLIST_SWITCH, slot: 1 })).toMatchObject({
+      outcome: 'applied',
+    });
+  });
+
   it('rejects non-operators, malformed shapes, and replaced connections', async () => {
     const { conn } = setupOperator(false);
     const a = fileItem('a.mp3');

@@ -436,6 +436,7 @@ function broadcastProPresence(
   room: InstanceType<WorkerModule['MusixquareRoom']>,
   presenceRevision: number,
   targets: string[],
+  coordinatorEpoch = 1,
 ): Promise<Response> {
   return room.fetch(
     new Request('https://signaling.internal/internal/realtime/v1/broadcast', {
@@ -447,7 +448,7 @@ function broadcastProPresence(
       },
       body: JSON.stringify({
         roomCode: '000001',
-        coordinatorEpoch: 1,
+        coordinatorEpoch,
         targets,
         event: { type: 'pro-presence-snapshot', presenceRevision },
       }),
@@ -4750,6 +4751,9 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
         i18nKey: 'chat.joined',
         i18nParams: { count: Number.MAX_SAFE_INTEGER + 1 },
       },
+      { kind: 'message', text: '\u3164', clientTs: 1 },
+      { kind: 'notice', text: '\u2800\u200b' },
+      { kind: 'whisper', targetParticipantId: 'variant-recipient', text: '\u3164' },
       { kind: 'slowmode', seconds: 61 },
       { kind: 'mute', targetParticipantId: 'missing-member', on: true },
     ];
@@ -4870,6 +4874,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
           muted: false,
         },
       },
+      { channel: 'chat-notice-snapshot', payload: { notice: null } },
     ]);
 
     const reconnectedMember = await joinProMember(room, {
@@ -4894,6 +4899,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
           muted: true,
         },
       },
+      { channel: 'chat-notice-snapshot', payload: { notice: null } },
     ]);
 
     // The replaced socket closing is not authoritative departure and must not
@@ -4935,7 +4941,8 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       clientTs: 4,
     });
     expect(late.sent).toHaveLength(beforeOwnerMessage + 1);
-    await vi.advanceTimersByTimeAsync(2_000);
+    // The app waits the whole interval; the network may bring the message early.
+    await vi.advanceTimersByTimeAsync(1_300);
     await sendChat(room, owner, 'chat-owner-message-0003', {
       kind: 'message',
       text: 'after slowmode',
@@ -5113,6 +5120,149 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
     );
     expect(advanced.status).toBe(200);
     expect(await state.storage.get('proChatControlState')).toBeUndefined();
+  });
+
+  describe('the last notice of a PRO room', () => {
+    let state: FakeDurableObjectState;
+    let room: InstanceType<WorkerModule['MusixquareRoom']>;
+    let owner: FakeSocket;
+    let joins = 0;
+    const authority = () =>
+      proAuthorityNamespace(async (request) => {
+        const { permission, participantId } = (await request.json()) as Record<string, string>;
+        return participantId === 'notice-owner'
+          ? new originalResponse(
+              JSON.stringify({
+                allowed: true,
+                roomCode: '000001',
+                roomGeneration: 0,
+                memberId: 'owner_noticeauthority00001',
+                role: 'owner',
+                permission,
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            )
+          : new originalResponse('{}', { status: 403 });
+      });
+    const openRoom = () =>
+      new workerModule.MusixquareRoom(state, {
+        PRO_SIGNALING_SECRET,
+        PRO_ROOM_AUTHORITY_ROOMS: authority().binding,
+      });
+    const join = (participantId: string, coordinatorEpoch = 1) => {
+      joins += 1;
+      const serial = String(joins).padStart(8, '0');
+      return joinProMember(room, {
+        participantId,
+        displayName: participantId === 'notice-owner' ? 'Owner' : 'Member',
+        presenceIncarnationId: `notice-presence-${serial}`,
+        jti: `notice-ticket-${serial}`,
+        coordinatorEpoch,
+        ticketSequence: joins,
+      });
+    };
+    const send = (socket: FakeSocket, payload: Record<string, unknown>) => {
+      joins += 1;
+      return room.webSocketMessage(
+        socket,
+        JSON.stringify({
+          type: 'pro-realtime',
+          version: 1,
+          eventId: `notice-event-${String(joins).padStart(8, '0')}`,
+          channel: 'chat',
+          payload,
+        }),
+      );
+    };
+    const kept = (socket: FakeSocket) =>
+      sent(socket)
+        .filter((frame: any) => frame.channel === 'chat-notice-snapshot')
+        .map((frame: any) => frame.payload.notice);
+    const notice = {
+      text: 'One request each',
+      senderLabel: 'Owner',
+      postedAtMs: Date.UTC(2026, 6, 21),
+    };
+
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(notice.postedAtMs);
+      state = new FakeDurableObjectState();
+      room = openRoom();
+      owner = await join('notice-owner');
+    });
+
+    it('shows it to people who come later, also after hibernation', async () => {
+      const present = await join('notice-present');
+      await send(owner, { kind: 'notice', text: 'First' });
+      await send(owner, { kind: 'notice', text: notice.text });
+      expect(sent(present).at(-1)).toMatchObject({
+        channel: 'chat',
+        payload: { kind: 'notice', text: notice.text, postedAtMs: notice.postedAtMs },
+      });
+      vi.setSystemTime(notice.postedAtMs + 60_000);
+      room = openRoom();
+      expect(kept(await join('notice-late'))).toEqual([notice]);
+      expect(kept(present)).toEqual([null]);
+    });
+
+    it('stores nothing from someone who may not post a notice', async () => {
+      const member = await join('notice-present');
+      await send(member, { kind: 'notice', text: 'Forged' });
+      expect(await state.storage.get('proChatNotice')).toBeUndefined();
+      await send(owner, { kind: 'notice', text: notice.text });
+      await send(member, { kind: 'notice-clear' });
+      expect(await state.storage.get('proChatNotice')).toMatchObject({ notice });
+    });
+
+    it.each(['notice-clear', 'clear'])(
+      'forgets it with %s and tells a returning device',
+      async (kind) => {
+        const present = await join('notice-present');
+        await send(owner, { kind });
+        expect(await state.storage.get('proChatNotice')).toBeUndefined();
+        await send(owner, { kind: 'notice', text: notice.text });
+        await send(owner, { kind });
+        expect(sent(present).at(-1)).toMatchObject({ channel: 'chat', payload: { kind } });
+        expect(JSON.stringify(await state.storage.get('proChatNotice'))).not.toContain(notice.text);
+        expect(kept(await join('notice-present'))).toEqual([null]);
+      },
+    );
+
+    it('forgets it when the room is empty', async () => {
+      await send(owner, { kind: 'notice', text: notice.text });
+      expect((await broadcastProPresence(room, 2, [], 2)).status).toBe(200);
+      expect(await state.storage.get('proChatNotice')).toBeUndefined();
+      expect(kept(await join('notice-owner', 3))).toEqual([null]);
+    });
+
+    it('tells a returning device that its notice went while the room was empty', async () => {
+      await send(owner, { kind: 'notice', text: notice.text });
+      await send(owner, { kind: 'notice-clear' });
+      expect((await broadcastProPresence(room, 2, [], 2)).status).toBe(200);
+      expect(await state.storage.get('proChatNotice')).toBeUndefined();
+      expect(kept(await join('notice-present', 3))).toEqual([null]);
+    });
+
+    it('forgets it when the word of the empty room never arrived', async () => {
+      await send(owner, { kind: 'notice', text: notice.text });
+      expect(kept(await join('notice-owner', 3))).toEqual([null]);
+      expect(await state.storage.get('proChatNotice')).toBeUndefined();
+    });
+
+    it('keeps it when a password change renews the connections of a room in use', async () => {
+      await send(owner, { kind: 'notice', text: notice.text });
+      const next = `notice-presence-${String(joins + 1).padStart(8, '0')}`;
+      expect((await broadcastProPresence(room, 2, [next], 2)).status).toBe(200);
+      expect(kept(await join('notice-late', 2))).toEqual([notice]);
+    });
+
+    it('still opens a room whose stored notice cannot be read', async () => {
+      await state.storage.put('proChatNotice', { v: 2, text: 'unknown' });
+      room = openRoom();
+      const late = await join('notice-late');
+      expect(kept(late)).toEqual([null]);
+    });
   });
 
   it('relays BOT failures only from a one-shot observed request across hibernation and reconnect', async () => {

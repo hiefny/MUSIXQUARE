@@ -14,6 +14,7 @@ import {
   NAVIGATION_COMMIT_TIMEOUT_MS,
   RECONNECT_TARGET_KEY,
 } from '../navigation-contract.ts';
+import { setVisitLanguage, takeCarriedLanguage } from '../../i18n/visit-language.ts';
 import { isSessionResetPending, scheduleSessionReset } from '../session-reset.ts';
 import {
   IN_ROOM,
@@ -53,6 +54,17 @@ describe('app home navigation', () => {
 
     expect(replace).toHaveBeenCalledOnce();
     expect(replace).toHaveBeenCalledWith('/');
+  });
+
+  // `/` and a room address own no language, so the page they open is told once.
+  it('carries the language of a visit on a localized address', () => {
+    setVisitLanguage('ja');
+    navigateToAppHome({ replace: vi.fn() });
+    expect(takeCarriedLanguage()).toBe('ja');
+
+    setVisitLanguage(null);
+    navigateToAppHome({ replace: vi.fn() });
+    expect(takeCarriedLanguage()).toBeNull();
   });
 });
 
@@ -144,6 +156,14 @@ describe('navigation intents', () => {
       expect.objectContaining({ op: 'href', url: `/${ROOM_CODE}` }),
     ]);
     expect(fallback).not.toHaveBeenCalled();
+  });
+
+  it('carries the language of a visit on a localized address to the room Start screen', async () => {
+    setVisitLanguage('ja');
+    returnToRoomStart(ROOM_CODE, { message: MSG_REFRESHING, reconnect: false, fallback: vi.fn() });
+    await vi.advanceTimersByTimeAsync(PAINT_MS);
+    setVisitLanguage(null);
+    expect(takeCarriedLanguage()).toBe('ja');
   });
 
   it('writes no reconnect marker for a plain return', async () => {

@@ -45,7 +45,7 @@ test.describe('Production release smoke', () => {
   });
 
   for (const initialView of [
-    { path: '/', language: 'en', host: 'Create a Room', guest: 'Join a Room', width: 1440 },
+    { path: '/', language: 'en', host: 'Create a room', guest: 'Join a room', width: 1440 },
     { path: '/ko/', language: 'ko', host: '방 만들기', guest: '방 참여하기', width: 390 },
   ]) {
     test(`shows prepared ${initialView.language} onboarding while view transitions are stalled`, async ({
@@ -131,7 +131,7 @@ test.describe('Production release smoke', () => {
 
     await expect(page).toHaveURL(/\/en\/$/u);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.locator('#btn-setup-host')).toHaveText('Create a Room');
+    await expect(page.locator('#btn-setup-host')).toHaveText('Create a room');
     await expect(page.locator('#app-manifest')).toHaveAttribute(
       'href',
       '/manifests/en.webmanifest',

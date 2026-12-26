@@ -25,6 +25,7 @@ interface AppManifest {
   readonly background_color: string;
   readonly theme_color: string;
   readonly icons: readonly Record<string, string>[];
+  readonly screenshots: readonly Record<string, string>[];
 }
 
 const REPOSITORY_ROOT = resolve('.');
@@ -135,6 +136,30 @@ describe('localized PWA install metadata', () => {
     expect(descriptions.size).toBe(LANGUAGE_OPTIONS.length);
   });
 
+  it('offers phone pictures that Chrome accepts for its larger install sheet', () => {
+    const { screenshots } = readManifest(resolve(MANIFEST_DIRECTORY, 'en.webmanifest'));
+    expect(screenshots.length).toBeGreaterThanOrEqual(1);
+    expect(screenshots.length).toBeLessThanOrEqual(5);
+    const sizes = new Set<string>();
+    for (const screenshot of screenshots) {
+      const { src = '' } = screenshot;
+      const png = readFileSync(resolve(`public${src}`));
+      const width = png.readUInt32BE(16);
+      const height = png.readUInt32BE(20);
+      expect(screenshot, src).toMatchObject({
+        sizes: `${width}x${height}`,
+        type: 'image/png',
+        form_factor: 'narrow',
+      });
+      expect(width, src).toBeGreaterThanOrEqual(320);
+      expect(height, src).toBeLessThanOrEqual(3840);
+      expect(height / width, src).toBeLessThanOrEqual(2.3);
+      sizes.add(`${width}x${height}`);
+    }
+    // Pictures of one form factor must share one shape.
+    expect(sizes.size).toBe(1);
+  });
+
   it('keeps the href-less link before bootstrap so locale resolution wins the first fetch', () => {
     const manifestIndex = INDEX_SOURCE.indexOf('<link id="app-manifest" rel="manifest" />');
     const bootstrapIndex = INDEX_SOURCE.indexOf('<script src="/bootstrap.js?cache=');
@@ -237,10 +262,14 @@ describe('localized PWA install metadata', () => {
     expect(navigatorDeniedLink?.getAttribute('href')).toBe('/manifests/ko.webmanifest');
   });
 
-  it('precaches every localized manifest and no root fallback', () => {
-    expect(SERVICE_WORKER_SOURCE).not.toContain('./manifest.webmanifest');
-    for (const { code } of LANGUAGE_OPTIONS) {
-      expect(SERVICE_WORKER_SOURCE, code).toContain(`./manifests/${code}.webmanifest`);
-    }
+  it('installs no localized manifest while the worker still knows every app language', () => {
+    // One visitor needs one of them, and a failed one would cancel the install.
+    expect(SERVICE_WORKER_SOURCE).not.toMatch(
+      /['"]\.\/(?:manifests\/[^'"]*|manifest)\.webmanifest['"]/u,
+    );
+    const list = /APP_LANGUAGE_ENTRY_CODES = [^[]*\[([^\]]*)\]/u.exec(SERVICE_WORKER_SOURCE)?.[1];
+    expect(
+      [...(list ?? '').matchAll(/['"]([a-z-]+)['"]/gu)].map(([, code]) => code).sort(),
+    ).toEqual(LANGUAGE_OPTIONS.map(({ code }) => code).sort());
   });
 });

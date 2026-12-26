@@ -9,11 +9,16 @@ export function failure(code: string, message: string): ControlResult<never> {
   return { ok: false, error: { code, message, retryable: false } };
 }
 
+/** Both words are 11 characters long like a video ID, but an embed address
+ *  uses them for a playlist and a channel's live stream. */
+export function isYouTubeVideoId(value: string): boolean {
+  return /^(?!(?:videoseries|live_stream)$)[A-Za-z0-9_-]{11}$/.test(value);
+}
+
 /** Only extract an ID. Neither server nor SDK should fetch a user-supplied URL. */
 export function singleVideoId(source: unknown): string | null {
   if (typeof source !== 'string' || source.length > 2048) return null;
-  const video = /^[A-Za-z0-9_-]{11}$/;
-  if (video.test(source)) return source;
+  if (isYouTubeVideoId(source)) return source;
   try {
     const url = new URL(source);
     if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
@@ -30,7 +35,7 @@ export function singleVideoId(source: unknown): string | null {
           ? url.searchParams.get('v')
           : (/^\/(?:shorts|embed|live)\/([^/]+)$/.exec(url.pathname)?.[1] ?? null);
     } else return null;
-    return id && video.test(id) ? id : null;
+    return id && isYouTubeVideoId(id) ? id : null;
   } catch {
     return null;
   }

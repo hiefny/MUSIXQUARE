@@ -547,6 +547,39 @@ describe('server-only PRO BOT app boundary', () => {
     });
   });
 
+  it('logs why YouTube refused a search, without the search words', async () => {
+    const namespace = roomNamespace(async (request) =>
+      new URL(request.url).pathname === '/internal/bot/context'
+        ? roomContextResponse()
+        : Response.json({ error: 'NOT_FOUND' }, { status: 404 }),
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes('generativelanguage')
+          ? geminiPlanResponse({
+              intent: 'add_youtube',
+              trackQueries: ['Artist Test Song official audio'],
+              playAddedIndex: -1,
+              answer: 'Added one song.',
+            })
+          : Response.json({ error: { errors: [{ reason: 'quotaExceeded' }] } }, { status: 403 }),
+      ),
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const response = await appWorker.fetch(
+      botRequest(),
+      appBotEnvironment(namespace, { GEMINI_API_KEY: GEMINI_KEY, YOUTUBE_API_KEY: YOUTUBE_KEY }),
+    );
+    expect(response.status).toBe(503);
+    expect(warn).toHaveBeenCalledWith('[BOT] YouTube search refused', {
+      status: 403,
+      reason: 'quotaExceeded',
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('Artist');
+    warn.mockRestore();
+  });
+
   it('fences clear_queue to the context revision and preserves the rolling-compatible result shape', async () => {
     const namespace = roomNamespace(async (request) => {
       const path = new URL(request.url).pathname;

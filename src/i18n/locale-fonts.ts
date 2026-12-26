@@ -1,7 +1,10 @@
 /**
- * The app's font owner: the only code that loads the app's font sheets
- * (src/i18n/app-font-contract.ts) and asks the browser for their faces. The
- * static pages load their own sheets through static-page-fonts.ts.
+ * The app's font owner: the code that loads the app's font sheets
+ * (src/i18n/app-font-contract.ts) and asks the browser for their faces. On a
+ * later visit the page's first script asks for the last start screen's faces
+ * before this module arrives (browser/classic-runtime/bootstrap.ts, block 6;
+ * RO-59). The pages outside the app link the same faces as
+ * /web-fonts/first.css, rest.css and stacks.css (scripts/public-font-sheets.mts).
  *
  * Importing a sheet only declares its @font-face rules; the browser fetches a
  * WOFF2 shard when text needs one of its glyphs. Every family is declared in
@@ -63,6 +66,12 @@
  *
  * The first request also applies the startup Han order (startup-han-order.ts)
  * as html[data-mxqr-han-order], once per page.
+ *
+ * As phase B ends, the phase A sheets and the faces the start screen's text
+ * used are remembered (first-screen-fonts.ts). On the next visit of the same
+ * build in the same languages, the page's first script links those sheets and
+ * loads those faces, and the loaders here follow its links instead of adding
+ * their own.
  */
 
 import { log } from '../core/log.ts';
@@ -85,6 +94,7 @@ import {
   FONT_SHEET_RETRY_DELAY_MS,
   FONT_SHEET_RETRY_LIMIT,
 } from './font-loading-policy.ts';
+import { rememberFirstScreenFonts } from './first-screen-fonts.ts';
 import { FONT_PREFETCH_BY_LANGUAGE } from './font-prefetch-samples.ts';
 import { resolveHanOrder, type HanOrder } from './startup-han-order.ts';
 import type { LanguageCode } from './locales.ts';
@@ -575,6 +585,26 @@ function armPhaseB(): void {
   cancelPhaseB = () => window.removeEventListener('load', onLoad);
 }
 
+/**
+ * Leave the next visit the phase A sheets and the faces the text used, once
+ * phase B has ended and the faces asked for by then have loaded: the start
+ * screen has drawn, and phase C, whose faces are for text to come, has not
+ * begun. When a stalled sheet or face held it past that, the last visit's list
+ * stays. Until the layout that follows a sheet's arrival WebKit reads the faces
+ * as unloaded and its fonts as ready, so that layout is made first.
+ */
+async function rememberStartScreenFonts(): Promise<void> {
+  void document.body.offsetWidth;
+  await document.fonts?.ready;
+  if (!uiLanguage || !startupHanOrder || prefetchedFaces > 0) return;
+  rememberFirstScreenFonts(
+    phaseASheets(uiLanguage, startupHanOrder).map((id) => {
+      const family = SHEET_FAMILY.get(id) ?? '';
+      return { link: SHEET_LOADERS[id].link(), family, faces: familyFaces(family) };
+    }),
+  );
+}
+
 function runPhaseB(): void {
   cancelPhaseB = null;
   if (phaseB !== 'waiting') return;
@@ -584,6 +614,9 @@ function runPhaseB(): void {
   enterPhaseC();
   declareSheets(APP_SHEET_IDS, () => {
     phaseB = 'done';
+    rememberStartScreenFonts().catch((error: unknown) => {
+      log.warn('[i18n] Failed to remember the fonts of the start screen', error);
+    });
     resolveSettled();
   });
 }

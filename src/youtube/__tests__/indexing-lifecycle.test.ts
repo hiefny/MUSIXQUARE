@@ -83,6 +83,7 @@ vi.mock('../search.ts', () => ({
   getPrefetchedYouTubePlaylistManifest: vi.fn(() => null),
   resolveYouTubePlaylistManifest: vi.fn(),
   getSelectedYouTubeSearchResult: vi.fn(() => null),
+  isPreviewedYouTubePlaylistRefused: vi.fn(() => false),
   searchYouTubeFromInput: vi.fn(),
   clearYouTubeInputState: vi.fn(),
   fetchYouTubePreview: vi.fn(),
@@ -498,7 +499,9 @@ describe('YouTube indexing session lifecycle', () => {
 
     // Queued, not played: no playback takeover, no room-wide YOUTUBE_PLAY.
     expect(getState('playlist.currentQueueItemId')).toBe(YOUTUBE_QUEUE_ITEM_ID);
-    expect(showToast).toHaveBeenCalledWith('youtube.added_to_playlist');
+    expect(showToast).toHaveBeenCalledWith('youtube.added_to_playlist', {
+      afterWindow: expect.any(Function),
+    });
     expect(broadcastMock).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: MSG.YOUTUBE_PLAY }),
     );
@@ -694,7 +697,9 @@ describe('YouTube indexing session lifecycle', () => {
       manifestComplete: true,
     });
     expect(getState('playlist.currentQueueItemId')).toBeNull();
-    expect(showToastMock).toHaveBeenCalledWith('youtube.added_to_playlist');
+    expect(showToastMock).toHaveBeenCalledWith('youtube.added_to_playlist', {
+      afterWindow: expect.any(Function),
+    });
     expect(broadcastMock).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: MSG.YOUTUBE_PLAY }),
     );

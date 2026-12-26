@@ -20,12 +20,15 @@ import {
   getPrefetchedYouTubePlaylistManifest,
   getSelectedYouTubeSearchResult,
   getYouTubeInputIntent,
+  isPreviewedYouTubePlaylistRefused,
   isYouTubeLiveUrl,
   resolveYouTubePlaylistManifest,
   searchYouTubeFromInput,
 } from '../search.ts';
 import { fetchOEmbedTitle, fetchWithTimeout } from '../oembed.ts';
+import { getYouTubeSourceUrl, YouTubePlaylistRefusedError } from '../playlist-source.ts';
 import { OEMBED_INITIAL_BATCH_SIZE } from '../constants.ts';
+import type { DataConnection } from '../../types/index.ts';
 
 /** search.ts's guest quiet window (module-private OEMBED_GUEST_QUIET_MS). */
 const GUEST_QUIET_MS = 15_000;
@@ -408,6 +411,23 @@ describe('isYouTubeLiveUrl', () => {
   it('detects /live/ links', () => {
     expect(isYouTubeLiveUrl('https://youtube.com/live/dQw4w9WgXcQ')).toBe(true);
     expect(isYouTubeLiveUrl('https://www.youtube.com/live/dQw4w9WgXcQ?si=abc')).toBe(true);
+    expect(isYouTubeLiveUrl('https://m.youtube.com/live/dQw4w9WgXcQ')).toBe(true);
+    expect(isYouTubeLiveUrl('m.youtube.com/live/dQw4w9WgXcQ')).toBe(true);
+    expect(isYouTubeLiveUrl('https://notyoutube.com/live/dQw4w9WgXcQ')).toBe(false);
+  });
+
+  it('detects a live link inside shared text, but only as the link that is used', () => {
+    expect(isYouTubeLiveUrl('On air https://www.youtube.com/live/AAAAAAAAAAA now')).toBe(true);
+    expect(
+      isYouTubeLiveUrl('https://youtu.be/BBBBBBBBBBB https://www.youtube.com/live/AAAAAAAAAAA'),
+    ).toBe(false);
+  });
+
+  it.each([null, 'PL_LIVE'])('still tells a live link by its plain address (list %s)', (list) => {
+    const address = getYouTubeSourceUrl('AAAAAAAAAAA', list, true);
+    expect(isYouTubeLiveUrl(address)).toBe(true);
+    expect(extractYouTubeVideoId(address)).toBe('AAAAAAAAAAA');
+    expect(extractYouTubePlaylistId(address)).toBe(list);
   });
 
   it('does not treat ordinary watch links as live from URL alone', () => {
@@ -465,6 +485,60 @@ describe('getYouTubeInputIntent', () => {
     });
   });
 
+  it('finds the link in shared text and takes the first of two links', () => {
+    expect(getYouTubeInputIntent('Me at the zoo https://youtu.be/jNQXAC9IVRw')).toMatchObject({
+      kind: 'video-url',
+      videoId: 'jNQXAC9IVRw',
+      playlistId: null,
+    });
+    expect(
+      getYouTubeInputIntent(
+        'https://youtu.be/AAAAAAAAAAA\nhttps://www.youtube.com/watch?v=BBBBBBBBBBB&list=PLsecond',
+      ),
+    ).toMatchObject({ kind: 'video-url', videoId: 'AAAAAAAAAAA', playlistId: null });
+  });
+
+  it('reads a playlist embed address as its playlist, not as a video', () => {
+    expect(
+      getYouTubeInputIntent('https://www.youtube.com/embed/videoseries?si=x&list=PLembed'),
+    ).toMatchObject({ kind: 'playlist-url', videoId: null, playlistId: 'PLembed' });
+  });
+
+  it.each([
+    'https://example.com/shop?list=abc',
+    'https://notyoutube.com/watch?v=dQw4w9WgXcQ',
+    'https://notyoutube.com/playlist?list=PLtest123',
+    'https://www.youtube.com/@channel',
+    'youtube.com/@channel',
+    'm.youtube.com/channel/UCtest',
+    'https://www.youtube.com/embed/live_stream?channel=UCtest',
+  ])('calls %s an invalid link, never a list or a search', (value) => {
+    expect(getYouTubeInputIntent(value)).toMatchObject({
+      kind: 'invalid-url',
+      videoId: null,
+      playlistId: null,
+    });
+  });
+
+  it.each([
+    ['m.youtube.com/playlist?list=PLtest123', null, 'PLtest123'],
+    ['https://music.youtube.com/playlist?list=PLtest123&si=x', null, 'PLtest123'],
+    ['https://youtu.be/dQw4w9WgXcQ?list=PLtest123', 'dQw4w9WgXcQ', 'PLtest123'],
+    ['https://www.youtube.com/shorts/dQw4w9WgXcQ?si=x', 'dQw4w9WgXcQ', null],
+    ['https://www.youtube-nocookie.com/embed/videoseries?list=PLtest123', null, 'PLtest123'],
+    ['보세요:https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ', null],
+    ['https://www.google.com/url?q=https://youtu.be/dQw4w9WgXcQ', 'dQw4w9WgXcQ', null],
+    ['HTTPS://WWW.YOUTUBE.COM/playlist?list=PLtest123', null, 'PLtest123'],
+  ])('still reads the link %s', (value, videoId, playlistId) => {
+    expect(getYouTubeInputIntent(value)).toMatchObject({ videoId, playlistId });
+  });
+
+  it('searches words that only mention YouTube', () => {
+    for (const query of ['youtube.com', 'youtube live list=abc', 'lofi youtube']) {
+      expect(getYouTubeInputIntent(query)).toMatchObject({ kind: 'search-query', query });
+    }
+  });
+
   it('keeps non-YouTube URLs invalid instead of searching them', () => {
     expect(getYouTubeInputIntent('https://example.com/watch?v=dQw4w9WgXcQ')).toMatchObject({
       kind: 'invalid-url',
@@ -473,7 +547,7 @@ describe('getYouTubeInputIntent', () => {
 });
 
 describe('YouTube input i18n state', () => {
-  it('keeps dynamic status text translatable', () => {
+  it('keeps dynamic status text translatable', async () => {
     document.body.innerHTML = `
       <div id="youtube-preview"></div>
       <div id="youtube-preview-status"></div>
@@ -481,6 +555,7 @@ describe('YouTube input i18n state', () => {
       <button id="youtube-play-btn"></button>
     `;
     setLanguageMode('ko');
+    await vi.dynamicImportSettled();
 
     clearYouTubeInputState();
 
@@ -506,20 +581,20 @@ describe('YouTube input i18n state', () => {
 describe('YouTube primary button and status line states', () => {
   // Owner decision (2026-11-03, the input system): the sheet's big button
   // reads Search while a query is typed and nothing is picked, Please wait...
-  // while a search or a link lookup runs, and Add to Playlist once a result is
+  // while a search or a link lookup runs, and Add to playlist once a result is
   // chosen or a link previews; it is off on an empty box. Enter and the
   // magnifier keep searching. One setter in src/youtube/search.ts writes the
   // button: disabled (the stylesheet dims a disabled button), label, data-mode
   // (the click routing reads it) and aria-busy. The line under the box takes
   // .error for a failed search, an invalid link or a failed lookup, never an
   // inline colour, and only an invalid link marks the box itself invalid.
-  type Mode = 'off' | 'search' | 'busy' | 'add';
+  type Mode = 'off' | 'search' | 'busy' | 'add' | 'retry';
   const BUTTON: Record<Mode, Record<string, unknown>> = {
     off: {
       mode: 'off',
       disabled: true,
       i18n: 'player.play_start',
-      text: 'Add to Playlist',
+      text: 'Add to playlist',
       busy: null,
     },
     search: {
@@ -540,7 +615,14 @@ describe('YouTube primary button and status line states', () => {
       mode: 'add',
       disabled: false,
       i18n: 'player.play_start',
-      text: 'Add to Playlist',
+      text: 'Add to playlist',
+      busy: null,
+    },
+    retry: {
+      mode: 'retry',
+      disabled: false,
+      i18n: 'common.retry',
+      text: 'Retry',
       busy: null,
     },
   };
@@ -693,12 +775,67 @@ describe('YouTube primary button and status line states', () => {
     expectSheet({ button: 'search', line: 'youtube.search_prompt', magnifier: 'on' });
   });
 
+  it('says that only the start of a long query is searched, and sends only that', async () => {
+    const readLimit = (file: string, name: string): number =>
+      Number(readFileSync(resolve(file), 'utf8').match(new RegExp(`const ${name} = (\\d+);`))?.[1]);
+    const limit = readLimit('src/youtube/search.ts', 'YOUTUBE_SEARCH_QUERY_MAX_LENGTH');
+    expect(limit).toBeGreaterThan(0);
+    expect(readLimit('cloudflare/app-worker.ts', 'QUERY_MAX_LENGTH')).toBe(limit);
+    mount();
+    const start = query().padEnd(limit, 'x');
+    fetchYouTubePreview(start);
+    expectSheet({ button: 'search', line: 'youtube.search_prompt', magnifier: 'on' });
+    fetchYouTubePreview(`${start}y`);
+    expectSheet({ button: 'search', line: 'youtube.search_prompt_long', magnifier: 'on' });
+    expect(document.getElementById('youtube-preview-status')!.textContent).toContain(String(limit));
+
+    // The cut falls inside the emoji, which has no address form of its own.
+    const long = `${start.slice(0, -1)}\u{1F3B5} and more`;
+    const search = searchYouTubeFromInput(long);
+    await vi.waitFor(() => expect([...searches.keys()]).toEqual([start.slice(0, -1)]));
+    searches
+      .get(start.slice(0, -1))!
+      .resolve(Response.json({ results: [{ videoId: 'AAAAAAAAAAA', title: 'Found' }] }));
+    await search;
+    expect(getSelectedYouTubeSearchResult(long)?.videoId).toBe('AAAAAAAAAAA');
+  });
+
+  it('drops the list fade once a resized window shows every row', async () => {
+    const resized: Array<() => void> = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized.push(callback);
+        }
+        observe(): void {}
+      },
+    );
+    mount();
+    const list = document.getElementById('youtube-search-results')!;
+    let height = 300;
+    vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(740);
+    vi.spyOn(list, 'clientHeight', 'get').mockImplementation(() => height);
+    const q = query();
+    const { search } = await startSearch(q);
+    searches
+      .get(q)!
+      .resolve(Response.json({ results: [{ videoId: 'AAAAAAAAAAA', title: 'Found' }] }));
+    await search;
+    flushAnimationFrame();
+    expect(list.classList.contains('can-scroll-down')).toBe(true);
+
+    height = 740;
+    for (const callback of resized) callback();
+    expect(list.classList.contains('can-scroll-down')).toBe(false);
+  });
+
   it('waits while a search runs, also when the same query is drawn again', async () => {
     mount();
     const q = query();
     const { search } = await startSearch(q);
     expectSheet({ button: 'busy', line: 'youtube.searching', magnifier: 'busy' });
-    // Today the redraw set a disabled Add to Playlist.
+    // Today the redraw set a disabled Add to playlist.
     fetchYouTubePreview(q);
     expectSheet({ button: 'busy', line: 'youtube.searching', magnifier: 'busy' });
     searches.get(q)!.resolve(Response.json({ results: [] }));
@@ -737,6 +874,40 @@ describe('YouTube primary button and status line states', () => {
     expectSheet({ button: 'search', line: 'youtube.search_failed', error: true, magnifier: 'on' });
   });
 
+  it.each([
+    ['a spent quota or rate limit', 'youtube.search_limited'],
+    ['no connection', 'error.network_issue'],
+    ['a server failure', 'youtube.search_failed'],
+  ])('says what stopped the search: %s', async (reason, line) => {
+    mount();
+    const q = query();
+    const { search } = await startSearch(q);
+    const request = searches.get(q)!;
+    if (reason === 'no connection') request.reject(new TypeError('Failed to fetch'));
+    else {
+      request.resolve(
+        reason === 'a server failure'
+          ? Response.json({ error: 'YOUTUBE_SEARCH_PROXY_FAILED' }, { status: 502 })
+          : Response.json({ reason: 'quotaExceeded' }, { status: 429 }),
+      );
+    }
+    await search;
+    expectSheet({ button: 'search', line, error: true, magnifier: 'on' });
+  });
+
+  it('still shows results that the server got just before its own limit', async () => {
+    useSearchFakeTimers();
+    mount();
+    const q = query();
+    fetchYouTubePreview(q);
+    const search = searchYouTubeFromInput(q);
+    await vi.advanceTimersByTimeAsync(10_500);
+    searches.get(q)!.resolve(Response.json({ results: [RESULT] }));
+    await search;
+    expect(sheet().button).toEqual(BUTTON.add);
+    expect(getSelectedYouTubeSearchResult()?.videoId).toBe(RESULT.videoId);
+  });
+
   it('searches again with the query prompt after the Turnstile challenge is cancelled', async () => {
     mount();
     const q = query();
@@ -767,10 +938,40 @@ describe('YouTube primary button and status line states', () => {
     mount();
     fetchYouTubePreview('https://www.youtube.com/watch?v=AAAAAAAAAAA');
     expectSheet({ button: 'busy', line: 'youtube.fetching_info', magnifier: 'off' });
+    const cardsReady: boolean[] = [];
+    bus.on('youtube:link-preview-ready', () =>
+      cardsReady.push(!document.getElementById('youtube-preview')!.hidden),
+    );
     await vi.advanceTimersByTimeAsync(500);
+    expect(cardsReady).toEqual([true]);
     expect(sheet().button).toEqual(BUTTON.add);
     expect(document.getElementById('youtube-preview')!.hidden).toBe(false);
     expect(document.getElementById('youtube-preview-status')!.hidden).toBe(true);
+  });
+
+  it('tells a screen reader once that a previewed link can be added', async () => {
+    useSearchFakeTimers();
+    mount();
+    const announcement = document.createElement('p');
+    announcement.id = 'youtube-preview-announcement';
+    document.body.append(announcement);
+    const line = document.getElementById('youtube-preview-status')!;
+
+    fetchYouTubePreview('https://www.youtube.com/watch?v=AAAAAAAAAAA');
+    expect(announcement.textContent).toBe('');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(announcement.textContent).toBe('Linked video\nChannel\nSelected video ready to add');
+    // The box is described by the hidden line.
+    expect(line.hidden).toBe(true);
+    expect(line.textContent).toBe('Selected video ready to add');
+
+    fetchYouTubePreview('https://www.youtube.com/watch?v=BBBBBBBBBBB');
+    expect(announcement.textContent).toBe('');
+    expect(line.textContent).toBe('Loading video info...');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(announcement.textContent).not.toBe('');
+    clearYouTubeInputState();
+    expect(announcement.textContent).toBe('');
   });
 
   it('stays off for an invalid link; the line and the field turn red until the next edit', () => {
@@ -806,15 +1007,62 @@ describe('YouTube primary button and status line states', () => {
     expect(line.firstChild).not.toBe(error);
   });
 
-  it('stays off when the link lookup fails; only the line turns red', async () => {
+  it.each([400, 401, 403, 404])(
+    'stays off when YouTube refuses the link with %s; only the line turns red',
+    async (status) => {
+      useSearchFakeTimers();
+      mount();
+      oembed = () => new Response('', { status });
+      fetchYouTubePreview('https://www.youtube.com/watch?v=BBBBBBBBBBB');
+      await vi.advanceTimersByTimeAsync(500);
+      expectSheet({ button: 'off', line: 'youtube.link_refused', error: true, magnifier: 'off' });
+    },
+  );
+
+  it.each(['503', '429', 'offline'])(
+    'offers another try when the lookup got no answer about the link (%s)',
+    async (failure) => {
+      useSearchFakeTimers();
+      mount();
+      const link = 'https://www.youtube.com/watch?v=BBBBBBBBBBB';
+      oembed = () => {
+        if (failure === 'offline') throw new TypeError('Failed to fetch');
+        return new Response('', { status: Number(failure) });
+      };
+      fetchYouTubePreview(link);
+      await vi.advanceTimersByTimeAsync(500);
+      expectSheet({
+        button: 'retry',
+        line: failure === 'offline' ? 'error.network_issue' : 'youtube.fetch_failed',
+        error: true,
+        magnifier: 'off',
+      });
+
+      oembed = () => Response.json({ title: 'Linked video', author_name: 'Channel' });
+      fetchYouTubePreview(link);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(sheet().button).toEqual(BUTTON.add);
+    },
+  );
+
+  it.each([
+    ['text around a link', 'Me at the zoo https://youtu.be/jNQXAC9IVRw', 'jNQXAC9IVRw'],
+    ['an embed address', 'https://www.youtube.com/embed/jNQXAC9IVRw?rel=0', 'jNQXAC9IVRw'],
+    ['a link without https', 'youtu.be/jNQXAC9IVRw', 'jNQXAC9IVRw'],
+    ['a Watch later link', 'https://www.youtube.com/watch?v=jNQXAC9IVRw&list=WL', 'jNQXAC9IVRw'],
+  ])('looks up the video address itself for %s', async (_name, text, videoId) => {
     useSearchFakeTimers();
     mount();
-    oembed = () => new Response('', { status: 404 });
-    fetchYouTubePreview('https://www.youtube.com/watch?v=BBBBBBBBBBB');
+    fetchYouTubePreview(text);
     await vi.advanceTimersByTimeAsync(500);
-    expectSheet({ button: 'off', line: 'youtube.fetch_failed', error: true, magnifier: 'off' });
+    expect(sheet().button).toEqual(BUTTON.add);
+    const lookups = vi
+      .mocked(fetch)
+      .mock.calls.map(([input]) => new URL(String(input), 'http://localhost'))
+      .filter((url) => url.pathname === '/oembed')
+      .map((url) => url.searchParams.get('url'));
+    expect(lookups).toEqual([`https://www.youtube.com/watch?v=${videoId}`]);
   });
-
   // A search disables the button that started it, and a browser moves focus
   // off a disabled button to the page. The big button and the magnifier take
   // keyboard focus back once they can act again, so a second Enter adds the
@@ -1296,6 +1544,228 @@ describe('YouTube playlist manifest preview prefetch', () => {
     expect(getPrefetchedYouTubePlaylistManifest('PL_PREVIEW_READY')?.videoIds[0]).toBe(
       'AAAAAAAAAAA',
     );
+  });
+
+  function stubListLookup(
+    manifest: () => Response | Promise<Response>,
+    oembed: (address: string) => Response,
+  ): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/api/security-config')) {
+          return Response.json({ capabilityRequired: false });
+        }
+        if (url.includes('/api/youtube-playlist-manifest')) return manifest();
+        if (url.includes('youtube.com/oembed'))
+          return oembed(new URL(url).searchParams.get('url')!);
+        throw new Error(`Unexpected request: ${url}`);
+      }),
+    );
+  }
+  const previewTitle = () => document.getElementById('youtube-preview-title')!.innerText;
+  /** YouTube names a list only at the list's own address. */
+  const namedList = (address: string) =>
+    Response.json({ title: address.includes('/playlist?') ? 'List name' : 'Video name' });
+  const readable = (playlistId: string) =>
+    Response.json({
+      playlistId,
+      videoId: 'AAAAAAAAAAA',
+      videoIds: ['AAAAAAAAAAA', 'BBBBBBBBBBB'],
+      title: 'Video name',
+    });
+  const LINKED = 'https://www.youtube.com/watch?v=AAAAAAAAAAA&list=PL_LINKED';
+  const tooLong = () =>
+    Response.json({ error: 'YOUTUBE_PLAYLIST_MANIFEST_TOO_LARGE' }, { status: 413 });
+  const statusKey = () =>
+    document.getElementById('youtube-preview-status')!.getAttribute('data-i18n');
+  const unreadable = () =>
+    Response.json(
+      { error: 'YOUTUBE_PLAYLIST_RESOLUTION_FAILED', upstreamStatus: 404, reason: 'x' },
+      { status: 502 },
+    );
+
+  it('adds a public list whose name YouTube does not give, with or without a video', async () => {
+    for (const link of [
+      'https://music.youtube.com/playlist?list=RDCLAK5uy_official',
+      'https://music.youtube.com/watch?v=AAAAAAAAAAA&list=RDCLAK5uy_official',
+    ]) {
+      useSearchFakeTimers();
+      const playButton = mountYouTubePreview();
+      stubListLookup(
+        () =>
+          Response.json({
+            playlistId: 'RDCLAK5uy_official',
+            videoId: 'AAAAAAAAAAA',
+            videoIds: ['AAAAAAAAAAA', 'BBBBBBBBBBB'],
+            title: 'First video',
+          }),
+        () => new Response('', { status: 404 }),
+      );
+      fetchYouTubePreview(link);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(playButton.disabled).toBe(false);
+      expect(statusKey()).toBe('youtube.playlist_name_unknown');
+      expect(document.getElementById('youtube-preview')!.hidden).toBe(true);
+    }
+  });
+
+  it.each([404, 200])(
+    'turns the button off for a list nobody can read (name lookup answers %s)',
+    async (status) => {
+      useSearchFakeTimers();
+      const playButton = mountYouTubePreview();
+      stubListLookup(unreadable, () =>
+        status === 200 ? Response.json({ title: 'List' }) : new Response('', { status }),
+      );
+      fetchYouTubePreview('https://www.youtube.com/playlist?list=PL_UNREADABLE');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(playButton.disabled).toBe(true);
+      expect(statusKey()).toBe('youtube.link_refused');
+      expect(document.getElementById('youtube-preview')!.hidden).toBe(true);
+    },
+  );
+
+  it('names the list that a link to one of its videos adds', async () => {
+    useSearchFakeTimers();
+    const playButton = mountYouTubePreview();
+    stubListLookup(() => readable('PL_LINKED'), namedList);
+    fetchYouTubePreview(LINKED);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(playButton.dataset.mode).toBe('add');
+    expect(previewTitle()).toBe('List name');
+    expect(isPreviewedYouTubePlaylistRefused('PL_LINKED')).toBe(false);
+  });
+
+  it('keeps the title of the video for a list YouTube does not name', async () => {
+    useSearchFakeTimers();
+    const playButton = mountYouTubePreview();
+    stubListLookup(
+      () => readable('PL_LINKED'),
+      (address) =>
+        address.includes('/playlist?') ? new Response('', { status: 404 }) : namedList(address),
+    );
+    fetchYouTubePreview(LINKED);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(playButton.dataset.mode).toBe('add');
+    expect(previewTitle()).toBe('Video name');
+  });
+
+  it('says that a list is too long and turns the button off', async () => {
+    useSearchFakeTimers();
+    const playButton = mountYouTubePreview();
+    stubListLookup(tooLong, namedList);
+    fetchYouTubePreview('https://www.youtube.com/playlist?list=PL_LONG');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(playButton.disabled).toBe(true);
+    expect(statusKey()).toBe('youtube.playlist_too_long');
+    expect(document.getElementById('youtube-preview')!.hidden).toBe(true);
+  });
+
+  it('offers the video itself, by its own title, beside a list that cannot be added', async () => {
+    useSearchFakeTimers();
+    const playButton = mountYouTubePreview();
+    stubListLookup(tooLong, namedList);
+    fetchYouTubePreview('https://www.youtube.com/watch?v=AAAAAAAAAAA&list=PL_REFUSED');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(playButton.dataset.mode).toBe('add');
+    expect(previewTitle()).toBe('Video name');
+    expect(document.getElementById('youtube-preview')!.hidden).toBe(false);
+    expect(statusKey()).toBe('youtube.playlist_refused_video_added');
+    expect(document.getElementById('youtube-preview-status')!.hidden).toBe(false);
+    expect(isPreviewedYouTubePlaylistRefused('PL_REFUSED')).toBe(true);
+
+    clearYouTubeInputState();
+    expect(isPreviewedYouTubePlaylistRefused('PL_REFUSED')).toBe(false);
+  });
+
+  it.each([
+    ['fetch', 'error.network_issue'],
+    ['server', 'youtube.fetch_failed'],
+  ])('keeps the link and offers another try when a named list fails (%s)', async (from, line) => {
+    const playlistId = `PL_FAILS_${from}`;
+    useSearchFakeTimers();
+    const playButton = mountYouTubePreview();
+    stubListLookup(() => {
+      if (from === 'fetch') throw new TypeError('Failed to fetch');
+      return new Response('', { status: 502 });
+    }, namedList);
+    const link = `https://www.youtube.com/playlist?list=${playlistId}`;
+    fetchYouTubePreview(link);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(playButton.dataset.mode).toBe('retry');
+    expect(statusKey()).toBe(line);
+
+    stubListLookup(() => readable(playlistId), namedList);
+    fetchYouTubePreview(link);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(playButton.dataset.mode).toBe('add');
+  });
+
+  it('lets a Standard guest add as soon as the link has a title, without reading the list', async () => {
+    useSearchFakeTimers();
+    const playButton = mountYouTubePreview();
+    setState('network.hostConn', { peer: 'host', open: true } as unknown as DataConnection);
+    const manifest = vi.fn(() => new Promise<Response>(() => undefined));
+    try {
+      stubListLookup(manifest, namedList);
+      fetchYouTubePreview('https://www.youtube.com/playlist?list=PL_GUEST');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(playButton.dataset.mode).toBe('add');
+      expect(manifest).not.toHaveBeenCalled();
+
+      // Without a name, only the list itself can tell whether it can be added.
+      manifest.mockImplementation(async () => unreadable());
+      stubListLookup(manifest, () => new Response('', { status: 404 }));
+      fetchYouTubePreview('https://www.youtube.com/playlist?list=PL_GUEST_PRIVATE');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(statusKey()).toBe('youtube.link_refused');
+    } finally {
+      setState('network.hostConn', null);
+    }
+  });
+
+  it('offers another try while the list itself got no answer', async () => {
+    useSearchFakeTimers();
+    const playButton = mountYouTubePreview();
+    stubListLookup(
+      () => new Response('', { status: 502 }),
+      () => new Response('', { status: 404 }),
+    );
+    fetchYouTubePreview('https://www.youtube.com/playlist?list=PL_NO_ANSWER');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(playButton.dataset.mode).toBe('retry');
+    expect(statusKey()).toBe('youtube.fetch_failed');
+  });
+
+  it('keeps the video of a link addable when its list cannot be read', async () => {
+    useSearchFakeTimers();
+    const playButton = mountYouTubePreview();
+    stubListLookup(unreadable, () => Response.json({ title: 'Linked video' }));
+    fetchYouTubePreview('https://www.youtube.com/watch?v=AAAAAAAAAAA&list=PL_UNREADABLE');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(playButton.dataset.mode).toBe('add');
+    expect(document.getElementById('youtube-preview')!.hidden).toBe(false);
+  });
+
+  it.each([
+    [404, { error: 'YOUTUBE_PLAYLIST_HAS_NO_PLAYABLE_ENTRY' }, true],
+    [502, { error: 'YOUTUBE_PLAYLIST_RESOLUTION_FAILED', upstreamStatus: 404 }, true],
+    [403, { error: 'x', upstreamStatus: 403, reason: 'playlistItemsNotAccessible' }, true],
+    [403, { error: 'x', upstreamStatus: 400, reason: 'playlistOperationUnsupported' }, true],
+    [403, { error: 'x', upstreamStatus: 403, reason: 'accessNotConfigured' }, false],
+    [429, { error: 'x', upstreamStatus: 403, reason: 'quotaExceeded' }, false],
+    [502, { error: 'YOUTUBE_PLAYLIST_RESOLUTION_PROXY_FAILED' }, false],
+  ])('tells an unreadable list from a passing failure (%s %o)', async (status, body, refused) => {
+    stubListLookup(
+      () => Response.json(body, { status }),
+      () => new Response(''),
+    );
+    const error = await resolveYouTubePlaylistManifest('PL_TEST').catch(
+      (reason: unknown) => reason,
+    );
+    expect(error instanceof YouTubePlaylistRefusedError).toBe(refused);
   });
 
   it('keeps a video-attached Mix URL on the immediate single-video preview path', async () => {

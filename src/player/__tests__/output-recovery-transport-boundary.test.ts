@@ -263,7 +263,7 @@ describe('the local-file PLAY clock check after a foreground return (real owners
 
     // The healthy sample consumed that one incident: the next PLAY starts at
     // once, even on a frozen clock, because nothing is left to check.
-    transport.pause(4, { showToast: false });
+    transport.pause(4);
     fake.freezeClock();
     const second = transport.play(4);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -447,7 +447,7 @@ describe('the local-file PLAY clock check after a foreground return (real owners
 
     // The incident was kept for a later PLAY: with conclusive samples, the
     // next PLAY checks it and finds the frozen clock.
-    transport.pause(6, { showToast: false });
+    transport.pause(6);
     fake.freezeClock();
     const second = transport.play(6);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -1072,7 +1072,7 @@ describe('the background output inspection beside these owners (real owners)', (
 
     // The inspection consumed the incident: the next PLAY starts at once,
     // even on a frozen clock, because nothing is left to check.
-    transport.pause(3, { showToast: false });
+    transport.pause(3);
     fake.freezeClock();
     const again = transport.play(3);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -1173,7 +1173,7 @@ describe('the background output inspection beside these owners (real owners)', (
 
     // The newer incident is left to the next PLAY, which finds the frozen
     // clock: one native suspend and one request.
-    transport.pause(3, { showToast: false });
+    transport.pause(3);
     fake.freezeClock();
     const again = transport.play(3);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -1208,7 +1208,7 @@ describe("a playback-scope attempt dropped before its return's clock check ends 
     const { fake, transport, requests, bus, sources } = await returnCheckUnderWay();
     fake.freezeClock();
     await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
-    transport.pause(4, { showToast: false });
+    transport.pause(4);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(requests).toEqual([]);
 
@@ -1231,7 +1231,7 @@ describe("a playback-scope attempt dropped before its return's clock check ends 
     setVisibility('visible');
     fake.freezeClock();
     await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
-    transport.pause(4, { showToast: false });
+    transport.pause(4);
     await vi.advanceTimersByTimeAsync(1_000);
 
     const again = transport.play(4);
@@ -1246,7 +1246,7 @@ describe("a playback-scope attempt dropped before its return's clock check ends 
     fake.planSuspend({ latencyMs: 300 });
     await vi.advanceTimersByTimeAsync(2 * AUDIO_CLOCK_SAMPLE_MS + 50);
     expect(fake.ops.at(-1)).toBe('suspend()');
-    transport.pause(4, { showToast: false });
+    transport.pause(4);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(bus.needed).toEqual([]);
 
@@ -1272,7 +1272,7 @@ describe("a playback-scope attempt dropped before its return's clock check ends 
   it('costs the next PLAY one sample on a clock that runs', async () => {
     const { transport, requests, sources } = await returnCheckUnderWay();
     await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS / 2);
-    transport.pause(4, { showToast: false });
+    transport.pause(4);
     await vi.advanceTimersByTimeAsync(1_000);
     const again = transport.play(4);
     await vi.advanceTimersByTimeAsync(AUDIO_CLOCK_SAMPLE_MS);
@@ -1285,7 +1285,7 @@ describe("a playback-scope attempt dropped before its return's clock check ends 
     const { o, transport, bus } = await returnCheckUnderWay();
     await vi.advanceTimersByTimeAsync(1_000);
     expect(bus.rejoins).toEqual(['audio-context-recovered']);
-    transport.pause(4, { showToast: false });
+    transport.pause(4);
     await vi.advanceTimersByTimeAsync(1_000);
     expect(o.context.getPendingForegroundAudioContextClockHealthCheck()).toBeNull();
   });

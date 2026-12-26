@@ -16,6 +16,8 @@ export interface RetryableStylesheet {
    * (a development build injects style elements) or a clone is still loading.
    */
   redeclare(): boolean;
+  /** The link that declares the loaded sheet; null before it loads or without one. */
+  link(): HTMLLinkElement | null;
 }
 
 /** Retry an emitted CSS asset without Vite's failed-preload success cache. */
@@ -44,6 +46,33 @@ export function createRetryableStylesheet(
         return link;
     }
     return null;
+  };
+
+  /**
+   * The first attempt. The page's first script may already have linked the
+   * sheet (browser/classic-runtime/bootstrap.ts, block 6). Vite's import
+   * preloader takes any link it finds for a loaded one, so follow that link
+   * here; when its request fails, drop it and import the sheet as usual.
+   */
+  const firstAttempt = (): Promise<unknown> => {
+    const early = typeof document === 'undefined' ? null : findEmittedLink();
+    if (!early) return importStylesheet();
+    attemptLink = early;
+    if (early.sheet) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      early.addEventListener('load', resolve, { once: true });
+      early.addEventListener(
+        'error',
+        () => {
+          // An abandoned attempt has let go of the link: the next one is on its own.
+          if (attemptLink !== early) return;
+          attemptLink = null;
+          early.remove();
+          importStylesheet().then(resolve, reject);
+        },
+        { once: true },
+      );
+    });
   };
 
   /** The first rejection belongs to Vite's import preloader: keep its exact emitted link once. */
@@ -77,7 +106,7 @@ export function createRetryableStylesheet(
     const abandoned = new Promise<never>((_resolve, reject) => {
       rejectInFlight = reject;
     });
-    const attempt = Promise.race([retryLink ? retry(retryLink) : importStylesheet(), abandoned])
+    const attempt = Promise.race([retryLink ? retry(retryLink) : firstAttempt(), abandoned])
       .then(() => {
         loaded = true;
         declaredLink = attemptLink;
@@ -110,9 +139,13 @@ export function createRetryableStylesheet(
     reject(new Error(`Stylesheet request abandoned: ${sourceName}`));
   };
 
+  const link = (): HTMLLinkElement | null => {
+    if (!loaded || typeof document === 'undefined') return null;
+    return declaredLink?.isConnected ? declaredLink : findEmittedLink();
+  };
+
   const redeclare = (): boolean => {
-    if (!loaded || redeclaring || typeof document === 'undefined') return false;
-    const current = declaredLink?.isConnected ? declaredLink : findEmittedLink();
+    const current = redeclaring ? null : link();
     if (!current) return false;
     const fresh = current.cloneNode(false) as HTMLLinkElement;
     redeclaring = true;
@@ -137,5 +170,5 @@ export function createRetryableStylesheet(
     return true;
   };
 
-  return Object.assign(load, { abandon, redeclare });
+  return Object.assign(load, { abandon, redeclare, link });
 }

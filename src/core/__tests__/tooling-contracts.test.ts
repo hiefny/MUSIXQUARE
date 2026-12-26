@@ -68,7 +68,6 @@ describe('tooling reproducibility contracts', () => {
         'scripts/status-browser-monitor.ts',
         'scripts/translation-catalog-assets.ts',
         'scripts/translation-catalog.ts',
-        'scripts/ui-kit-asset.ts',
         'vite.config.ts',
         'vitest.config.ts',
         'vitest.burst.config.ts',

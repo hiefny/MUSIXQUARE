@@ -5,11 +5,18 @@ visible UI and `html[lang]` follow the saved preference or browser language,
 including on first load and installed PWA launches. Changing language in the
 app does not reload the document or discard a live session.
 
-If a lazy locale module fails to load, a later language selection or online
-retry can fetch a complete dictionary and plural data from an immutable JSON
-asset belonging to that same build. This avoids the browser's cached failed
-module import while preserving the current room and the latest language choice.
-The recovery assets are fetched only on that failure path. A failed optional
+When the app itself moves a visit in a localized address's language to `/` or a
+room address (leaving a room, a reload), `sessionStorage` carries that language
+to the next document once. The saved preference never changes by itself.
+
+If a lazy locale module fails or stalls, the same attempt fetches a complete
+dictionary and plural data from an immutable JSON asset belonging to that same
+build. This avoids the browser's cached failed module import while preserving
+the current room and the latest language choice. The recovery assets are fetched
+only on that failure path. Until a dictionary arrives, the document keeps the
+language it already shows (English at startup, which does not wait for a slow
+one); a later selection, an online event or a return to the page tries again
+without saving anything. A failed optional
 font stylesheet is retried using a fresh native link to its original build URL;
 fallback fonts remain usable until the stylesheet actually loads.
 
@@ -45,10 +52,10 @@ indexing, ranking, or a particular crawler language.
 
 The shared `/about` entry follows the same app preference as `/`: a supported
 `musixquare-lang` value wins, while `system`, a missing value, or an unsupported
-value falls back to the browser language and then English. A stale
-`mxqr-landing-lang` value does not override the app preference on this shared
-entry. Loading the page does not write or migrate stored preferences. Other
-static pages retain their existing preference rules.
+value falls back to the browser language and then English. Loading the page does
+not write stored preferences. The links of the Blog, History, and Design System
+pages follow the same preference, and the footer language picker writes only
+`musixquare-lang`.
 
 The visible About copy and `html[lang]` adapt while the URL, canonical, Open
 Graph URL, and English search metadata stay on `/about`. The static asset is

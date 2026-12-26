@@ -11,6 +11,9 @@ const he: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'הפכו טלפונים, טאבלטים ומחשבים למערכת שמע אלחוטית ומסונכרנת אחת. נגנו יחד מוזיקה, תוכן מ-YouTube ושמע המערכת ישירות בדפדפן, ללא צורך בהתקנה.',
+  'app.start_failed': 'לא הצלחנו להפעיל את האפליקציה.',
+  'app.javascript_required':
+    'כדי להשתמש ב-MUSIXQUARE נדרש JavaScript. הפעילו את JavaScript בהגדרות הדפדפן ונסו שוב.',
 
   // ─── Common ──────────────────────────────────────────────────────
   'common.ok': 'אישור',
@@ -18,6 +21,8 @@ const he: Record<I18nKey, string> = {
   'common.delete': 'מחיקה',
   'common.close': 'סגירה',
   'common.skip_to_content': 'דילוג לתוכן',
+  'common.skip_to_chat': 'דילוג לצ׳אט',
+  'common.skip_to_settings': 'דילוג להגדרות',
   'common.reset': 'איפוס',
   'common.clear_input': 'ניקוי השדה',
   'common.refresh': 'רענון',
@@ -91,8 +96,8 @@ const he: Record<I18nKey, string> = {
   'account.deleted': 'החשבון נמחק',
   'account.delete_failed':
     'לא הצלחנו לוודא אם החשבון נמחק\nכדאי לפתוח שוב את חלון החשבון בעוד רגע ולבדוק',
-  'common.previous': 'הקודם',
-  'common.next_desc': 'הבא',
+  'common.previous': 'השקופית הקודמת',
+  'common.next_desc': 'השקופית הבאה',
   'common.volume_percent': 'עוצמת קול: {{val}}%',
   'common.youtube_device_volume': 'את עוצמת הקול של YouTube מכוונים בלחצני עוצמת הקול של המכשיר',
   'common.muted': 'מושתק',
@@ -108,6 +113,7 @@ const he: Record<I18nKey, string> = {
 
   // ─── Navigation ──────────────────────────────────────────────────
   'nav.home': 'בית',
+  'nav.home_new_chat': 'בית, הודעות חדשות בצ׳אט',
   'nav.playlist': 'רשימת השמעה',
   'nav.settings': 'הגדרות',
   'nav.help': 'עזרה',
@@ -154,12 +160,19 @@ const he: Record<I18nKey, string> = {
   'player.play_speakers': 'שימוש כרמקול',
   'player.auto_sync_label': 'אוטומטי (ms)',
   'player.manual_sync_label': 'סנכרון ידני (ms)',
+  'player.manual_sync_hint': 'אם הצליל במכשיר הזה מאחר יש ללחוץ על +, ואם הוא מקדים על -',
 
   // ─── Playlist ────────────────────────────────────────────────────
   'playlist.jump_to_current': 'מעבר לרצועה שמתנגנת כעת',
   'playlist.item_tracks_aria': 'הרצועות ב-{{title}}',
   'playlist.reorder_handle': 'שינוי המיקום של {{title}}, מיקום {{position}}',
+  'playlist.move_up': 'העברה למעלה',
+  'playlist.move_down': 'העברה למטה',
   'playlist.reorder_position': '{{title}}, מיקום {{position}} מתוך {{total}}',
+  'playlist.reorder_lifted':
+    'הרצועה הורמה. {{title}}, מיקום {{position}} מתוך {{total}}. אפשר להזיז עם מקשי החיצים או עם הכפתורים "העברה למעלה" ו"העברה למטה", ולחיצה נוספת על הידית תניח אותה.',
+  'playlist.reorder_dropped': 'הרצועה הונחה. {{title}}, מיקום {{position}} מתוך {{total}}',
+  'playlist.reorder_cancelled': 'שינוי הסדר בוטל. {{title}}, מיקום {{position}} מתוך {{total}}',
   'playlist.reorder_failed': 'העברת הרצועה נכשלה',
   'playlist.repeat_all': 'חזרה על כל הרצועות מופעלת',
   'playlist.repeat_one': 'חזרה על הרצועה הנוכחית מופעלת',
@@ -211,6 +224,8 @@ const he: Record<I18nKey, string> = {
   'settings.language_desc': 'בחירת שפה או שימוש בשפת המערכת.',
   'settings.theme_desc': 'בחירת ערכת נושא בהירה או כהה.',
   'player.visualizer_mode_hint': 'בחירת אופן ההצגה החזותית של הצליל.',
+  'player.visualizer_help':
+    'לחיצה על התצוגה החזותית של השמע במסך הבית מחליפה בין צורה מעגלית לספקטרום.',
   'settings.ui_sounds_desc': 'הפעלה או כיבוי של צלילי התראות, הצטרפות, יציאה ומגע.',
   'settings.reverb_desc': 'כוונון ההדהוד והתהודה של הצליל.',
   'settings.eq_desc': 'כוונון גוון הצליל. מומלץ להשתמש יחד עם בקרת עוצמת הקול.',
@@ -299,7 +314,7 @@ const he: Record<I18nKey, string> = {
   'connect.kick_member_message': 'להסיר את כל המכשירים שמחוברים בשם {{name}}?',
   'connect.device_toggle': 'המכשירים המחוברים בשם {{name}}',
   'connect.device_label': 'מכשיר {{platform}} ({{code}})',
-  'connect.platform_other': 'אחר',
+  'connect.device_label_other': 'מכשיר אחר ({{code}})',
   'connect.current_device': 'המכשיר הנוכחי',
   'connect.no_session': 'יש ליצור חדר קודם',
   'connect.generating_qr': 'קוד QR נוצר...',
@@ -360,7 +375,7 @@ const he: Record<I18nKey, string> = {
   'demo.surround': 'צליל היקפי',
   'demo.role_bass_short': 'בס',
   'demo.role_center_short': 'מרכז',
-  'demo.step_nav_label': 'שלבי ההדגמה',
+  'demo.step_nav_label': 'שלבי הסיור',
   'demo.step_connect': '1. חיבור',
   'demo.step_role': '2. תפקיד',
   'demo.step_effects': '3. אפקטי שמע',
@@ -368,14 +383,15 @@ const he: Record<I18nKey, string> = {
   'demo.session_title': 'החדר שלך: {{code}}',
   'demo.session_subtitle': 'אפשר להזמין מכשיר נוסף בכל זמן.',
   'demo.session_body_connected': '{{count}} מכשירים מחוברים עכשיו.\nיש להגדיר תפקיד לכל מכשיר.',
-  'demo.session_body_alone': 'רק המכשיר הזה מנגן כרגע.\nאפשר להזמין עכשיו מכשיר נוסף.',
+  'demo.session_body_alone': 'רק המכשיר הזה מחובר כרגע.\nאפשר להזמין עכשיו מכשיר נוסף.',
   'demo.effects_step_title': 'עצבו צליל מושלם.',
   'demo.effects_step_subtitle': 'אפשר לכוונן את המאפיינים האקוסטיים המתקדמים בהגדרות בכל זמן.',
   'demo.finish_step_title': 'הכול מוכן!',
   'demo.finish_step_subtitle': 'אפשר להתחיל מיד ולנגן יחד.',
   'demo.track_list_label': 'רשימת רצועות ההדגמה',
   'demo.host_only_exit': 'רק המארח יכול ללחוץ כאן',
-  'demo.external_playback_stopped': 'מצב ההדגמה עצר את ההפעלה הנוכחית של YouTube או שמע המערכת',
+  'demo.host_ended': 'המארח סיים את הסיור',
+  'demo.external_playback_stopped': 'הסיור עצר את ההפעלה הנוכחית של YouTube או שמע המערכת',
   'setup.how_to_connect': 'איך מתחברים',
   'setup.set_role': 'הגדרת תפקיד המכשיר',
   'setup.what_sound': 'מה המכשיר הזה ינגן?',
@@ -435,6 +451,7 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'מצב איטי כבוי',
   'chat.cmd_slowmode_wait': 'יש להמתין {{sec}} שניות לפני השליחה',
   'chat.cmd_notice_prefix': 'הכרזה',
+  'chat.cmd_notice_off': 'ההכרזה הוסרה אצל כולם',
   'chat.system_sender': 'מערכת',
   'chat.bot_unavailable': 'BOT זמין רק בחדרי PRO',
   'chat.bot_processing': 'BOT מטפל בבקשה...',
@@ -450,7 +467,7 @@ const he: Record<I18nKey, string> = {
     'הקובץ של הרצועה גדול מאוד וייתכן שלא יתנגן בחלק מהמכשירים.',
   'chat.device_track_unavailable_system_message': 'המכשיר הזה לא יכול לנגן את הרצועה הנוכחית.',
   'chat.system_audio_started_system_message':
-    'שיתוף שמע המערכת התחיל. עיכוב קל בין המארח למכשירי האורחים הוא תקין. יש להנמיך ככל האפשר את עוצמת הקול במכשיר המארח כדי למנוע הד.',
+    'שיתוף שמע המערכת התחיל. עיכוב קל בין המארח למכשירי המשתתפים הוא תקין. מומלץ להנמיך ככל האפשר את עוצמת הקול במכשיר המארח כדי למנוע הד.',
   'chat.system_audio_stopped_system_message':
     'שיתוף שמע המערכת הסתיים. אפשר להגביר שוב את עוצמת הקול במכשיר המארח כדי שישמש כרמקול.',
   'chat.remote_upload_limited_system_message':
@@ -463,19 +480,22 @@ const he: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'המארח נמצא ברקע. החדר עלול להיות לא יציב',
   'chat.host_unresponsive_system_message': 'מכשיר המארח אינו מגיב. החדר עלול להיות לא יציב',
   'chat.host_back_system_message': 'המארח חזר',
+  'chat.missed_while_disconnected': 'אי אפשר להציג הודעות שנשלחו בזמן שהחיבור היה מנותק',
   'chat.pinned_close': 'סגירת ההכרזה',
   'chat.cmd_whisper_from': 'הודעה פרטית מאת {{name}}',
   'chat.cmd_whisper_to': 'הודעה פרטית אל {{name}}',
+  'chat.preview_whisper_from': 'פרטי מאת {{name}}',
+  'chat.preview_whisper_to': 'פרטי אל {{name}}',
   'chat.cmd_target_not_found': 'המכשיר לא נמצא: {{target}}',
   'chat.cmd_no_permission': 'אין לך הרשאה',
-  'chat.cmd_nick_changed': 'השם שונה ל-{{name}}',
+  'chat.cmd_nick_changed': 'הכינוי שונה ל-{{name}}',
   'chat.cmd_already_op': 'ל-{{name}} כבר יש הרשאת מנהל',
   'chat.cmd_not_op': 'ל-{{name}} אין הרשאת מנהל',
   'chat.cmd_help_title': 'פקודות זמינות',
   'chat.cmd_help_target_hint': '* [device] הוא מספר ייחודי של מכשיר (למשל #1)',
   'chat.cmd_unknown': 'פקודה לא מוכרת: ‎/{{cmd}}',
   'chat.cmd_usage': 'שימוש: ‎{{usage}}',
-  'chat.cmd_users_title': 'משתמשים מחוברים',
+  'chat.cmd_users_title': 'משתתפים מחוברים',
   'chat.cmd_users_me': 'אני',
 
   // ─── Command usage & description (i18n) ────────────────────────
@@ -489,15 +509,15 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [seconds]',
   'chat.cmd_u_w': '/w [device] [message]',
   'chat.cmd_u_whisper': '/whisper [device] [message]',
-  'chat.cmd_u_notice': '/notice [message]',
-  'chat.cmd_u_nick': '/nick [new name]',
+  'chat.cmd_u_notice': '/notice [message | off]',
+  'chat.cmd_u_nick': '/nick [new nickname]',
   'chat.cmd_u_kick': '/kick [device]',
   'chat.cmd_u_op': '/op [device]',
   'chat.cmd_u_deop': '/deop [device]',
   'chat.cmd_u_mute': '/mute [device]',
   'chat.cmd_u_unmute': '/unmute [device]',
   'chat.cmd_d_help': 'רשימת הפקודות',
-  'chat.cmd_d_users': 'הצגת המשתמשים המחוברים',
+  'chat.cmd_d_users': 'הצגת המשתתפים המחוברים',
   'chat.cmd_d_bot': 'בקשה מהבינה המלאכותית לנהל את רשימת ההשמעה',
   'chat.cmd_d_clear': 'ניקוי היסטוריית הצ׳אט',
   'chat.cmd_d_screensaver': 'פתיחת שומר המסך',
@@ -516,6 +536,7 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_d_debug': 'פרטי ניפוי הבאגים של המערכת',
   'chat.debug_copied': 'פרטי ניפוי הבאגים הועתקו\nאם מצאתם תקלה, שלחו אותם למפתח',
   'chat.seek_to': 'מעבר אל {{time}}',
+  'chat.seek_past_end': 'הרצועה קצרה מ-{{time}}',
   'chat.copied': 'ההודעה הועתקה',
   'chat.copy_hint': 'לחצו על Enter כדי להעתיק את הודעת הצ׳אט',
 
@@ -536,17 +557,23 @@ const he: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'יש להזין קישור YouTube או ביטוי חיפוש',
   'youtube.fetching_info': 'פרטי הסרטון נטענים...',
   'youtube.fetch_failed': 'לא הצלחנו לטעון את פרטי הסרטון',
+  'youtube.link_refused':
+    'אי אפשר להוסיף את הקישור הזה\nייתכן שהוא פרטי, נמחק או לא מותר מחוץ ל-YouTube',
+  'youtube.playlist_too_long': 'רשימת ההשמעה ארוכה מדי\nאפשר להוסיף עד 5,000 סרטונים',
+  'youtube.playlist_name_unknown': 'שם רשימת ההשמעה לא זמין, אבל אפשר להוסיף אותה',
+  'youtube.playlist_refused_video_added': 'לא הצלחנו לטעון את רשימת ההשמעה, רק הסרטון הזה יתווסף',
   'youtube.enter_link_toast': 'יש להזין קישור YouTube',
-  'youtube.open_link': 'פתיחת קישור YouTube',
   'youtube.tap_to_play': 'לחצו להפעלה',
   'youtube.added_to_playlist': 'נוסף לרשימת ההשמעה',
   'youtube.loading_large_playlist': 'רשימת השמעה גדולה נטענת...',
   'youtube.indexing_playlist': 'פריטי רשימת ההשמעה מנותחים...',
   'youtube.search_button': 'חיפוש',
   'youtube.search_prompt': 'לחצו על Enter או על חיפוש כדי למצוא סרטונים',
+  'youtube.search_prompt_long': 'לחצו על Enter או על חיפוש כדי לחפש לפי 120 התווים הראשונים',
   'youtube.searching': 'מתבצע חיפוש ב-YouTube...',
   'youtube.search_no_results': 'לא נמצאו סרטונים',
-  'youtube.search_failed': 'החיפוש ב-YouTube אינו זמין',
+  'youtube.search_failed': 'החיפוש ב-YouTube נכשל\nכדאי לנסות שוב בעוד רגע',
+  'youtube.search_limited': 'החיפוש לא זמין כרגע\nאפשר להדביק קישור YouTube כדי להוסיף אותו',
   'youtube.search_selected': 'הסרטון שנבחר מוכן להוספה',
   'youtube.search_results': 'תוצאות חיפוש ב-YouTube',
   'youtube.live_sync_warning': 'קשה לסנכרן שידורים חיים בדיוק רב',
@@ -580,6 +607,7 @@ const he: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'המארח סיים את החיבור',
   'toast.host_background_blocked':
     'מכשיר המארח נמצא ברקע\nהשליטה תחזור כשהמארח יפתח שוב את האפליקציה',
+  'toast.host_demo_blocked': 'המארח מציג עכשיו את הסיור\nכדאי לנסות שוב אחרי שהוא יסתיים',
   'toast.host_unresponsive_chat': 'שליחת ההודעה נכשלה\nמכשיר המארח אינו מגיב',
   'toast.host_unresponsive_blocked': 'שליחת הבקשה נכשלה\nמכשיר המארח אינו מגיב',
   'toast.announcement_available': 'יש הכרזה חדשה\nאפשר לצפות בה בחלונית הצ׳אט',
@@ -590,6 +618,7 @@ const he: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'סנכרון ההגדרות מופעל',
   'toast.settings_sync_admin_required':
     'סנכרון ההגדרות מופעל\nלשינוי במכשיר הזה בלבד, אפשר לכבות אותו בהגדרות',
+  'toast.language_load_failed': 'טעינת השפה נכשלה\nיש לבדוק את החיבור לאינטרנט',
   'toast.virtual_bass_on': 'הבס הווירטואלי מופעל',
   'toast.virtual_bass_off': 'הבס הווירטואלי כבוי',
   'toast.virtual_treble_on': 'הטרבל הווירטואלי מופעל',
@@ -618,7 +647,7 @@ const he: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'אין קובצי שמע נתמכים להוספה',
   'dialog.large_room_file.title': 'שיתוף קבצים בחדר גדול',
   'dialog.large_room_file.message':
-    'באותה רשת, העברת קבצים ישירה יציבה עם עד 8 מכשירי אורחים, לא כולל המארח. בחדרים מקומיים גדולים יותר ייתכן שהקבצים יופצו באמצעות Cloudflare R2.\n\nלהמשיך?',
+    'יש יותר מ-8 מכשירי משתתפים באותה רשת, ולכן הקבצים נשלחים דרך שרת אינטרנט. זה עשוי לקחת יותר זמן, ואי אפשר לשלוח קבצים גדולים מ-200 MB.\n\nלהמשיך?',
   'dialog.continue': 'המשך',
   'toast.sync_reset': 'היסט הסנכרון אופס',
   'toast.stop_sent': 'בקשת העצירה נשלחה',
@@ -640,13 +669,13 @@ const he: Record<I18nKey, string> = {
     'זה עתה בוצע ניסיון סנכרון אוטומטי\nאם עדיין מורגש עיכוב, אפשר לכוונן את הערך עכשיו',
   'toast.playlist_ended': 'פריט המדיה האחרון הסתיים',
   'toast.connection_closing': 'החיבור אבד, ההגדרה לא סונכרנה',
-  'toast.host_changed_setting': 'ההגדרות שונו',
+  'toast.host_changed_setting': 'עוצמת הקול או אפקטי השמע של החדר השתנו',
   'toast.session_mismatch': 'החדר אינו תואם\nהעברת הקובץ תתבצע שוב',
 
   // ─── Transfer ────────────────────────────────────────────────────
   'transfer.demo_loading': 'רצועת ההדגמה נטענת מהשרת...',
   'transfer.demo_loaded': 'רצועת ההדגמה מוכנה',
-  'transfer.demo_load_fail': 'טעינת ההדגמה נכשלה:',
+  'transfer.demo_load_fail': 'טעינת הסיור נכשלה\nכדאי לנסות שוב בעוד רגע',
   'transfer.demo_loading_short': 'רצועת ההדגמה נטענת...',
   'transfer.file_requesting': 'מתבצעת בקשה לקובץ...',
   'transfer.file_sending': 'הקובץ בשליחה…',
@@ -695,7 +724,7 @@ const he: Record<I18nKey, string> = {
   'error.host_disconnected': 'החיבור למארח נותק',
   'error.host_conn_error': 'אירעה שגיאה בחיבור למארח',
   'error.connect_failed': 'החיבור נכשל',
-  'error.peer_not_ready': 'חיבור העמית עדיין אינו מוכן',
+  'error.peer_not_ready': 'החיבור בין המכשירים עדיין אינו מוכן',
   'error.network_init_failed': 'אתחול הרשת נכשל',
   'error.no_host_id': 'מזהה המארח לא נמצא',
   'error.peer_unavailable': 'לא הצלחנו למצוא את החדר\nיש לבדוק שוב את הקוד',
@@ -704,7 +733,7 @@ const he: Record<I18nKey, string> = {
   'error.signal_server_fail': 'לא הצלחנו להגיע לשרת החדר\nכדאי לנסות שוב בקרוב',
   'error.server_disconnected': 'החיבור לשרת נותק',
   'error.session_id_unavailable': 'מזהה החדר אינו זמין\nכדאי לנסות שוב',
-  'error.webrtc_failed': 'חיבור WebRTC נכשל\nיש לבדוק את הגדרות הדפדפן',
+  'error.webrtc_failed': 'לא ניתן לחבר בין המכשירים\nכדאי לנסות רשת או דפדפן אחרים',
   'error.browser_unsupported':
     'הדפדפן אינו תומך בחיבורים בזמן אמת\nמומלץ לנסות את הגרסה העדכנית של Chrome או Safari',
   'error.ssl_required': 'נדרש חיבור מאובטח (HTTPS)',
@@ -756,6 +785,7 @@ const he: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'בוצע עדכון ל-MUSIXQUARE.\nכדי להמשיך להשתמש בו כרגיל, יש לרענן את הדף.',
   'dialog.reconnect_ask': 'להתחבר מחדש?',
+  'dialog.last_message_unconfirmed': 'ייתכן שההודעה האחרונה שלך לא נמסרה',
   'dialog.reconnect': 'חיבור מחדש',
   'dialog.go_back': 'חזרה',
   'dialog.step_next': 'הבא',
@@ -878,17 +908,17 @@ const he: Record<I18nKey, string> = {
 
   // ─── HTML Blocks (used with data-i18n-html) ─────────────────────
   'help.install_app_html':
-    'את MUSIXQUARE אפשר גם להתקין כאפליקציה.<ul class="help-list"><li><strong>iOS:</strong> שיתוף ← הוספה למסך הבית</li><li><strong>Android:</strong> תפריט ← התקנת האפליקציה</li><li><strong>Windows:</strong> סמל ההתקנה בשורת הכתובת</li><li><strong>macOS:</strong> שיתוף ← הוספה ל-Dock</li></ul>',
+    'את MUSIXQUARE אפשר גם להתקין כאפליקציה.<ul class="help-list"><li><strong>iOS:</strong> שיתוף ← הוספה למסך הבית</li><li><strong>Android:</strong> תפריט ← התקנת האפליקציה</li><li><strong>Windows / macOS (Chrome, Edge):</strong> סמל ההתקנה בשורת הכתובת</li><li><strong>macOS (Safari):</strong> שיתוף ← הוספה ל-Dock</li></ul>',
   'help.local_recommended_html':
-    'שיתוף השמע יציב ביותר כשכולם מחוברים לאותה רשת.<ul class="help-list"><li>משתתפים מרוחקים יכולים להשתמש באותן תכונות, אבל כל קובץ מוגבל ל-200 MB ושיתוף שמע המערכת מסתיים אוטומטית לאחר שעתיים.</li><li>משתתפים מרוחקים מתחברים דרך שרת באינטרנט, ולכן זמן ההשהיה עלול לגדול או שהקליטה עלולה להיכשל בהתאם לתנאי הרשת.</li><li>VPN או רשת מוגבלת עלולים להפוך את החיבור לבלתי יציב.</li></ul>',
+    'שיתוף השמע יציב ביותר כשכולם מחוברים לאותה רשת.<ul class="help-list"><li>משתתפים מרוחקים יכולים להשתמש באותן תכונות, אבל כל קובץ מוגבל ל-200 MB ושיתוף שמע המערכת מסתיים אוטומטית לאחר שעתיים.</li><li>משתתפים מרוחקים מתחברים דרך האינטרנט, ולכן הצליל עלול להגיע באיחור או לא להגיע כלל בהתאם לתנאי הרשת.</li><li>VPN או רשת מוגבלת עלולים להפוך את החיבור לבלתי יציב.</li></ul>',
   'setup.how_to_connect_html':
     'כדי להתחבר, יש להזין את <strong>הקוד בן 6 הספרות</strong> שמופיע אצל המארח.<ul class="help-list"><li><strong>מארח:</strong> „יצירת חדר” ← הצגת הקוד</li><li><strong>משתתף:</strong> „הצטרפות לחדר” ← הזנת הקוד</li><li>אפשר לחבר עד <strong>100 מכשירים, כולל המארח</strong>.</li></ul>',
   'player.play_speakers_html':
-    'כל משתתף בוחר <strong>תפקיד (ערוץ פלט)</strong>.<ul class="help-list"><li><strong>מרכז:</strong> פלט סטריאו (ברירת מחדל)</li><li><strong>שמאל:</strong> פלט ערוץ <bdi dir="ltr">L</bdi></li><li><strong>ימין:</strong> פלט ערוץ <bdi dir="ltr">R</bdi></li><li><strong>בס:</strong> פלט מיקס של תדרים נמוכים</li></ul>אפשר לשנות תפקידים בכל זמן דרך <strong>הגדרות</strong>.',
+    'כל משתתף בוחר <strong>תפקיד</strong>.<ul class="help-list"><li><strong>מרכז:</strong> הצליל השמאלי והימני יחד (ברירת מחדל)</li><li><strong>שמאל:</strong> הצליל השמאלי בלבד</li><li><strong>ימין:</strong> הצליל הימני בלבד</li><li><strong>בס:</strong> צלילים נמוכים בלבד</li></ul>אפשר לשנות תפקידים בכל זמן דרך <strong>הגדרות</strong>.',
   'player.play_media_action_html':
-    'למארח יש 3 אפשרויות.<ul class="help-list"><li><strong>טעינת קובץ מקומי:</strong> בחירת מוזיקה מהמכשיר. כולל סנכרון מדויק</li><li><strong>צפייה משותפת ב-YouTube:</strong> תמיכה בסרטונים וברשימות השמעה. ללא פיצול ערוצים או אפקטי שמע</li><li><strong>שיתוף שמע המערכת:</strong> זמין כשהמארח משתמש במחשב עם דפדפן המבוסס על Chromium</li></ul>',
+    'המארח או בעל החדר, וגם מנהלים עם ההרשאה „ניהול מדיה”, יכולים לבחור מדיה.<ul class="help-list"><li><strong>טעינת קובץ מקומי:</strong> בחירת קובצי מוזיקה מהמכשיר. הם מסתנכרנים במדויק.</li><li><strong>YouTube:</strong> בחירת סרטון או רשימת השמעה. אי אפשר להפריד בין הצליל השמאלי והימני או להשתמש באפקטי שמע.</li><li><strong>שמע המערכת:</strong> למארח או לבעל החדר בלבד, בדפדפן המבוסס על Chromium במחשב. אפשר לחבר עד 4 מכשירים, כולל המכשיר המשתף.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>הקוד הוזן אך אין חיבור:</strong> יש לבדוק את הקוד ולנסות שוב בעוד רגע. רשתות של חברות, בתי ספר או VPN עלולות להגביל את החיבור.</li><li><strong>חיבור לא יציב:</strong> למשתתפים מקומיים מומלץ להתקרב לנתב, ולמשתתפים מרוחקים להשתמש בחיבור אינטרנט יציב.</li><li><strong>בעיות אחרות:</strong> יש לבדוק את מצב הרשת ולהפעיל מחדש את האפליקציה בכל המכשירים. לשאלות נוספות אפשר לעיין ב<a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">שאלות הנפוצות</a> או ליצור איתנו קשר בכתובת האימייל שמופיעה בתחתית.</li></ul>',
+    '<ul class="help-list"><li><strong>הקוד הוזן אך אין חיבור:</strong> יש לבדוק את הקוד ולנסות שוב בעוד רגע. רשתות של חברות, בתי ספר או VPN עלולות להגביל את החיבור.</li><li><strong>חיבור לא יציב:</strong> למשתתפים מקומיים מומלץ להתקרב לנתב, ולמשתתפים מרוחקים להשתמש בחיבור אינטרנט יציב.</li><li><strong>אין צליל:</strong> יש להגביר את עוצמת הקול במכשיר ובאפליקציה. ב-iPhone יש לכבות גם את המצב השקט.</li><li><strong>המכשירים לא מסונכרנים:</strong> יש ללחוץ על „סנכרון”. אם מכשיר עדיין מאחר או מקדים, אפשר לכוונן את הערך שלו בחלון שנפתח.</li><li><strong>בעיות אחרות:</strong> יש לבדוק את מצב הרשת ולהפעיל מחדש את האפליקציה בכל המכשירים. ב<a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">דף הסטטוס</a> אפשר לראות אם השירות פועל. לשאלות נוספות אפשר לעיין ב<a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">שאלות הנפוצות</a> או ליצור איתנו קשר בכתובת האימייל שמופיעה בתחתית.</li></ul>',
   'chat.peer_connected': 'הצטרפות: {{name}}',
   'chat.peers_connected': 'הצטרפו {{count}} משתתפים',
   'chat.tracks_added': 'נוספו {{count}} רצועות על ידי {{name}}',
@@ -911,7 +941,7 @@ const he: Record<I18nKey, string> = {
     'הגדירו תפקיד לכל מכשיר.<br>נגנו שמע שמאלי וימני בנפרד<br>והרגישו את הבס העמוק מהסאב-וופר.',
   'setup.advanced_audio_desc_html':
     'בהתאם להגדרות המארח<br>אפשר להחיל הדהוד, אקולייזר, אפקטים וירטואליים<br>ועוד על כל המערכת.',
-  'youtube.enter_link_desc_html': 'אפשר להפעיל רק סרטונים או רשימות השמעה ציבוריים.',
+  'youtube.enter_link_desc_html': 'אי אפשר להפעיל סרטונים ורשימות השמעה פרטיים.',
 
   // ─── System Audio Sharing ───────────────────────────────────────
   'system_audio.button': 'שמע המערכת',
@@ -927,13 +957,13 @@ const he: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'חיבור שמע המערכת של {{name}} אינו יציב\nמתבצע ניסיון לחיבור מחדש',
   'system_audio.capture_denied': 'שיתוף השמע בוטל',
-  'system_audio.no_audio_track': 'האפשרות „שיתוף שמע” לא הופעלה\nכדאי לנסות שוב',
+  'system_audio.no_audio_track': 'השמע לא הופעל בחלון השיתוף\nכדאי להפעיל אותו ולנסות שוב',
   'system_audio.stop': 'הפסקת השיתוף',
   'system_audio.stop_compact': 'עצירה',
-  'system_audio.started': 'ייתכן עיכוב קל בשמע המערכת\nיש להנמיך ככל האפשר את עוצמת המקור',
+  'system_audio.started': 'ייתכן עיכוב קל בשמע המערכת\nמומלץ להנמיך ככל האפשר את עוצמת המכשיר הזה',
   'system_audio.stopped': 'שיתוף שמע המערכת הסתיים\nרשימת ההשמעה ממשיכה להתנגן',
   'system_audio.host_channel_locked': 'אי אפשר לשנות תפקידים בזמן שיתוף שמע המערכת',
-  'system_audio.effects_guest_only': 'שמע המערכת פעיל\nאפקטי השמע חלים רק על מכשירי האורחים',
+  'system_audio.effects_guest_only': 'שמע המערכת פעיל\nאפקטי השמע חלים רק על מכשירי המשתתפים',
   'system_audio.desktop_only': 'זמין רק במחשבים עם דפדפן המבוסס על Chromium ‏(Chrome, Edge וכדומה)',
   'system_audio.receive_failed':
     'לא הצלחנו לקבל את שמע המערכת\nיש לבקש מהמארח להתחיל שוב את השיתוף',
@@ -946,7 +976,7 @@ const he: Record<I18nKey, string> = {
   // ─── Legal ───────────────────────────────────────────────────────
   'legal.title': 'הערות שירות',
   'legal.content_html':
-    '<strong>מדיניות פרטיות</strong><br><span data-legal-standard-storage>באותה רשת, רוב תוכן החדר עובר ישירות בין המכשירים. שרת האיתות מעבד לזמן קצר בלבד נתונים על תפעול החדר, אימות וחיבור מחדש; חלק מהנתונים של משתתפים מרוחקים או חדרים גדולים עוברים דרך Cloudflare. קבצים מרוחקים נשמרים עד 24 שעות באחסון הפרטי של Cloudflare; רק משתתפי החדר מקבלים גישת הורדה זמנית. MUSIXQUARE ניגש לנתונים, מנתח או שומר אותם רק במידה הנדרשת כדי לספק, להפעיל ולאבטח את השירות.</span><span data-legal-pro-storage>חדרי PRO שומרים ב-Cloudflare את מצב החדר, החברים, רשימת ההשמעה, ההפעלה וההעלאות הנדרשים לתפעול. קובצי רשימת ההשמעה המקוריים נשארים באחסון הפרטי של Cloudflare; רק משתתפי החדר יכולים להוריד אותם באמצעות קישורים קצרי תוקף. הקבצים נמחקים כשמנהל החדר מסיר אותם מרשימת ההשמעה או כשמפעיל השירות מוחק את נתוני החדר. MUSIXQUARE ניגש לנתונים, מנתח או שומר אותם רק במידה הנדרשת כדי לספק, להפעיל ולאבטח את השירות.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">מידע נוסף</a><br><br><strong>הודעת זכויות יוצרים</strong><br>התוכן המשותף באמצעות MUSIXQUARE שייך לבעלי הזכויות המתאימים. שיתוף שמע המערכת ושיתוף קבצים מיועדים לשימוש אישי. המשתמשים אחראים להפצה בלתי מורשית או לשידור ציבורי של תוכן המוגן בזכויות יוצרים. שיתוף YouTube משתמש בשיטת ההפעלה הרשמית, והצפיות והטיפול בזכויות כפופים למדיניות השירות ולהגדרות בעלי הזכויות. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">מידע נוסף</a><br><br><strong>כתב ויתור</strong><br>MUSIXQUARE ניתן ללא תשלום. חלק מהתכונות מסתמכות על שירותים חיצוניים כגון YouTube או Cloudflare, ולכן עלולות לחול מגבלות זמניות אם השירותים משתנים או מפסיקים לפעול. איכות סנכרון השמע בזמן אמת והשיתוף מרחוק עשויה להשתנות מאוד בהתאם לרשת, למדיניות הדפדפן ולביצועי המכשיר. ייתכנו חיובים על נתונים סלולריים כשלא משתמשים ב-Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">מידע נוסף</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">אודות</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">היסטוריה</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">עיצוב</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">תרגום</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>מדיניות פרטיות</strong><br><span data-legal-standard-storage>באותה רשת, רוב תוכן החדר עובר ישירות בין המכשירים. שרת האיתות מעבד לזמן קצר בלבד נתונים על תפעול החדר, אימות וחיבור מחדש; חלק מהנתונים של משתתפים מרוחקים או חדרים גדולים עוברים דרך Cloudflare. קבצים מרוחקים נשמרים עד 24 שעות באחסון הפרטי של Cloudflare; רק משתתפי החדר מקבלים גישת הורדה זמנית. MUSIXQUARE ניגש לנתונים, מנתח או שומר אותם רק במידה הנדרשת כדי לספק, להפעיל ולאבטח את השירות.</span><span data-legal-pro-storage>חדרי PRO שומרים ב-Cloudflare את מצב החדר, החברים, רשימת ההשמעה, ההפעלה וההעלאות הנדרשים לתפעול. קובצי רשימת ההשמעה המקוריים נשארים באחסון הפרטי של Cloudflare; רק משתתפי החדר יכולים להוריד אותם באמצעות קישורים קצרי תוקף. הקבצים נמחקים כשמנהל החדר מסיר אותם מרשימת ההשמעה או כשמפעיל השירות מוחק את נתוני החדר. MUSIXQUARE ניגש לנתונים, מנתח או שומר אותם רק במידה הנדרשת כדי לספק, להפעיל ולאבטח את השירות.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">מידע נוסף</a><br><br><strong>הודעת זכויות יוצרים</strong><br>התוכן המשותף באמצעות MUSIXQUARE שייך לבעלי הזכויות המתאימים. שיתוף שמע המערכת ושיתוף קבצים מיועדים לשימוש אישי. המשתמשים אחראים להפצה בלתי מורשית או לשידור ציבורי של תוכן המוגן בזכויות יוצרים. שיתוף YouTube משתמש בשיטת ההפעלה הרשמית, והצפיות והטיפול בזכויות כפופים למדיניות השירות ולהגדרות בעלי הזכויות. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">מידע נוסף</a><br><br><strong>כתב ויתור</strong><br>MUSIXQUARE ניתן ללא תשלום. חלק מהתכונות מסתמכות על שירותים חיצוניים כגון YouTube או Cloudflare, ולכן עלולות לחול מגבלות זמניות אם השירותים משתנים או מפסיקים לפעול. איכות סנכרון השמע בזמן אמת והשיתוף מרחוק עשויה להשתנות מאוד בהתאם לרשת, למדיניות הדפדפן ולביצועי המכשיר. ייתכנו חיובים על נתונים סלולריים כשלא משתמשים ב-Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">מידע נוסף</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">אודות</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">סטטוס</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">היסטוריה</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">עיצוב</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">תרגום</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default he;

@@ -356,10 +356,12 @@ test.describe('mobile visualizer layout', () => {
                       .getBoundingClientRect();
                     const element = document.querySelector<HTMLElement>('.vinyl-wrapper')!;
                     const wrapper = element.getBoundingClientRect();
-                    // Desktop intentionally centers a shorter spectrum within
-                    // the stage; mobile fills the stage in both dimensions.
-                    const desktop = window.matchMedia('(min-width: 720px)').matches;
-                    if (desktop) {
+                    // The two columns intentionally center a shorter spectrum within
+                    // the stage; the stacked layout fills it in both dimensions.
+                    const twoColumns = window.matchMedia(
+                      '(min-width: 720px), (min-width: 640px) and (max-height: 480px)',
+                    ).matches;
+                    if (twoColumns) {
                       return Math.max(
                         Math.abs(slot.width - wrapper.width),
                         Math.abs(slot.left - wrapper.left),

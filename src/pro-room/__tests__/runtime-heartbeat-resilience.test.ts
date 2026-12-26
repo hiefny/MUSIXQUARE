@@ -25,6 +25,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyAccountSession, setAccountAnonymous } from '../../account/state.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
+import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import * as sessionReset from '../../core/session-reset.ts';
@@ -925,6 +926,31 @@ describe('PRO presence heartbeat resilience (RO-29)', { concurrent: false }, () 
       await vi.advanceTimersByTimeAsync(15_000);
       expect(heartbeat().mock.calls.length).toBeGreaterThan(heartbeats);
       expect(lastHeartbeatPresence()).toBe(PRESENCE_REENTERED);
+    });
+
+    it('reports the lost channel when a heartbeat hears the lapse before the socket closes', async () => {
+      await join();
+      admitReentry();
+      heartbeat().mockRejectedValueOnce(EXPIRED());
+      heartbeat().mockResolvedValue(proHeartbeat(reenteredSnapshot()));
+      ticket().mockResolvedValue(signalingAccess(PRESENCE_REENTERED));
+      connect().mockImplementation(async () => {
+        socketOpen = true;
+      });
+      expect(getState('network.signalingHealth').status).toBe('healthy');
+      const statuses: string[] = [];
+      const stopWatching = bus.on('state:network.signalingHealth', () =>
+        statuses.push(getState('network.signalingHealth').status),
+      );
+      try {
+        await vi.advanceTimersByTimeAsync(15_000);
+      } finally {
+        stopWatching();
+      }
+      expect(enter()).toHaveBeenCalledOnce();
+      expect(connect()).toHaveBeenCalledOnce();
+      // The chat tells of the messages it missed from exactly these changes.
+      expect(statuses.slice(0, 2)).toEqual(['reconnecting', 'recovered']);
     });
 
     it('keeps the entry handling when the ticket answers that the session ended', async () => {

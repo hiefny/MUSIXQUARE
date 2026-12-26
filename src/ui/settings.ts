@@ -20,15 +20,14 @@ import {
 import { isPlaybackModeSystemAudio } from '../player/ownership.ts';
 import {
   getLanguageMode,
-  getResolvedLanguage,
+  getSelectedLanguage,
   getSupportedSystemLanguage,
   LANGUAGE_OPTIONS,
   setLanguageMode,
   t,
+  translateEntryPath,
   type I18nKey,
-  type LanguageCode,
 } from '../i18n/index.ts';
-import { resolvePreferredLanguage } from '../i18n/language-match.ts';
 import { getStandardRolePreset } from './player-controls.ts';
 import { cancelRangeDrag, syncRangeProgress } from './range-drag.ts';
 import { showToast } from './toast.ts';
@@ -38,7 +37,7 @@ import {
   showRoomCapabilityRequired,
 } from '../rooms/permission-feedback.ts';
 import { setControlUnavailable } from './control-hint.ts';
-import { syncAppThemeChrome, syncDemoThemeChrome } from './theme-chrome.ts';
+import { syncAppThemeChrome } from './theme-chrome.ts';
 import { initCustomScrollbar } from './custom-scrollbar.ts';
 import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import {
@@ -73,6 +72,11 @@ const HOST_CTRL_DESCRIBED_GROUPS: ReadonlySet<string> = new Set([
   'grid-eq',
   'grid-virtual-effects',
 ]);
+/** The choices above each locked slider area, which stay reachable. */
+const SLIDER_AREA_CHOICES: Readonly<Record<string, string>> = {
+  'reverb-sliders-area': 'grid-reverb',
+  'eq-sliders-area': 'grid-eq',
+};
 
 type VirtualEffect = 'bass' | 'treble' | 'surround';
 
@@ -180,6 +184,14 @@ function _updateHostCtrlLockUI(): void {
       setControlUnavailable(el, reason, {
         describe: HOST_CTRL_DESCRIBED_GROUPS.has(id) ? description : false,
       });
+      // A slider about to be disabled hands the focus to the choice it belongs
+      // to, where a press explains the lock.
+      const active = document.activeElement;
+      if (locked && active instanceof HTMLInputElement && el.contains(active)) {
+        const choices = getUiElement(SLIDER_AREA_CHOICES[id] ?? '');
+        const choice = choices?.querySelector<HTMLElement>('[aria-pressed="true"]');
+        choice?.focus({ preventScroll: true });
+      }
       // Disable range inputs to prevent visual desync (slider moves but audio unchanged)
       el.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach((input) => {
         if (locked) cancelRangeDrag(input);
@@ -229,12 +241,34 @@ function syncUiSoundsControls(enabled = isUiSoundsEnabled()): void {
  */
 const THEME_SWITCHING_CLASS = 'theme-switching';
 
+const DEVICE_THEME_QUERY = '(prefers-color-scheme: dark)';
+const DEVICE_CONTRAST_QUERY = '(prefers-contrast: more)';
+
+/** The mode last applied, before 'system' was resolved to the device's theme. */
+let _themeMode: string | null = null;
+
 /** The theme a stored or pressed mode applies: 'system' follows the device. */
 function resolveThemeMode(mode: string): string {
   // Migrate legacy 'system' to the device's current theme. Any other stored
   // value passes through unchanged.
   if (mode !== 'system') return mode;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return window.matchMedia(DEVICE_THEME_QUERY).matches ? 'dark' : 'light';
+}
+
+/** A device that changes theme while the app is open takes the app along, unless a theme was chosen. */
+function followDeviceTheme(): void {
+  if (_themeMode === 'system') setTheme('system', false);
+}
+
+function watchDevicePreference(query: string, onChange: () => void): void {
+  const media = window.matchMedia?.(query);
+  if (!media) return;
+  // Older WebKit exposes only the legacy MediaQueryList listener API.
+  if (typeof media.addEventListener === 'function') {
+    media.addEventListener('change', onChange);
+  } else {
+    media.addListener(onChange);
+  }
 }
 
 /**
@@ -245,11 +279,12 @@ function resolveThemeMode(mode: string): string {
 export function setTheme(mode: string, save = true): void {
   const originalMode = mode;
   mode = resolveThemeMode(mode);
+  _themeMode = originalMode;
 
   const root = document.documentElement;
   // Only a real palette swap is held. Pressing the active chip again, and the
   // initial call that repeats the theme the head preflight already set, leave
-  // the class alone and force no style flush.
+  // the class alone and force no layout read.
   const holdTransitions =
     root.getAttribute('data-theme') !== mode && !root.classList.contains(THEME_SWITCHING_CLASS);
   if (holdTransitions) root.classList.add(THEME_SWITCHING_CLASS);
@@ -270,10 +305,7 @@ export function setTheme(mode: string, save = true): void {
     }
 
     // Update meta tags for PWA/browser integration.
-    // Demo mode has a different visible bottom surface, so keep browser chrome
-    // matched to that panel while the overlay is active.
-    if (document.body.classList.contains('mode-demo')) syncDemoThemeChrome(mode);
-    else syncAppThemeChrome(mode);
+    syncAppThemeChrome(mode);
 
     // One forced style flush takes every write above, the inline color-scheme
     // included, while the class is on. That flush is the style change that
@@ -818,7 +850,7 @@ const _busScope = createBusScope();
 
 function refreshLanguageControls(): void {
   const mode = getLanguageMode();
-  const resolved = getResolvedLanguage();
+  const selected = getSelectedLanguage();
 
   const activeModeId = mode === 'system' ? 'btn-language-system' : 'btn-language-select';
   syncExclusivePressedState(
@@ -827,20 +859,14 @@ function refreshLanguageControls(): void {
   );
 
   document.querySelectorAll<HTMLElement>('.language-option[data-lang]').forEach((option) => {
-    const active = option.dataset.lang === resolved;
+    const active = option.dataset.lang === selected;
     setPressedState(option, active);
   });
 
-  // Translators start on the language they see here. When the page would pick the same
-  // language from the browser, the link stays queryless so the analytics loader counts it.
+  // Translators start on the language they see here.
   document
     .querySelector<HTMLAnchorElement>('#language-dialog-overlay .language-translate-link a')
-    ?.setAttribute(
-      'href',
-      resolved === resolvePreferredLanguage(navigator)
-        ? '/translate'
-        : `/translate?locale=${encodeURIComponent(resolved)}`,
-    );
+    ?.setAttribute('href', translateEntryPath());
 }
 
 function renderLanguageOptions(): void {
@@ -988,7 +1014,7 @@ export function openLanguageDialog(): void {
     () => {
       const active =
         document.querySelector<HTMLElement>(
-          `.language-option[data-lang="${getResolvedLanguage() as LanguageCode}"]`,
+          `.language-option[data-lang="${getSelectedLanguage()}"]`,
         ) || document.querySelector<HTMLElement>('.language-option');
       active?.focus();
       bus.emit('ui:scrollbar-relayout');
@@ -1309,6 +1335,9 @@ export function initSettings(): void {
   } catch {
     setTheme('system', false);
   }
+  watchDevicePreference(DEVICE_THEME_QUERY, followDeviceTheme);
+  // The palette itself follows the device in CSS; the browser's bar does not.
+  watchDevicePreference(DEVICE_CONTRAST_QUERY, () => syncAppThemeChrome());
 
   // ─── Desktop Settings Sub-Tab Navigation ──────────────────────
   initSettingsSubtabs();

@@ -16,7 +16,7 @@ import { MSG } from '../../core/constants.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { handleData } from '../../network/protocol.ts';
 import { transition } from '../lifecycle.ts';
-import { setPlaybackFilePlaying } from '../ownership.ts';
+import { setPlaybackFilePaused, setPlaybackFilePlaying } from '../ownership.ts';
 import { getPendingPlayTime, setCurrentAudioBuffer } from '../_state.ts';
 import { play, seekTo, skipTime, togglePlay } from '../transport.ts';
 import { playPrevTrack } from '../playlist.ts';
@@ -111,6 +111,58 @@ beforeEach(() => {
 
 afterEach(() => {
   clearAllManagedTimers();
+  setCurrentAudioBuffer(null);
+});
+
+describe('a seek past the end of the track', () => {
+  function pauseThirtySeconds(): void {
+    setState('network.appRole', 'host');
+    setCurrentAudioBuffer({ duration: 30 } as AudioBuffer);
+    setPlaybackFilePaused();
+  }
+
+  it('keeps the paused host and its guests inside the track', () => {
+    pauseThirtySeconds();
+
+    seekTo(1170);
+
+    expect(getState('player.pausedAt')).toBeCloseTo(29.9, 6);
+    expect(send).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: MSG.PAUSE, time: 29.9, reason: 'seek' }),
+    );
+  });
+
+  it('still allows the exact end and a length not known yet', () => {
+    pauseThirtySeconds();
+    seekTo(30);
+    expect(getState('player.pausedAt')).toBe(30);
+
+    setCurrentAudioBuffer(null);
+    seekTo(1170);
+    expect(getState('player.pausedAt')).toBe(1170);
+  });
+
+  it('gives a PRO room the same position for a seek and a skip', () => {
+    pauseThirtySeconds();
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['playback.control'],
+    });
+    const command = vi.fn();
+    const unregister = registerProPlaybackCommandHandler(command);
+    try {
+      seekTo(1170);
+      skipTime(60);
+      expect(command.mock.calls.map(([intent]) => intent.positionSeconds)).toEqual([29.9, 29.9]);
+    } finally {
+      unregister();
+    }
+  });
 });
 
 describe('busy-window guards (SA-04 family)', () => {

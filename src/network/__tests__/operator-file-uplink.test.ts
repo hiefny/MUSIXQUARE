@@ -6,6 +6,11 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { bus } from '../../core/events.ts';
 import { CHUNK_SIZE, MSG } from '../../core/constants.ts';
 import { resetState, setState } from '../../core/state.ts';
+import {
+  getActivePlaylistSlot,
+  resetPlaylistSlots,
+  swapActivePlaylist,
+} from '../../player/playlist-slots.ts';
 import type {
   ConnectedPeer,
   DataConnection,
@@ -389,9 +394,16 @@ describe('standard operator file uplink host receiver', () => {
     const { conn } = makeConnection('admin-batch');
     enterHost([{ conn }]);
     const additions: Array<{ conn: DataConnection; count: number; firstTitle?: string }> = [];
-    const offReceived = bus.on('standard-room:operator-file-received', (_file, acknowledge) => {
-      acknowledge(true);
-    });
+    const targetSlots: Array<number | undefined> = [];
+    const offReceived = bus.on(
+      'standard-room:operator-file-received',
+      (_file, acknowledge, _source, targetSlot) => {
+        targetSlots.push(targetSlot);
+        acknowledge(true);
+        // The room switches playlists while the batch is still arriving.
+        swapActivePlaylist(2, []);
+      },
+    );
     const offAdded = bus.on('standard-room:operator-files-added', (source, count, firstTitle) => {
       additions.push({ conn: source, count, firstTitle });
     });
@@ -440,6 +452,10 @@ describe('standard operator file uplink host receiver', () => {
     await handleData(terminal, conn);
     await handleData(terminal, conn);
     expect(additions).toEqual([{ conn, count: 2, firstTitle: 'track-1' }]);
+    // Both files were added to the playlist that was active at the start.
+    expect(getActivePlaylistSlot()).toBe(2);
+    expect(targetSlots).toEqual([0, 0]);
+    resetPlaylistSlots();
     offAdded();
     offReceived();
   });

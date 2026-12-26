@@ -2137,6 +2137,35 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     });
   });
 
+  it('uploads again after a passing fault during the demo, but says and sends nothing until it is over', async () => {
+    const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
+    const { safeSend } = await import('../../network/peer.ts');
+    const { showToast } = await import('../../ui/toast.ts');
+    const file = new File(['aaaa'], 'track-a.mp3', { type: 'audio/mpeg' });
+    setState('network.appRole', 'host');
+    setState('playlist.items', [fileItem(file, Q0)]);
+    setHostFile(file, Q0, 7);
+    mocks.uploadRemoteFile.mockRejectedValueOnce(new Error('REMOTE_SHARE_UPLOAD_NETWORK'));
+    mocks.uploadRemoteFile.mockResolvedValueOnce(descriptor());
+    const share = shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 });
+    vi.mocked(showToast).mockClear();
+    setState('demo.active', true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await share;
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledTimes(2);
+    expect(showToast).not.toHaveBeenCalled();
+    expect(safeSend).not.toHaveBeenCalled();
+
+    // The guest that asks after the demo gets the finished upload.
+    setState('demo.active', false);
+    await shareRemoteFileIfNeeded(file, 7, undefined, { queueItemId: Q0 });
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledTimes(2);
+    expect(safeSend).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ peer: 'guest-remote-1' }),
+      expect.objectContaining({ type: MSG.REMOTE_FILE_SHARE, sessionId: 7 }),
+    );
+  });
+
   it.each([
     ['the track changes', () => setState('playlist.currentQueueItemId', Q1)],
     [
@@ -2206,6 +2235,11 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     });
     await vi.advanceTimersByTimeAsync(600_000);
     expect(safeSend).toHaveBeenCalledOnce();
+
+    setState('demo.active', true);
+    onUploadProgress(0.4);
+    expect(safeSend).toHaveBeenCalledOnce();
+    setState('demo.active', false);
 
     setState('playlist.currentQueueItemId', Q1);
     onUploadProgress(0.5);
@@ -2875,7 +2909,10 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     expect(safeSend).not.toHaveBeenCalled();
   });
 
-  it('silently clears its foreground UI when an external owner takes over before failure', async () => {
+  it.each([
+    { name: 'an external owner takes over', takeOver: () => setPlaybackYouTubePlaying() },
+    { name: 'the demo starts', takeOver: () => setState('demo.active', true) },
+  ])('silently clears its foreground UI when $name before failure', async ({ takeOver }) => {
     const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
     const { safeSend } = await import('../../network/peer.ts');
     const { broadcastSystemMessage, sendSystemMessage } = await import('../../chat/protocol.ts');
@@ -2905,8 +2942,8 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
     vi.mocked(broadcastSystemMessage).mockClear();
     vi.mocked(sendSystemMessage).mockClear();
     vi.mocked(safeSend).mockClear();
-    setPlaybackYouTubePlaying();
-    rejectUpload(new Error('REMOTE_SHARE_UPLOAD_NETWORK'));
+    takeOver();
+    rejectUpload(new Error('REMOTE_SHARE_SESSION_HTTP_403'));
     await share;
 
     expect(getState('share.remote').upload).toEqual({
@@ -2944,6 +2981,36 @@ describe('host-side completion-time broadcast gate (HET-3)', () => {
 
     expect(broadcast).not.toHaveBeenCalled();
     expect(safeSend).not.toHaveBeenCalled();
+  });
+
+  it('publishes nothing when the upload ends during the demo, and answers a later request at once', async () => {
+    const { shareRemoteFileIfNeeded } = await import('../remote-share.ts');
+    const { broadcast, safeSend } = await import('../../network/peer.ts');
+    const { showToast } = await import('../../ui/toast.ts');
+
+    const fileA = new File(['aaaa'], 'track-a.mp3', { type: 'audio/mpeg' });
+    setState('playlist.items', [fileItem(fileA, Q0)]);
+    setHostFile(fileA, Q0, 7);
+
+    const share = shareRemoteFileIfNeeded(fileA, 7, undefined, { queueItemId: Q0 });
+    await vi.waitFor(() => expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce());
+    // The demo keeps the room's row and file selected under its own track.
+    setState('demo.active', true);
+    vi.mocked(showToast).mockClear();
+    resolveUpload(descriptor({ name: 'track-a.mp3', sessionId: 7, queueItemId: Q0 }));
+    await share;
+
+    expect(broadcast).not.toHaveBeenCalled();
+    expect(safeSend).not.toHaveBeenCalled();
+    expect(showToast).not.toHaveBeenCalled();
+    expect(getState('share.remote').upload.status).toBe('idle');
+
+    setState('demo.active', false);
+    await shareRemoteFileIfNeeded(fileA, 7, undefined, { queueItemId: Q0 });
+    expect(mocks.uploadRemoteFile).toHaveBeenCalledOnce();
+    expect(
+      vi.mocked(broadcast).mock.calls.length + vi.mocked(safeSend).mock.calls.length,
+    ).toBeGreaterThan(0);
   });
 
   it('suppresses the broadcast when no remote targets remain at completion', async () => {

@@ -410,6 +410,13 @@ describe('status payload builder', () => {
     expect(old.recent?.slots).toHaveLength(STATUS_RECENT_SLOTS);
   });
 
+  it('keeps a stop in monitoring as missed checks once the ledger dropped the rows before it', () => {
+    // Checks stopped for a day and a half; the rows before the stop are pruned.
+    const rows = history('rooms', '2026-12-10T12:00:00Z', 'o'.repeat(8), 6_000);
+    const resumed = component(build({ nowMs: at('2026-12-10T12:05:00Z'), rows }), 'rooms');
+    expect(resumed.recent?.slots).toBe(`${'n'.repeat(88)}${'o'.repeat(8)}`);
+  });
+
   it('has no recent marks for a component without rows, or with only a future slot', () => {
     const nowMs = at('2026-11-26T05:51:30Z');
     expect(component(build({ nowMs, rows: [] }), 'website')).toEqual({

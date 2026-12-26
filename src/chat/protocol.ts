@@ -21,7 +21,7 @@ import { broadcast, safeSend } from '../network/peer-state.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import type { ProRealtimeRelayEnvelope } from '../pro-room/network-bridge.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
-import { getResolvedLanguage, t } from '../i18n/index.ts';
+import { getDisplayedLanguage, t } from '../i18n/index.ts';
 import type { I18nKey } from '../i18n/index.ts';
 import { filterProfanity } from './profanity.ts';
 import {
@@ -29,6 +29,7 @@ import {
   addSystemChatMessage,
   addWhisperMessage,
   addNoticeChatMessage,
+  restoreRoomNotice,
   formatChatDisplayName,
   upsertBotChatMessage,
 } from '../ui/chat-render.ts';
@@ -47,7 +48,13 @@ type PinnedNoticePayload = {
   attention?: boolean;
 };
 
-let _latestPinnedNotice: PinnedNoticePayload | null = null;
+/** Undefined until this host posts one; null once it was taken down. */
+let _latestPinnedNotice: PinnedNoticePayload | null | undefined;
+
+/** `/notice off` takes the notice down instead of posting the word. */
+export function isNoticeOff(text: string): boolean {
+  return text.trim().toLowerCase() === 'off';
+}
 
 function isNoticeParams(value: unknown): value is Record<string, string | number> {
   if (!value || typeof value !== 'object') return false;
@@ -85,11 +92,21 @@ export function rememberPinnedNotice(data: Record<string, unknown>): void {
 }
 
 export function clearLatestPinnedNotice(): void {
+  _latestPinnedNotice = undefined;
+}
+
+/** Whoever joins or returns from now on drops the notice too. */
+export function withdrawLatestPinnedNotice(): void {
   _latestPinnedNotice = null;
 }
 
 export function sendLatestPinnedNotice(conn: DataConnection | null | undefined): boolean {
-  if (!_latestPinnedNotice) return false;
+  if (_latestPinnedNotice === undefined) return false;
+  if (_latestPinnedNotice === null) {
+    // A guest that was away when the notice was taken down still shows it.
+    safeSend(conn, { type: MSG.CHAT_NOTICE_CLEAR });
+    return true;
+  }
   // Hydration is visual only: a participant joining later must not hear the
   // publish chime for an announcement that already existed.
   safeSend(conn, { ..._latestPinnedNotice, attention: false });
@@ -222,7 +239,7 @@ function localizeBotChatResult(result: BotChatResult): string {
       return t('chat.bot_failed');
     case 'rate_limited':
       return t('chat.bot_rate_limited', {
-        duration: formatBotRetryDuration(result.retryAfterSeconds, getResolvedLanguage()),
+        duration: formatBotRetryDuration(result.retryAfterSeconds, getDisplayedLanguage()),
       });
   }
 }
@@ -311,6 +328,10 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
     setState('network.chatMuted', payload.muted);
     return;
   }
+  if (frame.channel === 'chat-notice-snapshot') {
+    receiveProRoomNoticeSnapshot(frame);
+    return;
+  }
   if (frame.channel !== 'chat') return;
   const kind = payload.kind;
   const senderId = frame.sender.participantId;
@@ -385,7 +406,21 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
 
   if (kind === 'notice') {
     const text = typeof payload.text === 'string' ? payload.text.slice(0, MAX_MSG_LENGTH) : '';
-    if (text) addNoticeChatMessage(senderLabel, text, Date.now());
+    const postedAtMs = payload.postedAtMs;
+    if (text) {
+      addNoticeChatMessage(
+        senderLabel,
+        text,
+        typeof postedAtMs === 'number' && Number.isSafeInteger(postedAtMs)
+          ? postedAtMs
+          : Date.now(),
+      );
+    }
+    return;
+  }
+
+  if (kind === 'notice-clear') {
+    bus.emit('chat:room-notice-withdrawn');
     return;
   }
 
@@ -429,6 +464,34 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
   }
 }
 
+/** The notice the server kept for people who come later; null when it was taken down. */
+function receiveProRoomNoticeSnapshot(frame: ProRealtimeRelayEnvelope): void {
+  if (
+    frame.sender.participantId !== 'server' ||
+    frame.sender.presenceIncarnationId !== 'server-chat-state'
+  ) {
+    return;
+  }
+  if (frame.payload.notice === null) {
+    bus.emit('chat:room-notice-withdrawn');
+    return;
+  }
+  const { text, senderLabel, postedAtMs } = (frame.payload.notice ?? {}) as Record<string, unknown>;
+  if (
+    typeof text !== 'string' ||
+    !text ||
+    typeof senderLabel !== 'string' ||
+    !Number.isSafeInteger(postedAtMs)
+  ) {
+    return;
+  }
+  restoreRoomNotice(
+    senderLabel.trim().slice(0, MAX_SENDER_LABEL_LENGTH) || PEER_NAME_PREFIX,
+    text.slice(0, MAX_MSG_LENGTH),
+    postedAtMs as number,
+  );
+}
+
 function proRoomChatBadge(participant: DeviceInfo | undefined): 'host' | 'op' | undefined {
   return participant?.role === 'owner'
     ? 'host'
@@ -450,7 +513,16 @@ function proRoomChatBadge(participant: DeviceInfo | undefined): 'host' | 'op' | 
 
 const CHAT_RATE_BURST = 10;
 const CHAT_RATE_REFILL_MS = 1000; // ~1 msg/sec sustained after burst
-const _rateBuckets = new Map<string, { tokens: number; lastRefill: number }>();
+type ChatRateBucket = { tokens: number; lastRefill: number };
+const _rateBuckets = new Map<string, ChatRateBucket>();
+
+function refillChatBucket(bucket: ChatRateBucket, burst: number, now: number): void {
+  const refill = Math.floor((now - bucket.lastRefill) / CHAT_RATE_REFILL_MS);
+  if (refill <= 0) return;
+  bucket.tokens = Math.min(burst, bucket.tokens + refill);
+  // The rest of a started second counts toward the next message.
+  bucket.lastRefill += refill * CHAT_RATE_REFILL_MS;
+}
 
 function allowChatFromPeer(peerId: string): boolean {
   if (!peerId) return true; // can't rate-limit without an id; fail open
@@ -460,17 +532,30 @@ function allowChatFromPeer(peerId: string): boolean {
     bucket = { tokens: CHAT_RATE_BURST, lastRefill: now };
     _rateBuckets.set(peerId, bucket);
   }
-  const elapsed = now - bucket.lastRefill;
-  if (elapsed > 0) {
-    const refill = Math.floor(elapsed / CHAT_RATE_REFILL_MS);
-    if (refill > 0) {
-      bucket.tokens = Math.min(CHAT_RATE_BURST, bucket.tokens + refill);
-      bucket.lastRefill = now;
-    }
-  }
+  refillChatBucket(bucket, CHAT_RATE_BURST, now);
   if (bucket.tokens <= 0) return false;
   bucket.tokens -= 1;
   return true;
+}
+
+// A guest keeps the same count for its own messages and whispers and holds the
+// one the host would drop. The host counts on arrival, where a slow link can
+// bunch several seconds of messages, so the guest's burst stays below the host's.
+const CHAT_SEND_BURST = CHAT_RATE_BURST - 2;
+const _ownChatBucket: ChatRateBucket = { tokens: CHAT_SEND_BURST, lastRefill: 0 };
+
+/** Seconds until the host takes another message from this guest; 0 means now. */
+export function chatSendWaitSeconds(): number {
+  const now = Date.now();
+  refillChatBucket(_ownChatBucket, CHAT_SEND_BURST, now);
+  if (_ownChatBucket.tokens > 0) return 0;
+  const waitMs = _ownChatBucket.lastRefill + CHAT_RATE_REFILL_MS - now;
+  return Math.max(1, Math.ceil(waitMs / 1000));
+}
+
+/** Counts a message or whisper this guest handed to its host connection. */
+export function noteChatSentToHost(): void {
+  _ownChatBucket.tokens -= 1;
 }
 
 /**
@@ -878,8 +963,20 @@ function handleChatNotice(data: Record<string, unknown>, conn?: DataConnection):
   }
 
   const timestamp = typeof data.ts === 'number' ? data.ts : Date.now();
+  if (data.attention !== true) {
+    restoreRoomNotice(senderLabel, text, timestamp);
+    return;
+  }
   addNoticeChatMessage(senderLabel, text, timestamp);
-  if (data.attention === true) playAnnouncementSound();
+  playAnnouncementSound();
+}
+
+function handleChatNoticeClear(_data: Record<string, unknown>, conn?: DataConnection): void {
+  // Same threat model as handleChatClear: the host takes its own notice down
+  // locally, so a raw frame at the host is a spoofing attempt.
+  if (!getState('network.hostConn')) return;
+  if (!isFromHost(conn)) return;
+  bus.emit('chat:room-notice-withdrawn');
 }
 
 function handleChatSlowmode(data: Record<string, unknown>, conn?: DataConnection): void {
@@ -1017,6 +1114,7 @@ export function registerChatProtocolHandlers(): void {
     [MSG.CHAT_CLEAR]: handleChatClear,
     [MSG.CHAT_WHISPER]: handleChatWhisper,
     [MSG.CHAT_NOTICE]: handleChatNotice,
+    [MSG.CHAT_NOTICE_CLEAR]: handleChatNoticeClear,
     [MSG.CHAT_SLOWMODE]: handleChatSlowmode,
     [MSG.CHAT_FILTER]: handleChatFilter,
     [MSG.CHAT_SYSTEM]: handleChatSystem,

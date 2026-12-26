@@ -116,7 +116,12 @@ describe('ordered chat text and YouTube bubbles', () => {
     expect(label?.querySelector('bdi')?.textContent).toBe('Peer <name>');
     expect(label?.querySelector('bdi')?.dir).toBe('auto');
     expect(document.querySelectorAll('.chat-group.whisper')).toHaveLength(1);
-    expect(rendered).toHaveBeenCalledExactlyOnceWith('Peer <name>', text, isSent);
+    expect(rendered).toHaveBeenCalledExactlyOnceWith(
+      'Peer <name>',
+      text,
+      isSent,
+      isSent ? 'whisper-to' : 'whisper-from',
+    );
   });
 
   it.each([true, false])('masks a whisper while the filter is on (sent=%s)', (isSent) => {
@@ -130,7 +135,12 @@ describe('ordered chat text and YouTube bubbles', () => {
     }
 
     expect(document.querySelector('#chat-messages .chat-text')?.textContent).toBe('야 ** 뭐야');
-    expect(rendered).toHaveBeenCalledExactlyOnceWith('Peer', '야 ** 뭐야', isSent);
+    expect(rendered).toHaveBeenCalledExactlyOnceWith(
+      'Peer',
+      '야 ** 뭐야',
+      isSent,
+      isSent ? 'whisper-to' : 'whisper-from',
+    );
   });
 
   it('renders adjacent cards without empty whitespace bubbles', () => {
@@ -315,6 +325,17 @@ describe('join and leave notices of a crowd', () => {
     notice('joined', 'D');
     notice('joined', 'D');
     expect(texts()).toEqual(['chat.peers_connected 4']);
+  });
+
+  it('starts a row of its own below the date when the crowd arrives across midnight', () => {
+    vi.setSystemTime(new Date(2026, 11, 26, 23, 59, 58));
+    for (const name of ['A', 'B', 'C', 'D']) notice('joined', name);
+    vi.advanceTimersByTime(3_000);
+    notice('joined', 'E');
+    const rows = [...document.querySelectorAll('#chat-messages > *')].map((row) =>
+      row.classList.contains('chat-date') ? 'date' : row.querySelector('.chat-text')?.textContent,
+    );
+    expect(rows).toEqual(['chat.peers_connected 4', 'date', 'E joined']);
   });
 
   it('starts anew after another message or a pause', () => {

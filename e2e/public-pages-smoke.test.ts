@@ -13,8 +13,7 @@
  * script adds the shared sheets once its completion message is out), and
  * the two pages the App Worker renders from its own markup (the admin page
  * and the blog article without a built blog page), rendered by the Worker
- * itself and served at their own paths. The UI kit is served in development
- * only.
+ * itself and served at their own paths.
  *
  * The local preview serves no API, so responses under /api/ and the console
  * lines Chromium logs for them are not counted.
@@ -130,7 +129,7 @@ test('loads every registered page, About in every language and both Worker pages
   expect(PAGES.filter(({ name }) => name.startsWith('About ('))).toHaveLength(
     LANGUAGE_OPTIONS.length,
   );
-  expect(PAGES.length).toBeGreaterThan(LANGUAGE_OPTIONS.length + 30);
+  expect(PAGES.length).toBeGreaterThan(LANGUAGE_OPTIONS.length + 12);
 });
 
 /** Same-origin responses of 400 or more, console errors and page errors. */

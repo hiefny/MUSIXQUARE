@@ -1170,7 +1170,7 @@
          stylesheet. It runs after the boot splash so the splash never waits
          for it. The main SPA deliberately does not load third-party
          analytics. Source: browser/classic-runtime/bootstrap.ts -->
-    <script src="/bootstrap.js?cache=v882"></script>
+    <script src="/bootstrap.js?cache=v883"></script>
 
     <!-- Reveal body (toggles body.fouc-loaded) once style.css has parsed.
          Source: browser/classic-runtime/fouc-cleanup.ts -->
@@ -1193,6 +1193,10 @@
     <link rel="stylesheet" href="css/app.css" />
     <!-- mxqr:app-render-assets -->
     <a href="#tab-play" class="skip-link" data-i18n="common.skip_to_content">Skip to content</a>
+    <!-- The wide dashboard shows the playlist, chat and settings side by side,
+         and a long playlist takes hundreds of Tab presses to pass. -->
+    <a href="#chat-input" class="skip-link skip-link-column" data-i18n="common.skip_to_chat">Skip to chat</a>
+    <a href="#tab-settings" class="skip-link skip-link-column" data-i18n="common.skip_to_settings">Skip to settings</a>
     <h1 class="sr-only" data-i18n="app.search_title">MUSIXQUARE</h1>
     <p class="sr-only" data-i18n="app.search_description">
       Turn phones, tablets, and computers into one synchronized wireless audio system. Play music,
@@ -1200,7 +1204,7 @@
     </p>
 
     <noscript>
-      <div class="noscript-fallback">
+      <div class="noscript-fallback" data-i18n="app.javascript_required">
         MUSIXQUARE requires JavaScript. Enable JavaScript in your browser settings and try again.
       </div>
     </noscript>
@@ -1212,9 +1216,9 @@
       aria-labelledby="bootstrap-failure-title"
     >
       <strong id="bootstrap-failure-title">MUSIXQUARE</strong>
-      <p>The app could not start.</p>
+      <p data-i18n="app.start_failed">The app couldn't start.</p>
       <form method="get">
-        <button id="bootstrap-retry" type="submit">Retry</button>
+        <button id="bootstrap-retry" type="submit" data-i18n="common.retry">Retry</button>
       </form>
     </section>
 
@@ -1589,7 +1593,7 @@
               </span>
               <span class="play-action-stop-content" aria-hidden="true">
                 <svg viewBox="6 6 12 12" aria-hidden="true"><path d="M6 6h12v12H6z" /></svg>
-                <span class="play-action-label" data-i18n="system_audio.stop">Stop Sharing</span>
+                <span class="play-action-label" data-i18n="system_audio.stop">Stop sharing</span>
               </span>
             </button>
           </div>
@@ -1661,7 +1665,7 @@
           role="note"
           tabindex="-1"
         >
-          <span data-i18n="system_audio.sharing">Sharing System Audio</span>
+          <span data-i18n="system_audio.sharing">Sharing system audio</span>
         </div>
         <ul class="playlist-ul playlist-list" id="playlist-ui">
           <li class="list-empty-state" data-i18n="playlist.empty_hint">No media yet</li>
@@ -1690,7 +1694,7 @@
       <div class="tab-body" data-custom-scroll>
         <div class="section-group">
           <div class="section-header-row">
-            <span class="section-title" data-i18n="connect.qr_title">Invite via QR or Link</span>
+            <span class="section-title" data-i18n="connect.qr_title">Invite via QR or link</span>
           </div>
           <div id="qr-container" class="qr-container">
             <p class="qr-placeholder" data-i18n="connect.no_session">Start a session first</p>
@@ -1746,7 +1750,7 @@
 
         <div class="section-group">
           <div class="section-header-row">
-            <span class="section-title" id="connect-device-title">0 Connected Devices</span>
+            <span class="section-title" id="connect-device-title">0 connected devices</span>
           </div>
           <div id="connect-device-list" class="device-list"></div>
           <button class="accent-action-btn" id="btn-change-nickname">
@@ -1763,7 +1767,7 @@
                 d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
               />
             </svg>
-            <span data-i18n="settings.leave_session">Leave Session</span>
+            <span data-i18n="settings.leave_session">Leave session</span>
           </button>
         </div>
       </div>
@@ -1791,16 +1795,16 @@
       </div>
 
       <div class="tab-body" data-custom-scroll>
-        <div class="help-block">
+        <div class="help-block help-install-block">
           <div class="help-title">
             <svg viewBox="0 0 24 24">
               <path
                 d="M17 1.01L7 1c-1.1 0-1.99.9-1.99 2L5 21c0 1.1.89 2 1.99 2H17c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14zm-1-6h-3V8h-2v5H8l4 4 4-4z"
               />
             </svg>
-            <span data-i18n="help.install_app">Install Web App</span>
+            <span data-i18n="help.install_app">Install web app</span>
           </div>
-          <div class="help-desc" data-i18n-html="help.install_app_html">Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows:</strong> Install icon in the address bar</li><li><strong>macOS:</strong> Share → Add to Dock</li></ul></div>
+          <div class="help-desc" data-i18n-html="help.install_app_html">Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Install icon in the address bar</li><li><strong>macOS (Safari):</strong> Share → Add to Dock</li></ul></div>
         </div>
 
         <div class="help-block">
@@ -1812,7 +1816,7 @@
             </svg>
             <span data-i18n="help.local_recommended">Local network recommended</span>
           </div>
-          <div class="help-desc" data-i18n-html="help.local_recommended_html">Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features, but each file can be up to 200 MB, and system audio sharing ends automatically after 2 hours.</li><li>Remote participants connect through a server on the internet, so latency may increase or reception may fail depending on network conditions.</li><li>A VPN or restricted network may make the connection unstable.</li></ul></div>
+          <div class="help-desc" data-i18n-html="help.local_recommended_html">Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features, but each file can be up to 200 MB, and system audio sharing ends automatically after 2 hours.</li><li>Remote participants connect over the internet, so sound may arrive late or not at all depending on the network.</li><li>A VPN or restricted network may make the connection unstable.</li></ul></div>
         </div>
 
         <div class="help-block">
@@ -1824,7 +1828,7 @@
             </svg>
             <span data-i18n="setup.how_to_connect">How to connect</span>
           </div>
-          <div class="help-desc" data-i18n-html="setup.how_to_connect_html">Enter the <strong>6-digit code</strong> from the host to connect.<ul class="help-list"><li><strong>Host:</strong> “Create a Room” → check code</li><li><strong>Participant:</strong> “Join a Room” → enter code</li><li>Up to <strong>100 devices, including the host</strong>, can connect.</li></ul></div>
+          <div class="help-desc" data-i18n-html="setup.how_to_connect_html">Enter the <strong>6-digit code</strong> from the host to connect.<ul class="help-list"><li><strong>Host:</strong> “Create a room” → check code</li><li><strong>Participant:</strong> “Join a room” → enter code</li><li>Up to <strong>100 devices, including the host</strong>, can connect.</li></ul></div>
         </div>
 
         <div class="help-block">
@@ -1834,9 +1838,9 @@
                 d="M17 2H7c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 2c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm0 16c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
               />
             </svg>
-            <span data-i18n="player.play_speakers">Use as Speaker</span>
+            <span data-i18n="player.play_speakers">Use as speaker</span>
           </div>
-          <div class="help-desc" data-i18n-html="player.play_speakers_html">Each participant selects a <strong>role (output channel)</strong>.<ul class="help-list"><li><strong>Center:</strong> Stereo (default) output</li><li><strong>Left:</strong> <bdi dir="ltr">L</bdi> channel output</li><li><strong>Right:</strong> <bdi dir="ltr">R</bdi> channel output</li><li><strong>Bass:</strong> Low-frequency mix output</li></ul>You can change roles anytime in <strong>Settings</strong>.</div>
+          <div class="help-desc" data-i18n-html="player.play_speakers_html">Each participant selects a <strong>role</strong>.<ul class="help-list"><li><strong>Center:</strong> Left and right sound together (default)</li><li><strong>Left:</strong> Left sound only</li><li><strong>Right:</strong> Right sound only</li><li><strong>Bass:</strong> Low sounds only</li></ul>You can change roles anytime in <strong>Settings</strong>.</div>
         </div>
 
         <div class="help-block">
@@ -1846,7 +1850,10 @@
             </svg>
             <span data-i18n="player.play_media_action">Play media</span>
           </div>
-          <div class="help-desc" data-i18n-html="player.play_media_action_html">The host has 3 options.<ul class="help-list"><li><strong>Load local file:</strong> Pick music from your device. Precise sync supported</li><li><strong>Watch YouTube together:</strong> Videos and playlists supported. No channel split or audio effects</li><li><strong>System Audio Sharing:</strong> Available when the host uses a Chromium-based browser on a computer</li></ul></div>
+          <div class="help-desc" data-i18n-html="player.play_media_action_html">The host or room owner, and administrators with the “Manage media” permission, can pick media.<ul class="help-list"><li><strong>Load local file:</strong> Pick music files from your device. They sync precisely.</li><li><strong>YouTube:</strong> Pick a video or playlist. Splitting left and right sound and audio effects are not available.</li><li><strong>System audio:</strong> Only for the host or room owner, in a Chromium-based browser on a computer. Up to 4 devices can be connected, including the one sharing.</li></ul></div>
+          <div class="help-desc" data-i18n="player.visualizer_help">
+            Press the audio visualizer on the home screen to switch between the circle and the spectrum.
+          </div>
         </div>
 
         <div class="help-block">
@@ -1866,7 +1873,7 @@
             </svg>
             <span data-i18n="help.need_help">Need help?</span>
           </div>
-          <div class="help-desc" data-i18n-html="help.need_help_html"><ul class="help-list"><li><strong>Entered the code but can't connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul></div>
+          <div class="help-desc" data-i18n-html="help.need_help_html"><ul class="help-list"><li><strong>Entered the code but can't connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>No sound:</strong> Turn up the volume on the device and in the app. On an iPhone, turn off silent mode too.</li><li><strong>Out of sync:</strong> Press “Sync”. If a device is still late or early, adjust its value in the window that opens.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. See the <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">status page</a> to check whether the service is working. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul></div>
         </div>
 
         <div class="help-actions divider-narrower">
@@ -1876,7 +1883,7 @@
                 d="m260-260 300-140 140-300-300 140-140 300Zm220-180q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520q17 0 28.5 11.5T520-480q0 17-11.5 28.5T480-440Zm0 360q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"
               />
             </svg>
-            <span data-i18n="setup.demo_button">Take a Tour</span>
+            <span data-i18n="setup.demo_button">Take a tour</span>
           </button>
           <button type="button" class="accent-action-btn" id="btn-screensaver-mobile">
             <svg viewBox="0 -960 960 960" aria-hidden="true">
@@ -1892,7 +1899,7 @@
           <div class="help-title">
             <span data-i18n="legal.title">Service notes</span>
           </div>
-          <div class="help-desc legal-desc" data-i18n-html="legal.content_html"><strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service's policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a></div>
+          <div class="help-desc legal-desc" data-i18n-html="legal.content_html"><strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service's policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a></div>
         </div>
       </div>
     </div>
@@ -1972,7 +1979,7 @@
           <div class="section-group" id="settings-language-section">
             <div class="section-header-row">
               <span class="section-title" id="settings-language-title" data-i18n="settings.language"
-                >Language Settings</span
+                >Language settings</span
               >
             </div>
             <p
@@ -2095,7 +2102,7 @@
                 class="section-title"
                 id="settings-ui-sounds-title"
                 data-i18n="settings.ui_sounds"
-                >UI Sounds</span
+                >UI sounds</span
               >
             </div>
             <p
@@ -2326,7 +2333,7 @@
                     <div class="slider-header">
                       <span
                         ><span id="cutoff-name" data-i18n="settings.subwoofer_adjust"
-                          >Subwoofer Cutoff</span
+                          >Subwoofer cutoff</span
                         >
                         <button
                           type="button"
@@ -2811,7 +2818,7 @@
             <div class="section-group">
               <div class="section-header-row">
                 <span class="section-title" data-i18n="connect.qr_title"
-                  >Invite via QR or Link</span
+                  >Invite via QR or link</span
                 >
               </div>
               <div id="desktop-qr-container" class="qr-container">
@@ -2875,7 +2882,7 @@
 
             <div class="section-group">
               <div class="section-header-row">
-                <span class="section-title" id="desktop-device-title">0 Connected Devices</span>
+                <span class="section-title" id="desktop-device-title">0 connected devices</span>
               </div>
               <div id="desktop-device-list" class="device-list"></div>
               <button class="accent-action-btn" id="desktop-btn-change-nickname">
@@ -2892,7 +2899,7 @@
                     d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
                   />
                 </svg>
-                <span data-i18n="settings.leave_session">Leave Session</span>
+                <span data-i18n="settings.leave_session">Leave session</span>
               </button>
             </div>
           </div>
@@ -2900,16 +2907,16 @@
 
         <div class="settings-subtab-panel" id="settings-subtab-panel-help" data-panel="help">
           <div class="desktop-help-section">
-            <div class="help-block">
+            <div class="help-block help-install-block">
               <div class="help-title">
                 <svg viewBox="0 0 24 24">
                   <path
                     d="M17 1.01L7 1c-1.1 0-1.99.9-1.99 2L5 21c0 1.1.89 2 1.99 2H17c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14zm-1-6h-3V8h-2v5H8l4 4 4-4z"
                   />
                 </svg>
-                <span data-i18n="help.install_app">Install Web App</span>
+                <span data-i18n="help.install_app">Install web app</span>
               </div>
-              <div class="help-desc" data-i18n-html="help.install_app_html">Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows:</strong> Install icon in the address bar</li><li><strong>macOS:</strong> Share → Add to Dock</li></ul></div>
+              <div class="help-desc" data-i18n-html="help.install_app_html">Like MUSIXQUARE? You can install it as an app.<ul class="help-list"><li><strong>iOS:</strong> Share → Add to Home Screen</li><li><strong>Android:</strong> Menu → Install app</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Install icon in the address bar</li><li><strong>macOS (Safari):</strong> Share → Add to Dock</li></ul></div>
             </div>
 
             <div class="help-block">
@@ -2921,7 +2928,7 @@
                 </svg>
                 <span data-i18n="help.local_recommended">Local network recommended</span>
               </div>
-              <div class="help-desc" data-i18n-html="help.local_recommended_html">Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features, but each file can be up to 200 MB, and system audio sharing ends automatically after 2 hours.</li><li>Remote participants connect through a server on the internet, so latency may increase or reception may fail depending on network conditions.</li><li>A VPN or restricted network may make the connection unstable.</li></ul></div>
+              <div class="help-desc" data-i18n-html="help.local_recommended_html">Audio sharing is most stable on the same network.<ul class="help-list"><li>Remote participants can use the same features, but each file can be up to 200 MB, and system audio sharing ends automatically after 2 hours.</li><li>Remote participants connect over the internet, so sound may arrive late or not at all depending on the network.</li><li>A VPN or restricted network may make the connection unstable.</li></ul></div>
             </div>
 
             <div class="help-block">
@@ -2933,7 +2940,7 @@
                 </svg>
                 <span data-i18n="setup.how_to_connect">How to connect</span>
               </div>
-              <div class="help-desc" data-i18n-html="setup.how_to_connect_html">Enter the <strong>6-digit code</strong> from the host to connect.<ul class="help-list"><li><strong>Host:</strong> “Create a Room” → check code</li><li><strong>Participant:</strong> “Join a Room” → enter code</li><li>Up to <strong>100 devices, including the host</strong>, can connect.</li></ul></div>
+              <div class="help-desc" data-i18n-html="setup.how_to_connect_html">Enter the <strong>6-digit code</strong> from the host to connect.<ul class="help-list"><li><strong>Host:</strong> “Create a room” → check code</li><li><strong>Participant:</strong> “Join a room” → enter code</li><li>Up to <strong>100 devices, including the host</strong>, can connect.</li></ul></div>
             </div>
 
             <div class="help-block">
@@ -2943,9 +2950,9 @@
                     d="M17 2H7c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 2c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm0 16c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
                   />
                 </svg>
-                <span data-i18n="player.play_speakers">Use as Speaker</span>
+                <span data-i18n="player.play_speakers">Use as speaker</span>
               </div>
-              <div class="help-desc" data-i18n-html="player.play_speakers_html">Each participant selects a <strong>role (output channel)</strong>.<ul class="help-list"><li><strong>Center:</strong> Stereo (default) output</li><li><strong>Left:</strong> <bdi dir="ltr">L</bdi> channel output</li><li><strong>Right:</strong> <bdi dir="ltr">R</bdi> channel output</li><li><strong>Bass:</strong> Low-frequency mix output</li></ul>You can change roles anytime in <strong>Settings</strong>.</div>
+              <div class="help-desc" data-i18n-html="player.play_speakers_html">Each participant selects a <strong>role</strong>.<ul class="help-list"><li><strong>Center:</strong> Left and right sound together (default)</li><li><strong>Left:</strong> Left sound only</li><li><strong>Right:</strong> Right sound only</li><li><strong>Bass:</strong> Low sounds only</li></ul>You can change roles anytime in <strong>Settings</strong>.</div>
             </div>
 
             <div class="help-block">
@@ -2955,7 +2962,10 @@
                 </svg>
                 <span data-i18n="player.play_media_action">Play media</span>
               </div>
-              <div class="help-desc" data-i18n-html="player.play_media_action_html">The host has 3 options.<ul class="help-list"><li><strong>Load local file:</strong> Pick music from your device. Precise sync supported</li><li><strong>Watch YouTube together:</strong> Videos and playlists supported. No channel split or audio effects</li><li><strong>System Audio Sharing:</strong> Available when the host uses a Chromium-based browser on a computer</li></ul></div>
+              <div class="help-desc" data-i18n-html="player.play_media_action_html">The host or room owner, and administrators with the “Manage media” permission, can pick media.<ul class="help-list"><li><strong>Load local file:</strong> Pick music files from your device. They sync precisely.</li><li><strong>YouTube:</strong> Pick a video or playlist. Splitting left and right sound and audio effects are not available.</li><li><strong>System audio:</strong> Only for the host or room owner, in a Chromium-based browser on a computer. Up to 4 devices can be connected, including the one sharing.</li></ul></div>
+              <div class="help-desc" data-i18n="player.visualizer_help">
+                Press the audio visualizer on the home screen to switch between the circle and the spectrum.
+              </div>
             </div>
 
             <div class="help-block">
@@ -2975,7 +2985,7 @@
                 </svg>
                 <span data-i18n="help.need_help">Need help?</span>
               </div>
-              <div class="help-desc" data-i18n-html="help.need_help_html"><ul class="help-list"><li><strong>Entered the code but can't connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul></div>
+              <div class="help-desc" data-i18n-html="help.need_help_html"><ul class="help-list"><li><strong>Entered the code but can't connect:</strong> Check the code and try again shortly. Company, school, or VPN networks may restrict the connection.</li><li><strong>Unstable connection:</strong> Local participants should try staying closer to the router, and remote participants should use a stable internet connection.</li><li><strong>No sound:</strong> Turn up the volume on the device and in the app. On an iPhone, turn off silent mode too.</li><li><strong>Out of sync:</strong> Press “Sync”. If a device is still late or early, adjust its value in the window that opens.</li><li><strong>Other issues:</strong> Check the network status and restart the app on all devices. See the <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">status page</a> to check whether the service is working. If you have any questions, please refer to the <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> or contact us via the email at the very bottom.</li></ul></div>
             </div>
 
             <div class="help-actions divider-narrow">
@@ -2985,7 +2995,7 @@
                     d="m260-260 300-140 140-300-300 140-140 300Zm220-180q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520q17 0 28.5 11.5T520-480q0 17-11.5 28.5T480-440Zm0 360q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"
                   />
                 </svg>
-                <span data-i18n="setup.demo_button">Take a Tour</span>
+                <span data-i18n="setup.demo_button">Take a tour</span>
               </button>
               <button type="button" class="accent-action-btn" id="btn-screensaver">
                 <svg viewBox="0 -960 960 960" aria-hidden="true">
@@ -3001,7 +3011,7 @@
               <div class="help-title">
                 <span data-i18n="legal.title">Service notes</span>
               </div>
-              <div class="help-desc legal-desc" data-i18n-html="legal.content_html"><strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service's policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a></div>
+              <div class="help-desc legal-desc" data-i18n-html="legal.content_html"><strong>Privacy Policy</strong><br><span data-legal-standard-storage>On the same network, most session content goes directly between devices. The signaling server only briefly processes room operation, authentication and reconnection data; some remote or large-session data goes via Cloudflare. Remote files are held for up to 24 hours in private Cloudflare storage; only room participants get temporary download access. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span><span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Copyright Notice</strong><br>Content shared through MUSIXQUARE belongs to the respective rights holders. System audio sharing and file sharing are intended for personal use. Users are responsible for unauthorized distribution or public transmission of copyrighted content. YouTube sharing uses the official playback method, and views and rights handling follow that service's policies and rights-holder settings. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>Disclaimer</strong><br>MUSIXQUARE is provided free of charge. Some features rely on external services such as YouTube or Cloudflare, so temporary limitations may occur if those services change or go offline. Real-time audio sync and remote sharing quality can vary greatly depending on the network, browser policy, and device performance. Mobile data charges may apply when not on Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Learn more</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">About</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Status</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">History</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Design</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Translate</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a></div>
             </div>
           </div>
         </div>
@@ -3168,6 +3178,7 @@
           <path
             d="M12 3v9.28c-.47-.17-.97-.28-1.5-.28C8.01 12 6 14.01 6 16.5S8.01 21 10.5 21c2.31 0 4.16-1.75 4.45-4H15V6h4V3h-7z"
           />
+          <circle class="nav-unread-dot" cx="29" cy="4" r="3" />
         </svg>
         <span data-i18n="nav.home">Home</span>
       </button>
@@ -3299,8 +3310,8 @@
                         />
                       </svg>
                     </div>
-                    <div class="ob-title" data-i18n="settings.invite_share">Invite &amp; Share</div>
-                    <div class="ob-desc" data-i18n-html="setup.invite_share_desc_html">Connect multiple devices wirelessly<br>to create a massive audio system.<br>Use a 6-digit invitation code to connect.</div>
+                    <div class="ob-title" data-i18n="settings.invite_share">Invite &amp; share</div>
+                    <div class="ob-desc" data-i18n-html="setup.invite_share_desc_html">Connect multiple devices wirelessly<br>to create a massive audio system.<br>Use a 6-digit invite code to connect.</div>
                   </div>
                   <!-- Slide 2: Sync -->
                   <div class="ob-slide" aria-hidden="true" inert>
@@ -3311,7 +3322,7 @@
                         />
                       </svg>
                     </div>
-                    <div class="ob-title" data-i18n="player.play_together">Play Together</div>
+                    <div class="ob-title" data-i18n="player.play_together">Play together</div>
                     <div class="ob-desc" data-i18n-html="setup.play_together_desc_html">When the host plays media,<br>all connected devices play in sync.<br>Press the sync button to align.</div>
                   </div>
                   <!-- Slide 3: Surround -->
@@ -3456,7 +3467,7 @@
                 id="setup-host-code-label"
                 data-i18n="setup.enter_code_connect"
               >
-                Invitation code
+                Invite code
               </div>
               <input
                 type="text"
@@ -3466,6 +3477,7 @@
                 readonly
                 aria-labelledby="setup-host-code-label"
               />
+              <p id="setup-host-code-status" class="sr-only" role="status"></p>
               <p
                 id="setup-host-error"
                 class="setup-inline-error"
@@ -3541,7 +3553,7 @@
             </div>
             <div class="setup-code-area-bottom">
               <div class="setup-code-label" data-i18n="setup.enter_host_code">
-                Enter invitation code
+                Enter invite code
               </div>
               <input
                 type="text"
@@ -3556,7 +3568,7 @@
                 autocapitalize="off"
                 autocorrect="off"
                 spellcheck="false"
-                aria-label="Enter 6-digit invitation code"
+                aria-label="Enter 6-digit invite code"
                 data-i18n-aria-label="setup.enter_code"
                 aria-describedby="setup-guest-error"
               />
@@ -3707,6 +3719,10 @@
             <!-- JS will populate -->
           </div>
         </div>
+        <!-- The page under a window, the toast included, is inert while the
+             window is on top; src/ui/toast.ts repeats each toast in the
+             data-toast-echo status of the window on top. -->
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -3762,6 +3778,7 @@
           </button>
         </div>
         <button type="button" class="dialog-link-action" id="btn-dialog-link" hidden></button>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -3797,6 +3814,7 @@
           ></button>
           <button type="button" class="dialog-primary" id="btn-signaling-recovery-retry"></button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -3942,6 +3960,7 @@
             id="btn-account-center-close"
           ></button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -4036,6 +4055,7 @@
             Done
           </button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -4055,7 +4075,7 @@
             class="dialog-title"
             id="language-dialog-title"
             data-i18n="settings.language_dialog_title"
-            >Select Language</span
+            >Select language</span
           >
           <span class="feature-badge media-source-beta-badge language-dialog-beta-badge">
             BETA
@@ -4092,6 +4112,7 @@
             >Help translate</a
           >
         </nav>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -4146,6 +4167,7 @@
           </button>
         </div>
         <p class="language-translate-link playlist-storage-usage" id="playlist-storage-usage" hidden></p>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -4201,6 +4223,7 @@
             Close
           </button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
@@ -4234,7 +4257,7 @@
                   role="textbox"
                   aria-label="Manual sync (ms)"
                   data-i18n-aria-label="player.manual_sync_label"
-                  aria-describedby="manual-sync-range-hint"
+                  aria-describedby="manual-sync-range-hint manual-sync-direction-hint"
                   data-placeholder="0"
                   inputmode="text"
                   enterkeyhint="done"
@@ -4245,12 +4268,13 @@
                 ></div>
                 <span id="manual-sync-range-hint" class="sr-only">-9999 … +9999 ms</span>
               </div>
+              <p class="sync-direction-hint" id="manual-sync-direction-hint" data-i18n="player.manual_sync_hint">Press + if this device sounds late, or - if it sounds early</p>
             </div>
             <div class="sync-nudge-row">
-              <button class="sync-nudge-btn" id="btn-nudge-minus10">-10</button>
-              <button class="sync-nudge-btn small" id="btn-nudge-minus1">-1</button>
-              <button class="sync-nudge-btn small" id="btn-nudge-plus1">+1</button>
-              <button class="sync-nudge-btn" id="btn-nudge-plus10">+10</button>
+              <button class="sync-nudge-btn" id="btn-nudge-minus10" aria-describedby="manual-sync-direction-hint">-10</button>
+              <button class="sync-nudge-btn small" id="btn-nudge-minus1" aria-describedby="manual-sync-direction-hint">-1</button>
+              <button class="sync-nudge-btn small" id="btn-nudge-plus1" aria-describedby="manual-sync-direction-hint">+1</button>
+              <button class="sync-nudge-btn" id="btn-nudge-plus10" aria-describedby="manual-sync-direction-hint">+10</button>
             </div>
           </div>
         </div>
@@ -4258,10 +4282,19 @@
           <button class="sync-reset-btn" id="btn-auto-sync" data-i18n="common.reset">Reset</button>
           <button class="sync-done-btn" id="btn-sync-done" data-i18n="common.done">Done</button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 
-    <div id="demo-overlay" class="demo-overlay" aria-hidden="true">
+    <div
+      id="demo-overlay"
+      class="demo-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Take a tour"
+      data-i18n-aria-label="setup.demo_button"
+      aria-hidden="true"
+    >
       <div class="demo-mobile-shell">
         <section
           class="demo-visual-stage"
@@ -4400,7 +4433,7 @@
           </div>
           <div
             class="demo-step-nav"
-            aria-label="Demo steps"
+            aria-label="Tour steps"
             data-i18n-aria-label="demo.step_nav_label"
           >
             <button type="button" class="active" data-demo-step="1" aria-pressed="true">
@@ -4568,7 +4601,7 @@
                         d="M361-80q-14 0-24.5-7.5T322-108L220-440H80v-80h170q13 0 23.5 7.5T288-492l66 215 127-571q3-14 14-23t25-9q14 0 25 8.5t14 22.5l87 376 56-179q4-13 14.5-20.5T740-680q13 0 23 7t15 19l50 134h52v80h-80q-13 0-23-7t-15-19l-19-51-65 209q-4 13-15 21t-25 7q-14-1-24-9.5T601-311l-81-348-121 548q-3 14-13.5 22T361-80Z"
                       />
                     </svg>
-                    <span data-i18n="demo.bass_boost">Bass Boost</span>
+                    <span data-i18n="demo.bass_boost">Bass boost</span>
                   </button>
                   <button
                     type="button"
@@ -4582,7 +4615,7 @@
                         d="M211.5-371.5Q200-383 200-400t11.5-28.5Q223-440 240-440t28.5 11.5Q280-417 280-400t-11.5 28.5Q257-360 240-360t-28.5-11.5Zm0 160Q200-223 200-240t11.5-28.5Q223-280 240-280t28.5 11.5Q280-257 280-240t-11.5 28.5Q257-200 240-200t-28.5-11.5Zm0-320Q200-543 200-560t11.5-28.5Q223-600 240-600t28.5 11.5Q280-577 280-560t-11.5 28.5Q257-520 240-520t-28.5-11.5ZM106-546q-6-6-6-14t6-14q6-6 14-6t14 6q6 6 6 14t-6 14q-6 6-14 6t-14-6Zm105.5-145.5Q200-703 200-720t11.5-28.5Q223-760 240-760t28.5 11.5Q280-737 280-720t-11.5 28.5Q257-680 240-680t-28.5-11.5ZM106-386q-6-6-6-14t6-14q6-6 14-6t14 6q6 6 6 14t-6 14q-6 6-14 6t-14-6Zm280 280q-6-6-6-14t6-14q6-6 14-6t14 6q6 6 6 14t-6 14q-6 6-14 6t-14-6Zm0-720q-6-6-6-14t6-14q6-6 14-6t14 6q6 6 6 14t-6 14q-6 6-14 6t-14-6Zm-14.5 134.5Q360-703 360-720t11.5-28.5Q383-760 400-760t28.5 11.5Q440-737 440-720t-11.5 28.5Q417-680 400-680t-28.5-11.5Zm-14 334Q340-375 340-400t17.5-42.5Q375-460 400-460t42.5 17.5Q460-425 460-400t-17.5 42.5Q425-340 400-340t-42.5-17.5Zm0-160Q340-535 340-560t17.5-42.5Q375-620 400-620t42.5 17.5Q460-585 460-560t-17.5 42.5Q425-500 400-500t-42.5-17.5Zm14 306Q360-223 360-240t11.5-28.5Q383-280 400-280t28.5 11.5Q440-257 440-240t-11.5 28.5Q417-200 400-200t-28.5-11.5ZM480-120v-80q116 0 198-82t82-198q0-116-82-198t-198-82v-80q74 0 139.5 28.5T734-734q49 49 77.5 114.5T840-480q0 74-28.5 139.5T734-226q-49 49-114.5 77.5T480-120Zm0-360Z"
                       />
                     </svg>
-                    <span data-i18n="demo.treble_boost">Treble Boost</span>
+                    <span data-i18n="demo.treble_boost">Treble boost</span>
                   </button>
                   <button
                     type="button"
@@ -4651,7 +4684,7 @@
                         d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
                       />
                     </svg>
-                    <span data-i18n="demo.exit">Exit Tour</span>
+                    <span data-i18n="demo.exit">Exit tour</span>
                   </button>
                   <button type="button" class="accent-action-btn demo-link-button" data-demo-info>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -4667,6 +4700,7 @@
           </div>
         </section>
       </div>
+      <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
     </div>
     <div id="demo-curtain" class="demo-curtain" aria-hidden="true"></div>
 
@@ -4742,15 +4776,13 @@
             </div>
             <span class="media-source-label-row">
               <span class="media-source-label-text" data-i18n="system_audio.button"
-                >System Audio</span
+                >System audio</span
               >
               <span class="feature-badge media-source-beta-badge">BETA</span>
             </span>
           </button>
         </div>
 
-        <!-- The page under the picker, the toast included, is inert while the
-             picker is on top; src/ui/toast.ts repeats each toast here. -->
         <p
           id="media-source-status"
           class="sr-only"
@@ -4786,12 +4818,16 @@
       aria-labelledby="youtube-url-dialog-title"
       tabindex="-1"
     >
-      <div class="onboarding-card setup-card full-screen">
+      <div
+        class="onboarding-card setup-card full-screen"
+        data-custom-scroll
+        data-custom-scroll-contained
+      >
         <div class="setup-header-text">
           <h2 id="youtube-url-dialog-title" data-i18n="youtube.watch_together">
             Watch YouTube together
           </h2>
-          <p data-i18n-html="youtube.enter_link_desc_html">Only public videos or playlists can be played.</p>
+          <p data-i18n-html="youtube.enter_link_desc_html">Private videos and playlists can't be played.</p>
         </div>
 
         <div class="setup-join-area setup-mt-0" data-custom-scroll data-custom-scroll-contained>
@@ -4809,6 +4845,10 @@
               data-i18n-aria-label="youtube.enter_source"
               data-placeholder="https://youtube.com/…"
               data-i18n-data-placeholder="youtube.enter_source_placeholder"
+              enterkeyhint="search"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
             ></div>
             <button
               type="button"
@@ -4837,6 +4877,13 @@
           >
             Enter a YouTube link or search term
           </p>
+          <p
+            id="youtube-preview-announcement"
+            class="sr-only"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
 
           <div id="youtube-preview" class="yt-preview-card" hidden>
             <img
@@ -4873,9 +4920,10 @@
             data-i18n="player.play_start"
             data-mode="off"
           >
-            Add to Playlist
+            Add to playlist
           </button>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-toast-echo></p>
       </div>
     </div>
 

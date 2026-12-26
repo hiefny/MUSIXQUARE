@@ -13,12 +13,17 @@ const vi: Record<I18nKey, string> = {
   'app.search_title': 'MUSIXQUARE',
   'app.search_description':
     'Biến điện thoại, máy tính bảng và máy tính thành một hệ thống âm thanh không dây đồng bộ. Cùng phát nhạc, YouTube và âm thanh hệ thống ngay trong trình duyệt mà không cần cài đặt.',
+  'app.start_failed': 'Không thể khởi động ứng dụng.',
+  'app.javascript_required':
+    'MUSIXQUARE cần JavaScript. Hãy bật JavaScript trong cài đặt trình duyệt rồi thử lại.',
   // Common
   'common.ok': 'OK',
   'common.cancel': 'Hủy',
   'common.delete': 'Xóa',
   'common.close': 'Đóng',
   'common.skip_to_content': 'Chuyển đến phần nội dung',
+  'common.skip_to_chat': 'Chuyển đến phần trò chuyện',
+  'common.skip_to_settings': 'Chuyển đến phần cài đặt',
   'common.reset': 'Đặt lại',
   'common.clear_input': 'Xóa nội dung nhập',
   'common.refresh': 'Làm mới',
@@ -91,8 +96,8 @@ const vi: Record<I18nKey, string> = {
   'account.deleted': 'Tài khoản của bạn đã được xóa',
   'account.delete_failed':
     'Không thể xác nhận tài khoản của bạn đã được xóa hay chưa\nHãy mở lại cửa sổ tài khoản sau giây lát để kiểm tra',
-  'common.previous': 'Trước',
-  'common.next_desc': 'Tiếp',
+  'common.previous': 'Trang chiếu trước',
+  'common.next_desc': 'Trang chiếu tiếp theo',
   'common.volume_percent': 'Âm lượng: {{val}}%',
   'common.youtube_device_volume': 'Hãy dùng nút âm lượng của thiết bị để chỉnh âm lượng YouTube',
   'common.muted': 'Đã tắt tiếng',
@@ -108,6 +113,7 @@ const vi: Record<I18nKey, string> = {
 
   // Navigation
   'nav.home': 'Trang chủ',
+  'nav.home_new_chat': 'Trang chủ, có tin nhắn trò chuyện mới',
   'nav.playlist': 'Danh sách phát',
   'nav.settings': 'Cài đặt',
   'nav.help': 'Trợ giúp',
@@ -140,6 +146,8 @@ const vi: Record<I18nKey, string> = {
   'settings.language_desc': 'Chọn ngôn ngữ hoặc dùng ngôn ngữ hệ thống.',
   'settings.theme_desc': 'Chọn giao diện sáng hoặc tối.',
   'player.visualizer_mode_hint': 'Chọn cách hiển thị âm thanh.',
+  'player.visualizer_help':
+    'Nhấn vào phần hiển thị âm thanh ở trang chủ để chuyển giữa vòng tròn và phổ.',
   'settings.ui_sounds_desc': 'Bật hoặc tắt âm báo, âm thanh khi vào–rời phòng và âm chạm.',
   'settings.reverb_desc': 'Điều chỉnh độ vang và cộng hưởng của âm thanh.',
   'settings.eq_desc': 'Điều chỉnh âm sắc. Hãy dùng cùng với điều khiển âm lượng.',
@@ -156,7 +164,7 @@ const vi: Record<I18nKey, string> = {
   'settings.light': 'Sáng',
   'player.visualizer_circular': 'Vòng tròn',
   'player.visualizer_spectrum': 'Phổ',
-  'settings.language': 'Cài đặt ngôn ngữ',
+  'settings.language': 'Ngôn ngữ · Language',
   'settings.language_select': 'Chọn',
   'settings.language_system': 'Hệ thống',
   'settings.language_dialog_title': 'Chọn ngôn ngữ',
@@ -244,12 +252,19 @@ const vi: Record<I18nKey, string> = {
   'player.play_speakers': 'Dùng làm loa',
   'player.auto_sync_label': 'Tự động (ms)',
   'player.manual_sync_label': 'Đồng bộ thủ công (ms)',
+  'player.manual_sync_hint': 'Nhấn + nếu thiết bị này phát chậm, hoặc - nếu phát nhanh hơn',
 
   // Playlist
   'playlist.jump_to_current': 'Đi tới mục đang phát',
   'playlist.item_tracks_aria': 'Các mục trong {{title}}',
   'playlist.reorder_handle': 'Sắp xếp lại {{title}}, vị trí {{position}}',
+  'playlist.move_up': 'Di chuyển lên',
+  'playlist.move_down': 'Di chuyển xuống',
   'playlist.reorder_position': '{{title}}, vị trí {{position}} trên {{total}}',
+  'playlist.reorder_lifted':
+    'Đã nhấc lên. {{title}}, vị trí {{position}} trên {{total}}. Di chuyển bằng phím mũi tên hoặc nút Di chuyển lên và Di chuyển xuống, rồi nhấn lại tay nắm để thả.',
+  'playlist.reorder_dropped': 'Đã thả. {{title}}, vị trí {{position}} trên {{total}}',
+  'playlist.reorder_cancelled': 'Đã hủy sắp xếp lại. {{title}}, vị trí {{position}} trên {{total}}',
   'playlist.reorder_failed': 'Không thể di chuyển mục',
   'playlist.repeat_all': 'Đã bật lặp tất cả các mục',
   'playlist.repeat_one': 'Đã bật lặp mục hiện tại',
@@ -266,7 +281,7 @@ const vi: Record<I18nKey, string> = {
   'playlist.selected_count': '{{count}} được chọn',
   'playlist.slots_title': 'Nhiều danh sách phát',
   'playlist.slots_subtitle':
-    'Bạn có thể dùng nhiều danh sách phát để chuyển nhanh giữa các bộ bản nhạc.',
+    'Bạn có thể dùng nhiều danh sách phát để chuyển nhanh giữa các nhóm mục.',
   'playlist.slot_tracks': '{{count}} mục',
   'playlist.move_title': 'Di chuyển {{count}} mục',
   'playlist.copy_action': 'Sao chép',
@@ -302,7 +317,7 @@ const vi: Record<I18nKey, string> = {
   'connect.kick_member_message': 'Mời tất cả thiết bị đang kết nối với tên {{name}} ra khỏi phòng?',
   'connect.device_toggle': 'Thiết bị đã kết nối của {{name}}',
   'connect.device_label': 'Thiết bị {{platform}} ({{code}})',
-  'connect.platform_other': 'Khác',
+  'connect.device_label_other': 'Thiết bị khác ({{code}})',
   'connect.current_device': 'Thiết bị này',
   'connect.no_session': 'Hãy tạo phòng trước',
   'connect.generating_qr': 'Đang tạo mã QR...',
@@ -354,9 +369,9 @@ const vi: Record<I18nKey, string> = {
   'demo.prompt_cta': 'Bắt đầu trải nghiệm',
   'demo.prompt_later': 'Để sau',
   'demo.try_later_toast': 'Bạn có thể trải nghiệm ứng dụng bất cứ lúc nào từ thẻ Trợ giúp',
-  'demo.track_info': 'Thông tin bản nhạc',
+  'demo.track_info': 'Thông tin mục',
   'demo.exit': 'Thoát trải nghiệm',
-  'demo.credit': 'Bản nhạc demo',
+  'demo.credit': 'Mục demo',
   'demo.role_title': 'Đặt vai trò cho thiết bị này',
   'demo.effects_title': 'Thử hiệu ứng',
   'demo.reverb': 'Độ vang',
@@ -365,7 +380,7 @@ const vi: Record<I18nKey, string> = {
   'demo.surround': 'Âm thanh vòm',
   'demo.role_bass_short': 'Trầm',
   'demo.role_center_short': 'Giữa',
-  'demo.step_nav_label': 'Các bước demo',
+  'demo.step_nav_label': 'Các bước trải nghiệm',
   'demo.step_connect': '1. Kết nối',
   'demo.step_role': '2. Đặt vai trò',
   'demo.step_effects': '3. Hiệu ứng',
@@ -374,16 +389,17 @@ const vi: Record<I18nKey, string> = {
   'demo.session_subtitle': 'Bạn có thể mời thiết bị khác bất cứ lúc nào.',
   'demo.session_body_connected':
     'Hiện có {{count}} thiết bị đang kết nối.\nHãy đặt vai trò cho từng thiết bị.',
-  'demo.session_body_alone': 'Hiện chỉ thiết bị này đang phát.\nHãy mời thiết bị khác.',
+  'demo.session_body_alone': 'Hiện chỉ có thiết bị này đang kết nối.\nHãy mời thiết bị khác.',
   'demo.effects_step_title': 'Tự tạo trải nghiệm âm thanh cao cấp của riêng bạn.',
   'demo.effects_step_subtitle':
     'Bạn có thể tinh chỉnh các hiệu ứng âm học nâng cao này bất cứ lúc nào trong Cài đặt.',
   'demo.finish_step_title': 'Tất cả đã sẵn sàng!',
   'demo.finish_step_subtitle': 'Bắt đầu ngay và cùng phát nội dung!',
-  'demo.track_list_label': 'Danh sách bài demo',
+  'demo.track_list_label': 'Danh sách mục demo',
   'demo.host_only_exit': 'Chỉ chủ phòng mới có thể nhấn nút này',
+  'demo.host_ended': 'Chủ phòng đã kết thúc phần trải nghiệm',
   'demo.external_playback_stopped':
-    'Chế độ demo đã dừng phát YouTube hoặc âm thanh hệ thống hiện tại',
+    'Phần trải nghiệm đã dừng phát YouTube hoặc âm thanh hệ thống hiện tại',
   'setup.how_to_connect': 'Cách kết nối',
   'setup.set_role': 'Đặt vai trò cho thiết bị này',
   'setup.what_sound': 'Thiết bị này sẽ phát gì?',
@@ -429,7 +445,7 @@ const vi: Record<I18nKey, string> = {
   'youtube.watch_together': 'Xem YouTube cùng nhau',
   'youtube.ready': 'YouTube đã sẵn sàng!\nNhấn Phát',
   'youtube.thumbnail': 'Ảnh xem trước YouTube',
-  'youtube.load_fail': 'Không tải được API YouTube\nKiểm tra kết nối!',
+  'youtube.load_fail': 'Không tải được YouTube\nVui lòng kiểm tra kết nối internet',
   'youtube.video_unavailable': 'Video không khả dụng, chuyển sang mục tiếp theo',
   'youtube.load_timeout': 'Đã hết thời gian chờ tải YouTube\nVui lòng thử lại',
   'youtube.invalid_link': 'Liên kết YouTube không hợp lệ',
@@ -438,17 +454,23 @@ const vi: Record<I18nKey, string> = {
   'youtube.enter_source_toast': 'Nhập liên kết YouTube hoặc từ khóa tìm kiếm',
   'youtube.fetching_info': 'Đang tải thông tin video...',
   'youtube.fetch_failed': 'Không thể tải thông tin video',
+  'youtube.link_refused':
+    'Không thể thêm liên kết này\nCó thể liên kết là riêng tư, đã bị xóa hoặc không được phép phát ngoài YouTube',
+  'youtube.playlist_too_long': 'Danh sách phát quá dài\nCó thể thêm tối đa 5.000 video',
+  'youtube.playlist_name_unknown': 'Không có tên danh sách phát, nhưng vẫn có thể thêm',
+  'youtube.playlist_refused_video_added': 'Không thể tải danh sách phát, chỉ thêm video này',
   'youtube.enter_link_toast': 'Vui lòng nhập liên kết YouTube',
-  'youtube.open_link': 'Mở liên kết YouTube',
   'youtube.tap_to_play': 'CHẠM ĐỂ PHÁT',
   'youtube.added_to_playlist': 'Đã thêm vào danh sách phát',
   'youtube.loading_large_playlist': 'Đang tải danh sách phát lớn...',
   'youtube.indexing_playlist': 'Đang phân tích các mục trong danh sách phát...',
   'youtube.search_button': 'Tìm kiếm',
   'youtube.search_prompt': 'Nhấn Enter hoặc Tìm kiếm để tìm video',
+  'youtube.search_prompt_long': 'Nhấn Enter hoặc Tìm kiếm để tìm bằng 120 ký tự đầu tiên',
   'youtube.searching': 'Đang tìm trên YouTube...',
   'youtube.search_no_results': 'Không tìm thấy video',
-  'youtube.search_failed': 'Tìm kiếm YouTube không khả dụng',
+  'youtube.search_failed': 'Không thể tìm kiếm trên YouTube\nHãy thử lại sau',
+  'youtube.search_limited': 'Hiện không thể tìm kiếm\nDán liên kết YouTube để thêm',
   'youtube.search_selected': 'Video đã chọn sẵn sàng để thêm',
   'youtube.search_results': 'Kết quả tìm kiếm YouTube',
   'youtube.live_sync_warning': 'Luồng phát trực tiếp khó đồng bộ chính xác',
@@ -463,10 +485,10 @@ const vi: Record<I18nKey, string> = {
   'network.op_revoked': 'Đã thu hồi quyền quản trị',
 
   // Transfer
-  'transfer.demo_loading': 'Đang tải bài demo từ máy chủ...',
-  'transfer.demo_loaded': 'Bài demo đã sẵn sàng',
-  'transfer.demo_load_fail': 'Không thể tải bài demo:',
-  'transfer.demo_loading_short': 'Đang tải bài demo...',
+  'transfer.demo_loading': 'Đang tải mục demo từ máy chủ...',
+  'transfer.demo_loaded': 'Mục demo đã sẵn sàng',
+  'transfer.demo_load_fail': 'Không thể tải phần trải nghiệm\nHãy thử lại sau',
+  'transfer.demo_loading_short': 'Đang tải mục demo...',
   'transfer.file_requesting': 'Đang yêu cầu tệp...',
   'transfer.file_sending': 'Đang gửi tệp...',
   'transfer.file_wait': 'Đang chờ tệp...\nVui lòng đợi',
@@ -513,11 +535,11 @@ const vi: Record<I18nKey, string> = {
   'system_audio.connection_unstable':
     'Kết nối âm thanh hệ thống của {{name}} không ổn định\nĐang thử khôi phục',
   'system_audio.capture_denied': 'Chia sẻ âm thanh đã bị hủy',
-  'system_audio.no_audio_track': '"Chia sẻ âm thanh" chưa được bật\nVui lòng thử lại',
+  'system_audio.no_audio_track': 'Chưa bật âm thanh trong cửa sổ chia sẻ\nHãy bật lên rồi thử lại',
   'system_audio.stop': 'Dừng chia sẻ',
   'system_audio.stop_compact': 'Dừng',
   'system_audio.started':
-    'Âm thanh hệ thống có thể có độ trễ nhẹ\nHãy giảm âm lượng nguồn nếu có thể',
+    'Âm thanh hệ thống có thể có độ trễ nhẹ\nHãy giảm âm lượng thiết bị này hết mức có thể',
   'system_audio.stopped': 'Chia sẻ âm thanh hệ thống đã kết thúc\nĐang tiếp tục danh sách phát',
   'system_audio.host_channel_locked': 'Không thể đổi vai trò khi chia sẻ âm thanh hệ thống',
   'system_audio.effects_guest_only':
@@ -555,6 +577,8 @@ const vi: Record<I18nKey, string> = {
   'toast.host_ended_connection': 'Chủ phòng đã kết thúc kết nối',
   'toast.host_background_blocked':
     'Thiết bị của chủ phòng đã chuyển sang nền\nCó thể điều khiển khi chủ phòng mở lại ứng dụng',
+  'toast.host_demo_blocked':
+    'Chủ phòng đang mở phần trải nghiệm\nVui lòng thử lại sau khi kết thúc',
   'toast.host_unresponsive_chat': 'Không thể gửi tin nhắn\nThiết bị của chủ phòng không phản hồi',
   'toast.host_unresponsive_blocked': 'Không thể gửi yêu cầu\nThiết bị của chủ phòng không phản hồi',
   'toast.announcement_available': 'Có thông báo mới\nHãy kiểm tra khung trò chuyện',
@@ -563,6 +587,7 @@ const vi: Record<I18nKey, string> = {
   'toast.settings_sync_enabled': 'Đồng bộ cài đặt đang bật',
   'toast.settings_sync_admin_required':
     'Đồng bộ cài đặt đang bật\nĐể chỉ đổi thiết bị này, hãy tắt trong Cài đặt',
+  'toast.language_load_failed': 'Không tải được ngôn ngữ\nVui lòng kiểm tra kết nối internet',
   'toast.virtual_bass_on': 'Âm trầm ảo đang bật',
   'toast.virtual_bass_off': 'Âm trầm ảo đang tắt',
   'toast.virtual_treble_on': 'Âm cao ảo đang bật',
@@ -610,7 +635,7 @@ const vi: Record<I18nKey, string> = {
     'Vừa thử đồng bộ tự động\nNếu vẫn thấy trễ, hãy chỉnh giá trị ngay',
   'toast.playlist_ended': 'Nội dung cuối cùng đã kết thúc',
   'toast.connection_closing': 'Mất kết nối, cài đặt chưa được đồng bộ',
-  'toast.host_changed_setting': 'Cài đặt đã thay đổi',
+  'toast.host_changed_setting': 'Âm lượng hoặc hiệu ứng âm thanh của phòng đã thay đổi',
   'toast.session_mismatch': 'Phiên không khớp\nTruyền tệp sẽ thử lại',
 
   // Error
@@ -635,13 +660,13 @@ const vi: Record<I18nKey, string> = {
   'error.peer_unavailable': 'Không tìm thấy phòng\nVui lòng kiểm tra lại mã',
   'error.host_left': 'Có vẻ chủ phòng đã rời phòng',
   'error.network_issue': 'Có vấn đề mạng\nVui lòng kiểm tra kết nối internet',
-  'error.signal_server_fail':
-    'Không thể kết nối với máy chủ điều phối kết nối\nVui lòng thử lại sau',
+  'error.signal_server_fail': 'Không thể kết nối với máy chủ phòng\nVui lòng thử lại sau',
   'error.server_disconnected': 'Đã ngắt kết nối với máy chủ',
   'error.session_id_unavailable': 'ID phòng không khả dụng\nVui lòng thử lại',
-  'error.webrtc_failed': 'Kết nối WebRTC thất bại\nKiểm tra cài đặt trình duyệt',
+  'error.webrtc_failed':
+    'Không thể kết nối các thiết bị với nhau\nHãy thử mạng hoặc trình duyệt khác',
   'error.browser_unsupported':
-    'Trình duyệt này không hỗ trợ kết nối thời gian thực\nHãy thử Chrome hoặc Safari',
+    'Trình duyệt này không hỗ trợ kết nối thời gian thực\nHãy thử phiên bản mới nhất của Chrome hoặc Safari',
   'error.ssl_required': 'Cần kết nối an toàn (HTTPS)',
   'error.room_password_required': 'Phòng này yêu cầu mật khẩu.',
   'error.room_password_invalid': 'Mật khẩu phòng không khớp.',
@@ -650,7 +675,7 @@ const vi: Record<I18nKey, string> = {
   // Dialog
   'dialog.large_room_file.title': 'Chia sẻ tệp trong phòng lớn',
   'dialog.large_room_file.message':
-    'Trên cùng một mạng, truyền tệp trực tiếp ổn định với tối đa 8 thiết bị của người tham gia, không tính thiết bị của chủ phòng. Trong phòng cùng mạng lớn hơn, tệp có thể được phân phối qua Cloudflare R2.\n\nTiếp tục?',
+    'Có hơn 8 thiết bị của người tham gia trên cùng một mạng, nên tệp được gửi qua một máy chủ trên Internet. Việc này có thể lâu hơn và không thể gửi tệp trên 200 MB.\n\nTiếp tục?',
   'dialog.continue': 'Tiếp tục',
   'dialog.file_drop.title': 'Thêm tệp trên thiết bị',
   'dialog.file_drop.message': 'Thêm {{count}} tệp?',
@@ -660,7 +685,7 @@ const vi: Record<I18nKey, string> = {
   'dialog.return_home_detail': 'Bạn sẽ ngắt kết nối khỏi phòng hiện tại.',
   'dialog.return_home_host_detail':
     'Nếu bạn rời đi, phòng sẽ đóng và mọi người sẽ bị ngắt kết nối.',
-  'dialog.return_home_uploads': '{{count}} bản nhạc đang tải lên sẽ bị hủy.',
+  'dialog.return_home_uploads': '{{count}} mục đang tải lên sẽ bị hủy.',
   'dialog.leaving_session': 'Đang rời phòng...',
   'dialog.refreshing_session': 'Đang làm mới phòng...',
   'dialog.background_resume_title': 'Ứng dụng vừa chuyển sang nền',
@@ -683,9 +708,9 @@ const vi: Record<I18nKey, string> = {
   'dialog.keep_waiting': 'Tiếp tục chờ',
   'dialog.keep_open_title': 'Hãy giữ ứng dụng luôn mở',
   'dialog.keep_open_message':
-    'Bản nhạc YouTube có thể bị dừng hoặc lệch đồng bộ khi bạn chuyển sang ứng dụng khác hoặc tắt màn hình.\nNếu thiết bị của chủ phòng chuyển sang nền, cả phòng có thể dừng lại.',
+    'Mục YouTube có thể bị dừng hoặc lệch đồng bộ khi bạn chuyển sang ứng dụng khác hoặc tắt màn hình.\nNếu thiết bị của chủ phòng chuyển sang nền, cả phòng có thể dừng lại.',
   'dialog.keep_open_message_pro':
-    'Bản nhạc YouTube có thể bị dừng hoặc lệch đồng bộ khi bạn chuyển sang ứng dụng khác hoặc tắt màn hình.',
+    'Mục YouTube có thể bị dừng hoặc lệch đồng bộ khi bạn chuyển sang ứng dụng khác hoặc tắt màn hình.',
   'dialog.sw_update_title': 'Cập nhật',
   'dialog.sw_update_msg': 'Phiên bản mới đã sẵn sàng\nLàm mới để cập nhật',
   'dialog.sw_update_apply': 'Áp dụng',
@@ -697,6 +722,7 @@ const vi: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE đã được cập nhật.\nLàm mới để tiếp tục sử dụng bình thường.',
   'dialog.reconnect_ask': 'Bạn muốn kết nối lại?',
+  'dialog.last_message_unconfirmed': 'Tin nhắn cuối của bạn có thể chưa được gửi đến',
   'dialog.reconnect': 'Kết nối lại',
   'dialog.go_back': 'Quay lại',
   'dialog.step_next': 'Tiếp theo',
@@ -744,7 +770,7 @@ const vi: Record<I18nKey, string> = {
     'Phòng này được liên kết với tài khoản khác. Nếu cần thay đổi, hãy yêu cầu quản trị viên chuyển quyền sở hữu.',
   'pro.claim_account_capacity_title': 'Tài khoản này không thể liên kết thêm phòng',
   'pro.claim_account_capacity_message':
-    'Tài khoản đã đạt giới hạn phòng PRO được liên kết. Hãy xóa một liên kết hiện có rồi yêu cầu liên kết mới.',
+    'Tài khoản này đã đạt giới hạn phòng PRO được kết nối. Hãy gỡ một phòng khỏi tài khoản này rồi yêu cầu liên kết mới.',
   'pro.claim_failed_title': 'Không thể hoàn tất yêu cầu',
   'pro.claim_failed_message':
     'Để đảm bảo an toàn, liên kết này không được thử lại. Hãy yêu cầu quản trị viên phòng cấp liên kết mới.',
@@ -800,20 +826,20 @@ const vi: Record<I18nKey, string> = {
   'pro.upload.file_too_large': 'Tệp này vượt quá giới hạn 200 MB cho mỗi tệp.',
   'pro.upload.quota_exceeded': 'Phòng PRO này đã dùng hết giới hạn lưu trữ 1 GB.',
   'pro.upload.playlist_full': 'Danh sách phát đã đầy.',
-  'pro.upload.room_capacity': 'Phòng PRO này không thể chứa thêm bản nhạc.',
+  'pro.upload.room_capacity': 'Phòng PRO này không thể chứa thêm mục nào.',
   'pro.upload.room_state_limit':
     'Phòng PRO này hiện không thể nhận thêm thay đổi. Vui lòng chọn lại tệp sau một lát.',
   'pro.upload.pending_limit':
     'Phòng PRO này có quá nhiều lượt tải lên chưa hoàn tất. Vui lòng thử lại sau một lát.',
   'pro.upload.playlist_switched':
-    'Một danh sách phát khác đã được kích hoạt trước khi bản nhạc này được thêm. Vui lòng chọn lại tệp.',
+    'Một danh sách phát khác đã được kích hoạt trước khi mục này được thêm. Vui lòng chọn lại tệp.',
   'pro.upload.permission_required': 'Cần quyền quản lý nội dung.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Đang hoàn tất tải lên {{current}}/{{total}}',
-  'pro.upload.batch_progress': 'Đang tải các bản nhạc lên {{current}}/{{total}}',
-  'pro.upload.batch_failed_title': 'Không thể tải lên một số bản nhạc',
+  'pro.upload.batch_progress': 'Đang tải các mục lên {{current}}/{{total}}',
+  'pro.upload.batch_failed_title': 'Không thể tải lên một số mục',
   'pro.upload.batch_failed_message':
-    'Không thể tải lên {{failed}} trong số {{total}} bản nhạc đã yêu cầu.',
+    'Không thể tải lên {{failed}} trong số {{total}} mục đã yêu cầu.',
   'pro.upload.cancel_file': 'Hủy tải lên {{name}}',
   'pro.upload.confirming_file': 'Đang hoàn tất tải lên {{name}}',
   'pro.downloading': 'Đang tải tệp...',
@@ -843,6 +869,7 @@ const vi: Record<I18nKey, string> = {
   'chat.cmd_slowmode_off': 'Đã tắt chế độ chậm',
   'chat.cmd_slowmode_wait': 'Chờ {{sec}} giây trước khi gửi',
   'chat.cmd_notice_prefix': 'Thông báo',
+  'chat.cmd_notice_off': 'Đã gỡ thông báo cho mọi người',
   'chat.system_sender': 'HỆ THỐNG',
   'chat.bot_unavailable': 'BOT chỉ dùng được trong phòng PRO',
   'chat.bot_processing': 'BOT đang xử lý yêu cầu...',
@@ -859,7 +886,7 @@ const vi: Record<I18nKey, string> = {
     'Mục này có dung lượng rất lớn và có thể không phát được trên một số thiết bị.',
   'chat.device_track_unavailable_system_message': 'Thiết bị này không thể phát mục hiện tại.',
   'chat.system_audio_started_system_message':
-    'Chia sẻ âm thanh hệ thống đã bắt đầu. Có một chút độ trễ giữa thiết bị của chủ phòng và thiết bị của người tham gia là bình thường. Hãy giảm âm lượng thiết bị của chủ phòng xuống mức thấp nhất có thể để tránh tiếng vọng.',
+    'Chia sẻ âm thanh hệ thống đã bắt đầu. Có một chút độ trễ giữa thiết bị của chủ phòng và thiết bị của người tham gia là bình thường. Nên giảm âm lượng thiết bị của chủ phòng hết mức có thể để tránh tiếng vọng.',
   'chat.system_audio_stopped_system_message':
     'Chia sẻ âm thanh hệ thống đã kết thúc. Chủ phòng hãy tăng lại âm lượng để thiết bị của mình tiếp tục làm loa.',
   'chat.remote_upload_limited_system_message':
@@ -873,12 +900,16 @@ const vi: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Thiết bị của chủ phòng không phản hồi. Phòng có thể không ổn định',
   'chat.host_back_system_message': 'Chủ phòng đã quay lại',
+  'chat.missed_while_disconnected':
+    'Không thể hiển thị tin nhắn được gửi trong lúc bạn mất kết nối',
   'chat.pinned_close': 'Ẩn thông báo',
   'chat.cmd_whisper_from': 'Tin riêng từ {{name}}',
   'chat.cmd_whisper_to': 'Tin riêng tới {{name}}',
+  'chat.preview_whisper_from': 'Tin riêng từ {{name}}',
+  'chat.preview_whisper_to': 'Tin riêng tới {{name}}',
   'chat.cmd_target_not_found': 'Không tìm thấy đối tượng: {{target}}',
   'chat.cmd_no_permission': 'Bạn không có quyền',
-  'chat.cmd_nick_changed': 'Tên đã đổi thành {{name}}',
+  'chat.cmd_nick_changed': 'Đã đổi biệt danh thành {{name}}',
   'chat.cmd_already_op': '{{name}} đã là quản trị viên',
   'chat.cmd_not_op': '{{name}} không phải quản trị viên',
   'chat.cmd_help_title': 'Lệnh khả dụng',
@@ -897,7 +928,7 @@ const vi: Record<I18nKey, string> = {
   'chat.cmd_u_slowmode': '/slowmode [giây]',
   'chat.cmd_u_w': '/w [thiết bị] [tin nhắn]',
   'chat.cmd_u_whisper': '/whisper [thiết bị] [tin nhắn]',
-  'chat.cmd_u_notice': '/notice [tin nhắn]',
+  'chat.cmd_u_notice': '/notice [tin nhắn | off]',
   'chat.cmd_u_nick': '/nick [tên mới]',
   'chat.cmd_u_kick': '/kick [thiết bị]',
   'chat.cmd_u_op': '/op [thiết bị]',
@@ -925,6 +956,7 @@ const vi: Record<I18nKey, string> = {
   'chat.debug_copied':
     'Thông tin gỡ lỗi đã được sao chép\nHãy gửi cho nhà phát triển nếu bạn tìm thấy lỗi',
   'chat.seek_to': 'Chuyển đến {{time}}',
+  'chat.seek_past_end': 'Mục này ngắn hơn {{time}}',
   'chat.copied': 'Đã sao chép tin nhắn',
   'chat.copy_hint': 'Nhấn Enter để sao chép tin nhắn này',
   'chat.peer_connected': '{{name}} đã tham gia',
@@ -942,17 +974,17 @@ const vi: Record<I18nKey, string> = {
   'chat.limit_reached': 'Tin nhắn đã đạt độ dài tối đa',
   'chat.scroll_to_bottom': 'Cuộn xuống cuối',
   'help.install_app_html':
-    'Bạn thích MUSIXQUARE? Bạn có thể cài đặt như một ứng dụng.<ul class="help-list"><li><strong>iOS:</strong> Chia sẻ → Thêm vào Màn hình chính</li><li><strong>Android:</strong> Menu → Cài đặt ứng dụng</li><li><strong>Windows:</strong> Biểu tượng cài đặt trên thanh địa chỉ</li><li><strong>macOS:</strong> Chia sẻ → Thêm vào Dock</li></ul>',
+    'Bạn thích MUSIXQUARE? Bạn có thể cài đặt như một ứng dụng.<ul class="help-list"><li><strong>iOS:</strong> Chia sẻ → Thêm vào Màn hình chính</li><li><strong>Android:</strong> Menu → Cài đặt ứng dụng</li><li><strong>Windows / macOS (Chrome, Edge):</strong> Biểu tượng cài đặt trên thanh địa chỉ</li><li><strong>macOS (Safari):</strong> Chia sẻ → Thêm vào Dock</li></ul>',
   'help.local_recommended_html':
-    'Chia sẻ âm thanh ổn định nhất trên cùng một mạng.<ul class="help-list"><li>Người tham gia từ xa có thể dùng cùng các tính năng, nhưng mỗi tệp tối đa 200 MB và chia sẻ âm thanh hệ thống tự động kết thúc sau 2 giờ.</li><li>Người tham gia từ xa kết nối qua máy chủ trên internet, nên độ trễ có thể tăng hoặc việc nhận dữ liệu có thể thất bại tùy điều kiện mạng.</li><li>VPN hoặc mạng bị hạn chế có thể khiến kết nối không ổn định.</li></ul>',
+    'Chia sẻ âm thanh ổn định nhất trên cùng một mạng.<ul class="help-list"><li>Người tham gia từ xa có thể dùng cùng các tính năng, nhưng mỗi tệp tối đa 200 MB và chia sẻ âm thanh hệ thống tự động kết thúc sau 2 giờ.</li><li>Người tham gia từ xa kết nối qua Internet, nên âm thanh có thể đến chậm hoặc không đến tùy điều kiện mạng.</li><li>VPN hoặc mạng bị hạn chế có thể khiến kết nối không ổn định.</li></ul>',
   'setup.how_to_connect_html':
     'Nhập <strong>mã 6 chữ số</strong> từ chủ phòng để kết nối.<ul class="help-list"><li><strong>Chủ phòng:</strong> “Tạo phòng” → kiểm tra mã</li><li><strong>Người tham gia:</strong> “Tham gia phòng” → nhập mã</li><li>Có thể kết nối tối đa <strong>100 thiết bị, bao gồm cả thiết bị của chủ phòng</strong>.</li></ul>',
   'player.play_speakers_html':
-    'Mỗi người tham gia chọn một <strong>vai trò (kênh đầu ra)</strong>.<ul class="help-list"><li><strong>Giữa:</strong> Đầu ra stereo (mặc định)</li><li><strong>Trái:</strong> Đầu ra kênh <bdi dir="ltr">L</bdi></li><li><strong>Phải:</strong> Đầu ra kênh <bdi dir="ltr">R</bdi></li><li><strong>Trầm:</strong> Đầu ra trộn tần số thấp</li></ul>Bạn có thể đổi vai trò bất cứ lúc nào trong <strong>Cài đặt</strong>.',
+    'Mỗi người tham gia chọn một <strong>vai trò</strong>.<ul class="help-list"><li><strong>Giữa:</strong> Âm thanh trái và phải cùng lúc (mặc định)</li><li><strong>Trái:</strong> Chỉ âm thanh bên trái</li><li><strong>Phải:</strong> Chỉ âm thanh bên phải</li><li><strong>Trầm:</strong> Chỉ âm trầm</li></ul>Bạn có thể đổi vai trò bất cứ lúc nào trong <strong>Cài đặt</strong>.',
   'player.play_media_action_html':
-    'Chủ phòng có 3 tùy chọn.<ul class="help-list"><li><strong>Mở tệp trên thiết bị:</strong> Chọn nhạc từ thiết bị của bạn. Hỗ trợ đồng bộ chính xác</li><li><strong>YouTube cùng nhau:</strong> Hỗ trợ video và danh sách phát. Không hỗ trợ tách kênh và hiệu ứng âm thanh</li><li><strong>Chia sẻ âm thanh hệ thống:</strong> Khả dụng khi chủ phòng dùng trình duyệt dựa trên Chromium trên máy tính (Chrome, Edge, v.v.)</li></ul>',
+    'Chủ phòng và quản trị viên có quyền “Quản lý nội dung” có thể chọn nội dung phát.<ul class="help-list"><li><strong>Mở tệp trên thiết bị:</strong> Chọn tệp nhạc từ thiết bị của bạn. Các tệp này được đồng bộ chính xác.</li><li><strong>YouTube:</strong> Chọn video hoặc danh sách phát. Không thể tách âm thanh trái và phải hay dùng hiệu ứng âm thanh.</li><li><strong>Âm thanh hệ thống:</strong> Chỉ dành cho chủ phòng, trong trình duyệt dựa trên Chromium trên máy tính (Chrome, Edge, v.v.). Có thể kết nối tối đa 4 thiết bị, bao gồm cả thiết bị đang chia sẻ.</li></ul>',
   'help.need_help_html':
-    '<ul class="help-list"><li><strong>Đã nhập mã nhưng không kết nối được:</strong> Kiểm tra mã rồi thử lại sau giây lát. Mạng công ty, trường học hoặc VPN có thể hạn chế kết nối.</li><li><strong>Kết nối không ổn định:</strong> Người tham gia cùng mạng nên ở gần bộ định tuyến hơn, còn người tham gia từ xa nên dùng kết nối Internet ổn định.</li><li><strong>Vấn đề khác:</strong> Kiểm tra trạng thái mạng và khởi động lại ứng dụng trên tất cả thiết bị. Nếu có câu hỏi, hãy xem <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> hoặc liên hệ qua email ở cuối trang.</li></ul>',
+    '<ul class="help-list"><li><strong>Đã nhập mã nhưng không kết nối được:</strong> Kiểm tra mã rồi thử lại sau giây lát. Mạng công ty, trường học hoặc VPN có thể hạn chế kết nối.</li><li><strong>Kết nối không ổn định:</strong> Người tham gia cùng mạng nên ở gần bộ định tuyến hơn, còn người tham gia từ xa nên dùng kết nối Internet ổn định.</li><li><strong>Không có tiếng:</strong> Tăng âm lượng trên thiết bị và trong ứng dụng. Trên iPhone, hãy tắt cả chế độ im lặng.</li><li><strong>Các thiết bị phát lệch nhau:</strong> Nhấn “Đồng bộ”. Nếu một thiết bị vẫn chậm hoặc nhanh hơn, hãy chỉnh giá trị của thiết bị đó trong cửa sổ vừa mở.</li><li><strong>Vấn đề khác:</strong> Kiểm tra trạng thái mạng và khởi động lại ứng dụng trên tất cả thiết bị. Xem <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">trang trạng thái</a> để biết dịch vụ có đang hoạt động không. Nếu có câu hỏi, hãy xem <a href="/faq" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">FAQ</a> hoặc liên hệ qua email ở cuối trang.</li></ul>',
   'setup.invite_share_desc_html':
     'Kết nối không dây nhiều thiết bị<br>để tạo một hệ thống âm thanh mạnh mẽ.<br>Dùng mã mời 6 chữ số để kết nối.',
   'setup.play_together_desc_html':
@@ -961,10 +993,10 @@ const vi: Record<I18nKey, string> = {
     'Đặt vai trò cho từng thiết bị.<br>Phát riêng âm thanh trái và phải<br>và cảm nhận âm trầm sâu từ loa siêu trầm.',
   'setup.advanced_audio_desc_html':
     'Áp dụng độ vang, bộ cân bằng, hiệu ứng ảo<br>và các hiệu ứng khác cho cả hệ thống<br>theo cài đặt của chủ phòng.',
-  'youtube.enter_link_desc_html': 'Chỉ có thể phát video hoặc danh sách phát công khai.',
+  'youtube.enter_link_desc_html': 'Không thể phát video và danh sách phát riêng tư.',
   'legal.title': 'Lưu ý về dịch vụ',
   'legal.content_html':
-    '<strong>Chính sách quyền riêng tư</strong><br><span data-legal-standard-storage>Trong cùng mạng, phần lớn nội dung phiên truyền thẳng giữa các thiết bị. Máy chủ signaling chỉ tạm xử lý thông tin vận hành phòng, xác thực và kết nối lại; một phần dữ liệu phiên từ xa/quy mô lớn đi qua Cloudflare. Tệp từ xa được lưu tạm tối đa 24 giờ trong kho Cloudflare riêng tư; chỉ người tham gia phòng có quyền tải xuống tạm thời. MUSIXQUARE không truy cập, phân tích hay lưu dữ liệu ngoài mục đích cung cấp, vận hành và bảo mật dịch vụ.</span><span data-legal-pro-storage>Cloudflare lưu trạng thái phiên, thành viên, danh sách phát, phát lại và tải lên cần cho hoạt động của phòng PRO. Tệp gốc của danh sách phát được lưu trong kho Cloudflare riêng tư; chỉ người tham gia phòng được tải xuống qua URL ngắn hạn. Tệp bị xóa khi quản trị viên phòng gỡ khỏi danh sách phát hoặc đơn vị vận hành xóa dữ liệu phòng. MUSIXQUARE không truy cập, phân tích hay lưu dữ liệu ngoài mục đích cung cấp, vận hành và bảo mật dịch vụ.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tìm hiểu thêm</a><br><br><strong>Thông báo bản quyền</strong><br>Nội dung được chia sẻ qua MUSIXQUARE thuộc về các chủ sở hữu quyền tương ứng. Chia sẻ âm thanh hệ thống và chia sẻ tệp dành cho mục đích sử dụng cá nhân. Người dùng chịu trách nhiệm về việc phân phối trái phép hoặc truyền phát công khai nội dung có bản quyền. Chia sẻ YouTube dùng phương thức phát chính thức, còn lượt xem và xử lý quyền tuân theo chính sách của dịch vụ đó và cài đặt của chủ sở hữu quyền. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tìm hiểu thêm</a><br><br><strong>Tuyên bố miễn trừ</strong><br>MUSIXQUARE được cung cấp miễn phí. Một số tính năng phụ thuộc vào dịch vụ bên ngoài như YouTube hoặc Cloudflare, nên có thể xuất hiện giới hạn tạm thời nếu các dịch vụ đó thay đổi hoặc ngừng hoạt động. Đồng bộ âm thanh thời gian thực và chất lượng chia sẻ từ xa có thể thay đổi rất nhiều tùy mạng, chính sách trình duyệt và hiệu năng thiết bị. Có thể phát sinh phí dữ liệu di động khi không dùng Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tìm hiểu thêm</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Giới thiệu</a> · <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Lịch sử</a> · <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Thiết kế</a> · <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dịch</a> · <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a> · <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
+    '<strong>Chính sách quyền riêng tư</strong><br><span data-legal-standard-storage>Trong cùng mạng, phần lớn nội dung phiên truyền thẳng giữa các thiết bị. Máy chủ signaling chỉ tạm xử lý thông tin vận hành phòng, xác thực và kết nối lại; một phần dữ liệu phiên từ xa/quy mô lớn đi qua Cloudflare. Tệp từ xa được lưu tạm tối đa 24 giờ trong kho Cloudflare riêng tư; chỉ người tham gia phòng có quyền tải xuống tạm thời. MUSIXQUARE không truy cập, phân tích hay lưu dữ liệu ngoài mục đích cung cấp, vận hành và bảo mật dịch vụ.</span><span data-legal-pro-storage>Cloudflare lưu trạng thái phiên, thành viên, danh sách phát, phát lại và tải lên cần cho hoạt động của phòng PRO. Tệp gốc của danh sách phát được lưu trong kho Cloudflare riêng tư; chỉ người tham gia phòng được tải xuống qua URL ngắn hạn. Tệp bị xóa khi quản trị viên phòng gỡ khỏi danh sách phát hoặc đơn vị vận hành xóa dữ liệu phòng. MUSIXQUARE không truy cập, phân tích hay lưu dữ liệu ngoài mục đích cung cấp, vận hành và bảo mật dịch vụ.</span> <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tìm hiểu thêm</a><br><br><strong>Thông báo bản quyền</strong><br>Nội dung được chia sẻ qua MUSIXQUARE thuộc về các chủ sở hữu quyền tương ứng. Chia sẻ âm thanh hệ thống và chia sẻ tệp dành cho mục đích sử dụng cá nhân. Người dùng chịu trách nhiệm về việc phân phối trái phép hoặc truyền phát công khai nội dung có bản quyền. Chia sẻ YouTube dùng phương thức phát chính thức, còn lượt xem và xử lý quyền tuân theo chính sách của dịch vụ đó và cài đặt của chủ sở hữu quyền. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tìm hiểu thêm</a><br><br><strong>Tuyên bố miễn trừ</strong><br>MUSIXQUARE được cung cấp miễn phí. Một số tính năng phụ thuộc vào dịch vụ bên ngoài như YouTube hoặc Cloudflare, nên có thể xuất hiện giới hạn tạm thời nếu các dịch vụ đó thay đổi hoặc ngừng hoạt động. Đồng bộ âm thanh thời gian thực và chất lượng chia sẻ từ xa có thể thay đổi rất nhiều tùy mạng, chính sách trình duyệt và hiệu năng thiết bị. Có thể phát sinh phí dữ liệu di động khi không dùng Wi-Fi. <a href="/terms" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Tìm hiểu thêm</a><br><br><strong>© 2026 MUSIXQUARE</strong><br><a href="/about" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Giới thiệu</a>&nbsp;· <a href="/status" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Trạng thái</a>&nbsp;· <a href="/history" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Lịch sử</a>&nbsp;· <a href="/designsystem" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Thiết kế</a>&nbsp;· <a href="/translate" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Dịch</a>&nbsp;· <a href="https://github.com/hiefny/MUSIXQUARE" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">GitHub</a>&nbsp;· <a href="https://discord.gg/PmmFhGTBsX" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Discord</a><br><a href="mailto:contact@musixquare.com" data-copy-email="contact@musixquare.com" style="color:inherit;text-decoration:none">contact@musixquare.com</a>',
 };
 
 export default vi;

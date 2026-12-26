@@ -8,6 +8,7 @@
 
 import { log } from '../core/log.ts';
 import { isDesktopLayout } from '../core/layout-breakpoints.ts';
+import { playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { getState } from '../core/state.ts';
 import type { PlaylistItem, QueueItemId } from '../types/index.ts';
@@ -18,7 +19,7 @@ import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
 import { setManagedTimer, clearManagedTimer } from '../core/timers.ts';
 import { getYouTubePlayer, setSubItemsLoadError } from '../youtube/_state.ts';
 import { getPlaylistSubItems, getPlaylistSubItemsKey } from '../youtube/queue-manifest.ts';
-import type { PlaylistReorderController } from './playlist-reorder.ts';
+import type { PlaylistReorderController, PlaylistReorderStep } from './playlist-reorder.ts';
 import type { PlaylistRemovalController } from './playlist-removal.ts';
 import {
   createPlaylistFollowController,
@@ -29,6 +30,7 @@ import {
   type PlaylistCurrentJumpController,
   type PlaylistCurrentSelection,
 } from './playlist-current-jump.ts';
+import { capturePlaylistScrollAnchor } from './playlist-scroll-anchor.ts';
 import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setControlHint, setControlUnavailable } from './control-hint.ts';
@@ -75,11 +77,15 @@ const SUB_ITEMS_INITIAL_RENDER_COUNT = 240;
 const SUB_ITEMS_RENDER_BATCH_SIZE = 240;
 
 let _pendingPlaylistUpdate = false;
+/** The queued update builds the list again even where its rows still match. */
+let _pendingPlaylistRebuild = false;
 let _deferredPlaylistUpdate = false;
 let _playlistRaf = 0;
 let _subPlaylistRenderGeneration = 0;
 const _subPlaylistRenderFrames = new Set<number>();
 const _renderedSubPlaylistIds = new WeakMap<HTMLUListElement, readonly string[]>();
+/** What each entry in the list was drawn from (syncRenderedPlaylist). */
+const _renderedEntryKeys = new WeakMap<Element, string>();
 let _pendingProgressiveFocus: {
   list: HTMLElement;
   snapshot: PlaylistFocusSnapshot;
@@ -419,7 +425,7 @@ function renderLeadingSlot(item: PlaylistItem, idx: number, canReorder: boolean)
   return `
     <button type="button" class="track-leading playlist-reorder-handle"
       data-queue-item-id="${escapeHtml(item.queueItemId)}"
-      aria-label="${escapeHtml(label)}" aria-grabbed="false"
+      aria-label="${escapeHtml(label)}"
       aria-keyshortcuts="Space Enter ArrowUp ArrowDown Home End Escape">
       <span class="track-idx" aria-hidden="true">${idx + 1}</span>
       <svg class="playlist-reorder-grip" viewBox="0 0 24 24" aria-hidden="true">
@@ -466,19 +472,17 @@ function createSubTrackItem(
   isActiveSub: boolean,
 ): HTMLLIElement {
   const subItem = document.createElement('li');
-  subItem.className = `sub-track-item ${isActiveSub ? 'active' : ''}`;
+  subItem.className = 'sub-track-item';
   subItem.dataset.queueItemId = item.queueItemId;
   subItem.dataset.subIndex = String(subIndex);
   subItem.dataset.videoId = videoId;
   subItem.setAttribute('role', 'button');
-  if (isActiveSub) subItem.setAttribute('aria-current', 'true');
-  subItem.tabIndex = 0;
+  // One video of an open playlist takes Tab (syncSubPlaylistTabStop).
+  subItem.tabIndex = -1;
+  subItem.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown Home End');
 
   const subIdx = document.createElement('span');
-  subIdx.className = `sub-idx ${isActiveSub ? 'playlist-current-leading' : ''}`;
-  subIdx.innerHTML = `<span class="sub-idx-number">${subIndex + 1}</span>${
-    isActiveSub ? renderPlaybackIndicatorIcons(SUB_ROW_PAUSE_PATH) : ''
-  }`;
+  subIdx.className = 'sub-idx';
   const subName = document.createElement('span');
   subName.className = 'sub-name';
   subName.dir = 'auto';
@@ -488,7 +492,46 @@ function createSubTrackItem(
   subName.appendChild(marqueeContent);
   applyUserTextFontFallback(subName, title);
   subItem.replaceChildren(subIdx, subName);
+  setSubTrackActive(subItem, isActiveSub);
   return subItem;
+}
+
+function setSubTrackActive(subItem: HTMLElement, isActiveSub: boolean): void {
+  subItem.classList.toggle('active', isActiveSub);
+  if (isActiveSub) subItem.setAttribute('aria-current', 'true');
+  else subItem.removeAttribute('aria-current');
+  const subIdx = subItem.querySelector<HTMLElement>('.sub-idx');
+  if (!subIdx) return;
+  subIdx.className = `sub-idx ${isActiveSub ? 'playlist-current-leading' : ''}`;
+  subIdx.innerHTML = `<span class="sub-idx-number">${Number(subItem.dataset.subIndex) + 1}</span>${
+    isActiveSub ? renderPlaybackIndicatorIcons(SUB_ROW_PAUSE_PATH) : ''
+  }`;
+}
+
+/**
+ * Tab stops once in an open playlist, however many videos it has: at the video
+ * in use, the playing one, or the first. The arrow keys move between them.
+ */
+function syncSubPlaylistTabStop(subUl: HTMLElement): void {
+  const focused = document.activeElement?.closest<HTMLElement>('.sub-track-item[data-sub-index]');
+  const stop =
+    (focused && subUl.contains(focused) ? focused : null) ??
+    subUl.querySelector<HTMLElement>('.sub-track-item.active[data-sub-index]') ??
+    subUl.querySelector<HTMLElement>('.sub-track-item[data-sub-index]');
+  subUl.querySelectorAll<HTMLElement>('.sub-track-item[tabindex="0"]').forEach((row) => {
+    if (row !== stop) row.tabIndex = -1;
+  });
+  if (stop) stop.tabIndex = 0;
+}
+
+function subTrackForKey(subItem: HTMLElement, key: string): HTMLElement | null {
+  const rows = Array.from(
+    subItem.parentElement?.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]') ?? [],
+  );
+  if (key === 'Home') return rows[0] ?? null;
+  if (key === 'End') return rows[rows.length - 1] ?? null;
+  if (key !== 'ArrowUp' && key !== 'ArrowDown') return null;
+  return rows[rows.indexOf(subItem) + (key === 'ArrowUp' ? -1 : 1)] ?? null;
 }
 
 function scheduleSubPlaylistBatch(
@@ -497,8 +540,6 @@ function scheduleSubPlaylistBatch(
   playlistId: string,
   ids: readonly string[],
   startIndex: number,
-  isCurrent: boolean,
-  currentYouTubeSubIndex: number,
   generation: number,
 ): void {
   let frame = 0;
@@ -509,6 +550,9 @@ function scheduleSubPlaylistBatch(
       return;
     }
 
+    // The video in use may have moved on since the first rows were built.
+    const isCurrent = getState('playlist.currentQueueItemId') === item.queueItemId;
+    const currentYouTubeSubIndex = getState('youtube.currentSubIndex') ?? -1;
     const endIndex = Math.min(ids.length, startIndex + SUB_ITEMS_RENDER_BATCH_SIZE);
     const fragment = document.createDocumentFragment();
     for (let subIndex = startIndex; subIndex < endIndex; subIndex += 1) {
@@ -526,20 +570,12 @@ function scheduleSubPlaylistBatch(
     }
     const batchTitles = Array.from(fragment.querySelectorAll<HTMLElement>('.sub-name'));
     subUl.appendChild(fragment);
+    syncSubPlaylistTabStop(subUl);
     schedulePlaylistTitleMarqueeMeasure(subUl, batchTitles);
     _followController?.afterRender();
 
     if (endIndex < ids.length) {
-      scheduleSubPlaylistBatch(
-        subUl,
-        item,
-        playlistId,
-        ids,
-        endIndex,
-        isCurrent,
-        currentYouTubeSubIndex,
-        generation,
-      );
+      scheduleSubPlaylistBatch(subUl, item, playlistId, ids, endIndex, generation);
     } else {
       subUl.removeAttribute('aria-busy');
     }
@@ -554,7 +590,12 @@ function syncDeferredLoadHint(subUl: HTMLUListElement, show: boolean): void {
     existing?.remove();
     return;
   }
-  if (existing) return;
+  if (existing) {
+    // A list carried over to the next render may date from another language.
+    const name = existing.querySelector('.sub-name');
+    if (name) name.textContent = t('playlist.deferred_load_hint');
+    return;
+  }
 
   const hintItem = document.createElement('li');
   hintItem.className = 'sub-track-item loading';
@@ -565,14 +606,77 @@ function syncDeferredLoadHint(subUl: HTMLUListElement, show: boolean): void {
   subUl.appendChild(hintItem);
 }
 
+/**
+ * Carries an open track list over to the render that replaces its entry, when
+ * the videos it shows are still the playlist's first ones. Building thousands
+ * of rows again takes several frames, and until they are back the list is too
+ * short for the place a person was looking at. Batches still to come go on
+ * from the last row.
+ */
+function continueSubPlaylist(
+  entry: HTMLLIElement,
+  item: PlaylistItem,
+  isCurrent: boolean,
+  currentYouTubeSubIndex: number,
+  previous: HTMLUListElement | undefined,
+): boolean {
+  const subData = getPlaylistSubItems(item);
+  if (
+    !previous ||
+    !item.playlistId ||
+    !subData?.ids.length ||
+    previous.dataset.playlistId !== item.playlistId ||
+    _revealOpeningIds.has(item.queueItemId)
+  ) {
+    return false;
+  }
+  const { ids } = subData;
+  const rows = previous.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]');
+  if (
+    rows.length === 0 ||
+    rows.length > ids.length ||
+    !Array.from(rows).every((row, index) => row.dataset.videoId === ids[index])
+  ) {
+    return false;
+  }
+
+  _renderedSubPlaylistIds.set(previous, ids);
+  previous.dataset.itemCount = String(ids.length);
+  rows.forEach((row, subIndex) => {
+    const isActiveSub = isCurrent && subIndex === currentYouTubeSubIndex;
+    if (row.classList.contains('active') === isActiveSub) return;
+    const title = subData.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+    row.replaceWith(createSubTrackItem(item, ids[subIndex] || '', subIndex, title, isActiveSub));
+  });
+  syncSubPlaylistTabStop(previous);
+  syncSubTrackTitles(previous, subData);
+  syncDeferredLoadHint(previous, ids.length === 1 && !subData.manifestComplete);
+  previous.toggleAttribute('aria-busy', false);
+  if (rows.length < ids.length) {
+    previous.setAttribute('aria-busy', 'true');
+    scheduleSubPlaylistBatch(
+      previous,
+      item,
+      item.playlistId,
+      ids,
+      rows.length,
+      _subPlaylistRenderGeneration,
+    );
+  }
+  entry.appendChild(createRevealPanel(previous, true, 'sub-playlist-reveal'));
+  return true;
+}
+
 function appendSubPlaylist(
   entry: HTMLLIElement,
   item: PlaylistItem,
   isCurrent: boolean,
   currentYouTubeSubIndex: number,
+  previous?: HTMLUListElement,
 ): void {
   const playlistId = item.playlistId;
   if (!playlistId || !isExpanded(item)) return;
+  if (continueSubPlaylist(entry, item, isCurrent, currentYouTubeSubIndex, previous)) return;
 
   const subUl = document.createElement('ul');
   subUl.className = 'sub-playlist';
@@ -603,6 +707,7 @@ function appendSubPlaylist(
       );
     }
     subUl.appendChild(fragment);
+    syncSubPlaylistTabStop(subUl);
 
     if (ids.length === 1) {
       syncDeferredLoadHint(subUl, !subData.manifestComplete);
@@ -614,8 +719,6 @@ function appendSubPlaylist(
         playlistId,
         ids,
         initialEnd,
-        isCurrent,
-        currentYouTubeSubIndex,
         _subPlaylistRenderGeneration,
       );
     }
@@ -637,6 +740,38 @@ function appendSubPlaylist(
   entry.appendChild(
     createRevealPanel(subUl, !_revealOpeningIds.has(item.queueItemId), 'sub-playlist-reveal'),
   );
+}
+
+/** Writes the latest titles onto mounted rows; null when the rows are not these videos. */
+function syncSubTrackTitles(
+  subUl: HTMLUListElement,
+  latest: NonNullable<ReturnType<typeof getPlaylistSubItems>>,
+): HTMLElement[] | null {
+  const changedTitles: HTMLElement[] = [];
+  for (const row of subUl.querySelectorAll<HTMLElement>(
+    '.sub-track-item[data-sub-index][data-video-id]',
+  )) {
+    const subIndex = Number(row.dataset.subIndex);
+    if (
+      !Number.isSafeInteger(subIndex) ||
+      subIndex < 0 ||
+      row.dataset.videoId !== latest.ids[subIndex]
+    ) {
+      return null;
+    }
+    const title = latest.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
+    const name = row.querySelector<HTMLElement>('.sub-name');
+    if (name && name.textContent !== title) {
+      name.dir = 'auto';
+      const marqueeContent = document.createElement('span');
+      marqueeContent.className = 'playlist-title-marquee-content';
+      marqueeContent.textContent = title;
+      name.replaceChildren(marqueeContent);
+      applyUserTextFontFallback(name, title);
+      changedTitles.push(name);
+    }
+  }
+  return changedTitles;
 }
 
 /**
@@ -669,30 +804,9 @@ function patchRenderedSubPlaylistTitles(list: HTMLElement): boolean {
     // A single-video list can become complete without changing its ID or title.
     if (latest.ids.length === 1) syncDeferredLoadHint(subUl, !latest.manifestComplete);
 
-    for (const row of subUl.querySelectorAll<HTMLElement>(
-      '.sub-track-item[data-sub-index][data-video-id]',
-    )) {
-      const subIndex = Number(row.dataset.subIndex);
-      if (
-        !Number.isSafeInteger(subIndex) ||
-        subIndex < 0 ||
-        row.dataset.videoId !== latest.ids[subIndex]
-      ) {
-        return false;
-      }
-      const title =
-        latest.titles?.[subIndex] || t('playlist.video_fallback', { idx: subIndex + 1 });
-      const name = row.querySelector<HTMLElement>('.sub-name');
-      if (name && name.textContent !== title) {
-        name.dir = 'auto';
-        const marqueeContent = document.createElement('span');
-        marqueeContent.className = 'playlist-title-marquee-content';
-        marqueeContent.textContent = title;
-        name.replaceChildren(marqueeContent);
-        applyUserTextFontFallback(name, title);
-        changedTitles.push(name);
-      }
-    }
+    const changed = syncSubTrackTitles(subUl, latest);
+    if (!changed) return false;
+    changedTitles.push(...changed);
   }
   if (changedTitles.length) schedulePlaylistTitleMarqueeMeasure(list, changedTitles);
   return true;
@@ -705,6 +819,8 @@ type PlaylistFocusSnapshot =
       kind: 'action' | 'reorder' | 'sub-track';
       action?: string;
       subIndex?: number;
+      /** The other tracks, the nearest first: the ones below it, then the ones above. */
+      neighborIds: QueueItemId[];
     }
   | {
       owner: 'upload';
@@ -733,19 +849,25 @@ function capturePlaylistFocus(list: HTMLElement): PlaylistFocusSnapshot | null {
   const owner = active.closest<HTMLElement>('[data-queue-item-id]');
   const queueItemId = owner?.dataset.queueItemId as QueueItemId | undefined;
   if (!queueItemId) return null;
+  const ids = Array.from(list.children, queueItemIdFromElement);
+  const index = ids.indexOf(queueItemId);
+  const neighborIds = [
+    ...ids.slice(index + 1),
+    ...ids.slice(0, Math.max(0, index)).reverse(),
+  ].filter((id): id is QueueItemId => id !== null);
 
   const subTrack = active.closest<HTMLElement>('.sub-track-item[data-sub-index]');
   if (subTrack) {
     const subIndex = Number(subTrack.dataset.subIndex);
     return Number.isSafeInteger(subIndex)
-      ? { owner: 'queue', queueItemId, kind: 'sub-track', subIndex }
+      ? { owner: 'queue', queueItemId, kind: 'sub-track', subIndex, neighborIds }
       : null;
   }
   if (active.closest('.playlist-reorder-handle')) {
-    return { owner: 'queue', queueItemId, kind: 'reorder' };
+    return { owner: 'queue', queueItemId, kind: 'reorder', neighborIds };
   }
   const action = active.closest<HTMLElement>('[data-action]')?.dataset.action;
-  return action ? { owner: 'queue', queueItemId, kind: 'action', action } : null;
+  return action ? { owner: 'queue', queueItemId, kind: 'action', action, neighborIds } : null;
 }
 
 function restorePlaylistFocus(list: HTMLElement, snapshot: PlaylistFocusSnapshot | null): boolean {
@@ -766,14 +888,22 @@ function restorePlaylistFocus(list: HTMLElement, snapshot: PlaylistFocusSnapshot
     target?.focus({ preventScroll: true });
     return !!target;
   }
-  const entry = Array.from(list.children).find(
-    (child): child is HTMLElement =>
-      child instanceof HTMLElement && child.dataset.queueItemId === snapshot.queueItemId,
+  const entries = new Map(
+    Array.from(list.children, (child) => [queueItemIdFromElement(child), child] as const),
   );
-  if (!entry) return false;
+  const ownEntry = entries.get(snapshot.queueItemId);
+  // Another device may have removed the track: the keyboard goes on from the
+  // one that took its place, on the same control where that one has it too.
+  const neighborId = ownEntry ? null : snapshot.neighborIds.find((id) => entries.has(id));
+  const entry = ownEntry ?? (neighborId ? entries.get(neighborId) : null);
+  if (!entry) {
+    const panel = document.getElementById('tab-playlist');
+    panel?.focus({ preventScroll: true });
+    return !!panel;
+  }
 
   let target: HTMLElement | null;
-  if (snapshot.kind === 'sub-track') {
+  if (snapshot.kind === 'sub-track' && ownEntry) {
     target =
       Array.from(entry.querySelectorAll<HTMLElement>('.sub-track-item[data-sub-index]')).find(
         (candidate) => Number(candidate.dataset.subIndex) === snapshot.subIndex,
@@ -785,6 +915,11 @@ function restorePlaylistFocus(list: HTMLElement, snapshot: PlaylistFocusSnapshot
       Array.from(entry.querySelectorAll<HTMLElement>('[data-action]')).find(
         (candidate) => candidate.dataset.action === snapshot.action,
       ) ?? null;
+  }
+  // Only a sub-track may still come, in a later batch. Any other control is
+  // gone for good, with the right to edit the list for one.
+  if (snapshot.kind !== 'sub-track' || !ownEntry) {
+    target ??= entry.querySelector<HTMLElement>('.track-name');
   }
   target?.focus({ preventScroll: true });
   return !!target;
@@ -896,11 +1031,10 @@ function proRoomUploadRowsInDisplayOrder(): ProRoomUploadRow[] {
  * number cell, hidden from assistive technology like every row number, and its
  * ring in the source icon's cell, so its title starts where every title does.
  */
-function appendProRoomUploadRow(
-  list: HTMLElement,
+function createProRoomUploadEntry(
   upload: ProRoomUploadRow,
   provisionalNumber: number,
-): void {
+): HTMLLIElement {
   const entry = document.createElement('li');
   entry.className = `playlist-entry pro-upload-entry is-${upload.phase}`;
   entry.dataset.proUploadId = upload.id;
@@ -937,7 +1071,145 @@ function appendProRoomUploadRow(
 
   row.append(leading, track, cancel);
   entry.appendChild(row);
-  list.appendChild(entry);
+  _renderedEntryKeys.set(entry, proRoomUploadEntryKey(upload, provisionalNumber));
+  return entry;
+}
+
+function proRoomUploadEntryKey(upload: ProRoomUploadRow, provisionalNumber: number): string {
+  return JSON.stringify([upload.id, upload.phase, upload.name, provisionalNumber]);
+}
+
+/** Everything a queue entry shows apart from being the current one. */
+function queueEntryKey(item: PlaylistItem, idx: number): string {
+  return JSON.stringify([
+    item.queueItemId,
+    idx,
+    item.type,
+    item.playlistId,
+    getTrackDisplayTitle(item),
+    isExpanded(item),
+  ]);
+}
+
+/** Replaces only the upload rows that changed; the tracks above them stay. */
+function syncProRoomUploadEntries(
+  list: HTMLElement,
+  rendered: readonly Element[],
+  uploads: readonly ProRoomUploadRow[],
+  trackCount: number,
+): void {
+  const isCurrentEntry = (entry: Element | undefined, index: number): boolean =>
+    !!entry &&
+    _renderedEntryKeys.get(entry) ===
+      proRoomUploadEntryKey(uploads[index]!, trackCount + index + 1);
+  if (
+    rendered.length === uploads.length &&
+    uploads.every((_, index) => isCurrentEntry(rendered[index], index))
+  ) {
+    return;
+  }
+  const focusSnapshot = capturePlaylistFocus(list);
+  uploads.forEach((upload, index) => {
+    const previous = rendered[index];
+    if (isCurrentEntry(previous, index)) return;
+    const entry = createProRoomUploadEntry(upload, trackCount + index + 1);
+    if (previous) previous.replaceWith(entry);
+    else list.appendChild(entry);
+  });
+  for (const entry of rendered.slice(uploads.length)) entry.remove();
+  if (focusSnapshot?.owner === 'upload' && playlistIsVisible()) {
+    restorePlaylistFocus(list, focusSnapshot);
+  }
+}
+
+/** Moves the current mark between the rows in the page; returns the titles it changed. */
+function syncCurrentTrackRows(
+  list: HTMLElement,
+  playlist: readonly PlaylistItem[],
+  entries: readonly HTMLElement[],
+): HTMLElement[] {
+  const currentQueueItemId = getState('playlist.currentQueueItemId');
+  const currentYouTubeSubIndex = getState('youtube.currentSubIndex') ?? -1;
+  const changedTitles: HTMLElement[] = [];
+  playlist.forEach((item, idx) => {
+    const isCurrent = item.queueItemId === currentQueueItemId;
+    const entry = entries[idx]!;
+    const row = entry.querySelector<HTMLElement>(':scope > .track-item');
+    if (row && row.classList.contains('active') !== isCurrent) {
+      row.classList.toggle('active', isCurrent);
+      const name = row.querySelector<HTMLElement>('.track-name');
+      if (isCurrent) name?.setAttribute('aria-current', 'true');
+      else name?.removeAttribute('aria-current');
+      const slot = name?.querySelector('.track-type-slot');
+      if (slot) slot.outerHTML = renderTrackIconSlot(item, isCurrent);
+      // The current title is bolder, so it may overflow where it did not.
+      const title = name?.querySelector<HTMLElement>('.track-name-text');
+      if (title) changedTitles.push(title);
+    }
+    if (!item.playlistId) return;
+    const subUl = entry.querySelector<HTMLElement>('.sub-playlist[data-render-state="items"]');
+    if (!subUl) return;
+    const wanted =
+      isCurrent && currentYouTubeSubIndex >= 0
+        ? subUl.querySelector<HTMLElement>(
+            `.sub-track-item[data-sub-index="${currentYouTubeSubIndex}"]`,
+          )
+        : null;
+    const previous = subUl.querySelector<HTMLElement>('.sub-track-item.active[data-sub-index]');
+    if (previous === wanted) return;
+    if (previous) setSubTrackActive(previous, false);
+    if (wanted) setSubTrackActive(wanted, true);
+    for (const subRow of [previous, wanted]) {
+      const title = subRow?.querySelector<HTMLElement>('.sub-name');
+      if (title) changedTitles.push(title);
+    }
+    syncSubPlaylistTabStop(subUl);
+  });
+  if (changedTitles.length) syncPlaylistPlaybackIndicator(list);
+  return changedTitles;
+}
+
+/**
+ * Brings the rows in the page up to date in place: the current track, the
+ * videos' titles and the uploads. A track change marks two rows and an upload
+ * step one, and building a long list again for either holds up a slow phone.
+ * False when the tracks themselves changed, which needs a full render.
+ */
+function syncRenderedPlaylist(): boolean {
+  const list = document.getElementById('playlist-ui');
+  const canonicalPlaylist = getState('playlist.items');
+  if (!list || interactionPolicy().renderDeferred || !Array.isArray(canonicalPlaylist)) {
+    return false;
+  }
+  const playlist = visiblePlaylistItems(canonicalPlaylist);
+  const uploadEntries: HTMLElement[] = [];
+  const entries: HTMLElement[] = [];
+  for (const child of list.children) {
+    if (!(child instanceof HTMLElement)) return false;
+    if (child.dataset.proUploadId) uploadEntries.push(child);
+    else entries.push(child);
+  }
+  if (
+    entries.length !== playlist.length ||
+    playlist.some((item, idx) => _renderedEntryKeys.get(entries[idx]!) !== queueEntryKey(item, idx))
+  ) {
+    return false;
+  }
+  acknowledgeCommittedProRoomUploads(new Set(canonicalPlaylist.map((item) => item.queueItemId)));
+  const uploads = proRoomUploadRowsInDisplayOrder();
+  if (playlist.length === 0 && uploads.length === 0) return false;
+  if (!patchRenderedSubPlaylistTitles(list)) return false;
+
+  const changedTitles = syncCurrentTrackRows(list, playlist, entries);
+  syncProRoomUploadEntries(list, uploadEntries, uploads, playlist.length);
+  const followSelection = currentFollowSelection(playlist);
+  _followController?.updateSelection(followSelection.queueItemId, followSelection.subIndex);
+  _reorderController?.afterRender();
+  _removalController?.afterRender();
+  _followController?.afterRender();
+  _currentJumpController?.afterRender();
+  if (changedTitles.length) schedulePlaylistTitleMarqueeMeasure(list, changedTitles);
+  return true;
 }
 
 export function updatePlaylistUI(): void {
@@ -948,8 +1220,9 @@ export function updatePlaylistUI(): void {
     return;
   }
   // A pending touch probe is not exposed as an active drag, but its timer must
-  // never retain a row that this full render is about to detach.
-  _reorderController?.cancel();
+  // never retain a row that this full render is about to detach. A mouse or
+  // pen hold goes on: it finds its row again by ID.
+  _reorderController?.beforeRender();
   const focusSnapshot = capturePlaylistFocus(list);
   cancelSubPlaylistProgressiveRenders();
 
@@ -973,6 +1246,17 @@ export function updatePlaylistUI(): void {
   const scrollContainer = list.closest<HTMLElement>('.tab-body') ?? list;
   const followController = ensureFollowController(list, scrollContainer);
   const savedScrollTop = scrollContainer.scrollTop;
+  const scrollAnchor = capturePlaylistScrollAnchor(
+    list,
+    scrollContainer,
+    playlist.map((item) => item.queueItemId),
+  );
+  const previousSubLists = new Map(
+    Array.from(
+      list.querySelectorAll<HTMLUListElement>('.sub-playlist[data-render-state="items"]'),
+      (subUl) => [subUl.dataset.queueItemId, subUl] as const,
+    ),
+  );
   list.replaceChildren();
 
   if (playlist.length === 0 && uploads.length === 0) {
@@ -1007,6 +1291,7 @@ export function updatePlaylistUI(): void {
     entry.className = `playlist-entry ${item.playlistId ? 'is-playlist' : ''}`;
     entry.dataset.queueItemId = item.queueItemId;
     entry.dataset.playlistIndex = String(idx);
+    _renderedEntryKeys.set(entry, queueEntryKey(item, idx));
 
     const row = document.createElement('div');
     row.className = `track-item ${isCurrent ? 'active' : ''}`;
@@ -1048,12 +1333,18 @@ export function updatePlaylistUI(): void {
     const renderedName = row.querySelector<HTMLElement>('.track-name-text');
     if (renderedName) applyUserTextFontFallback(renderedName, displayName);
     entry.appendChild(row);
-    appendSubPlaylist(entry, item, isCurrent, currentYouTubeSubIndex);
+    appendSubPlaylist(
+      entry,
+      item,
+      isCurrent,
+      currentYouTubeSubIndex,
+      previousSubLists.get(item.queueItemId),
+    );
     list.appendChild(entry);
   });
   // Provisional numbers go on from the rows this list shows.
   uploads.forEach((upload, index) =>
-    appendProRoomUploadRow(list, upload, playlist.length + index + 1),
+    list.appendChild(createProRoomUploadEntry(upload, playlist.length + index + 1)),
   );
   syncPlaylistPlaybackIndicator(list);
   if (playlistIsVisible()) {
@@ -1072,7 +1363,9 @@ export function updatePlaylistUI(): void {
   // owns the viewport, writing even the same scrollTop cancels Chromium's
   // compositor-driven smooth scroll, so let the controller retain/re-target
   // that motion instead.
-  if (!followController.isScrolling) scrollContainer.scrollTop = savedScrollTop;
+  if (!followController.isScrolling) {
+    scrollContainer.scrollTop = scrollAnchor?.scrollTop() ?? savedScrollTop;
+  }
   const followSelection = currentFollowSelection(playlist);
   followController.updateSelection(followSelection.queueItemId, followSelection.subIndex);
   _reorderController?.afterRender();
@@ -1111,6 +1404,7 @@ function installDomDelegation(list: HTMLElement): void {
         if (uploadAction instanceof HTMLButtonElement && uploadAction.disabled) return;
         const id = uploadAction.dataset.proUploadId;
         if (!id) return;
+        playUiTouchSoundForPress(event);
         switch (uploadAction.dataset.proUploadAction) {
           case 'cancel':
             cancelProRoomUpload(id);
@@ -1123,12 +1417,16 @@ function installDomDelegation(list: HTMLElement): void {
         event.preventDefault();
         event.stopPropagation();
         const id = queueItemIdFromElement(expand);
-        if (id) toggleExpansion(id);
+        if (!id) return;
+        playUiTouchSoundForPress(event);
+        toggleExpansion(id);
         return;
       }
       // While tracks are being picked, the rest of the row picks it too
-      // instead of playing it.
-      const picking = playlistInteraction().selection;
+      // instead of playing it. So does a press with Shift, Ctrl or Command,
+      // which starts picking and never changes what the room plays.
+      const picking =
+        playlistInteraction().selection || event.shiftKey || event.ctrlKey || event.metaKey;
       const select =
         target.closest('[data-action="select"]') ??
         (picking ? target.closest('.track-item')?.querySelector('[data-action="select"]') : null);
@@ -1136,10 +1434,12 @@ function installDomDelegation(list: HTMLElement): void {
         event.preventDefault();
         event.stopPropagation();
         const id = queueItemIdFromElement(select ?? null);
+        if (id) playUiTouchSoundForPress(event);
         if (id && _removalController) {
           // A pick made before the controller loaded goes first.
           replayPendingRemovalToggle();
-          _removalController.toggle(id);
+          if (event.shiftKey) _removalController.selectThrough(id);
+          else _removalController.toggle(id);
         } else if (id) _pendingRemovalToggle = id;
         return;
       }
@@ -1148,7 +1448,9 @@ function installDomDelegation(list: HTMLElement): void {
         event.preventDefault();
         event.stopPropagation();
         const id = queueItemIdFromElement(subItem);
-        if (id) seekSubItem(id, Number(subItem.dataset.subIndex));
+        if (!id) return;
+        playUiTouchSoundForPress(event);
+        seekSubItem(id, Number(subItem.dataset.subIndex));
         return;
       }
       const row = target.closest<HTMLElement>('.track-item[data-queue-item-id]');
@@ -1161,13 +1463,41 @@ function installDomDelegation(list: HTMLElement): void {
   list.addEventListener(
     'keydown',
     (event) => {
-      if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')) return;
+      if (event.defaultPrevented) return;
       const target = event.target instanceof Element ? event.target : null;
       const subItem = target?.closest<HTMLElement>('.sub-track-item[data-sub-index]');
-      if (!subItem) return;
+      if (subItem && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        // Past either end the key goes on to scroll, or to leave the list on a TV.
+        const next = subTrackForKey(subItem, event.key);
+        if (next && next !== subItem) {
+          event.preventDefault();
+          next.focus();
+          return;
+        }
+      }
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (!subItem) {
+        // A button clicks again on every repeat of a held Enter, which would
+        // start the track, or pick and unpick it, over and over.
+        if (event.repeat && event.key === 'Enter') event.preventDefault();
+        return;
+      }
       event.preventDefault();
+      if (event.repeat) return;
       const id = queueItemIdFromElement(subItem);
-      if (id) seekSubItem(id, Number(subItem.dataset.subIndex));
+      if (!id) return;
+      playUiTouchSoundForPress(event);
+      seekSubItem(id, Number(subItem.dataset.subIndex));
+    },
+    { signal },
+  );
+
+  list.addEventListener(
+    'focusin',
+    (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const subUl = target?.closest<HTMLElement>('.sub-playlist');
+      if (subUl) syncSubPlaylistTabStop(subUl);
     },
     { signal },
   );
@@ -1200,6 +1530,7 @@ function loadRemovalController(list: HTMLElement): void {
         canRemove: canRemoveRows,
         isPlaylistVisible: playlistIsVisible,
         getItems: () => getState('playlist.items'),
+        getPlaylistSlot: () => getState('playlist.slots')?.activeSlot ?? 0,
         onDelete: (queueItemIds) => bus.emit('playlist:remove-tracks', queueItemIds),
         // Only the deleting device hears this; nothing is broadcast.
         onDeleted: (count) => bus.emit('ui:show-toast', t('toast.deleted_tracks', { count })),
@@ -1248,6 +1579,13 @@ function loadReorderController(list: HTMLElement): void {
   );
 }
 
+const REORDER_ANNOUNCEMENT_KEYS = {
+  lifted: 'playlist.reorder_lifted',
+  moved: 'playlist.reorder_position',
+  dropped: 'playlist.reorder_dropped',
+  cancelled: 'playlist.reorder_cancelled',
+} as const satisfies Record<PlaylistReorderStep, string>;
+
 function createReorderController(
   create: typeof import('./playlist-reorder.ts').createPlaylistReorderController,
   list: HTMLElement,
@@ -1276,9 +1614,9 @@ function createReorderController(
         getState('playlist.revision'),
       );
     },
-    getAnnouncement: (queueItemId, position, total) => {
+    getAnnouncement: (step, queueItemId, position, total) => {
       const item = getQueueItemById(queueItemId);
-      return t('playlist.reorder_position', {
+      return t(REORDER_ANNOUNCEMENT_KEYS[step], {
         title: item ? getTrackDisplayTitle(item, t('common.unknown')) : t('common.unknown'),
         position,
         total,
@@ -1291,6 +1629,7 @@ function createReorderController(
         position,
       });
     },
+    getMoveLabel: (direction) => t(direction === 'up' ? 'playlist.move_up' : 'playlist.move_down'),
     onInteractionEnd: (didRequestCommit) => {
       _currentJumpController?.refresh();
       if (!didRequestCommit && !_deferredPlaylistUpdate) return;
@@ -1300,8 +1639,17 @@ function createReorderController(
   });
 }
 
+/** Queue a full render of the list. */
 function schedulePlaylistUpdate(): void {
+  _pendingPlaylistRebuild = true;
+  schedulePlaylistSync();
+}
+
+/** Queue an update that builds the list again only where its tracks changed. */
+function schedulePlaylistSync(): void {
   if (interactionPolicy().renderDeferred) {
+    // The render after the interaction builds the whole list.
+    _pendingPlaylistRebuild = false;
     _deferredPlaylistUpdate = true;
     return;
   }
@@ -1310,7 +1658,9 @@ function schedulePlaylistUpdate(): void {
   _playlistRaf = requestAnimationFrame(() => {
     _pendingPlaylistUpdate = false;
     _playlistRaf = 0;
-    updatePlaylistUI();
+    const rebuild = _pendingPlaylistRebuild;
+    _pendingPlaylistRebuild = false;
+    if (rebuild || !syncRenderedPlaylist()) updatePlaylistUI();
   });
 }
 
@@ -1320,6 +1670,7 @@ function cancelQueuedPlaylistRender(): boolean {
   cancelAnimationFrame(_playlistRaf);
   _playlistRaf = 0;
   _pendingPlaylistUpdate = false;
+  _pendingPlaylistRebuild = false;
   return true;
 }
 
@@ -1388,6 +1739,7 @@ export function initPlaylistView(): void {
   cancelSubPlaylistProgressiveRenders();
   _playlistRaf = 0;
   _pendingPlaylistUpdate = false;
+  _pendingPlaylistRebuild = false;
   _deferredPlaylistUpdate = false;
   _playButtonLoading =
     document.getElementById('play-btn')?.classList.contains('is-loading') ?? false;
@@ -1423,12 +1775,15 @@ export function initPlaylistView(): void {
     // A drag can no longer trust its rows, but a drop settle already sent its
     // commit and keeps the rows until it ends.
     if (playlistInteraction().reorder === 'gesture') _reorderController?.cancel();
-    schedulePlaylistUpdate();
+    schedulePlaylistSync();
   });
-  _busScope.on('state:playlist.currentQueueItemId', schedulePlaylistUpdate);
-  _busScope.on('state:youtube.currentSubIndex', schedulePlaylistUpdate);
+  _busScope.on('state:playlist.currentQueueItemId', schedulePlaylistSync);
+  _busScope.on('state:youtube.currentSubIndex', schedulePlaylistSync);
   _busScope.on('state:youtube.subItemsMap', updateSubPlaylistUI);
   _busScope.on('playlist:refresh-requested', schedulePlaylistUpdate);
+  _busScope.on('playlist:removal-refused', (queueItemIds) =>
+    _removalController?.refuse(queueItemIds),
+  );
   _busScope.on('state:network.hostConn', () => {
     cancelQueueInteractions();
     schedulePlaylistUpdate();
@@ -1503,7 +1858,7 @@ export function initPlaylistView(): void {
   _busScope.on('i18n:changed', schedulePlaylistUpdate);
   _busScope.on('i18n:changed', syncPlaylistSwitchButton);
   _busScope.on('playlist:items-added', () => _reorderController?.notifyItemsAdded());
-  _unsubscribeProRoomUploadRows = subscribeProRoomUploadRows(schedulePlaylistUpdate);
+  _unsubscribeProRoomUploadRows = subscribeProRoomUploadRows(schedulePlaylistSync);
 
   _busScope.on('ui:playlist-tab-opened', () => {
     const selection = currentFollowSelection();

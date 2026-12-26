@@ -221,7 +221,9 @@ describe('remote wait while the host is still uploading', () => {
 
     await prepare(Q1, 7, true);
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
-    expect(showLoader).toHaveBeenLastCalledWith(true, 'share.remote.waiting');
+    const [shown, message] = vi.mocked(showLoader).mock.lastCall!;
+    expect(shown).toBe(true);
+    expect(typeof message === 'function' ? message() : message).toBe('share.remote.waiting');
     await vi.advanceTimersByTimeAsync(314_999);
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
     await vi.advanceTimersByTimeAsync(1);

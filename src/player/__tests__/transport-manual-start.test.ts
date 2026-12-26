@@ -264,7 +264,7 @@ describe.each(roles)('%s file output at the zero boundary', (role) => {
       expect(await start(role, 20)).toBe(true);
       await advance(1_000);
       expect(audiblePosition()! - getTrackPosition()).toBeCloseTo(-9.999 + platformOffset, 4);
-      pause(0, { showToast: false });
+      pause(0);
       expect(await start(role, 0)).toBe(true);
       expect(audiblePosition()).toBeNull();
       await advance(12_000);
@@ -301,7 +301,7 @@ describe.each(roles)('%s file output at the zero boundary', (role) => {
         expect(await start(role, 0)).toBe(true);
         await advance(300);
         const scheduled = [...mocks.outputs];
-        if (action === 'pause') pause(undefined, { showToast: false });
+        if (action === 'pause') pause();
         else {
           stopAllMedia({ cancelInFlight: true, clearBuffer: true });
           if (action === 'youtube') setPlaybackYouTubePlaying();

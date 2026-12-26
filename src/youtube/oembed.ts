@@ -8,7 +8,7 @@
  * would re-create the dissolved ui/network/chat/youtube import cycle.
  *
  * Keep this module a LEAF: imports limited to core/log, core/capability,
- * core/html-entities, and youtube/constants.ts. No bus, no state, no
+ * core/html-entities, youtube/playlist-source.ts and youtube/constants.ts. No bus, no state, no
  * network/* imports — scripts/check-import-graph.mts ratchets the graph.
  */
 
@@ -22,6 +22,12 @@ import {
   readBoundedJsonResponse,
   type LinkedAbortScope,
 } from '../core/request-lifetime.ts';
+import {
+  extractYouTubePlaylistId,
+  extractYouTubeVideoId,
+  getAddablePlaylistId,
+  getYouTubeSourceUrl,
+} from './playlist-source.ts';
 import { OEMBED_CACHE_MAX, OEMBED_CACHE_TTL_MS, OEMBED_FETCH_TIMEOUT_MS } from './constants.ts';
 
 const OEMBED_RESPONSE_MAX_BYTES = 64 * 1024;
@@ -202,12 +208,23 @@ function _oEmbedCacheSet(key: string, metadata: YouTubeOEmbedMetadata): void {
   _oEmbedMetadataCache.set(key, { metadata, ts: Date.now() });
 }
 
+/** The title of what adding this address adds. */
 export async function fetchOEmbedTitle(
   url: string,
   onMetadata?: (metadata: YouTubeOEmbedMetadata) => void,
 ): Promise<string | null> {
   const key = String(url || '');
   if (!key) return null;
+
+  // Asked for a link with a video and a list, YouTube gives the video's title,
+  // but the link stands for the whole list. That title stays for a list YouTube
+  // does not name.
+  const videoId = extractYouTubeVideoId(key);
+  const playlistId = getAddablePlaylistId(videoId, extractYouTubePlaylistId(key));
+  if (videoId && playlistId) {
+    const listTitle = await fetchOEmbedTitle(getYouTubeSourceUrl(null, playlistId), onMetadata);
+    if (listTitle) return listTitle;
+  }
 
   const cached = _oEmbedCacheGet(key);
   let metadata = cached;

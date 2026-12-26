@@ -73,6 +73,14 @@ export const RECONNECT_TARGET_KEY = 'mxqr_reconnect_target';
  */
 export const JOINED_ROOM_KEY = 'mxqr-joined-room';
 
+/**
+ * The language of a visit that began at a language address, for the one
+ * document the app opens next (i18n/visit-language.ts writes, reads and removes
+ * it). browser/classic-runtime/bootstrap.ts reads it before the app runs and
+ * cannot import this, so visit-language.test.ts pins its copy.
+ */
+export const VISIT_LANGUAGE_KEY = 'mxqr-visit-language';
+
 /** When this tab last asked a waiting worker to activate. */
 export const SW_UPDATE_KEY = 'sw-updated-at';
 

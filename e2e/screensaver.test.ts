@@ -128,7 +128,7 @@ async function waitForScreensaver(page: Page): Promise<FrameLocator> {
   await expect(page.locator('#screensaver-overlay iframe')).toHaveCount(1);
   const child = page.frameLocator('#screensaver-overlay iframe');
   await expect(child.locator('#displayBack')).toHaveAttribute('aria-label', 'Back to MUSIXQUARE');
-  await expect(child.locator('#mainStage')).toHaveAttribute('aria-label', /^clock$/iu);
+  await expect(child.locator('#mainStage')).toHaveAttribute('aria-label', 'Screensaver');
   return child;
 }
 
@@ -325,7 +325,7 @@ test('allows system audio, interrupts an exit fade for YouTube, and blocks both 
   // The media picker closes once the share is on, just after the mode changes.
   await expect(page.locator('#media-source-overlay')).not.toHaveClass(/\bactive\b/);
   const child = await openScreensaver(page);
-  await expect(child.locator('#musicTitle')).toHaveText('System audio');
+  await expect(child.locator('#musicTitle')).toHaveText('Sharing system audio');
   expect((await readSyntheticSystemAudio(page)).activeCaptures).toBe(1);
 
   await expect(page.locator('#screensaver-overlay')).toHaveCSS('opacity', '1');
@@ -377,7 +377,7 @@ test('shows two-line track details with idle chrome without adding a music scene
   await page.evaluate(() => localStorage.setItem('mxqr:screensaver:music', 'off'));
   await page.clock.install();
   const child = await openScreensaver(page);
-  await expect(child.locator('#mainStage')).toHaveAttribute('aria-label', /^clock$/iu);
+  await expect(child.locator('#mainStage')).toHaveAttribute('aria-label', 'Screensaver');
   await expect(child.locator('#displayMusicInfo')).toBeVisible();
   await expect(child.locator('#musicTitle')).toHaveText(title);
   await expect(child.locator('#musicSubtitle')).toHaveText('MP3 · 320 kbps');
@@ -393,13 +393,13 @@ test('shows two-line track details with idle chrome without adding a music scene
   await page.mouse.move(620, 350);
   await expect(child.locator('body')).not.toHaveClass(/chrome-hidden/u);
   await page.clock.fastForward(5_200);
-  await expect(child.locator('#mainStage')).toHaveAttribute('aria-label', /^clock$/iu);
+  await expect(child.locator('#mainStage')).toHaveAttribute('aria-label', 'Screensaver');
   await seedMusic(page, 'Second track');
   await expect(child.locator('#musicTitle')).toHaveText('Second track');
   await page.mouse.click(620, 350);
   await expect(child.locator('body')).not.toHaveClass(/chrome-hidden/u);
   await page.clock.fastForward(40_000);
-  await expect(child.locator('#mainStage')).toHaveAttribute('aria-label', /^clock$/iu);
+  await expect(child.locator('#mainStage')).toHaveAttribute('aria-label', 'Screensaver');
   await expect(child.locator('#musicTitle')).toHaveText('Second track');
   expect(await page.evaluate(() => localStorage.getItem('mxqr:screensaver:music'))).toBe('off');
   await page.mouse.move(640, 350);
@@ -841,9 +841,16 @@ test('builds the next minute a tile at a time and rebuilds a resized clock once 
     );
   const settled = await layers();
   expect(settled.length).toBeGreaterThanOrEqual(10);
-  // After settling, the clock matches a fresh build at the final size (as a font load forces).
+  // A font that leaves the digits as they are, such as one for a title, rebuilds nothing.
   const builds = await sceneBuilds(frame);
   await frame.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')));
+  await page.waitForTimeout(400);
+  expect(await sceneBuilds(frame)).toBe(builds);
+  // After settling, the clock matches a fresh build at the final size (as a page restore forces).
+  await frame.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
   await expect.poll(() => sceneBuilds(frame)).toBe(builds + 1);
   await expect.poll(layers).toEqual(settled);
   await page.keyboard.press('Escape');
@@ -991,7 +998,7 @@ test('opens from the Help tab and shows only the clock without asking for locati
   // Long enough for every former scene rotation (10 s each) to have come around.
   for (let elapsed = 0; elapsed < 60_000; elapsed += 10_000) {
     await page.clock.fastForward(10_000);
-    await expect(child.locator('#mainStage')).toHaveAttribute('aria-label', /^clock$/iu);
+    await expect(child.locator('#mainStage')).toHaveAttribute('aria-label', 'Screensaver');
     await expect(child.locator('#opticalClockCanvas')).not.toHaveAttribute('aria-hidden', 'true');
   }
   expect(await geolocationCalls(page)).toBe(0);
@@ -1055,6 +1062,13 @@ test.describe('touch', () => {
     await expect(page.locator('#screensaver-overlay')).toHaveCount(1);
     await expect(child.locator('body')).not.toHaveClass(/chrome-hidden/u);
     await page.screenshot({ path: testInfo.outputPath('screensaver-touch-390x844.png') });
+    // Nor does one where the hidden Back button is: it closes only once it has been seen.
+    await expect(child.locator('body')).toHaveClass(/chrome-hidden/u, { timeout: 7_000 });
+    const back = (await child.locator('#displayBack').boundingBox())!;
+    await page.touchscreen.tap(back.x + back.width / 2, back.y + back.height / 2);
+    await expect(child.locator('body')).not.toHaveClass(/chrome-hidden/u);
+    await page.waitForTimeout(700);
+    await expect(page.locator('#screensaver-overlay')).toHaveCount(1);
     // Two taps far apart are not a double-tap.
     await page.touchscreen.tap(60, 200);
     await page.waitForTimeout(60);

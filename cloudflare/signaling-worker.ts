@@ -450,6 +450,21 @@ interface ProChatControlState extends JsonRecord {
   mutedParticipantIds: string[];
 }
 
+interface ProChatNotice extends JsonRecord {
+  text: string;
+  senderLabel: string;
+  postedAtMs: number;
+}
+
+/** The room's last notice; null once it was taken down, so returning devices drop it too. */
+interface ProChatNoticeRecord extends JsonRecord {
+  v: 1;
+  roomId: string;
+  roomGeneration: number;
+  coordinatorEpoch: number;
+  notice: ProChatNotice | null;
+}
+
 interface ProBotRequestProof extends JsonRecord {
   requestId: string;
   participantId: string;
@@ -628,6 +643,11 @@ const PRO_TICKET_USES_KEY = 'proSignalingTicketUses';
 const PRO_PARTICIPANT_HIGH_WATER_KEY = 'proSignalingParticipantHighWater';
 const PRO_PRESENCE_AUTHORITY_KEY = 'proSignalingPresenceAuthority';
 const PRO_CHAT_CONTROL_STATE_KEY = 'proChatControlState';
+const PRO_CHAT_NOTICE_KEY = 'proChatNotice';
+// The sender waits out the slow mode before it sends, but the network can carry
+// two messages closer together than they were sent. The early one is dropped
+// without an answer, so the server allows for that difference.
+const PRO_CHAT_SLOWMODE_GRACE_MS = 900;
 const PRO_BOT_REQUEST_PROOFS_KEY = 'proBotRequestProofs';
 const PRO_DECOMMISSIONED_KEY = 'proRoomDecommissioned';
 const PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY = 'proOwnerAccountDeletionFence';
@@ -2117,6 +2137,41 @@ function normalizeProChatControlState(value: unknown): ProChatControlState | nul
   };
 }
 
+function normalizeProChatNotice(value: unknown): ProChatNotice | null {
+  if (
+    !hasExactKeys(value, ['text', 'senderLabel', 'postedAtMs']) ||
+    typeof value.text !== 'string' ||
+    !value.text ||
+    typeof value.senderLabel !== 'string' ||
+    !isSafeInteger(value.postedAtMs) ||
+    value.postedAtMs < 0
+  ) {
+    return null;
+  }
+  return { text: value.text, senderLabel: value.senderLabel, postedAtMs: value.postedAtMs };
+}
+
+function normalizeProChatNoticeRecord(value: unknown): ProChatNoticeRecord | null {
+  if (
+    !hasExactKeys(value, ['v', 'roomId', 'roomGeneration', 'coordinatorEpoch', 'notice']) ||
+    value.v !== 1 ||
+    !isProNamespaceRoomCode(value.roomId) ||
+    !isProRoomGeneration(value.roomGeneration) ||
+    !isValidProEpoch(value.coordinatorEpoch)
+  ) {
+    return null;
+  }
+  const notice = value.notice === null ? null : normalizeProChatNotice(value.notice);
+  if (value.notice !== null && !notice) return null;
+  return {
+    v: 1,
+    roomId: value.roomId,
+    roomGeneration: value.roomGeneration,
+    coordinatorEpoch: value.coordinatorEpoch,
+    notice,
+  };
+}
+
 function defaultProBotRequestProofs(
   roomId: string,
   roomGeneration: number,
@@ -2595,6 +2650,8 @@ export class MusixquareRoom {
     readonly targets: Set<string>;
   } | null = null;
   private proChatControlState: ProChatControlState | null | undefined;
+  // The room's last notice; undefined = not loaded, null = none was posted.
+  private proChatNoticeRecord: ProChatNoticeRecord | null | undefined;
   private proBotRequestProofs: ProBotRequestProofs | null | undefined;
   private proOwnerAccountDeletionFence: ProOwnerAccountDeletionFence | null | undefined;
   private standardAdmissionSync: Promise<unknown>;
@@ -2687,6 +2744,7 @@ export class MusixquareRoom {
     this.proParticipantHighWater = null;
     this.proPresenceAuthority = undefined;
     this.proChatControlState = undefined;
+    this.proChatNoticeRecord = undefined;
     this.proBotRequestProofs = undefined;
     this.proOwnerAccountDeletionFence = undefined;
     // Standard-room host metadata and guest reconnect bindings describe one
@@ -3871,6 +3929,129 @@ export class MusixquareRoom {
     await this.state.storage.put(PRO_CHAT_CONTROL_STATE_KEY, normalized);
     this.proChatControlState = normalized;
     return normalized;
+  }
+
+  // The room keeps no chat history, only its last notice, for the people who
+  // come later. It goes when it is taken down and when the room is empty.
+  // Callers hold the chat mutation queue.
+
+  /** The stored notice of this room, whatever its epoch. An unreadable one counts as none. */
+  private async readProChatNotice(): Promise<ProChatNoticeRecord | null> {
+    if (this.proChatNoticeRecord === undefined) {
+      this.proChatNoticeRecord = normalizeProChatNoticeRecord(
+        await this.state.storage.get(PRO_CHAT_NOTICE_KEY),
+      );
+    }
+    return this.proChatNoticeRecord;
+  }
+
+  private async loadProChatNotice(
+    roomId: string,
+    roomGeneration: number,
+    coordinatorEpoch: number,
+  ): Promise<ProChatNoticeRecord | null> {
+    const record = await this.readProChatNotice();
+    return record?.roomId === roomId &&
+      record.roomGeneration === roomGeneration &&
+      record.coordinatorEpoch === coordinatorEpoch
+      ? record
+      : null;
+  }
+
+  private async saveProChatNotice(
+    attachment: ProSocketAttachment,
+    notice: ProChatNotice | null,
+  ): Promise<void> {
+    const record: ProChatNoticeRecord = {
+      v: 1,
+      roomId: attachment.roomId,
+      roomGeneration: attachment.roomGeneration,
+      coordinatorEpoch: attachment.coordinatorEpoch,
+      notice,
+    };
+    await this.state.storage.put(PRO_CHAT_NOTICE_KEY, record);
+    this.proChatNoticeRecord = record;
+  }
+
+  /** Takes the notice down. A room that never had one stores nothing. */
+  private async withdrawProChatNotice(attachment: ProSocketAttachment): Promise<void> {
+    const record = await this.loadProChatNotice(
+      attachment.roomId,
+      attachment.roomGeneration,
+      attachment.coordinatorEpoch,
+    );
+    if (record?.notice) await this.saveProChatNotice(attachment, null);
+  }
+
+  private async deleteProChatNotice(): Promise<void> {
+    if (!(await this.readProChatNotice())) return;
+    await this.state.storage.delete(PRO_CHAT_NOTICE_KEY);
+    this.proChatNoticeRecord = null;
+  }
+
+  /**
+   * The record a new epoch keeps. A password change advances the epoch once
+   * while the owner stays, so the notice stays. An empty room advances it too,
+   * but its empty presence snapshot then deletes the notice; a wake whose
+   * empty snapshot never arrived is two epochs on and keeps nothing.
+   */
+  private async proChatNoticeForEpoch(
+    roomId: string,
+    roomGeneration: number,
+    coordinatorEpoch: number,
+  ): Promise<ProChatNoticeRecord | null> {
+    const record = await this.loadProChatNotice(roomId, roomGeneration, coordinatorEpoch - 1);
+    return record ? { ...record, coordinatorEpoch } : null;
+  }
+
+  private sendProChatNoticeSnapshot(
+    ws: SocketPort,
+    attachment: ProSocketAttachment,
+    notice: ProChatNotice | null,
+  ): void {
+    // Its own channel: the app checks the exact fields of the control snapshot
+    // and ignores a channel it does not know.
+    sendChecked(ws, {
+      type: 'pro-realtime',
+      version: 1,
+      eventId: crypto.randomUUID(),
+      channel: 'chat-notice-snapshot',
+      payload: { notice },
+      roomCode: attachment.roomId,
+      roomGeneration: attachment.roomGeneration,
+      coordinatorEpoch: attachment.coordinatorEpoch,
+      sender: {
+        participantId: 'server',
+        presenceIncarnationId: 'server-chat-state',
+        displayName: 'MUSIXQUARE',
+      },
+    });
+  }
+
+  /** Remembers or takes down the notice, then relays it, in one order for everyone. */
+  private async relayProChatNotice(
+    ws: SocketPort,
+    attachment: ProSocketAttachment,
+    normalized: Extract<NormalizedProRealtimeFrame, { channel: 'chat' }>,
+  ): Promise<void> {
+    const { payload } = normalized;
+    if (!(await this.hasProRealtimePermission(attachment, 'chat.notice'))) return;
+    let actor = this.currentProRealtimeAttachment(ws, attachment);
+    if (!actor) return;
+    if (payload.kind === 'notice') {
+      const postedAtMs = Date.now();
+      await this.saveProChatNotice(actor, {
+        text: payload.text,
+        senderLabel: actor.displayName,
+        postedAtMs,
+      });
+      normalized = { ...normalized, payload: { ...payload, postedAtMs } };
+    } else {
+      await this.withdrawProChatNotice(actor);
+    }
+    // The durable write yields. Only the socket that sent it may be relayed.
+    actor = this.currentProRealtimeAttachment(ws, actor);
+    if (actor) this.broadcastProRealtimeRelay(ws, actor, normalized);
   }
 
   private async loadProBotRequestProofs(
@@ -5991,6 +6172,7 @@ export class MusixquareRoom {
     this.proParticipantHighWater = null;
     this.proPresenceAuthority = undefined;
     this.proChatControlState = undefined;
+    this.proChatNoticeRecord = undefined;
     this.proBotRequestProofs = undefined;
     this.proOwnerAccountDeletionFence = undefined;
     this.proSocketsValidated = true;
@@ -6007,6 +6189,7 @@ export class MusixquareRoom {
           PRO_PARTICIPANT_HIGH_WATER_KEY,
           PRO_PRESENCE_AUTHORITY_KEY,
           PRO_CHAT_CONTROL_STATE_KEY,
+          PRO_CHAT_NOTICE_KEY,
           PRO_BOT_REQUEST_PROOFS_KEY,
           PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY,
         ];
@@ -6213,6 +6396,8 @@ export class MusixquareRoom {
       PRO_OWNER_ACCOUNT_DELETION_FENCE_KEY,
       persistedProGenerationRecord(fence, roomGeneration),
     );
+    // This handler already runs in the chat mutation queue.
+    await this.deleteProChatNotice();
     return exactResponse('installed', true, requestedCoordinatorEpoch);
   }
 
@@ -6299,6 +6484,9 @@ export class MusixquareRoom {
         value.coordinatorEpoch,
         targets,
       );
+      if (targets.length === 0) {
+        await this.enqueueProChatMutation(() => this.deleteProChatNotice());
+      }
       if (restoresOwnerAuthority) {
         // Clear only after the exact room/generation/epoch snapshot has passed
         // the monotonic presence-authority checks. A stale or conflicting
@@ -6388,6 +6576,7 @@ export class MusixquareRoom {
         coordinatorEpoch,
       });
       if (!nextMeta) throw new Error('INVALID_PRO_ROOM_META');
+      const notice = await this.proChatNoticeForEpoch(roomCode, roomGeneration, coordinatorEpoch);
       if (typeof this.state.storage.transaction === 'function') {
         await this.state.storage.transaction(async (transaction) => {
           await transaction.put(
@@ -6395,6 +6584,8 @@ export class MusixquareRoom {
             persistedProGenerationRecord(nextMeta, roomGeneration),
           );
           await transaction.delete(PRO_CHAT_CONTROL_STATE_KEY);
+          if (notice) await transaction.put(PRO_CHAT_NOTICE_KEY, notice);
+          else await transaction.delete(PRO_CHAT_NOTICE_KEY);
           await transaction.delete(PRO_BOT_REQUEST_PROOFS_KEY);
         });
       } else {
@@ -6403,9 +6594,12 @@ export class MusixquareRoom {
           persistedProGenerationRecord(nextMeta, roomGeneration),
         );
         await this.state.storage.delete(PRO_CHAT_CONTROL_STATE_KEY);
+        if (notice) await this.state.storage.put(PRO_CHAT_NOTICE_KEY, notice);
+        else await this.state.storage.delete(PRO_CHAT_NOTICE_KEY);
         await this.state.storage.delete(PRO_BOT_REQUEST_PROOFS_KEY);
       }
       this.proRoomMeta = nextMeta;
+      this.proChatNoticeRecord = notice;
       this.proChatControlState = defaultProChatControlState(
         roomCode,
         roomGeneration,
@@ -6530,6 +6724,17 @@ export class MusixquareRoom {
       // replacement cannot receive a snapshot intended for its predecessor.
       currentAttachment = this.currentProRealtimeAttachment(ws, currentAttachment);
       if (currentAttachment) this.sendProChatControlSnapshot(ws, currentAttachment, chatState);
+      const noticeRecord = await this.loadProChatNotice(
+        ticket.roomCode,
+        ticket.roomGeneration,
+        ticket.coordinatorEpoch,
+      );
+      currentAttachment = this.currentProRealtimeAttachment(ws, attachment);
+      // Also when there is none: a returning device may still show a notice that
+      // went while it was away.
+      if (currentAttachment) {
+        this.sendProChatNoticeSnapshot(ws, currentAttachment, noticeRecord?.notice ?? null);
+      }
     });
   }
 
@@ -7778,6 +7983,7 @@ export class MusixquareRoom {
         // committed before relay so hibernation/reconnect cannot make live
         // recipients disagree with a later participant.
         if (nextState !== currentState) await this.saveProChatControlState(nextState);
+        if (payload.kind === 'clear') await this.withdrawProChatNotice(actor);
         if (payload.kind === 'clear' || nextState !== currentState) {
           this.broadcastProRealtimeRelay(ws, actor, normalized, targetSocket);
         }
@@ -7820,7 +8026,8 @@ export class MusixquareRoom {
           const lastMessageAtMs = isFiniteNumber(actor.chatLastMessageAtMs)
             ? actor.chatLastMessageAtMs
             : 0;
-          if (nowMs - lastMessageAtMs < state.slowmodeSeconds * 1000) return;
+          const intervalMs = state.slowmodeSeconds * 1000 - PRO_CHAT_SLOWMODE_GRACE_MS;
+          if (nowMs - lastMessageAtMs < intervalMs) return;
           actor = { ...actor, chatLastMessageAtMs: nowMs };
           serializeSocketAttachment(ws, actor);
         }
@@ -7876,11 +8083,15 @@ export class MusixquareRoom {
       });
     }
 
+    if (payload.kind === 'notice' || payload.kind === 'notice-clear') {
+      return this.enqueueProChatMutation(() =>
+        this.relayProChatNotice(ws, liveAttachment, normalized),
+      );
+    }
+
     let requiredPermission = null;
     let authorityDetails = {};
-    if (payload.kind === 'notice') {
-      requiredPermission = 'chat.notice';
-    } else if (payload.kind === 'system') {
+    if (payload.kind === 'system') {
       requiredPermission = 'system.broadcast';
       authorityDetails = { i18nKey: payload.i18nKey };
     }

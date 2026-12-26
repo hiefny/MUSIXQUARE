@@ -233,7 +233,7 @@ test.describe('YouTube search loading and quick add', () => {
 
   // Owner decision (2026-11-03, the input system): the big button reads
   // Search while a query is typed and nothing is picked, Please wait... while
-  // the search runs and Add to Playlist once a result is picked.
+  // the search runs and Add to playlist once a result is picked.
   test('the big button searches a typed query, then adds the first result once', async ({
     page,
   }) => {
@@ -252,7 +252,7 @@ test.describe('YouTube search loading and quick add', () => {
     const primary = page.locator('#youtube-play-btn');
     const results = page.locator('#youtube-search-results');
     try {
-      await expect(primary).toHaveText('Add to Playlist');
+      await expect(primary).toHaveText('Add to playlist');
       await expect(primary).toBeDisabled();
       await input.fill('Big button search');
       await expect(primary).toHaveText('Search');
@@ -266,7 +266,7 @@ test.describe('YouTube search loading and quick add', () => {
       await expect.poll(() => requests).toBe(1);
       releaseSearch();
       await expect(results.locator('button')).toHaveCount(RESULTS.length);
-      await expect(primary).toHaveText('Add to Playlist');
+      await expect(primary).toHaveText('Add to playlist');
       await expect(primary).toBeEnabled();
       await expect(primary).not.toHaveAttribute('aria-busy', 'true');
 
@@ -280,7 +280,7 @@ test.describe('YouTube search loading and quick add', () => {
       // must not add the first result.
       await primary.dblclick();
       await expect(results.locator('button')).toHaveCount(RESULTS.length);
-      await expect(primary).toHaveText('Add to Playlist');
+      await expect(primary).toHaveText('Add to playlist');
       expect(await readState(page, 'playlist.items')).toEqual([]);
       await primary.click();
       await waitForPlaylistCount(page, 1);
@@ -344,7 +344,7 @@ test.describe('YouTube search loading and quick add', () => {
       await expect(primary).toBeDisabled();
       await expect(primary).not.toBeFocused();
       releaseSearch();
-      await expect(primary).toHaveText('Add to Playlist');
+      await expect(primary).toHaveText('Add to playlist');
       await expect(primary).toBeFocused();
       expect(await readState(page, 'playlist.items')).toEqual([]);
       await page.keyboard.press('Enter');

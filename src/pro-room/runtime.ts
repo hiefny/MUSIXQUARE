@@ -496,7 +496,7 @@ const activeTransferLoaderIds = new Set<string>();
 let youtubeManifestUpgradeTail: Promise<void> = Promise.resolve();
 const attemptedYouTubeManifestUpgrades = new Set<QueueItemId>();
 
-function openTransferLoader(kind: 'upload' | 'download', text: string): string {
+function openTransferLoader(kind: 'upload' | 'download', text: () => string): string {
   const id = `pro-room-${kind}-${++transferLoaderSequence}`;
   activeTransferLoaderIds.add(id);
   showLoader(true, text, id);
@@ -552,7 +552,7 @@ let entryConnectingLoader: EntryConnectingLoader | null = null;
 function openEntryConnectingLoader(): EntryConnectingLoader {
   const loader: EntryConnectingLoader = { awaitingDownload: false };
   entryConnectingLoader = loader;
-  showLoader(true, t('pro.connecting_server'), ENTRY_CONNECTING_LOADER_ID);
+  showLoader(true, () => t('pro.connecting_server'), ENTRY_CONNECTING_LOADER_ID);
   return loader;
 }
 
@@ -1111,6 +1111,16 @@ function playlistErrorCode(error: unknown): unknown {
   return error && typeof error === 'object' ? (error as { code?: unknown }).code : null;
 }
 
+/**
+ * Whether the server, or a check before the request, turned the change down.
+ * Without a usable answer the change may still have been applied.
+ */
+function isDefinitePlaylistRefusal(error: unknown): boolean {
+  if (typeof playlistErrorCode(error) !== 'string') return false;
+  const { status } = error as { status?: unknown };
+  return typeof status !== 'number' || status >= 400;
+}
+
 function reportPlaylistError(error: unknown): void {
   log.warn('[PRO] Persistent playlist operation failed', error);
   const code = playlistErrorCode(error);
@@ -1127,7 +1137,9 @@ function reportPlaylistError(error: unknown): void {
               code === 'PRO_ROOM_PLAYLIST_LIMIT_REACHED' ||
               code === 'REQUEST_TOO_LARGE'
             ? t('playlist.queue_full')
-            : t('pro.connect_failed');
+            : code === 'PRO_ROOM_PLAYLIST_SWITCHED' || code === 'PRO_ROOM_PLAYLIST_TRANSFER_STALE'
+              ? t('playlist.mutation_retry')
+              : t('pro.connect_failed');
   bus.emit('ui:show-toast', message);
 }
 
@@ -1147,7 +1159,7 @@ function showPlaylistChangeWait<T>(change: Promise<T>): Promise<T> {
     id,
     () => {
       shown = true;
-      showLoader(true, t('pro.playlist_changing'), id);
+      showLoader(true, () => t('pro.playlist_changing'), id);
     },
     PLAYLIST_CHANGE_WAIT_DELAY_MS,
   );
@@ -1159,7 +1171,7 @@ function showPlaylistChangeWait<T>(change: Promise<T>): Promise<T> {
 
 function ensureForegroundDownloadLoader(owner: PendingFileDownload): void {
   if (owner.loaderId !== null) return;
-  owner.loaderId = openTransferLoader('download', t('pro.downloading'));
+  owner.loaderId = openTransferLoader('download', () => t('pro.downloading'));
   reportTransferProgress(owner.loaderId, owner.progress);
   // The track's download takes over from an entry's connecting loader. It is
   // already in front, so the bar never empties and the two never alternate.
@@ -1509,10 +1521,8 @@ function installMediaHooks(
       signal,
       run: async ({ id, file, retryState }, context) => {
         if (signal.aborted || !isPlaylistLeaseCurrent(lease)) return;
-        const progressText = t('pro.upload.batch_progress', {
-          current: context.current,
-          total: context.total,
-        });
+        const progressText = () =>
+          t('pro.upload.batch_progress', { current: context.current, total: context.total });
         let loaderId = uploadBatchLoaderIds.get(context.batchId);
         if (!loaderId) {
           loaderId = openTransferLoader('upload', progressText);
@@ -1535,10 +1545,11 @@ function installMediaHooks(
                 confirming = true;
                 showLoader(
                   true,
-                  t('pro.upload.confirming', {
-                    current: context.current,
-                    total: context.total,
-                  }),
+                  () =>
+                    t('pro.upload.confirming', {
+                      current: context.current,
+                      total: context.total,
+                    }),
                   loaderId,
                 );
               }
@@ -1565,7 +1576,14 @@ function installMediaHooks(
           uploadBatchLoaderIds.delete(result.batchId);
           closeTransferLoader(loaderId, result.failedCount === 0 && result.cancelledCount === 0);
         }
-        if (result.failedCount === 0) return;
+        if (result.failedCount === 0) {
+          // Once per selection, as in a Standard room.
+          const count = result.requestedCount - result.cancelledCount;
+          if (count > 0 && !signal.aborted && isPlaylistLeaseCurrent(lease)) {
+            bus.emit('ui:show-toast', t('toast.added_tracks', { count }));
+          }
+          return;
+        }
         if (signal.aborted || uploadQueue !== queue || !isPlaylistLeaseCurrent(lease)) {
           queue.dismissFailedBatch(result.batchId);
           return;
@@ -1660,7 +1678,7 @@ function installMediaHooks(
       uploadQueue.enqueueFiles(files);
       return true;
     },
-    addYouTube(item, _sourceUrl, completeVideoIds) {
+    addYouTube(item, _sourceUrl, completeVideoIds, onAdded, targetSlot) {
       const signal = captureMutationSignal();
       if (!signal) return true;
       if (item.type !== 'youtube' || !item.videoId) return false;
@@ -1684,7 +1702,11 @@ function installMediaHooks(
           ...(item.title === undefined ? {} : { title: item.title }),
           ...(item.artist === undefined ? {} : { artist: item.artist }),
           ...(item.thumbnail === undefined ? {} : { thumbnail: item.thumbnail }),
+          ...(targetSlot === undefined ? {} : { targetSlot }),
           signal,
+        })
+        .then(() => {
+          if (!signal.aborted) onAdded?.();
         })
         .catch(reportCurrentPlaylistError(signal));
       return true;
@@ -1713,7 +1735,11 @@ function installMediaHooks(
     removeTracks(queueItemIds) {
       const signal = captureMutationSignal();
       if (!signal) return true;
-      void manager.removeMany(queueItemIds, { signal }).catch(reportCurrentPlaylistError(signal));
+      const report = reportCurrentPlaylistError(signal);
+      void manager.removeMany(queueItemIds, { signal }).catch((error: unknown) => {
+        report(error);
+        if (isDefinitePlaylistRefusal(error)) bus.emit('playlist:removal-refused', queueItemIds);
+      });
       return true;
     },
     switchPlaylist(slot) {
@@ -1739,8 +1765,8 @@ function installMediaHooks(
       void showPlaylistChangeWait(
         manager.transferTracks(queueItemIds, targetSlots, mode, { signal }),
       )
-        .then(() => {
-          if (!signal.aborted) onDone?.();
+        .then(({ count }) => {
+          if (!signal.aborted) onDone?.(count);
         })
         .catch(reportCurrentPlaylistError(signal));
       return true;
@@ -2802,7 +2828,9 @@ async function refreshPersistedQueueModeUnlocked(
               ? accepted.shuffleOrder
               : local.shuffleOrder,
         },
-        false,
+        // A change that somebody else made is told here too, as in a Standard
+        // room. The first read after entering only takes over the room's modes.
+        previousAccepted !== null,
       )
     ) {
       return false;
@@ -3054,6 +3082,8 @@ async function acceptAccountReconciliationSnapshot(
     accountAuthorityStatus = 'pending';
     const previousContext = controller.context;
     if (active && previousContext) applyAuthority(previousContext);
+    // The lapse closed the channel too, as in recoverTerminalSession.
+    publishSignalingReconnectAttempt(1, SIGNALING_RECOVERY_MAX_ATTEMPTS);
     const recovered = await controller.reenterAfterDetachedPresence(signal);
     if (recovered.viewer?.isAuthenticated === true) {
       // A recovery path is never authentication evidence. Refuse an
@@ -3284,6 +3314,11 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
     presenceRecoveryAbort = recoveryAbort;
     const context = controller.context;
     if (context) applyAuthority(context, 'pending');
+    // The server closed the channel with the presence, but after a sleep this
+    // answer can come before the socket's own close, which the stopped
+    // lifecycle then ignores. Report the loss here, so the recovery below is
+    // published and the chat can say that messages are missing.
+    publishSignalingReconnectAttempt(1, SIGNALING_RECOVERY_MAX_ATTEMPTS);
     resetProSystemAudioService();
     resetPlaylistRuntime();
     try {

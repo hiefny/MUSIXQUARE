@@ -58,7 +58,7 @@ const MINSU = { nickname: 'Minsu', profileComplete: true, statsScope: 'm'.repeat
 const TOASTS = {
   welcome: 'Welcome back\nMinsu',
   cancelled: 'Sign-in was cancelled',
-  failed: 'Could not sign in\nPlease try again',
+  failed: "Couldn't sign in\nPlease try again",
 } as const;
 type UiReaction = keyof typeof TOASTS | null;
 

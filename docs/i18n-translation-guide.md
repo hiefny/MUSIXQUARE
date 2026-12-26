@@ -126,6 +126,13 @@ is missing** — so a complete file must define every key.
       button name (rule 9).
     - `src/i18n/__tests__/control-name-copy-policy.test.ts` checks both
       sentence keys in every locale.
+11. **Korean and English each keep one form for the same thing** (decided
+    2026-12-25).
+    - Korean: `됐어요`, not `되었어요`, and a spaced request, `해 주세요` and
+      `해 보세요`.
+    - English titles and buttons capitalize only the first word and names
+      (`Leave session`, `Watch YouTube together`). A failure reads `Couldn't`,
+      a switch reads `is on` and `is off`, and apostrophes are straight.
 
 ---
 
@@ -200,7 +207,7 @@ the first machine pass).
 | `connect.kick_*`, `chat.cmd_d_kick`, `toast.device_kicked` | Kick | **eject / remove** a device from the session | physical "kick / strike / football" |
 | `player.seek` | Playback position | the **position slider's name**: where playback is in the track | "search / look for"; a place or location |
 | `chat.seek_to` | Seek to {{time}} | **jump** playback to that time | "search / look for" |
-| `player.play_media` "Play media", `player.play_together` "Play in Sync", `player.play_speakers` "Use as Speaker" | Play / Sync | **play back audio**; *sync* = synchronized playback | "play a game / have fun"; "channel" |
+| `player.play_media` "Play media", `player.play_together` "Play together", `player.play_speakers` "Use as speaker" | Play / Sync | **play back audio**; *sync* = synchronized playback | "play a game / have fun"; "channel" |
 | `common.mix` | Mix | **audio mix** (combine sources) | "stir / blend (cooking)" |
 | `common.original` | Original | **unprocessed audio** (effects off) | "novel / creative / first-ever" |
 | `common.peer` | Peer | **network peer** (another device) | "nobleman / aristocrat / equal-rank" |
@@ -286,11 +293,11 @@ Their current English sources — paste into the §5 prompt if re-doing them:
 'demo.role_center_short': 'Center',
 'player.seek': 'Playback position',
 'chat.seek_to': 'Seek to {{time}}',
-'player.play_together': 'Play in Sync',
-'player.play_speakers': 'Use as Speaker',
+'player.play_together': 'Play together',
+'player.play_speakers': 'Use as speaker',
 'settings.light': 'Light',
 'settings.dark': 'Dark',
-'settings.leave_session': 'Leave Session',
+'settings.leave_session': 'Leave session',
 'nav.home': 'Home',
 'nav.go_home': 'Go to home screen',
 'connect.kick_title': 'Kick device',

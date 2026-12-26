@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../youtube/player.ts', () => mocks);
 
+import { t } from '../../i18n/index.ts';
 import { gateSetupYouTubeGesture } from '../setup-youtube-gate.ts';
 
 function deferred(): {
@@ -47,7 +48,7 @@ describe('setup YouTube gesture gate', () => {
     mocks.isYouTubePrimeReadyForGesture.mockReturnValue(true);
     const controls = buttons();
     controls.scanButton.disabled = true;
-    const gate = gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    const gate = gateSetupYouTubeGesture({ ...controls, waitingKey: 'common.wait' });
 
     expect(gate.pending).toBe(false);
     expect(mocks.waitForYouTubePrimeReady).not.toHaveBeenCalled();
@@ -64,12 +65,12 @@ describe('setup YouTube gesture gate', () => {
     const click = vi.fn();
     controls.startButton.addEventListener('click', click);
     controls.scanButton.addEventListener('click', click);
-    const gate = gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    const gate = gateSetupYouTubeGesture({ ...controls, waitingKey: 'common.wait' });
 
     expect(gate.pending).toBe(true);
     expect(controls.startButton.disabled).toBe(true);
     expect(controls.scanButton.disabled).toBe(true);
-    expect(controls.startButton.textContent).toBe('Wait');
+    expect(controls.startButton.textContent).toBe(t('common.wait'));
     expect(controls.startButton.getAttribute('aria-busy')).toBe('true');
     expect(controls.scanButton.getAttribute('aria-busy')).toBe('true');
     controls.startButton.click();
@@ -91,13 +92,29 @@ describe('setup YouTube gesture gate', () => {
     expect(click).toHaveBeenCalledOnce();
   });
 
+  it('keeps both labels as keys, so a language change reaches them while it waits', async () => {
+    const readiness = deferred();
+    mocks.waitForYouTubePrimeReady.mockReturnValue(readiness.promise);
+    const controls = buttons();
+    controls.startButton.dataset.i18n = 'common.start';
+    gateSetupYouTubeGesture({ ...controls, waitingKey: 'common.wait' });
+    expect(controls.startButton.dataset.i18n).toBe('common.wait');
+
+    readiness.resolve();
+    await Promise.resolve();
+
+    // The label on release is the current language's, not the one saved before.
+    expect(controls.startButton.dataset.i18n).toBe('common.start');
+    expect(controls.startButton.textContent).toBe(t('common.start'));
+  });
+
   it('releases the controls when the bounded wait expires without readiness', async () => {
     vi.useFakeTimers();
     mocks.waitForYouTubePrimeReady.mockImplementation(
       () => new Promise<void>((resolve) => setTimeout(resolve, 5000)),
     );
     const controls = buttons();
-    const gate = gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    const gate = gateSetupYouTubeGesture({ ...controls, waitingKey: 'common.wait' });
 
     await vi.advanceTimersByTimeAsync(4999);
     expect(gate.pending).toBe(true);
@@ -114,7 +131,7 @@ describe('setup YouTube gesture gate', () => {
     const readiness = deferred();
     mocks.waitForYouTubePrimeReady.mockReturnValue(readiness.promise);
     const controls = buttons();
-    const gate = gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    const gate = gateSetupYouTubeGesture({ ...controls, waitingKey: 'common.wait' });
 
     readiness.reject(new Error('API unavailable'));
     await Promise.resolve();
@@ -135,7 +152,7 @@ describe('setup YouTube gesture gate', () => {
     const owner = new AbortController();
     const gate = gateSetupYouTubeGesture({
       ...controls,
-      waitingLabel: 'Wait',
+      waitingKey: 'common.wait',
       signal: owner.signal,
     });
     const waitSignal = mocks.waitForYouTubePrimeReady.mock.calls[0]?.[0];
@@ -144,14 +161,14 @@ describe('setup YouTube gesture gate', () => {
     expect(gate.pending).toBe(false);
     expect(waitSignal?.aborted).toBe(true);
     expect(controls.startButton.textContent).toBe('Start');
-    const next = gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Preparing next room' });
+    const next = gateSetupYouTubeGesture({ ...controls, waitingKey: 'pro.connecting_server' });
     first.resolve();
     await Promise.resolve();
 
     expect(next.pending).toBe(true);
     expect(controls.startButton.disabled).toBe(true);
     expect(controls.scanButton.disabled).toBe(true);
-    expect(controls.startButton.textContent).toBe('Preparing next room');
+    expect(controls.startButton.textContent).toBe(t('pro.connecting_server'));
     second.resolve();
     await Promise.resolve();
     expect(next.pending).toBe(false);
@@ -160,7 +177,7 @@ describe('setup YouTube gesture gate', () => {
   it('does not modify replacement controls when detached controls finish preparing', async () => {
     const readiness = deferred();
     mocks.waitForYouTubePrimeReady.mockReturnValue(readiness.promise);
-    const gate = gateSetupYouTubeGesture({ ...buttons(), waitingLabel: 'Wait' });
+    const gate = gateSetupYouTubeGesture({ ...buttons(), waitingKey: 'common.wait' });
     document.body.innerHTML =
       '<button id="start" disabled aria-busy="true">Joining</button><button id="scan" disabled>Scan</button>';
     const replacements = buttons();
@@ -181,7 +198,7 @@ describe('setup YouTube gesture gate', () => {
     const controls = buttons();
     const gate = gateSetupYouTubeGesture({
       ...controls,
-      waitingLabel: 'Wait',
+      waitingKey: 'common.wait',
       signal: owner.signal,
     });
 
@@ -209,7 +226,7 @@ describe('setup YouTube gesture gate', () => {
       spinner.dispatchEvent(event);
     };
 
-    gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    gateSetupYouTubeGesture({ ...controls, waitingKey: 'common.wait' });
     expect(spinner.classList.contains('is-paused')).toBe(false);
 
     readiness.resolve();
@@ -239,7 +256,7 @@ describe('setup YouTube gesture gate', () => {
     const controls = buttons();
     const spinner = controls.scanButton.querySelector<HTMLElement>('.setup-qr-join-spinner')!;
 
-    gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    gateSetupYouTubeGesture({ ...controls, waitingKey: 'common.wait' });
     first.resolve();
     await Promise.resolve();
     vi.advanceTimersByTime(249);
@@ -250,11 +267,11 @@ describe('setup YouTube gesture gate', () => {
     // Re-gating while a fade-out timer is still pending must not pause the live spinner.
     const third = deferred();
     mocks.waitForYouTubePrimeReady.mockReturnValueOnce(third.promise);
-    gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    gateSetupYouTubeGesture({ ...controls, waitingKey: 'common.wait' });
     expect(spinner.classList.contains('is-paused')).toBe(false);
     second.resolve();
     await Promise.resolve();
-    gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+    gateSetupYouTubeGesture({ ...controls, waitingKey: 'common.wait' });
     vi.advanceTimersByTime(1_000);
     expect(spinner.classList.contains('is-paused')).toBe(false);
     third.resolve();
@@ -275,7 +292,7 @@ describe('setup YouTube gesture gate', () => {
       const controls = buttons();
       const spinner = controls.scanButton.querySelector<HTMLElement>('.setup-qr-join-spinner')!;
 
-      gateSetupYouTubeGesture({ ...controls, waitingLabel: 'Wait' });
+      gateSetupYouTubeGesture({ ...controls, waitingKey: 'common.wait' });
       readiness.resolve();
       await Promise.resolve();
 

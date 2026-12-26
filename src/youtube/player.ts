@@ -12,7 +12,7 @@
 
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
-import { t } from '../i18n/index.ts';
+import { t, type I18nKey } from '../i18n/index.ts';
 import { getState, setState } from '../core/state.ts';
 import { getPlaylistSubItems, getPlaylistSubItemsKey } from './queue-manifest.ts';
 import { MSG } from '../core/constants.ts';
@@ -51,6 +51,7 @@ import {
 import {
   acceptStandardQueueMutationRequest,
   recordStandardQueueMutationSettlement,
+  onStandardQueueMutationEnd,
   sendStandardQueueMutationRequest,
   settleStandardQueueMutationRequest,
   type StandardQueueMutationResultCode,
@@ -64,6 +65,7 @@ import {
 } from '../pro-room/media-hooks.ts';
 import {
   getProPlaybackAuthorityKey,
+  isReapplyingProPlaybackCheckpoint,
   routeProPlaybackCommand,
   type ProPlaybackCommitRequest,
   type ProPlaybackTimingMode,
@@ -375,14 +377,21 @@ import {
   getYouTubeInputIntent,
   getPrefetchedYouTubePlaylistManifest,
   getSelectedYouTubeSearchResult,
+  isPreviewedYouTubePlaylistRefused,
   searchYouTubeFromInput,
   resolveYouTubePlaylistManifest,
-  clearYouTubeInputState,
   fetchPlaylistSubTitles,
   cancelSubTitleFetch,
 } from './search.ts';
 import type { YouTubePlaylistManifest } from './search.ts';
 import { fetchOEmbedTitle } from './oembed.ts';
+import { getPlaylistAddFailureKey, getPlaylistLookupFailureKey } from './lookup-failure.ts';
+import {
+  getAddablePlaylistId,
+  getYouTubeSourceUrl,
+  YouTubePlaylistRefusedError,
+  YouTubePlaylistTooLongError,
+} from './playlist-source.ts';
 import type {
   DataConnection,
   PlaylistItem,
@@ -399,6 +408,12 @@ import {
   getQueueItemById,
   selectQueueItemById,
 } from '../player/queue-model.ts';
+import {
+  appendToInactivePlaylists,
+  canAppendToPlaylistSlot,
+  getActivePlaylistSlot,
+  updateInactivePlaylistItems,
+} from '../player/playlist-slots.ts';
 
 // ─── Sub-module imports ────────────────────────────────────────────
 
@@ -855,16 +870,28 @@ function moveLateNamedLive(
   isCurrent: () => boolean,
   overrides: YouTubeAutoSyncOverrides & { videoId: string },
 ): boolean {
-  setUnresolvedFreshYouTubeStart(null);
   const playedTo = player.getCurrentTime();
   const lateLiveStart = resolveYouTubeLiveStart(player, playedTo, overrides.videoId);
-  if (lateLiveStart === null || lateLiveStart === playedTo) return false;
+  // Not named yet: the mark stays, and the UI loop asks again.
+  if (lateLiveStart === null) return false;
+  setUnresolvedFreshYouTubeStart(null);
+  if (lateLiveStart === playedTo) return false;
   const restart = (): void => {
     if (!isCurrent()) return;
     scheduleYtAutoSync(lateLiveStart, { ...overrides, skipSeek: false, freshStart: false });
   };
   if (!deferPastStandardHostManualOffset(restart)) restart();
   return true;
+}
+
+/** The UI loop's answer to a live the iframe names after its start's own check. */
+function joinLateNamedLive(): void {
+  const player = getYouTubePlayer();
+  if (!player || getRoomContext().kind !== 'standard' || getState('network.hostConn')) return;
+  moveLateNamedLive(player, captureYouTubeAutoSyncFence(player), {
+    videoId: player.getVideoData?.()?.video_id || '',
+    subIndex: getState('youtube.currentSubIndex') ?? undefined,
+  });
 }
 
 // ─── YouTube Auto-Sync (SharedClock) ──────────────────────────────
@@ -2620,6 +2647,10 @@ export function initYouTube(): void {
   };
   zeroStartAuthoritySignature = getZeroStartAuthoritySignature();
 
+  function warnAboutLiveStream(sourceUrl: string): void {
+    if (isYouTubeLiveUrl(sourceUrl)) showLiveStreamSyncWarning();
+  }
+
   function requestStandardOperatorYouTubeAdd(sourceUrl: string, title: string): boolean {
     const hostConn = getState('network.hostConn');
     if (!hostConn || getRoomContext().kind !== 'standard') return false;
@@ -2634,13 +2665,33 @@ export function initYouTube(): void {
       return true;
     }
     const normalizedTitle = (title.trim() || sourceUrl).slice(0, 512);
-    sendStandardQueueMutationRequest({
-      type: MSG.REQUEST_PLAYLIST_ADD_YOUTUBE,
-      requestId: createQueueItemId(),
-      baseRevision: getState('playlist.revision'),
-      sourceUrl,
-      title: normalizedTitle,
-    });
+    warnAboutLiveStream(sourceUrl);
+    const requestId = createQueueItemId();
+    sendStandardQueueMutationRequest(
+      {
+        type: MSG.REQUEST_PLAYLIST_ADD_YOUTUBE,
+        requestId,
+        baseRevision: getState('playlist.revision'),
+        sourceUrl,
+        title: normalizedTitle,
+      },
+      {
+        onApplied: (code) => {
+          if (code === 'playlist-refused') {
+            showToast(t('youtube.playlist_refused_video_added'), { afterWindow: () => true });
+          }
+        },
+      },
+    );
+    // The host reads a whole list before it answers. Its one video is added
+    // at once and needs no waiting sign.
+    if (
+      getAddablePlaylistId(extractYouTubeVideoId(sourceUrl), extractYouTubePlaylistId(sourceUrl))
+    ) {
+      const loaderId = `youtube-operator-playlist:${requestId}`;
+      showLoader(true, () => t('youtube.fetching_info'), loaderId);
+      onStandardQueueMutationEnd(requestId, () => showLoader(false, undefined, loaderId));
+    }
     return true;
   }
 
@@ -2688,10 +2739,11 @@ export function initYouTube(): void {
         playlistId: string | null;
         title: string;
         videoIds?: string[];
+        playlistRefused?: true;
       }
     | {
         ok: false;
-        code: 'invalid-source' | 'resolution-failed';
+        code: 'invalid-source' | 'resolution-failed' | 'playlist-refused' | 'playlist-too-long';
       }
     | {
         ok: false;
@@ -2760,8 +2812,7 @@ export function initYouTube(): void {
     signal: AbortSignal,
   ): Promise<PreparedStandardOperatorYouTubeAdd> {
     const videoId = extractYouTubeVideoId(data.sourceUrl);
-    let playlistId = extractYouTubePlaylistId(data.sourceUrl);
-    if (videoId && playlistId?.startsWith('RD')) playlistId = null;
+    const playlistId = getAddablePlaylistId(videoId, extractYouTubePlaylistId(data.sourceUrl));
     if (!videoId && !playlistId) {
       log.warn('[YouTube] Rejected operator queue request with a non-YouTube source');
       return Promise.resolve({ ok: false, code: 'invalid-source' });
@@ -2776,10 +2827,31 @@ export function initYouTube(): void {
           title: data.title === data.sourceUrl ? entry.title : data.title,
           videoIds: [...entry.videoIds],
         }))
-        .catch((error): PreparedStandardOperatorYouTubeAdd => {
+        .catch(async (error): Promise<PreparedStandardOperatorYouTubeAdd> => {
           if (signal.aborted) return { ok: false, code: 'cancelled' };
           log.warn('[YouTube] Standard operator playlist resolution failed:', error);
-          return { ok: false, code: 'resolution-failed' };
+          if (!(error instanceof YouTubePlaylistRefusedError)) {
+            return { ok: false, code: 'resolution-failed' };
+          }
+          if (videoId) {
+            // The title that came with the request can name the list.
+            const videoTitle = await fetchOEmbedTitle(getYouTubeSourceUrl(videoId, null));
+            if (signal.aborted) return { ok: false, code: 'cancelled' };
+            return {
+              ok: true,
+              videoId,
+              playlistId: null,
+              title: videoTitle ?? data.title,
+              playlistRefused: true,
+            };
+          }
+          return {
+            ok: false,
+            code:
+              error instanceof YouTubePlaylistTooLongError
+                ? 'playlist-too-long'
+                : 'playlist-refused',
+          };
         });
     }
 
@@ -2795,6 +2867,7 @@ export function initYouTube(): void {
     data: StandardOperatorYouTubeRequest,
     conn: DataConnection,
     roomCode: string,
+    targetSlot: number,
     resolved: PreparedStandardOperatorYouTubeAdd,
   ): void {
     if (!isLiveStandardOperatorConnection(conn, roomCode)) return;
@@ -2803,7 +2876,7 @@ export function initYouTube(): void {
       sendStandardQueueRequestFailure(conn, roomCode, data.requestId, resolved.code);
       return;
     }
-    if (!canAppendPlaylistItems()) {
+    if (!canAppendToPlaylistSlot(targetSlot)) {
       sendStandardQueueRequestFailure(conn, roomCode, data.requestId, 'queue-full');
       return;
     }
@@ -2820,12 +2893,20 @@ export function initYouTube(): void {
         resolved.videoId,
         resolved.playlistId,
         resolved.title,
-        data.sourceUrl,
+        getYouTubeSourceUrl(resolved.videoId, resolved.playlistId),
         actorName,
         resolved.videoIds,
+        undefined,
+        // For a refused list, the title that came with the request can name the list.
+        resolved.playlistRefused ? resolved.title : data.title,
+        undefined,
+        targetSlot,
       );
       if (!isLiveStandardOperatorConnection(conn, roomCode)) return;
-      settleStandardQueueMutationRequest(conn, data.requestId, { outcome: 'applied' });
+      settleStandardQueueMutationRequest(conn, data.requestId, {
+        outcome: 'applied',
+        code: resolved.playlistRefused && 'playlist-refused',
+      });
     } catch (error) {
       log.warn('[YouTube] Standard operator queue commit failed:', error);
       sendStandardQueueRequestFailure(conn, roomCode, data.requestId, 'internal-error');
@@ -2845,6 +2926,8 @@ export function initYouTube(): void {
     const lane = getStandardOperatorYouTubeMutationLane(roomCode);
     const connectionScope = getStandardOperatorYouTubeConnectionScope(conn);
     const signal = connectionScope.signal;
+    // The room can switch playlists while this request waits.
+    const targetSlot = getActivePlaylistSlot();
     const recordOwnershipLoss = (): void => {
       recordStandardQueueMutationSettlement(conn, data.requestId, {
         outcome: 'rejected',
@@ -2859,7 +2942,7 @@ export function initYouTube(): void {
         prepare: () => prepareStandardOperatorYouTubeAdd(data, signal),
         commit: (resolved) => {
           if (connectionScope.aborted) return;
-          applyStandardOperatorYouTubeAdd(data, conn, roomCode, resolved);
+          applyStandardOperatorYouTubeAdd(data, conn, roomCode, targetSlot, resolved);
         },
       })
       .catch((error) => {
@@ -3081,6 +3164,7 @@ export function initYouTube(): void {
       queueItemId,
       false,
       subIndex,
+      true,
     );
     // Every load reports playing, and a video that stays cued never reports
     // PAUSED. A load that failed at once has already left YouTube mode.
@@ -3096,8 +3180,10 @@ export function initYouTube(): void {
     schedulePreload();
   });
 
-  bus.on('youtube:load', (videoId, playlistId, queueItemId, autoplay, subIndex) => {
+  bus.on('youtube:load', (videoId, playlistId, queueItemId, autoplay, subIndex, restored) => {
     if (queueItemId !== getCurrentQueueItemId()) return;
+    // The iframe is reused, so a start of its last video says nothing here.
+    setUnresolvedFreshYouTubeStart(null);
     const playlistIdStr = playlistId as string | null;
     const cachedEntry = playlistIdStr
       ? getPlaylistSubItems(getQueueItemById(queueItemId))
@@ -3118,7 +3204,7 @@ export function initYouTube(): void {
           _pendingAutoSyncOnReady && pendingAutoSyncMatchesCurrentOwner()
             ? (_pendingAutoSyncOptions ?? {})
             : null;
-        bus.emit('youtube:load', videoId, playlistId, queueItemId, autoplay, subIndex);
+        bus.emit('youtube:load', videoId, playlistId, queueItemId, autoplay, subIndex, restored);
         if (pending) {
           const ids = getPlaylistSubItems(getQueueItemById(queueItemId))?.ids || [];
           const resolvedSubIndex = ids[subIndex ?? 0] ? (subIndex ?? 0) : 0;
@@ -3132,6 +3218,9 @@ export function initYouTube(): void {
       return;
     }
 
+    // A PRO room comes back to its video by re-applying the checkpoint that
+    // this device had applied before the interruption.
+    const loadOptions = { restored: restored || isReapplyingProPlaybackCheckpoint() };
     if (hasIndexedManifest) {
       const requestedSubIndex =
         typeof subIndex === 'number' && Number.isInteger(subIndex) && subIndex >= 0 ? subIndex : 0;
@@ -3141,12 +3230,18 @@ export function initYouTube(): void {
       // the physical iframe boundary, however, a complete manifest is always
       // loaded as one concrete video so the host follows the same fast path as
       // guests and never re-resolves the native playlist asynchronously.
-      loadYouTubeVideo(targetVideoId, null, autoplay as boolean, targetSubIndex);
+      loadYouTubeVideo(targetVideoId, null, autoplay as boolean, targetSubIndex, loadOptions);
       populateSubItemsForQueueItem(queueItemId);
       return;
     }
 
-    loadYouTubeVideo(videoId as string, playlistIdStr, autoplay as boolean, subIndex ?? 0);
+    loadYouTubeVideo(
+      videoId as string,
+      playlistIdStr,
+      autoplay as boolean,
+      subIndex ?? 0,
+      loadOptions,
+    );
     populateSubItemsForQueueItem(queueItemId);
   });
 
@@ -3198,7 +3293,12 @@ export function initYouTube(): void {
         isStandardHostYouTubeLocalStartPending() ||
         isStandardHostYouTubeEndHoldActive();
       if (targetPlaying === playing) {
-        if (!targetPlaying && isShownPlayingYouTubeUnstarted(player)) {
+        // Neither a refused video nor one that still buffers for the last Play
+        // reads as playing, yet the room is on its way: a Pause must end that.
+        if (
+          !targetPlaying &&
+          (isShownPlayingYouTubeUnstarted(player) || isYouTubeAutoSyncPendingOwned())
+        ) {
           scheduleYtAutoSync(currentTime, { state: 2, skipSeek: true });
         }
         return;
@@ -3596,15 +3696,61 @@ export function initYouTube(): void {
     fetchYouTubePreview(url || '');
   });
 
+  /**
+   * Titles that arrived in this PRO session, by the name their track was added
+   * with, mostly its link. The room can only rename tracks of its active
+   * playlist, so a track that was moved, copied or left behind by a switch
+   * gets its title when its playlist is the active one again. A track whose
+   * add the room has not answered yet gets it when the track appears.
+   */
+  const arrivedProTitles = new Map<
+    string,
+    {
+      session: ProRoomMediaHookSession;
+      queueItemId: QueueItemId;
+      videoId: string | null;
+      playlistId: string | null;
+      metadata: Pick<PlaylistItem, 'name' | 'title' | 'artist'>;
+      written: Set<QueueItemId>;
+    }
+  >();
+  const ARRIVED_PRO_TITLES_MAX = 32;
+
+  function writeArrivedProTitles(): void {
+    if (arrivedProTitles.size === 0 || getRoomContext().kind !== 'pro') return;
+    // The room lets only its owner rename a listed track.
+    if (!hasRoomCapability('room.configure')) return;
+    for (const item of getState('playlist.items')) {
+      const arrived = item.type === 'youtube' ? arrivedProTitles.get(item.name) : undefined;
+      if (
+        !arrived ||
+        arrived.written.has(item.queueItemId) ||
+        // The added track itself may still lack its channel name.
+        (arrived.metadata.name === item.name && arrived.queueItemId !== item.queueItemId) ||
+        arrived.videoId !== item.videoId ||
+        arrived.playlistId !== item.playlistId
+      ) {
+        continue;
+      }
+      if (!isProRoomMediaHookSessionCurrent(arrived.session)) {
+        arrivedProTitles.delete(item.name);
+        continue;
+      }
+      arrived.written.add(item.queueItemId);
+      handleProRoomTrackMetadataForSession(arrived.session, item.queueItemId, arrived.metadata);
+    }
+  }
+  bus.on('state:playlist.items', writeArrivedProTitles);
+
   function _refreshYouTubeTitle(
     queueItemId: QueueItemId,
-    url: string,
+    addedName: string,
     expectedVideoId: string | null,
     expectedPlaylistId: string | null,
     proMediaHookSession?: ProRoomMediaHookSession,
   ): void {
     let fetchedAuthor = '';
-    fetchOEmbedTitle(url, (metadata) => {
+    fetchOEmbedTitle(getYouTubeSourceUrl(expectedVideoId, expectedPlaylistId), (metadata) => {
       fetchedAuthor = metadata.authorName;
     })
       .then((fetchedTitle) => {
@@ -3626,6 +3772,23 @@ export function initYouTube(): void {
             title: fetchedTitle,
             ...(fetchedAuthor ? { artist: fetchedAuthor } : {}),
           };
+          const written = new Set<QueueItemId>();
+          arrivedProTitles.delete(addedName);
+          arrivedProTitles.set(addedName, {
+            session: proMediaHookSession,
+            queueItemId,
+            videoId: expectedVideoId,
+            playlistId: expectedPlaylistId,
+            metadata,
+            written,
+          });
+          if (arrivedProTitles.size > ARRIVED_PRO_TITLES_MAX) {
+            arrivedProTitles.delete(arrivedProTitles.keys().next().value!);
+          }
+          const isListed = getQueueItemById(queueItemId) !== null;
+          if (isListed) written.add(queueItemId);
+          writeArrivedProTitles();
+          if (!isListed) return;
           const handled = handleProRoomTrackMetadataForSession(
             proMediaHookSession,
             queueItemId,
@@ -3645,25 +3808,38 @@ export function initYouTube(): void {
         // to the newly installed persistent-room hook.
         if (getRoomContext().kind === 'pro') return;
 
+        // The added row itself, wherever a playlist switch left it, and rows of
+        // the same video still named as it was added: a copied or moved track
+        // has a queue item ID of its own.
+        const isAwaitingTitle = (item: PlaylistItem): boolean =>
+          item.type === 'youtube' &&
+          item.videoId === expectedVideoId &&
+          item.playlistId === expectedPlaylistId &&
+          (item.queueItemId === queueItemId || item.name === addedName);
+        const withTitle = (item: PlaylistItem): PlaylistItem =>
+          isAwaitingTitle(item)
+            ? {
+                ...item,
+                name: fetchedTitle,
+                title: fetchedTitle,
+                ...(fetchedAuthor ? { artist: fetchedAuthor } : {}),
+              }
+            : item;
+        updateInactivePlaylistItems(withTitle);
+
         const currentPlaylist = getState('playlist.items') || [];
-        const currentIndex = findQueueItemIndex(queueItemId, currentPlaylist);
-        const item = currentIndex >= 0 ? currentPlaylist[currentIndex] : undefined;
-        if (item && item.videoId === expectedVideoId && item.playlistId === expectedPlaylistId) {
-          const updated = [...currentPlaylist];
-          updated[currentIndex] = {
-            ...item,
-            name: fetchedTitle,
-            title: fetchedTitle,
-            ...(fetchedAuthor ? { artist: fetchedAuthor } : {}),
-          };
+        if (currentPlaylist.some(isAwaitingTitle)) {
+          const updated = currentPlaylist.map(withTitle);
           const titleSnapshot = commitPlaylistItems(updated);
           // Demo/system-audio can retain the selected queue row while owning
           // the player. A background title refresh may update that row, but
           // must not replace the active source's now-playing metadata.
-          if (isPlaybackModeYouTube() && getCurrentQueueItemId() === queueItemId) {
+          const currentIndex = findQueueItemIndex(getCurrentQueueItemId(), updated);
+          const current = updated[currentIndex];
+          if (isPlaybackModeYouTube() && current && current !== currentPlaylist[currentIndex]) {
             const currentTrackMeta = getState('player.currentTrackMeta');
-            if (!item.playlistId || currentTrackMeta?.queueItemId !== queueItemId) {
-              setPlaybackTrackMeta(getPlaybackSelectionTrackMeta(updated[currentIndex]));
+            if (!current.playlistId || currentTrackMeta?.queueItemId !== current.queueItemId) {
+              setPlaybackTrackMeta(getPlaybackSelectionTrackMeta(current));
             }
           }
 
@@ -3683,18 +3859,21 @@ export function initYouTube(): void {
     track: PlaylistItem,
     url: string,
     session: ProRoomMediaHookSession,
-    completeManifestVideoIds?: readonly string[],
+    completeManifestVideoIds: readonly string[] | undefined,
+    onAdded: () => void,
+    targetSlot: number | undefined,
   ): void {
     const loaderId = `youtube-track-details:${track.queueItemId}`;
     const hideLoader = (): void => {
       session.signal.removeEventListener('abort', hideLoader);
       showLoader(false, undefined, loaderId);
     };
-    showLoader(true, t('youtube.fetching_info'), loaderId);
+    showLoader(true, () => t('youtube.fetching_info'), loaderId);
     session.signal.addEventListener('abort', hideLoader, { once: true });
 
     let artist = '';
-    const lookup = fetchOEmbedTitle(url, (metadata) => {
+    const sourceUrl = getYouTubeSourceUrl(track.videoId ?? null, track.playlistId ?? null);
+    const lookup = fetchOEmbedTitle(sourceUrl, (metadata) => {
       artist = metadata.authorName;
     }).catch((error) => {
       log.warn('[YouTube] Title fetch handler error:', error);
@@ -3715,7 +3894,16 @@ export function initYouTube(): void {
         const detailed = title
           ? { ...track, name: title, title, ...(artist ? { artist } : {}) }
           : track;
-        if (!handleProRoomYouTubeForSession(session, detailed, url, completeManifestVideoIds)) {
+        if (
+          !handleProRoomYouTubeForSession(
+            session,
+            detailed,
+            url,
+            completeManifestVideoIds,
+            onAdded,
+            targetSlot,
+          )
+        ) {
           showToast(t('youtube.fetch_failed'));
         }
       })
@@ -3725,15 +3913,24 @@ export function initYouTube(): void {
   /**
    * Shared helper: add a YouTube entry to the playlist, broadcast, load, and fetch title.
    * Used by both `youtube:load-from-input` and `youtube:load-from-chat`.
+   * `operatorName` names the operator whose request the host is carrying out;
+   * without it, this device adds the entry itself.
    */
   function _addYouTubeToPlaylist(
     videoId: string | null,
     playlistId: string | null,
     title: string,
     url: string,
-    actorName = localQueueActorName(),
+    operatorName?: string,
     completeManifestVideoIds?: readonly string[],
     proMediaHookSession?: ProRoomMediaHookSession,
+    // A playlist row may start with a stand-in: its first video's title or its
+    // ID. The chat line is never corrected, so it gets only a title known now.
+    announcedTitle = title,
+    // Said in place of the plain "added" notice.
+    addedNotice?: I18nKey,
+    // The playlist that was active when the add was asked for.
+    targetSlot?: number,
   ): QueueItemId {
     const playlist = getState('playlist.items') || [];
     const manifestSelectedIndex =
@@ -3799,10 +3996,30 @@ export function initYouTube(): void {
         showToast(t('youtube.fetch_failed'));
         return queueItemId;
       }
+      const confirmAdded = (): void => {
+        if (addedNotice) {
+          showToast(t(addedNotice), { afterWindow: () => true });
+          return;
+        }
+        // An entry that starts playing right away is told by its playback.
+        // Only a device that may control playback starts the first entry.
+        if (!isIdle || !hasRoomCapability('playback.control')) {
+          showToast(t('youtube.added_to_playlist'), { afterWindow: () => true });
+        }
+        warnAboutLiveStream(url);
+      };
       // The room lets only its owner change a track that is already listed, so
       // an administrator's track is added with the details it will keep.
       if (!hasRoomCapability('room.configure')) {
-        addProYouTubeWithDetails(newTrack, url, acceptedSession, completeManifestVideoIds);
+        addProYouTubeWithDetails(
+          newTrack,
+          url,
+          acceptedSession,
+          completeManifestVideoIds,
+          confirmAdded,
+          // The room can switch playlists while the details are looked up.
+          targetSlot ?? getState('playlist.slots')?.activeSlot,
+        );
         return queueItemId;
       }
       const handled = handleProRoomYouTubeForSession(
@@ -3810,9 +4027,11 @@ export function initYouTube(): void {
         newTrack,
         url,
         completeManifestVideoIds,
+        confirmAdded,
+        targetSlot,
       );
       if (handled) {
-        _refreshYouTubeTitle(queueItemId, url, videoId, playlistId, acceptedSession);
+        _refreshYouTubeTitle(queueItemId, title, videoId, playlistId, acceptedSession);
         return queueItemId;
       }
 
@@ -3824,6 +4043,21 @@ export function initYouTube(): void {
       // have a concrete entry video. Never leak that row into the ephemeral
       // legacy queue: it would disappear on refresh and diverge from peers.
       showToast(t('youtube.fetch_failed'));
+      return queueItemId;
+    }
+
+    // The room switched playlists while this link was looked up. The track
+    // still goes where it was meant to, and nothing starts playing from there.
+    if (targetSlot !== undefined && targetSlot !== getActivePlaylistSlot()) {
+      if (!appendToInactivePlaylists([newTrack], [targetSlot])) {
+        showToast(t('playlist.queue_full'));
+        return queueItemId;
+      }
+      bus.emit('playlist:inactive-items-added');
+      showToast(t(addedNotice ?? 'youtube.added_to_playlist'), { afterWindow: () => true });
+      if (operatorName === undefined && !addedNotice) warnAboutLiveStream(url);
+      broadcastTracksAdded(operatorName ?? localQueueActorName(), 1, announcedTitle);
+      _refreshYouTubeTitle(queueItemId, title, videoId, playlistId);
       return queueItemId;
     }
 
@@ -3859,9 +4093,13 @@ export function initYouTube(): void {
         skipSeek: true,
       });
       selectQueueItemById(queueItemId);
-    } else {
-      showToast(t('youtube.added_to_playlist'));
+    } else if (!addedNotice) {
+      // The first YouTube track also opens the keep-open window.
+      showToast(t('youtube.added_to_playlist'), { afterWindow: () => true });
     }
+    // Last, so that the notices of the add and the load above do not cover it.
+    if (operatorName === undefined) warnAboutLiveStream(url);
+    if (addedNotice) showToast(t(addedNotice), { afterWindow: () => true });
 
     // Start title population only after the media transition above. A fresh
     // YouTube load synchronously runs stopYouTubeMode, which cancels any
@@ -3874,7 +4112,7 @@ export function initYouTube(): void {
     const hostConn = getState('network.hostConn');
     if (!hostConn) {
       broadcast({ type: MSG.PLAYLIST_UPDATE, ...playlistSnapshot });
-      broadcastTracksAdded(actorName, 1, title);
+      broadcastTracksAdded(operatorName ?? localQueueActorName(), 1, announcedTitle);
 
       if (playlistId && completeManifestVideoIds?.length) {
         const manifestEntry = getState('youtube.subItemsMap')[playlistId];
@@ -3906,9 +4144,38 @@ export function initYouTube(): void {
 
     // Fetch title in background and update — capture the expected videoId/playlistId
     // to guard against stale playlist index if the playlist changes before fetch resolves
-    _refreshYouTubeTitle(queueItemId, url, videoId, playlistId);
+    _refreshYouTubeTitle(queueItemId, title, videoId, playlistId);
 
     return queueItemId;
+  }
+
+  /** A list YouTube refuses still leaves the link's own video to add. */
+  async function addVideoOfRefusedPlaylist(
+    videoId: string,
+    targetSlot: number | undefined,
+    isCurrent: () => boolean,
+    proMediaHookSession?: ProRoomMediaHookSession,
+  ): Promise<void> {
+    const videoUrl = getYouTubeSourceUrl(videoId, null);
+    // The title at hand can name the list.
+    const videoTitle = await fetchOEmbedTitle(videoUrl);
+    if (!isCurrent()) return;
+    if (targetSlot !== undefined && !proMediaHookSession && !canAppendToPlaylistSlot(targetSlot)) {
+      showToast(t('playlist.queue_full'));
+      return;
+    }
+    _addYouTubeToPlaylist(
+      videoId,
+      null,
+      videoTitle ?? videoUrl,
+      videoUrl,
+      undefined,
+      undefined,
+      proMediaHookSession,
+      undefined,
+      'youtube.playlist_refused_video_added',
+      targetSlot,
+    );
   }
 
   const resolvingStandardPlaylists = new Map<string, SessionScope>();
@@ -3925,9 +4192,10 @@ export function initYouTube(): void {
     if (resolvingStandardPlaylists.has(playlistId)) return;
     const scope = createStandardPlaylistScope();
     if (scope.aborted) return;
+    const targetSlot = getActivePlaylistSlot();
     resolvingStandardPlaylists.set(playlistId, scope);
     const loaderId = `youtube-standard-playlist:${++_proPlaylistResolutionSequence}`;
-    showLoader(true, t('youtube.fetching_info'), loaderId);
+    showLoader(true, () => t('youtube.fetching_info'), loaderId);
     scope.own(() => {
       if (resolvingStandardPlaylists.get(playlistId) === scope) {
         resolvingStandardPlaylists.delete(playlistId);
@@ -3937,7 +4205,7 @@ export function initYouTube(): void {
     void resolveCompleteStandardPlaylist(playlistId, scope.signal)
       .then((manifest) => {
         if (scope.aborted) return;
-        if (!canAppendPlaylistItems()) {
+        if (!canAppendToPlaylistSlot(targetSlot)) {
           showToast(t('playlist.queue_full'));
           return;
         }
@@ -3948,12 +4216,16 @@ export function initYouTube(): void {
           sourceUrl,
           manifest,
           () => !scope.aborted,
+          targetSlot,
         );
       })
       .catch((error) => {
         if (scope.aborted) return;
         log.warn('[YouTube] Standard playlist manifest resolution failed:', error);
-        showToast(t('youtube.fetch_failed'));
+        if (requestedVideoId && error instanceof YouTubePlaylistRefusedError) {
+          return addVideoOfRefusedPlaylist(requestedVideoId, targetSlot, () => !scope.aborted);
+        }
+        showToast(t(getPlaylistAddFailureKey(error)));
       })
       .finally(() => scope.dispose());
   }
@@ -3981,6 +4253,7 @@ export function initYouTube(): void {
       resolvingProPlaylists.set(session, sessionAttempts);
     }
 
+    const targetSlot = getState('playlist.slots')?.activeSlot;
     const abort = new AbortController();
     const loaderId = `youtube-playlist-entry:${++_proPlaylistResolutionSequence}`;
     const attempt: ProPlaylistResolutionAttempt = {
@@ -4007,7 +4280,7 @@ export function initYouTube(): void {
         hasRoomCapability('media.add')
       );
     };
-    showLoader(true, t('youtube.fetching_info'), loaderId);
+    showLoader(true, () => t('youtube.fetching_info'), loaderId);
     let stopWatchingRoom: (() => void) | null = null;
     const settleAttempt = (): void => {
       session.signal.removeEventListener('abort', abortForSessionReplacement);
@@ -4060,15 +4333,26 @@ export function initYouTube(): void {
           playlistId,
           resolvedTitle,
           sourceUrl,
-          localQueueActorName(),
+          undefined,
           videoIds,
           session,
+          undefined,
+          undefined,
+          targetSlot,
         );
       })
       .catch((error) => {
         if (!attemptStillCurrent()) return;
         log.warn('[YouTube] PRO playlist entry resolution failed:', error);
-        showToast(t('youtube.fetch_failed'));
+        if (requestedVideoId && error instanceof YouTubePlaylistRefusedError) {
+          return addVideoOfRefusedPlaylist(
+            requestedVideoId,
+            targetSlot,
+            attemptStillCurrent,
+            session,
+          );
+        }
+        showToast(t(getPlaylistAddFailureKey(error)));
       })
       .finally(() => {
         settleAttempt();
@@ -4089,6 +4373,7 @@ export function initYouTube(): void {
     sourceUrl: string,
     manifest: YouTubePlaylistManifest,
     isCurrent: () => boolean = () => true,
+    targetSlot?: number,
   ): boolean {
     if (manifest.playlistId !== playlistId || manifest.videoIds.length === 0) {
       return false;
@@ -4107,17 +4392,14 @@ export function initYouTube(): void {
       playlistId,
       resolvedTitle,
       sourceUrl,
-      localQueueActorName(),
+      undefined,
       videoIds,
+      undefined,
+      title,
+      undefined,
+      targetSlot,
     );
     return true;
-  }
-
-  function _closeYouTubeInputOverlay(input?: HTMLElement | null): void {
-    const overlay = document.getElementById('youtube-url-overlay');
-    if (overlay) overlay.classList.remove('active');
-    if (input) input.textContent = '';
-    clearYouTubeInputState();
   }
 
   // YouTube load from input field
@@ -4157,7 +4439,7 @@ export function initYouTube(): void {
     const intent = getYouTubeInputIntent(rawInput);
     let videoId = intent.videoId;
     let playlistId = intent.playlistId;
-    let sourceUrl = rawInput;
+    let sourceUrl: string;
     let titleText: string;
 
     if (intent.kind === 'search-query') {
@@ -4176,14 +4458,13 @@ export function initYouTube(): void {
       showToast(t('youtube.invalid_link'));
       return;
     } else {
+      playlistId = getAddablePlaylistId(videoId, playlistId);
+      // The sheet has already said that it adds only the video.
+      if (videoId && playlistId && isPreviewedYouTubePlaylistRefused(playlistId)) playlistId = null;
+      // The field can hold words around the link; the row keeps the link.
+      sourceUrl = getYouTubeSourceUrl(videoId, playlistId, isYouTubeLiveUrl(rawInput));
       const previewTitle = document.getElementById('youtube-preview-title');
-      titleText = previewTitle?.textContent?.trim() || rawInput;
-    }
-
-    // Filter out Mix playlists (RD...) if a video ID is present to avoid
-    // unintentional addition of auto-generated lists (Single-track intent)
-    if (videoId && playlistId && playlistId.startsWith('RD')) {
-      playlistId = null;
+      titleText = previewTitle?.textContent?.trim() || sourceUrl;
     }
 
     if (!videoId && !playlistId) {
@@ -4191,13 +4472,9 @@ export function initYouTube(): void {
       return;
     }
 
-    if (isYouTubeLiveUrl(sourceUrl)) {
-      showLiveStreamSyncWarning();
-    }
-
-    // Read the cache before closing the overlay. clearYouTubeInputState()
-    // aborts in-flight preview work, while completed manifests intentionally
-    // remain available through this synchronous cache seam.
+    // Read the cache before closing the overlay. Closing aborts in-flight
+    // preview work, while completed manifests intentionally remain available
+    // through this synchronous cache seam.
     const prefetchedManifest = playlistId ? getPrefetchedYouTubePlaylistManifest(playlistId) : null;
 
     // Admission belongs before consuming the draft; the queue model's final
@@ -4211,7 +4488,10 @@ export function initYouTube(): void {
       return;
     }
 
-    _closeYouTubeInputOverlay(input);
+    // The sheet closes as Cancel closes it (ui/player-controls.ts), which
+    // empties the box now. The add goes on in this call stack: iOS starts
+    // playback only from inside the press.
+    bus.emit('youtube:input-accepted');
 
     if (requestStandardOperatorYouTubeAdd(sourceUrl, titleText)) return;
 
@@ -4384,7 +4664,7 @@ export function initYouTube(): void {
         .catch((error) => {
           if (scope.aborted) return;
           log.warn('[YouTube] Complete sub-item acquisition failed:', error);
-          showToast(t('youtube.fetch_failed'));
+          showToast(t(getPlaylistLookupFailureKey(error)));
         })
         .finally(() => scope.dispose());
       return;
@@ -4411,7 +4691,7 @@ export function initYouTube(): void {
     }
   });
 
-  function addYouTubeLink(url: string, fromChat: boolean): void {
+  function addYouTubeLink(url: string, fromChat: boolean, knownTitle?: string): void {
     if (!url) return;
 
     // Only participants with the explicit media-management capability can
@@ -4423,35 +4703,33 @@ export function initYouTube(): void {
     }
 
     const videoId = extractYouTubeVideoId(url);
-    let playlistId = extractYouTubePlaylistId(url);
-
-    // Filter out Mix playlists (RD...) if a video ID is present
-    if (videoId && playlistId && playlistId.startsWith('RD')) {
-      playlistId = null;
-    }
+    const playlistId = getAddablePlaylistId(videoId, extractYouTubePlaylistId(url));
 
     if (!videoId && !playlistId) {
       showToast(t('youtube.invalid_link'));
       return;
     }
 
-    if (isYouTubeLiveUrl(url)) {
-      showLiveStreamSyncWarning();
+    // The host answers an administrator's request, and a PRO room its member's.
+    if (getRoomContext().kind === 'standard' && !hostConn && !canAppendPlaylistItems()) {
+      showToast(t('playlist.queue_full'));
+      return;
     }
 
     if (fromChat) bus.emit('ui:close-chat-drawer');
 
-    if (requestStandardOperatorYouTubeAdd(url, url)) return;
+    const title = knownTitle || url;
+    if (requestStandardOperatorYouTubeAdd(url, title)) return;
 
-    if (playlistId && _resolveAndAddProPlaylist(playlistId, url, url, videoId)) return;
+    if (playlistId && _resolveAndAddProPlaylist(playlistId, title, url, videoId)) return;
 
     if (playlistId) {
-      resolveAndAddStandardPlaylist(playlistId, url, url, videoId);
+      resolveAndAddStandardPlaylist(playlistId, title, url, videoId);
       return;
     }
-    _addYouTubeToPlaylist(videoId, null, url, url);
+    _addYouTubeToPlaylist(videoId, null, title, url);
   }
-  bus.on('youtube:load-from-chat', (url) => addYouTubeLink(url, true));
+  bus.on('youtube:load-from-chat', (url, title) => addYouTubeLink(url, true, title));
   bus.on('youtube:queue-video', (videoId) =>
     addYouTubeLink('https://www.youtube.com/watch?v=' + videoId, false),
   );
@@ -4632,6 +4910,7 @@ configureYouTubePlayerRuntimeHooks({
   consumePendingAutoSyncOnReady: consumePendingAutoSyncOnReadyOwned,
   getPendingAutoSyncState,
   isYouTubeAutoSyncPending: isYouTubeAutoSyncPendingOwned,
+  joinLateNamedLive,
 });
 
 // The start owners' live queries, which the start ledger calls each time it

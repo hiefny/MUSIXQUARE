@@ -38,7 +38,7 @@ describe('public history page contract', () => {
   });
 
   it('uses one plain introduction followed by one consistent vertical log', () => {
-    const sections = [...historyDocument.querySelectorAll<HTMLElement>('main > .section')];
+    const sections = [...historyDocument.querySelectorAll<HTMLElement>('main > .page > .section')];
     const surfaceRule = historyStyles.match(
       /\.editorial-history\s+:is\(([\s\S]*?)\)\s*\{([\s\S]*?)\}/u,
     );
@@ -65,7 +65,7 @@ describe('public history page contract', () => {
     const shipLeads = [...(ship?.querySelectorAll('.log .lead') ?? [])].map((lead) =>
       lead.textContent?.trim(),
     );
-    const infrastructure = [...historyDocument.querySelectorAll('main > .section')].find(
+    const infrastructure = [...historyDocument.querySelectorAll('main > .page > .section')].find(
       (section) => section.querySelector('h2')?.textContent?.trim() === 'Current infrastructure',
     );
 

@@ -238,7 +238,7 @@ describe('chat sheet focus when the message that holds it is removed', () => {
     addChatMessage('Peer', 'The oldest message', false);
     for (let index = 1; index <= 198; index += 1) addSystemChatMessage(`Room notice ${index}`);
     addChatMessage('Peer', 'The newest message', false);
-    expect(pressTab(2)).toEqual(['message', 'message']);
+    expect(pressTab(1)).toEqual(['message']);
     const newest = document.activeElement as HTMLElement;
     expect(newest.dataset.chatCopyText).toBe('The newest message');
 

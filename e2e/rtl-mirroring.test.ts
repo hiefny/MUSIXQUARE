@@ -327,7 +327,7 @@ for (const { language, width, height } of [
       .catch(() => undefined);
 
     // Focused directly: after the setup clicks, the first Tab need not reach it.
-    const link = page.locator('.skip-link');
+    const link = page.locator('.skip-link').first();
     await link.focus();
     await expect(link).toBeFocused();
     await expect(link).toHaveCSS('top', '0px');

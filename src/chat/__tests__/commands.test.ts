@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   addNoticeChatMessage: vi.fn(),
   sendToHost: vi.fn(),
   cmdDebug: vi.fn(),
+  sendProRoomRealtime: vi.fn(() => true),
   rememberPinnedNotice: vi.fn(),
   showToast: vi.fn(),
   requestActiveProRoomBotCommand: vi.fn(),
@@ -41,9 +42,13 @@ vi.mock('../../network/peer.ts', () => ({ sendToHost: mocks.sendToHost }));
 vi.mock('../debug-console.ts', () => ({ cmdDebug: mocks.cmdDebug }));
 vi.mock('../protocol.ts', () => ({
   rememberPinnedNotice: mocks.rememberPinnedNotice,
+  isNoticeOff: (text: string) => text.trim().toLowerCase() === 'off',
   beginLocalBotChatRequest: mocks.beginLocalBotChatRequest,
   expireBotChatRequest: mocks.expireBotChatRequest,
   publishBotChatResult: mocks.publishBotChatResult,
+}));
+vi.mock('../../pro-room/realtime-sender.ts', () => ({
+  sendProRoomRealtime: mocks.sendProRoomRealtime,
 }));
 vi.mock('../../ui/toast.ts', () => ({ showToast: mocks.showToast }));
 vi.mock('../../pro-room/runtime.ts', () => ({
@@ -348,6 +353,41 @@ describe('executeCommand permission gating', () => {
     executeCommand({ name: 'nonsense', args: [], rawArgs: '' });
     expect(mocks.addSystemChatMessage).toHaveBeenCalledTimes(1);
     expect(mocks.cmdDebug).not.toHaveBeenCalled();
+  });
+});
+
+describe('/notice off', () => {
+  const withdrawn = vi.fn();
+  const broadcast = vi.fn();
+  beforeEach(() => {
+    bus.on('chat:room-notice-withdrawn', withdrawn);
+    bus.on('network:broadcast', broadcast);
+  });
+
+  it('takes the notice down for every guest of a standard room', () => {
+    setState('network.appRole', 'host');
+    executeCommand(parseCommand('/notice OFF')!);
+    expect(broadcast).toHaveBeenCalledExactlyOnceWith({ type: MSG.CHAT_NOTICE_CLEAR });
+    expect(withdrawn).toHaveBeenCalledOnce();
+    expect(mocks.rememberPinnedNotice).not.toHaveBeenCalled();
+    expect(mocks.addSystemChatMessage).toHaveBeenCalledWith(t('chat.cmd_notice_off'));
+  });
+
+  it('asks the server in a PRO room and keeps the notice when it cannot be asked', () => {
+    setState('network.appRole', 'host');
+    setState('room.context', {
+      ...getState('room.context'),
+      kind: 'pro',
+      roomId: '000001',
+      capabilities: ['chat.notice'],
+    });
+    mocks.sendProRoomRealtime.mockReturnValueOnce(false);
+    expect(executeCommand(parseCommand('/notice off')!)).toBe(false);
+    expect(withdrawn).not.toHaveBeenCalled();
+    executeCommand(parseCommand('/notice off')!);
+    expect(mocks.sendProRoomRealtime).toHaveBeenLastCalledWith('chat', { kind: 'notice-clear' });
+    expect(withdrawn).toHaveBeenCalledOnce();
+    expect(broadcast).not.toHaveBeenCalled();
   });
 });
 
@@ -687,6 +727,7 @@ describe('/bot PRO-room command', () => {
 
     expect(mocks.requestActiveProRoomBotCommand).not.toHaveBeenCalled();
     expect(mocks.addSystemChatMessage).toHaveBeenCalledOnce();
+    expect(mocks.addSystemChatMessage).toHaveBeenCalledWith('BOT is only available in PRO rooms');
 
     enterBotRoom('000000');
     expect(getAvailableCommands().map((command) => command.name)).toContain('bot');
@@ -708,6 +749,7 @@ describe('/bot PRO-room command', () => {
     expect(mocks.beginLocalBotChatRequest).not.toHaveBeenCalled();
     expect(mocks.requestActiveProRoomBotCommand).not.toHaveBeenCalled();
     expect(mocks.addSystemChatMessage).toHaveBeenCalledOnce();
+    expect(mocks.addSystemChatMessage).toHaveBeenCalledWith('You do not have permission');
   });
 
   it('uses the authoritative added count instead of the model summary', async () => {

@@ -13,6 +13,7 @@ import { getQueueItemById } from '../player/queue-model.ts';
 import type { QueueItemId } from '../types/index.ts';
 import { showLoader, showToast } from '../ui/toast.ts';
 import { updateSubItemIds } from './_state.ts';
+import { getPlaylistLookupFailureKey } from './lookup-failure.ts';
 import {
   getPrefetchedYouTubePlaylistManifest,
   resolveYouTubePlaylistManifest,
@@ -34,7 +35,10 @@ export function resolveCompleteStandardPlaylist(
           playlistId,
           videoId: cached.ids[0],
           videoIds: [...cached.ids],
-          title: playlistId,
+          // The cache keeps no name. An earlier row of the same playlist has it.
+          title:
+            getState('playlist.items').find((item) => item.playlistId === playlistId)?.title ||
+            playlistId,
         }
       : null);
   return raceWithAbortSignal(
@@ -112,7 +116,7 @@ export async function prepareStandardPlaylistSelection(
     }),
   );
   const loaderId = `youtube-playlist-selection:${++selectionSequence}`;
-  showLoader(true, t('youtube.fetching_info'), loaderId);
+  showLoader(true, () => t('youtube.fetching_info'), loaderId);
   scope.own(() => showLoader(false, undefined, loaderId));
   let applyingSelection = false;
   try {
@@ -132,7 +136,7 @@ export async function prepareStandardPlaylistSelection(
     if (applyingSelection) throw error;
     if (current()) {
       log.warn('[YouTube] Could not resolve complete playlist before selection:', error);
-      showToast(t('youtube.fetch_failed'));
+      showToast(t(getPlaylistLookupFailureKey(error)));
     }
     return false;
   } finally {

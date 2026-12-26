@@ -388,7 +388,6 @@
   color: var(--text-sub);
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 
 .tokens .use {
@@ -638,9 +637,10 @@
     background 0.2s var(--ease-out);
 }
 
-.btn:hover {
+:where(html[data-hover-pointer]) .btn:hover {
   background: var(--surface-3);
 }
+
 .btn.primary,
 .btn.ghost {
   background: var(--play-action-surface);
@@ -680,9 +680,10 @@
     background 0.2s var(--ease-out);
 }
 
-.fab:hover {
+:where(html[data-hover-pointer]) .fab:hover {
   background: var(--play-fab-bg-hover);
 }
+
 .fab:active {
   background: var(--play-fab-bg-active);
 }
@@ -990,7 +991,10 @@
   cursor: pointer;
 }
 
-.playlist-item:hover,
+:where(html[data-hover-pointer]) .playlist-item:hover {
+  background: var(--surface-2);
+}
+
 .playlist-item:active {
   background: var(--surface-2);
 }
@@ -1073,7 +1077,10 @@
   cursor: pointer;
 }
 
-.expand-toggle:hover,
+:where(html[data-hover-pointer]) .expand-toggle:hover {
+  color: var(--primary);
+}
+
 .expand-toggle:focus-visible {
   color: var(--primary);
 }
@@ -1122,7 +1129,12 @@
   cursor: pointer;
 }
 
-.sub-track-item:hover,
+:where(html[data-hover-pointer]) .sub-track-item:hover {
+  background: var(--surface-2);
+  color: var(--text-main);
+}
+
+.sub-track-item:active,
 .sub-track-item:focus-visible {
   background: var(--surface-2);
   color: var(--text-main);
@@ -1168,7 +1180,10 @@
   cursor: pointer;
 }
 
-.playlist-select:hover,
+:where(html[data-hover-pointer]) .playlist-select:hover {
+  color: var(--primary);
+}
+
 .playlist-select:focus-visible {
   color: var(--primary);
 }
@@ -2174,7 +2189,11 @@
   [data-i18n='youtube.search_no_results'],
   [data-i18n='youtube.invalid_link'],
   [data-i18n='youtube.search_failed'],
-  [data-i18n='youtube.fetch_failed']
+  [data-i18n='youtube.search_limited'],
+  [data-i18n='youtube.fetch_failed'],
+  [data-i18n='youtube.link_refused'],
+  [data-i18n='youtube.playlist_too_long'],
+  [data-i18n='error.network_issue']
 ) {
   font-weight: var(--font-weight-label);
 }
@@ -2352,7 +2371,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   fill: currentColor;
 }
 
-.clearable-editor-button:hover {
+:where(html[data-hover-pointer]) .clearable-editor-button:hover {
   color: var(--danger-foreground);
 }
 
@@ -2832,9 +2851,10 @@ html[data-contrast='more'] .chat-input-wrapper {
 }
 
 .app-loading-header-status {
-  font-size: 13px;
+  font-size: 14px;
   /* Like the app's header loading status: label, beside the account pill. */
   font-weight: var(--font-weight-label);
+  line-height: 18px;
   transform: translateY(100%);
   opacity: 0;
   animation:
@@ -2875,7 +2895,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   transition: background-color 0.2s ease;
 }
 
-.boot-splash-demo:hover {
+:where(html[data-hover-pointer]) .boot-splash-demo:hover {
   background: var(--surface-2);
 }
 
@@ -3094,10 +3114,6 @@ html[data-contrast='more'] .chat-input-wrapper {
   background: transparent;
 }
 
-.device-row-sample:active {
-  background: var(--surface-2);
-}
-
 .device-row-sample.is-current-member :is(.d-order, .d-name) {
   color: var(--primary);
   font-weight: var(--font-weight-selected);
@@ -3206,20 +3222,28 @@ html[data-contrast='more'] .chat-input-wrapper {
   outline-offset: -2px;
 }
 
-.device-expand-toggle:hover,
+:where(html[data-hover-pointer]) .device-expand-toggle:hover {
+  background: transparent;
+  color: var(--primary);
+}
+
 .device-expand-toggle:focus-visible {
   background: transparent;
   color: var(--primary);
 }
 
-.d-op-btn.administrator-state-button:hover,
+:where(html[data-hover-pointer]) .d-op-btn.administrator-state-button:hover {
+  background: transparent;
+  color: var(--primary);
+}
+
 .d-op-btn.administrator-state-button:focus-visible {
   background: transparent;
   color: var(--primary);
 }
 
-.btn-kick-device:hover,
-.btn-kick-physical-device:hover {
+:where(html[data-hover-pointer]) .btn-kick-device:hover,
+:where(html[data-hover-pointer]) .btn-kick-physical-device:hover {
   color: var(--danger-foreground);
 }
 
@@ -3248,11 +3272,6 @@ html[data-contrast='more'] .chat-input-wrapper {
   background: transparent;
   color: var(--text-sub);
   font-size: 13px;
-}
-
-.device-subrow-sample:hover {
-  background: var(--surface-2);
-  color: var(--text-main);
 }
 
 .device-sub-index {
@@ -3352,13 +3371,15 @@ html[data-contrast='more'] .chat-input-wrapper {
 }
 
 .toast {
-  padding: 12px 22px;
+  padding: 14px 28px;
   border-radius: 100px;
   background: var(--surface-1);
   color: var(--text-main);
   display: inline-block;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: var(--font-weight-label);
+  line-height: 1.45;
+  text-align: center;
 }
 
 .feedback-layout {
@@ -3380,7 +3401,7 @@ html[data-contrast='more'] .chat-input-wrapper {
 .dialog {
   --dialog-squircle-corner: 34px;
   max-width: 320px;
-  padding: 28px 32px;
+  padding: 30px 32px;
   border: 0;
   border-radius: var(--radius-l);
   filter: drop-shadow(0 20px 48px rgba(0, 0, 0, 0.32));
@@ -3462,7 +3483,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   color: var(--text-sub);
   font-size: 15px;
   font-weight: var(--font-weight-body);
-  line-height: 1.6;
+  line-height: 1.58;
 }
 
 .dialog-actions {
@@ -3475,7 +3496,7 @@ html[data-contrast='more'] .chat-input-wrapper {
 .dialog-primary {
   min-height: 56px;
   min-width: 100px;
-  padding: 0 24px;
+  padding: 0 28px;
   border: 0;
   border-radius: 999px;
   font-family: inherit;
@@ -3492,9 +3513,14 @@ html[data-contrast='more'] .chat-input-wrapper {
 }
 
 .dialog-primary {
-  padding: 0 32px;
   background: var(--primary);
   color: #fff;
+}
+
+/* An action that leaves the session, as in the app. */
+.dialog-primary.dialog-danger {
+  background: var(--control-danger-dialog);
+  color: var(--danger-foreground);
 }
 
 .icon-grid {
@@ -3530,7 +3556,7 @@ html[data-contrast='more'] .chat-input-wrapper {
   transition: color 0.2s var(--ease-out);
 }
 
-.icon-sample:hover .ic {
+:where(html[data-hover-pointer]) .icon-sample:hover .ic {
   color: var(--primary);
 }
 
@@ -3742,6 +3768,12 @@ html[data-contrast='more'] .chat-input-wrapper {
   .token-row .use {
     margin-top: 3px;
   }
+}
+
+/* Samples that move on their own rest while they are off screen
+   (editorial-pages.ts). A group rests as a whole, so its parts stay in step. */
+[data-motion-samples].is-offscreen * {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4405,5 +4437,22 @@ html[data-contrast='more'] .chat-input-wrapper {
 
   #typography .typo-lead {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The page clips what runs past its right edge. The notes go below the two
+   Playlist words, which stay stacked for the guide between them. */
+@media (max-width: 359px) {
+  #typography .typo-runs {
+    font-size: 44px;
+  }
+
+  #typography .typo-optical {
+    grid-template-columns: max-content;
+  }
+
+  #typography .typo-optical .typo-track-lab {
+    order: 1;
+    margin-top: 6px;
   }
 }

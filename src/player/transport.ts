@@ -47,6 +47,7 @@ import {
   type ProPlaybackCommitRequest,
 } from '../pro-room/playback-authority-hooks.ts';
 import { isProRoomTrackChangeIntentPending } from './track-change-intent.ts';
+import { getCachedYtDuration } from '../youtube/_state.ts';
 import {
   getRoomContext,
   hasRoomCapability,
@@ -1103,6 +1104,24 @@ export async function stopAllMediaAsync(options: StopMediaOptions = {}): Promise
 
 // ─── Seek ──────────────────────────────────────────────────────────
 
+/** Length of the selected track in seconds, or 0 while this device does not know it. */
+export function getCurrentTrackLength(): number {
+  // Loading another video clears this value.
+  if (isYouTubeOwner()) return getCachedYtDuration();
+  // A busy pipeline still holds the previous track's buffer.
+  if (isSystemAudioOwner() || isFilePipelineBusyForPlay()) return 0;
+  const resident = getState('files.current');
+  if (resident && resident.queueItemId !== getCurrentQueueItemId()) return 0;
+  const length = getCurrentAudioBuffer()?.duration ?? 0;
+  return Number.isFinite(length) && length > 0 ? length : 0;
+}
+
+/** Same limit as the host gives an administrator's request. The exact end stays allowed. */
+function limitToTrackLength(time: number): number {
+  const length = getCurrentTrackLength();
+  return length > 0 && time > length ? Math.max(0, length - 0.1) : time;
+}
+
 /**
  * A position belongs to the track on the screen, which a selection waiting for
  * the PRO server is about to replace. Say so, as the seek bar does.
@@ -1116,8 +1135,9 @@ function refuseSeekDuringTrackSelection(): boolean {
 /**
  * Unified seek handler for every role and supported playback mode.
  */
-export function seekTo(time: number): void {
+export function seekTo(requestedTime: number): void {
   if (isGuestBlocked() || refuseSeekDuringTrackSelection()) return;
+  const time = limitToTrackLength(requestedTime);
   const hostConn = getState('network.hostConn');
   const canControlPlayback = hasRoomCapability('playback.control');
   const queueItemId = getCurrentQueueItemId();
@@ -1350,7 +1370,7 @@ async function prepareLargeFileStart(
   const ownerPoll = globalThis.setInterval(() => {
     if (!isCurrent()) abort.abort();
   }, 100);
-  showLoader(true, t('pro.downloading'), loader);
+  showLoader(true, () => t('pro.downloading'), loader);
   bus.emit('player:output-preparing');
   try {
     await resource.prepare(position, abort.signal);
@@ -1359,7 +1379,7 @@ async function prepareLargeFileStart(
     if (!abort.signal.aborted && isCurrent()) {
       log.warn('[LargeFile] Could not prepare requested position', error);
       if (!preserveCurrentOutput()) {
-        pause(getTrackPosition(), { showToast: false });
+        pause(getTrackPosition());
         onTerminalFailure(error);
       }
       showToast(t('error.audio_decode_fail'));
@@ -1762,7 +1782,7 @@ async function _internalPlay(
                 return;
               log.error('[LargeFile] Decoding failed during playback', error);
               const position = getTrackPosition();
-              pause(position, { showToast: false });
+              pause(position);
               if (!recoveryOutputIsCurrent()) return;
               showToast(t('error.audio_decode_fail'));
               if (isActiveStandardRoomCoordinator()) {
@@ -1894,10 +1914,7 @@ async function _internalPlay(
 
 // ─── Pause ─────────────────────────────────────────────────────────
 
-export function pause(
-  forcedTime?: number,
-  opts?: { holdVisualizer?: boolean; showToast?: boolean },
-): void {
+export function pause(forcedTime?: number, opts?: { holdVisualizer?: boolean }): void {
   // PAUSE is newer than any node start waiting behind the play lock. Revoke
   // the complete intent before checking concrete media ownership so a late
   // unlock cannot resurrect audio after an authoritative pause.
@@ -1930,10 +1947,6 @@ export function pause(
       queueItemId: getCurrentQueueItemId(),
       endOfPlaylist: false,
     });
-  }
-
-  if (opts?.showToast ?? true) {
-    showToast(t('common.pause'));
   }
 }
 
@@ -2395,7 +2408,9 @@ export function skipTime(sec: number, shouldApply?: () => boolean): void {
   if (refuseSeekDuringTrackSelection()) return;
   // A PRO room that is still moving there counts a second press from its target.
   const skipOrigin = getProPlaybackTargetPosition(queueItemId) ?? getTrackPosition();
-  const requestedSkipTarget = Math.max(0, skipOrigin + (Number.isFinite(sec) ? sec : 0));
+  const requestedSkipTarget = limitToTrackLength(
+    Math.max(0, skipOrigin + (Number.isFinite(sec) ? sec : 0)),
+  );
   if (
     routeProPlaybackCommand(
       {

@@ -54,7 +54,7 @@ test.describe('Linelight demo mode', () => {
     await expect(page.locator('#dialog-overlay.show')).toContainText(
       'Welcome! Ready for a quick tour of our features?',
     );
-    await expect(page.locator('#btn-dialog-ok')).toHaveText('Start Tour');
+    await expect(page.locator('#btn-dialog-ok')).toHaveText('Start tour');
     await page.locator('#btn-dialog-ok').click();
 
     await expect(page.locator('#demo-overlay')).toHaveClass(/active/, { timeout: 15_000 });
@@ -161,8 +161,8 @@ test.describe('Linelight demo mode', () => {
     await page.locator('[data-demo-step="3"]').click();
     await expect(page.locator('.demo-support-copy')).toHaveCount(0);
     await expect(page.locator('[data-demo-effect="bass"]')).toBeVisible();
-    await expect(page.locator('[data-demo-effect="bass"]')).toContainText('Bass Boost');
-    await expect(page.locator('[data-demo-effect="treble"]')).toContainText('Treble Boost');
+    await expect(page.locator('[data-demo-effect="bass"]')).toContainText('Bass boost');
+    await expect(page.locator('[data-demo-effect="treble"]')).toContainText('Treble boost');
     await expect(page.locator('[data-demo-effect="reverb"]')).toContainText('Reverb');
     await expect(page.locator('[data-demo-effect="surround"]')).toContainText('Surround');
     const effectLayout = await page.evaluate(() => {
@@ -278,7 +278,7 @@ test.describe('Linelight demo mode', () => {
     expect(tinyPortrait.trackHeight).toBeCloseTo(tinyPortrait.controlHeight, 1);
     expect(tinyPortrait.thumbDisplay).not.toBe('none');
 
-    await page.setViewportSize({ width: 640, height: 390 });
+    await page.setViewportSize({ width: 600, height: 390 });
     const narrowLandscape = await page.evaluate(() => {
       const visual = document.querySelector('.demo-visual-stage')!.getBoundingClientRect();
       const controls = document.querySelector('.demo-control-stage')!.getBoundingClientRect();
@@ -288,6 +288,21 @@ test.describe('Linelight demo mode', () => {
       };
     });
     expect(narrowLandscape.controlsTop).toBeGreaterThanOrEqual(narrowLandscape.visualBottom - 1);
+
+    // From 640px a phone held sideways already gets the two columns.
+    await page.setViewportSize({ width: 640, height: 390 });
+    const phoneLandscape = await page.evaluate(() => {
+      const visual = document.querySelector('.demo-visual-stage')!.getBoundingClientRect();
+      const controls = document.querySelector('.demo-control-stage')!.getBoundingClientRect();
+      return {
+        visualTop: visual.top,
+        visualRight: visual.right,
+        controlsTop: controls.top,
+        controlsLeft: controls.left,
+      };
+    });
+    expect(phoneLandscape.controlsLeft).toBeGreaterThanOrEqual(phoneLandscape.visualRight - 1);
+    expect(phoneLandscape.controlsTop).toBeLessThanOrEqual(phoneLandscape.visualTop);
 
     await page.setViewportSize({ width: 740, height: 390 });
     await expect
@@ -476,8 +491,10 @@ test.describe('Linelight demo mode', () => {
         'aria-expanded',
         'true',
       );
-      await expect(pair.guestPage.locator('[data-demo-play]')).toBeDisabled();
-      await expect(pair.guestPage.locator('#btn-demo-next-track')).toBeDisabled();
+      for (const id of ['[data-demo-play]', '#btn-demo-next-track']) {
+        await expect(pair.guestPage.locator(id)).toHaveAttribute('aria-disabled', 'true');
+        await expect(pair.guestPage.locator(id)).not.toHaveAttribute('disabled');
+      }
       await pair.guestPage.locator('#btn-demo-sync').click();
       await expect(pair.guestPage.locator('#manual-sync-overlay')).toHaveClass(/show/);
       await expect(pair.guestPage.locator('.sync-nudge-row')).toBeVisible();

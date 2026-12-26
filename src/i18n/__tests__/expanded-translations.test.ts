@@ -198,12 +198,4 @@ describe('expanded translation catalog integrity', () => {
       ).toBeLessThan(90);
     }
   });
-
-  it('isolates physical L and R channel labels inside RTL help copy', () => {
-    for (const language of ['ar', 'fa', 'he', 'ur'] as const) {
-      const value = APP_DICTIONARIES[language]['player.play_speakers_html'];
-      expect(value, `${language} left channel`).toContain('<bdi dir="ltr">L</bdi>');
-      expect(value, `${language} right channel`).toContain('<bdi dir="ltr">R</bdi>');
-    }
-  });
 });

@@ -20,7 +20,7 @@ import type {
   ConnectedPeer,
 } from '../types/index.ts';
 import { getDirectFilePeers, shouldConnectionUseDirect } from '../share/file-delivery-policy.ts';
-import { refuseHostCommand } from './host-presence.ts';
+import { noteHostChatSent, refuseHostCommand } from './host-presence.ts';
 import { findRefinedHostPair, getIceEndpoint, nativePairIdentity } from './ice-selected-pair.ts';
 
 // ─── Module-scoped state ────────────────────────────────────────────
@@ -440,6 +440,7 @@ export function safeSend(conn: DataConnection | null | undefined, msg: AnyProtoc
   if (refuseHostCommand(conn, msg)) return false;
   try {
     conn.send(msg);
+    noteHostChatSent(conn, msg);
     return true;
   } catch {
     return false;

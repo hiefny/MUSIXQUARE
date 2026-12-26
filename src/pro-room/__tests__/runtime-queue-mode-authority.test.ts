@@ -1,8 +1,9 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState } from '../../core/state.ts';
 import { clearManagedTimer, getManagedTimer } from '../../core/timers.ts';
+import { t } from '../../i18n/index.ts';
 import { toggleRepeat, toggleShuffle } from '../../player/playlist.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import { ProRoomApiClient, type ProRoomSignalingAccess } from '../api.ts';
@@ -304,6 +305,26 @@ describe('PRO queue-mode checkpoint authority across pending HTTP responses', ()
       responseBody.close();
     }
   }
+
+  it('tells the mode that somebody else changed, and only that one', async () => {
+    const toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.innerHTML = '<span id="toast-msg"></span>';
+    document.body.appendChild(toast);
+    onTestFinished(() => toast.remove());
+    canonical = { ...canonical, revision: 2, queueModeRevision: 1 };
+    mode = { ...mode, revision: 1, repeatMode: 2 };
+    acceptProRoomRealtimeFrameForTests({
+      type: 'pro-server-event',
+      version: 1,
+      roomCode: ROOM,
+      coordinatorEpoch: 1,
+      event: { type: 'pro-room-invalidated', roomRevision: 2, queueModeRevision: 1 },
+    });
+    await vi.waitFor(() => expect(getState('playlist.repeatMode')).toBe(2));
+    // The shuffle mode is applied last and did not change.
+    expect(document.getElementById('toast-msg')!.innerText).toBe(t('playlist.repeat_one'));
+  });
 
   it('does not retry a retired repeat edit after revocation and regrant during the denied response body', async () => {
     toggleRepeat();

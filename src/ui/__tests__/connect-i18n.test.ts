@@ -3,7 +3,8 @@
  */
 import { readFile } from 'node:fs/promises';
 import { parse as parseCss } from 'postcss';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { playUiTouchSoundForPress } from '../../audio/ui-sounds.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { APP_DICTIONARIES } from '../../i18n/catalogs.ts';
@@ -63,6 +64,11 @@ vi.mock('../dom.ts', async (importOriginal) => {
     copyTextToClipboard: vi.fn(async () => true),
   };
 });
+
+vi.mock('../../audio/ui-sounds.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../audio/ui-sounds.ts')>()),
+  playUiTouchSoundForPress: vi.fn(),
+}));
 
 vi.mock('../../network/peer.ts', () => ({
   retryPeerSignalingConnection: vi.fn(() => true),
@@ -148,6 +154,13 @@ const FULL_ADMIN_PERMISSIONS_FOR_TEST = {
   'members.kick': true,
   'chat.notice': true,
 } as const;
+
+// Korean is a lazy dictionary; once loaded, switching to it is synchronous.
+beforeAll(async () => {
+  setLanguageMode('ko');
+  await vi.dynamicImportSettled();
+  setLanguageMode('en');
+});
 
 beforeEach(() => {
   __resetAccountStateForTests();
@@ -304,7 +317,7 @@ describe('connect signaling health status', () => {
     const retry = document.getElementById('btn-signaling-recovery-retry')!;
     expect(overlay.classList.contains('show')).toBe(true);
     expect(dialog.dataset.state).toBe('failed');
-    expect(retry.textContent).toBe('재시도');
+    expect(retry.textContent).toBe('다시 시도');
 
     // Confirmed expiry arrives while the failure dialog is still open. Without
     // the in-place switch the dialog would close, or keep a Retry that can
@@ -747,7 +760,7 @@ describe('connect signaling health status', () => {
       '연결 서버가 응답하지 않아요.\n새 참여자를 초대할 수 없어요.',
     );
     expect(document.getElementById('btn-signaling-recovery-confirm')?.textContent).toBe('확인');
-    expect(document.getElementById('btn-signaling-recovery-retry')?.textContent).toBe('재시도');
+    expect(document.getElementById('btn-signaling-recovery-retry')?.textContent).toBe('다시 시도');
 
     document.getElementById('btn-signaling-recovery-confirm')?.click();
     expect(overlay.classList.contains('show')).toBe(false);
@@ -922,7 +935,8 @@ describe('connect signaling health status', () => {
       healthOf('reconnecting');
       expect(notices()).toEqual([]);
       vi.advanceTimersByTime(1_000);
-      expect(notices()).toEqual([[true, '다시 연결 중...', 'pro-room-reconnecting']]);
+      expect(notices()).toEqual([[true, expect.any(Function), 'pro-room-reconnecting']]);
+      expect((notices()[0]![1] as () => string)()).toBe('다시 연결 중...');
 
       healthOf('exhausted');
       expect(notices().at(-1)?.[0]).toBe(true);
@@ -1201,7 +1215,7 @@ describe('connect i18n refresh', () => {
   it('renders a translated crown grant and X revoke action without visible text', () => {
     const crownPath = 'M5 16 3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm1 2h12v2H6z';
     const revokePath =
-      'M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.41 4.29 19.71 2.88 18.3 9.17 12 2.88 5.7 4.29 4.29 10.59 10.59 16.89 4.29z';
+      'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z';
     setLanguageMode('en');
     setState('network.appRole', 'host');
     setState(
@@ -1285,6 +1299,10 @@ describe('connect i18n refresh', () => {
     expect(grantGraphics).toHaveLength(1);
     expect(revokeGraphics).toHaveLength(1);
     expect(revoke?.innerHTML).not.toBe(grant?.innerHTML);
+    // The device list right below removes with the same X.
+    expect(revoke?.innerHTML).toBe(
+      document.querySelector('#connect-device-list .btn-kick-device')?.innerHTML,
+    );
   });
 
   it('lets a capable PRO member request another member kick through the room server', async () => {
@@ -1373,7 +1391,9 @@ describe('connect i18n refresh', () => {
 
     const kickButtons = document.querySelectorAll<HTMLButtonElement>('.btn-kick-device');
     expect(kickButtons).toHaveLength(2);
+    vi.mocked(playUiTouchSoundForPress).mockClear();
     kickButtons[0]?.click();
+    expect(playUiTouchSoundForPress).toHaveBeenCalledOnce();
 
     expect(kickButtons[0]?.getAttribute('aria-label')).toBe('Friend 님 내보내기');
     expect(mockedShowDialog).toHaveBeenCalledWith({
@@ -1429,7 +1449,11 @@ describe('connect i18n refresh', () => {
     kickButton('friend').click();
     await vi.waitFor(() => expect(kickButton('friend').disabled).toBe(true));
     const pressed = kickButton('friend');
-    bus.emit('network:device-list-update', [...devices]);
+    // Only a list with something new in it is drawn again.
+    bus.emit('network:device-list-update', [
+      ...devices,
+      { ...devices[1]!, id: 'third-device', memberId: 'third-member', memberDisplayNumber: 3 },
+    ]);
     expect(kickButton('friend')).not.toBe(pressed);
     expect(kickButton('friend').disabled).toBe(true);
     expect(kickButton('other').disabled).toBe(false);
@@ -1685,6 +1709,178 @@ describe('connect i18n refresh', () => {
   });
 });
 
+describe('keyboard place in the member lists', () => {
+  const HOST_ROW = { id: 'host-device', label: 'Host', joinOrder: 0, isHost: true, isOp: true };
+  const guestRow = (number: number) => ({
+    id: `guest-device-${number}`,
+    label: `Guest ${number}`,
+    joinOrder: number,
+    isHost: false,
+    isOp: false,
+    memberId: `guest-member-${number}`,
+    memberDisplayNumber: number,
+    isAuthenticated: true,
+  });
+  const showGuests = (...numbers: number[]) =>
+    bus.emit(
+      'network:device-list-update',
+      [HOST_ROW, ...numbers.map(guestRow)].map((row) => ({ ...row, status: 'connected' })),
+    );
+  const button = (number: number, name: string) =>
+    document.querySelector<HTMLButtonElement>(
+      `#connect-device-list [data-member-id="guest-member-${number}"] .${name}`,
+    )!;
+
+  beforeEach(() => {
+    setState('network.appRole', 'host');
+    setState('network.myId', 'host-device');
+    initConnect();
+    showGuests(1, 2, 3);
+  });
+
+  it('leaves the list alone when an update brings nothing new', () => {
+    const kick = button(2, 'btn-kick-device');
+    kick.focus();
+
+    showGuests(1, 2, 3);
+
+    expect(kick.isConnected).toBe(true);
+    expect(document.activeElement).toBe(kick);
+  });
+
+  it('keeps focus on the same button when someone else joins or leaves', () => {
+    button(2, 'btn-kick-device').focus();
+
+    showGuests(1, 2, 3, 4);
+    expect(document.activeElement).toBe(button(2, 'btn-kick-device'));
+
+    showGuests(2, 4);
+    expect(document.activeElement).toBe(button(2, 'btn-kick-device'));
+  });
+
+  it('moves focus to the nearest row when its own row goes away', () => {
+    button(3, 'btn-kick-device').focus();
+
+    showGuests(1, 2);
+    expect(document.activeElement).toBe(button(2, 'btn-kick-device'));
+
+    showGuests();
+    expect(document.activeElement).toBe(document.getElementById('connect-device-title'));
+  });
+
+  it('leaves focus outside the lists where it is', () => {
+    const elsewhere = document.createElement('button');
+    document.body.appendChild(elsewhere);
+    elsewhere.focus();
+
+    showGuests(1);
+
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('returns to the row when the list was drawn again behind the kick dialog', async () => {
+    let answer: (value: DialogResult) => void = () => undefined;
+    mockedShowDialog.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const kick = button(2, 'btn-kick-device');
+    kick.focus();
+    kick.click();
+    // The open dialog holds focus, and the button it would go back to is replaced.
+    const inDialog = document.createElement('button');
+    document.body.appendChild(inDialog);
+    inDialog.focus();
+    showGuests(1, 2, 3, 4);
+    expect(kick.isConnected).toBe(false);
+    inDialog.setAttribute('aria-hidden', 'true');
+    answer({ action: 'secondary' });
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(button(2, 'btn-kick-device')));
+  });
+
+  it('stays on the row after its crown made the person an administrator', async () => {
+    const crown = button(2, 'administrator-state-button');
+    crown.focus();
+    crown.click();
+
+    await vi.waitFor(() => expect(crown.disabled).toBe(false));
+    await vi.waitFor(() => {
+      const row = document.activeElement?.closest<HTMLElement>('.device-entry');
+      expect(row?.dataset.memberId).toBe('guest-member-2');
+    });
+  });
+
+  const setAdministrators = (...numbers: number[]) =>
+    setState(
+      'network.standardRoomAdministrators',
+      new Map(
+        numbers.map((number) => [
+          `guest-member-${number}`,
+          {
+            memberId: `guest-member-${number}`,
+            memberDisplayNumber: number,
+            isAuthenticated: true,
+            displayName: `Guest ${number}`,
+            permissions: {
+              'media.add': true,
+              'playback.control': true,
+              'members.kick': true,
+              'chat.notice': true,
+            },
+          },
+        ]),
+      ),
+    );
+  const administratorButton = (number: number, name: string) =>
+    document.querySelector<HTMLButtonElement>(
+      `#connect-administrator-list [data-member-id="guest-member-${number}"] .${name}`,
+    )!;
+
+  it('moves from the crown to the settings of the new administrator, never to Remove', () => {
+    button(2, 'administrator-state-button').focus();
+
+    setAdministrators(2);
+    showGuests(1, 2, 3);
+
+    expect(button(2, 'btn-kick-device')).not.toBeNull();
+    expect(document.activeElement).toBe(administratorButton(2, 'settings'));
+  });
+
+  it('moves to the list title after an administrator became an ordinary member', () => {
+    setAdministrators(1, 2);
+    showGuests(1, 2, 3);
+    administratorButton(2, 'revoke').focus();
+
+    setAdministrators(1);
+    showGuests(1, 2, 3);
+
+    expect(document.activeElement).toBe(document.getElementById('connect-administrator-title'));
+  });
+
+  it.each([
+    'connect-administrator-list',
+    'desktop-administrator-list',
+    'connect-device-list',
+    'desktop-device-list',
+  ])('lets a held Enter press a button of #%s once', (listId) => {
+    const pressed = document.createElement('button');
+    document.getElementById(listId)!.appendChild(pressed);
+    const keyDown = (key: string, repeat: boolean) => {
+      const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+      pressed.dispatchEvent(event);
+      return event;
+    };
+
+    expect(keyDown('Enter', false).defaultPrevented).toBe(false);
+    // Browsers click the focused button on every repeat that is not prevented.
+    expect(keyDown('Enter', true).defaultPrevented).toBe(true);
+    expect(keyDown('Tab', true).defaultPrevented).toBe(false);
+  });
+});
+
 describe('member-level connection and administrator UI', () => {
   it('gives mobile and desktop member/admin names their Han order', () => {
     setState('network.appRole', 'host');
@@ -1752,6 +1948,46 @@ describe('member-level connection and administrator UI', () => {
       ).find((element) => element.textContent === '這本書');
       expect(traditionalName?.classList, listId).toContain('user-text-font-zh-hant');
     }
+  });
+
+  it('names a device of an unknown kind with a phrase of its own', async () => {
+    setLanguageMode('sv');
+    await vi.waitFor(() => expect(t('connect.kick_yes')).toBe('Ta bort'));
+    setState('network.appRole', 'guest');
+    setState('network.myId', 'viewer-device');
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000077',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: [],
+    });
+    initConnect();
+    bus.emit(
+      'network:device-list-update',
+      [
+        ['device-0002', 'ios'],
+        ['device-0003', 'other'],
+      ].map(([id, devicePlatform], joinOrder) => ({
+        id,
+        label: 'Friend',
+        joinOrder,
+        status: 'connected',
+        isHost: false,
+        isOp: false,
+        memberId: 'friend-member',
+        memberDisplayNumber: 2,
+        isAuthenticated: true,
+        devicePlatform,
+      })),
+    );
+    const names = [...document.querySelectorAll('#connect-device-list .device-sub-name')];
+    expect(names.map((name) => name.textContent)).toEqual([
+      'iOS-enhet (0002)',
+      'Annan enhet (0003)',
+    ]);
   });
 
   it('keeps the current member blue without a display-row background', async () => {
@@ -2164,6 +2400,7 @@ describe('member-level connection and administrator UI', () => {
     const targetEntry = document.querySelector<HTMLElement>(
       '#connect-device-list [data-member-id="friend-member"].device-entry',
     );
+    vi.mocked(playUiTouchSoundForPress).mockClear();
     targetEntry?.querySelector<HTMLButtonElement>('.device-expand-toggle')?.click();
     expect(targetEntry?.querySelector('.device-expand-toggle')?.getAttribute('aria-expanded')).toBe(
       'true',
@@ -2173,6 +2410,8 @@ describe('member-level connection and administrator UI', () => {
     );
     expect(kickPhysicalDeviceButton?.getAttribute('aria-label')).toBe('iOS 기기 (A7F2) 내보내기');
     kickPhysicalDeviceButton?.click();
+    // Both stop their click, so both report the press to the touch sound.
+    expect(playUiTouchSoundForPress).toHaveBeenCalledTimes(2);
 
     expect(mockedShowDialog).toHaveBeenCalledWith({
       title: '기기 내보내기',
@@ -2786,7 +3025,7 @@ describe('member-level connection and administrator UI', () => {
     expect(
       rows[1]?.querySelector('.administrator-action-button.revoke > svg > path')?.getAttribute('d'),
     ).toBe(
-      'M18.3 5.71 12 12l6.3 6.29-1.41 1.42L10.59 13.41 4.29 19.71 2.88 18.3 9.17 12 2.88 5.7 4.29 4.29 10.59 10.59 16.89 4.29z',
+      'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
     );
     expect(
       rows[1]?.querySelector<HTMLElement>('.administrator-action-button.revoke')?.dataset
@@ -2986,12 +3225,14 @@ describe('member-level connection and administrator UI', () => {
       '#desktop-administrator-list .administrator-row',
     );
     expect(desktopRows[2]?.dataset.memberId).toBe('member-alpha');
+    vi.mocked(playUiTouchSoundForPress).mockClear();
     desktopRows[2]
       ?.querySelector<HTMLButtonElement>('.administrator-action-button.revoke')
       ?.click();
     await vi.waitFor(() =>
       expect(mockedRevokeActiveProRoomAdministrator).toHaveBeenCalledWith('member-alpha'),
     );
+    expect(playUiTouchSoundForPress).toHaveBeenCalledOnce();
   });
 
   it('uses the edited member name as the localized accessible permission-dialog title', async () => {
@@ -3044,7 +3285,7 @@ describe('member-level connection and administrator UI', () => {
     expect(document.getElementById('administrator-permissions-member')).toBeNull();
 
     setLanguageMode('en');
-    await vi.waitFor(() => expect(title?.textContent).toBe('MUSIXQUARE’s permissions'));
+    await vi.waitFor(() => expect(title?.textContent).toBe("MUSIXQUARE's permissions"));
   });
 
   it('keeps administrator layout aligned and permission rows free of pill hover fills', async () => {
@@ -3718,7 +3959,7 @@ describe('member-level connection and administrator UI', () => {
 
     bus.emit(
       'pro-room:administrators-updated',
-      administrators.map((item) => ({ ...item })),
+      administrators.map((item) => ({ ...item, onlineDeviceCount: 2 })),
     );
     expect(oldSettings?.isConnected).toBe(false);
     document.getElementById('btn-administrator-permissions-cancel')?.click();
@@ -4439,6 +4680,26 @@ describe('Standard-room owner PIN controls', () => {
     expect(pencil().disabled).toBe(false);
   });
 
+  it.each([
+    ['cancelled', { action: 'secondary' }],
+    ['applied', { action: 'ok', inputValue: '12345678' }],
+  ])('gives focus back to the pressed toggle once a %s change is over', async (_name, result) => {
+    openHostSettings(false);
+    if (result.action === 'ok') mockedChangeStandardRoomPin.mockResolvedValueOnce('applied');
+    mockedShowDialog.mockImplementationOnce(async () => {
+      // Browsers move focus off a control that is disabled; jsdom keeps it.
+      const inDialog = document.body.appendChild(document.createElement('button'));
+      inDialog.focus();
+      inDialog.remove();
+      return result as DialogResult;
+    });
+    toggle().focus();
+    toggle().click();
+
+    await vi.waitFor(() => expect(toggle().disabled).toBe(false));
+    expect(document.activeElement).toBe(toggle());
+  });
+
   it('tells the host when the change waits for the connection to recover', async () => {
     openHostSettings(false);
     mockedShowDialog.mockResolvedValueOnce({ action: 'ok', inputValue: '12345678' });
@@ -4768,7 +5029,7 @@ describe('connect account nickname authority', () => {
     const options = mockedShowDialog.mock.calls.at(-1)?.[0];
     if (!options || typeof options === 'string')
       throw new Error('expected nickname dialog options');
-    expect(options?.inputField?.validator?.('HOST')).toBe('사용할 수 없는 이름이에요');
+    expect(options?.inputField?.validator?.('HOST')).toBe('사용할 수 없는 닉네임이에요');
   });
 });
 

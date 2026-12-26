@@ -17,7 +17,6 @@ import {
   compileServiceWorkerAsset,
   injectServiceWorkerSource,
 } from './scripts/service-worker-asset.ts';
-import { uiKitAsset } from './scripts/ui-kit-asset.ts';
 import { auxiliaryBrowserAssets } from './scripts/auxiliary-browser-assets.ts';
 import { useAsyncConnectMiddleware } from './scripts/async-connect-middleware.ts';
 import { translationCatalogAssets } from './scripts/translation-catalog-assets.ts';
@@ -516,6 +515,46 @@ const prioritizeStylesheetsInHtml = (): Plugin => ({
   },
 });
 
+/**
+ * Lists every lazy dictionary as `<code>=<url>`, for the start-up script that
+ * preloads the visitor's own (browser/classic-runtime/bootstrap.ts).
+ */
+export function localeModuleList(bundle: Readonly<Record<string, unknown>>): string {
+  const chunks = Object.values(bundle) as readonly {
+    readonly type?: string;
+    readonly fileName: string;
+    readonly modules?: Readonly<Record<string, unknown>>;
+  }[];
+  return LANGUAGE_OPTIONS.filter(({ code }) => code !== 'en')
+    .map(({ code }) => {
+      const chunk = chunks.find(
+        ({ type, modules }) =>
+          type === 'chunk' &&
+          Object.keys(modules ?? {}).some((id) =>
+            id.replace(/\\/gu, '/').endsWith(`/src/i18n/${code}.ts`),
+          ),
+      );
+      if (!chunk) throw new Error(`The app build has no dictionary file for ${code}.`);
+      return `${code}=/${chunk.fileName}`;
+    })
+    .join(' ');
+}
+
+const localeModulePreloads = (): Plugin => ({
+  name: 'locale-module-preloads',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { bundle }) {
+      if (!bundle || !html.includes('id="app-manifest"')) return html;
+      return html.replace(
+        '</head>',
+        `<meta name="mxqr-locale-modules" content="${localeModuleList(bundle)}" />\n  </head>`,
+      );
+    },
+  },
+});
+
 const REVIEWED_DEFERRED_APP_SHELL_ROOTS = [
   '/src/core/sw-hard-reset.ts',
   '/src/demo/mode.ts',
@@ -525,6 +564,9 @@ const REVIEWED_DEFERRED_APP_SHELL_ROOTS = [
   // of the install manifest (scripts/check-app-font.mts --dist).
   '/src/i18n/locale-fonts.ts',
   '/src/i18n/localized-app-head.ts',
+  // Korean loads like every other language, but stays installed with the shell
+  // so that the largest group of visitors keeps its language offline.
+  '/src/i18n/ko.ts',
   '/src/network/room-session-feature-runtime.ts',
   '/src/player/media-session.ts',
   '/src/ui/announcement.ts',
@@ -840,7 +882,6 @@ export function createViteConfig(env: DevEnvironment = {}): UserConfig {
     plugins: [
       serviceWorkerAsset(),
       classicRuntimeAssets(),
-      uiKitAsset(),
       auxiliaryBrowserAssets(),
       translationCatalogAssets(),
       localeRecoveryAssets(),
@@ -852,6 +893,7 @@ export function createViteConfig(env: DevEnvironment = {}): UserConfig {
       devStatusFixtures(String(env[DEV_STATUS_FIXTURES_FLAG] || '').trim() === 'true'),
       failClosedDevApi(proxyProductionApi),
       prioritizeStylesheetsInHtml(),
+      localeModulePreloads(),
       guardInitialAppBundleGraph(),
       guardSecondaryJavaScriptChunkSizes(),
     ],

@@ -15,7 +15,8 @@ import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { isCompactLandscape, viewportLengthToBodyCssPixels } from '../core/platform.ts';
 import { DESKTOP_LAYOUT_QUERY } from '../core/layout-breakpoints.ts';
-import { animateTransition, updateOverlayOpenClass } from './dom.ts';
+import { animateTransition, syncOverlayState, updateOverlayOpenClass } from './dom.ts';
+import { isFocusLost } from './focus-target.ts';
 import { hasHoverPointer, isHovered } from './hover-pointer.ts';
 import { showToast } from './toast.ts';
 import {
@@ -34,6 +35,9 @@ const OB_CAROUSEL_AUTOPLAY_DELAY_MS = 6000;
 const OB_CAROUSEL_FIRST_DWELL_MS = 3000;
 const OB_CAROUSEL_AUTOPLAY_TIMER = 'setup-ob-carousel-autoplay';
 const OB_CAROUSEL_SWIPE_THRESHOLD_PX = 50;
+/** What the slides give up first, one after the other (css/style.css). */
+const OB_FIT_CLASSES = ['is-wide', 'is-tight'] as const;
+const OB_NO_TEXT_ROOM_CLASS = 'has-no-text-room';
 /** Space left under an error line that a short screen scrolls into view. */
 const INLINE_ERROR_REVEAL_GAP_PX = 8;
 
@@ -103,6 +107,8 @@ export function setOnInviteLinkRoleSelected(fn: (() => void) | null): void {
 let _desktopSyncedDiagram: HTMLElement | null = null;
 let _desktopSyncedDiagramParent: HTMLElement | null = null;
 let _desktopSyncedDiagramNextSibling: Node | null = null;
+/** What the panel's header was last copied from. */
+let _desktopHeaderHtml = '';
 
 function isDesktopLayout(): boolean {
   return window.matchMedia(DESKTOP_LAYOUT_QUERY).matches || isCompactLandscape();
@@ -126,6 +132,7 @@ function _restoreDesktopDiagram(): void {
   const dc = document.getElementById('desktop-diagram-area');
   if (hc) hc.replaceChildren();
   if (dc) dc.replaceChildren();
+  _desktopHeaderHtml = '';
 }
 
 export function syncDesktopLeftPanel(): void {
@@ -191,13 +198,13 @@ export function syncDesktopLeftPanel(): void {
     }
     diagramContainer.replaceChildren();
   }
-  headerContainer.replaceChildren();
-  if (!visibleArea || !areaEl) return;
-
-  const headerSrc = areaEl.querySelector('.setup-header-text');
-  if (headerSrc) {
-    headerContainer.innerHTML = headerSrc.innerHTML;
+  // An unchanged header stays, with the keyboard focus its title may hold.
+  const headerHtml = areaEl?.querySelector('.setup-header-text')?.innerHTML ?? '';
+  if (headerHtml !== _desktopHeaderHtml || !headerContainer.firstChild) {
+    _desktopHeaderHtml = headerHtml;
+    headerContainer.innerHTML = headerHtml;
   }
+  if (!visibleArea || !areaEl) return;
 
   if (keepDiagram) return;
   const diagramEl = visibleArea.diagram(areaEl);
@@ -291,10 +298,19 @@ export function hideSetupOverlay(): void {
     _setupOverlayAbort.abort();
     _setupOverlayAbort = null;
   }
+  _unsubscribeAutoJoinLanguage?.();
+  _unsubscribeAutoJoinLanguage = null;
 
   const overlay = setupEl('setup-overlay');
+  const heldFocus = !!overlay?.contains(document.activeElement);
   if (overlay) overlay.classList.remove('active');
   updateOverlayOpenClass();
+  if (heldFocus) {
+    // The start button goes with the overlay. The app's open tab takes its
+    // focus, once the page behind is reachable again.
+    syncOverlayState();
+    document.querySelector<HTMLElement>('.tab-content.active')?.focus({ preventScroll: true });
+  }
   try {
     document.documentElement.classList.remove('setup-boot-block');
   } catch {
@@ -338,6 +354,14 @@ export function setupSetCode(code: string): void {
     if (el.tagName === 'INPUT') (el as HTMLInputElement).value = code || '------';
     else el.textContent = code || '------';
   }
+  // The code comes seconds after the step was read out. Digit by digit, or
+  // screen readers say one six-digit number.
+  const status = setupEl('setup-host-code-status');
+  if (status) {
+    status.textContent = code
+      ? `${t('setup.enter_code_connect')} ${Array.from(code).join(' ')}`
+      : '';
+  }
   setupShowCodeArea(!!code);
 }
 
@@ -357,9 +381,23 @@ export function setupShowAutoJoinArea(show: boolean): void {
   if (becameVisible) scheduleSetupScrollbarReveal();
 }
 
+let _autoJoinCode = '';
+let _unsubscribeAutoJoinLanguage: (() => void) | null = null;
+
 export function setupSetAutoJoinCode(code: string): void {
+  _autoJoinCode = code;
+  // An invite link's screen never starts the slides, so the line follows a
+  // late language file by itself until the screen goes (hideSetupOverlay).
+  _unsubscribeAutoJoinLanguage ??= bus.on('i18n:changed', refreshAutoJoinSubtitle);
+  refreshAutoJoinSubtitle();
+}
+
+// The line carries the code, which a data-i18n key cannot.
+function refreshAutoJoinSubtitle(): void {
   const el = setupEl('setup-auto-join-subtitle');
-  if (el) el.textContent = t('setup.join_session_subtitle', { code });
+  if (el && _autoJoinCode) {
+    el.textContent = t('setup.join_session_subtitle', { code: _autoJoinCode });
+  }
 }
 
 export function setupShowRoleArea(show: boolean): void {
@@ -465,10 +503,10 @@ export function setupHighlightJoinRole(mode: number | null): void {
 
 interface SetupButton {
   id: string;
-  text?: string;
+  /** Labels are keys, so a language that arrives while the step shows reaches them. */
   textKey?: I18nKey;
   html?: string;
-  ariaLabel?: string;
+  ariaLabelKey?: I18nKey;
   kind?: 'primary' | 'secondary' | 'icon-only';
   disabled?: boolean;
   onClick?: (() => void) | null;
@@ -507,9 +545,57 @@ export function setupRenderActionsInTransition(
   });
 }
 
+const SETUP_AREA_IDS = [
+  'setup-welcome-area',
+  'setup-role-area',
+  'setup-join-area',
+  'setup-auto-join-area',
+  'setup-code-area',
+];
+
+/** The title of the step on screen: wide layouts show a copy in the left panel. */
+function visibleSetupHeading(): HTMLElement | null {
+  const copy = document.querySelector<HTMLElement>('#desktop-step-header h2');
+  if (copy) return copy;
+  const area = SETUP_AREA_IDS.map(setupEl).find(
+    (el) => el && el.style.display !== 'none' && (!el.hidden || el.style.display !== ''),
+  );
+  return area?.querySelector<HTMLElement>('h2') ?? null;
+}
+
+let _actionsHeadingText = '';
+
+/**
+ * New actions replace the button that was just pressed, and keyboard focus
+ * goes with it. The same button takes it back when it is still there and
+ * usable. Otherwise the new step's title does, which reads the step out and
+ * opens no phone keyboard. A step that did not change moves nobody.
+ */
+function keepSetupFocus(area: HTMLElement, pressedId: string | null): void {
+  const heading = visibleSetupHeading();
+  const headingText = heading?.textContent?.trim() ?? '';
+  const isNewStep = _actionsHeadingText !== '' && headingText !== _actionsHeadingText;
+  _actionsHeadingText = headingText;
+  // Safari does not focus a button that is tapped or clicked.
+  if (pressedId === null && !(isNewStep && isFocusLost())) return;
+
+  const same = Array.from(area.querySelectorAll('button')).find(
+    (button) => button.id === pressedId && !button.disabled,
+  );
+  if (same) {
+    same.focus({ preventScroll: true });
+    return;
+  }
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
 function renderSetupActions(buttons: SetupButton[], layout: SetupActionsLayout): void {
   const area = setupEl('setup-actions');
   if (!area) return;
+  const pressed = document.activeElement;
+  const pressedId = pressed && area.contains(pressed) ? pressed.id : null;
   area.replaceChildren();
 
   area.classList.remove('vertical', 'horizontal-with-back');
@@ -529,13 +615,17 @@ function renderSetupActions(buttons: SetupButton[], layout: SetupActionsLayout):
     else if (btn.textKey) {
       b.dataset.i18n = btn.textKey;
       b.textContent = t(btn.textKey);
-    } else if (btn.text) b.textContent = btn.text;
-    if (btn.ariaLabel) b.setAttribute('aria-label', btn.ariaLabel);
+    }
+    if (btn.ariaLabelKey) {
+      b.setAttribute('data-i18n-aria-label', btn.ariaLabelKey);
+      b.setAttribute('aria-label', t(btn.ariaLabelKey));
+    }
 
     if (btn.disabled) b.disabled = true;
     if (btn.onClick) b.addEventListener('click', btn.onClick);
     area.appendChild(b);
   });
+  keepSetupFocus(area, pressedId);
 }
 
 // ─── Onboarding Slider ──────────────────────────────────────────
@@ -605,6 +695,39 @@ function stopObCarouselForUser(): void {
   _obCarouselUserStopped = true;
   updateObCarouselA11y();
   clearObCarouselAutoplayTimer();
+}
+
+/**
+ * On a small phone a long translation would end the slides' text, or push the
+ * dots below it, under the actions. The text then takes the space at its
+ * sides; next the picture gets smaller and all of it moves closer together.
+ * Where that is not enough the picture and the title stand without the text,
+ * which a screen reader still reads. Dots that alone have no room take no text
+ * away: a swipe turns the slides, and the area scrolls.
+ */
+function fitObSlides(): void {
+  const area = setupEl('setup-welcome-area');
+  const slides = setupEl('ob-slider-viewport');
+  const dots = setupEl('ob-dots');
+  if (!area || !slides || !dots) return;
+  area.classList.remove(...OB_FIT_CLASSES, OB_NO_TEXT_ROOM_CLASS);
+  // The two-column layout shows the slides in the panel beside this area.
+  if (!area.clientHeight || !area.contains(dots)) return;
+  const past = (element: Element): number =>
+    element.getBoundingClientRect().bottom -
+    area.getBoundingClientRect().top +
+    area.scrollTop -
+    area.clientHeight;
+  for (const name of OB_FIT_CLASSES) {
+    if (past(dots) <= 0) return;
+    area.classList.add(name);
+  }
+  // The slides are as high as the longest of their four texts, whose last line
+  // has about 3px of its own space below the letters.
+  if (past(dots) <= 0 || past(slides) <= 3) return;
+  area.classList.remove(...OB_FIT_CLASSES);
+  area.classList.add(OB_NO_TEXT_ROOM_CLASS);
+  if (past(dots) > 0) area.classList.add(...OB_FIT_CLASSES);
 }
 
 /**
@@ -753,9 +876,9 @@ export function initObCarousel(signal: AbortSignal): void {
     { signal },
   );
 
-  // The document's direction changes before the new language's strings
-  // arrive. Re-place the track at once and without motion, so the slide in
-  // view stays and the track does not sweep across the others.
+  // The slide's offset is mirrored in the other direction. Re-place the track
+  // at once and without motion, so the slide in view stays and the track does
+  // not sweep across the others.
   const directionObserver =
     typeof MutationObserver === 'function'
       ? new MutationObserver(() => placeObSliderWithoutMotion())
@@ -765,15 +888,40 @@ export function initObCarousel(signal: AbortSignal): void {
     attributeFilter: ['dir'],
   });
 
+  // The area takes its size from the window, never from its content. Its first
+  // size arrives before the first paint, and so does each later one.
+  const hasResizeObserver = typeof ResizeObserver === 'function';
+  const welcome = setupEl('setup-welcome-area');
+  const welcomeResize = welcome && hasResizeObserver ? new ResizeObserver(fitObSlides) : null;
+  if (welcome) welcomeResize?.observe(welcome);
+  // The app's fonts arrive after the first fit and change the size of the
+  // texts. WebKit announces none of them, so watch the sizes themselves: the
+  // titles too, which show a new font while the text below is left out.
+  // Fitting changes these sizes as well, so it waits for the next frame.
+  let refitFrame = 0;
+  const textResize = hasResizeObserver
+    ? new ResizeObserver(() => {
+        cancelAnimationFrame(refitFrame);
+        refitFrame = requestAnimationFrame(fitObSlides);
+      })
+    : null;
+  document
+    .querySelectorAll('#ob-slider-viewport, .ob-title, .setup-greeting-text')
+    .forEach((element) => textResize?.observe(element));
+
   const unsubscribeLanguageChange = bus.on('i18n:changed', () => {
     // A language in the other writing direction moves the track the other
     // way; the current slide stays in view.
-    updateObSlider();
+    placeObSliderWithoutMotion();
+    fitObSlides();
     updateObCarouselA11y();
   });
 
   const dispose = () => {
     directionObserver?.disconnect();
+    welcomeResize?.disconnect();
+    textResize?.disconnect();
+    cancelAnimationFrame(refitFrame);
     unsubscribeLanguageChange();
     removeReducedMotionListener();
     clearObCarouselAutoplayTimer();

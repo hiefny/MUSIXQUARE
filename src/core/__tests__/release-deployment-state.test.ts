@@ -720,7 +720,6 @@ describe('release deployment rollback state', () => {
     const runtime = [
       'browser/classic-runtime/wordmark-anim.ts',
       'browser/service-worker.ts',
-      'browser/ui-kit/app/entry.tsx',
       'browser/auxiliary-runtime/promo-next/entry.ts',
       'browser/auxiliary-runtime/promo-next.ts',
     ];
@@ -1755,7 +1754,6 @@ describe('release deployment rollback state', () => {
         expect(paths).toContain('scripts/translation-catalog-assets.ts');
         expect(paths).not.toContain('scripts/auxiliary-browser-assets.ts');
         expect(paths).toContain('scripts/service-worker-asset.ts');
-        expect(paths).toContain('scripts/ui-kit-asset.ts');
         expect(paths).toContain('scripts/public-font-sheets.mts');
         expect(paths).toContain('scripts/materialize-app-static-headers.mts');
         expect(paths).toContain('tsconfig.browser-classic.json');
@@ -1763,7 +1761,6 @@ describe('release deployment rollback state', () => {
         expect(paths).not.toContain('tsconfig.auxiliary-browser-remote.json');
         expect(paths).toContain('tsconfig.workshop-landing.json');
         expect(paths).toContain('tsconfig.service-worker.json');
-        expect(paths).toContain('tsconfig.ui-kit.json');
         expect(paths).not.toContain('package.json');
         expect(paths).not.toContain('package-lock.json');
         return [];

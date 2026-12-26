@@ -31,6 +31,11 @@ const YOUTUBE_ADD_SETTLE_TIMEOUT_MS = YOUTUBE_PLAYLIST_MANIFEST_TIMEOUT_MS + ACC
 
 type QueueMutationResult = ProtocolMsg<typeof MSG.OPERATOR_QUEUE_MUTATION_RESULT>;
 export type StandardQueueMutationResultCode = NonNullable<QueueMutationResult['code']>;
+// An applied add says 'playlist-refused' when only the linked video went in.
+type StandardQueueMutationSettlement =
+  | { outcome: 'applied'; code?: 'playlist-refused' }
+  | { outcome: 'rejected'; code: StandardQueueMutationResultCode };
+type StandardQueueMutationApplied = (code: StandardQueueMutationResultCode | null) => void;
 type StandardQueueMutationRequest =
   | ProtocolMsg<typeof MSG.REQUEST_PLAYLIST_ADD_YOUTUBE>
   | ProtocolMsg<typeof MSG.REQUEST_PLAYLIST_REMOVE>
@@ -60,14 +65,20 @@ interface HostMutationSettlement {
   code: StandardQueueMutationResultCode | null;
 }
 
-interface PendingGuestMutation {
+interface GuestMutationOutcome {
+  onApplied?: StandardQueueMutationApplied;
+  /** The host refused it. A request that is only lost or late never says so. */
+  onRejected?: () => void;
+}
+
+interface PendingGuestMutation extends GuestMutationOutcome {
   conn: DataConnection;
   accepted: boolean;
-  onApplied?: () => void;
 }
 
 const requestsByConnection = new WeakMap<DataConnection, Map<string, HostMutationRecord>>();
 const pendingGuestMutations = new Map<string, PendingGuestMutation>();
+const guestMutationEndings = new Map<string, () => void>();
 let guestLifecycleScope: SessionScope | null = null;
 let guestMutationScope: SessionScope | null = null;
 
@@ -79,16 +90,34 @@ function settleTimerKey(requestId: string): string {
   return `operator-queue-settle-${requestId}`;
 }
 
+function runGuestMutationEnding(requestId: string): void {
+  const ending = guestMutationEndings.get(requestId);
+  guestMutationEndings.delete(requestId);
+  ending?.();
+}
+
 function clearGuestMutation(requestId: string): void {
   pendingGuestMutations.delete(requestId);
   guestMutationScope?.clearTimer(acceptTimerKey(requestId));
   guestMutationScope?.clearTimer(settleTimerKey(requestId));
+  runGuestMutationEnding(requestId);
 }
 
 function cancelAllGuestMutations(): void {
   pendingGuestMutations.clear();
   guestMutationScope?.dispose();
   guestMutationScope = null;
+  for (const requestId of [...guestMutationEndings.keys()]) runGuestMutationEnding(requestId);
+}
+
+/**
+ * Run once when a request this guest sent stops being pending, however it
+ * ends: applied, refused, timed out, or dropped with its connection or
+ * permission. A request that is not pending has already ended.
+ */
+export function onStandardQueueMutationEnd(requestId: string, onEnd: () => void): void {
+  if (pendingGuestMutations.has(requestId)) guestMutationEndings.set(requestId, onEnd);
+  else onEnd();
 }
 
 function ensureGuestMutationScope(): SessionScope {
@@ -247,8 +276,7 @@ export function acceptStandardQueueMutationRequest(input: {
 function recordStandardQueueMutationSettlementInternal(
   conn: DataConnection,
   requestId: string,
-  settlement:
-    { outcome: 'applied' } | { outcome: 'rejected'; code: StandardQueueMutationResultCode },
+  settlement: StandardQueueMutationSettlement,
 ): HostMutationSettlement | null {
   const record = requestsByConnection.get(conn)?.get(requestId);
   if (!record) {
@@ -260,7 +288,7 @@ function recordStandardQueueMutationSettlementInternal(
     record.settled = {
       outcome: settlement.outcome,
       revision: getState('playlist.revision'),
-      code: settlement.outcome === 'applied' ? null : settlement.code,
+      code: settlement.code ?? null,
     };
   }
   return record.settled;
@@ -270,8 +298,7 @@ function recordStandardQueueMutationSettlementInternal(
 export function recordStandardQueueMutationSettlement(
   conn: DataConnection,
   requestId: string,
-  settlement:
-    { outcome: 'applied' } | { outcome: 'rejected'; code: StandardQueueMutationResultCode },
+  settlement: StandardQueueMutationSettlement,
 ): boolean {
   return recordStandardQueueMutationSettlementInternal(conn, requestId, settlement) !== null;
 }
@@ -279,8 +306,7 @@ export function recordStandardQueueMutationSettlement(
 export function settleStandardQueueMutationRequest(
   conn: DataConnection,
   requestId: string,
-  settlement:
-    { outcome: 'applied' } | { outcome: 'rejected'; code: StandardQueueMutationResultCode },
+  settlement: StandardQueueMutationSettlement,
 ): boolean {
   const recorded = recordStandardQueueMutationSettlementInternal(conn, requestId, settlement);
   if (!recorded) return false;
@@ -301,7 +327,7 @@ export function settleStandardQueueMutationRequest(
  */
 export function sendStandardQueueMutationRequest(
   message: StandardQueueMutationRequest,
-  onApplied?: () => void,
+  outcome: GuestMutationOutcome = {},
 ): boolean {
   const conn = getState('network.hostConn');
   if (
@@ -325,7 +351,7 @@ export function sendStandardQueueMutationRequest(
     return false;
   }
 
-  pendingGuestMutations.set(message.requestId, { conn, accepted: false, onApplied });
+  pendingGuestMutations.set(message.requestId, { ...outcome, conn, accepted: false });
   const scope = ensureGuestMutationScope();
   scope.timer(
     acceptTimerKey(message.requestId),
@@ -360,8 +386,9 @@ function handleQueueMutationResult(data: QueueMutationResult, conn: DataConnecti
   if (data.outcome === 'rejected') {
     bus.emit('playlist:refresh-requested');
     bus.emit('standard-room:queue-mutation-failed', 'rejected', data.code);
+    pending.onRejected?.();
   } else {
-    pending.onApplied?.();
+    pending.onApplied?.(data.code);
   }
 }
 

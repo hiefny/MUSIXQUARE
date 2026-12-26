@@ -393,6 +393,8 @@ async function phoneScreens(
       await navigateToTab(page, tab);
       screens[tab] = await capture(page);
     }
+    // The chat opens from the Main tab; its button is out of reach elsewhere.
+    await navigateToTab(page, 'play');
     screens.chat = await captureChat(page);
   } finally {
     await close();

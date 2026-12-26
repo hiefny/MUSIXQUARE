@@ -300,9 +300,12 @@ main {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: 100%;
-  height: 56px;
-  padding: 0;
+  /* As wide as the QR code above; a longer text may take the whole column. */
+  width: max-content;
+  min-width: 100%;
+  max-width: calc(100vw - 2 * var(--pad-x));
+  min-height: 56px;
+  padding: 8px 20px;
   border: 0;
   border-radius: 999px;
   background: var(--surface-2);
@@ -317,12 +320,13 @@ main {
 }
 
 .lp-copy-link svg {
+  flex: 0 0 auto;
   width: 20px;
   height: 20px;
   fill: currentColor;
 }
 
-.lp-copy-link:hover {
+:where(html[data-hover-pointer]) .lp-copy-link:hover {
   background: var(--surface-3);
 }
 
@@ -331,9 +335,63 @@ main {
   transform: scale(var(--press-scale));
 }
 
+/* A text of two lines gets lines of like length. */
+.lp-copy-link > span {
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The languages whose text would not fit one line of the column on a phone. */
+@media (max-width: 400px) {
+  .lp-copy-link:is(
+      :lang(bg),
+      :lang(el),
+      :lang(fil),
+      :lang(hu),
+      :lang(ru),
+      :lang(ta),
+      :lang(uk)
+    ) {
+    padding-inline: 16px;
+    font-size: 13px;
+  }
+
+  /* Still two lines: no wider than they need, so that the icon stays beside
+     them and both stand in the middle. */
+  .lp-copy-link:lang(bg) > span {
+    max-width: 12.5em;
+  }
+}
+
+/* And the ones that only miss it on the narrowest. */
+@media (max-width: 359.98px) {
+  .lp-copy-link:is(:lang(el), :lang(fil), :lang(hu), :lang(ru), :lang(ta), :lang(uk)) > span {
+    max-width: 12.5em;
+  }
+
+  .lp-copy-link:is(
+      :lang(cs),
+      :lang(es),
+      :lang(fr),
+      :lang(he),
+      :lang(ja),
+      :lang(ml),
+      :lang(nb),
+      :lang(sv),
+      :lang(te),
+      :lang(tr),
+      :lang(vi)
+    ) {
+    padding-inline: 16px;
+    font-size: 13px;
+  }
+}
+
+/* 12px above the menu (.editorial-site-tabs), whose top is 64px up in both its
+   layouts: a 50px pill 14px off the edge, and a 64px bar on a phone. */
 .lp-toast {
   position: fixed;
-  bottom: 40px;
+  bottom: calc(76px + var(--safe-bottom));
   left: 0;
   right: 0;
   display: flex;
@@ -508,7 +566,6 @@ main {
   font-size: 16px;
   color: var(--text-main);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 
 .lp-standin {
@@ -771,7 +828,7 @@ main {
   letter-spacing: 0;
 }
 
-.lp-chat-group:hover .lp-chat-bubble {
+:where(html[data-hover-pointer]) .lp-chat-group:hover .lp-chat-bubble {
   transform: rotateX(0) rotateY(0) translateY(-2px);
 }
 
@@ -941,7 +998,7 @@ main {
   box-shadow: none;
 }
 
-.lp-chat--flat .lp-chat-group:hover .lp-chat-bubble {
+:where(html[data-hover-pointer]) .lp-chat--flat .lp-chat-group:hover .lp-chat-bubble {
   transform: none;
 }
 

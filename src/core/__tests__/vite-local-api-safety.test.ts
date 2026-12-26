@@ -739,6 +739,14 @@ describe('service-worker build entry manifest', () => {
         dynamicImports: ['assets/font-inter.js'],
         modules: { 'C:/repo/src/i18n/locale-fonts.ts': {} },
       },
+      // Korean installs with the app shell so it stays available offline.
+      'assets/ko.js': {
+        type: 'chunk',
+        fileName: 'assets/ko.js',
+        isEntry: false,
+        imports: [],
+        modules: { 'C:/repo/src/i18n/ko.ts': {} },
+      },
       'assets/font-inter.js': {
         type: 'chunk',
         fileName: 'assets/font-inter.js',
@@ -776,6 +784,7 @@ describe('service-worker build entry manifest', () => {
       './assets/connect.js',
       './assets/demo-mode.js',
       './assets/diagnostic-helper.js',
+      './assets/ko.js',
       './assets/locale-fonts.js',
       './assets/localized-app-head.js',
       './assets/manual-sync-overlay.js',

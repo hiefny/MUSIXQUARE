@@ -1112,7 +1112,7 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
       expect(broadcastMock).not.toHaveBeenCalled();
       (await import('../iframe.ts')).updateYouTubeUIForTests();
       expect(getState('playback.activity')).toBe('playing');
-      expect(timeUpdate).toHaveBeenCalledWith(expect.any(String), expect.any(String), 0.5, 120);
+      expect(timeUpdate.mock.lastCall?.slice(2)).toEqual([0.5, 120, undefined]);
       expect(broadcastMock).not.toHaveBeenCalled();
     } finally {
       offsets.setStandardHostYouTubeLocalStartTimelineReader(null);

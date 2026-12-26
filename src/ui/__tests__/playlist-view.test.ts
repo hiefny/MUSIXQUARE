@@ -77,7 +77,7 @@ beforeEach(() => {
   document.body.innerHTML =
     '<nav class="bottom-nav"><button type="button" class="nav-item" data-tab="play">Play</button></nav>' +
     '<section id="tab-playlist" class="tab-content active" tabindex="-1">' +
-    '<div class="tab-header"><span class="tab-title" data-i18n="nav.playlist">Playlist</span>' +
+    '<div class="tab-header"><span class="tab-title" data-i18n="nav.playlist_compact">Playlist</span>' +
     '<div class="playlist-title-area"><button type="button" class="tab-action-btn" id="btn-repeat"></button>' +
     '<button type="button" class="tab-action-btn" id="btn-shuffle"></button>' +
     '<button type="button" class="tab-action-btn" id="btn-add-media"></button></div></div>' +
@@ -3151,14 +3151,14 @@ describe('playlist queue identity rendering and actions', () => {
         .map((heading) => [heading.getAttribute('aria-level'), heading.dataset.i18n]);
     initPlaylistView();
     expect(document.getElementById('btn-playlist-switch')!.hidden).toBe(true);
-    expect(headings()).toEqual([['2', 'nav.playlist']]);
+    expect(headings()).toEqual([['2', 'nav.playlist_compact']]);
 
     setState('playlist.slots', { activeSlot: 0, slots: [{ count: 1, bytes: null }] });
     expect(document.getElementById('btn-playlist-switch')!.hidden).toBe(false);
-    expect(headings()).toEqual([['2', 'nav.playlist']]);
+    expect(headings()).toEqual([['2', 'nav.playlist_compact']]);
 
     setState('playlist.slots', null);
-    expect(headings()).toEqual([['2', 'nav.playlist']]);
+    expect(headings()).toEqual([['2', 'nav.playlist_compact']]);
   });
 
   it.each([false, true])('ends deletion mode on a tab change (desktop: %s)', async (desktop) => {

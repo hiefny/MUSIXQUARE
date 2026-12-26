@@ -150,7 +150,7 @@ for (const [language, fonts] of [
         [
           'one playlist',
           null,
-          '#tab-playlist > .tab-header > .tab-title[data-i18n="nav.playlist"]',
+          '#tab-playlist > .tab-header > .tab-title[data-i18n="nav.playlist_compact"]',
         ],
       ] as const) {
         await page.evaluate((value) => {

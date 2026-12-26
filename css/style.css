@@ -2085,6 +2085,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transform 0.18s ease;
   }
 
+  /* "再生リスト" and "Danh sách" are 2px and 4px wider than their room on a
+     360px phone. The chevron's own box still keeps it clear of the name. */
+  @media (max-width: 389px) {
+    .playlist-switch-button:lang(ja),
+    .playlist-switch-button:lang(vi) {
+      gap: 1px;
+    }
+  }
+
   .playlist-switch-button[hidden] {
     display: none;
   }

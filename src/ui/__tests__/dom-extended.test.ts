@@ -201,6 +201,24 @@ describe('updateTitleWithMarquee', () => {
     expect(title.style.getPropertyValue('--marquee-duration')).toBe('8.6s');
   });
 
+  it('completes a cut title on hover only where reduced motion holds it still', () => {
+    const query = vi.fn(() => ({ matches: true }) as MediaQueryList);
+    vi.stubGlobal('matchMedia', query);
+    try {
+      const cut = renderTitle('ltr', 'A long title that cannot move');
+      expect(cut.getAttribute('title')).toBe('A long title that cannot move');
+
+      Object.defineProperty(cut, 'scrollWidth', { configurable: true, value: 160 });
+      updateTitleWithMarquee('Short');
+      expect(cut.hasAttribute('title')).toBe(false);
+
+      query.mockReturnValue({ matches: false } as MediaQueryList);
+      expect(renderTitle('ltr', 'A long title that moves').hasAttribute('title')).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('holds under the screensaver and, without motion, stays still with an ellipsis', () => {
     const stylesheet = readFileSync('css/style.css', 'utf8');
 

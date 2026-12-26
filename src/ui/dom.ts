@@ -1565,27 +1565,56 @@ function applyMarquee(el: HTMLElement): void {
   el.style.removeProperty('--marquee-offset');
   el.style.removeProperty('--marquee-duration');
 
-  requestAnimationFrame(() => {
-    const parent = el.parentElement;
-    if (!parent) return;
+  requestAnimationFrame(() => measureMarquee(el));
+}
 
-    const overflowWidth = el.scrollWidth - parent.clientWidth;
-    const targetOffset =
-      getComputedStyle(parent).direction === 'rtl' ? overflowWidth : -overflowWidth;
+/** Fit the marquee to the title's current width. One that already fits keeps moving. */
+function measureMarquee(el: HTMLElement): void {
+  const parent = el.parentElement;
+  if (!parent) return;
 
-    if (overflowWidth > 0) {
-      el.classList.add('marquee');
-      el.style.setProperty('--marquee-offset', `${targetOffset}px`);
+  const overflowWidth = el.scrollWidth - parent.clientWidth;
+  // Without motion the cut title stands still, so hovering completes it.
+  if (overflowWidth > 0 && _currentMarqueeText && prefersReducedMotion()) {
+    el.title = _currentMarqueeText;
+  } else {
+    el.removeAttribute('title');
+  }
 
-      const speed = 40;
-      const travelDuration = Math.abs(targetOffset) / speed;
-      const totalDuration = travelDuration * 2 + 4;
-      el.style.setProperty('--marquee-duration', `${totalDuration}s`);
-      el.style.animation = '';
-    } else {
-      el.style.removeProperty('animation');
-    }
-  });
+  if (overflowWidth <= 0) {
+    el.classList.remove('marquee');
+    el.style.removeProperty('--marquee-offset');
+    el.style.removeProperty('--marquee-duration');
+    el.style.removeProperty('animation');
+    return;
+  }
+
+  const targetOffset =
+    getComputedStyle(parent).direction === 'rtl' ? overflowWidth : -overflowWidth;
+  const offset = `${targetOffset}px`;
+  if (
+    el.classList.contains('marquee') &&
+    el.style.getPropertyValue('--marquee-offset') === offset
+  ) {
+    return;
+  }
+  el.classList.add('marquee');
+  el.style.setProperty('--marquee-offset', offset);
+
+  const speed = 40;
+  const travelDuration = Math.abs(targetOffset) / speed;
+  const totalDuration = travelDuration * 2 + 4;
+  el.style.setProperty('--marquee-duration', `${totalDuration}s`);
+  el.style.animation = '';
+}
+
+/**
+ * Measure the title again once its panel is shown: a title set, or a window
+ * resized, while another tab hid the panel was measured at no width at all.
+ */
+export function refreshTitleMarquee(): void {
+  const el = _currentMarqueeText ? getUiElement('track-title') : null;
+  if (el) measureMarquee(el);
 }
 
 function onMarqueeResize(): void {
@@ -1616,6 +1645,9 @@ export function updateTitleWithMarquee(text: string): void {
   if (!_marqueeResizeListenerAdded) {
     _marqueeResizeListenerAdded = true;
     window.addEventListener('resize', onMarqueeResize);
+    window
+      .matchMedia?.('(prefers-reduced-motion: reduce)')
+      ?.addEventListener?.('change', refreshTitleMarquee);
   }
 }
 

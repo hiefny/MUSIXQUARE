@@ -133,6 +133,13 @@ describe('control names and states in the app markup (hint and name copy rule)',
 });
 
 describe('app UX markup contract', () => {
+  it('keeps the hidden status texts of Connect inside the body that scrolls them', () => {
+    // Placed against the pane, they gave it a height of its own, and it stayed
+    // scrolled after a phone was turned back from the compact layout.
+    expect(appSource).toMatch(/<span class="sr-only" id="room-password-status"><\/span>/u);
+    expect(appStylesheet).toMatch(/#tab-connect > \.tab-body \{\s*position: relative;\s*\}/u);
+  });
+
   it('keeps the identity chip and primary actions free of decorative glow artifacts', () => {
     expect(appDocument.querySelector('#role-badge .role-dot')).toBeNull();
     expect(appDocument.querySelector('.nav-blur-halo')).toBeNull();

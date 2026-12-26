@@ -7,10 +7,11 @@
 import { log } from '../core/log.ts';
 import { DESKTOP_LAYOUT_QUERY, isDesktopLayout } from '../core/layout-breakpoints.ts';
 import { bus } from '../core/events.ts';
+import { getFullscreenElement } from '../core/fullscreen.ts';
 import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { isPlaybackModeYouTube } from '../player/ownership.ts';
 import { setManagedTimer } from '../core/timers.ts';
-import { animateTransition } from './dom.ts';
+import { animateTransition, refreshTitleMarquee, runWithoutViewTransitions } from './dom.ts';
 import { scrollToWithPreferredMotion } from './scroll-motion.ts';
 
 // ─── Tab Switching ───────────────────────────────────────────────
@@ -50,7 +51,11 @@ function syncPlayPanelReach(): void {
   setElementInertForOwner(panel, 'hidden-tab', hidden, { ariaHidden: false });
 }
 
-export function switchTab(tabId: string): void {
+/** The settings pill chosen on the wide dashboard, until a tab is chosen after it. */
+let _dashboardSubtab: string | null = null;
+
+export function switchTab(tabId: string, options: { keepChatDrawer?: boolean } = {}): void {
+  _dashboardSubtab = null;
   animateTransition(
     () => {
       document.querySelectorAll('.tab-content').forEach((el) => el.classList.remove('active'));
@@ -103,6 +108,7 @@ export function switchTab(tabId: string): void {
       }
 
       if (tabId === 'play') {
+        refreshTitleMarquee();
         setManagedTimer(
           'tab-play-check',
           () => {
@@ -117,10 +123,68 @@ export function switchTab(tabId: string): void {
 
       if (tabEl) bus.emit('ui:scrollbar-reveal', tabEl);
 
-      bus.emit('ui:close-chat-drawer');
+      if (!options.keepChatDrawer) bus.emit('ui:close-chat-drawer');
     },
     { preserveHeader: true },
   );
+}
+
+/**
+ * Pressing the tab already open returns it to its top. The panel scrolls in the
+ * compact layout and its body in the others and in the playlist, so both are
+ * asked; the one that does not scroll stays as it is.
+ */
+function returnTabToTop(tabId: string): void {
+  const panel = document.getElementById(`tab-${tabId}`);
+  for (const scroller of [panel, panel?.querySelector<HTMLElement>('.tab-body')]) {
+    if (scroller) scrollToWithPreferredMotion(scroller, 0);
+  }
+}
+
+// ─── Layout Change ───────────────────────────────────────────────
+
+/**
+ * Connect and Help are tabs in the narrow layouts and settings subtabs on the
+ * wide dashboard. Whichever was open stays open when a turned tablet or a
+ * resized window changes the layout.
+ */
+function carryTabIntoDashboard(): void {
+  _dashboardSubtab = null;
+  const subtab = document.querySelector<HTMLElement>('.subtab-pill.active')?.dataset.subtab;
+  switch (document.querySelector('.tab-content.active')?.id) {
+    case 'tab-connect':
+      bus.emit('ui:show-settings-subtab', 'connect');
+      break;
+    case 'tab-guide':
+      bus.emit('ui:show-settings-subtab', 'help');
+      break;
+    case 'tab-settings':
+      // Its narrow panel holds General and Audio, so either of them stays.
+      if (subtab === 'connect' || subtab === 'help') {
+        bus.emit('ui:show-settings-subtab', 'general');
+      }
+      break;
+  }
+}
+
+/**
+ * The dashboard shows everything at once, so only what the person last chose
+ * there moves the tab: tracks being selected, or a settings pill.
+ */
+function carryDashboardIntoTab(): void {
+  const subtab = _dashboardSubtab;
+  _dashboardSubtab = null;
+  // A fullscreen video lives in the Play panel, which another tab would hide.
+  if (getFullscreenElement() || document.body.classList.contains('has-fake-fullscreen')) return;
+
+  let tabId: string;
+  if (document.querySelector('#tab-playlist .has-removal-selection')) tabId = 'playlist';
+  else if (subtab === 'connect') tabId = 'connect';
+  else if (subtab === 'help') tabId = 'guide';
+  else if (subtab) tabId = 'settings';
+  else return;
+  if (document.getElementById(`tab-${tabId}`)?.classList.contains('active')) return;
+  runWithoutViewTransitions(() => switchTab(tabId, { keepChatDrawer: true }));
 }
 
 // ─── Init ────────────────────────────────────────────────────────
@@ -187,8 +251,7 @@ export function initTabs(): void {
         }
       }
       if (el.classList.contains('active')) {
-        const tabBody = document.querySelector<HTMLElement>(`#tab-${el.dataset.tab} .tab-body`);
-        if (tabBody) scrollToWithPreferredMotion(tabBody, 0);
+        if (el.dataset.tab) returnTabToTop(el.dataset.tab);
       } else {
         if (el.dataset.tab) switchTab(el.dataset.tab);
       }
@@ -240,19 +303,30 @@ export function initTabs(): void {
   const compactHelpBtn = document.getElementById('btn-help-compact');
   if (compactHelpBtn) {
     compactHelpBtn.addEventListener('click', () => {
-      switchTab('guide');
+      if (document.getElementById('tab-guide')?.classList.contains('active')) {
+        returnTabToTop('guide');
+      } else {
+        switchTab('guide');
+      }
     });
   }
 
   bus.on('ui:switch-tab', (tabId) => {
     switchTab(tabId);
   });
+  bus.on('ui:settings-subtab-chosen', (subtab) => {
+    _dashboardSubtab = subtab;
+  });
 
   try {
     const desktopMql = window.matchMedia(DESKTOP_LAYOUT_QUERY);
     const refreshDesktopPanels = () => {
       syncPlayPanelReach();
-      if (!desktopMql.matches) return;
+      if (!desktopMql.matches) {
+        carryDashboardIntoTab();
+        return;
+      }
+      carryTabIntoDashboard();
       setManagedTimer(
         'tabs-desktop-panel-refresh',
         () => {

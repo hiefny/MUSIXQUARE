@@ -1816,6 +1816,48 @@ describe('settings subtab scrollbar affordance', () => {
     );
     expect(reveal).toHaveBeenCalledWith(settingsPanel);
   });
+
+  it('opens another subtab at its top and leaves the open one where it is', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `
+        <section id="tab-settings">
+          <button class="subtab-pill active" data-subtab="audio">Audio</button>
+          <button class="subtab-pill" data-subtab="help">Help</button>
+          <div class="tab-body">
+            <div class="settings-subtab-panel active" data-panel="audio"></div>
+            <div class="settings-subtab-panel" data-panel="help"></div>
+          </div>
+        </section>
+      `,
+    );
+    initSettings();
+    const chosen = vi.fn();
+    bus.on('ui:settings-subtab-chosen', chosen);
+    const body = document.querySelector<HTMLElement>('#tab-settings .tab-body')!;
+    const audio = document.querySelector<HTMLButtonElement>('[data-subtab="audio"]')!;
+    const help = document.querySelector<HTMLButtonElement>('[data-subtab="help"]')!;
+
+    body.scrollTop = 500;
+    audio.click();
+    expect(body.scrollTop).toBe(500);
+
+    let topAtReveal = -1;
+    bus.on('ui:scrollbar-reveal', () => {
+      topAtReveal = body.scrollTop;
+    });
+    help.click();
+    expect(topAtReveal).toBe(0);
+    expect(chosen).toHaveBeenLastCalledWith('help');
+
+    // The layout change opens one the same way, without counting as a choice.
+    chosen.mockClear();
+    body.scrollTop = 500;
+    bus.emit('ui:show-settings-subtab', 'audio');
+    expect(body.scrollTop).toBe(0);
+    expect(audio.classList.contains('active')).toBe(true);
+    expect(chosen).not.toHaveBeenCalled();
+  });
 });
 
 describe('initSettings equalizer band names', () => {

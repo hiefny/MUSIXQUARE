@@ -1997,6 +1997,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     );
   }
 
+  /* The hidden status texts in here are placed absolutely. Without a box of
+     their own they counted as height of the pane, which could then stay
+     scrolled, its title and invite code out of sight, once a phone was turned
+     back from the compact layout. */
+  #tab-connect > .tab-body {
+    position: relative;
+  }
+
   /* Keep the YouTube iframe mounted and hidden in place so playback survives
      tab navigation. Horizontal off-screen moves flash during iOS view
      transitions; retain the existing depth isolation without moving sideways. */

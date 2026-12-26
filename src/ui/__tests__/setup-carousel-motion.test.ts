@@ -419,9 +419,6 @@ describe('onboarding carousel motion preference', () => {
     expect(mocks.setManagedTimer.mock.calls.at(-1)?.[2]).toBe(OB_CAROUSEL_FIRST_DWELL_MS);
     latestAutoplayCallback()();
     expect(document.getElementById('ob-slider-track')?.style.transform).toBe('translateX(-100%)');
-    expect(document.querySelector('.setup-greeting-row')?.classList.contains('is-visible')).toBe(
-      false,
-    );
     expect(mocks.setManagedTimer.mock.calls.at(-1)?.[2]).toBe(OB_CAROUSEL_AUTOPLAY_DELAY_MS);
     controller.abort();
   });
@@ -830,8 +827,7 @@ describe('setup greeting reveal', () => {
     const header = markup.slice(headerStart, headerEnd);
 
     // Authored greeting-first: the language button works from the first frame.
-    expect(header).toContain('class="setup-brand-greeting-stage is-greeting-visible"');
-    expect(header).toContain('<div class="setup-greeting-row is-visible">');
+    expect(header).toContain('<div class="setup-greeting-row">');
     expect(header).toContain('<h2 class="setup-greeting-heading">');
     expect(header).toContain(
       '<span class="setup-greeting-text" id="setup-greeting-text" data-i18n="setup.greeting">Hello!</span>',
@@ -859,7 +855,7 @@ describe('setup greeting reveal', () => {
     // only change once the welcome wordmark had drawn). The markup is authored
     // greeting-first, so setup changes nothing about it.
     expect(source).not.toMatch(
-      /SETUP_GREETING_|SETUP_LOGO_DRAW_|armSetupGreeting|revealSetupGreeting|is-greeting-visible/u,
+      /SETUP_GREETING_|SETUP_LOGO_DRAW_|armSetupGreeting|revealSetupGreeting/u,
     );
     for (const file of [source, shared, runtime]) {
       expect(file).not.toMatch(
@@ -875,7 +871,9 @@ describe('setup greeting reveal', () => {
     );
     expect(header).not.toContain('logo-welcome');
     expect(stylesheet).not.toContain('.logo-welcome');
-    expect(stylesheet).toContain('.setup-greeting-row.is-visible');
+    const row = stylesheet.match(/\n {2}\.setup-greeting-row \{([^}]*)\}/u)?.[1];
+    expect(row).toContain('min-height: 24px;');
+    expect(row).not.toMatch(/opacity|visibility|pointer-events|transition/u);
   });
 
   it('crossfades the host placeholder QR into the invitation QR at 0.36s out and 0.48s in', async () => {

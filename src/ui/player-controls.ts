@@ -1470,8 +1470,6 @@ export function initPlayerControls(): void {
     );
   }
 
-  // Header
-  $on('btn-help', 'click', () => switchTab('guide'));
   // Owner decision O2 (2026-10-23): while the screensaver's own fullscreen exit
   // settles (at most FULLSCREEN_SETTLEMENT_MS), a tap could only join that
   // exit, so the toggle is briefly unavailable and comes back when it settles.

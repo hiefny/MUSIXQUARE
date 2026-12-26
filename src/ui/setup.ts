@@ -189,7 +189,7 @@ function showHostGuestSelection(): void {
 
 // ─── App Entrance Animation ─────────────────────────────────────
 
-type EntranceDirection = 'down' | 'up' | 'right' | 'left';
+type EntranceDirection = 'down' | 'up' | 'left';
 
 /** Entrance config: [selector, direction, delay_ms, desktop_only] */
 const ENTRANCE_TARGETS: [string, EntranceDirection, number, boolean?][] = [
@@ -219,7 +219,6 @@ function clearEntranceClasses(el: HTMLElement): void {
     'app-entrance-down',
     'app-entrance-up',
     'app-entrance-left',
-    'app-entrance-right',
     'app-entered',
   );
   el.style.removeProperty('--entrance-delay');

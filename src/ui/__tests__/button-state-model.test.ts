@@ -1487,11 +1487,8 @@ describe('every press shrink', () => {
     expect(literal).toEqual([]);
     expect([...new Set(presses.map(({ name }) => name))].sort()).toEqual(
       [
-        '#btn-media-source',
-        '#btn-sync',
         '#demo-overlay .ch-opt.demo-choice',
         '#media-source-overlay .file-select-btn',
-        '#media-source-overlay .file-select-btn-large',
         '#role-badge',
         '#setup-role-grid .ch-opt',
         '#tab-settings .ch-opt',
@@ -1521,7 +1518,6 @@ describe('every press shrink', () => {
         '.ob-nav-arrow',
         '.play-action-buttons :is(#btn-sync, #btn-media-source)',
         '.play-fab',
-        '.playlist-current-jump-btn.is-above',
         '.playlist-selection-action',
         '.playlist-switch-button',
         '.room-password-refresh',
@@ -2075,7 +2071,7 @@ const COLOUR_PAIRS: readonly ColourPair[] = [
   {
     name: 'switch-on',
     rest: '',
-    markup: '<button class="room-password-toggle active" data-target></button>',
+    markup: '<button class="room-password-toggle active" aria-checked="true" data-target></button>',
   },
   {
     name: 'setup-tile',

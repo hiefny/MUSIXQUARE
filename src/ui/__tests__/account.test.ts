@@ -3397,8 +3397,11 @@ describe('optional account UI', () => {
     expect(shortRules).toMatch(
       /\.administrator-permissions-overlay \{\s*--dialog-edge-gap: 12px;\s*\}/,
     );
-    expect(shortRules).toContain('max-height: var(--dialog-available-height)');
-    expect(shortRules).not.toContain('align-items');
+    for (const dialog of ['account-dialog', 'administrator-permissions-dialog']) {
+      const panel = stylesheet.match(new RegExp(`\\n {2}\\.dialog\\.${dialog} \\{([^}]*)\\}`))?.[1];
+      expect(panel, dialog).toContain('max-height: var(--dialog-available-height)');
+    }
+    expect(shortRules).not.toMatch(/max-height: var|align-items/);
     // The signed-in view shows all three statistics there: smaller rows and
     // margins, with a scrollbar where even those do not fit.
     expect(shortRules).toMatch(

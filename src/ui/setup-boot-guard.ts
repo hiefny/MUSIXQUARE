@@ -3,7 +3,6 @@ const ENTRANCE_CLASSES = [
   'app-entrance-down',
   'app-entrance-up',
   'app-entrance-left',
-  'app-entrance-right',
   'app-entered',
 ] as const;
 

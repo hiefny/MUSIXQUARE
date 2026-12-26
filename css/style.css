@@ -46,7 +46,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --danger-foreground: #ff3b30;
     --youtube-filled: #ff0033;
     --accent: var(--primary);
-    --accent-rgb: var(--primary-rgb);
     --text-main: #eeeeee;
     --text-sub: #a1a1aa;
     --playlist-source-color: #fff;
@@ -212,7 +211,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     --glass-bg: var(--surface-1);
     --glass-border: transparent;
-    --glass-blur: 0px;
 
     /* Custom scrollbar thumb colors */
     --scrollbar-thumb: rgba(255, 255, 255, 0.2);
@@ -310,7 +308,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --primary: #3b82f6;
     --primary-rgb: 59, 130, 246;
     --accent: var(--primary);
-    --accent-rgb: var(--primary-rgb);
     --text-main: #303540;
     /* Contrast dark text */
     --text-sub: #585f66;
@@ -459,10 +456,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* Let UA widgets (incl. overlay scrollbars on mobile/PWA) adapt to the app theme.
        The *forced* scheme is controlled by html[data-theme]. */
     color-scheme: light dark;
-  }
-
-  html.standalone body {
-    overflow: hidden;
   }
 
   .skip-link {
@@ -1580,21 +1573,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     align-items: center;
     gap: 6px;
     color: var(--text-main);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity 0.48s ease-out,
-      visibility 0s linear 0.48s;
-  }
-
-  .setup-greeting-row.is-visible {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transition:
-      opacity 0.48s ease-out 0.36s,
-      visibility 0s linear 0.36s;
   }
 
   .setup-greeting-heading {
@@ -1681,7 +1659,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .setup-greeting-row,
     .setup-language-button {
       transition: none;
     }
@@ -1848,9 +1825,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Header actions participate in the header's flex layout. */
   .header-right {
     position: relative;
-    top: auto;
-    right: auto;
-    transform: none;
     z-index: 5;
 
     display: flex;
@@ -2789,20 +2763,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       background-color 0.2s;
   }
 
-  input[type='range']:active::-webkit-slider-thumb,
-  input[type='range'].is-dragging::-webkit-slider-thumb {
-    transform: scale(1);
-    filter: none;
-    box-shadow: none;
-  }
-
-  input[type='range']:active::-moz-range-thumb,
-  input[type='range'].is-dragging::-moz-range-thumb {
-    transform: scale(1);
-    filter: none;
-    box-shadow: none;
-  }
-
   .time-info {
     display: flex;
     justify-content: space-between;
@@ -2905,21 +2865,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #volume-slider.is-dragging::-moz-range-track,
   #demo-volume-slider.is-dragging::-moz-range-track {
     height: 6px;
-  }
-
-  #volume-slider::-webkit-slider-thumb,
-  #demo-volume-slider::-webkit-slider-thumb {
-    height: 0;
-    width: 0;
-    border: none;
-    margin-top: 0;
-  }
-
-  #volume-slider::-moz-range-thumb,
-  #demo-volume-slider::-moz-range-thumb {
-    height: 0;
-    width: 0;
-    border: none;
   }
 
   .ctrl-btn {
@@ -4510,23 +4455,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       background 0.18s ease;
   }
 
-  .room-password-toggle.active {
-    background: var(--switch-on);
-  }
-
   html[dir='rtl'] .room-password-toggle {
     --room-password-knob-travel: -20px;
-  }
-
-  .room-password-toggle.active .room-password-toggle-knob {
-    background: var(--primary);
-    transform: translateX(var(--room-password-knob-travel));
   }
 
   /* No !important on the colors: an important declaration in this layer
      would outrank the unlayered forced-colors rules for the checked switch. */
   .room-password-toggle[aria-checked='true'] {
-    background: rgba(var(--primary-rgb), 0.18);
+    background: var(--switch-on);
   }
 
   /* The checked state remains authoritative over the imperative toggle renderer until that renderer is removed; this is a state/inline ownership guard, not a radius or color override. */
@@ -4880,87 +4816,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* Track */
   input[type='range'].eq-slider::-webkit-slider-runnable-track {
-    width: 100%;
-    height: 6px;
-    background: linear-gradient(
-      to right,
-      var(--range-fill) 0%,
-      var(--range-fill) var(--range-progress),
-      var(--surface-2) var(--range-progress),
-      var(--surface-2) 100%
-    );
-    border-radius: 3px;
     cursor: pointer;
-    transition: height 0.16s ease;
   }
 
   input[type='range'].eq-slider::-moz-range-track {
-    width: 100%;
-    height: 6px;
-    background: linear-gradient(
-      to right,
-      var(--range-fill) 0%,
-      var(--range-fill) var(--range-progress),
-      var(--surface-2) var(--range-progress),
-      var(--surface-2) 100%
-    );
-    border-radius: 3px;
     cursor: pointer;
-    transition: height 0.16s ease;
-  }
-
-  input[type='range'].eq-slider:active::-webkit-slider-runnable-track,
-  input[type='range'].eq-slider.is-dragging::-webkit-slider-runnable-track {
-    height: 8px;
-  }
-
-  input[type='range'].eq-slider:active::-moz-range-track,
-  input[type='range'].eq-slider.is-dragging::-moz-range-track {
-    height: 8px;
-  }
-
-  input[type='range'].eq-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    height: 0;
-    width: 0;
-    border-radius: 50%;
-    background-color: transparent;
-    border: none;
-    margin-top: 0;
-    opacity: 0;
-    transform: scale(1);
-    filter: none;
-    transition:
-      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-      filter 0.2s,
-      background-color 0.2s;
-  }
-
-  input[type='range'].eq-slider::-moz-range-thumb {
-    height: 0;
-    width: 0;
-    border-radius: 50%;
-    background-color: transparent;
-    border: none;
-    opacity: 0;
-    transform: scale(1);
-    filter: none;
-    transition:
-      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-      filter 0.2s,
-      background-color 0.2s;
-  }
-
-  input[type='range'].eq-slider:active::-webkit-slider-thumb,
-  input[type='range'].eq-slider.is-dragging::-webkit-slider-thumb {
-    transform: scale(1);
-    filter: none;
-  }
-
-  input[type='range'].eq-slider:active::-moz-range-thumb,
-  input[type='range'].eq-slider.is-dragging::-moz-range-thumb {
-    transform: scale(1);
-    filter: none;
   }
 
   .eq-band {
@@ -5117,9 +4977,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     #tab-settings
     .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
   :where(html[data-hover-pointer])
-    #tab-settings
-    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
-  :where(html[data-hover-pointer])
     #demo-overlay
     .ch-opt.demo-choice[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
@@ -5129,8 +4986,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   #tab-settings
     .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
-  #tab-settings
-    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
   #demo-overlay
     .ch-opt.demo-choice[aria-pressed='true']:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
@@ -5141,20 +4996,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html[data-hover-pointer])
     #tab-settings
     .host-ctrl-locked
-    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
-  :where(html[data-hover-pointer])
-    #tab-settings
-    .host-ctrl-locked
-    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
     background: var(--control-active);
   }
 
   #tab-settings
     .host-ctrl-locked
-    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
-  #tab-settings
-    .host-ctrl-locked
-    .ch-opt.selected:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    .ch-opt.active:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     background: var(--control-active);
   }
 
@@ -5478,12 +5326,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .d-op-btn {
-    font-size: 11px;
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    border: 1px solid transparent;
-    background: var(--surface-2);
-    color: var(--text-muted);
     cursor: pointer;
     transition: all 0.15s;
   }
@@ -5582,10 +5424,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     /* The crown grants at one tap, so it stands clear of the X. */
     .d-actions {
       --member-action-gap: 8px;
-    }
-
-    .d-op-btn {
-      padding-inline: 8px;
     }
 
     .device-sublist {
@@ -5706,13 +5544,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     gap: 12px;
     padding: 16px 0;
     min-height: 120px;
-  }
-
-  .qr-container canvas,
-  .qr-container img {
-    max-width: 220px;
-    max-height: 220px;
-    border-radius: var(--radius-s);
   }
 
   .qr-svg {
@@ -6491,11 +6322,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
   }
 
-  :where(html[data-hover-pointer]) .administrator-permission-row:hover,
-  :where(html:not([data-keyboard-navigation='off'])) .administrator-permission-row:focus-visible {
-    background: transparent;
-  }
-
   :where(html:not([data-keyboard-navigation='off'])) .administrator-permission-row:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 5px;
@@ -6503,12 +6329,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .administrator-permission-row:disabled {
     cursor: not-allowed;
-  }
-
-  :where(html[data-hover-pointer]) .administrator-permission-row:disabled:hover,
-  :where(html:not([data-keyboard-navigation='off']))
-    .administrator-permission-row:disabled:focus-visible {
-    background: transparent;
   }
 
   .administrator-permission-label {
@@ -6553,7 +6373,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .administrator-permission-row[aria-checked='true'] .administrator-permission-toggle {
-    background: rgba(var(--primary-rgb), 0.18);
+    background: var(--switch-on);
   }
 
   .administrator-permission-row[aria-checked='true'] .administrator-permission-toggle-knob {
@@ -6828,22 +6648,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: #e3e3e3;
   }
 
-  :where(html[data-hover-pointer])[data-theme='light']
-    .account-google-button:not(:disabled):not([aria-disabled='true']):not(
-      [aria-busy='true']
-    ):hover {
-    background: var(--google-button-hover);
-  }
-
   .account-google-button:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
     transform: scale(var(--press-scale));
-    background: var(--google-button-press);
-  }
-
-  html[data-theme='light']
-    .account-google-button:not(:disabled):not([aria-disabled='true']):not(
-      [aria-busy='true']
-    ):active {
     background: var(--google-button-press);
   }
 
@@ -6985,11 +6791,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .account-dialog-overlay,
     .administrator-permissions-overlay {
       --dialog-edge-gap: 12px;
-    }
-
-    .dialog.account-dialog,
-    .dialog.administrator-permissions-dialog {
-      max-height: var(--dialog-available-height);
     }
 
     /* All four permissions show on a phone held sideways. The list keeps the
@@ -8640,12 +8441,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     fill: currentColor;
   }
 
-  .ob-title {
-    font-size: 20px;
-    font-weight: var(--font-weight-title);
-    color: var(--text-main);
-  }
-
   .ob-desc {
     color: var(--text-sub);
     line-height: 1.6;
@@ -9290,12 +9085,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex: none;
   }
 
-  .setup-code-area-bottom .setup-code-label {
-    font-size: 13px;
-    margin-bottom: 8px;
-    color: var(--text-sub);
-  }
-
   @media (max-width: 719.98px) and (orientation: portrait) {
     .setup-host-invite-stage,
     .setup-guest-qr-stage {
@@ -9846,7 +9635,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-group.system .chat-bubble {
     background: var(--surface-2);
     color: var(--text-sub);
-    font-size: 12px;
     text-align: start;
     width: 100%;
     border-radius: 0;
@@ -10382,10 +10170,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* Slide-up Chat Drawer */
   .chat-drawer {
-    --chat-snap-height: var(
-      --chat-drawer-default-snap-height,
-      calc(var(--app-height, 100dvh) * 0.5)
-    );
+    --chat-snap-height: calc(var(--app-height, 100dvh) * 0.5);
     --chat-offset-y: 0px;
     position: fixed;
     left: 0;
@@ -10764,10 +10549,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .playlist-current-jump-btn.is-above.show {
     transform: translate(-50%, 0);
-  }
-
-  .playlist-current-jump-btn.is-above:active {
-    transform: translate(-50%, 0) scale(var(--press-scale));
   }
 
   @media (min-width: 720px) {
@@ -12313,10 +12094,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
   }
 
-  .demo-step-nav button.is-collapsing {
-    border-radius: var(--radius-pill);
-  }
-
   .demo-step-nav button.is-collapsing span {
     max-width: 0;
     opacity: 0;
@@ -12494,7 +12271,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     .demo-role-segmented {
       min-height: clamp(52px, 7.5vh, 66px);
-      border-radius: clamp(18px, 2.2vw, 24px);
     }
 
     .demo-role-segmented button {
@@ -12513,8 +12289,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     body.mode-demo .demo-finish-content .demo-large-actions {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
       width: 100%;
       max-width: 100%;
       align-self: stretch;
@@ -12663,22 +12437,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
     background: var(--surface-2);
     transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  :where(html[data-hover-pointer])
-    #media-source-overlay
-    .file-select-btn-large:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
-      .unsupported
-    ):hover {
-    background: var(--surface-2-hover);
-  }
-
-  #media-source-overlay
-    .file-select-btn-large:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):not(
-      .unsupported
-    ):active {
-    transform: scale(var(--press-scale));
-    background: var(--surface-2-press);
   }
 
   /* Large File Select Button */
@@ -12900,11 +12658,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-sub);
   }
 
-  [data-theme='light'] #btn-sync,
-  [data-theme='light'] #btn-media-source {
-    color: #444444;
-  }
-
   /* Light Mode — hover/active for surface-2 buttons */
   :where(html[data-hover-pointer])[data-theme='light']
     .chat-preview-btn:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
@@ -12936,14 +12689,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: var(--play-action-surface);
     color: var(--text-sub);
     transform: none;
-  }
-
-  #btn-sync svg,
-  #btn-media-source svg {
-    width: 20px;
-    height: 20px;
-    fill: currentColor;
-    margin: 0;
   }
 
   #btn-sync span,
@@ -12984,21 +12729,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
   }
 
-  :where(html[data-hover-pointer]) #btn-sync[aria-disabled='true']:hover,
-  :where(html[data-hover-pointer]) #btn-media-source[aria-disabled='true']:hover {
-    background: var(--surface-2);
-  }
-
   :where(html[data-hover-pointer]) #btn-add-media[aria-disabled='true']:hover,
   :where(html[data-hover-pointer]) #btn-repeat[aria-disabled='true']:hover,
   :where(html[data-hover-pointer]) #btn-shuffle[aria-disabled='true']:hover {
     background: transparent;
-  }
-
-  #btn-sync[aria-disabled='true']:active,
-  #btn-media-source[aria-disabled='true']:active {
-    background: var(--surface-2);
-    transform: none;
   }
 
   #btn-add-media[aria-disabled='true']:active,
@@ -13006,19 +12740,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   #btn-shuffle[aria-disabled='true']:active {
     background: transparent;
     transform: none;
-  }
-
-  :where(html[data-hover-pointer])
-    #btn-sync:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover,
-  :where(html[data-hover-pointer])
-    #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
-    background: var(--play-action-surface-hover);
-  }
-
-  #btn-sync:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active,
-  #btn-media-source:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
-    background: var(--play-action-surface-press);
-    transform: scale(var(--press-scale));
   }
 
   /* Animation for one-time attention hints */
@@ -13598,10 +13319,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     margin-top: 0;
   }
 
-  .setup-card-mt-8 {
-    margin-top: 8px;
-  }
-
   /* The YouTube link dialog's action row: .ob-actions owns its flex layout
      and the shared pill gap. Long labels break into two lines between the
      side paddings; where even their longest words do not fit side by side,
@@ -13834,7 +13551,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .yt-preview-card .setup-card-mt-8 {
     min-width: 0;
-    margin-top: 0;
   }
 
   /* On a low screen the full-width picture would push the title under the
@@ -15456,7 +15172,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     /* ── Chat drawer ── */
     .chat-drawer {
-      --chat-drawer-default-snap-height: var(--app-height, 100dvh);
       left: 0;
       /* The base rule also sets `right: 0`. With a width the box is
          over-constrained, and a right-to-left page then drops `left`: the
@@ -15897,7 +15612,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     /* Content padding inside right panel */
-    .setup-mobile-view > div:not(.ob-actions):not(.setup-header-pill):not(.cscroll-track) {
+    .setup-mobile-view > div:not(.ob-actions):not(.cscroll-track) {
       padding-inline-start: var(--setup-px);
       padding-inline-end: var(--setup-px);
     }
@@ -16250,10 +15965,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .app-entrance.app-entrance-up {
     transform: var(--app-entrance-up-transform, translateY(20px));
-  }
-
-  .app-entrance.app-entrance-right {
-    transform: translateX(-30px);
   }
 
   .app-entrance.app-entrance-left {

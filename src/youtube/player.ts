@@ -517,6 +517,7 @@ import {
   cancelGuestRendezvous,
   invalidateGuestYouTubeTimeline,
   resetYouTubeSyncState,
+  settleSilentYouTubePause,
 } from './sync.ts';
 import {
   adoptPendingManualOffsetInput,
@@ -1066,6 +1067,7 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
   } else if (targetState === 2) {
     endYouTubePlaybackRequest();
     player.pauseVideo?.();
+    settleSilentYouTubePause(player);
     if (pausesAtRest) {
       setYtAutoplayIntent(false);
       hideYouTubeTapToPlayGate();
@@ -3411,6 +3413,7 @@ export function initYouTube(): void {
         }
         endYouTubePlaybackRequest();
         player.pauseVideo();
+        settleSilentYouTubePause(player);
         rebaseProCoordinatorYouTubeNudgeAnchor(currentTime, getYouTubeDuration(player), false);
         markYtStateBroadcast();
       } else {
@@ -3448,7 +3451,10 @@ export function initYouTube(): void {
           clearProYouTubeLeadCalibrationTimers();
           setYtAutoplayIntent(false);
         }
-        if (player && player.getPlayerState() !== YT.PlayerState.PAUSED) player.pauseVideo();
+        if (player && player.getPlayerState() !== YT.PlayerState.PAUSED) {
+          player.pauseVideo();
+          settleSilentYouTubePause(player);
+        }
         return;
       }
       // Resume never calls playVideo early. The common local rejoin seam

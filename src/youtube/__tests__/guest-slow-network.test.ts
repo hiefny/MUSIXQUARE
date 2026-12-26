@@ -10,14 +10,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
-import { resetState } from '../../core/state.ts';
+import { getState, resetState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { broadcast, safeSend, sendToHost } from '../../network/peer.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import { SLOW_LOAD_MARGIN_MAX_SEC } from '../constants.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { stopYouTubeMode } from '../player.ts';
-import { resetYouTubeModuleState } from '../_state.ts';
+import { instrumentYouTubeStableControls } from '../native-control-origin.ts';
+import { resetYouTubeModuleState, type YouTubePlayerInstance } from '../_state.ts';
 import { guestRendezvousSync, resetYouTubeSyncState } from '../sync.ts';
 import type { FakeYtPlayer } from './__helpers__/fake-yt-player.ts';
 import { makeIframeLive } from './__helpers__/live-iframe.ts';
@@ -350,6 +351,26 @@ describe('a guest on a slow network', () => {
       expect(isWithRoom(plays)).toBe(true);
     },
   );
+
+  it.each([
+    ['this guest', () => bus.emit('youtube:set-local-paused', true)],
+    ['the host', () => command(2, roomPlays(rig.now())[1])],
+    ["the host's heartbeat", () => report((atMs) => [2, roomPlays(atMs)[1]])],
+  ])('offers Play after a pause by %s that its video never reports', async (_who, pause) => {
+    const fake = rig.iframe();
+    await follow(12_000, roomPlays);
+    makeSlow(fake, 5_000).runDry();
+    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
+    const shown = vi.fn();
+    bus.on('ui:update-play-state', shown);
+
+    pause();
+    await rig.advanceTo(rig.now() + 1_000);
+
+    expect(fake.__state).toBe(3);
+    expect(getState('playback.activity')).toBe('paused');
+    expect(shown.mock.calls).toEqual([[false]]);
+  });
 
   it('does not take the end of an ad for a load', async () => {
     const fake = rig.iframe();

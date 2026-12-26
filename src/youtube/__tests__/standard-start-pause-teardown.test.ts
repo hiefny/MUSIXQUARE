@@ -675,39 +675,116 @@ describe('Standard host pausing while an earlier press still settles', () => {
     makeRealPauseSlow(current, 200);
     bus.emit('youtube:toggle-play', false);
     await wait(current, 50);
-    expect(getState('playback.activity')).toBe('playing');
+    expect(fake.__state).toBe(3);
     fake.__onError?.({ data: 150, target: fake });
     await wait(current, 1_000);
     expect(nextTrack).toHaveBeenCalledExactlyOnceWith({ startPaused: true });
   });
 
-  it('keeps a Pause pressed while the video buffers, which its iframe never reports', async () => {
+  /** The ways to pause the room here. A press on the button names what it asks for. */
+  const PAUSES = {
+    'the button': () => bus.emit('youtube:toggle-play', false),
+    'a permitted participant': (current: StandardRig) => {
+      setState('network.connectedPeers', [
+        { id: current.remotePeerId, isOp: true, conn: current.conn },
+      ] as never);
+      current.deliver({ type: MSG.REQUEST_YOUTUBE_PAUSE, queueItemId: IDENTITY.queueItemId });
+    },
+  };
+  const pauseWays = Object.keys(PAUSES) as Array<keyof typeof PAUSES>;
+
+  /**
+   * A video that has to load for a while before it plays. One that is paused
+   * meanwhile stays BUFFERING and says nothing until the next Play.
+   */
+  function makeLoadsSlow(current: StandardRig, ms: number): void {
+    const fake = current.iframe();
+    let start: ReturnType<typeof setTimeout> | undefined;
+    fake.playVideo = () => {
+      if (fake.__state === 1) return;
+      clearTimeout(start);
+      fake.__setState(3);
+      start = setTimeout(() => fake.__setState(1), ms);
+    };
+    fake.pauseVideo = () => {
+      clearTimeout(start);
+      if (fake.__state === 1) fake.__setState(2);
+    };
+    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
+  }
+
+  it.each(pauseWays)('pauses a video that buffers and plays it again, by %s', async (by) => {
     const { current } = await playingHost();
     const nextTrack = vi.fn();
     bus.on('playlist:next-track', nextTrack);
+    const shown = vi.fn();
+    bus.on('ui:update-play-state', shown);
     const fake = current.iframe();
+    makeLoadsSlow(current, 300);
     fake.__setState(3);
     await wait(current, 300);
-    fake.pauseVideo = () => {};
-    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
-    bus.emit('youtube:toggle-play', false);
+
+    PAUSES[by](current);
     await wait(current, 60_000);
-    expect(isStandardHostYouTubePausing()).toBe(true);
+    expect(fake.__state).toBe(3);
+    expect(getState('playback.activity')).toBe('paused');
+    expect(shown).toHaveBeenLastCalledWith(false);
 
     const frameIndex = current.sent.length;
-    bus.emit('youtube:toggle-play');
+    bus.emit('youtube:toggle-play', true);
     await wait(current, 6_000);
     expect(fake.__state).toBe(1);
-    expect(isStandardHostYouTubePausing()).toBe(false);
+    expect(getState('playback.activity')).toBe('playing');
     expect(roomStates(current, frameIndex).at(-1)).toMatch(/ 1$/);
 
     fake.__setState(3);
     await wait(current, 300);
-    bus.emit('youtube:toggle-play', false);
+    PAUSES[by](current);
     await wait(current, 10_000);
     fake.__onError?.({ data: 150, target: fake });
     await wait(current, 1_000);
     expect(nextTrack).toHaveBeenCalledExactlyOnceWith({ startPaused: true });
+  });
+
+  it.each(pauseWays)('stays paused when the video had just begun to play, by %s', async (by) => {
+    const { current } = await playingHost();
+    const fake = current.iframe();
+    fake.pauseVideo = () => {
+      // What the iframe did before the pause reached it arrives first.
+      setTimeout(() => fake.__setState(1), 100);
+      setTimeout(() => fake.__setState(2), 130);
+    };
+    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
+    fake.__setState(3);
+    await wait(current, 300);
+
+    const frameIndex = current.sent.length;
+    PAUSES[by](current);
+    await wait(current, 10_000);
+    expect(fake.__state).toBe(2);
+    expect(getState('playback.activity')).toBe('paused');
+    expect(roomStates(current, frameIndex)).not.toContain(`${MSG.YOUTUBE_SYNC} 1`);
+  });
+
+  it.each(pauseWays)('pauses a shared start whose video still buffers, by %s', async (by) => {
+    const { current } = await playingHost();
+    const fake = current.iframe();
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 1_000);
+    makeLoadsSlow(current, 8_000);
+    bus.emit('youtube:toggle-play', true);
+    await wait(current, 600);
+    expect(fake.__state).toBe(3);
+
+    PAUSES[by](current);
+    await wait(current, 20_000);
+    expect(fake.__state).toBe(3);
+    expect(getState('playback.activity')).toBe('paused');
+
+    bus.emit('youtube:toggle-play', true);
+    await wait(current, 20_000);
+    expect(fake.__state).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
   });
 
   it('stays on a video that was paused while it loaded, however long it buffers', async () => {

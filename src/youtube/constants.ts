@@ -100,7 +100,7 @@ export const RENDEZVOUS_MARGIN_SEC = 1.5;
  *  the head. */
 export const SLOW_LOAD_MARGIN_MAX_SEC = 10;
 
-/** For this long after a seek, the iframe can still answer for the place before. */
+/** For this long after a command, the iframe can still answer for the time before it. */
 export const YOUTUBE_SEEK_SETTLE_MS = 300;
 
 /** An iframe this close to where it was sent has landed there. */

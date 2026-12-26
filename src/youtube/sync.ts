@@ -25,6 +25,7 @@ import { fmtTime } from '../player/transport.ts';
 import {
   getPlaybackSelectionTrackMeta,
   isPlaybackModeYouTube,
+  setPlaybackYouTubePaused,
   updatePlaybackTrackDetails,
   updatePlaybackTrackTitle,
 } from '../player/ownership.ts';
@@ -110,6 +111,7 @@ import {
   STANDARD_AUTO_REALIGN_MAX_PER_OCCURRENCE,
   STANDARD_AUTO_REALIGN_MIN_POSITION_SEC,
   STANDARD_AUTO_REALIGN_MIN_REMAINING_SEC,
+  YOUTUBE_SEEK_SETTLE_MS,
 } from './constants.ts';
 import {
   getEffectiveYouTubePlayLatencyMs,
@@ -124,6 +126,7 @@ import {
   recordAutomaticRealignObservation,
   resetAutomaticRealignObservations,
 } from './automatic-realign-observations.ts';
+import { isYouTubePauseUnreported } from './native-control-origin.ts';
 import { isYouTubeStartSyncOwned, isYouTubeStartTimelineHeld } from './start-ownership.ts';
 import {
   cancelPendingYouTubeStartFromSync,
@@ -1810,7 +1813,10 @@ function handleYouTubeSync(data: Record<string, unknown>, conn?: DataConnection)
           setYtAutoplayIntent(true);
           player.playVideo();
         }
-      } else if (hostState === 2 && ytState !== 2) player.pauseVideo();
+      } else if (hostState === 2 && ytState !== 2) {
+        player.pauseVideo();
+        settleSilentYouTubePause(player);
+      }
     }
 
     // A sample implies both sides were already PLAYING, so the state sync above
@@ -2890,6 +2896,7 @@ function handleYouTubeState(data: Record<string, unknown>, conn?: DataConnection
           (p) => {
             if (state === 2 && p.pauseVideo) {
               p.pauseVideo();
+              settleSilentYouTubePause(p);
               if (!isCurrentStateAction(action)) return;
               if (p.seekTo) p.seekTo(compensatedTime, true);
             }
@@ -2922,6 +2929,25 @@ function handleYouTubeState(data: Record<string, unknown>, conn?: DataConnection
   } catch (e) {
     log.error('[YouTube State] Error:', e);
   }
+}
+
+/**
+ * Sees a pause that the app just gave through. A video that is paused while it
+ * buffers stays BUFFERING and never reports it, so the button would go on
+ * offering Pause, and could not start the video again. One that had just begun
+ * to play still reports both, so the iframe gets the time for that.
+ */
+export function settleSilentYouTubePause(player: YouTubePlayerInstance): void {
+  setManagedTimer(
+    'yt-silent-pause',
+    () => {
+      if (getYouTubePlayer() !== player || player.getPlayerState?.() !== 3) return;
+      if (!isYouTubePauseUnreported(player)) return;
+      setPlaybackYouTubePaused();
+      bus.emit('ui:update-play-state', false);
+    },
+    YOUTUBE_SEEK_SETTLE_MS,
+  );
 }
 
 /** Immediate action helper (no SharedClock delay).
@@ -2983,6 +3009,7 @@ function executeImmediate(
     }
   } else if (state === 2 && player.pauseVideo) {
     player.pauseVideo();
+    settleSilentYouTubePause(player);
     if (!isCurrentStateAction(action)) return;
     if (player.seekTo) player.seekTo(manualTargetTime, true);
   }

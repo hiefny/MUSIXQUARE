@@ -130,6 +130,7 @@ vi.mock('../sync.ts', () => ({
   resetAdDetection: vi.fn(),
   initYouTubeSync: vi.fn(),
   resetYouTubeSyncState: vi.fn(),
+  settleSilentYouTubePause: vi.fn(),
   suppressDriftUntil: vi.fn(),
 }));
 

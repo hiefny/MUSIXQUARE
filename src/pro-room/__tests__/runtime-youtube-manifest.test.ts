@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import type { ProRoomSnapshot } from '../contracts.ts';
-import { updateSubItemIds, updateSubItemTitle } from '../../youtube/_state.ts';
+import { updateSubItemIds, updateSubItemTitlesBulk } from '../../youtube/_state.ts';
 import { getPlaylistSubItems, proYouTubeSubItemsKey } from '../../youtube/queue-manifest.ts';
 import { ProRoomPlaylistProjection } from '../playlist-projection.ts';
 import {
@@ -144,7 +144,7 @@ describe('PRO YouTube manifest runtime projection', () => {
     for (const item of opened) {
       const key = proYouTubeSubItemsKey(item.queueItemId);
       updateSubItemIds(key, item.youtubeVideoIds!, { manifestComplete: true });
-      updateSubItemTitle(key, 0, `Title of ${item.name}`);
+      updateSubItemTitlesBulk(key, [{ index: 0, title: `Title of ${item.name}` }]);
     }
     // The room moves on to a list that is not cached.
     authoritative.currentQueueItemId = items[59]!.queueItemId;

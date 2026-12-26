@@ -174,7 +174,6 @@ vi.mock('../_state.ts', () => ({
   setCachedYtPlaylistIdx: vi.fn(),
   setYouTubeSubIndex: vi.fn((idx: number) => setState('youtube.currentSubIndex', idx)),
   updateSubItemIds: vi.fn(),
-  updateSubItemTitle: vi.fn(),
   setSubItemsData: vi.fn(),
 }));
 

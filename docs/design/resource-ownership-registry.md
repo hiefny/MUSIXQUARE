@@ -2590,8 +2590,8 @@ RO-59 accepted-exception
   resets it before every prepare and commit.
 - **Target single owner:** unchanged; Phase 6 talks to it only through the existing retire port.
 - **Allowed requesters:** the manual-sync input; readers through the pending query.
-- **Lifecycle operations:** begin, apply, settle, cancel and reset
-  (`cancelStandardHostManualOffsetTransaction`, `resetStandardHostManualOffsetTransaction`).
+- **Lifecycle operations:** begin, apply, settle, end for a Pause and reset
+  (`deferPastStandardHostManualOffset`, `resetStandardHostManualOffsetTransaction`).
 - **Deadline owner:** the manual-offset runtime.
 - **Timing-constant home:** the runtime module.
 - **Anchor tests:**

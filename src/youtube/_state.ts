@@ -402,26 +402,6 @@ export function updateSubItemIds(
   setState('youtube.subItemsMap', _pruneSubMap(_touchSubMapEntry(subMap, playlistId, nextEntry)));
 }
 
-/** Update a single sub-item title by index (shallow copy — avoids deep triple spread). */
-export function updateSubItemTitle(playlistId: string, subIdx: number, title: string): void {
-  const subMap = _getSubMap();
-  const entry = subMap[playlistId];
-  if (!entry) return;
-  // Cap the index so a hostile/buggy YOUTUBE_SUB_TITLE_UPDATE can't pad the
-  // titles array to billions of empty slots (OOM). Sibling sinks (setEQ) guard
-  // their own array index the same way; the validator also caps subIdx < 5000.
-  if (subIdx >= MAX_PLAYLIST_SUB_ITEMS) return;
-  // Only setState if title actually changed
-  if (entry.titles[subIdx] === title) return;
-  const newTitles = [...entry.titles];
-  while (newTitles.length <= subIdx) newTitles.push('');
-  newTitles[subIdx] = title;
-  setState(
-    'youtube.subItemsMap',
-    _pruneSubMap(_touchSubMapEntry(subMap, playlistId, { ...entry, titles: newTitles })),
-  );
-}
-
 /**
  * Set full sub-item data (IDs + titles) for a playlist. A message can end before
  * the last title, and this device then keeps the ones it has for the rest.
@@ -471,7 +451,9 @@ export function updateSubItemTitlesBulk(
   let changed = false;
 
   for (const update of updates) {
-    // Same OOM cap as updateSubItemTitle — skip out-of-range indices.
+    // Cap the index so a hostile/buggy YOUTUBE_SUB_TITLE_UPDATE can't pad the
+    // titles array to billions of empty slots (OOM). Sibling sinks (setEQ) guard
+    // their own array index the same way; the validator also caps the index < 5000.
     if (update.index < 0 || update.index >= MAX_PLAYLIST_SUB_ITEMS) continue;
     while (newTitles.length <= update.index) newTitles.push('');
     if (newTitles[update.index] !== update.title) {

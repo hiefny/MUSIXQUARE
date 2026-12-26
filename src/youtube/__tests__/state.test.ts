@@ -10,7 +10,7 @@ import {
   setSubItemsData,
   setSubItemsLoadError,
   updateSubItemIds,
-  updateSubItemTitle,
+  updateSubItemTitlesBulk,
 } from '../_state.ts';
 import { MAX_PLAYLIST_SUB_ITEMS } from '../constants.ts';
 
@@ -48,7 +48,7 @@ describe('YouTube subItemsMap cache', () => {
       setSubItemsData(`pid-${i}`, [`v${i}`], [`Video ${i}`]);
     }
 
-    updateSubItemTitle('pid-0', 0, 'Recently used');
+    updateSubItemTitlesBulk('pid-0', [{ index: 0, title: 'Recently used' }]);
     updateSubItemIds('pid-50', ['v50']);
 
     const subMap = getState('youtube.subItemsMap');
@@ -151,7 +151,7 @@ describe('YouTube subItemsMap cache', () => {
 
     // a YOUTUBE_SUB_TITLE_UPDATE with index=1e9 must be dropped, not padded
     // into a billion-element titles array. (Validator also caps subIdx < 5000.)
-    updateSubItemTitle('pid-0', 1_000_000_000, 'evil');
+    updateSubItemTitlesBulk('pid-0', [{ index: 1_000_000_000, title: 'evil' }]);
 
     const titles = getState('youtube.subItemsMap')['pid-0']?.titles ?? [];
     expect(titles.length).toBe(1);
@@ -160,7 +160,7 @@ describe('YouTube subItemsMap cache', () => {
 
   it('still applies an in-range sub-item title update', () => {
     setSubItemsData('pid-0', ['v0', 'v1', 'v2'], ['A', '', '']);
-    updateSubItemTitle('pid-0', 2, 'C');
+    updateSubItemTitlesBulk('pid-0', [{ index: 2, title: 'C' }]);
     expect(getState('youtube.subItemsMap')['pid-0']?.titles[2]).toBe('C');
   });
 });

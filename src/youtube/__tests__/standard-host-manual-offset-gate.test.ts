@@ -5,7 +5,6 @@ import { clearAllManagedTimers } from '../../core/timers.ts';
 import type { YouTubePlayerInstance } from '../_state.ts';
 import {
   afterStandardHostManualOffsetTransaction,
-  cancelStandardHostManualOffsetTransaction,
   deferPastStandardHostManualOffset,
   prepareStandardHostManualOffsetRuntimeForTests,
   requestStandardHostManualOffsetTransaction,
@@ -100,7 +99,7 @@ describe('Standard-host manual-offset eager gate', () => {
 
     requestStandardHostManualOffsetTransaction(player, 0.5);
     expect(afterStandardHostManualOffsetTransaction(listener)).toBe(true);
-    expect(cancelStandardHostManualOffsetTransaction()).toBe(true);
+    resetStandardHostManualOffsetTransaction();
     await Promise.resolve();
 
     expect(listener).not.toHaveBeenCalled();

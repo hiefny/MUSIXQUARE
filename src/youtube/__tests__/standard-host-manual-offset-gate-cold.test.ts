@@ -12,7 +12,6 @@ import { resetState, setState, getState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import type { YouTubePlayerInstance } from '../_state.ts';
 import {
-  cancelStandardHostManualOffsetTransaction,
   isStandardHostManualOffsetTransactionPending,
   prepareStandardHostManualOffsetRuntimeForTests,
   requestStandardHostManualOffsetTransaction,
@@ -49,7 +48,7 @@ describe('Standard-host manual-offset eager gate', () => {
     expect(getState('sync.youtubeLocalOffset')).toBe(0.5);
     expect(runtime.begin).not.toHaveBeenCalled();
 
-    expect(cancelStandardHostManualOffsetTransaction()).toBe(true);
+    resetStandardHostManualOffsetTransaction();
     expect(isStandardHostManualOffsetTransactionPending()).toBe(false);
     // The next media starts from the setting the participant chose.
     expect(getState('sync.youtubeLocalOffset')).toBe(0.5);

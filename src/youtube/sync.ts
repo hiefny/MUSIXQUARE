@@ -111,7 +111,6 @@ import {
   isYouTubeLoadStatePending,
 } from './player-runtime-bridge.ts';
 import {
-  cancelStandardHostManualOffsetTransaction,
   isStandardHostManualOffsetTransactionPending,
   repairStandardHostManualOffsetTransaction,
   requestStandardHostManualOffsetTransaction,
@@ -119,7 +118,7 @@ import {
   resetStandardHostManualOffsetTransaction,
 } from './standard-host-manual-offset-gate.ts';
 
-export { cancelStandardHostManualOffsetTransaction, isStandardHostManualOffsetTransactionPending };
+export { isStandardHostManualOffsetTransactionPending };
 
 // ─── Broadcast YouTube Sync (Host) ────────────────────────────────
 

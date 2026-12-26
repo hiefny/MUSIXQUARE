@@ -113,6 +113,7 @@ const REASONS = new Set([
   'video-mismatch',
   'not-playing',
   'near-end',
+  'live',
   'outlier',
   'player-read-failed',
   'uncalibrated',

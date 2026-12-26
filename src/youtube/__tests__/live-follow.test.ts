@@ -7,10 +7,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MSG } from '../../core/constants.ts';
 import { bus } from '../../core/events.ts';
-import { getState, resetState } from '../../core/state.ts';
+import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
+import { getStandardStartObservations } from '../../diagnostics/standard-start-observations.ts';
 import { t } from '../../i18n/index.ts';
 import { broadcast, safeSend, sendToHost } from '../../network/peer.ts';
+import { seekTo } from '../../player/transport.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import { showToast } from '../../ui/toast.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
@@ -179,6 +181,33 @@ describe('a host plays a live longer than the length its iframe reports', () => 
     }
   });
 
+  it.each([0.5, -0.5])(
+    'keeps the room where it is at the present, with a speaker offset of %s s',
+    async (offset) => {
+      const current = await setUp('host');
+      const fake = current.iframe();
+      makeIframeLive(fake, LIVE);
+      fake.getPlaylistIndex = () => -1;
+      // The first edit of a session loads this; the scripted clock cannot wait for it.
+      await import('../standard-host-manual-offset-runtime.ts');
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(10_000);
+      bus.emit('youtube:set-coordinator-manual-offset', offset, 'committed');
+      await current.advanceTo(16_000);
+      const roomLead = () => fake.getCurrentTime() - offset - current.now() / 1000;
+      const before = roomLead();
+
+      for (const press of [1, 2, 3]) {
+        bus.emit('youtube:seek-to', LIVE.ageSec + HOUR);
+        await current.advanceTo(16_000 + press * 1_000);
+      }
+      await current.advanceTo(24_000);
+
+      expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(offset, 1);
+      expect(Math.abs(roomLead() - before)).toBeLessThan(0.3);
+    },
+  );
+
   it('leaves a broadcast that does not rewind where its iframe plays it', async () => {
     const current = await setUp('host');
     const fake = current.iframe();
@@ -248,6 +277,24 @@ describe('a guest follows a live', () => {
 
     expect(notices()).toContain(t('toast.yt_rendezvous_done'));
     expect(getState('youtube.guestPlayLatency')).toBe(learned);
+    const reasons = getStandardStartObservations().playback.map(({ detail }) => detail.reason);
+    expect(reasons).toContain('live');
+  });
+
+  it('and an administrator asks for a position as it is, for the host to limit', async () => {
+    const current = await setUp('guest');
+    makeIframeLive(current.iframe(), LIVE);
+    await follow(current, 9_000, (atMs) => LIVE.ageSec - 12 + atMs / 1000);
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['playback.control']);
+
+    seekTo(LIVE.ageSec + HOUR);
+
+    expect(sendToHost).toHaveBeenCalledWith({
+      type: MSG.REQUEST_SEEK,
+      time: LIVE.ageSec + HOUR,
+      queueItemId: FIRST,
+    });
   });
 
   it('a host that went back in it', async () => {

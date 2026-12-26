@@ -12,6 +12,7 @@ import {
   YOUTUBE_LIVE_SEGMENT_SEC,
   YOUTUBE_LIVE_START_BEHIND_HEAD_SEC,
 } from './constants.ts';
+import { toCanonicalYouTubeTime } from './local-offset.ts';
 
 /** What this module reads of an iframe player. */
 interface YouTubeLivePlayer {
@@ -124,11 +125,11 @@ function presentOf(window: YouTubeLiveWindow, position: number): number {
 export function limitYouTubeSeek(player: YouTubeLivePlayer, seconds: number): number {
   const window = readYouTubeLiveWindow(player);
   if (window) {
-    const current = player.getCurrentTime?.() ?? 0;
+    // This speaker's own offset is no part of the room's position.
+    const current = toCanonicalYouTubeTime(player.getCurrentTime?.() ?? 0);
     if (!rewindsEnough(window)) return current;
-    return seconds > current
-      ? Math.min(seconds, Math.max(current, presentOf(window, current)))
-      : Math.max(window.start, seconds);
+    const latest = Math.max(current, presentOf(window, current));
+    return Math.max(window.start, Math.min(seconds, latest));
   }
   const length = readYouTubeLength(player);
   return length > 0 && seconds > length ? Math.max(0, length - 0.1) : seconds;

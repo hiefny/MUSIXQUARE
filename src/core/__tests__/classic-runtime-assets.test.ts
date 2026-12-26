@@ -656,6 +656,94 @@ describe('strict TypeScript classic browser runtimes', () => {
     },
   );
 
+  it.each(['editorial', 'about'])(
+    'goes to the page tab pressed last on the %s page, and shows the header again when that is stopped',
+    async (page) => {
+      const { code } =
+        page === 'editorial'
+          ? await compiledAsset('editorial-pages.js')
+          : await compiledAboutModule();
+      // jsdom navigates within a document only, so the tabs differ in their hash.
+      const dom = new JSDOM(
+        `<header class="lp-header is-loading"></header>
+         <a class="editorial-site-tab" href="/blogs#one">One</a>
+         <a class="editorial-site-tab" href="/blogs#two">Two</a>`,
+        { url: 'https://musixquare.com/blogs', runScripts: 'outside-only' },
+      );
+      try {
+        const timers = new Map<number, () => void>();
+        let lastTimer = 0;
+        dom.window.setTimeout = ((run: () => void) => {
+          timers.set(++lastTimer, run);
+          return lastTimer;
+        }) as never;
+        dom.window.clearTimeout = ((id: number) => timers.delete(id)) as never;
+        const runTimers = (): void => {
+          for (const [id, run] of [...timers]) if (timers.delete(id)) run();
+        };
+        dom.window.matchMedia = (() => ({ matches: true, addEventListener: vi.fn() })) as never;
+        dom.window.requestAnimationFrame = vi.fn(() => 1);
+        const navigation = new dom.window.EventTarget();
+        Object.defineProperty(dom.window, 'navigation', { value: navigation });
+        dom.window.eval(code);
+        dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+        runTimers();
+        const header = dom.window.document.querySelector('.lp-header')!;
+        const [one, two] = dom.window.document.querySelectorAll<HTMLElement>('.editorial-site-tab');
+        expect(header.classList.contains('is-loading')).toBe(false);
+
+        one!.click();
+        runTimers();
+        expect(dom.window.location.hash).toBe('#one');
+        expect(header.classList.contains('is-loading')).toBe(true);
+        // Stopped without a word from the browser: another tab still works.
+        two!.click();
+        one!.click();
+        two!.click();
+        expect(timers.size).toBe(1);
+        runTimers();
+        expect(dom.window.location.hash).toBe('#two');
+        expect(header.classList.contains('is-loading')).toBe(true);
+
+        navigation.dispatchEvent(new dom.window.Event('navigateerror'));
+        expect(header.classList.contains('is-loading')).toBe(false);
+      } finally {
+        dom.window.close();
+      }
+    },
+  );
+
+  it.each([false, true])(
+    'takes the sections over from the sheet that shows them without a script (shown already: %s)',
+    async (shown) => {
+      const { code } = await compiledAsset('editorial-pages.js');
+      const dom = new JSDOM(
+        `<style>[data-animate] > * { opacity: ${shown ? 1 : 0}; }</style>
+         <section class="is-visible" data-animate><p style="opacity: 1"></p></section>
+         <section data-animate><p></p></section>`,
+        { url: 'https://musixquare.com/history', runScripts: 'outside-only' },
+      );
+      try {
+        const observe = vi.fn();
+        Object.defineProperty(dom.window, 'IntersectionObserver', {
+          value: class {
+            observe = observe;
+          },
+        });
+        dom.window.matchMedia = (() => ({ matches: true, addEventListener: vi.fn() })) as never;
+        dom.window.requestAnimationFrame = vi.fn(() => 1);
+        dom.window.eval(code);
+        dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+        const { document } = dom.window;
+        expect(document.documentElement.hasAttribute('data-page-script')).toBe(true);
+        expect(document.querySelectorAll('section.is-visible')).toHaveLength(shown ? 2 : 1);
+        expect(observe).toHaveBeenCalledTimes(shown ? 0 : 2);
+      } finally {
+        dom.window.close();
+      }
+    },
+  );
+
   it('preserves explicit and stored locale intent across editorial and app links', async () => {
     const { code } = await compiledAsset('editorial-pages.js');
     const markup = `<!doctype html><html><body data-soro-view="article">
@@ -789,6 +877,7 @@ describe('strict TypeScript classic browser runtimes', () => {
               return 1;
             },
             setTimeout: dom.window.setTimeout.bind(dom.window),
+            clearTimeout: dom.window.clearTimeout.bind(dom.window),
           },
           document: dom.window.document,
           location: dom.window.location,

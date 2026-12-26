@@ -524,6 +524,73 @@ describe('policy-page accordions', () => {
     expect(canonical?.href).toBe('https://musixquare.com/developers');
   });
 
+  it('brings the title of a section closed from deep inside its text back into view', async () => {
+    const dom = await readDocument(FAQ_PATH, 'https://musixquare.com/faq');
+    try {
+      const frames: Array<() => void> = [];
+      dom.window.requestAnimationFrame = ((run: () => void) => frames.push(run)) as never;
+      const scrolled: unknown[] = [];
+      dom.window.HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+        scrolled.push(this);
+      };
+      dom.window.eval(await policyAccordionRuntime());
+      const accordion = dom.window.document.querySelector<HTMLDetailsElement>('.policy-accordion')!;
+      const summary = accordion.querySelector('summary')!;
+      const press = (open: boolean, top: number): void => {
+        summary.getBoundingClientRect = () => ({ top }) as DOMRect;
+        summary.dispatchEvent(new dom.window.Event('click'));
+        accordion.open = open;
+        frames.splice(0).forEach((run) => run());
+      };
+
+      press(false, 12);
+      expect(scrolled, 'a title in view stays where it is').toEqual([]);
+      press(true, -1130);
+      expect(scrolled, 'opening moves nothing').toEqual([]);
+      press(false, -1130);
+      expect(scrolled).toEqual([accordion]);
+    } finally {
+      dom.window.close();
+    }
+  });
+
+  it('prints every section and leaves the page as it was', async () => {
+    const css = await readFile(STYLE_PATH, 'utf8');
+    expect(css.slice(css.indexOf('@media print'))).toMatch(
+      /\.policy-accordion:not\(\[open\]\)::details-content\s*\{[^}]*content-visibility:\s*visible;/u,
+    );
+
+    const code = await policyAccordionRuntime();
+    for (const supported of [true, false]) {
+      const dom = await readDocument(FAQ_PATH, 'https://musixquare.com/faq');
+      try {
+        Object.defineProperty(dom.window, 'CSS', { value: { supports: () => supported } });
+        dom.window.eval(code);
+        const accordions = [
+          ...dom.window.document.querySelectorAll<HTMLDetailsElement>('.policy-accordion'),
+        ];
+        const openBefore = accordions.map((accordion) => accordion.open);
+        expect(openBefore).toContain(false);
+
+        dom.window.dispatchEvent(new dom.window.Event('beforeprint'));
+        expect(accordions.map((accordion) => accordion.open)).toEqual(
+          supported ? openBefore : openBefore.map(() => true),
+        );
+        for (const [index, accordion] of accordions.entries()) {
+          if (accordion.open !== openBefore[index]) {
+            accordion.dispatchEvent(new dom.window.Event('toggle'));
+          }
+        }
+        expect(dom.window.location.hash).toBe('');
+
+        dom.window.dispatchEvent(new dom.window.Event('afterprint'));
+        expect(accordions.map((accordion) => accordion.open)).toEqual(openBefore);
+      } finally {
+        dom.window.close();
+      }
+    }
+  });
+
   it('keeps sticky, focus, reduced-motion, and print behavior scoped to accordions', async () => {
     const css = await readFile(STYLE_PATH, 'utf8');
 

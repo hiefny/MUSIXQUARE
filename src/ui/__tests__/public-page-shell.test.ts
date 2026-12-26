@@ -40,6 +40,34 @@ describe('the page tabs', () => {
   });
 });
 
+describe('the text beside a camera cutout', () => {
+  it('starts inside the safe area on every page', () => {
+    // The document pages leave the cutout's side to the browser.
+    for (const page of [
+      'developers',
+      'faq',
+      'privacy',
+      'sitemap',
+      'status',
+      'terms',
+      'translate',
+    ]) {
+      const html = read(`.workshop/${page}/${page}.html`);
+      expect(html, page).toContain('/legal-pages.css');
+      expect(html, page).toMatch(/<meta name="viewport"/u);
+      expect(html, page).not.toContain('viewport-fit');
+    }
+    // The editorial pages draw under it, so their text keeps the inset itself.
+    for (const file of ['public/editorial-base.css', 'public/editorial-about.css']) {
+      parseCss(read(file)).walkDecls(/^padding/u, (declaration) => {
+        expect(declaration.value, `${file}: ${String(declaration.parent)}`).not.toContain(
+          'var(--pad-x)',
+        );
+      });
+    }
+  });
+});
+
 describe('the wordmark', () => {
   it.each([
     'public/editorial-base.css',

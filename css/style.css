@@ -50,7 +50,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     --danger-foreground: #ff3b30;
     --youtube-filled: #ff0033;
     /* The label above a whisper: its bubble's purple (owner decision
-       2026-12-26). Light high contrast darkens it to 7.4:1 or more. */
+       2026-12-26). Light high contrast darkens it to over 7:1. */
     --whisper-label: #9370db;
     /* The keyboard ring of what lies on a video or the screensaver, which
        are dark in every theme, and the line that sets it off from a bright

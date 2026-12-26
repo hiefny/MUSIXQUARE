@@ -1420,6 +1420,32 @@ describe('controls that cannot be used', () => {
     }
   });
 
+  it.each([
+    [
+      'withdraw administrator',
+      '<button class="administrator-action-button revoke" disabled data-target>',
+    ],
+    [
+      'remove device',
+      '<div class="device-row"><div class="d-actions"><button class="btn-kick-device" disabled data-target>',
+    ],
+    [
+      'remove one of several devices',
+      '<div class="device-sublist"><div class="device-subrow"><button class="btn-kick-physical-device" disabled data-target>',
+    ],
+  ])('dim a waiting icon by its colour, to the same strength (%s)', (_name, markup) => {
+    document.body.innerHTML = markup;
+    const target = document.querySelector('[data-target]')!;
+    for (const palette of PALETTES) {
+      applyState(target, palette, 'rest');
+      const share = 100 * Number(computedValue(target, 'var(--unavailable-opacity)', PHONE));
+      expect(cascade(target, null, 'color', PHONE)?.declared.value, palette).toBe(
+        `color-mix(in srgb, var(--text-muted) ${share}%, transparent)`,
+      );
+      expect(strength(target, PHONE), palette).toBe(1);
+    }
+  });
+
   it('do not fade a second time inside the settings that YouTube blurs', () => {
     document.body.className = 'mode-youtube';
     document.body.innerHTML = `<div class="youtube-settings-disabled-wrap">

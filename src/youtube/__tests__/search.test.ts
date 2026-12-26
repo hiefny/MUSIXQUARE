@@ -21,7 +21,6 @@ import {
   getSelectedYouTubeSearchResult,
   getYouTubeInputIntent,
   isPreviewedYouTubePlaylistRefused,
-  isYouTubeLiveUrl,
   resolveYouTubePlaylistManifest,
   searchYouTubeFromInput,
 } from '../search.ts';
@@ -648,6 +647,14 @@ describe('YouTube request lifetime', () => {
   });
 });
 
+describe('getYouTubeSourceUrl', () => {
+  it.each([null, 'PL_LIST'])('keeps the video and the list of an address (list %s)', (list) => {
+    const address = getYouTubeSourceUrl('AAAAAAAAAAA', list);
+    expect(extractYouTubeVideoId(address)).toBe('AAAAAAAAAAA');
+    expect(extractYouTubePlaylistId(address)).toBe(list);
+  });
+});
+
 describe('extractYouTubeVideoId', () => {
   it.each([
     'https://WWW.YouTube.com/watch?v=aB3dE5gH7_j',
@@ -729,34 +736,6 @@ describe('extractYouTubeVideoId', () => {
 
   it('returns null for non-YouTube URL', () => {
     expect(extractYouTubeVideoId('https://vimeo.com/123456')).toBeNull();
-  });
-});
-
-describe('isYouTubeLiveUrl', () => {
-  it('detects /live/ links', () => {
-    expect(isYouTubeLiveUrl('https://youtube.com/live/dQw4w9WgXcQ')).toBe(true);
-    expect(isYouTubeLiveUrl('https://www.youtube.com/live/dQw4w9WgXcQ?si=abc')).toBe(true);
-    expect(isYouTubeLiveUrl('https://m.youtube.com/live/dQw4w9WgXcQ')).toBe(true);
-    expect(isYouTubeLiveUrl('m.youtube.com/live/dQw4w9WgXcQ')).toBe(true);
-    expect(isYouTubeLiveUrl('https://notyoutube.com/live/dQw4w9WgXcQ')).toBe(false);
-  });
-
-  it('detects a live link inside shared text, but only as the link that is used', () => {
-    expect(isYouTubeLiveUrl('On air https://www.youtube.com/live/AAAAAAAAAAA now')).toBe(true);
-    expect(
-      isYouTubeLiveUrl('https://youtu.be/BBBBBBBBBBB https://www.youtube.com/live/AAAAAAAAAAA'),
-    ).toBe(false);
-  });
-
-  it.each([null, 'PL_LIVE'])('still tells a live link by its plain address (list %s)', (list) => {
-    const address = getYouTubeSourceUrl('AAAAAAAAAAA', list, true);
-    expect(isYouTubeLiveUrl(address)).toBe(true);
-    expect(extractYouTubeVideoId(address)).toBe('AAAAAAAAAAA');
-    expect(extractYouTubePlaylistId(address)).toBe(list);
-  });
-
-  it('does not treat ordinary watch links as live from URL alone', () => {
-    expect(isYouTubeLiveUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(false);
   });
 });
 

@@ -58,6 +58,14 @@ export interface FakeYtOptions {
   cuedSeekDelayMs?: number;
   /** Report index -1 without a playlist, as the player does for one video. */
   noIndexWithoutPlaylist?: boolean;
+  /**
+   * Every video is a running broadcast, answered as the real player does (see
+   * src/youtube/__tests__/__helpers__/live-iframe.ts for what was read off it):
+   * no length before the first play, then one that takes a new value only when
+   * the state changes; whole segments; and a seek that stays inside them. Give
+   * both pages the same `beganAt`, so that they play one broadcast.
+   */
+  live?: { beganAt: number; rewindSec: number } | null;
 }
 
 export interface FakeYtLogEntry {
@@ -122,7 +130,8 @@ const FAKE_YT_INIT = `
     blockAutoplay: false,
     cuedSeek: '',
     cuedSeekDelayMs: 0,
-    noIndexWithoutPlaylist: false
+    noIndexWithoutPlaylist: false,
+    live: null
   }, window.__fakeYtConfig || {});
 
   var currentClick = null;
@@ -134,12 +143,38 @@ const FAKE_YT_INIT = `
     return Number.isFinite(value) ? Math.max(0, value) : 0;
   }
 
+  var LIVE_SEGMENT_SEC = 5;
+  var LIVE_AT_HEAD_SEC = 10;
+  var LIVE_FIRST_LENGTH_EXTRA_SEC = 3600;
+
+  function liveEnd() {
+    var age = (Date.now() - config.live.beganAt) / 1000;
+    return Math.floor(age / LIVE_SEGMENT_SEC) * LIVE_SEGMENT_SEC;
+  }
+
+  function liveStart() {
+    return Math.max(0, liveEnd() - config.live.rewindSec);
+  }
+
+  /** A running broadcast is named with the first play, and has a length from then on. */
+  function noteLiveState(player, state) {
+    if (!config.live) return;
+    if (state === 1 || state === 3) {
+      if (!player.__liveNamed && !player.__sought) player.__currentTime = liveEnd();
+      if (!player.__liveNamed) player.__duration = liveEnd() + LIVE_FIRST_LENGTH_EXTRA_SEC;
+      else player.__duration = liveEnd();
+      player.__liveNamed = true;
+    } else if (player.__liveNamed) {
+      player.__duration = liveEnd();
+    }
+  }
+
   function syncClock(player) {
     if (!player || !config.advanceClock || player.__state !== 1 || player.__playStartedAt === null) {
       return;
     }
     player.__currentTime = Math.min(
-      player.__duration,
+      config.live ? Infinity : player.__duration,
       player.__playStartedFrom + Math.max(0, Date.now() - player.__playStartedAt) / 1000
     );
   }
@@ -173,6 +208,7 @@ const FAKE_YT_INIT = `
 
   function applyState(player, state, emit) {
     syncClock(player);
+    noteLiveState(player, state);
     player.__state = state;
     if (state === 1) {
       player.__playStartedFrom = player.__currentTime;
@@ -257,6 +293,8 @@ const FAKE_YT_INIT = `
     self.__muteGeneration = 0;
     self.__playStartedAt = null;
     self.__playStartedFrom = 0;
+    self.__liveNamed = false;
+    self.__sought = false;
 
     self.playVideo = function() {
       if (self.__destroyed) return;
@@ -281,6 +319,8 @@ const FAKE_YT_INIT = `
     self.seekTo = function(t, allowAhead) {
       if (self.__destroyed) return;
       pushLog('seekTo', [t, allowAhead], self);
+      if (config.live) t = Math.min(liveEnd(), Math.max(liveStart(), t));
+      self.__sought = true;
       if (seekBeforeStart(self, t)) return;
       self.__currentTime = t;
       if (self.__state === 1) {
@@ -391,8 +431,30 @@ const FAKE_YT_INIT = `
       syncClock(self);
       return self.__currentTime;
     };
-    self.getDuration = function() { return self.__duration; };
-    self.getVideoData = function() { return { video_id: self.__videoId, title: 'Fake Title' }; };
+    self.getDuration = function() {
+      return config.live && !self.__liveNamed ? 0 : self.__duration;
+    };
+    self.getVideoData = function() {
+      var data = { video_id: self.__videoId, title: 'Fake Title' };
+      if (config.live) data.isLive = self.__liveNamed;
+      return data;
+    };
+    Object.defineProperty(self, 'playerInfo', {
+      get: function() {
+        if (!config.live || !self.__liveNamed) return {};
+        var current = self.getCurrentTime();
+        var end = liveEnd();
+        var atHead = self.__state !== 2 && end - current < LIVE_AT_HEAD_SEC;
+        return {
+          progressState: {
+            seekableStart: liveStart(),
+            seekableEnd: atHead ? current : end,
+            duration: end,
+            allowSeeking: config.live.rewindSec > 0
+          }
+        };
+      }
+    });
     self.getPlaylistIndex = function() {
       return config.noIndexWithoutPlaylist && self.__playlist.length === 0 ? -1 : self.__playlistIdx;
     };

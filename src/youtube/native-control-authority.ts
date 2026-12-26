@@ -39,7 +39,7 @@ import {
   PRO_COORDINATOR_YOUTUBE_NUDGE_TIMER,
   toCanonicalYouTubeTime,
 } from './local-offset.ts';
-import { isYouTubeLive } from './live-start.ts';
+import { isYouTubeLive, knowsYouTubeTimeline, readYouTubeLength } from './live-start.ts';
 import { isStandardHostManualOffsetTransactionPending } from './standard-host-manual-offset-gate.ts';
 import {
   classifyYouTubeStableStateOrigin,
@@ -435,10 +435,17 @@ export function observeYouTubeNativeControlPosition(
   }
   try {
     const queueItemId = getCurrentQueueItemId();
-    const videoId = videoDataSource.getVideoData?.()?.video_id || '';
+    const videoData = videoDataSource.getVideoData?.();
+    const videoId = videoData?.video_id || '';
     const state = player.getPlayerState();
     const position = player.getCurrentTime();
-    const duration = player.getDuration();
+    const timeline = {
+      getVideoData: () => videoData,
+      getCurrentTime: () => position,
+      getDuration: () => player.getDuration(),
+      playerInfo: player.playerInfo,
+    };
+    const duration = readYouTubeLength(timeline);
     if (
       !queueItemId ||
       !videoId ||
@@ -446,8 +453,7 @@ export function observeYouTubeNativeControlPosition(
       (resolveIntendedVideoId(queueItemId) || videoId) !== videoId ||
       ![1, 2, 3].includes(state) ||
       !Number.isFinite(position) ||
-      !Number.isFinite(duration) ||
-      duration <= 0
+      !knowsYouTubeTimeline(timeline)
     ) {
       positionSample = null;
       return false;
@@ -495,7 +501,9 @@ export function observeYouTubeNativeControlPosition(
     if (!isYouTubeIframeFocused()) return false;
     // Keep this participant's manual/Android output lead out of room time.
     // Use the pre-jump stable sample, not a transient seek PAUSED callback.
-    const target = Math.max(0, Math.min(position - previous.outputOffset, duration));
+    const jumped = Math.max(0, position - previous.outputOffset);
+    // The host brings a position in a live to one that the room can play.
+    const target = duration > 0 ? Math.min(jumped, duration) : jumped;
     nativeSeek =
       state === previous.state
         ? null
@@ -514,8 +522,7 @@ export function observeYouTubeNativeControlPosition(
 function readCanonicalPosition(player: YouTubePlayerInstance): number {
   try {
     const current = player.getCurrentTime?.() || 0;
-    const duration = player.getDuration?.() || 0;
-    return toCanonicalYouTubeTime(current, duration);
+    return toCanonicalYouTubeTime(current, readYouTubeLength(player));
   } catch {
     return 0;
   }

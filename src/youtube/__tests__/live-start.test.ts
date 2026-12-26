@@ -15,7 +15,12 @@ import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { stopYouTubeMode } from '../player.ts';
 import { resetYouTubeModuleState } from '../_state.ts';
 import { resetYouTubeSyncState } from '../sync.ts';
-import { isFreshYouTubeStart, resolveYouTubeLiveStart } from '../live-start.ts';
+import {
+  isFreshYouTubeStart,
+  readYouTubeLength,
+  readYouTubeLiveWindow,
+  resolveYouTubeLiveStart,
+} from '../live-start.ts';
 import {
   YOUTUBE_LIVE_HEAD_TOLERANCE_SEC,
   YOUTUBE_LIVE_START_BEHIND_HEAD_SEC,
@@ -118,6 +123,52 @@ function expectNow(position: number, head: number): void {
   expect(position).toBeLessThanOrEqual(head);
   expect(head - position).toBeLessThanOrEqual(YOUTUBE_LIVE_HEAD_TOLERANCE_SEC);
 }
+
+/** What the real player answered a few seconds into a broadcast of 1,262 hours. */
+describe('what the iframe says about a live', () => {
+  const answers = (current: number, length: number, seekableEnd: number, isLive = true) => ({
+    getVideoData: () => ({ video_id: 'liveStart01', isLive }),
+    getCurrentTime: () => current,
+    getDuration: () => length,
+    playerInfo: { progressState: { seekableStart: 4_500_730, seekableEnd } },
+  });
+
+  it.each([
+    ['an hour too long just after the start', answers(4_543_777.8, 4_547_375.1, 4_543_777.8)],
+    ['of some moment ago while it plays on', answers(4_543_912.2, 4_543_905, 4_543_912.2)],
+  ])('is no length to stay inside, %s', (_case, player) => {
+    expect(readYouTubeLength(player)).toBe(0);
+    expect(readYouTubeLiveWindow(player)).toEqual({
+      start: 4_500_730,
+      head: player.getCurrentTime(),
+    });
+  });
+
+  it('gives the head apart from a position behind it', () => {
+    expect(readYouTubeLiveWindow(answers(4_543_312.8, 4_543_925, 4_543_925))).toEqual({
+      start: 4_500_730,
+      head: 4_543_925,
+    });
+    // Paused at the head, the iframe reports the end of its newest part.
+    expect(readYouTubeLiveWindow(answers(4_544_176.7, 4_544_175, 4_544_175))?.head).toBe(
+      4_544_176.7,
+    );
+  });
+
+  it('waits until the iframe knows the head', () => {
+    const player = answers(0, 0, 0);
+    expect(readYouTubeLiveWindow(player)).toBeNull();
+    expect(resolveYouTubeLiveStart(player, 0)).toBeNull();
+  });
+
+  it('leaves every other video its length', () => {
+    const recording = answers(12, 213.4, 213.4, false);
+    expect(readYouTubeLength(recording)).toBe(213.4);
+    expect(readYouTubeLiveWindow(recording)).toBeNull();
+    expect(readYouTubeLength({ ...recording, getDuration: () => Number.NaN })).toBe(0);
+    expect(readYouTubeLength({})).toBe(0);
+  });
+});
 
 describe('a Standard room starts a live at the broadcast’s current point', () => {
   it.each([

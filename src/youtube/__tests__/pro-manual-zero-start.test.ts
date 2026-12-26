@@ -125,7 +125,6 @@ vi.mock('../search.ts', () => ({
     return m ? m[1] : null;
   }),
   extractYouTubePlaylistId: vi.fn(() => null),
-  isYouTubeLiveUrl: vi.fn(() => false),
   getYouTubeInputIntent: vi.fn(() => ({ kind: 'invalid-url' })),
   getPrefetchedYouTubePlaylistManifest: vi.fn(() => null),
   getSelectedYouTubeSearchResult: vi.fn(() => null),

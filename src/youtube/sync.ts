@@ -67,6 +67,12 @@ import {
   toCanonicalYouTubeTime,
 } from './local-offset.ts';
 import {
+  isYouTubeLive,
+  knowsYouTubeTimeline,
+  reachYouTubePosition,
+  readYouTubeLength,
+} from './live-start.ts';
+import {
   DRIFT_SEEK_THRESHOLD_SEC,
   HOST_AD_STALE_THRESHOLD,
   HOST_AD_STALE_DIFF_SEC,
@@ -173,7 +179,7 @@ function getPromotedCoordinatorAppliedOffset(requestedOffset: number): number {
       return requestedOffset;
     }
 
-    const duration = player.getDuration?.() || 0;
+    const duration = readYouTubeLength(player);
     const elapsedSeconds = snapshot.hostState === 1 ? Math.max(0, snapshotAgeMs) / 1000 : 0;
     const canonicalTime = clampYouTubeTime(snapshot.hostPosition + elapsedSeconds, duration);
     const localTime = clampYouTubeTime(player.getCurrentTime(), duration);
@@ -247,6 +253,11 @@ function clampYouTubeTime(time: number, duration: number): number {
   if (!Number.isFinite(time)) return 0;
   if (duration > 0) return Math.max(0, Math.min(time, duration));
   return Math.max(0, time);
+}
+
+/** At or past the end of the video. A `duration` of 0 has none: a live, or not known yet. */
+function isAtYouTubeEnd(time: number, duration: number): boolean {
+  return duration > 0 && time >= duration;
 }
 
 function applyYouTubeManualOffset(
@@ -421,7 +432,7 @@ export function broadcastYouTubeSync(isManual = false, stateOverride?: number): 
 
   try {
     const currentTime = player.getCurrentTime();
-    const duration = player.getDuration?.() || 0;
+    const duration = readYouTubeLength(player);
     const canonicalTime = toCanonicalYouTubeTime(currentTime, duration);
     if (
       shouldNeutralizeStandardHostYouTubeOffsetAtEnd(
@@ -772,10 +783,10 @@ function restoreInterruptedRendezvous(
       const position =
         attempt.interruptedPosition +
         Math.max(0, performance.now() - attempt.interruptedAtMs) / 1000;
-      const duration = player.getDuration?.() ?? 0;
       if (
         Number.isFinite(position) &&
-        duration > position &&
+        knowsYouTubeTimeline(player) &&
+        !isAtYouTubeEnd(position, readYouTubeLength(player)) &&
         position >= 0 &&
         isCurrentRendezvous(attempt) &&
         !isLocalYouTubePaused() &&
@@ -974,12 +985,17 @@ function noteRendezvousAdmitted(): void {
 }
 
 /** Keeps a self-started realign's brief pause inside the occurrence on both timelines. */
-function hasAutoRealignRunway(hostTime: number, localTime: number, duration: number): boolean {
+function hasAutoRealignRunway(
+  player: YouTubePlayerInstance,
+  hostTime: number,
+  localTime: number,
+  duration: number,
+): boolean {
+  const latest = Math.max(hostTime, localTime);
   return (
-    Number.isFinite(duration) &&
-    duration > 0 &&
+    knowsYouTubeTimeline(player) &&
     Math.min(hostTime, localTime) > STANDARD_AUTO_REALIGN_MIN_POSITION_SEC &&
-    duration - Math.max(hostTime, localTime) > STANDARD_AUTO_REALIGN_MIN_REMAINING_SEC
+    !isAtYouTubeEnd(latest + STANDARD_AUTO_REALIGN_MIN_REMAINING_SEC, duration)
   );
 }
 
@@ -1007,6 +1023,7 @@ function scheduleRendezvousFollowUp(
   const hostTimeAtFollowUp = liveHostTime + STANDARD_RENDEZVOUS_FOLLOW_UP_DELAY_MS / 1000;
   if (
     !hasAutoRealignRunway(
+      occurrence.player,
       hostTimeAtFollowUp,
       hostTimeAtFollowUp + getYouTubeManualOffsetSec(),
       duration,
@@ -1308,7 +1325,7 @@ function sampleSmallHeartbeatDrift(
   const expectedManualTime = projectedHostTime + getYouTubeManualOffsetSec();
   const expectedLocalTime =
     expectedManualTime + guestAudibleLeadAtTargetMs(expectedManualTime, duration) / 1000;
-  if (!hasAutoRealignRunway(projectedHostTime, expectedLocalTime, duration)) return null;
+  if (!hasAutoRealignRunway(player, projectedHostTime, expectedLocalTime, duration)) return null;
 
   const driftMs = (currentTime - expectedLocalTime) * 1000;
   const magnitudeMs = Math.abs(driftMs);
@@ -1672,7 +1689,7 @@ function handleYouTubeSync(data: Record<string, unknown>, conn?: DataConnection)
     // Drift correction includes the guest's YouTube-specific manual offset.
     // YouTube manual offset is separate from the local-file Web Audio offset.
     // Drift correction (skip if duration not loaded yet)
-    const duration = (player.getDuration && player.getDuration()) || 0;
+    const duration = readYouTubeLength(player);
     // A delayed heartbeat describes where the host was when it was sent.
     // Coarse seeks and buffering recovery must use the same age compensation
     // as small-drift sampling, or the correction itself rewinds an aligned guest.
@@ -1710,8 +1727,11 @@ function handleYouTubeSync(data: Record<string, unknown>, conn?: DataConnection)
     if (!isCurrentStateAction(heartbeatAction!) || _rt.lastHostSnapshot !== heartbeatSnapshot)
       return;
     let seekCorrected = false;
-    if (duration > 0) {
-      const compensatedTime = Math.max(0, Math.min(rawCompensatedTime, duration));
+    if (knowsYouTubeTimeline(player)) {
+      const compensatedTime = reachYouTubePosition(
+        player,
+        clampYouTubeTime(rawCompensatedTime, duration),
+      );
       const currentTime = player.getCurrentTime();
       const drift = Math.abs(currentTime - compensatedTime);
 
@@ -1907,9 +1927,11 @@ function startGuestRendezvous(opts: GuestRendezvousOptions): GuestRendezvousResu
     return { status: 'not-ready' };
   }
   let duration: number;
+  let timelineKnown: boolean;
   let videoId: string;
   try {
-    duration = player.getDuration?.() || 0;
+    duration = readYouTubeLength(player);
+    timelineKnown = knowsYouTubeTimeline(player);
     videoId = player.getVideoData?.()?.video_id || '';
   } catch (error) {
     log.debug('[Rendezvous] Player identity is not ready:', error);
@@ -1979,14 +2001,15 @@ function startGuestRendezvous(opts: GuestRendezvousOptions): GuestRendezvousResu
   // A rendezvous must stay within this occurrence on BOTH timelines. Clamping
   // an out-of-range seek to the end would still schedule play after the host
   // has repeated/advanced. Keep the final intent queued without touching the
-  // iframe until a new host snapshot/action supplies a playable target.
+  // iframe until a new host snapshot/action supplies a playable target, or
+  // until this iframe holds the part of a live that the room is about to play.
   if (
     !Number.isFinite(targetPosition) ||
-    !Number.isFinite(duration) ||
-    duration <= 0 ||
+    !timelineKnown ||
     targetPosition < 0 ||
-    targetPosition >= duration ||
-    hostPosNow + RENDEZVOUS_MARGIN_SEC >= duration
+    isAtYouTubeEnd(targetPosition, duration) ||
+    isAtYouTubeEnd(hostPosNow + RENDEZVOUS_MARGIN_SEC, duration) ||
+    reachYouTubePosition(player, targetPosition) !== targetPosition
   ) {
     return { status: 'busy', retryAfterMs: MANUAL_RENDEZVOUS_RETRY_MS };
   }
@@ -2167,9 +2190,10 @@ function readLateReleaseHostTime(attempt: GuestRendezvousAttempt, duration: numb
   const ageMs = getHostNow() - snapshot.hostClockAt;
   if (ageMs > RENDEZVOUS_SNAPSHOT_MAX_AGE_MS) return null;
   const hostTime = snapshot.hostPosition + Math.max(0, ageMs) / 1000;
-  return hostTime < duration && resolveGuestPlayingTarget(hostTime, duration).localTime < duration
-    ? hostTime
-    : null;
+  return isAtYouTubeEnd(hostTime, duration) ||
+    isAtYouTubeEnd(resolveGuestPlayingTarget(hostTime, duration).localTime, duration)
+    ? null
+    : hostTime;
 }
 
 function scheduleRendezvousPlay(
@@ -2200,7 +2224,8 @@ function scheduleRendezvousPlay(
       if (!checkRendezvousClockLease(attempt)) return;
       const p = attempt.player;
       try {
-        const duration = p.getDuration?.() || 0;
+        const duration = readYouTubeLength(p);
+        const timelineKnown = knowsYouTubeTimeline(p);
         if (!checkRendezvousClockLease(attempt)) return;
         const playerState = p.getPlayerState?.();
         if (!checkRendezvousClockLease(attempt)) return;
@@ -2211,12 +2236,7 @@ function scheduleRendezvousPlay(
           restoreInterruptedRendezvous(attempt, 'late-release');
           return;
         }
-        if (
-          playerState === 0 ||
-          !Number.isFinite(duration) ||
-          duration <= 0 ||
-          targetPosition >= duration
-        ) {
+        if (playerState === 0 || !timelineKnown || isAtYouTubeEnd(targetPosition, duration)) {
           finishRendezvous(attempt);
           return;
         }
@@ -2295,12 +2315,19 @@ function scheduleRendezvousPlay(
                 log.debug('[Rendezvous] Calibration skipped: video changed during rendezvous');
                 return;
               }
+              // A live starts when its newest parts arrive, so its drift teaches
+              // no lead, and the saved one is every other video's too.
+              if (isYouTubeLive(pCal)) {
+                calibration.skip('live');
+                return;
+              }
 
               const guestPos = pCal.getCurrentTime?.() ?? 0;
               // Re-extrapolate host position using the SAME snapshot (drift-free baseline)
               const hostPosNowMeasured =
                 snapshot.hostPosition + (getHostNow() - snapshot.hostClockAt) / 1000;
-              const duration = pCal.getDuration?.() || 0;
+              const duration = readYouTubeLength(pCal);
+              const timelineKnown = knowsYouTubeTimeline(pCal);
               const playerState = pCal.getPlayerState?.();
               // Player reads (including the ownership check) can retire this
               // attempt. Fence them before recording an eligible learning sample.
@@ -2313,10 +2340,10 @@ function scheduleRendezvousPlay(
               }
               if (
                 playerState !== 1 ||
-                duration <= 0 ||
-                guestPos >= duration ||
-                hostPosNowMeasured >= duration ||
-                hostPosNowMeasured + manualOffsetSec >= duration
+                !timelineKnown ||
+                isAtYouTubeEnd(guestPos, duration) ||
+                isAtYouTubeEnd(hostPosNowMeasured, duration) ||
+                isAtYouTubeEnd(hostPosNowMeasured + manualOffsetSec, duration)
               ) {
                 calibration.skip(playerState !== 1 ? 'not-playing' : 'near-end');
                 return;
@@ -2701,7 +2728,7 @@ function handleYouTubeState(data: Record<string, unknown>, conn?: DataConnection
     }
 
     // SharedClock: schedule YouTube action at host-specified time
-    const duration = player.getDuration?.() || 0;
+    const duration = readYouTubeLength(player);
 
     if (hostPlayAt > 0 && isClockCalibrated()) {
       const waitMs = Math.max(0, hostPlayAt - getHostNow());

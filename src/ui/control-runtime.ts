@@ -23,7 +23,6 @@ import { toggleRepeat, toggleShuffle } from '../player/playlist.ts';
 import { canAppendPlaylistItems, getQueueItemById } from '../player/queue-model.ts';
 import { playQueueItem, seekSubItem } from '../player/queue-selection.ts';
 import { MAX_PLAYLIST_SUB_ITEMS } from '../youtube/constants.ts';
-import { isYouTubeLiveUrl } from '../youtube/playlist-source.ts';
 import { getPlaylistSubItems } from '../youtube/queue-manifest.ts';
 import {
   CONTROL_API_VERSION,
@@ -389,8 +388,8 @@ async function dispatch(command: BrowserCommand, params: Parameters): Promise<Co
       if (!id) return invalid();
       if (isHeldForHost(MSG.REQUEST_PLAYLIST_ADD_YOUTUBE)) return busy();
       const full = isQueueFull(1);
-      // Only the ID and whether it is a live: the list of an address is left out on purpose.
-      bus.emit('youtube:queue-video', id, isYouTubeLiveUrl(String(params.url ?? '')));
+      // Only the ID: the list of an address is left out on purpose.
+      bus.emit('youtube:queue-video', id);
       return full ? busy() : accepted(command);
     }
     case 'queue.addFiles': {

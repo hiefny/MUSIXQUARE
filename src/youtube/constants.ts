@@ -276,10 +276,16 @@ export const YOUTUBE_FRESH_START_MAX_SEC = 0.12;
 export const YOUTUBE_LIVE_HEAD_TOLERANCE_SEC = 30;
 
 /**
- * A fresh start that has to seek to a live goes this far behind the head, so a
- * device whose own head is a few seconds earlier can reach it too.
+ * A live comes in parts of this length, and an iframe learns of a new one
+ * about this often. Two devices' heads can differ by it for a moment.
  */
-export const YOUTUBE_LIVE_START_BEHIND_HEAD_SEC = 5;
+export const YOUTUBE_LIVE_SEGMENT_SEC = 5;
+
+/**
+ * A room that goes to a live's present plays this far behind the head: two
+ * parts, so a device whose own head is one part earlier can still seek there.
+ */
+export const YOUTUBE_LIVE_START_BEHIND_HEAD_SEC = 2 * YOUTUBE_LIVE_SEGMENT_SEC;
 
 // ─── Latency EMA Calibration ─────────────────────────────────────────
 // Self-calibration of the guest's playVideo → audible-start latency using

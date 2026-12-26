@@ -154,7 +154,7 @@ const th: Record<I18nKey, string> = {
   'player.play_media_compact': 'สื่อ',
   'player.play_media_action': 'เล่นสื่อ',
   'player.add_media': 'เพิ่มสื่อ',
-  'player.play_start': 'เพิ่มลงคิว',
+  'player.play_start': 'เพิ่มลงเพลย์ลิสต์',
   'player.select_media': 'เลือกสื่อที่จะเล่น',
   'player.play_together': 'เล่นแบบซิงก์กัน',
   'player.play_speakers': 'ใช้เป็นลำโพง',

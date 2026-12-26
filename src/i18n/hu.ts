@@ -161,7 +161,7 @@ const hu: Record<I18nKey, string> = {
   'player.play_media_compact': 'Média',
   'player.play_media_action': 'Média lejátszása',
   'player.add_media': 'Média hozzáadása',
-  'player.play_start': 'Hozzáadás a sorhoz',
+  'player.play_start': 'Hozzáadás a listához',
   'player.select_media': 'Válaszd ki a lejátszandó médiát',
   'player.play_together': 'Szinkronizált lejátszás',
   'player.play_speakers': 'Használat hangszóróként',

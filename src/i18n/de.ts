@@ -257,7 +257,7 @@ const de: Record<I18nKey, string> = {
   'player.play_media_compact': 'Medien',
   'player.play_media_action': 'Medien abspielen',
   'player.add_media': 'Medien hinzufügen',
-  'player.play_start': 'Zur Wiedergabeliste',
+  'player.play_start': 'Zur Playlist hinzufügen',
   'player.select_media': 'Medium zum Abspielen auswählen',
   'player.play_together': 'Synchrone Wiedergabe',
   'player.play_speakers': 'Als Lautsprecher nutzen',

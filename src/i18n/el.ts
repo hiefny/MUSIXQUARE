@@ -163,7 +163,7 @@ const el: Record<I18nKey, string> = {
   'player.play_media_compact': 'Μέσα',
   'player.play_media_action': 'Αναπαραγωγή πολυμέσων',
   'player.add_media': 'Προσθήκη πολυμέσων',
-  'player.play_start': 'Προσθήκη στην ουρά',
+  'player.play_start': 'Προσθήκη στη λίστα',
   'player.select_media': 'Επιλέξτε πολυμέσα για αναπαραγωγή',
   'player.play_together': 'Συγχρονισμένη αναπαραγωγή',
   'player.play_speakers': 'Χρήση ως ηχείο',

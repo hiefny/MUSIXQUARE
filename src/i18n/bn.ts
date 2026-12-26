@@ -160,7 +160,7 @@ const bn: Record<I18nKey, string> = {
   'player.play_media_compact': 'মিডিয়া',
   'player.play_media_action': 'মিডিয়া চালান',
   'player.add_media': 'মিডিয়া যোগ করুন',
-  'player.play_start': 'সারিতে যোগ করুন',
+  'player.play_start': 'প্লেলিস্টে যোগ করুন',
   'player.select_media': 'চালানোর জন্য মিডিয়া বেছে নিন',
   'player.play_together': 'সিঙ্ক করে চালান',
   'player.play_speakers': 'স্পিকার হিসেবে ব্যবহার করুন',

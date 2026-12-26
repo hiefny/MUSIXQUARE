@@ -163,7 +163,7 @@ const bg: Record<I18nKey, string> = {
   'player.play_media_compact': 'Медия',
   'player.play_media_action': 'Пускане на медия',
   'player.add_media': 'Добавяне на медия',
-  'player.play_start': 'Добавяне към опашката',
+  'player.play_start': 'Добавяне към плейлиста',
   'player.select_media': 'Избери медия за възпроизвеждане',
   'player.play_together': 'Синхронно възпроизвеждане',
   'player.play_speakers': 'Използване като тонколона',

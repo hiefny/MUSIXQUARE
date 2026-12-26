@@ -164,7 +164,7 @@ const ro: Record<I18nKey, string> = {
   'player.play_media_compact': 'Media',
   'player.play_media_action': 'Redă conținut media',
   'player.add_media': 'Adaugă conținut media',
-  'player.play_start': 'Adaugă în coadă',
+  'player.play_start': 'Adaugă în listă',
   'player.select_media': 'Selectează conținutul de redat',
   'player.play_together': 'Redă sincronizat',
   'player.play_speakers': 'Folosește drept difuzor',

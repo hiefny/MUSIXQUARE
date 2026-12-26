@@ -159,7 +159,7 @@ const te: Record<I18nKey, string> = {
   'player.play_media_compact': 'మీడియా',
   'player.play_media_action': 'మీడియాను ప్లే చేయి',
   'player.add_media': 'మీడియాను జోడించు',
-  'player.play_start': 'క్యూలో జోడించు',
+  'player.play_start': 'ప్లేలిస్ట్‌కు జోడించు',
   'player.select_media': 'ప్లే చేయాల్సిన మీడియాను ఎంచుకోండి',
   'player.play_together': 'సింక్‌లో ప్లే చేయి',
   'player.play_speakers': 'స్పీకర్‌గా ఉపయోగించు',

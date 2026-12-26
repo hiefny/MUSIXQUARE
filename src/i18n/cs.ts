@@ -160,7 +160,7 @@ const cs: Record<I18nKey, string> = {
   'player.play_media_compact': 'Média',
   'player.play_media_action': 'Přehrát média',
   'player.add_media': 'Přidat média',
-  'player.play_start': 'Přidat do fronty',
+  'player.play_start': 'Přidat do seznamu',
   'player.select_media': 'Vyberte média k přehrání',
   'player.play_together': 'Přehrávat synchronizovaně',
   'player.play_speakers': 'Použít jako reproduktor',

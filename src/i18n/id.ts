@@ -256,7 +256,7 @@ const id: Record<I18nKey, string> = {
   'player.play_media_compact': 'Media',
   'player.play_media_action': 'Putar media',
   'player.add_media': 'Tambah media',
-  'player.play_start': 'Tambah ke antrean',
+  'player.play_start': 'Tambah ke daftar putar',
   'player.select_media': 'Pilih media untuk diputar',
   'player.play_together': 'Putar serentak',
   'player.play_speakers': 'Gunakan sebagai speaker',

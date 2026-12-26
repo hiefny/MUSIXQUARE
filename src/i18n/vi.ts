@@ -251,7 +251,7 @@ const vi: Record<I18nKey, string> = {
   'player.play_media_compact': 'Nội dung',
   'player.play_media_action': 'Phát nội dung',
   'player.add_media': 'Thêm nội dung',
-  'player.play_start': 'Thêm vào hàng đợi',
+  'player.play_start': 'Thêm vào danh sách',
   'player.select_media': 'Chọn nội dung để phát',
   'player.play_together': 'Phát đồng bộ',
   'player.play_speakers': 'Dùng làm loa',

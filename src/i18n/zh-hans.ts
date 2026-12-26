@@ -242,7 +242,7 @@ const zhHans: Record<I18nKey, string> = {
   'player.play_media_compact': '媒体',
   'player.play_media_action': '播放媒体',
   'player.add_media': '添加媒体',
-  'player.play_start': '添加到队列',
+  'player.play_start': '添加到播放列表',
   'player.select_media': '选择要播放的媒体',
   'player.play_together': '同步播放',
   'player.play_speakers': '用作音箱',
@@ -461,7 +461,7 @@ const zhHans: Record<I18nKey, string> = {
   'youtube.search_no_results': '没有找到视频',
   'youtube.search_failed': '无法搜索 YouTube\n请稍后再试',
   'youtube.search_limited': '目前无法搜索\n粘贴 YouTube 链接即可添加',
-  'youtube.search_selected': '所选视频可添加到队列',
+  'youtube.search_selected': '所选视频可添加到播放列表',
   'youtube.search_results': 'YouTube 搜索结果',
   'youtube.live_sync_warning': '直播难以精确同步',
 

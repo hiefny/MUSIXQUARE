@@ -157,7 +157,7 @@ const tr: Record<I18nKey, string> = {
   'player.play_media_compact': 'Medya',
   'player.play_media_action': 'Medyayı oynat',
   'player.add_media': 'Medya ekle',
-  'player.play_start': 'Sıraya ekle',
+  'player.play_start': 'Çalma listesine ekle',
   'player.select_media': 'Oynatılacak bir medya seç',
   'player.play_together': 'Senkronize oynat',
   'player.play_speakers': 'Hoparlör olarak kullan',
@@ -599,7 +599,7 @@ const tr: Record<I18nKey, string> = {
   'youtube.search_failed': "YouTube'da arama yapılamadı\nBirazdan tekrar dene",
   'youtube.search_limited':
     'Arama şu anda kullanılamıyor\nEklemek için bir YouTube bağlantısı yapıştır',
-  'youtube.search_selected': 'Seçilen videoyu sıraya ekleyebilirsin',
+  'youtube.search_selected': 'Seçilen videoyu çalma listesine ekleyebilirsin',
   'youtube.search_results': 'YouTube arama sonuçları',
   'youtube.live_sync_warning': 'Canlı yayınların tam olarak senkronize edilmesi zor olabilir',
 

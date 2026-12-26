@@ -568,7 +568,7 @@ const bg: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Отваряне на скрийнсейвъра',
   'chat.cmd_d_filter': 'Филтър за нецензурни думи',
   'chat.cmd_d_freeze': 'Замразяване на чата',
-  'chat.cmd_d_slowmode': 'Бавен режим (0 = изкл.)',
+  'chat.cmd_d_slowmode': 'Бавен режим (0\u00a0=\u00a0изкл.)',
   'chat.cmd_d_w': 'Лично съобщение',
   'chat.cmd_d_notice': 'Известие',
   'chat.cmd_d_nick': 'Промяна на псевдонима (изисква вход)',

@@ -541,7 +541,7 @@ const kn: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'ಸ್ಕ್ರೀನ್‌ಸೇವರ್ ತೆರೆಯಿರಿ',
   'chat.cmd_d_filter': 'ಅಸಭ್ಯ ಪದಗಳ ಫಿಲ್ಟರ್',
   'chat.cmd_d_freeze': 'ಚಾಟ್ ಸ್ಥಗಿತಗೊಳಿಸಿ',
-  'chat.cmd_d_slowmode': 'ನಿಧಾನ ಮೋಡ್ (0 = ಆಫ್)',
+  'chat.cmd_d_slowmode': 'ನಿಧಾನ ಮೋಡ್ (0\u00a0=\u00a0ಆಫ್)',
   'chat.cmd_d_w': 'ಖಾಸಗಿ ಸಂದೇಶ',
   'chat.cmd_d_notice': 'ಸೂಚನೆ',
   'chat.cmd_d_nick': 'ಅಡ್ಡಹೆಸರು ಬದಲಿಸಿ (ಸೈನ್ ಇನ್ ಅಗತ್ಯ)',

@@ -551,7 +551,7 @@ const en: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Open screensaver',
   'chat.cmd_d_filter': 'Profanity filter',
   'chat.cmd_d_freeze': 'Freeze chat',
-  'chat.cmd_d_slowmode': 'Slow mode (0 = off)',
+  'chat.cmd_d_slowmode': 'Slow mode (0\u00a0=\u00a0off)',
   'chat.cmd_d_w': 'Whisper',
   'chat.cmd_d_notice': 'Post a notice',
   'chat.cmd_d_nick': 'Change nickname (sign-in required)',

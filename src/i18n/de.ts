@@ -1035,7 +1035,7 @@ const de: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Bildschirmschoner öffnen',
   'chat.cmd_d_filter': 'Schimpfwortfilter',
   'chat.cmd_d_freeze': 'Chat sperren',
-  'chat.cmd_d_slowmode': 'Langsammodus (0 = aus)',
+  'chat.cmd_d_slowmode': 'Langsammodus (0\u00a0=\u00a0aus)',
   'chat.cmd_d_w': 'Private Nachricht',
   'chat.cmd_d_notice': 'Ankündigung',
   'chat.cmd_d_nick': 'Nickname ändern (Anmeldung erforderlich)',

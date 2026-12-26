@@ -546,7 +546,7 @@ const ta: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'திரைக்காப்பானைத் திற',
   'chat.cmd_d_filter': 'தகாத சொல் வடிகட்டி',
   'chat.cmd_d_freeze': 'அரட்டையை உறையவை',
-  'chat.cmd_d_slowmode': 'மெதுவான பயன்முறை (0 = முடக்கு)',
+  'chat.cmd_d_slowmode': 'மெதுவான பயன்முறை (0\u00a0=\u00a0முடக்கு)',
   'chat.cmd_d_w': 'தனிச் செய்தி',
   'chat.cmd_d_notice': 'அறிவிப்பு',
   'chat.cmd_d_nick': 'புனைப்பெயரை மாற்று (உள்நுழைவு தேவை)',

@@ -1030,7 +1030,7 @@ const ptBr: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Abrir protetor de tela',
   'chat.cmd_d_filter': 'Filtro de palavrões',
   'chat.cmd_d_freeze': 'Bloquear chat',
-  'chat.cmd_d_slowmode': 'Modo lento (0 = desativado)',
+  'chat.cmd_d_slowmode': 'Modo lento (0\u00a0=\u00a0desativado)',
   'chat.cmd_d_w': 'Mensagem privada',
   'chat.cmd_d_notice': 'Aviso',
   'chat.cmd_d_nick': 'Alterar apelido (é preciso entrar)',

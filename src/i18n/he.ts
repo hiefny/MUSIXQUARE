@@ -539,7 +539,7 @@ const he: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'פתיחת שומר המסך',
   'chat.cmd_d_filter': 'סינון שפה פוגענית',
   'chat.cmd_d_freeze': 'הקפאת הצ׳אט',
-  'chat.cmd_d_slowmode': 'מצב איטי (0 = כבוי)',
+  'chat.cmd_d_slowmode': 'מצב איטי (0\u00a0=\u00a0כבוי)',
   'chat.cmd_d_w': 'הודעה פרטית',
   'chat.cmd_d_notice': 'הכרזה',
   'chat.cmd_d_nick': 'שינוי כינוי (נדרשת התחברות)',

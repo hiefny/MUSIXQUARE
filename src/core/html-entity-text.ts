@@ -47,6 +47,7 @@ export function decodeHtmlEntityText(text: string): string {
   return text.replace(HTML_ENTITY_RE_G, (match, entity: string) => {
     if (entity[0] === '#') return decodeNumericEntity(entity) ?? match;
     const name = entity.toLowerCase();
-    return Object.hasOwn(ENTITIES, name) ? (ENTITIES[name] ?? match) : match;
+    // The app runs this too, on TV browsers without Object.hasOwn.
+    return Object.prototype.hasOwnProperty.call(ENTITIES, name) ? (ENTITIES[name] ?? match) : match;
   });
 }

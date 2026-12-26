@@ -999,7 +999,7 @@ const id: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Buka screensaver',
   'chat.cmd_d_filter': 'Filter kata kasar',
   'chat.cmd_d_freeze': 'Kunci chat',
-  'chat.cmd_d_slowmode': 'Mode lambat (0 = nonaktif)',
+  'chat.cmd_d_slowmode': 'Mode lambat (0\u00a0=\u00a0nonaktif)',
   'chat.cmd_d_w': 'Pesan pribadi',
   'chat.cmd_d_notice': 'Pengumuman',
   'chat.cmd_d_nick': 'Ubah nama panggilan (perlu masuk)',

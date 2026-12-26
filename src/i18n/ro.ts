@@ -570,7 +570,7 @@ const ro: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Deschide economizorul de ecran',
   'chat.cmd_d_filter': 'Filtru de limbaj nepotrivit',
   'chat.cmd_d_freeze': 'Blochează chatul',
-  'chat.cmd_d_slowmode': 'Mod lent (0 = oprit)',
+  'chat.cmd_d_slowmode': 'Mod lent (0\u00a0=\u00a0oprit)',
   'chat.cmd_d_w': 'Trimite o șoaptă',
   'chat.cmd_d_notice': 'Anunț',
   'chat.cmd_d_nick': 'Schimbă pseudonimul (necesită autentificare)',

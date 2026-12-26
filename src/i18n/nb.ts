@@ -559,7 +559,7 @@ const nb: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Åpne skjermsparer',
   'chat.cmd_d_filter': 'Banneordfilter',
   'chat.cmd_d_freeze': 'Frys chatten',
-  'chat.cmd_d_slowmode': 'Sakte modus (0 = av)',
+  'chat.cmd_d_slowmode': 'Sakte modus (0\u00a0=\u00a0av)',
   'chat.cmd_d_w': 'Privat melding',
   'chat.cmd_d_notice': 'Varsel',
   'chat.cmd_d_nick': 'Endre kallenavn (krever innlogging)',

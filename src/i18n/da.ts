@@ -562,7 +562,7 @@ const da: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Åbn pauseskærm',
   'chat.cmd_d_filter': 'Bandeordsfilter',
   'chat.cmd_d_freeze': 'Frys chatten',
-  'chat.cmd_d_slowmode': 'Langsom tilstand (0 = fra)',
+  'chat.cmd_d_slowmode': 'Langsom tilstand (0\u00a0=\u00a0fra)',
   'chat.cmd_d_w': 'Privat besked',
   'chat.cmd_d_notice': 'Meddelelse',
   'chat.cmd_d_nick': 'Skift kaldenavn (kræver login)',

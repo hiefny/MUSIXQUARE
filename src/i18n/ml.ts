@@ -542,7 +542,7 @@ const ml: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'സ്ക്രീൻസേവർ തുറക്കുക',
   'chat.cmd_d_filter': 'അശ്ലീലവാക്ക് ഫിൽട്ടർ',
   'chat.cmd_d_freeze': 'ചാറ്റ് മരവിപ്പിക്കുക',
-  'chat.cmd_d_slowmode': 'സ്ലോ മോഡ് (0 = ഓഫ്)',
+  'chat.cmd_d_slowmode': 'സ്ലോ മോഡ് (0\u00a0=\u00a0ഓഫ്)',
   'chat.cmd_d_w': 'സ്വകാര്യ സന്ദേശം',
   'chat.cmd_d_notice': 'അറിയിപ്പ്',
   'chat.cmd_d_nick': 'വിളിപ്പേര് മാറ്റുക (സൈൻ ഇൻ ആവശ്യമാണ്)',

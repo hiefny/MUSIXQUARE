@@ -560,7 +560,7 @@ const cs: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Otevřít spořič obrazovky',
   'chat.cmd_d_filter': 'Filtr nevhodných slov',
   'chat.cmd_d_freeze': 'Uzamknout chat',
-  'chat.cmd_d_slowmode': 'Pomalý režim (0 = vypnuto)',
+  'chat.cmd_d_slowmode': 'Pomalý režim (0\u00a0=\u00a0vypnuto)',
   'chat.cmd_d_w': 'Soukromá zpráva',
   'chat.cmd_d_notice': 'Oznámení',
   'chat.cmd_d_nick': 'Změnit přezdívku (vyžaduje přihlášení)',

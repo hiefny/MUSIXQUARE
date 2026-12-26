@@ -567,7 +567,7 @@ const ms: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Buka penyelamat skrin',
   'chat.cmd_d_filter': 'Penapis kata kesat',
   'chat.cmd_d_freeze': 'Bekukan sembang',
-  'chat.cmd_d_slowmode': 'Mod perlahan (0 = mati)',
+  'chat.cmd_d_slowmode': 'Mod perlahan (0\u00a0=\u00a0mati)',
   'chat.cmd_d_w': 'Bisikan',
   'chat.cmd_d_notice': 'Notis',
   'chat.cmd_d_nick': 'Tukar nama panggilan (perlu log masuk)',

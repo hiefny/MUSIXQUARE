@@ -538,7 +538,7 @@ const gu: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'સ્ક્રીનસેવર ખોલો',
   'chat.cmd_d_filter': 'અપશબ્દ ફિલ્ટર',
   'chat.cmd_d_freeze': 'ચૅટ સ્થગિત કરો',
-  'chat.cmd_d_slowmode': 'ધીમો મોડ (0 = બંધ)',
+  'chat.cmd_d_slowmode': 'ધીમો મોડ (0\u00a0=\u00a0બંધ)',
   'chat.cmd_d_w': 'ખાનગી સંદેશ',
   'chat.cmd_d_notice': 'સૂચના',
   'chat.cmd_d_nick': 'ઉપનામ બદલો (સાઇન ઇન જરૂરી)',

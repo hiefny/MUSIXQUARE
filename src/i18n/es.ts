@@ -1035,7 +1035,7 @@ const es: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Abrir salvapantallas',
   'chat.cmd_d_filter': 'Filtro de lenguaje ofensivo',
   'chat.cmd_d_freeze': 'Bloquear el chat',
-  'chat.cmd_d_slowmode': 'Modo lento (0 = desactivado)',
+  'chat.cmd_d_slowmode': 'Modo lento (0\u00a0=\u00a0desactivado)',
   'chat.cmd_d_w': 'Mensaje privado',
   'chat.cmd_d_notice': 'Aviso',
   'chat.cmd_d_nick': 'Cambiar apodo (requiere iniciar sesión)',

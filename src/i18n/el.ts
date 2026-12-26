@@ -574,7 +574,7 @@ const el: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Άνοιγμα προφύλαξης οθόνης',
   'chat.cmd_d_filter': 'Φίλτρο ακατάλληλων λέξεων',
   'chat.cmd_d_freeze': 'Κλείδωμα συνομιλίας',
-  'chat.cmd_d_slowmode': 'Αργή λειτουργία (0 = ανενεργή)',
+  'chat.cmd_d_slowmode': 'Αργή λειτουργία (0\u00a0=\u00a0ανενεργή)',
   'chat.cmd_d_w': 'Ιδιωτικό μήνυμα',
   'chat.cmd_d_notice': 'Ανακοίνωση',
   'chat.cmd_d_nick': 'Αλλαγή ψευδωνύμου (απαιτείται σύνδεση)',

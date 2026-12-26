@@ -546,7 +546,7 @@ const fa: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'باز کردن محافظ صفحه',
   'chat.cmd_d_filter': 'پالایش واژه‌های نامناسب',
   'chat.cmd_d_freeze': 'قفل کردن گفت‌وگو',
-  'chat.cmd_d_slowmode': 'حالت آهسته (0 = خاموش)',
+  'chat.cmd_d_slowmode': 'حالت آهسته (0\u00a0=\u00a0خاموش)',
   'chat.cmd_d_w': 'پیام خصوصی',
   'chat.cmd_d_notice': 'اعلان',
   'chat.cmd_d_nick': 'تغییر نام مستعار (نیاز به ورود)',

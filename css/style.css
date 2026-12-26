@@ -5989,7 +5989,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .nav-item span {
     display: block;
-    max-width: 100%;
+    max-width: calc(100% + 4px);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -6002,6 +6002,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        the tab keeps its height. */
     padding-block: 0.3em;
     margin-block: -0.3em;
+    /* The same at the sides, where some scripts reach past a letter's width. */
+    padding-inline: 2px;
+    margin-inline: -2px;
     /* Inactive text: adaptive.grey600 */
     color: #6b7684;
   }
@@ -6621,6 +6624,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Without a nickname the label asks for one, in words that may need a
      second line. */
   .account-dialog-title-edit-label.is-prompt {
+    /* Two lines fill the button; the room above and below stays outside them. */
+    margin-block: 0;
     overflow: visible;
     white-space: normal;
     text-align: start;
@@ -13538,6 +13543,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .setup-card-mt-8-row {
     margin-top: 8px;
     flex-wrap: wrap;
+  }
+
+  /* Without spaces a Japanese label would break inside its word. */
+  html:lang(ja) .setup-card-mt-8-row > button {
+    word-break: keep-all;
   }
 
   .setup-mt-0 {

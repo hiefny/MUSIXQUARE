@@ -563,7 +563,7 @@ const sv: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Öppna skärmsläckaren',
   'chat.cmd_d_filter': 'Svordomsfilter',
   'chat.cmd_d_freeze': 'Frys chatten',
-  'chat.cmd_d_slowmode': 'Långsamt läge (0 = av)',
+  'chat.cmd_d_slowmode': 'Långsamt läge (0\u00a0=\u00a0av)',
   'chat.cmd_d_w': 'Viska',
   'chat.cmd_d_notice': 'Anslag',
   'chat.cmd_d_nick': 'Ändra smeknamn (kräver inloggning)',

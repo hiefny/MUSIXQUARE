@@ -551,7 +551,7 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'اسکرین سیور کھولیں',
   'chat.cmd_d_filter': 'نامناسب الفاظ کا فلٹر',
   'chat.cmd_d_freeze': 'چیٹ منجمد کریں',
-  'chat.cmd_d_slowmode': 'سست موڈ (0 = آف)',
+  'chat.cmd_d_slowmode': 'سست موڈ (0\u00a0=\u00a0آف)',
   'chat.cmd_d_w': 'نجی پیغام',
   'chat.cmd_d_notice': 'اطلاع',
   'chat.cmd_d_nick': 'عرفی نام بدلیں (سائن ان ضروری ہے)',

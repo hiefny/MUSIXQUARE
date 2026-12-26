@@ -566,7 +566,7 @@ const hu: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Képernyőkímélő megnyitása',
   'chat.cmd_d_filter': 'Trágárságszűrő',
   'chat.cmd_d_freeze': 'Csevegés zárolása',
-  'chat.cmd_d_slowmode': 'Lassú mód (0 = ki)',
+  'chat.cmd_d_slowmode': 'Lassú mód (0\u00a0=\u00a0ki)',
   'chat.cmd_d_w': 'Privát üzenet',
   'chat.cmd_d_notice': 'Közlemény',
   'chat.cmd_d_nick': 'Becenév módosítása (bejelentkezés szükséges)',

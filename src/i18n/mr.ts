@@ -538,7 +538,7 @@ const mr: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'स्क्रीनसेव्हर उघडा',
   'chat.cmd_d_filter': 'अपशब्द फिल्टर',
   'chat.cmd_d_freeze': 'चॅट गोठवा',
-  'chat.cmd_d_slowmode': 'स्लो मोड (0 = बंद)',
+  'chat.cmd_d_slowmode': 'स्लो मोड (0\u00a0=\u00a0बंद)',
   'chat.cmd_d_w': 'खासगी संदेश',
   'chat.cmd_d_notice': 'सूचना',
   'chat.cmd_d_nick': 'टोपणनाव बदला (साइन इन आवश्यक)',

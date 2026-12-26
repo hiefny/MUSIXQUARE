@@ -1024,7 +1024,7 @@ const fr: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Ouvrir l’économiseur d’écran',
   'chat.cmd_d_filter': 'Filtre des propos grossiers',
   'chat.cmd_d_freeze': 'Verrouiller le chat',
-  'chat.cmd_d_slowmode': 'Mode lent (0 = désactivé)',
+  'chat.cmd_d_slowmode': 'Mode lent (0\u00a0=\u00a0désactivé)',
   'chat.cmd_d_w': 'Message privé',
   'chat.cmd_d_notice': 'Annonce',
   'chat.cmd_d_nick': 'Modifier le pseudo (connexion requise)',

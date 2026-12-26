@@ -980,7 +980,7 @@ const vi: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Mở trình bảo vệ màn hình',
   'chat.cmd_d_filter': 'Bộ lọc ngôn từ thô tục',
   'chat.cmd_d_freeze': 'Khóa trò chuyện',
-  'chat.cmd_d_slowmode': 'Chế độ chậm (0 = tắt)',
+  'chat.cmd_d_slowmode': 'Chế độ chậm (0\u00a0=\u00a0tắt)',
   'chat.cmd_d_w': 'Tin riêng',
   'chat.cmd_d_notice': 'Thông báo',
   'chat.cmd_d_nick': 'Đổi biệt danh (cần đăng nhập)',

@@ -1141,7 +1141,7 @@ interface SubTitleCrawl {
   readonly cacheKey: string;
   /** True until the server has answered for a list that was opened. */
   askServer: boolean;
-  readonly resume: () => void;
+  readonly goOn: () => void;
 }
 
 /** One list is crawled at a time, which is what keeps the requests slow. */
@@ -1156,7 +1156,7 @@ function resumeWaitingSubTitleCrawls(): void {
   while (!_subTitleCrawl && _waitingSubTitleCrawls.size > 0) {
     const [cacheKey, crawl] = [..._waitingSubTitleCrawls].pop()!;
     _waitingSubTitleCrawls.delete(cacheKey);
-    crawl.resume();
+    crawl.goOn();
   }
 }
 
@@ -1255,7 +1255,7 @@ export async function fetchPlaylistSubTitles(
     abort,
     cacheKey,
     askServer: options?.askServer || sameList?.askServer || false,
-    resume: () => {
+    goOn: () => {
       fetchPlaylistSubTitles(playlistId, expectedIds, {
         ...options,
         askServer: crawl.askServer,

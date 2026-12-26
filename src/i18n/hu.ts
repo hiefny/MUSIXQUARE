@@ -463,7 +463,7 @@ const hu: Record<I18nKey, string> = {
   'chat.placeholder': "Üzenet vagy '/' a parancsokhoz...",
   'chat.input_label': 'Csevegőüzenet',
   'chat.send': 'Üzenet küldése',
-  'chat.start': 'Küldj egy üzenetet a kezdéshez!',
+  'chat.start': 'Küldd el az első üzenetet!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'A csevegési jogosultságod korlátozott',

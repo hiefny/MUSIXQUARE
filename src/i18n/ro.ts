@@ -468,7 +468,7 @@ const ro: Record<I18nKey, string> = {
   'chat.placeholder': "Mesaj sau '/' pentru comenzi...",
   'chat.input_label': 'Mesaj de chat',
   'chat.send': 'Trimite mesajul',
-  'chat.start': 'Trimite un mesaj pentru a începe!',
+  'chat.start': 'Trimite primul mesaj!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Accesul tău la chat este restricționat',

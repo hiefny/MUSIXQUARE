@@ -895,7 +895,7 @@ const ja: Record<I18nKey, string> = {
   'chat.placeholder': 'メッセージ、または「/」でコマンドを入力...',
   'chat.input_label': 'チャットメッセージ',
   'chat.send': 'メッセージを送信',
-  'chat.start': 'メッセージを送ってみましょう！',
+  'chat.start': 'メッセージを送りましょう！',
   'chat.muted_placeholder': 'チャットが制限されています',
   'chat.cmd_frozen': 'チャットをロックしました',
   'chat.cmd_unfrozen': 'チャットのロックを解除しました',

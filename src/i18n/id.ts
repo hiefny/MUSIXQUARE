@@ -893,7 +893,7 @@ const id: Record<I18nKey, string> = {
   'chat.placeholder': 'Pesan atau / untuk perintah...',
   'chat.input_label': 'Pesan chat',
   'chat.send': 'Kirim pesan',
-  'chat.start': 'Ketik sesuatu untuk memulai!',
+  'chat.start': 'Kirim pesan pertama!',
   'chat.muted_placeholder': 'Chat Anda dibatasi',
   'chat.cmd_frozen': 'Chat telah dikunci',
   'chat.cmd_unfrozen': 'Chat telah dibuka kembali',

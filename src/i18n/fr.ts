@@ -917,7 +917,7 @@ const fr: Record<I18nKey, string> = {
   'chat.placeholder': 'Message ou / pour afficher les commandes…',
   'chat.input_label': 'Message du chat',
   'chat.send': 'Envoyer le message',
-  'chat.start': 'Envoyez le premier message !',
+  'chat.start': 'Envoyez un message !',
   'chat.muted_placeholder': 'Vous ne pouvez pas écrire dans le chat',
   'chat.cmd_frozen': 'Le chat a été verrouillé',
   'chat.cmd_unfrozen': 'Le chat a été déverrouillé',

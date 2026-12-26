@@ -434,7 +434,7 @@ const th: Record<I18nKey, string> = {
   'chat.placeholder': 'ข้อความ หรือ / สำหรับคำสั่ง...',
   'chat.input_label': 'ข้อความแชต',
   'chat.send': 'ส่งข้อความ',
-  'chat.start': 'ส่งข้อความแรกเพื่อเริ่มแชตกันเลย!',
+  'chat.start': 'ส่งข้อความเพื่อเริ่มแชตเลย!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'ส่งข้อความในแชตไม่ได้',

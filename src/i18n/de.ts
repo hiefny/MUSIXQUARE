@@ -927,7 +927,7 @@ const de: Record<I18nKey, string> = {
   'chat.placeholder': 'Nachricht oder / für Befehle...',
   'chat.input_label': 'Chatnachricht',
   'chat.send': 'Nachricht senden',
-  'chat.start': 'Schreibe etwas, um anzufangen!',
+  'chat.start': 'Schreibe eine Nachricht!',
   'chat.muted_placeholder': 'Du kannst in diesem Chat keine Nachrichten senden',
   'chat.cmd_frozen': 'Chat wurde gesperrt',
   'chat.cmd_unfrozen': 'Chat wurde entsperrt',

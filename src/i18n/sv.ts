@@ -463,7 +463,7 @@ const sv: Record<I18nKey, string> = {
   'chat.placeholder': "Meddelande eller '/' för kommandon…",
   'chat.input_label': 'Chattmeddelande',
   'chat.send': 'Skicka meddelande',
-  'chat.start': 'Skicka det första meddelandet!',
+  'chat.start': 'Skicka ett meddelande!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Din chatt är begränsad',

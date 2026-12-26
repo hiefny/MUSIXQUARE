@@ -465,7 +465,7 @@ const pl: Record<I18nKey, string> = {
   'chat.placeholder': 'Wiadomość lub /, aby wyświetlić polecenia…',
   'chat.input_label': 'Wiadomość na czacie',
   'chat.send': 'Wyślij',
-  'chat.start': 'Napisz coś, aby rozpocząć czat!',
+  'chat.start': 'Napisz coś na czacie!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Nie możesz wysyłać wiadomości na tym czacie',

@@ -466,7 +466,7 @@ const ms: Record<I18nKey, string> = {
   'chat.placeholder': "Mesej atau '/' untuk perintah...",
   'chat.input_label': 'Mesej sembang',
   'chat.send': 'Hantar mesej',
-  'chat.start': 'Hantar mesej untuk bermula!',
+  'chat.start': 'Hantar mesej pertama!',
 
   // ─── Perintah Sembang ────────────────────────────────────────────
   'chat.muted_placeholder': 'Sembang anda disekat',

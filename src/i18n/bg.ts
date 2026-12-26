@@ -465,7 +465,7 @@ const bg: Record<I18nKey, string> = {
   'chat.placeholder': 'Съобщение или „/“ за команди...',
   'chat.input_label': 'Съобщение в чата',
   'chat.send': 'Изпращане на съобщение',
-  'chat.start': 'Изпрати първото съобщение!',
+  'chat.start': 'Изпрати съобщение!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Достъпът ти до чата е ограничен',

@@ -445,7 +445,7 @@ const te: Record<I18nKey, string> = {
   'chat.placeholder': "సందేశం లేదా కమాండ్‌ల కోసం '/'...",
   'chat.input_label': 'చాట్ సందేశం',
   'chat.send': 'సందేశాన్ని పంపు',
-  'chat.start': 'ప్రారంభించడానికి సందేశాన్ని పంపండి!',
+  'chat.start': 'మొదటి సందేశాన్ని పంపండి!',
 
   // ─── Chat Commands ───────────────────────────────────────────────
   'chat.muted_placeholder': 'మీ చాట్ పరిమితం చేయబడింది',

@@ -223,9 +223,9 @@ describe('one-line copy fits its line', () => {
     expect(await tooWide('player.wait_for_media_hint', 400, width)).toEqual([]);
   }, 60_000);
 
-  it('invites to the chat on a 360px phone', async () => {
+  it('invites to the chat on a 320px phone', async () => {
     // .play-secondary-area's 24px sides, .chat-preview-btn { padding: 0 20px },
     // the 20px icon and the 12px gap.
-    expect(await tooWide('chat.start', 600, 360 - 2 * 24 - 2 * 20 - 20 - 12)).toEqual([]);
+    expect(await tooWide('chat.start', 600, 320 - 2 * 24 - 2 * 20 - 20 - 12)).toEqual([]);
   }, 60_000);
 });

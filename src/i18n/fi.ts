@@ -606,7 +606,6 @@ const fi: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'TOISTA NAPAUTTAMALLA',
   'youtube.added_to_playlist': 'Lisätty soittolistalle',
   'youtube.loading_large_playlist': 'Ladataan suurta soittolistaa…',
-  'youtube.indexing_playlist': 'Analysoidaan soittolistan kohteita…',
   'youtube.search_button': 'Hae',
   'youtube.search_prompt': 'Etsi videoita painamalla Enter tai Hae',
   'youtube.search_prompt_long': 'Hae 120 ensimmäisellä merkillä painamalla Enter tai Hae',

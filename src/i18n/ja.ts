@@ -482,7 +482,6 @@ const ja: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'タップして再生',
   'youtube.added_to_playlist': '再生リストに追加しました',
   'youtube.loading_large_playlist': '大きな再生リストを読み込み中...',
-  'youtube.indexing_playlist': '再生リスト項目を解析中...',
   'youtube.search_button': '検索',
   'youtube.search_prompt': 'Enterまたは検索を押して動画を探してください',
   'youtube.search_prompt_long': 'Enterまたは検索を押すと、最初の120文字で検索します',

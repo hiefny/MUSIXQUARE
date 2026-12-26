@@ -493,7 +493,6 @@ const de: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'ZUM ABSPIELEN TIPPEN',
   'youtube.added_to_playlist': 'Zur Playlist hinzugefügt',
   'youtube.loading_large_playlist': 'Große Playlist wird geladen...',
-  'youtube.indexing_playlist': 'Playlist-Einträge werden analysiert...',
   'youtube.search_button': 'Suchen',
   'youtube.search_prompt': 'Drücke die Eingabetaste oder „Suchen“, um Videos zu finden',
   'youtube.search_prompt_long':

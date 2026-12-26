@@ -593,7 +593,6 @@ const tr: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'OYNATMAK İÇİN DOKUN',
   'youtube.added_to_playlist': 'Çalma listesine eklendi',
   'youtube.loading_large_playlist': 'Büyük çalma listesi yükleniyor...',
-  'youtube.indexing_playlist': 'Çalma listesi analiz ediliyor...',
   'youtube.search_button': 'Ara',
   'youtube.search_prompt': "Video bulmak için Enter'a veya 'Ara'ya bas",
   'youtube.search_prompt_long': "İlk 120 karakterle aramak için Enter'a veya 'Ara'ya bas",

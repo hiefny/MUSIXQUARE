@@ -460,8 +460,6 @@ import {
   setYouTubeSubIndex,
   setSubItemsLoadError,
   updateSubItemIds,
-  isYtIndexing,
-  clearYtIndexingSession,
   isYtPrimed,
   setYtPrimed,
   setYtPriming,
@@ -1890,23 +1888,8 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
   setCachedYtDuration(0); // Reset duration cache
   const wasInYouTube = isPlaybackModeYouTube();
   // Preservation: do not reset sub-index to -1 if we are or will be in YouTube mode.
-  // This prevents clobbering the sub-index 0 set during the indexing callback.
-  if (!wasInYouTube && !isCompatIdle() && !isYtIndexing()) {
+  if (!wasInYouTube && !isCompatIdle()) {
     setYouTubeSubIndex(-1);
-  }
-  // Unconditionally clear any in-flight indexing session. stopYouTubeMode is
-  // the teardown owner for indexing: every real mode exit (stop button, track
-  // switch, load timeout, API-script failure) routes through here, and the
-  // arming load re-arms its own session AFTER its transient stop
-  // (clear-then-arm inside loadYouTubeVideo), so there is no session this
-  // could legitimately spare. Placed after the sub-index preservation check
-  // above so that check's isYtIndexing() term keeps its read-before-clear
-  // semantics within this function.
-  if (isYtIndexing()) {
-    clearYtIndexingSession();
-    // Hide the loader the cleared session showed; gated on an actual clear so
-    // a plain track switch can't stomp the incoming flow's loader.
-    showLoader(false);
   }
   setPendingAutoSyncOnReady(false); // Clear pending URL-input sync if any
 
@@ -1948,8 +1931,6 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
   setYtPriming(false);
   setYtPrimeBouncePending(false);
   setYtAutoplayIntent(false);
-  // Scope disposal at the top owns the namespaced indexing poll. Clear the
-  // page-global scrape timers separately.
   clearManagedTimer('yt-scrape-poll');
   clearManagedTimer('yt-scrape-safety');
   clearSnapshotRetries();
@@ -3950,7 +3931,7 @@ export function initYouTube(): void {
    * without it, this device adds the entry itself.
    */
   function _addYouTubeToPlaylist(
-    videoId: string | null,
+    videoId: string,
     playlistId: string | null,
     title: string,
     url: string,
@@ -3966,44 +3947,26 @@ export function initYouTube(): void {
     targetSlot?: number,
   ): QueueItemId {
     const playlist = getState('playlist.items') || [];
-    const manifestSelectedIndex =
-      videoId && completeManifestVideoIds ? completeManifestVideoIds.indexOf(videoId) : -1;
+    const manifestSelectedIndex = completeManifestVideoIds
+      ? completeManifestVideoIds.indexOf(videoId)
+      : -1;
     const initialSubIndex = manifestSelectedIndex >= 0 ? manifestSelectedIndex : 0;
 
-    // Safety: If this is a playlist load but we have a videoId (resolved from indexing),
-    // force single-video mode so the iframe's native playlist engine never runs.
-    const finalVideoId = videoId;
-    let finalPlaylistId = playlistId;
-    if (finalVideoId && finalPlaylistId) {
-      finalPlaylistId = null;
-      log.debug(
-        `[YouTube Index-Add] Forcing single-video mode for playlist ${playlistId} starting with ${videoId}`,
-      );
-    }
-
-    // Only auto-expand the row when sub-items are actually indexed (length > 1).
-    // The deferred-add path pre-populates subMap with a single-item placeholder
-    // [entryVideoId]; before this guard, those rows auto-expanded into a
-    // sub-list of 1 row with no title, which renders as "불러오는 중..." via
-    // playlist-view's video_fallback string. Guests don't auto-expand at all
-    // (PLAYLIST_UPDATE doesn't carry isExpanded), so the result was a visible
-    // host/guest mismatch where the host showed a "loading…" sub-item and the
-    // guest showed just the playlist row title. Holding the row collapsed
-    // until indexing actually populates the full list keeps both sides in sync.
+    // Auto-expand only a list of two videos or more: a list of one has nothing
+    // to choose from.
     const subMapForExpand = getState('youtube.subItemsMap') || {};
     const hasIndexedSubItems = !!playlistId && (subMapForExpand[playlistId]?.ids?.length || 0) > 1;
     const playlistWasEmpty = playlist.length === 0;
-    const isIdle = (isCompatIdle() && playlistWasEmpty) || isYtIndexing();
+    const isIdle = isCompatIdle() && playlistWasEmpty;
     const queueItemId = createQueueItemId();
     const newTrack: PlaylistItem = {
       queueItemId,
       type: 'youtube',
       name: title,
       title: title,
-      videoId: finalVideoId || null,
-      // Preserve original playlistId in state so the playlist UI can still
-      // show the sub-item list even when single-video mode is enforced for
-      // iframe load. finalPlaylistId (null) is used only for broadcast/load.
+      videoId,
+      // The row keeps its playlistId so the playlist UI can show the sub-item
+      // list. The iframe, here and on every guest, gets the one video alone.
       playlistId: playlistId || null,
       isExpanded: hasIndexedSubItems,
     };
@@ -4013,7 +3976,7 @@ export function initYouTube(): void {
       const existingIds = subMap[playlistId]?.ids || [];
       // Preserve already-indexed source data while an async PRO mutation
       // publishes the projected playlist row.
-      if (videoId && existingIds.length <= 1) {
+      if (existingIds.length <= 1) {
         updateSubItemIds(playlistId, [videoId]);
       }
     }
@@ -4072,9 +4035,8 @@ export function initYouTube(): void {
         return queueItemId;
       }
 
-      // A playlist-only link added while another track is active may not yet
-      // have a concrete entry video. Never leak that row into the ephemeral
-      // legacy queue: it would disappear on refresh and diverge from peers.
+      // Never leak a row the PRO room did not take into the ephemeral legacy
+      // queue: it would disappear on refresh and diverge from peers.
       showToast(t('youtube.fetch_failed'));
       return queueItemId;
     }
@@ -4105,14 +4067,13 @@ export function initYouTube(): void {
     // condition misfired when the user had already loaded local tracks but
     // hadn't pressed play yet, so
     // adding a YouTube link jumped playback to it instead of queuing.
-    // isYtIndexing keeps its original behavior (mid-index re-add path).
     if (isIdle) {
       setState('player.isFirstTrackLoad', false);
       setPlaybackTrackMeta(getPlaybackSelectionTrackMeta(newTrack));
       setYouTubeSubIndex(initialSubIndex); // Initialize only a newly active track.
 
       // Load YouTube with autoplay=FALSE for sync coordination.
-      loadYouTubeVideo(finalVideoId, finalPlaylistId, false, initialSubIndex);
+      loadYouTubeVideo(videoId, null, false, initialSubIndex);
       // Adding a YT entry while IDLE = fresh other-to-yt scenario: host and
       // guests both go through iframe init + first BUFFERING/CUED together,
       // so STAGE2 (2s) is enough. Mark explicitly so we don't fall into the
@@ -4122,7 +4083,7 @@ export function initYouTube(): void {
         zeroStart: true,
         targetTime: 0,
         subIndex: initialSubIndex,
-        videoId: finalVideoId || undefined,
+        videoId,
         skipSeek: true,
       });
       selectQueueItemById(queueItemId);
@@ -4157,12 +4118,8 @@ export function initYouTube(): void {
       if (isIdle) {
         broadcast({
           type: MSG.YOUTUBE_PLAY,
-          // Use the single-video-mode-forced IDs so guests receive the same
-          // playlist intent host is operating under. handlers.ts reapplies
-          // the safeguard, but broadcasting the authoritative pair keeps
-          // the payload self-consistent for debugging and future fanout paths.
-          videoId: finalVideoId,
-          playlistId: finalPlaylistId,
+          videoId,
+          playlistId: null,
           queueItemId,
           // autoplay=false: guest also loads without iframe auto-start and
           // waits for host's hostPlayAt broadcast from scheduleYtAutoSync.
@@ -4542,8 +4499,7 @@ export function initYouTube(): void {
       }
     }
 
-    // A persistent PRO playlist needs one concrete entry video. Resolve it
-    // without borrowing the hidden iframe indexer, which stops active media.
+    // A persistent PRO playlist needs one concrete entry video.
     if (playlistId && _resolveAndAddProPlaylist(playlistId, titleText, sourceUrl, videoId)) {
       return;
     }
@@ -4552,7 +4508,8 @@ export function initYouTube(): void {
       resolveAndAddStandardPlaylist(playlistId, titleText, sourceUrl, videoId);
       return;
     }
-    _addYouTubeToPlaylist(videoId, null, titleText, sourceUrl);
+    // Without a list, the link checked above names a video.
+    _addYouTubeToPlaylist(videoId!, null, titleText, sourceUrl);
   });
 
   // YouTube refresh display (from tab switch)
@@ -4767,7 +4724,8 @@ export function initYouTube(): void {
       resolveAndAddStandardPlaylist(playlistId, title, url, videoId);
       return;
     }
-    _addYouTubeToPlaylist(videoId, null, title, url);
+    // Without a list, the link checked above names a video.
+    _addYouTubeToPlaylist(videoId!, null, title, url);
   }
   bus.on('youtube:load-from-chat', (url, title) => addYouTubeLink(url, true, title));
   bus.on('youtube:queue-video', (videoId, live) =>

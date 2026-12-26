@@ -1182,7 +1182,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       expect(report.findings.join('\n')).toMatch(
         /UNSANCTIONED header loader default holder write \(RO-47\): src\/ui\/background-sync\.ts has 3/u,
       );
-      expect(report.defaultLoaderWrites).toBe(73 + 3);
+      expect(report.defaultLoaderWrites).toBe(69 + 3);
     });
 
     it('counts a holder ID that a branch or a name can leave undefined', () => {
@@ -1214,13 +1214,15 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
       expect(report.findings.join('\n')).toMatch(
         /UNSANCTIONED header loader default holder write \(RO-47\): src\/ui\/background-sync\.ts has 4/u,
       );
-      expect(report.defaultLoaderWrites).toBe(73 + 4);
+      expect(report.defaultLoaderWrites).toBe(69 + 4);
     });
 
     it('fails a raised count in an allowlisted file and a writer that disappears', () => {
       const findings = findingsOf(
         withSources((sources) => {
-          replaceIn(sources, 'src/youtube/player.ts', '    showLoader(false);', '    void 0;');
+          for (let write = 0; write < 2; write += 1) {
+            replaceIn(sources, 'src/storage/storage.ts', 'showLoader(false);', 'void 0;');
+          }
           replaceIn(
             sources,
             'src/storage/recovery.ts',
@@ -1230,7 +1232,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
         }),
       );
       expect(findings).toMatch(
-        /STALE BASELINE header loader default holder write \(RO-47\): src\/youtube\/player\.ts has 0 - remove its entry/u,
+        /STALE BASELINE header loader default holder write \(RO-47\): src\/storage\/storage\.ts has 0 - remove its entry/u,
       );
       expect(findings).toMatch(
         /RATCHET REGRESSION header loader default holder write \(RO-47\): src\/storage\/recovery\.ts has 3, baseline 2/u,

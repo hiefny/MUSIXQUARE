@@ -456,7 +456,6 @@ const zhHans: Record<I18nKey, string> = {
   'youtube.tap_to_play': '点按播放',
   'youtube.added_to_playlist': '已添加到播放列表',
   'youtube.loading_large_playlist': '正在加载大型播放列表...',
-  'youtube.indexing_playlist': '正在分析播放列表条目...',
   'youtube.search_button': '搜索',
   'youtube.search_prompt': '按 Enter 或点击“搜索”查找视频',
   'youtube.search_prompt_long': '按 Enter 或点击“搜索”，将用前 120 个字符搜索',

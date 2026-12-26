@@ -487,7 +487,6 @@ const id: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'KETUK UNTUK MEMUTAR',
   'youtube.added_to_playlist': 'Ditambahkan ke daftar putar',
   'youtube.loading_large_playlist': 'Memuat daftar putar besar...',
-  'youtube.indexing_playlist': 'Menganalisis item daftar putar...',
   'youtube.search_button': 'Cari',
   'youtube.search_prompt': 'Tekan Enter atau Cari untuk menemukan video',
   'youtube.search_prompt_long': 'Tekan Enter atau Cari untuk mencari dengan 120 karakter pertama',

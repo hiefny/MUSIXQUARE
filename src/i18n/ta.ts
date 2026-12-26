@@ -594,7 +594,6 @@ const ta: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'இயக்கத் தட்டவும்',
   'youtube.added_to_playlist': 'பிளேலிஸ்ட்டில் சேர்க்கப்பட்டது',
   'youtube.loading_large_playlist': 'பெரிய பிளேலிஸ்ட் ஏற்றப்படுகிறது...',
-  'youtube.indexing_playlist': 'பிளேலிஸ்ட் உருப்படிகள் பகுப்பாய்வு செய்யப்படுகின்றன...',
   'youtube.search_button': 'தேடு',
   'youtube.search_prompt': 'வீடியோக்களைக் கண்டறிய Enter அல்லது தேடு என்பதை அழுத்தவும்',
   'youtube.search_prompt_long': 'முதல் 120 எழுத்துகளைக் கொண்டு தேட Enter அல்லது தேடு என்பதை அழுத்தவும்',

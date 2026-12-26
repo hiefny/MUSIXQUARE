@@ -597,7 +597,6 @@ const en: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'TAP TO PLAY',
   'youtube.added_to_playlist': 'Added to playlist',
   'youtube.loading_large_playlist': 'Loading large playlist...',
-  'youtube.indexing_playlist': 'Analyzing playlist items...',
   'youtube.search_button': 'Search',
   'youtube.search_prompt': 'Press Enter or Search to find videos',
   'youtube.search_prompt_long': 'Press Enter or Search to search with the first 120 characters',

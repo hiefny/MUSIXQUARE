@@ -612,7 +612,6 @@ const da: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'TRYK FOR AT AFSPILLE',
   'youtube.added_to_playlist': 'Føjet til afspilningslisten',
   'youtube.loading_large_playlist': 'Indlæser en stor afspilningsliste…',
-  'youtube.indexing_playlist': 'Analyserer elementerne i afspilningslisten…',
   'youtube.search_button': 'Søg',
   'youtube.search_prompt': 'Tryk på Enter eller Søg for at finde videoer',
   'youtube.search_prompt_long': 'Tryk på Enter eller Søg for at søge med de første 120 tegn',

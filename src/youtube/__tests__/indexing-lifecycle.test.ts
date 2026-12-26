@@ -1,18 +1,16 @@
 /**
  * @vitest-environment jsdom
  *
- * Regression tests for the playlist-indexing session lifecycle. Indexing state
- * is armed inside loadYouTubeVideo as a clear-then-arm session object, cleared
- * unconditionally by stopYouTubeMode, and identity-guarded throughout the poll
- * chain. Stale state must never route the next YouTube add through auto-play or
- * invoke a callback with another playlist's IDs.
+ * Regression tests for the YouTube load lifecycle: the reuse of a retained
+ * iframe, the IFrame API script, a stop, and playlist rows that load one video
+ * from their complete server manifest.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { MSG } from '../../core/constants.ts';
 import { clearManagedTimer, setManagedTimer } from '../../core/timers.ts';
-import { showLoader, showToast } from '../../ui/toast.ts';
+import { showToast } from '../../ui/toast.ts';
 import { broadcast } from '../../network/peer.ts';
 import { setPlaybackFilePlaying, setPlaybackYouTubePlaying } from '../../player/ownership.ts';
 import type { PlaylistItem } from '../../types/index.ts';
@@ -127,7 +125,6 @@ vi.mock('../../ui/dom.ts', () => ({
 
 const setManagedTimerMock = vi.mocked(setManagedTimer);
 const clearManagedTimerMock = vi.mocked(clearManagedTimer);
-const showLoaderMock = vi.mocked(showLoader);
 const showToastMock = vi.mocked(showToast);
 const broadcastMock = vi.mocked(broadcast);
 
@@ -251,14 +248,8 @@ afterEach(() => {
   delete (window as unknown as { onYouTubeIframeAPIReady?: unknown }).onYouTubeIframeAPIReady;
 });
 
-/** Exercise the retained low-level iframe indexing lifecycle directly. Standard
- * queue additions/navigation no longer trust its partial list as complete. */
-async function armNativeIndexing(
-  videoId: string,
-  playlistId: string,
-  autoplay = false,
-  subIndex = 0,
-): Promise<void> {
+/** Load one video of a playlist row into the iframe, as every load does. */
+async function loadPlaylistRowVideo(videoId: string, playlistId: string): Promise<void> {
   const { initYouTube } = await import('../player.ts');
   const items = getState('playlist.items');
   if (!items.some((item) => item.queueItemId === YOUTUBE_QUEUE_ITEM_ID)) {
@@ -277,15 +268,12 @@ async function armNativeIndexing(
   initYouTube();
   wireStopAllMediaChain();
   const { loadYouTubeVideo } = await import('../iframe.ts');
-  const { updateSubItemIds } = await import('../_state.ts');
-  loadYouTubeVideo(videoId, playlistId, autoplay, subIndex, {
-    indexingCallback: (ids) => updateSubItemIds(playlistId, ids),
-  });
+  loadYouTubeVideo(videoId, null, false);
 }
 
 // ─── Tests ─────────────────────────────────────────────────────────────────
 
-describe('YouTube indexing session lifecycle', () => {
+describe('YouTube load lifecycle', () => {
   it('projects the active non-English locale into the created iframe title', async () => {
     const player = createMockYtPlayer();
     installYtNamespace(player);
@@ -434,82 +422,6 @@ describe('YouTube indexing session lifecycle', () => {
     expect(lastTimerCallback('youtubeSyncLoop')).toBeTypeOf('function');
   });
 
-  it('real mode exit clears the live indexing session and hides its loader (gated)', async () => {
-    const stateMod = await import('../_state.ts');
-    const { stopYouTubeMode } = await import('../player.ts');
-    installYtNamespace(createMockYtPlayer());
-
-    await armNativeIndexing('vidEntry', 'PL_EXIT');
-    expect(stateMod.isYtIndexing()).toBe(true);
-
-    showLoaderMock.mockClear();
-    stopYouTubeMode();
-
-    expect(stateMod.isYtIndexing()).toBe(false);
-    expect(showLoaderMock).toHaveBeenCalledWith(false);
-
-    // Contract: a stop with no live indexing session must not hide the loader
-    // (a plain track switch would otherwise stomp the incoming flow's loader).
-    showLoaderMock.mockClear();
-    stopYouTubeMode();
-    expect(showLoaderMock).not.toHaveBeenCalled();
-  });
-
-  it('the arming load survives its own transient stop and shows the indexing loader', async () => {
-    const stateMod = await import('../_state.ts');
-    installYtNamespace(createMockYtPlayer());
-
-    await armNativeIndexing('vidEntry', 'PL_ARM');
-
-    // Clear-then-arm runs AFTER the player:stop-all-media transient stop, so
-    // the session armed for this load must still be live once the load returns.
-    expect(stateMod.isYtIndexing()).toBe(true);
-    const lastLoaderCall = showLoaderMock.mock.calls[showLoaderMock.mock.calls.length - 1];
-    expect(lastLoaderCall).toEqual([true, 'youtube.indexing_playlist']);
-  });
-
-  it('after a mid-index exit, the next chat add queues instead of hijacking playback', async () => {
-    const stateMod = await import('../_state.ts');
-    const { stopYouTubeMode } = await import('../player.ts');
-    const { showToast } = await import('../../ui/toast.ts');
-    installYtNamespace(createMockYtPlayer());
-
-    // Non-empty queue: without the stale-indexing flag, a chat add must NOT
-    // take the isIdle takeover branch.
-    setState('playlist.items', [
-      {
-        queueItemId: FILE_QUEUE_ITEM_ID,
-        type: 'file',
-        name: 'song.mp3',
-        videoId: null,
-        playlistId: null,
-      },
-    ] satisfies PlaylistItem[]);
-    setState('playlist.currentQueueItemId', FILE_QUEUE_ITEM_ID);
-
-    await armNativeIndexing('vidEntry', 'PL_MID');
-    expect(stateMod.isYtIndexing()).toBe(true);
-
-    stopYouTubeMode(); // user-driven mode exit mid-index
-    expect(stateMod.isYtIndexing()).toBe(false);
-
-    broadcastMock.mockClear();
-    bus.emit('youtube:load-from-chat', 'https://www.youtube.com/watch?v=VIDEO_ID_99');
-
-    // Queued, not played: no playback takeover, no room-wide YOUTUBE_PLAY.
-    expect(getState('playlist.currentQueueItemId')).toBe(YOUTUBE_QUEUE_ITEM_ID);
-    expect(showToast).toHaveBeenCalledWith('youtube.added_to_playlist', {
-      afterWindow: expect.any(Function),
-    });
-    expect(broadcastMock).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: MSG.YOUTUBE_PLAY }),
-    );
-    // The add itself still propagates to guests.
-    expect(broadcastMock).toHaveBeenCalledWith(
-      expect.objectContaining({ type: MSG.PLAYLIST_UPDATE }),
-    );
-  });
-
   it('deferred navigation acquires a complete server manifest without cueing a native playlist', async () => {
     const stateMod = await import('../_state.ts');
     const { initYouTube } = await import('../player.ts');
@@ -546,11 +458,9 @@ describe('YouTube indexing session lifecycle', () => {
       expect.objectContaining({ videoId: 'b' }),
     );
     expect(player.cuePlaylist).not.toHaveBeenCalled();
-    expect(stateMod.isYtIndexing()).toBe(false);
   });
 
   it('loads a prepared manifest as one concrete video and keeps fetching titles', async () => {
-    const stateMod = await import('../_state.ts');
     const { initYouTube } = await import('../player.ts');
     const { cancelSubTitleFetch, fetchPlaylistSubTitles } = await import('../search.ts');
     const player = createMockYtPlayer();
@@ -581,7 +491,6 @@ describe('YouTube indexing session lifecycle', () => {
     // playlist ID at the physical iframe boundary.
     bus.emit('youtube:load', 'cachedSecond', null, YOUTUBE_QUEUE_ITEM_ID, false, 1);
 
-    expect(stateMod.isYtIndexing()).toBe(false);
     expect(window.YT?.Player).toHaveBeenCalledOnce();
     expect(window.YT?.Player).toHaveBeenCalledWith(
       'youtube-player',
@@ -638,7 +547,6 @@ describe('YouTube indexing session lifecycle', () => {
     wireStopAllMediaChain();
     bus.emit('youtube:load', 'singleVideo', 'PL_SINGLE', YOUTUBE_QUEUE_ITEM_ID, false, 0);
 
-    expect(stateMod.isYtIndexing()).toBe(false);
     expect(window.YT?.Player).toHaveBeenCalledWith(
       'youtube-player',
       expect.objectContaining({
@@ -653,7 +561,6 @@ describe('YouTube indexing session lifecycle', () => {
   });
 
   it('adds a complete playlist to a non-empty idle queue without taking over playback', async () => {
-    const stateMod = await import('../_state.ts');
     const { initYouTube } = await import('../player.ts');
     const { getYouTubeInputIntent, resolveYouTubePlaylistManifest } = await import('../search.ts');
     const player = createMockYtPlayer(['partial']);
@@ -701,40 +608,6 @@ describe('YouTube indexing session lifecycle', () => {
       expect.objectContaining({ type: MSG.YOUTUBE_PLAY }),
     );
     expect(player.cuePlaylist).not.toHaveBeenCalled();
-    expect(stateMod.isYtIndexing()).toBe(false);
-  });
-
-  it('concurrent non-indexing YT-to-YT load mid-index cancels the stale session (reuse branch)', async () => {
-    const stateMod = await import('../_state.ts');
-    const player = createMockYtPlayer(['x1', 'x2']);
-    const yt = installYtNamespace(player);
-
-    await armNativeIndexing('vidEntry', 'PL_STALE');
-    expect(stateMod.isYtIndexing()).toBe(true);
-
-    // User pastes a plain video mid-index: mode is youtube + player is live,
-    // so this load takes the reuse branch which never reaches stopYouTubeMode.
-    // The clear-then-arm step inside loadYouTubeVideo must cancel the session.
-    showLoaderMock.mockClear();
-    bus.emit('youtube:load', 'vidZ_direct1', null, YOUTUBE_QUEUE_ITEM_ID, true, 0);
-
-    expect(stateMod.isYtIndexing()).toBe(false);
-    expect(player.loadVideoById).toHaveBeenCalledWith('vidZ_direct1');
-    expect(showLoaderMock).toHaveBeenCalledWith(false);
-
-    // A late CUED from the cancelled cue must not start a poll or fire the
-    // stale callback with the new load active.
-    broadcastMock.mockClear();
-    setManagedTimerMock.mockClear();
-    yt.fireStateChange(5);
-
-    expect(
-      setManagedTimerMock.mock.calls.some(([name]) => matchesTimerName(name, 'yt-indexing-poll')),
-    ).toBe(false);
-    expect(getState('youtube.subItemsMap')['PL_STALE']).toBeUndefined();
-    expect(broadcastMock).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: MSG.YOUTUBE_PLAYLIST_INFO }),
-    );
   });
 
   it('stray CUED on a retained player after a real exit is a no-op', async () => {
@@ -743,51 +616,40 @@ describe('YouTube indexing session lifecycle', () => {
     const player = createMockYtPlayer(['r1', 'r2']);
     const yt = installYtNamespace(player);
 
-    await armNativeIndexing('vidEntry', 'PL_RETAIN');
-    expect(stateMod.isYtIndexing()).toBe(true);
+    await loadPlaylistRowVideo('vidEntry', 'PL_RETAIN');
 
     // The exact room occurrence is parked on the owned silent prime while the
     // gesture-proven iframe survives. A queued CUED still belongs to teardown.
     stateMod.setYtPrimed(true);
     stopYouTubeMode();
-    expect(stateMod.isYtIndexing()).toBe(false);
     expect(stateMod.getYouTubePlayer()).not.toBeNull();
 
     broadcastMock.mockClear();
     setManagedTimerMock.mockClear();
-    vi.mocked(player.getPlaylist).mockClear();
     yt.fireStateChange(5);
 
-    expect(player.getPlaylist).not.toHaveBeenCalled();
-    expect(
-      setManagedTimerMock.mock.calls.some(([name]) => matchesTimerName(name, 'yt-indexing-poll')),
-    ).toBe(false);
-    expect(broadcastMock).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: MSG.YOUTUBE_PLAYLIST_INFO }),
-    );
+    expect(setManagedTimerMock).not.toHaveBeenCalled();
+    expect(broadcastMock).not.toHaveBeenCalled();
   });
 
-  it('API script timeout during indexing clears the session and hides the loader', async () => {
+  it('ends a load whose API script never answers', async () => {
     const stateMod = await import('../_state.ts');
     // No window.YT: the script attempt itself must own a real bounded deadline;
     // managed outer timers are mocked in this suite and cannot rescue it.
-    await armNativeIndexing('vidEntry', 'PL_TIMEOUT');
-    expect(stateMod.isYtIndexing()).toBe(true);
+    await loadPlaylistRowVideo('vidEntry', 'PL_TIMEOUT');
     expect(stateMod.isYtScriptLoading()).toBe(true);
 
-    showLoaderMock.mockClear();
     vi.advanceTimersByTime(SCRIPT_LOAD_TIMEOUT_MS);
 
-    expect(stateMod.isYtIndexing()).toBe(false);
     expect(stateMod.isYtScriptLoading()).toBe(false);
-    expect(showLoaderMock).toHaveBeenCalledWith(false);
+    expect(getState('playback.mode')).toBeNull();
     expect(showToastMock).toHaveBeenCalledWith('youtube.load_timeout');
     expect(document.querySelector('script[src*="youtube.com/iframe_api"]')).toBeNull();
   });
 
   it('recovers from a hung script and fences late settlement away from the retry', async () => {
     const stateMod = await import('../_state.ts');
-    await armNativeIndexing('vidEntry', 'PL_HUNG');
+    await loadPlaylistRowVideo('vidEntry', 'PL_HUNG');
     const firstScript = document.querySelector<HTMLScriptElement>(
       'script[src*="youtube.com/iframe_api"]',
     );
@@ -800,7 +662,7 @@ describe('YouTube indexing session lifecycle', () => {
 
     showToastMock.mockClear();
     const { loadYouTubeVideo } = await import('../iframe.ts');
-    loadYouTubeVideo('retryVideo', 'PL_RETRY', false, 0, { indexingCallback: vi.fn() });
+    loadYouTubeVideo('retryVideo', null, false);
     const secondScript = document.querySelector<HTMLScriptElement>(
       'script[src*="youtube.com/iframe_api"]',
     );
@@ -829,64 +691,5 @@ describe('YouTube indexing session lifecycle', () => {
         ([message]) => message === 'youtube.load_timeout' || message === 'youtube.load_fail',
       ),
     ).toHaveLength(0);
-  });
-
-  it('a stale poll closure of a replaced session neither fires its callback nor clobbers the new session', async () => {
-    const stateMod = await import('../_state.ts');
-    const player = createMockYtPlayer(['p1a', 'p1b']);
-    const yt = installYtNamespace(player);
-
-    // Arm S1 and let its first poll step get scheduled.
-    await armNativeIndexing('e1', 'PL_1');
-    yt.fireStateChange(5);
-    const stalePollStep = lastTimerCallback('yt-indexing-poll');
-    expect(stalePollStep).toBeDefined();
-
-    // Arm S2 over the live S1 (reuse branch → clear-then-arm replaces it).
-    const { loadYouTubeVideo } = await import('../iframe.ts');
-    loadYouTubeVideo('e2', 'PL_2', false, 0, {
-      indexingCallback: (ids) => stateMod.updateSubItemIds('PL_2', ids),
-    });
-    expect(stateMod.isYtIndexing()).toBe(true);
-    // The replacement's loader must be live (not stomped by the S1 clear).
-    const lastLoaderCall = showLoaderMock.mock.calls[showLoaderMock.mock.calls.length - 1];
-    expect(lastLoaderCall).toEqual([true, 'youtube.indexing_playlist']);
-    expect(player.cuePlaylist).toHaveBeenCalledWith(
-      expect.objectContaining({ list: 'PL_2', listType: 'playlist' }),
-    );
-
-    // Drive the orphaned S1 step: the identity guard must end the chain
-    // without touching the player, S1's callback, or S2.
-    broadcastMock.mockClear();
-    stalePollStep?.();
-    expect(getState('youtube.subItemsMap')['PL_1']).toBeUndefined();
-    expect(stateMod.isYtIndexing()).toBe(true); // S2 not clobbered
-    expect(broadcastMock).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: MSG.YOUTUBE_PLAYLIST_INFO }),
-    );
-
-    // S2 still completes normally with ITS playlist's IDs.
-    vi.mocked(player.getPlaylist).mockReturnValue(['p2a', 'p2b', 'p2c']);
-    yt.fireStateChange(5);
-    lastTimerCallback('yt-indexing-poll')?.();
-
-    expect(getState('youtube.subItemsMap')['PL_2']?.ids).toEqual(['p2a', 'p2b', 'p2c']);
-    expect(getState('youtube.subItemsMap')['PL_1']).toBeUndefined();
-    expect(stateMod.isYtIndexing()).toBe(false);
-  });
-
-  it('resetYouTubeModuleState clears the indexing session', async () => {
-    const stateMod = await import('../_state.ts');
-    stateMod.beginYtIndexingSession({
-      playlistId: 'PL_RESET',
-      sessionId: 1,
-      onComplete: vi.fn(),
-    });
-    expect(stateMod.isYtIndexing()).toBe(true);
-
-    stateMod.resetYouTubeModuleState();
-
-    expect(stateMod.isYtIndexing()).toBe(false);
-    expect(stateMod.getYtIndexingSession()).toBeNull();
   });
 });

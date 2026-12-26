@@ -587,7 +587,6 @@ const hi: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'चलाने के लिए टैप करें',
   'youtube.added_to_playlist': 'प्लेलिस्ट में जोड़ दिया गया',
   'youtube.loading_large_playlist': 'बड़ी प्लेलिस्ट लोड हो रही है...',
-  'youtube.indexing_playlist': 'प्लेलिस्ट के आइटम जाँचे जा रहे हैं...',
   'youtube.search_button': 'खोजें',
   'youtube.search_prompt': 'वीडियो खोजने के लिए Enter दबाएँ या खोजें चुनें',
   'youtube.search_prompt_long': 'पहले 120 अक्षरों से खोजने के लिए Enter दबाएँ या खोजें चुनें',

@@ -621,7 +621,6 @@ const ro: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'APASĂ PENTRU REDARE',
   'youtube.added_to_playlist': 'Adăugat în lista de redare',
   'youtube.loading_large_playlist': 'Se încarcă lista de redare mare...',
-  'youtube.indexing_playlist': 'Se analizează elementele listei de redare...',
   'youtube.search_button': 'Caută',
   'youtube.search_prompt': 'Apasă Enter sau Caută pentru a găsi videoclipuri',
   'youtube.search_prompt_long':

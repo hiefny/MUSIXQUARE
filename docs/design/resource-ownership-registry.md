@@ -4905,9 +4905,9 @@ entry needs the owner's acceptance and is not implied by this registry.
   wait, request and receive of the current track's file (`src/player/playback.ts`,
   `src/storage/transfer-receive.ts`, `src/storage/preload.ts`), the foreground remote-share wait
   and download (`src/share/remote-share.ts`), the end of a guided demo track load
-  (`src/demo/mode.ts`; the download itself shows in the tour, which hides the app header),
-  YouTube playlist indexing (`src/youtube/iframe.ts`), and clears when a load is superseded or
-  ends: a YouTube takeover or stop (`iframe.ts`, `src/youtube/player.ts`), a stuck transfer reset
+  (`src/demo/mode.ts`; the download itself shows in the tour, which hides the app header), and
+  clears when a load is superseded or ends: a YouTube takeover (`src/youtube/iframe.ts`), a stuck
+  transfer reset
   (`src/storage/storage.ts`, `src/storage/recovery.ts`) and a failed guest join
   (`src/ui/setup.ts`).
 - **Target single owner:** unchanged. The writers share the key on purpose and carry no token: a

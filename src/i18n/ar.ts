@@ -583,7 +583,6 @@ const ar: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'اضغط للتشغيل',
   'youtube.added_to_playlist': 'تمت الإضافة إلى قائمة التشغيل',
   'youtube.loading_large_playlist': 'جارٍ تحميل قائمة تشغيل كبيرة...',
-  'youtube.indexing_playlist': 'جارٍ تحليل عناصر قائمة التشغيل...',
   'youtube.search_button': 'بحث',
   'youtube.search_prompt': 'اضغط Enter أو «بحث» للعثور على فيديوهات',
   'youtube.search_prompt_long': 'اضغط Enter أو «بحث» للبحث بأول 120 حرفًا',

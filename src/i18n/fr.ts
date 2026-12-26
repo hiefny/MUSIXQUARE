@@ -492,7 +492,6 @@ const fr: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'APPUYER POUR LANCER LA LECTURE',
   'youtube.added_to_playlist': 'Ajouté à la playlist',
   'youtube.loading_large_playlist': 'Chargement d’une playlist volumineuse…',
-  'youtube.indexing_playlist': 'Analyse des éléments de la playlist…',
   'youtube.search_button': 'Rechercher',
   'youtube.search_prompt': 'Appuyez sur Entrée ou Rechercher pour trouver des vidéos',
   'youtube.search_prompt_long':

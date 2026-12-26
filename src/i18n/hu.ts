@@ -615,7 +615,6 @@ const hu: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'KOPPINTS A LEJÁTSZÁSHOZ',
   'youtube.added_to_playlist': 'Hozzáadva a lejátszási listához',
   'youtube.loading_large_playlist': 'Nagy lejátszási lista betöltése...',
-  'youtube.indexing_playlist': 'Lejátszásilista-elemek elemzése...',
   'youtube.search_button': 'Keresés',
   'youtube.search_prompt': 'Videók kereséséhez nyomd meg az Entert vagy a Keresés gombot',
   'youtube.search_prompt_long':

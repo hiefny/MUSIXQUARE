@@ -628,7 +628,6 @@ const nl: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'TIK OM AF TE SPELEN',
   'youtube.added_to_playlist': 'Toegevoegd aan afspeellijst',
   'youtube.loading_large_playlist': 'Grote afspeellijst laden...',
-  'youtube.indexing_playlist': 'Items in de afspeellijst analyseren...',
   'youtube.search_button': 'Zoeken',
   'youtube.search_prompt': "Druk op Enter of Zoeken om video's te vinden",
   'youtube.search_prompt_long': 'Druk op Enter of Zoeken om met de eerste 120 tekens te zoeken',

@@ -571,7 +571,6 @@ const th: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'แตะเพื่อเล่น',
   'youtube.added_to_playlist': 'เพิ่มลงเพลย์ลิสต์แล้ว',
   'youtube.loading_large_playlist': 'กำลังโหลดเพลย์ลิสต์ขนาดใหญ่...',
-  'youtube.indexing_playlist': 'กำลังวิเคราะห์รายการในเพลย์ลิสต์...',
   'youtube.search_button': 'ค้นหา',
   'youtube.search_prompt': 'กด Enter หรือปุ่มค้นหาเพื่อหาวิดีโอ',
   'youtube.search_prompt_long': 'กด Enter หรือปุ่มค้นหาเพื่อค้นหาด้วย 120 อักขระแรก',

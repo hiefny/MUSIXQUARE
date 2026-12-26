@@ -8,7 +8,6 @@ import { setPlaybackTrackMeta, setPlaybackYouTubePaused } from '../../player/own
 import { initYouTube } from '../player.ts';
 import * as search from '../search.ts';
 import {
-  getYtIndexingSession,
   markYtPlayerReady,
   resetYouTubeModuleState,
   setYouTubePlayer,
@@ -142,7 +141,6 @@ async function removeAWhileBRequestsItsManifest(playlistOnly = false) {
   bus.emit('playlist:remove-tracks', [A_ID]);
   expect(getState('playlist.currentQueueItemId')).toBe(B_ID);
   expect(cuePlaylist).not.toHaveBeenCalled();
-  expect(getYtIndexingSession()).toBeNull();
   expect(player.getPlaylist?.()).toEqual(A_VIDEOS);
   const finish = async () => {
     resolve({ playlistId: B_PLAYLIST, videoId: B_VIDEOS[0], videoIds: [...B_VIDEOS], title: 'B' });
@@ -169,7 +167,6 @@ describe('native playlist cache ownership during queue replacement', () => {
   it('accepts the successor native list after manifest acquisition completes and navigates its own next video', async () => {
     const { fake, finish } = await removeAWhileBRequestsItsManifest();
     await finish();
-    expect(getYtIndexingSession()).toBeNull();
     expect(getState('youtube.subItemsMap')[B_PLAYLIST].ids).toEqual(B_VIDEOS);
     bus.emit('playlist:next-track');
     await vi.advanceTimersByTimeAsync(1);
@@ -199,7 +196,6 @@ describe('native playlist cache ownership during queue replacement', () => {
     setState('youtube.subItemsMap', {
       [A_PLAYLIST]: { ids: [A_VIDEOS[0]], titles: [] },
     });
-    expect(getYtIndexingSession()).toBeNull();
     bus.emit('playlist:next-track');
     await vi.advanceTimersByTimeAsync(1);
     expect(getState('youtube.subItemsMap')[A_PLAYLIST].ids).toEqual(A_VIDEOS);

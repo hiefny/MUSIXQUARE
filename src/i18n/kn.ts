@@ -587,7 +587,6 @@ const kn: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'ಪ್ಲೇ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
   'youtube.added_to_playlist': 'ಪ್ಲೇಲಿಸ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ',
   'youtube.loading_large_playlist': 'ದೊಡ್ಡ ಪ್ಲೇಲಿಸ್ಟ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
-  'youtube.indexing_playlist': 'ಪ್ಲೇಲಿಸ್ಟ್ ಐಟಂಗಳನ್ನು ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...',
   'youtube.search_button': 'ಹುಡುಕಿ',
   'youtube.search_prompt': 'ವೀಡಿಯೊ ಹುಡುಕಲು Enter ಅಥವಾ “ಹುಡುಕಿ” ಒತ್ತಿರಿ',
   'youtube.search_prompt_long': 'ಮೊದಲ 120 ಅಕ್ಷರಗಳಿಂದ ಹುಡುಕಲು Enter ಒತ್ತಿರಿ ಅಥವಾ ಹುಡುಕಿ ಆಯ್ಕೆಮಾಡಿ',

@@ -624,7 +624,6 @@ const it: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'TOCCA PER RIPRODURRE',
   'youtube.added_to_playlist': 'Aggiunto alla playlist',
   'youtube.loading_large_playlist': 'Caricamento di una playlist lunga...',
-  'youtube.indexing_playlist': 'Analisi della playlist in corso...',
   'youtube.search_button': 'Cerca',
   'youtube.search_prompt': 'Premi Invio o “Cerca” per trovare un video',
   'youtube.search_prompt_long': 'Premi Invio o “Cerca” per cercare con i primi 120 caratteri',

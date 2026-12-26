@@ -584,7 +584,6 @@ const gu: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'ચલાવવા ટૅપ કરો',
   'youtube.added_to_playlist': 'પ્લેલિસ્ટમાં ઉમેર્યું',
   'youtube.loading_large_playlist': 'મોટી પ્લેલિસ્ટ લોડ થઈ રહી છે...',
-  'youtube.indexing_playlist': 'પ્લેલિસ્ટના ઘટકોનું વિશ્લેષણ થઈ રહ્યું છે...',
   'youtube.search_button': 'શોધો',
   'youtube.search_prompt': 'વિડિયો શોધવા Enter દબાવો અથવા શોધો પસંદ કરો',
   'youtube.search_prompt_long': 'પહેલા 120 અક્ષરોથી શોધવા Enter દબાવો અથવા શોધો પસંદ કરો',

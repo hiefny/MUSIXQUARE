@@ -608,7 +608,6 @@ const nb: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'TRYKK FOR Å SPILLE AV',
   'youtube.added_to_playlist': 'Lagt til i spillelisten',
   'youtube.loading_large_playlist': 'Laster inn en stor spilleliste…',
-  'youtube.indexing_playlist': 'Analyserer elementene i spillelisten…',
   'youtube.search_button': 'Søk',
   'youtube.search_prompt': 'Trykk på Enter eller Søk for å finne videoer',
   'youtube.search_prompt_long': 'Trykk på Enter eller Søk for å søke med de første 120 tegnene',

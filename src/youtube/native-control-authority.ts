@@ -26,7 +26,6 @@ import {
   getYouTubePlayer,
   getCurrentSessionId,
   getYtAutoplayIntent,
-  isYtIndexing,
   isYtLoadInProgress,
   isYtPrimeBouncePending,
   isYtPriming,
@@ -311,7 +310,6 @@ function hasProtectedTransitionOwner(alignmentWaitEnds = false): boolean {
   return (
     isYtLoadInProgress() ||
     isYouTubeLoadStatePending() ||
-    isYtIndexing() ||
     isYtPriming() ||
     isYtPrimeBouncePending() ||
     isStandardHostYouTubeLocalStartPending() ||

@@ -125,13 +125,9 @@ export class RetainedYouTubePlayerController {
     return Math.max(0, Math.trunc(subIndex));
   }
 
-  resolveCommandPlaylistId(
-    videoId: string | null,
-    playlistId: string | null,
-    indexingRequested: boolean,
-  ): string | null {
+  resolveCommandPlaylistId(videoId: string | null, playlistId: string | null): string | null {
     if (!playlistId) return null;
-    if (!videoId || !getState('network.hostConn') || indexingRequested) return playlistId;
+    if (!videoId || !getState('network.hostConn')) return playlistId;
     return null;
   }
 

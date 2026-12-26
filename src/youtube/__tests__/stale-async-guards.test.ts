@@ -615,11 +615,10 @@ describe('autoplay-policy recovery', () => {
       },
     });
 
-    // Mirrors the post-indexing handoff: the native playlist indexer has
-    // resolved IDs and playback is forced to the first concrete video.
+    // A playlist row loads its first video alone.
     loadYouTubeVideo('firstVideo1', null, false, 0);
     // The rendezvous/zero-start owner has now committed to scripted playback.
-    // A policy block before this point is only a harmless cue/indexing event;
+    // A policy block before this point is only a harmless cue event;
     // after this point it needs one explicit user gesture.
     setYtAutoplayIntent(true);
 
@@ -2272,41 +2271,6 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
 
     handle.fireError(150);
     expect(showToastMock).toHaveBeenCalledExactlyOnceWith('youtube.device_unavailable', KEEP);
-    expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
-    expect(nextTrack).not.toHaveBeenCalled();
-  });
-
-  it('an indexing-time unavailable error gives feedback but never advances the room playlist', async () => {
-    const stateMod = await import('../_state.ts');
-    const { initYouTube } = await import('../player.ts');
-    const player = createMockYtPlayer();
-    const handle = installYtNamespace(player);
-    initYouTube();
-    wireStopAllMediaChain();
-    // The retained low-level iframe indexer still fences errors. Standard
-    // additions use the complete manifest API rather than this partial view.
-    setPlaybackFilePlaying();
-    setState('playlist.items', [
-      {
-        queueItemId: QUEUE_ITEM_ID,
-        type: 'youtube',
-        name: 'Broken playlist',
-        videoId: 'vidEntry000',
-        playlistId: 'PL_BROKEN',
-      },
-    ]);
-    setState('playlist.currentQueueItemId', QUEUE_ITEM_ID);
-    const { loadYouTubeVideo } = await import('../iframe.ts');
-    loadYouTubeVideo('vidEntry000', 'PL_BROKEN', false, 0, { indexingCallback: vi.fn() });
-    expect(stateMod.isYtIndexing()).toBe(true);
-
-    const nextTrack = vi.fn();
-    bus.on('playlist:next-track', nextTrack);
-    showToastMock.mockClear();
-
-    handle.fireError(150);
-    expect(stateMod.isYtIndexing()).toBe(false);
-    expect(showToastMock).toHaveBeenCalledWith('youtube.video_unplayable');
     expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
     expect(nextTrack).not.toHaveBeenCalled();
   });

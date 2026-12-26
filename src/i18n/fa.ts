@@ -595,7 +595,6 @@ const fa: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'برای پخش بزنید',
   'youtube.added_to_playlist': 'به فهرست پخش اضافه شد',
   'youtube.loading_large_playlist': 'فهرست پخش بزرگ در حال بارگیری است...',
-  'youtube.indexing_playlist': 'موارد فهرست پخش در حال تحلیل‌اند...',
   'youtube.search_button': 'جست‌وجو',
   'youtube.search_prompt': 'برای یافتن ویدیو، Enter یا جست‌وجو را بزنید',
   'youtube.search_prompt_long': 'برای جست‌وجو با 120 نویسهٔ اول، Enter یا جست‌وجو را بزنید',

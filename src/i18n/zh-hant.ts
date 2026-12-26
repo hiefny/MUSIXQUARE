@@ -455,7 +455,6 @@ const zhHant: Record<I18nKey, string> = {
   'youtube.tap_to_play': '點按播放',
   'youtube.added_to_playlist': '已加入播放清單',
   'youtube.loading_large_playlist': '正在載入大型播放清單…',
-  'youtube.indexing_playlist': '正在分析播放清單項目…',
   'youtube.search_button': '搜尋',
   'youtube.search_prompt': '按下 Enter 或「搜尋」尋找影片',
   'youtube.search_prompt_long': '按下 Enter 或「搜尋」，會用前 120 個字元搜尋',

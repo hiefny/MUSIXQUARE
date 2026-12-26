@@ -617,7 +617,6 @@ const bg: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'ДОКОСНИ ЗА ПУСКАНЕ',
   'youtube.added_to_playlist': 'Добавено към плейлиста',
   'youtube.loading_large_playlist': 'Зареждане на голям плейлист...',
-  'youtube.indexing_playlist': 'Анализиране на елементите в плейлиста...',
   'youtube.search_button': 'Търсене',
   'youtube.search_prompt': 'Натисни Enter или „Търсене“, за да намериш видеоклипове',
   'youtube.search_prompt_long': 'Натисни Enter или „Търсене“, за да търсиш с първите 120 знака',

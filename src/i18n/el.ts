@@ -627,7 +627,6 @@ const el: Record<I18nKey, string> = {
   'youtube.tap_to_play': 'ΠΑΤΗΣΤΕ ΓΙΑ ΑΝΑΠΑΡΑΓΩΓΗ',
   'youtube.added_to_playlist': 'Προστέθηκε στη λίστα αναπαραγωγής',
   'youtube.loading_large_playlist': 'Φόρτωση μεγάλης λίστας αναπαραγωγής...',
-  'youtube.indexing_playlist': 'Ανάλυση στοιχείων λίστας αναπαραγωγής...',
   'youtube.search_button': 'Αναζήτηση',
   'youtube.search_prompt': 'Πατήστε Enter ή Αναζήτηση για να βρείτε βίντεο',
   'youtube.search_prompt_long':

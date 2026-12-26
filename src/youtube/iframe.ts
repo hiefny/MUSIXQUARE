@@ -56,14 +56,9 @@ import {
   getYtIOSWatchdog,
   setYtIOSWatchdog,
   replaceYtScope,
-  getYtScope,
   isYtLoadInProgress,
   setYtLoadInProgress,
   isLocalYouTubePaused,
-  isYtIndexing,
-  getYtIndexingSession,
-  beginYtIndexingSession,
-  clearYtIndexingSession,
   isYtPrimed,
   setYtPrimed,
   isYtPriming,
@@ -168,12 +163,7 @@ import {
 } from './constants.ts';
 
 import type { PlaylistItem, QueueItemId } from '../types/index.ts';
-import type {
-  YouTubePlayerInstance,
-  YTNamespace,
-  YTPlayerConfig,
-  YtIndexingSession,
-} from './_state.ts';
+import type { YouTubePlayerInstance, YTNamespace, YTPlayerConfig } from './_state.ts';
 import type { YouTubeStartClaimKind } from './start-ownership.ts';
 declare const YT: YTNamespace;
 declare global {
@@ -482,9 +472,8 @@ function sanitizeRetainedPlaylistIndex(subIndex: number): number {
 function resolveRetainedCommandPlaylistId(
   videoId: string | null,
   playlistId: string | null,
-  indexingRequested: boolean,
 ): string | null {
-  return retainedPlayerController.resolveCommandPlaylistId(videoId, playlistId, indexingRequested);
+  return retainedPlayerController.resolveCommandPlaylistId(videoId, playlistId);
 }
 
 function armRetainedPlayerHandoff(
@@ -1255,7 +1244,7 @@ interface IframeRuntime {
   scrapeStartSubIndex: number | null;
   /** Monotonic load-supersession token for the scrape poll chain. Bumped by
    *  every createYouTubePlayer entry; a poll step whose captured token no
-   *  longer matches must die (mirror of YtIndexingSession identity). The
+   *  longer matches must die. The
    *  YT→YT reuse path skips stopYouTubeMode (the timer-clear owner), so
    *  without this a stale chain would _finishScrape against the new track. */
   scrapeSession: number;
@@ -1639,14 +1628,6 @@ export async function waitForPendingYouTubePrimeBounce(timeoutMs = 600): Promise
 }
 
 type LoadYouTubeVideoOptions = {
-  /**
-   * Arm a playlist-indexing session for this load: the callback fires once
-   * with the stabilized getPlaylist() IDs (CUED → _pollIndexingPlaylist).
-   * Armed INSIDE the load — after the transient stop and scope replacement —
-   * so the session can never predate, and thus never survive, the teardown
-   * of the load it belongs to (see YtIndexingSession in _state.ts).
-   */
-  indexingCallback?: (ids: string[]) => void;
   /** The app puts a video back that an interruption had stopped. */
   restored?: boolean;
 };
@@ -1890,19 +1871,17 @@ export function loadYouTubeVideo(
   if (isYouTubeToYouTube && videoId) {
     try {
       const preparedRestartMatches =
-        !opts.indexingCallback &&
         preparedSameVideoRestart?.player === player &&
         preparedSameVideoRestart.queueItemId === getCurrentQueueItemId() &&
         preparedSameVideoRestart.videoId === videoId;
       // Guests always receive a resolved videoId from the coordinator and
       // force playlistId away below; the host can do the same only when
       // playlist.ts explicitly proved this is a new occurrence of the
-      // already-resident resolved video. Deferred indexing keeps its native
-      // playlist load until the IDs have actually been discovered.
+      // already-resident resolved video.
       const resolvedSingleVideoLoad =
         !playlistId || preparedRestartMatches || Boolean(getState('network.hostConn'));
       isSameVideoReuse = resolvedSingleVideoLoad && player.getVideoData?.()?.video_id === videoId;
-      if (isSameVideoReuse && playlistId && !opts.indexingCallback) playlistId = null;
+      if (isSameVideoReuse && playlistId) playlistId = null;
     } catch {
       isSameVideoReuse = false;
     }
@@ -1937,11 +1916,7 @@ export function loadYouTubeVideo(
   const sessionId = incrementSessionId();
   consumedStandardHostRepeatOneEnd = null;
   cancelGuestEndedFallback();
-  const commandPlaylistId = resolveRetainedCommandPlaylistId(
-    videoId,
-    playlistId,
-    Boolean(opts.indexingCallback),
-  );
+  const commandPlaylistId = resolveRetainedCommandPlaylistId(videoId, playlistId);
   const targetVideoId = commandPlaylistId
     ? getPlaylistSubItems(getQueueItemById(getCurrentQueueItemId()))?.ids[subIndex] ||
       (subIndex === 0 ? videoId : null)
@@ -2045,25 +2020,6 @@ export function loadYouTubeVideo(
   if (!container) {
     setYtLoadInProgress(false);
     return;
-  }
-
-  // Clear-then-arm: any indexing session still armed here belongs to a
-  // previous load. On the fresh-create path stopYouTubeMode (reached via the
-  // player:stop-all-media emit above) already cleared it, but the YT-to-YT
-  // reuse branch never reaches stopYouTubeMode — without this clear, a
-  // concurrent non-indexing add mid-index would carry the stale session
-  // into createYouTubePlayer, bypassing the single-video-mode enforcement
-  // and mis-routing the new load into cuePlaylist.
-  const staleIndexing = getYtIndexingSession();
-  if (staleIndexing) {
-    clearYtIndexingSession();
-    // Hide the stale session's loader — unless this same call arms a
-    // replacement below, whose own showLoader(true) must not be stomped.
-    if (!opts.indexingCallback) showLoader(false);
-  }
-  if (opts.indexingCallback) {
-    beginYtIndexingSession({ playlistId, sessionId, onComplete: opts.indexingCallback });
-    showLoader(true, t('youtube.indexing_playlist'));
   }
 
   // A facade is not readiness. Arm before construction (which can throw),
@@ -2494,7 +2450,6 @@ function createYouTubePlayer(
   subIndex = 0,
   options: CreateYouTubePlayerOptions = {},
 ): void {
-  const indexing = isYtIndexing();
   const prime = options.prime === true;
   const inheritedPreReadyPrime = !prime && isYtPriming();
   if (!prime) {
@@ -2508,10 +2463,7 @@ function createYouTubePlayer(
     setYtPrimeBouncePending(false);
     clearManagedTimer('yt-prime-bounce-timeout');
   }
-  if (!isPlaybackModeYouTube() && !indexing && !prime) {
-    // No stale-indexing cleanup needed here: `indexing` is false by the gate
-    // above, and indexing-session teardown ownership lives in stopYouTubeMode
-    // plus loadYouTubeVideo's clear-then-arm step.
+  if (!isPlaybackModeYouTube() && !prime) {
     log.warn('[YouTube] createYouTubePlayer aborted - not in YouTube playback mode');
     setYtLoadInProgress(false);
     return;
@@ -2554,9 +2506,9 @@ function createYouTubePlayer(
   // item.playlistId from playlist.ts.
   // Re-asserting here forces loadVideoById on the reuse path
   // and consistently drops `list` from the fresh-create playerVars, so the
-  // YT playlist engine cannot wake up unless we're explicitly scraping or
-  // indexing (the only legitimate users of cuePlaylist).
-  if (videoId && playlistId && !needsScrape && !indexing) {
+  // YT playlist engine cannot wake up unless we're explicitly scraping (the
+  // only legitimate user of cuePlaylist).
+  if (videoId && playlistId && !needsScrape) {
     playlistId = null;
   }
   expectYouTubeMetadataVideoId(videoId && !playlistId ? videoId : null);
@@ -2625,7 +2577,7 @@ function createYouTubePlayer(
               !needsScrape && !sameVideoRestart,
             )
           : false;
-      if ((needsScrape || indexing) && playlistId) {
+      if (needsScrape && playlistId) {
         existingPlayer.cuePlaylist({
           list: playlistId,
           listType: 'playlist',
@@ -2769,7 +2721,7 @@ function createYouTubePlayer(
     playerVars.listType = 'playlist';
     playerVars.list = playlistId;
     playerVars.index = subIndex;
-    if (needsScrape || indexing) playerVars.autoplay = 0;
+    if (needsScrape) playerVars.autoplay = 0;
   }
 
   const playerOptions: YTPlayerConfig = {
@@ -2831,8 +2783,7 @@ function onYouTubePlayerReady(event: { target: YouTubePlayerInstance }): void {
   clearManagedTimer('yt-load-timeout');
   log.debug('[YouTube] Player ready');
 
-  const indexing = isYtIndexing();
-  if (isYtPriming() && !isPlaybackModeYouTube() && !indexing) {
+  if (isYtPriming() && !isPlaybackModeYouTube()) {
     // Phase 1 complete: the silent video is cued and the player is ready. Mark
     // it ready for the gesture-bound bounce (primeYouTubePlayer) — do NOT play
     // here. This onReady is async (outside any user gesture), so a playVideo()
@@ -2850,29 +2801,14 @@ function onYouTubePlayerReady(event: { target: YouTubePlayerInstance }): void {
     return;
   }
 
-  if (!isPlaybackModeYouTube() && !indexing) {
+  if (!isPlaybackModeYouTube()) {
     log.debug('[YouTube] onPlayerReady skipped - mode changed');
     return;
   }
 
-  if (isPlaybackModeYouTube()) {
-    applyYouTubeCaptionPolicy(event.target, getCurrentSessionId());
-  }
+  applyYouTubeCaptionPolicy(event.target, getCurrentSessionId());
 
   const player = getYouTubePlayer();
-  const indexingSession = getYtIndexingSession();
-  if (indexingSession?.playlistId && player?.cuePlaylist) {
-    const subIndex = getState('youtube.currentSubIndex') ?? 0;
-    player.cuePlaylist({
-      list: indexingSession.playlistId,
-      listType: 'playlist',
-      index: subIndex,
-      startSeconds: 0,
-    });
-    // Don't start loops or sync yet
-    return;
-  }
-
   const currentTrack = getState('player.currentTrackMeta');
   const pid = currentTrack?.playlistId as string;
 
@@ -2937,61 +2873,8 @@ function onYouTubePlayerReady(event: { target: YouTubePlayerInstance }): void {
   bus.emit('youtube:player-ready');
 }
 
-/**
- * Poll player.getPlaylist() until the returned ID count stabilizes, then
- * fire the indexing callback with the final list. Used instead of reading
- * getPlaylist() exactly once at CUED, because YouTube populates the list
- * lazily on large playlists.
- */
-const INDEXING_POLL_INTERVAL_MS = 300;
-const INDEXING_POLL_MAX_ATTEMPTS = 15; // ~4.5s ceiling
-
-function _pollIndexingPlaylist(
-  session: YtIndexingSession,
-  prevCount: number,
-  attempts: number,
-): void {
-  // Identity guard covers the WHOLE poll body: if the session was cleared or
-  // replaced since this step was scheduled (mode exit, concurrent load's
-  // clear-then-arm), a stale closure must not touch the player, fire its
-  // callback, or clear someone else's session.
-  if (getYtIndexingSession() !== session) return;
-  const player = getYouTubePlayer();
-  if (!player?.getPlaylist) {
-    // Player gone — abandon indexing without invoking the callback
-    clearYtIndexingSession();
-    showLoader(false);
-    return;
-  }
-  const ids = player.getPlaylist() || [];
-  const stabilized = ids.length > 0 && ids.length === prevCount;
-  const giveUp = attempts >= INDEXING_POLL_MAX_ATTEMPTS;
-  if (stabilized || giveUp) {
-    log.debug(`[YouTube] Indexing settled at ${ids.length} items after ${attempts} polls`);
-    // Clear AFTER the callback runs: _addYouTubeToPlaylist's isIdle check
-    // (player.ts `|| isYtIndexing()`) is evaluated synchronously inside the
-    // callback and implements the index-then-autoplay contract — clearing
-    // first would silently queue the indexed playlist instead of playing it.
-    // The callback's own loadYouTubeVideo clears (and may re-arm) the session
-    // via clear-then-arm, hence the identity check before the final clear so
-    // we never clobber a session armed during the callback.
-    session.onComplete(ids);
-    if (getYtIndexingSession() === session) clearYtIndexingSession();
-    return;
-  }
-  // Reschedule through the live scope so scope disposal also kills the chain.
-  // Safe because indexing-session identity implies ytScope identity (see
-  // YtIndexingSession in _state.ts) — a null scope here means the session
-  // was already cleared and the top-of-body identity guard ends the chain.
-  getYtScope()?.timer(
-    'yt-indexing-poll',
-    () => _pollIndexingPlaylist(session, ids.length, attempts + 1),
-    INDEXING_POLL_INTERVAL_MS,
-  );
-}
-
-// ─── Scrape polling (mirrors the indexing poll above) ────────────────
-// Same lazy-population problem as indexing: the iframe's cuePlaylist call
+// ─── Scrape polling ──────────────────────────────────────────────────
+// YouTube fills large lists lazily: the iframe's cuePlaylist call
 // returns CUED before YouTube has finished filling getPlaylist(), and seeking
 // from a single-video-mode reuse path leaves stale single-item state for a
 // few hundred ms. Reading once at CUED captures empty/stale data; polling
@@ -3000,7 +2883,7 @@ const SCRAPE_POLL_INTERVAL_MS = 300;
 const SCRAPE_POLL_MAX_ATTEMPTS = 15; // ~4.5s ceiling
 
 function _pollScrapePlaylist(session: number, prevCount: number, attempts: number): void {
-  // Identity guard (mirror of _pollIndexingPlaylist): if the load this chain
+  // Identity guard: if the load this chain
   // belongs to was superseded since this step was scheduled (any new
   // createYouTubePlayer bumps scrapeSession — including the YT→YT reuse path
   // that skips stopYouTubeMode's timer clears), a stale closure must not read
@@ -3092,7 +2975,7 @@ function _finishScrape(ids: string[] | null): void {
 function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstance }): void {
   // A destroyed/superseded iframe can still deliver queued API callbacks.
   // Fence by the event's official player identity before touching any shared
-  // load, indexing, prime, UI, or playlist state owned by its replacement.
+  // load, prime, UI, or playlist state owned by its replacement.
   if (event.target !== getYouTubePlayer()) return;
   const code = event.data;
 
@@ -3128,23 +3011,12 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
   setYtLoadInProgress(false);
   showLoader(false);
 
-  // Indexing in progress when the player errors out (e.g. invalid playlistId,
-  // error 150): drop the session so a subsequent Add-playlist attempt for a
-  // different ID doesn't fire the stale callback and corrupt the cached
-  // sub-items. The loader is already hidden unconditionally above.
-  const wasIndexing = isYtIndexing();
-  if (wasIndexing) {
-    clearYtIndexingSession();
-  }
-
   // Mode gate — mirror of onYouTubePlayerStateChange below. stopYouTubeMode
   // RETAINS the player on iOS (gesture preservation), so a late embed-check
   // error from an abandoned video can arrive AFTER the room left YouTube
   // mode; toasting or advancing the file/system-audio world here would skip
-  // the track the user just chose, room-wide. Indexing errors still pass —
-  // the add-playlist flow needs its failure feedback below (but never the
-  // playlist advance; see the wasIndexing return in the unavailable branch).
-  if (!isPlaybackModeYouTube() && !wasIndexing) return;
+  // the track the user just chose, room-wide.
+  if (!isPlaybackModeYouTube()) return;
 
   // Unavailable video (100 = removed/private, 101 & 150 = embed disabled):
   // there is no recovery path on this track — advance past it so the user
@@ -3196,17 +3068,10 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
       (intendedSubIds[intendedSubIdx] as string | undefined) ||
       (intendedTrack?.videoId as string | undefined) ||
       '';
-    if (!wasIndexing && erroredVid && intendedVid && erroredVid !== intendedVid) {
+    if (erroredVid && intendedVid && erroredVid !== intendedVid) {
       log.debug(
         `[YouTube] Ignoring stale unavailable error ${code} (vid=${erroredVid}, intended=${intendedVid})`,
       );
-      return;
-    }
-    // Add-flow failure (indexing an invalid/unavailable playlist): the error
-    // belongs to the ADD attempt, not the room's current track — feedback
-    // only, never advance the playing queue.
-    if (wasIndexing) {
-      showToast(t('youtube.video_unplayable'));
       return;
     }
     // A guest and a PRO device speak for themselves only: the room may well go
@@ -3236,23 +3101,22 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
   // can submit an unavailable observation. The player itself did load, so the
   // words must not send anybody to their network; only the Standard host, who
   // has the room's next track to choose, is told to go on.
-  if (wasIndexing) showToast(t('youtube.device_unavailable'));
-  else if (getState('room.context').kind === 'pro' || getState('network.hostConn')) {
+  if (getState('room.context').kind === 'pro' || getState('network.hostConn')) {
     showVideoRefusal('youtube.device_unavailable');
   } else showVideoRefusal('youtube.device_unavailable_next');
 }
 
 /**
- * Browser autoplay policy is not a media failure. Playlist indexing is
- * asynchronous, so iOS can legitimately lose the user-gesture window before
- * the resolved first video reaches playVideo(). Keep the selected occurrence
+ * Browser autoplay policy is not a media failure. A track is loaded
+ * asynchronously, so iOS can legitimately lose the user-gesture window before
+ * its video reaches playVideo(). Keep the selected occurrence
  * in place and ask for one explicit tap instead of letting the unavailable
  * watchdog advance to the second item.
  */
 function onYouTubeAutoplayBlocked(event: { target: YouTubePlayerInstance }): void {
   if (event.target !== getYouTubePlayer()) return;
   if (shouldIgnoreRetainedPlayerCallback(event.target)) return;
-  if (!isPlaybackModeYouTube() || isYtIndexing() || isYtPriming()) return;
+  if (!isPlaybackModeYouTube() || isYtPriming()) return;
   if (!getCurrentQueueItemId() || !getYtAutoplayIntent()) return;
 
   log.info('[YouTube] Scripted playback was blocked; waiting for an explicit user tap');
@@ -3331,7 +3195,6 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
   if (event.target !== getYouTubePlayer()) return;
   paceYouTubeUILoop();
   if (event.target === resettingResidentPlayer) return;
-  const indexing = isYtIndexing();
   const player = getYouTubePlayer();
   if (!player) return; // Player destroyed during async state transition
   const state = event.data;
@@ -3351,7 +3214,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
 
   if (
     state === YT.PlayerState.PLAYING &&
-    (isYtPrimeBouncePending() || (isYtPrimeReady() && !isPlaybackModeYouTube() && !indexing))
+    (isYtPrimeBouncePending() || (isYtPrimeReady() && !isPlaybackModeYouTube()))
   ) {
     setYtPrimeBouncePending(false);
     setYtPrimeReady(false);
@@ -3412,7 +3275,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     return;
   }
 
-  if (!isPlaybackModeYouTube() && !indexing) return;
+  if (!isPlaybackModeYouTube()) return;
   if (staleReusedFeedback) return;
 
   observeYouTubeNativeControlState(player, state);
@@ -3431,10 +3294,7 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     }
   }
 
-  if (
-    isPlaybackModeYouTube() &&
-    (state === YT.PlayerState.PLAYING || state === YT.PlayerState.CUED)
-  ) {
+  if (state === YT.PlayerState.PLAYING || state === YT.PlayerState.CUED) {
     applyYouTubeCaptionPolicy(player, getCurrentSessionId());
   }
 
@@ -3513,22 +3373,6 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     setPlaybackYouTubePaused();
     bus.emit('ui:update-play-state', false);
   } else if (state === YT.PlayerState.CUED) {
-    // Read the live session (not the `indexing` boolean captured at handler
-    // entry) so the poll chain is keyed to the exact session this CUED
-    // belongs to. The handler is synchronous, so no session can change
-    // between entry and here — this is about passing identity, not freshness.
-    const indexingSession = getYtIndexingSession();
-    if (indexingSession) {
-      log.debug('[YouTube] CUED during indexing. Polling for full list');
-      // YouTube populates getPlaylist() lazily for large playlists — a
-      // 100-track list commonly returns ~10 items on the first read after
-      // CUED. Firing the callback immediately would cache a truncated list
-      // and the playlist would "end" at sub-video 10. Poll until the count
-      // stabilizes (same count twice in a row) or a safety ceiling.
-      _pollIndexingPlaylist(indexingSession, -1, 0);
-      return;
-    }
-
     const hostConn = getState('network.hostConn');
     if (!hostConn && _ifr.isScrapingPlaylist) {
       log.debug('[YouTube] CUED during scrape. Polling getPlaylist() for stable list');
@@ -3855,7 +3699,7 @@ function updateYouTubeUI(): void {
     // Excluded cases (each is a legitimate stall, not "unavailable"):
     //   - iOS gate overlay visible — user hasn't tapped yet
     //   - document.hidden — browser may throttle the iframe
-    //   - isScrapingPlaylist — CUED is intentional while indexing IDs
+    //   - isScrapingPlaylist — CUED is intentional while reading IDs
     //   - PLAYING/PAUSED — video is fine (ads live here too)
     //   - no network on this device — no video can load, so none is to blame
     const isHost = !getState('network.hostConn');

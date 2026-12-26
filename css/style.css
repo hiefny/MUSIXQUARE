@@ -5166,6 +5166,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .slider-header {
     display: flex;
+    /* A name in a script with a taller line still shares its line with the
+       value. */
+    align-items: baseline;
     justify-content: space-between;
     gap: 8px;
     margin-bottom: 8px;

@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { compileClassicRuntimeForBrowserTest } from '../../core/__tests__/classic-runtime-test-asset.ts';
 import en from '../../i18n/en.ts';
 import { failOpenSetupBootGuard } from '../setup-boot-guard.ts';
@@ -396,6 +396,31 @@ describe('first setup paint with a deferred native View Transition', () => {
     input.setSelectionRange(3, 3);
     pasteCode(' 456 ');
     expect(input.value).toBe('123456');
+  });
+
+  it('drops a stray letter and keeps the caret between the digits it was typed between', () => {
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    // The step is hidden here, and a hidden field takes no focus.
+    document.documentElement.append(input);
+    onTestFinished(() => input.remove());
+    input.focus();
+    const typing = (data: string) => {
+      const init = { inputType: 'insertText', data, bubbles: true, cancelable: true };
+      const event = new InputEvent('beforeinput', init);
+      input.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(typing('a')).toBe(true);
+    expect(typing('9')).toBe(false);
+    expect(typing('\u06f9')).toBe(false);
+
+    // A composed letter cannot be refused up front.
+    input.value = '12\u3141345';
+    input.setSelectionRange(3, 3);
+    input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    expect(input.value).toBe('12345');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
   });
 
   it('reads the digits of any script once they are composed', () => {

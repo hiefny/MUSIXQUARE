@@ -2083,6 +2083,13 @@ describe('admin PRO room operations dashboard', () => {
     expect(confirm.disabled).toBe(true);
     expect(deleteAttempts).toBe(0);
 
+    // A stray letter goes and the caret stays where the number was edited.
+    input.value = '00a001';
+    input.setSelectionRange(3, 3);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(input.value).toBe('00001');
+    expect(input.selectionStart).toBe(2);
+
     input.value = '000002';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     expect(confirm.disabled).toBe(true);

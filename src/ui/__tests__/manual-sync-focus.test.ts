@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
@@ -283,6 +283,11 @@ describe('manual sync initial editor selection', () => {
     [0.06, 0, '-', -60],
     [0.06, 1, '35', 3560],
     [0, 1, '\u06f1\u06f2\u06f0', 120],
+    [0, 1, '12.5', 13],
+    [0, 1, '1,4', 1],
+    [0, 1, '-0.6', -1],
+    [0, 1, '1,250', 1250],
+    [0, 1, '-1\u066b6', -2],
     [0, 1, '\u2212\u0967\u0968\u0966', -120],
   ] as const)(
     'applies what a tap beside the value %s at %s and typing %s wrote',
@@ -302,6 +307,54 @@ describe('manual sync initial editor selection', () => {
       }
     },
   );
+
+  it('drops a stray letter and keeps the caret between the digits it was typed between', () => {
+    setState('sync.localOffset', 0.12);
+    openDemoSyncRuntime();
+    window.getSelection()!.collapse(editor().firstChild, 2);
+    const letter = { inputType: 'insertText', data: 'a', bubbles: true, cancelable: true };
+    const typing = new InputEvent('beforeinput', letter);
+    editor().dispatchEvent(typing);
+    expect(typing.defaultPrevented).toBe(true);
+
+    // A composed letter cannot be refused up front.
+    editor().dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    editor().textContent = '+1\u314120';
+    window.getSelection()!.collapse(editor().firstChild, 3);
+    editor().dispatchEvent(
+      new CompositionEvent('compositionend', { data: '\u3141', bubbles: true }),
+    );
+    expect(editor().textContent).toBe('+120');
+    expect(window.getSelection()!.focusOffset).toBe(2);
+    expect(window.getSelection()!.isCollapsed).toBe(true);
+  });
+
+  it.each([
+    ['120 ms', '120'],
+    ['-80ms', '-80'],
+    ['\u2013120', '-120'],
+    ['12.5 ms', '12.5'],
+    ['1,234.5', '1234.5'],
+    ['12a5', null],
+    ['10-20', null],
+    ['musixquare', null],
+  ])('reads the pasted text %j as %s', (text, inserted) => {
+    setState('sync.localOffset', 0.06);
+    openDemoSyncRuntime();
+    const insert = vi.fn();
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: insert });
+    onTestFinished(() => {
+      Reflect.deleteProperty(document, 'execCommand');
+    });
+    const paste = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', { value: { getData: () => text } });
+    editor().dispatchEvent(paste);
+
+    if (inserted) expect(insert).toHaveBeenCalledExactlyOnceWith('insertText', false, inserted);
+    else expect(insert).not.toHaveBeenCalled();
+    expect(editor().getAttribute('aria-invalid')).toBe(String(inserted === null));
+    expect(editor().textContent).toBe('+60');
+  });
 
   it('takes a number composed in one piece to the left of the shown value', () => {
     setState('sync.localOffset', 0.06);

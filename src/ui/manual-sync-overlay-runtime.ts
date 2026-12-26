@@ -73,24 +73,56 @@ function renderEditorValue(editor: HTMLElement, ms = getManualSyncOffsetMs()): v
   editor.setAttribute('aria-invalid', 'false');
 }
 
-function sanitizeDraft(raw: string): string {
+/** The number's characters as 0-9, "-", "." and ",", without spaces and direction marks. */
+function toPlainNumberText(raw: string): string {
   let normalized = raw;
   try {
     normalized = raw.normalize('NFKC');
   } catch {
     // Old embedded engines may not implement every normalization form.
   }
-  normalized = toAsciiDigits(normalized)
-    .replace(/\u2212/g, '-')
-    .replace(/\s+/g, '');
+  return toAsciiDigits(normalized)
+    .replace(/[\p{Pd}\u2212]/gu, '-')
+    .replace(/\u066b/g, '.')
+    .replace(/\u066c/g, ',')
+    .replace(/[\s\p{Cf}]+/gu, '');
+}
+
+function sanitizeDraft(raw: string): string {
   // A sign starts a number. Typed after the shown value, which only a desktop
   // selects on open, it starts the new one instead of vanishing.
-  normalized = normalized.replace(/^.*\d(?=[+-])/u, '');
+  const normalized = toPlainNumberText(raw).replace(/^.*\d(?=[+-])/u, '');
   const sign = normalized.startsWith('-') ? '-' : normalized.startsWith('+') ? '+' : '';
-  const unsigned = sign ? normalized.slice(1) : normalized;
+  let unsigned = normalized.replace(/[^\d.,]/g, '');
+  if (/^\d{1,3}(?:,\d{3})+\./u.test(unsigned)) unsigned = unsigned.replace(/,/g, '');
+  // The point stays in the draft: dropped, it would turn 12.5 into 125.
+  const whole = unsigned.match(/^\d*/u)![0];
+  const point = unsigned.charAt(whole.length);
+  const fraction = unsigned.slice(whole.length + 1).replace(/\D/g, '');
   // Preserve one overflow digit so commit clamps instead of silently turning
   // an out-of-range value into a different in-range value.
-  return `${sign}${unsigned.replace(/\D/g, '').slice(0, String(MANUAL_SYNC_OFFSET_LIMIT_MS).length + 1)}`;
+  return `${sign}${whole.slice(0, String(MANUAL_SYNC_OFFSET_LIMIT_MS).length + 1)}${point}${fraction.slice(0, 4)}`;
+}
+
+/** A draft's whole milliseconds, or null when it holds no number. */
+function readDraftMs(draft: string): number | null {
+  const unsigned = draft.replace(/^[+-]/u, '');
+  if (!/\d/u.test(unsigned)) return null;
+  // A comma before exactly three digits groups thousands; any other is a point.
+  const grouped = /^[1-9]\d{0,2},\d{3}$/u.test(unsigned);
+  const ms = Math.round(Number(unsigned.replace(',', grouped ? '' : '.')));
+  if (!Number.isFinite(ms)) return null;
+  return draft.startsWith('-') && ms ? -ms : ms;
+}
+
+/** The one number in pasted text, or null when it holds none or something splits its digits. */
+function pastedDraft(raw: string): string | null {
+  const plain = toPlainNumberText(raw);
+  const [, lead, digits] = /^(\D*)(.*?)\D*$/su.exec(plain)!;
+  if (!/^(?:\d+(?:[.,]\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?)$/u.test(digits!)) return null;
+  const sign = /[+-](?=[.,]?$)/u.exec(lead!)?.[0] ?? '';
+  const point = /^[+-]?[.,]$/u.test(lead!) ? '.' : '';
+  return sanitizeDraft(sign + point + digits);
 }
 
 function placeCaretAtEnd(editor: HTMLElement): void {
@@ -115,8 +147,22 @@ function selectEditorText(editor: HTMLElement): void {
 function normalizeDraft(editor: HTMLElement): void {
   const draft = sanitizeDraft(editor.textContent || '');
   if ((editor.textContent || '') !== draft) {
+    // Dropping a stray character leaves the caret between the same digits.
+    const selection = window.getSelection();
+    const node = selection?.focusNode;
+    let caret = draft.length;
+    if (selection && node && editor.contains(node)) {
+      const typed = document.createRange();
+      typed.selectNodeContents(editor);
+      typed.setEnd(node, selection.focusOffset);
+      caret = Math.min(caret, sanitizeDraft(typed.toString()).length);
+    }
     editor.textContent = draft;
-    placeCaretAtEnd(editor);
+    if (selection && editor.firstChild && caret < draft.length) {
+      selection.collapse(editor.firstChild, caret);
+    } else {
+      placeCaretAtEnd(editor);
+    }
   }
   editor.setAttribute('aria-invalid', 'false');
 }
@@ -129,19 +175,14 @@ function commitEditor(editor: HTMLElement): boolean {
     renderEditorValue(editor);
     return true;
   }
-  const draft = sanitizeDraft(editor.textContent || '');
-  if (!/^[+-]?\d+$/u.test(draft)) {
-    editor.setAttribute('aria-invalid', 'true');
-    return false;
-  }
-  const parsed = Number(draft);
-  if (!Number.isFinite(parsed)) {
+  const parsed = readDraftMs(sanitizeDraft(editor.textContent || ''));
+  if (parsed === null) {
     editor.setAttribute('aria-invalid', 'true');
     return false;
   }
   const bounded = Math.max(
     -MANUAL_SYNC_OFFSET_LIMIT_MS,
-    Math.min(MANUAL_SYNC_OFFSET_LIMIT_MS, Math.round(parsed)),
+    Math.min(MANUAL_SYNC_OFFSET_LIMIT_MS, parsed),
   );
   const changed = bounded !== getManualSyncOffsetMs();
   renderEditorValue(editor, bounded);
@@ -294,6 +335,15 @@ function bindEditor(editor: HTMLElement): void {
       event.preventDefault();
       return;
     }
+    if (
+      !isComposing &&
+      event.inputType === 'insertText' &&
+      event.data &&
+      !/[\d+.,-]/u.test(toPlainNumberText(event.data))
+    ) {
+      event.preventDefault();
+      return;
+    }
     if (!isComposing) noteTypingBesideZero();
     if (event.inputType !== 'insertParagraph' && event.inputType !== 'insertLineBreak') return;
     event.preventDefault();
@@ -306,7 +356,13 @@ function bindEditor(editor: HTMLElement): void {
   });
   editor.addEventListener('paste', (event) => {
     event.preventDefault();
-    const draft = sanitizeDraft(event.clipboardData?.getData('text/plain') || '');
+    const text = event.clipboardData?.getData('text/plain') || '';
+    if (!text) return;
+    const draft = pastedDraft(text);
+    if (draft === null) {
+      editor.setAttribute('aria-invalid', 'true');
+      return;
+    }
     if (typeof document.execCommand === 'function') {
       document.execCommand('insertText', false, draft);
     } else {

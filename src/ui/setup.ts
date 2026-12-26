@@ -44,7 +44,12 @@ import {
   clearPendingRoomPasswordJoin,
   restoreGuestJoinControlsAfterFailure,
 } from './setup-guest.ts';
-import { roomCodeFromText, partialRoomCodeFromText, toAsciiDigits } from './code-digits.ts';
+import {
+  keepDigitsInField,
+  roomCodeFromText,
+  partialRoomCodeFromText,
+  toAsciiDigits,
+} from './code-digits.ts';
 import { animateTransition, isInputOutsideComposition, runWithoutViewTransitions } from './dom.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
 import {
@@ -441,11 +446,12 @@ export function initSetup(): void {
   // Setup join code input
   const joinInput = document.getElementById('setup-join-code') as HTMLInputElement | null;
   if (joinInput) {
-    const keepSixDigits = () => {
-      const raw = joinInput.value || '';
-      const digits = toAsciiDigits(raw).replace(/\D+/g, '').slice(0, 6);
-      if (raw !== digits) joinInput.value = digits;
-    };
+    const keepSixDigits = () => keepDigitsInField(joinInput, 6);
+    joinInput.addEventListener('beforeinput', (e) => {
+      if (e.inputType === 'insertText' && e.data && !/\d/.test(toAsciiDigits(e.data))) {
+        e.preventDefault();
+      }
+    });
     joinInput.addEventListener('input', (e) => {
       setupSetGuestJoinError(null);
       // Rewriting text an IME still composes breaks it off; compositionend

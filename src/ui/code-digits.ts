@@ -16,6 +16,18 @@ export function toAsciiDigits(text: string): string {
   });
 }
 
+/** Leave only the digits in a field. The caret stays between the same two. */
+export function keepDigitsInField(input: HTMLInputElement, maxLength: number): string {
+  const keep = (text: string) => toAsciiDigits(text).replace(/\D+/g, '').slice(0, maxLength);
+  const digits = keep(input.value);
+  if (input.value !== digits) {
+    const caret = keep(input.value.slice(0, input.selectionStart ?? undefined)).length;
+    input.value = digits;
+    if (document.activeElement === input) input.setSelectionRange(caret, caret);
+  }
+  return digits;
+}
+
 // What people, messengers and right-to-left text put between grouped digits.
 const SEPARATOR = '[\\s\\p{Cf}\\p{Pd}.\\u00b7]*';
 const GROUPED_CODE = new RegExp(

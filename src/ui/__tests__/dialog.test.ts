@@ -446,6 +446,46 @@ describe('Dialog System', () => {
       await expect(promise).resolves.toEqual({ action: 'ok', inputValue: '87654321' });
     });
 
+    it('puts a pasted part of the PIN at the caret and ignores text without digits', async () => {
+      const { showDialog } = await import('../dialog.ts');
+      const promise = showDialog({
+        title: 'Room password',
+        inputField: { maxLength: 8, inputMode: 'numeric', splitEvery: 4 },
+      });
+      vi.advanceTimersByTime(10);
+      const [first, second] = document.querySelectorAll<HTMLInputElement>('.dialog-input-segment');
+      const values = () => [first!.value, second!.value];
+      const pasteInto = (input: HTMLInputElement, text: string, start: number, end = start) => {
+        input.focus();
+        input.setSelectionRange(start, end);
+        const paste = new Event('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(paste, 'clipboardData', { value: { getData: () => text } });
+        input.dispatchEvent(paste);
+        expect(paste.defaultPrevented).toBe(true);
+      };
+
+      first!.value = '1234';
+      pasteInto(second!, '5678', 0);
+      expect(values()).toEqual(['1234', '5678']);
+      pasteInto(second!, 'musixquare', 4);
+      expect(values()).toEqual(['1234', '5678']);
+      // Over selected digits it replaces them, and a full PIN fills both.
+      pasteInto(second!, '99', 0, 2);
+      expect(values()).toEqual(['1234', '9978']);
+      pasteInto(second!, '8765-4321', 4);
+      expect(values()).toEqual(['8765', '4321']);
+      // What one segment cannot hold runs on into the next.
+      first!.value = '12';
+      second!.value = '';
+      pasteInto(first!, '3456', 2);
+      expect(values()).toEqual(['1234', '56']);
+      expect(document.activeElement).toBe(second);
+
+      document.getElementById('btn-dialog-ok')?.click();
+      vi.advanceTimersByTime(10);
+      await expect(promise).resolves.toEqual({ action: 'ok', inputValue: '123456' });
+    });
+
     it('takes the digits of any script into the split PIN', async () => {
       const { showDialog } = await import('../dialog.ts');
       const promise = showDialog({

@@ -35,6 +35,7 @@ import {
   getCurrentLoadEpoch,
   getTrackKeyFromItem,
   isTrackFailed,
+  clearFailedTracks,
   setCurrentAudioBuffer,
 } from './_state.ts';
 import {
@@ -1484,7 +1485,10 @@ export async function playTrack(
  * Clearing the resident buffer and selecting no queue item ensures a later Play
  * restarts from the top instead of resuming an unselected final track.
  */
-function handleEndOfPlaylist(reason: string): void {
+function handleEndOfPlaylist(
+  reason: string,
+  message: 'toast.playlist_ended' | 'error.all_tracks_failed' = 'toast.playlist_ended',
+): void {
   log.debug(`[Host] End of playlist: ${reason}. Resetting to deselected state.`);
   stopAllMedia();
   setCurrentAudioBuffer(null);
@@ -1500,7 +1504,7 @@ function handleEndOfPlaylist(reason: string): void {
     endOfPlaylist: true,
     reason: 'end-of-playlist',
   });
-  showToast(t('toast.playlist_ended'));
+  showToast(t(message));
 }
 
 // ─── Play Next Track ───────────────────────────────────────────────
@@ -3175,6 +3179,11 @@ export function initPlaylist(): void {
   // Handle MediaSession navigation requests
   bus.on('playlist:prev-track', () => playPrevTrack());
   bus.on('playlist:next-track', () => playNextTrack());
+  // A repeating queue went once around without anything that plays.
+  bus.on('playlist:nothing-playable', () => {
+    clearFailedTracks();
+    handleEndOfPlaylist('nothing-playable', 'error.all_tracks_failed');
+  });
 
   // File selection
   bus.on('app:files-selected', (files) => {

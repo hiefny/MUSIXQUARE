@@ -573,6 +573,10 @@ const ta: Record<I18nKey, string> = {
   'youtube.thumbnail': 'YouTube முன்னோட்டச் சிறுபடம்',
   'youtube.load_fail': 'YouTube-ஐ ஏற்ற முடியவில்லை\nஇணைய இணைப்பைச் சரிபார்க்கவும்',
   'youtube.video_unavailable': 'வீடியோ கிடைக்கவில்லை, அடுத்த டிராக் இயக்கப்படுகிறது',
+  'youtube.device_unavailable': 'இந்தச் சாதனத்தால் இந்த வீடியோவை இயக்க முடியாது',
+  'youtube.device_unavailable_next':
+    'இந்தச் சாதனத்தால் இந்த வீடியோவை இயக்க முடியாது\nஅடுத்த டிராக்கை முயற்சிக்கவும்',
+  'youtube.video_unplayable': 'இந்த வீடியோவை இயக்க முடியாது',
   'youtube.load_timeout': 'YouTube ஏற்ற நேரம் முடிந்தது\nமீண்டும் முயலவும்',
   'youtube.invalid_link': 'தவறான YouTube இணைப்பு',
   'youtube.effects_disabled': 'YouTube-ஐ ஒன்றாகப் பாருங்கள்\nமேம்பட்ட ஆடியோ விளைவுகள் முடக்கப்பட்டுள்ளன',

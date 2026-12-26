@@ -606,6 +606,10 @@ const nl: Record<I18nKey, string> = {
   'youtube.thumbnail': 'YouTube-voorbeeldminiatuur',
   'youtube.load_fail': 'YouTube laden mislukt\nControleer je internetverbinding',
   'youtube.video_unavailable': 'Video niet beschikbaar, naar de volgende track',
+  'youtube.device_unavailable': 'Dit apparaat kan deze video niet afspelen',
+  'youtube.device_unavailable_next':
+    'Dit apparaat kan deze video niet afspelen\nProbeer de volgende track',
+  'youtube.video_unplayable': 'Deze video kan niet worden afgespeeld',
   'youtube.load_timeout': 'YouTube laden duurde te lang\nProbeer opnieuw',
   'youtube.invalid_link': 'Ongeldige YouTube-link',
   'youtube.effects_disabled': 'Samen YouTube kijken\nGeavanceerde audio-effecten zijn uit',

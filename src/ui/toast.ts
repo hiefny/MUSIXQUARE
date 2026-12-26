@@ -1054,6 +1054,13 @@ interface ToastOptions {
    */
   clearOf?: HTMLElement | null;
   /**
+   * For the reason why something stopped or was passed over: the ordinary
+   * notices of what comes next (`givesWay`) are left out while it shows.
+   */
+  keepReadable?: boolean;
+  /** Leaves the toast out while one that has to stay readable is showing. */
+  givesWay?: boolean;
+  /**
    * Shows the toast without having it read aloud: for a change that another
    * live region on the page already reads out in the same words.
    */
@@ -1134,6 +1141,7 @@ function hideToast(): void {
 export function showToast(msg: unknown, options: ToastOptions = {}): number {
   if (options.signal?.aborted) return 0;
   if (options.skipOverScreensaver && isScreensaverOpen()) return 0;
+  if (options.givesWay && _shownToast?.options.keepReadable) return 0;
   try {
     const t = document.getElementById('toast');
     const msgEl = document.getElementById('toast-msg');

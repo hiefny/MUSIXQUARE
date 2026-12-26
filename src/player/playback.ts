@@ -735,7 +735,7 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
     selectQueueItemById(null);
     setState('player.pausedAt', 0);
     stopAllMedia();
-    showToast(t('toast.playlist_ended'));
+    showToast(t('toast.playlist_ended'), { givesWay: true });
     return;
   }
 

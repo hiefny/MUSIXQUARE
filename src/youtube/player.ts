@@ -460,6 +460,7 @@ import {
   proYouTubeAuthorityOwnsHardMute,
   updateProYouTubeAuthorityDesiredAudioState,
   paceYouTubeUILoop,
+  endYouTubePlaybackRequest,
 } from './iframe.ts';
 import { showLoader } from '../ui/toast.ts';
 
@@ -1005,6 +1006,7 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
     if (armLocalStart) armLocalStart();
     else player.playVideo?.();
   } else if (targetState === 2) {
+    endYouTubePlaybackRequest();
     player.pauseVideo?.();
     if (pausesAtRest) {
       setYtAutoplayIntent(false);
@@ -3326,6 +3328,7 @@ export function initYouTube(): void {
             hostClock: getHostNow(),
           });
         }
+        endYouTubePlaybackRequest();
         player.pauseVideo();
         rebaseProCoordinatorYouTubeNudgeAnchor(currentTime, getYouTubeDuration(player), false);
         markYtStateBroadcast();

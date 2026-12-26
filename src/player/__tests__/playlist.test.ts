@@ -1102,6 +1102,21 @@ describe('playlist navigation context', () => {
     ]);
   });
 
+  it('stops and says so when nothing in a repeating queue plays', () => {
+    const first = youtubeItem('First video', 'FIRST_VIDEO_01');
+    setState('network.appRole', 'host');
+    setState('playlist.items', [first]);
+    setState('playlist.currentQueueItemId', first.queueItemId);
+    setPlaybackYouTubePlaying();
+    initPlaylist();
+    const toastMessage = mountToastMessage();
+
+    bus.emit('playlist:nothing-playable');
+
+    expect(getState('playlist.currentQueueItemId')).toBeNull();
+    expect(toastMessage.innerText).toBe(t('error.all_tracks_failed'));
+  });
+
   it('replays one natural next intent exactly once after the Standard-host edit settles', async () => {
     vi.useFakeTimers();
     const first = youtubeItem('First video', 'FIRST_VIDEO_01');

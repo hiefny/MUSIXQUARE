@@ -573,6 +573,10 @@ const bn: Record<I18nKey, string> = {
   'youtube.thumbnail': 'YouTube প্রিভিউ থাম্বনেইল',
   'youtube.load_fail': 'YouTube লোড করা যায়নি\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
   'youtube.video_unavailable': 'ভিডিওটি পাওয়া যাচ্ছে না, পরের ট্র্যাকে যাওয়া হচ্ছে',
+  'youtube.device_unavailable': 'এই ডিভাইসটি এই ভিডিও চালাতে পারছে না',
+  'youtube.device_unavailable_next':
+    'এই ডিভাইসটি এই ভিডিও চালাতে পারছে না\nপরের ট্র্যাকটি চালিয়ে দেখুন',
+  'youtube.video_unplayable': 'এই ভিডিওটি চালানো যাচ্ছে না',
   'youtube.load_timeout': 'YouTube লোড হওয়ার সময় শেষ হয়েছে\nআবার চেষ্টা করুন',
   'youtube.invalid_link': 'YouTube লিংকটি সঠিক নয়',
   'youtube.effects_disabled': 'একসঙ্গে YouTube দেখুন\nউন্নত অডিও ইফেক্ট বন্ধ থাকবে',

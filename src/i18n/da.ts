@@ -590,6 +590,10 @@ const da: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Forhåndsvisningsbillede fra YouTube',
   'youtube.load_fail': 'Kunne ikke indlæse YouTube\nKontrollér din internetforbindelse',
   'youtube.video_unavailable': 'Videoen er ikke tilgængelig, går videre til næste nummer',
+  'youtube.device_unavailable': 'Denne enhed kan ikke afspille denne video',
+  'youtube.device_unavailable_next':
+    'Denne enhed kan ikke afspille denne video\nPrøv det næste nummer',
+  'youtube.video_unplayable': 'Videoen kan ikke afspilles',
   'youtube.load_timeout': 'Tidsgrænsen for YouTube udløb\nPrøv igen',
   'youtube.invalid_link': 'Ugyldigt YouTube-link',
   'youtube.effects_disabled': 'Se YouTube sammen\nAvancerede lydeffekter er slået fra',

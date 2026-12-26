@@ -1358,6 +1358,7 @@ interface BaseEventMap {
   // ── Playlist ──────────────────────────────────────────────────────
   'playlist:prev-track': [];
   'playlist:next-track': [];
+  'playlist:nothing-playable': [];
   'playlist:toggle-repeat': [];
   'playlist:toggle-shuffle': [];
   'playlist:shuffle-order-changed': [];
@@ -1379,7 +1380,10 @@ interface BaseEventMap {
   'ui:sync-surround': [on: boolean];
   'ui:sync-vbass': [on: boolean];
   'ui:sync-exciter': [on: boolean];
-  'ui:show-toast': [message: string];
+  'ui:show-toast': [
+    message: string,
+    options?: Readonly<{ keepReadable?: boolean; givesWay?: boolean }>,
+  ];
   /**
    * Standard-room guest view of the host device: answering, hidden, or silent.
    * `reset` marks a new or closed host connection rather than a host change.

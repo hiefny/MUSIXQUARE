@@ -371,7 +371,11 @@ async function decodeWithPreparingNotice(
     if (!isCurrent()) return;
     shownUntil = performance.now() + PREPARING_NOTICE_MIN_MS;
     headerText = onSlow?.();
-    showToast(t('toast.hprecision_sync'), { signal: ended.signal, skipOverScreensaver: true });
+    showToast(t('toast.hprecision_sync'), {
+      signal: ended.signal,
+      skipOverScreensaver: true,
+      givesWay: true,
+    });
   }, PREPARING_NOTICE_DELAY_MS);
   try {
     const decoded = await decodeBlobToAudioBuffer(blob, label, fileName, queueItemId, isCurrent);

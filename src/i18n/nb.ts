@@ -587,6 +587,10 @@ const nb: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Forhåndsvisningsbilde fra YouTube',
   'youtube.load_fail': 'Kunne ikke laste inn YouTube\nSjekk internettilkoblingen',
   'youtube.video_unavailable': 'Videoen er utilgjengelig, går videre til neste spor',
+  'youtube.device_unavailable': 'Denne enheten kan ikke spille av denne videoen',
+  'youtube.device_unavailable_next':
+    'Denne enheten kan ikke spille av denne videoen\nPrøv neste spor',
+  'youtube.video_unplayable': 'Denne videoen kan ikke spilles av',
   'youtube.load_timeout': 'Innlastingen av YouTube fikk tidsavbrudd\nPrøv igjen',
   'youtube.invalid_link': 'Ugyldig YouTube-lenke',
   'youtube.effects_disabled': 'Se YouTube sammen\nAvanserte lydeffekter er slått av',

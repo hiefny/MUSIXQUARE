@@ -600,6 +600,10 @@ const it: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Anteprima del video di YouTube',
   'youtube.load_fail': 'Impossibile caricare YouTube\nVerifica la connessione internet',
   'youtube.video_unavailable': 'Video non disponibile, passaggio alla traccia successiva...',
+  'youtube.device_unavailable': 'Questo dispositivo non riesce a riprodurre questo video',
+  'youtube.device_unavailable_next':
+    'Questo dispositivo non riesce a riprodurre questo video\nProva con la traccia successiva',
+  'youtube.video_unplayable': 'Impossibile riprodurre questo video',
   'youtube.load_timeout': 'Il caricamento di YouTube ha impiegato troppo tempo\nRiprova',
   'youtube.invalid_link': 'Link di YouTube non valido',
   'youtube.effects_disabled':

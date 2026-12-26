@@ -152,6 +152,8 @@ const SHARED_TOAST_KEYS = [
   'transfer.recovery_failed',
   'youtube.added_to_playlist',
   'youtube.effects_disabled',
+  'youtube.device_unavailable',
+  'youtube.device_unavailable_next',
   'youtube.enter_source_toast',
   'youtube.fetch_failed',
   'youtube.invalid_link',
@@ -164,6 +166,7 @@ const SHARED_TOAST_KEYS = [
   'youtube.playlist_too_long',
   'youtube.ready',
   'youtube.video_unavailable',
+  'youtube.video_unplayable',
 ] as const;
 
 /**

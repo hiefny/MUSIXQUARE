@@ -586,6 +586,10 @@ const fi: Record<I18nKey, string> = {
   'youtube.thumbnail': 'YouTube-videon esikatselukuva',
   'youtube.load_fail': 'YouTuben lataaminen epäonnistui\nTarkista internetyhteys',
   'youtube.video_unavailable': 'Video ei ole käytettävissä, siirrytään seuraavaan kappaleeseen',
+  'youtube.device_unavailable': 'Tämä laite ei voi toistaa tätä videota',
+  'youtube.device_unavailable_next':
+    'Tämä laite ei voi toistaa tätä videota\nKokeile seuraavaa kappaletta',
+  'youtube.video_unplayable': 'Tätä videota ei voi toistaa',
   'youtube.load_timeout': 'YouTuben lataaminen aikakatkaistiin\nYritä uudelleen',
   'youtube.invalid_link': 'Virheellinen YouTube-linkki',
   'youtube.effects_disabled': 'Katso YouTubea yhdessä\nÄänen lisätehosteet ovat pois käytöstä',

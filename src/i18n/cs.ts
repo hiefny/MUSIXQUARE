@@ -588,6 +588,10 @@ const cs: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Náhledový obrázek YouTube',
   'youtube.load_fail': 'YouTube se nepodařilo načíst\nZkontrolujte připojení k internetu',
   'youtube.video_unavailable': 'Video není dostupné, přechází se na další skladbu',
+  'youtube.device_unavailable': 'Toto zařízení nemůže přehrát toto video',
+  'youtube.device_unavailable_next':
+    'Toto zařízení nemůže přehrát toto video\nZkuste další skladbu',
+  'youtube.video_unplayable': 'Toto video nelze přehrát',
   'youtube.load_timeout': 'Vypršel časový limit načítání YouTube\nZkuste to znovu',
   'youtube.invalid_link': 'Neplatný odkaz YouTube',
   'youtube.effects_disabled': 'Sledujte YouTube společně\nPokročilé zvukové efekty jsou vypnuté',

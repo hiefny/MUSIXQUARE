@@ -593,6 +593,10 @@ const hu: Record<I18nKey, string> = {
   'youtube.thumbnail': 'YouTube előnézeti kép',
   'youtube.load_fail': 'Nem sikerült betölteni a YouTube-ot\nEllenőrizd az internetkapcsolatot',
   'youtube.video_unavailable': 'A videó nem érhető el, ugrás a következő számra',
+  'youtube.device_unavailable': 'Ez az eszköz nem tudja lejátszani ezt a videót',
+  'youtube.device_unavailable_next':
+    'Ez az eszköz nem tudja lejátszani ezt a videót\nPróbáld a következő számot',
+  'youtube.video_unplayable': 'Ezt a videót nem lehet lejátszani',
   'youtube.load_timeout': 'A YouTube betöltése túllépte az időkorlátot\nPróbáld újra',
   'youtube.invalid_link': 'Érvénytelen YouTube-hivatkozás',
   'youtube.effects_disabled': 'Közös YouTube-nézés\nA speciális hangeffektusok ki vannak kapcsolva',

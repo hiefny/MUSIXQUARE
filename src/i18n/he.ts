@@ -566,6 +566,10 @@ const he: Record<I18nKey, string> = {
   'youtube.thumbnail': 'תמונה ממוזערת לתצוגה מקדימה של YouTube',
   'youtube.load_fail': 'לא הצלחנו לטעון את YouTube\nיש לבדוק את החיבור לאינטרנט',
   'youtube.video_unavailable': 'הסרטון אינו זמין, עוברים לרצועה הבאה',
+  'youtube.device_unavailable': 'המכשיר הזה לא יכול לנגן את הסרטון הזה',
+  'youtube.device_unavailable_next':
+    'המכשיר הזה לא יכול לנגן את הסרטון הזה\nכדאי לנסות את הרצועה הבאה',
+  'youtube.video_unplayable': 'אי אפשר לנגן את הסרטון הזה',
   'youtube.load_timeout': 'תם הזמן לטעינת YouTube\nכדאי לנסות שוב',
   'youtube.invalid_link': 'קישור YouTube אינו תקין',
   'youtube.effects_disabled': 'צפו יחד ב-YouTube\nאפקטי שמע מתקדמים כבויים',

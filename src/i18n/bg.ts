@@ -595,6 +595,10 @@ const bg: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Миниатюра за преглед в YouTube',
   'youtube.load_fail': 'YouTube не бе зареден\nПровери интернет връзката си',
   'youtube.video_unavailable': 'Видеоклипът не е достъпен; преминава се към следващата песен',
+  'youtube.device_unavailable': 'Това устройство не може да възпроизведе това видео',
+  'youtube.device_unavailable_next':
+    'Това устройство не може да възпроизведе това видео\nОпитай със следващата песен',
+  'youtube.video_unplayable': 'Това видео не може да се възпроизведе',
   'youtube.load_timeout': 'Времето за зареждане от YouTube изтече\nОпитай отново',
   'youtube.invalid_link': 'Невалидна връзка към YouTube',
   'youtube.effects_disabled':

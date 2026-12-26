@@ -591,6 +591,10 @@ const ru: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Превью-картинка видео на YouTube',
   'youtube.load_fail': 'Не удалось загрузить YouTube\nПроверьте подключение к интернету',
   'youtube.video_unavailable': 'Видео недоступно, переход к следующему материалу...',
+  'youtube.device_unavailable': 'На этом устройстве нельзя воспроизвести это видео',
+  'youtube.device_unavailable_next':
+    'На этом устройстве нельзя воспроизвести это видео\nПопробуйте следующий материал',
+  'youtube.video_unplayable': 'Это видео нельзя воспроизвести',
   'youtube.load_timeout': 'Истекло время ожидания загрузки YouTube\nПопробуйте ещё раз',
   'youtube.invalid_link': 'Неверная ссылка на YouTube',
   'youtube.effects_disabled':

@@ -469,6 +469,10 @@ const ptBr: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Miniatura de prévia do YouTube',
   'youtube.load_fail': 'Falha ao carregar o YouTube\nVerifique sua conexão com a internet',
   'youtube.video_unavailable': 'Vídeo indisponível, pulando para a próxima faixa',
+  'youtube.device_unavailable': 'Este dispositivo não consegue reproduzir este vídeo',
+  'youtube.device_unavailable_next':
+    'Este dispositivo não consegue reproduzir este vídeo\nTente a próxima faixa',
+  'youtube.video_unplayable': 'Não é possível reproduzir este vídeo',
   'youtube.load_timeout': 'O carregamento do YouTube expirou\nTente novamente',
   'youtube.invalid_link': 'Link do YouTube inválido',
   'youtube.effects_disabled':

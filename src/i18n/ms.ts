@@ -595,6 +595,10 @@ const ms: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Imej kecil pratonton YouTube',
   'youtube.load_fail': 'Gagal memuatkan YouTube\nSila periksa sambungan internet anda',
   'youtube.video_unavailable': 'Video tidak tersedia, melangkau ke trek seterusnya',
+  'youtube.device_unavailable': 'Peranti ini tidak dapat memainkan video ini',
+  'youtube.device_unavailable_next':
+    'Peranti ini tidak dapat memainkan video ini\nCuba trek seterusnya',
+  'youtube.video_unplayable': 'Video ini tidak dapat dimainkan',
   'youtube.load_timeout': 'Masa memuatkan YouTube tamat\nSila cuba lagi',
   'youtube.invalid_link': 'Pautan YouTube tidak sah',
   'youtube.effects_disabled': 'Tonton YouTube bersama\nKesan audio lanjutan dimatikan',

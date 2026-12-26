@@ -465,6 +465,10 @@ const id: Record<I18nKey, string> = {
   'youtube.thumbnail': 'Gambar mini pratinjau YouTube',
   'youtube.load_fail': 'Gagal memuat YouTube\nPeriksa koneksi internet Anda',
   'youtube.video_unavailable': 'Video tidak tersedia, beralih ke media berikutnya',
+  'youtube.device_unavailable': 'Perangkat ini tidak dapat memutar video ini',
+  'youtube.device_unavailable_next':
+    'Perangkat ini tidak dapat memutar video ini\nCoba media berikutnya',
+  'youtube.video_unplayable': 'Video ini tidak dapat diputar',
   'youtube.load_timeout': 'Memuat YouTube terlalu lama\nCoba lagi',
   'youtube.invalid_link': 'Tautan YouTube tidak valid',
   'youtube.effects_disabled': 'Tonton YouTube bersama\nEfek audio lanjutan dinonaktifkan',

@@ -35,7 +35,9 @@ existing baked output; it does not regenerate or darken the selected artwork.
 The new set totals 162,642 bytes. The previous seven immutable clock files
 (191,360 bytes) remain available so already-open older screensavers can request
 another viewport variant after deployment. They are not referenced by the new
-manifest and are not added to the initial app preload.
+manifest and are not added to the initial app preload. Those seven files were
+removed in December 2026: every app version that could request them is long
+unsupported.
 
 ## Review and validation
 

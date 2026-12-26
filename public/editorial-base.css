@@ -395,18 +395,6 @@ svg {
   transform: scale(0.98);
 }
 
-.lp-btn--ghost {
-  background: transparent;
-  color: var(--text-main);
-  border-color: var(--surface-3);
-}
-
-:where(html[data-hover-pointer]) .lp-btn--ghost:hover {
-  opacity: 1;
-  border-color: var(--text-main);
-  background: rgba(255, 255, 255, 0.03);
-}
-
 .lp-btn--solid {
   background: #fff;
   border-color: #fff;
@@ -563,10 +551,6 @@ svg {
 
 .prose,
 .log li,
-.milestone,
-.infra-card,
-.ahead-item,
-.wall-item,
 .comp,
 .motion-card,
 .embed,
@@ -579,10 +563,6 @@ svg {
 }
 
 .prose,
-.milestone,
-.infra-card,
-.ahead-item,
-.wall-item,
 .comp,
 .motion-card,
 .embed,
@@ -611,8 +591,7 @@ code {
 }
 
 .grid-2,
-.grid-3,
-.infra-grid {
+.grid-3 {
   gap: 20px;
 }
 
@@ -1010,8 +989,7 @@ html:not([data-page-script], [data-landing-copy-pending]) .lp-header.is-loading:
   }
 
   .grid-2,
-  .grid-3,
-  .infra-grid {
+  .grid-3 {
     grid-template-columns: 1fr;
   }
 

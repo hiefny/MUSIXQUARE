@@ -2418,6 +2418,51 @@ describe('canonical effect state projection', () => {
     }
   });
 
+  it('shows Center on the whole role section while sharing and the device role again after it', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div id="woofer-cutoff-control" class="collapsed"></div>',
+    );
+    let capturing = false;
+    const restoreProbe = configureSystemAudioCaptureActivityProbe(() => capturing);
+    const shown = () => ({
+      button: document.querySelector<HTMLElement>('#grid-standard [aria-pressed="true"]')?.dataset
+        .ch,
+      diagram:
+        document.querySelector('[data-role-mode="2"]')!.classList.contains('active') && 'subwoofer',
+      description: document.getElementById('settings-role-description')!.dataset.i18n,
+      cutoff: !document.getElementById('woofer-cutoff-control')!.classList.contains('collapsed'),
+    });
+    document.querySelector<HTMLElement>('[data-role-mode="1"]')!.dataset.roleMode = '2';
+    const subwoofer = {
+      button: '2',
+      diagram: 'subwoofer',
+      description: 'settings.role_subwoofer_desc',
+      cutoff: true,
+    };
+    try {
+      setState('audio.channelMode', 2);
+      initSettings();
+      expect(shown()).toEqual(subwoofer);
+
+      capturing = true;
+      bus.emit('system-audio:capture-changed');
+      expect(shown()).toEqual({
+        button: '0',
+        diagram: false,
+        description: 'settings.role_center_desc',
+        cutoff: false,
+      });
+      expect(getState('audio.channelMode')).toBe(2);
+
+      capturing = false;
+      bus.emit('system-audio:capture-changed');
+      expect(shown()).toEqual(subwoofer);
+    } finally {
+      restoreProbe();
+    }
+  });
+
   it('mounts and remounts retained Off parameters without issuing an audio action', () => {
     installEffectSettingsDom();
     setState('audio.reverbDecay', 8);

@@ -21,7 +21,7 @@
 import { log } from '../core/log.ts';
 import { getState } from '../core/state.ts';
 import { DELAY } from '../core/constants.ts';
-import { delay } from '../core/timers.ts';
+import { delay, yieldToPage } from '../core/timers.ts';
 import { safeSend } from '../network/peer.ts';
 import { isBulkWritable, readTransportHealth } from '../network/transport-health.ts';
 import { hasTransferCapacity, waitForTransferCapacity } from './transfer-backpressure.ts';
@@ -92,11 +92,12 @@ interface ChunkPumpOptions {
    */
   isPeerReady?: (peer: ConnectedPeer) => boolean;
   /**
-   * Fired exactly once per excluded peer, at exclusion time. Must not throw
+   * Fired exactly once per excluded peer, at exclusion time, with the first
+   * chunk that peer has not accepted. Must not throw
    * (use safeSend for any message it sends) and must stay PER-PEER — never
    * escalate a single peer's exclusion to session-level teardown.
    */
-  onPeerExcluded?: (peer: ConnectedPeer) => void;
+  onPeerExcluded?: (peer: ConnectedPeer, nextChunk: number) => void;
   /**
    * Fired once when this peer has accepted every chunk, without waiting for
    * other peers. Wrappers send their END frame here. Must not throw.
@@ -171,7 +172,7 @@ export async function pumpChunksToPeers(opts: ChunkPumpOptions): Promise<ChunkPu
   const exclude = (p: ConnectedPeer, peerIndex: number): void => {
     if (excluded.has(p.id)) return;
     excluded.add(p.id);
-    onPeerExcluded?.(p);
+    onPeerExcluded?.(p, nextChunks[peerIndex]);
     nextChunks[peerIndex] = total;
     reportProgress();
   };
@@ -271,7 +272,7 @@ export async function pumpChunksToPeers(opts: ChunkPumpOptions): Promise<ChunkPu
           reportProgress();
 
           // Each peer yields independently, including when Blob reads resolve immediately.
-          if (i % 50 === 0) await delay(DELAY.TICK);
+          if (i % 50 === 0) await yieldToPage(DELAY.TICK);
         }
         if (canSend()) onPeerComplete?.(p);
       } catch (error) {

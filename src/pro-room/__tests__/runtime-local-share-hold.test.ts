@@ -1905,6 +1905,51 @@ describe(
         expect(commitMedia).toHaveBeenCalledOnce();
       });
 
+      it.each([
+        ['file', 'the publication fails'],
+        ['youtube', 'the publication fails'],
+        ['file', 'a Stop while it publishes'],
+      ] as const)(
+        'brings this device back to the playing %s its own STOP ended when %s and nothing was re-applying at the press',
+        async (media, ending) => {
+          await establishCheckpoint('playing', media);
+          const publication = holdPublicationAfterLiveCommit();
+          const share = pressSystemAudio();
+          share.select();
+          await vi.waitFor(() => expect(fakes.publish).toHaveBeenCalledOnce());
+          expect(prepareMedia).not.toHaveBeenCalled();
+
+          if (ending === 'a Stop while it publishes') bus.emit('system-audio:stop');
+          publication.end();
+          await expect(share.settled).resolves.toBe(false);
+          await vi.waitFor(() => expect(commitMedia).toHaveBeenCalledOnce());
+          expect(commitMedia.mock.calls[0]?.[0]).toMatchObject({
+            committedPlaybackRevision: 1,
+            queueItemId: QUEUE_ITEM_ID,
+            state: 'playing',
+          });
+          await sleep(RETRY_WINDOW_MS);
+          expect(prepareMedia).toHaveBeenCalledOnce();
+          expect(commitMedia).toHaveBeenCalledOnce();
+        },
+      );
+
+      it('leaves a file stopped when its share ended after the room had it live, though nothing was re-applying at the press', async () => {
+        await establishCheckpoint('playing', 'file');
+        const publication = holdPublicationAfterLiveCommit();
+        const share = pressSystemAudio();
+        share.select();
+        await vi.waitFor(() => expect(fakes.publish).toHaveBeenCalledOnce());
+        systemAudio = shareState(systemAudioGeneration, 'live');
+        await refreshProSystemAudioState();
+
+        publication.end();
+        await expect(share.settled).resolves.toBe(false);
+        await sleep(RETRY_WINDOW_MS);
+        expect(prepareMedia).not.toHaveBeenCalled();
+        expect(commitMedia).not.toHaveBeenCalled();
+      });
+
       it('re-applies nothing after a newer server choice made after the press, which still discards the capture', async () => {
         await establishCheckpoint('paused');
         const restore = gate(prepareGates);

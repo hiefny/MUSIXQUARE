@@ -97,7 +97,7 @@ PRO 방 Durable Object에는 브라우저 요청의 영수증 원장(`activeRoom
 | 파일 삭제 최종 영수증 `:delete`                             | 24시간    | 2분. 진행 중 영수증은 삭제 표시가 소유(그대로)                                           | 15초, 삭제마다 새 key                                                                                   | `ASSET_NOT_FOUND`, 호출자는 무시                                                                             |
 | 재생 명령 `:playback-authority`                             | 10분      | 2분. presence가 길게 설정되면 2 × (presence + 6초)                                       | key 하나로 최대 2회 × 6초. 멈춘 페이지는 타이머가 다시 돌 때 둘째 시도를 보내며, presence가 끝나면 거절 | `PLAYBACK_REVISION_CONFLICT` 또는 `unchanged`. presence가 끝났으면 `PRESENCE_EXPIRED`(취소된 명령은 위 설명) |
 | BOT 컨텍스트 `bot-context:<tokenHash>`                      | 24시간    | 2분                                                                                      | `/bot` 요청마다 한 번 보냄. execute는 45초 임대 안에 와야 함                                            | 새 BOT 실행(요청 한도 적용). 추가만 BOT의 24시간 Developer 변경 영수증이 다시 재생(표 아래)                  |
-| BOT 실행 `bot-execute:<tokenHash>`(파괴적 종료 영수증 포함) | 24시간    | 2분                                                                                      | execute 한 번. 결과 중계는 요청자의 15초 마감 안에 보냄                                                 | `BOT_CONTEXT_REQUIRED`. 늦은 결과 중계는 거절(받는 쪽도 60초 뒤 버림)                                        |
+| BOT 실행 `bot-execute:<tokenHash>`(파괴적 종료 영수증 포함) | 24시간    | 2분                                                                                      | execute 한 번. 결과 중계는 요청자의 40초 마감 안에 보냄                                                 | `BOT_CONTEXT_REQUIRED`. 늦은 결과 중계는 거절(받는 쪽도 60초 뒤 버림)                                        |
 
 같은 `requestId`로 창이 지난 뒤 시작한 BOT 실행은 새 실행이다. 추가만 BOT의 24시간 Developer 변경
 영수증이 다시 재생해 아무것도 더 넣지 않는다. 삭제·비우기는 `BOT_ACTION_FAILED`로 닫히고, 반복·셔플은
@@ -293,6 +293,7 @@ bump `faaa8735`와 문서 커밋 `77c4930a`를 세 관점(병합과 bump, 서버
   보여 줄 수 있다. 이 열차에서는 바꾸지 않는다.
 - **곁 관찰(범위 밖).** 클라이언트는 `/bot`을 15초에 포기하지만 App BOT 파이프라인은 35초까지
   돌 수 있어, 느린 BOT 실행이 적용되는 동안 요청자는 `chat.bot_failed`를 볼 수 있다.
+  (뒤에 고쳤다. 앱은 `/bot`의 답만 40초까지 기다린다.)
 
 ## 테스트 먼저 근거
 

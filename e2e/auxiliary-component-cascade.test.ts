@@ -11,6 +11,11 @@ const aboutCss = readSource('public/editorial-about.css');
 const designCss = readSource('public/editorial-design.css');
 const blogCss = readSource('public/blog/index.html').match(/<style>([\s\S]*?)<\/style>/u)?.[1];
 if (!blogCss) throw new Error('Missing blog component styles');
+// The article page the App Worker writes when the built blog page is missing.
+const blogFallbackCss = readSource('cloudflare/app-worker.ts').match(
+  /<style>(\s*\.soro-article-page[\s\S]*?)<\/style>/u,
+)?.[1];
+if (!blogFallbackCss) throw new Error('Missing blog fallback styles');
 
 async function renderFixture(page: Page, css: string, body: string): Promise<void> {
   // These fixtures exercise the browser cascade with the production styles.
@@ -145,6 +150,63 @@ test('blog pagination hides grid cards and restores them without inline display 
       ),
   ).toBe(true);
 });
+
+for (const { name, css, open, close } of [
+  {
+    name: 'the blog page',
+    css: blogCss,
+    open: '<main><div class="page blog-page"><div id="soro-blog"><div class="soro-blog-article-content">',
+    close: '</div></div></div></main>',
+  },
+  {
+    name: 'the article fallback',
+    css: blogFallbackCss,
+    open: '<main class="page soro-article-page"><div class="soro-article-content">',
+    close: '</div></main>',
+  },
+]) {
+  test(`wide article content fits ${name} or scrolls in its own box`, async ({ page }) => {
+    const image = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"/>')}`;
+    const cells = (tag: string) =>
+      Array.from({ length: 10 }, (_, index) => `<${tag}>Column ${index}</${tag}>`).join('');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await renderFixture(
+      page,
+      `${editorialCss}\n${css}`,
+      `${open}
+        <p id="text">Text</p>
+        <p><img id="plain" src="${image}"></p>
+        <figure><img id="sized" src="${image}" width="1600" height="900"></figure>
+        <p><code id="inline">${'inline'.repeat(30)}</code></p>
+        <pre><code id="block"><span id="token">${'const wide = true; '.repeat(20)}</span></code></pre>
+        <table><thead><tr>${cells('th')}</tr></thead><tbody><tr>${cells('td')}</tr></tbody></table>
+      ${close}`,
+    );
+    const measure = () =>
+      page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const text = box('#text');
+        const outside = ['#plain', '#sized', '#inline', 'pre', 'table'].filter((selector) => {
+          const { left, right } = box(selector);
+          return left < text.left - 0.5 || right > text.right + 0.5;
+        });
+        const scrolls = ['pre', 'table'].filter((selector) => {
+          const element = document.querySelector(selector)!;
+          element.scrollLeft = 40;
+          return element.scrollLeft > 0;
+        });
+        const { width, height } = box('#sized');
+        return { outside, scrolls, ratio: width / height };
+      });
+    await expect.poll(async () => (await measure()).ratio).toBeCloseTo(16 / 9, 1);
+    expect(await measure()).toMatchObject({ outside: [], scrolls: ['pre', 'table'] });
+    for (const selector of ['#inline', '#block', '#token']) {
+      await expect(page.locator(selector)).toHaveCSS('font-family', /monospace$/u);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect((await measure()).outside).toEqual([]);
+  });
+}
 
 test('editorial components retain their own transform and single-column placement', async ({
   page,

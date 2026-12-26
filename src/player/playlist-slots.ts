@@ -30,6 +30,11 @@ export function getActivePlaylistSlot(): number {
   return _activeSlot;
 }
 
+/** The tracks that the room keeps outside its active playlist. */
+export function getInactivePlaylistItems(): PlaylistItem[] {
+  return _inactive.flat();
+}
+
 /** Forget every inactive playlist (a new room or the end of hosting). */
 export function resetPlaylistSlots(): void {
   _activeSlot = 0;
@@ -74,6 +79,16 @@ export function swapActivePlaylist(
 export function canAppendToPlaylistSlot(slot: number, count = 1): boolean {
   if (slot === _activeSlot) return canAppendPlaylistItems(count);
   return isPlaylistSlot(slot) && _inactive[slot].length + count <= MAX_QUEUE_ITEMS;
+}
+
+/**
+ * Append new tracks, with the IDs they already have, to a playlist that stopped
+ * being the active one while they were being prepared for it.
+ */
+export function addToInactivePlaylist(slot: number, items: readonly PlaylistItem[]): boolean {
+  if (slot === _activeSlot || !canAppendToPlaylistSlot(slot, items.length)) return false;
+  _inactive[slot] = [..._inactive[slot], ...items];
+  return true;
 }
 
 /**

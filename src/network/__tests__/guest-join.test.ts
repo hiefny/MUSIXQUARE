@@ -575,7 +575,7 @@ describe('joinSession reconnect racing', () => {
     expect(connect).toHaveBeenCalledWith('HOST01', expect.anything());
   });
 
-  it('sends only the device platform the host reads as connection metadata', () => {
+  it('sends only what the host reads as connection metadata', () => {
     vi.useFakeTimers();
     const { peer, connect } = makeFakePeer();
     mocks.getPeer.mockReturnValue(peer);
@@ -584,7 +584,12 @@ describe('joinSession reconnect racing', () => {
 
     expect(connect).toHaveBeenCalledWith(
       'HOST01',
-      expect.objectContaining({ metadata: { devicePlatform: expect.any(String) } }),
+      expect.objectContaining({
+        metadata: {
+          devicePlatform: expect.any(String),
+          visitKey: expect.stringMatching(/^[0-9a-f]{32}$/),
+        },
+      }),
     );
   });
 

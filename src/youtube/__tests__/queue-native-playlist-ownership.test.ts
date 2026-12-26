@@ -14,6 +14,7 @@ import {
   setYouTubePlayer,
   type YouTubePlayerInstance,
 } from '../_state.ts';
+import type { DataConnection } from '../../types/index.ts';
 import { makeFakeYtPlayer } from './__helpers__/fake-yt-player.ts';
 
 vi.mock('../../core/log.ts', () => ({
@@ -228,6 +229,30 @@ describe('native playlist cache ownership during queue replacement', () => {
     expect(getState('playlist.currentQueueItemId')).toBe(A_ID);
     expect(getState('youtube.currentSubIndex')).toBe(200);
     expect(fake.getVideoData().video_id).toBe(ids[200]);
+  });
+
+  it('hands on what a Next carries when the list has to be looked up first', async () => {
+    makeResidentPlayer();
+    vi.spyOn(search, 'resolveYouTubePlaylistManifest').mockResolvedValueOnce({
+      playlistId: A_PLAYLIST,
+      videoId: A_VIDEOS[0],
+      videoIds: [...A_VIDEOS],
+      title: 'A',
+    });
+    setState('youtube.subItemsMap', { [A_PLAYLIST]: { ids: [A_VIDEOS[0]], titles: [] } });
+    const steps = vi.fn();
+    bus.on('playlist:next-track', steps);
+    const videos = vi.fn();
+    bus.on('playlist:play-track', videos);
+    // A paused room stays paused, and the administrator who asked gets the notices.
+    const carried = {
+      startPaused: true,
+      requestedBy: { peer: 'operator-1', open: true } as DataConnection,
+    };
+    bus.emit('playlist:next-track', carried);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(steps.mock.calls).toEqual([[carried], [carried]]);
+    expect(videos).toHaveBeenCalledExactlyOnceWith(A_ID, 1, expect.objectContaining(carried));
   });
 
   it.each(['next', 'previous'] as const)(

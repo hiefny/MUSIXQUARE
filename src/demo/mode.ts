@@ -44,6 +44,7 @@ import {
   syncRoomEffectsUI,
 } from '../audio/effects.ts';
 import { setChannelMode } from '../audio/channel.ts';
+import { getSystemAudioReplacedPlayback } from '../audio/system-capture.ts';
 import { getHostNow, isClockCalibrated } from '../network/shared-clock.ts';
 import { broadcast, safeSend } from '../network/peer.ts';
 import { registerHandlers } from '../network/protocol.ts';
@@ -77,8 +78,8 @@ import { shouldRestoreDemoSnapshotMedia } from './restore-policy.ts';
 import { DEMO_PLAY_START_LEAD_MS, projectDemoPlay } from './playback-timing.ts';
 import { getPendingDemoHostStartAt, setDemoHostStartAt } from './host-start-anchor.ts';
 import { GUEST_START_SYNC_PING_DELAY_MS } from '../player/file-play-timing.ts';
-import { rememberInterruptedGuestFile } from '../player/guest-file-pause.ts';
 import { getQueueItemById } from '../player/queue-model.ts';
+import { getGuestFilePauseTime } from '../player/guest-file-pause.ts';
 import {
   getRoomContext,
   hasRoomCapability,
@@ -307,17 +308,63 @@ function hasCurrentDemoRestoreAuthority(expected: Readonly<DemoRoomIdentity>): b
   );
 }
 
+type MediaReplacedByShare = Pick<
+  NonNullable<ReturnType<typeof getSystemAudioReplacedPlayback>>,
+  'playback' | 'positionSeconds' | 'currentTrackMeta' | 'subIndex'
+>;
+
+/**
+ * The media a share replaced and the demo can put back, as the share's own end
+ * does. Null when nothing was loaded before the share, or when another track is
+ * selected since.
+ */
+function getMediaReplacedByShare(): MediaReplacedByShare | null {
+  if (getState('network.hostConn')) return getGuestFileHeldThroughShare();
+  const replaced = getSystemAudioReplacedPlayback();
+  if (!replaced || replaced.queueItemId !== getState('playlist.currentQueueItemId')) return null;
+  const { mode, activity } = replaced.playback;
+  if (mode === 'youtube') return replaced;
+  const loaded = activity === 'playing' || activity === 'paused';
+  return mode === 'file' && loaded && getCurrentAudioBuffer() ? replaced : null;
+}
+
+/**
+ * A guest keeps the room's file while it listens to a share, and the host ends
+ * the share before it starts the demo. The host's pause brings the position.
+ */
+function getGuestFileHeldThroughShare(): MediaReplacedByShare | null {
+  const mode = getState('playback.mode');
+  const queueItemId = getState('playlist.currentQueueItemId');
+  const item = getQueueItemById(queueItemId);
+  if (
+    (mode !== null && mode !== 'system-audio') ||
+    item?.type !== 'file' ||
+    getState('files.current')?.queueItemId !== queueItemId ||
+    !getCurrentAudioBuffer()
+  ) {
+    return null;
+  }
+  return {
+    playback: { mode: 'file', activity: 'paused' },
+    positionSeconds: getState('player.pausedAt'),
+    currentTrackMeta: item,
+    subIndex: -1,
+  };
+}
+
 function captureSnapshot(): DemoSnapshot {
-  const playback = getPlaybackModeActivitySnapshot();
+  const replaced = getMediaReplacedByShare();
+  const playback = replaced?.playback ?? getPlaybackModeActivitySnapshot();
   const currentAudioBuffer = getCurrentAudioBuffer();
   const fallbackPausedAt = getState('player.pausedAt') ?? 0;
   // Read while the media is still loaded: the stop that follows the capture
   // destroys or parks the YouTube player and later resets its sub-index.
-  const livePosition =
-    playback.mode === 'youtube' ||
-    (playback.mode === 'file' &&
-      (playback.activity === 'playing' || playback.activity === 'paused') &&
-      currentAudioBuffer)
+  const livePosition = replaced
+    ? replaced.positionSeconds
+    : playback.mode === 'youtube' ||
+        (playback.mode === 'file' &&
+          (playback.activity === 'playing' || playback.activity === 'paused') &&
+          currentAudioBuffer)
       ? getTrackPosition()
       : fallbackPausedAt;
   const snapshot: DemoSnapshot = {
@@ -335,13 +382,15 @@ function captureSnapshot(): DemoSnapshot {
     exciter: getState('audio.exciter'),
     userPreampGain: getState('audio.userPreampGain'),
     subFreq: getState('audio.subFreq'),
-    currentTrackMeta: getState('player.currentTrackMeta') as TrackMeta | null,
+    currentTrackMeta: replaced
+      ? replaced.currentTrackMeta
+      : (getState('player.currentTrackMeta') as TrackMeta | null),
     currentQueueItemId: getState('playlist.currentQueueItemId'),
     currentFile: getState('files.current'),
     transferMeta: { ...(getState('transfer.meta') || {}) },
     currentAudioBuffer,
     pausedAt: Number.isFinite(livePosition) ? Math.max(0, livePosition) : fallbackPausedAt,
-    youtubeSubIndex: getState('youtube.currentSubIndex') ?? -1,
+    youtubeSubIndex: replaced?.subIndex ?? getState('youtube.currentSubIndex') ?? -1,
     duration: currentAudioBuffer?.duration ?? 0,
     playback,
     playAvailable: document.getElementById('play-btn')?.getAttribute('aria-disabled') === 'false',
@@ -530,13 +579,13 @@ function restoreSnapshot(
       setState('files.current', snapshot.currentFile);
       setCurrentAudioBuffer(snapshot.currentAudioBuffer);
       // The host's stop at entry reaches a guest before the demo does, so a
-      // guest never captured the room's position. Only the host's messages set
-      // it, and the host's return can come before or after this one.
-      if (snapshot.room.coordinatorAtCapture) {
-        setState(
-          'player.pausedAt',
-          Math.min(snapshot.pausedAt, snapshot.duration || snapshot.pausedAt),
-        );
+      // guest never captured the room's position. Only the host's word sets
+      // it, which can come before or after this one.
+      const pausedAt = snapshot.room.coordinatorAtCapture
+        ? snapshot.pausedAt
+        : getGuestFilePauseTime(snapshot.currentQueueItemId);
+      if (pausedAt !== null) {
+        setState('player.pausedAt', Math.min(pausedAt, snapshot.duration || pausedAt));
       }
       setPlaybackFilePaused();
       bus.emit('ui:play-btn-state', true);
@@ -562,12 +611,11 @@ function restoreSnapshot(
       if (snapshot.playback.mode === 'youtube') {
         restoreDemoYouTube(snapshot, options.isCurrent ?? (() => true));
       } else if (snapshot.playback.mode === 'system-audio') {
-        setState('playlist.currentQueueItemId', snapshot.currentQueueItemId);
         setState('files.current', null);
         setState('transfer.meta', {});
         setPlaybackTrackMeta(null);
         setPlaybackIdle();
-        bus.emit('ui:play-btn-state', false);
+        bus.emit('ui:play-btn-state', isPlayAvailableAfterDemo(snapshot));
       } else if (snapshot.playback.mode === 'file') {
         failClosedDemoMediaRestore(snapshot);
       } else if (snapshot.playback.mode === null) {
@@ -587,18 +635,19 @@ function stopPlaybackForDemoEntry(playback: PlaybackModeActivity): boolean {
 
   // A guest's unfinished file stops arriving when the host enters the demo.
   // Retire its waits too, or they report a delay or a failure over the demo.
-  // The guest asks for the file again when the host is back from the demo.
-  const lifecycle = getState('playback.lifecycle');
-  if (
-    getState('network.hostConn') &&
-    (lifecycle === PLAYBACK_STATE.DOWNLOADING ||
+  // The guest asks for the file again when the host is back from the demo, also
+  // for one it had asked for and got no answer yet.
+  if (getState('network.hostConn')) {
+    const lifecycle = getState('playback.lifecycle');
+    if (
+      lifecycle === PLAYBACK_STATE.DOWNLOADING ||
       lifecycle === PLAYBACK_STATE.AWAITING_PRELOAD ||
-      lifecycle === PLAYBACK_STATE.DECODING)
-  ) {
-    cancelIncomingFileTransfer('demo-entry');
-    cancelRemoteShareWait('demo-entry');
+      lifecycle === PLAYBACK_STATE.DECODING
+    ) {
+      cancelIncomingFileTransfer('demo-entry');
+      cancelRemoteShareWait('demo-entry');
+    }
     resetRecoveryAuthority();
-    rememberInterruptedGuestFile(getState('playlist.currentQueueItemId'));
   }
 
   stopAllMedia({
@@ -1758,11 +1807,12 @@ async function enterDemoMode(options: EnterDemoOptions = {}): Promise<DemoAsyncR
   markDemoPromptSeen();
   markAppUsed();
   finishPendingDemoExitRestore();
+  const playbackAtEntry = getPlaybackModeActivitySnapshot();
   _snapshot = captureSnapshot();
   _demoBaseEq = FLAT_EQ;
   rememberDemoBaseEq();
   const initialEffectState = readDemoEffectStateFromAudio(false);
-  const toldWhatStopped = stopPlaybackForDemoEntry(_snapshot.playback);
+  const toldWhatStopped = stopPlaybackForDemoEntry(playbackAtEntry);
   setCurrentAudioBuffer(null);
   _demoStep = 1;
   _demoExitRequested = false;

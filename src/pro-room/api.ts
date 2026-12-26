@@ -1,8 +1,10 @@
 import {
+  DEVICE_PLATFORM_HEADER,
   proSessionSchema,
   PRO_ROOM_FACADE_PREFIX,
   proRoomPath,
 } from '../../cloudflare/pro-room-session-contract.ts';
+import { getDevicePlatform } from '../core/platform.ts';
 import {
   PRO_ROOM_MAX_ASSET_BYTES,
   PRO_ROOM_MAX_ADMINISTRATOR_ITEMS,
@@ -54,6 +56,7 @@ import {
   DEFAULT_CONTROL_REQUEST_TIMEOUT_MS,
   withRequestDeadline,
 } from '../core/request-lifetime.ts';
+import { PRO_ROOM_BOT_CLIENT_TIMEOUT_MS } from '../../cloudflare/pro-room-receipt-timing.ts';
 import { isSafeVisibleDisplayName } from '../../cloudflare/display-name-policy.ts';
 import {
   APP_BUILD_HEADER,
@@ -1387,6 +1390,7 @@ export class ProRoomApiClient {
     // build floor (forced update, train 9.0.14). A header, so no strict body
     // of an older client changes; a build without an epoch sends none (0).
     if (APP_BUILD > 0) headers.set(APP_BUILD_HEADER, String(APP_BUILD));
+    headers.set(DEVICE_PLATFORM_HEADER, getDevicePlatform());
     let body: string | undefined;
     if (options.body !== undefined) {
       body = encodeRequestBody(options.body);
@@ -2145,6 +2149,7 @@ export class ProRoomApiClient {
       body: { prompt, requestId },
       idempotencyKey: requestId,
       signal,
+      timeoutMs: PRO_ROOM_BOT_CLIENT_TIMEOUT_MS,
       activeRoomCode: input.code,
       parser: parseBotCommandResult,
       maxResponseBytes: MAX_BOT_RESPONSE_JSON_BYTES,

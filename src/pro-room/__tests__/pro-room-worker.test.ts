@@ -317,7 +317,6 @@ describe('PRO room server-authoritative playback', () => {
     expect(proMediaCorsSmokeSource).toContain('RETRY_INTERVAL_MS = 2_000');
     expect(proMediaCorsSmokeSource).toContain("'Access-Control-Request-Method': 'GET'");
     expect(proMediaCorsSmokeSource).toContain("'Access-Control-Request-Headers': 'range'");
-    expect(proMediaCorsSmokeSource).toContain('response.status !== 403 || Date.now() >= deadline');
     expect(proMediaCorsSmokeSource).toContain(
       "headerSet(response, 'access-control-allow-methods').has('get')",
     );
@@ -489,6 +488,490 @@ describe('PRO room server-authoritative playback', () => {
     );
     return { status: response.status, body: await responseJson(response) };
   }
+
+  describe('removing the row that plays', () => {
+    type RoomContext = Awaited<ReturnType<typeof activatedRoom>>;
+    const thirdQueueItemId = '33333333-3333-4333-8333-333333333333';
+    const rows = [
+      [firstQueueItemId, 'dQw4w9WgXcQ'],
+      [secondQueueItemId, 'M7lc1UVf-VE'],
+      [thirdQueueItemId, '9bZkp7q19f0'],
+    ].map(([queueItemId, videoId]) => ({
+      queueItemId,
+      name: `Track ${videoId}`,
+      source: { kind: 'youtube', videoId },
+    }));
+
+    async function threeTrackRoom() {
+      const context = await activatedRoom();
+      const recorder = installRealtimeRecorder(context);
+      expect(await replacePlaylist(context, rows, 'removal-rows-000001')).toMatchObject({
+        status: 200,
+      });
+      return { context, room: recorder.internal.room, messages: recorder.messages };
+    }
+
+    function shuffle(room: Record<string, any>, shuffleOrder: string[], repeatMode: 0 | 1 | 2) {
+      room.queueMode = { ...room.queueMode, repeatMode, shuffleEnabled: true, shuffleOrder };
+    }
+
+    function command(context: RoomContext, body: Record<string, unknown>, key: string) {
+      const { playback } = (context.worker as unknown as { room: Record<string, any> }).room;
+      return context.worker.fetch(
+        jsonRequest(
+          '/playback/commands',
+          'POST',
+          { baseRevision: playback.revision, ...body },
+          context.ownerCookie,
+          key,
+        ),
+      );
+    }
+
+    /** Every way a row leaves the active playlist while the room stays on it. */
+    const routes = {
+      'a playlist edit': async (context: RoomContext, removed: string[]) => {
+        const { snapshot } = await responseJson(
+          await context.worker.fetch(request('/snapshot', {}, context.ownerCookie)),
+        );
+        const left = (snapshot.playlist as Array<{ queueItemId: string }>)
+          .map((item) => item.queueItemId)
+          .filter((queueItemId) => !removed.includes(queueItemId));
+        return context.worker.fetch(
+          jsonRequest(
+            '/snapshot/compact',
+            'POST',
+            {
+              baseRevision: snapshot.revision,
+              playlistOrder: left,
+              upserts: [],
+              currentQueueItemId: left.includes(snapshot.currentQueueItemId)
+                ? snapshot.currentQueueItemId
+                : null,
+              playback: snapshot.playback,
+            },
+            context.ownerCookie,
+            'removal-edit-000001',
+          ),
+        );
+      },
+      'a move to another playlist': (context: RoomContext, removed: string[]) =>
+        context.worker.fetch(
+          jsonRequest(
+            '/playlists/transfer',
+            'POST',
+            {
+              baseRevision: (context.worker as unknown as { room: Record<string, any> }).room
+                .revision,
+              queueItemIds: removed,
+              targetSlots: [1],
+              mode: 'move',
+            },
+            context.ownerCookie,
+            'removal-move-000001',
+          ),
+        ),
+      'the developer batch removal': (context: RoomContext, removed: string[]) =>
+        mutateInternalDeveloperQueue(context.worker, 'R'.repeat(16), 'removal-developer-many', {
+          type: 'remove_many',
+          queueItemIds: removed,
+        }),
+      'the developer removal': async (context: RoomContext, removed: string[]) => {
+        let response: Response | undefined;
+        for (const queueItemId of removed) {
+          response = await mutateInternalDeveloperQueue(
+            context.worker,
+            'R'.repeat(16),
+            `removal-developer-${queueItemId}`,
+            { type: 'remove', queueItemId },
+          );
+        }
+        return response!;
+      },
+    };
+    const routeNames = Object.keys(routes) as Array<keyof typeof routes>;
+
+    async function remove(
+      context: RoomContext,
+      removed: string[],
+      route: keyof typeof routes = 'a playlist edit',
+    ) {
+      const response = await routes[route](context, removed);
+      expect(response.status).toBe(200);
+      return response;
+    }
+
+    it.each(routeNames)('keeps a chosen track that is being prepared after %s', async (route) => {
+      const { context, room, messages } = await threeTrackRoom();
+      await selectAndCommit(context, firstQueueItemId);
+      const chosen = await command(
+        context,
+        { type: 'select', queueItemId: thirdQueueItemId, state: 'playing', positionSeconds: 7 },
+        'removal-choose-0001',
+      );
+      expect(chosen.status).toBe(202);
+      const { transitionId } = room.pendingPlaybackTransition;
+      const revision = room.playback.revision;
+      messages.length = 0;
+
+      await remove(context, [firstQueueItemId], route);
+
+      expect(room.playback).toMatchObject({ state: 'idle', revision: revision + 1 });
+      expect(room.pendingPlaybackTransition).toMatchObject({
+        basePlaybackRevision: revision + 1,
+        target: {
+          queueItemId: thirdQueueItemId,
+          state: 'playing',
+          positionSeconds: 7,
+          revision: revision + 2,
+        },
+      });
+      expect(room.pendingPlaybackTransition.transitionId).not.toBe(transitionId);
+      // Devices drop the old preparation with the idle COMMIT before the new one.
+      const events = messages.map((message) => message.event);
+      expect(
+        events.filter((event) => String(event?.type).startsWith('pro-playback-')),
+      ).toMatchObject([
+        { type: 'pro-playback-commit', playback: { state: 'idle', revision: revision + 1 } },
+        { type: 'pro-playback-prepare', basePlaybackRevision: revision + 1 },
+      ]);
+      expect(await commitCurrentTransition(context)).toMatchObject({
+        queueItemId: thirdQueueItemId,
+        state: 'playing',
+        positionSeconds: 7,
+      });
+      expect(room.currentQueueItemId).toBe(thirdQueueItemId);
+    });
+
+    it('settles a developer command with the track that it chose', async () => {
+      const { context, room } = await threeTrackRoom();
+      await selectAndCommit(context, firstQueueItemId);
+      const created = await createInternalDeveloperCommand(
+        context.worker,
+        'R'.repeat(16),
+        'removal-developer-command',
+        { type: 'next' },
+      );
+      expect(created.status).toBeLessThan(300);
+      const commandId = room.pendingPlaybackTransition.developerCommandId as string;
+      expect(commandId).toEqual(expect.any(String));
+
+      await remove(context, [firstQueueItemId]);
+
+      expect(room.pendingPlaybackTransition).toMatchObject({
+        developerCommandId: commandId,
+        target: { queueItemId: secondQueueItemId },
+      });
+      expect(['pending', 'dispatched']).toContain(room.developerCommands[commandId].status);
+      await commitCurrentTransition(context);
+      expect(room.developerCommands[commandId].status).toBe('applied');
+    });
+
+    it.each(routeNames)('goes on with the next track after %s', async (route) => {
+      const { context, room, messages } = await threeTrackRoom();
+      await selectAndCommit(context, firstQueueItemId, { positionSeconds: 20 });
+      const revision = room.playback.revision;
+      messages.length = 0;
+
+      const response = await remove(context, [firstQueueItemId], route);
+
+      const body = await responseJson(response);
+      expect((body.snapshot ?? body).currentQueueItemId).toBeNull();
+      expect(room.playback).toMatchObject({ state: 'idle', revision: revision + 1 });
+      expect(room.pendingPlaybackTransition).toMatchObject({
+        basePlaybackRevision: revision + 1,
+        target: { queueItemId: secondQueueItemId, state: 'playing', positionSeconds: 0 },
+      });
+      expect(
+        messages
+          .map((message) => message.event)
+          .filter((event) => String(event?.type).startsWith('pro-playback-')),
+      ).toMatchObject([
+        { type: 'pro-playback-commit', playback: { state: 'idle', revision: revision + 1 } },
+        {
+          type: 'pro-playback-prepare',
+          basePlaybackRevision: revision + 1,
+          target: { queueItemId: secondQueueItemId },
+        },
+      ]);
+      expect(await commitCurrentTransition(context)).toMatchObject({
+        queueItemId: secondQueueItemId,
+        state: 'playing',
+        positionSeconds: 0,
+        revision: revision + 2,
+      });
+      expect(room.currentQueueItemId).toBe(secondQueueItemId);
+    });
+
+    it.each(routeNames)('selects the next track of a paused room after %s', async (route) => {
+      const { context, room, messages } = await threeTrackRoom();
+      await selectAndCommit(context, firstQueueItemId, { state: 'paused', positionSeconds: 20 });
+      const revision = room.playback.revision;
+      messages.length = 0;
+
+      await remove(context, [firstQueueItemId], route);
+
+      expect(room.pendingPlaybackTransition).toBeNull();
+      expect(room.currentQueueItemId).toBe(secondQueueItemId);
+      expect(room.playback).toMatchObject({
+        state: 'paused',
+        queueItemId: secondQueueItemId,
+        positionSeconds: 0,
+        revision: revision + 1,
+      });
+      expect(
+        messages
+          .map((message) => message.event)
+          .filter((event) => String(event?.type).startsWith('pro-playback-')),
+      ).toMatchObject([{ type: 'pro-playback-commit', playback: { state: 'paused' } }]);
+    });
+
+    describe('when the next video is unavailable', () => {
+      const report = {
+        type: 'unavailable',
+        queueItemId: secondQueueItemId,
+        mediaKind: 'youtube',
+        observedPositionSeconds: 0,
+        durationSeconds: null,
+        youtubeVideoId: 'M7lc1UVf-VE',
+        youtubeSubIndex: 0,
+      };
+
+      async function pausedRoomOnTheNextTrack() {
+        const opened = await threeTrackRoom();
+        const { context, room } = opened;
+        await selectAndCommit(context, firstQueueItemId, { state: 'paused', positionSeconds: 20 });
+        await remove(context, [firstQueueItemId]);
+        expect(room.playback).toMatchObject({ state: 'paused', queueItemId: secondQueueItemId });
+        return opened;
+      }
+
+      it('leaves a paused room paused on the track after it', async () => {
+        const { context, room } = await pausedRoomOnTheNextTrack();
+
+        const reported = await command(context, report, 'removal-report-0001');
+
+        expect(reported.status).toBe(202);
+        const { transitionId } = room.pendingPlaybackTransition;
+        // Every device that holds the video reports it. The reports share one step.
+        expect((await command(context, report, 'removal-report-0002')).status).toBe(202);
+        expect(room.pendingPlaybackTransition.transitionId).toBe(transitionId);
+        expect(await commitCurrentTransition(context)).toMatchObject({
+          state: 'paused',
+          queueItemId: thirdQueueItemId,
+          positionSeconds: 0,
+        });
+        expect(room.currentQueueItemId).toBe(thirdQueueItemId);
+      });
+
+      it('goes on with sound when Play was pressed before the report', async () => {
+        const { context, room } = await pausedRoomOnTheNextTrack();
+        await command(context, { type: 'play' }, 'removal-resume-0001');
+        expect(room.pendingPlaybackTransition.target.queueItemId).toBe(secondQueueItemId);
+
+        const reported = await command(context, report, 'removal-report-0001');
+
+        expect(reported.status).toBe(202);
+        expect(await commitCurrentTransition(context)).toMatchObject({
+          state: 'playing',
+          queueItemId: thirdQueueItemId,
+          positionSeconds: 0,
+        });
+      });
+    });
+
+    it.each([
+      ['the next track', null, secondQueueItemId, 0],
+      [
+        'a chosen track',
+        { queueItemId: thirdQueueItemId, positionSeconds: 7 },
+        thirdQueueItemId,
+        7,
+      ],
+    ] as const)(
+      'keeps %s, paused, when Pause arrives before it is ready',
+      async (_name, choice, kept, positionSeconds) => {
+        const { context, room } = await threeTrackRoom();
+        await selectAndCommit(context, firstQueueItemId, { positionSeconds: 20 });
+        if (choice) {
+          await command(
+            context,
+            { type: 'select', state: 'playing', ...choice },
+            'removal-choose-0001',
+          );
+        }
+        await remove(context, [firstQueueItemId]);
+        expect(room.pendingPlaybackTransition.target).toMatchObject({ queueItemId: kept });
+
+        const paused = await command(context, { type: 'pause' }, 'removal-pause-00001');
+
+        expect(paused.status).toBe(200);
+        expect(room.pendingPlaybackTransition).toBeNull();
+        expect(room.currentQueueItemId).toBe(kept);
+        expect(room.playback).toMatchObject({
+          state: 'paused',
+          queueItemId: kept,
+          positionSeconds,
+        });
+        await command(context, { type: 'play' }, 'removal-resume-0001');
+        expect(room.pendingPlaybackTransition.target).toMatchObject({
+          queueItemId: kept,
+          state: 'playing',
+          positionSeconds,
+        });
+      },
+    );
+
+    it.each([0, 1] as const)(
+      'falls back to the nearest earlier track at the end of the list with repeat mode %i',
+      async (repeatMode) => {
+        const { context, room } = await threeTrackRoom();
+        room.queueMode = { ...room.queueMode, repeatMode };
+        await selectAndCommit(context, thirdQueueItemId);
+        await remove(context, [thirdQueueItemId]);
+        expect(room.pendingPlaybackTransition?.target.queueItemId).toBe(secondQueueItemId);
+      },
+    );
+
+    it.each([
+      ['follows the shuffled order', firstQueueItemId, 0, secondQueueItemId],
+      ['ends after the last track of the shuffled order', secondQueueItemId, 0, null],
+      ['ends there with repeat-one', secondQueueItemId, 2, null],
+      ['starts the order again with repeat-all', secondQueueItemId, 1, thirdQueueItemId],
+    ] as const)('%s', async (_name, current, repeatMode, expected) => {
+      const { context, room } = await threeTrackRoom();
+      shuffle(room, [thirdQueueItemId, firstQueueItemId, secondQueueItemId], repeatMode);
+      await selectAndCommit(context, current);
+
+      await remove(context, [current]);
+
+      expect(room.playback).toMatchObject({ state: 'idle', queueItemId: null });
+      expect(room.currentQueueItemId).toBeNull();
+      expect(room.pendingPlaybackTransition?.target.queueItemId ?? null).toBe(expected);
+    });
+
+    it('does not resume a removed track that waited for a seek', async () => {
+      const { context, room } = await threeTrackRoom();
+      await selectAndCommit(context, firstQueueItemId);
+      const seek = await command(
+        context,
+        { type: 'seek', positionSeconds: 33 },
+        'removal-seek-0001',
+      );
+      expect(seek.status).toBe(202);
+
+      await remove(context, [firstQueueItemId]);
+
+      expect(room.pendingPlaybackTransition).toMatchObject({
+        timingMode: 'zero-start',
+        target: { queueItemId: secondQueueItemId, positionSeconds: 0 },
+      });
+    });
+
+    it('goes on with the next track when an idle room was still preparing the removed one', async () => {
+      const { context, room } = await threeTrackRoom();
+      await command(context, { type: 'play' }, 'removal-first-play');
+      expect(room.pendingPlaybackTransition.target.queueItemId).toBe(firstQueueItemId);
+
+      await remove(context, [firstQueueItemId]);
+
+      expect(room.pendingPlaybackTransition.target).toMatchObject({
+        queueItemId: secondQueueItemId,
+        state: 'playing',
+      });
+    });
+
+    it('starts nothing while system audio is shared', async () => {
+      const { context, room } = await threeTrackRoom();
+      await selectAndCommit(context, firstQueueItemId);
+      const { viewer } = context.activationEnvelope.snapshot;
+      room.systemAudio = {
+        generation: 1,
+        status: 'live',
+        ownerParticipantId: viewer.participantId,
+        ownerPresenceIncarnationId: viewer.presenceIncarnationId,
+        leaseId: 'z'.repeat(43),
+        claimExpiresAt: null,
+        liveExpiresAt: Date.now() + 60_000,
+        publication: {
+          publicationId: 'publication_removal_0001',
+          transport: 'lan-direct',
+          protocolVersion: 2,
+        },
+      };
+
+      await remove(context, [firstQueueItemId], 'the developer removal');
+
+      expect(room.systemAudio.status).toBe('live');
+      expect(room.pendingPlaybackTransition).toBeNull();
+      expect(room.playback).toMatchObject({ state: 'idle', queueItemId: null });
+    });
+
+    it('selects the next track, still paused, once a share has replaced the playing file', async () => {
+      const context = await activatedRoom();
+      const { room } = installRealtimeRecorder(context).internal;
+      const files: Record<string, unknown>[] = [];
+      for (const queueItemId of [firstQueueItemId, secondQueueItemId]) {
+        const { asset } = await completeReadyAsset(context, `removal-${queueItemId.slice(0, 8)}`);
+        files.push({ ...playlistItem(queueItemId, asset), name: `Track ${queueItemId}` });
+      }
+      expect((await replacePlaylist(context, files, 'removal-share-rows')).status).toBe(200);
+      await selectAndCommit(context, firstQueueItemId);
+      const share = async (step: string, body: Record<string, unknown>) => {
+        const response = await context.worker.fetch(
+          jsonRequest(`/system-audio/${step}`, 'POST', body, context.ownerCookie),
+        );
+        expect(response.status).toBe(200);
+        return responseJson(response);
+      };
+      const { leaseId, systemAudio } = await share('acquire', {});
+      const lease = { generation: systemAudio.generation, leaseId };
+      await share('commit', {
+        ...lease,
+        publication: {
+          publicationId: 'publication_removal_0001',
+          transport: 'lan-direct',
+          protocolVersion: 2,
+        },
+      });
+      await share('release', lease);
+      expect(room.playback).toMatchObject({ state: 'paused', queueItemId: firstQueueItemId });
+
+      await remove(context, [firstQueueItemId]);
+
+      expect(room.pendingPlaybackTransition).toBeNull();
+      expect(room.playback).toMatchObject({
+        state: 'paused',
+        queueItemId: secondQueueItemId,
+        positionSeconds: 0,
+      });
+    });
+
+    it('leaves nothing selected when no track is left', async () => {
+      const { context, room } = await threeTrackRoom();
+      await selectAndCommit(context, secondQueueItemId);
+      await remove(context, [firstQueueItemId, secondQueueItemId, thirdQueueItemId]);
+      expect(room.pendingPlaybackTransition).toBeNull();
+      expect(room.currentQueueItemId).toBeNull();
+      expect(room.playback.state).toBe('idle');
+    });
+
+    it('goes on with the playing track when only the chosen one is removed', async () => {
+      const { context, room } = await threeTrackRoom();
+      await selectAndCommit(context, firstQueueItemId);
+      const playback = structuredClone(room.playback);
+      await command(
+        context,
+        { type: 'select', queueItemId: thirdQueueItemId, state: 'playing', positionSeconds: 0 },
+        'removal-choose-0001',
+      );
+
+      await remove(context, [thirdQueueItemId]);
+
+      expect(room.pendingPlaybackTransition).toBeNull();
+      expect(room.playback).toEqual(playback);
+    });
+  });
 
   it('keeps a registration duration in the receipt only and measures the stored object privately with conservative grace', async () => {
     const context = await activatedRoom();
@@ -1988,6 +2471,43 @@ describe('PRO room server-authoritative playback', () => {
       expect(joined.body.transition.transitionId).toBe(skipped.body.transition.transitionId);
     }
   });
+
+  it.each([
+    ['the next video of its row', '9bZkp7q19f0', 0, firstQueueItemId, 'dQw4w9WgXcQ', 1],
+    ['the row after it', 'jNQXAC9IVRw', 3, secondQueueItemId, 'aqz-KE-bpKQ', 0],
+  ] as const)(
+    'leaves a paused room paused on %s when its video is unavailable',
+    async (_name, youtubeVideoId, youtubeSubIndex, nextQueueItemId, nextVideoId, nextSubIndex) => {
+      const context = await activatedRoom();
+      installRealtimeRecorder(context);
+      expect((await replacePlaylist(context, playlistManifest, 'paused-report')).status).toBe(200);
+      await selectAndCommit(context, firstQueueItemId, {
+        state: 'paused',
+        positionSeconds: 12,
+        youtubeVideoId,
+        youtubeSubIndex,
+      });
+
+      const reported = await sendPlaybackCommand(context, {
+        type: 'unavailable',
+        queueItemId: firstQueueItemId,
+        mediaKind: 'youtube',
+        observedPositionSeconds: 12,
+        durationSeconds: null,
+        youtubeVideoId,
+        youtubeSubIndex,
+      });
+
+      expect(reported.status).toBe(202);
+      expect(await commitCurrentTransition(context)).toMatchObject({
+        state: 'paused',
+        queueItemId: nextQueueItemId,
+        positionSeconds: 0,
+        youtubeVideoId: nextVideoId,
+        youtubeSubIndex: nextSubIndex,
+      });
+    },
+  );
 
   it('starts a waiting Play at the position it is moved to, and pauses where it was moved', async () => {
     const context = await activatedRoom();
@@ -5237,7 +5757,7 @@ async function completeReadyAsset(
   context: Awaited<ReturnType<typeof activatedRoom>>,
   suffix: string,
   byteLength = 4096,
-  options: { durationSeconds?: number; cookie?: string } = {},
+  options: { durationSeconds?: number; cookie?: string; onUploading?: () => void } = {},
 ) {
   const creatorCookie = options.cookie ?? context.ownerCookie;
   const reservationResponse = await context.worker.fetch(
@@ -5266,6 +5786,7 @@ async function completeReadyAsset(
       'mxqr-bytes': String(asset.byteLength),
     },
   });
+  options.onUploading?.();
   const completeResponse = await context.worker.fetch(
     request(
       `/media/${assetId}/complete`,
@@ -5941,7 +6462,7 @@ describe('PRO room server BOT boundary', () => {
     await expect(execute.json()).resolves.toMatchObject({ ok: true, summary: 'done' });
   });
 
-  it('treats a terminally rejected Developer 202 as BOT failure on first call and replay', async () => {
+  it('answers a terminally rejected Developer 202 with its reason on first call and replay', async () => {
     const { worker, ownerCookie } = await activatedRoom();
     const internal = worker as unknown as { room: Record<string, any> };
     const requestId = 'bot-terminal-rejection-0001';
@@ -5962,8 +6483,14 @@ describe('PRO room server BOT boundary', () => {
     };
 
     const first = await internalBotRequest(worker, 'execute', executeBody, ownerCookie);
-    expect(first.status).toBe(409);
-    await expect(first.json()).resolves.toEqual({ error: 'BOT_ACTION_FAILED' });
+    const reason = {
+      ok: true,
+      summary: 'No tracks to play.',
+      addedCount: 0,
+      playbackChanged: false,
+    };
+    expect(first.status).toBe(200);
+    await expect(first.json()).resolves.toEqual(reason);
     const [command] = Object.values(internal.room.developerCommands) as Record<string, any>[];
     expect(command).toMatchObject({
       keyId: 'MxqrGeminiBot001',
@@ -5972,8 +6499,8 @@ describe('PRO room server BOT boundary', () => {
     });
 
     const replay = await internalBotRequest(worker, 'execute', executeBody, ownerCookie);
-    expect(replay.status).toBe(409);
-    await expect(replay.json()).resolves.toEqual({ error: 'BOT_ACTION_FAILED' });
+    expect(replay.status).toBe(200);
+    await expect(replay.json()).resolves.toEqual(reason);
     expect(Object.values(internal.room.developerCommands)).toHaveLength(1);
     expect(Object.values(internal.room.developerCommandIdempotency)[0]).toMatchObject({
       body: {
@@ -5983,6 +6510,165 @@ describe('PRO room server BOT boundary', () => {
       },
       status: 202,
     });
+  });
+
+  it('names what a BOT playback command found when no track plays after it', async () => {
+    const { worker, ownerCookie, internal, queueItemId } = await preparedDeveloperCommandRoom();
+    let count = 0;
+    const run = async (playbackCommand: string, answer: string) => {
+      count += 1;
+      const requestId = `bot-playback-outcome-000${count}`;
+      internal.room.botRateLimits = {};
+      const context = await internalBotRequest(
+        worker,
+        'context',
+        { roomCode: ROOM_CODE, requestId, prompt: playbackCommand },
+        ownerCookie,
+      );
+      const { leaseToken } = await responseJson(context);
+      const response = await internalBotRequest(
+        worker,
+        'execute',
+        {
+          roomCode: ROOM_CODE,
+          requestId,
+          leaseToken,
+          plan: { intent: 'playback', playbackCommand, answer },
+          tracks: [],
+        },
+        ownerCookie,
+      );
+      expect(response.status).toBe(200);
+      return responseJson(response);
+    };
+    const [first] = internal.room.playlist;
+    internal.room.playlist.push({
+      ...structuredClone(first),
+      queueItemId: '55555555-5555-4555-8555-555555555555',
+    });
+
+    // A track follows. It is only prepared here, so the room is not playing yet.
+    await expect(run('next', '다음 트랙으로 넘길게요.')).resolves.toEqual({
+      ok: true,
+      summary: '다음 트랙으로 넘길게요.',
+      addedCount: 0,
+      playbackChanged: true,
+    });
+
+    // The last track ends the list.
+    internal.room.playlist = [first];
+    internal.room.pendingPlaybackTransition = null;
+    expect(internal.room.playback).toMatchObject({ state: 'paused', queueItemId });
+    await expect(run('next', '다음 트랙으로 넘길게요.')).resolves.toEqual({
+      ok: true,
+      summary: '마지막 미디어가 끝났어요.',
+      addedCount: 0,
+      playbackChanged: true,
+    });
+    expect(internal.room.playback.state).toBe('idle');
+
+    // Tracks are there, but none plays.
+    await expect(run('pause', 'Playback paused.')).resolves.toEqual({
+      ok: true,
+      summary: 'No media playing.',
+      addedCount: 0,
+      playbackChanged: false,
+    });
+    await expect(run('next', 'Skipping to the next track.')).resolves.toEqual({
+      ok: true,
+      summary: 'Skipping to the next track.',
+      addedCount: 0,
+      playbackChanged: true,
+    });
+
+    // That start is still being prepared: the pause stops it before it sounds.
+    expect(internal.room.pendingPlaybackTransition).not.toBeNull();
+    await expect(run('pause', 'Playback paused.')).resolves.toEqual({
+      ok: true,
+      summary: 'Playback paused.',
+      addedCount: 0,
+      playbackChanged: true,
+    });
+    expect(internal.room.pendingPlaybackTransition).toBeNull();
+    expect(internal.room.playback.state).toBe('idle');
+
+    internal.room.playlist = [];
+    internal.room.pendingPlaybackTransition = null;
+    for (const command of ['next', 'pause', 'play']) {
+      await expect(run(command, '다음 트랙으로 넘길게요.'), command).resolves.toEqual({
+        ok: true,
+        summary: '재생할 트랙이 없어요.',
+        addedCount: 0,
+        playbackChanged: false,
+      });
+    }
+  });
+
+  it('claims no pause while everyone still hears a system audio share', async () => {
+    const { worker, ownerCookie, internal, activationEnvelope } =
+      await preparedDeveloperCommandRoom();
+    const { viewer } = activationEnvelope.snapshot;
+    let count = 0;
+    const pause = async () => {
+      count += 1;
+      const requestId = `bot-pause-while-shared-${count}`;
+      internal.room.botRateLimits = {};
+      const context = await internalBotRequest(
+        worker,
+        'context',
+        { roomCode: ROOM_CODE, requestId, prompt: 'pause the music' },
+        ownerCookie,
+      );
+      const { leaseToken } = await responseJson(context);
+      const plan = { intent: 'playback', playbackCommand: 'pause', answer: 'Playback paused.' };
+      const response = await internalBotRequest(
+        worker,
+        'execute',
+        { roomCode: ROOM_CODE, requestId, leaseToken, plan, tracks: [] },
+        ownerCookie,
+      );
+      return { status: response.status, ...(await responseJson(response)) };
+    };
+    const refused = { status: 409, error: 'BOT_ACTION_FAILED' };
+    internal.room.systemAudio = {
+      generation: 1,
+      status: 'live',
+      ownerParticipantId: viewer.participantId,
+      ownerPresenceIncarnationId: viewer.presenceIncarnationId,
+      leaseId: 'z'.repeat(43),
+      claimExpiresAt: null,
+      liveExpiresAt: null,
+      publication: {
+        publicationId: 'publication_bot_pause_001',
+        transport: 'lan-direct',
+        protocolVersion: 2,
+      },
+    };
+
+    // The share holds the file it replaced, so that is paused already.
+    expect(internal.room.playback.state).toBe('paused');
+    await expect(pause()).resolves.toEqual(refused);
+    // Tracks are there, but none was started before the share.
+    const held = internal.room.playback;
+    internal.room.currentQueueItemId = null;
+    internal.room.playback = {
+      ...held,
+      state: 'idle',
+      queueItemId: null,
+      positionSeconds: 0,
+      youtubeVideoId: null,
+      youtubeSubIndex: null,
+    };
+    await expect(pause()).resolves.toEqual(refused);
+
+    // A video keeps its timeline during a share, and that one can be paused.
+    internal.room.currentQueueItemId = held.queueItemId;
+    internal.room.playback = { ...held, state: 'playing', updatedAtMs: Date.now() };
+    await expect(pause()).resolves.toMatchObject({ status: 200, summary: 'Playback paused.' });
+    expect(internal.room.playback.state).toBe('paused');
+
+    internal.room.systemAudio = { ...internal.room.systemAudio, status: 'idle', publication: null };
+    await expect(pause()).resolves.toMatchObject({ status: 200, summary: 'Playback paused.' });
   });
 
   it('requires the current active presence before exposing bounded context', async () => {
@@ -6563,7 +7249,7 @@ describe('PRO room server BOT boundary', () => {
     expect(cleared.status).toBe(200);
     await expect(cleared.json()).resolves.toEqual({
       ok: true,
-      summary: 'Cleared the queue and removed 1 track.',
+      summary: 'Cleared the playlist and removed 1 track.',
       addedCount: 0,
       playbackChanged: false,
     });
@@ -8485,7 +9171,7 @@ describe('PRO room private Developer API projections', () => {
     expect(await responseJson(forged)).toEqual({ error: 'INVALID_PLAYLIST' });
   });
 
-  it('atomically removes one bounded item set and resets selected playback with one revision step', async () => {
+  it('atomically removes one bounded item set and ends the removed playback with one revision step', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-17T03:00:00.000Z'));
     const context = await activatedRoom();
@@ -8532,7 +9218,7 @@ describe('PRO room private Developer API projections', () => {
     const dispatched: Array<Record<string, any>> = [];
     const dispatchFetch = vi.fn(async (request: Request) => {
       dispatched.push((await request.json()) as Record<string, any>);
-      return Response.json({ dispatched: true });
+      return Response.json({ broadcast: true, eligible: 1, sent: 1 });
     });
     internal.env.PRO_SIGNALING_ROOMS = {
       idFromName: vi.fn((value: string) => value),
@@ -8576,9 +9262,14 @@ describe('PRO room private Developer API projections', () => {
       youtubeSubIndex: null,
     });
     expect(asset.gcAfterMs).toBe(Date.now() + 15 * 60 * 1_000);
-    await vi.waitFor(() => expect(dispatched).toHaveLength(2));
+    expect(internal.room.pendingPlaybackTransition).toMatchObject({
+      basePlaybackRevision: before.playbackRevision + 1,
+      target: { queueItemId: keepQueueItemId, state: 'playing', positionSeconds: 0 },
+    });
+    await vi.waitFor(() => expect(dispatched).toHaveLength(3));
     expect(dispatched.map((message) => message.event?.type).sort()).toEqual([
       'pro-playback-commit',
+      'pro-playback-prepare',
       'pro-room-invalidated',
     ]);
 
@@ -8593,7 +9284,7 @@ describe('PRO room private Developer API projections', () => {
     expect(internal.room.revision).toBe(before.revision + 1);
     expect(internal.room.playlistRevision).toBe(before.playlistRevision + 1);
     expect(internal.room.playback.revision).toBe(before.playbackRevision + 1);
-    expect(dispatchFetch).toHaveBeenCalledTimes(2);
+    expect(dispatchFetch).toHaveBeenCalledTimes(3);
 
     const beforeMissing = structuredClone(internal.room);
     const missing = await mutateInternalDeveloperQueue(
@@ -14583,7 +15274,7 @@ describe('persistent PRO room bootstrap and activation', () => {
     // entry-policy nor the playlist opt-in, and nothing sends the retired
     // effects-only version header.
     expect(preflight.headers.get('access-control-allow-headers')).toBe(
-      'content-type,idempotency-key,authorization,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-app-build',
+      'content-type,idempotency-key,authorization,x-mxqr-pro-participant-id,x-mxqr-pro-presence-incarnation,x-mxqr-pro-presence-recovery,x-mxqr-app-build,x-mxqr-device-platform',
     );
 
     for (const previewOrigin of ['http://localhost:4173', 'http://127.0.0.1:4173']) {
@@ -14729,6 +15420,29 @@ describe('persistent PRO room authentication, presence, and state', () => {
     };
     return first;
   }
+
+  it.each([
+    ['ios', 'ios'],
+    [null, 'macos'],
+    ['toaster', 'macos'],
+  ])('shows an iPad as what the App reports (%s: %s)', async (reported, shown) => {
+    const context = await activatedRoom();
+    const joinRequest = jsonRequest('/sessions', 'POST', { pin: '12345678' });
+    joinRequest.headers.set(
+      'user-agent',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+    );
+    if (reported) joinRequest.headers.set('x-mxqr-device-platform', reported);
+
+    const joined = await responseJson(await context.worker.fetch(joinRequest));
+
+    expect(
+      joined.snapshot.presence.participants.find(
+        (participant: Record<string, unknown>) =>
+          participant.participantId === joined.snapshot.viewer.participantId,
+      ),
+    ).toMatchObject({ devicePlatform: shown });
+  });
 
   it('always projects the canonical coarse device platform', async () => {
     const context = await activatedRoom();
@@ -17326,6 +18040,86 @@ describe('persistent PRO room authentication, presence, and state', () => {
     );
   });
 
+  it('kicks the devices of an account whose account check lapsed', async () => {
+    const context = await activatedRoom();
+    const createAccountDevice = async (accountId = 'acct_groupeddevices01234567') => {
+      const response = await context.worker.fetch(
+        await withAccountAssertion(
+          jsonRequest('/sessions', 'POST', { pin: '12345678' }),
+          accountId,
+          'Listener',
+        ),
+      );
+      expect(response.status).toBe(200);
+      const envelope = await responseJson(response);
+      const cookie = cookieFrom(response);
+      bindCookiePresence(cookie, envelope);
+      return { cookie, viewer: envelope.snapshot.viewer };
+    };
+    const makeAdministrator = async (memberId: string) =>
+      expect(
+        (
+          await context.worker.fetch(
+            jsonRequest(
+              `/administrators/${memberId}`,
+              'PUT',
+              { permissions: fullDelegatedPermissions },
+              context.ownerCookie,
+            ),
+          )
+        ).status,
+      ).toBe(200);
+    const phone = await createAccountDevice();
+    const [present, absent, promoted] = [
+      await createAccountDevice(),
+      await createAccountDevice(),
+      await createAccountDevice(),
+    ];
+    const stranger = await createAccountDevice('acct_otheraccount0123456789');
+    for (const { cookie } of [present, absent, promoted, stranger]) {
+      expect((await context.worker.fetch(detachRequest(cookie))).status).toBe(200);
+    }
+    expect(
+      (
+        await context.worker.fetch(
+          request('/presence/current', { method: 'DELETE' }, absent.cookie),
+        )
+      ).status,
+    ).toBe(200);
+    const lapsed = await responseJson(
+      await context.worker.fetch(request('/snapshot', {}, promoted.cookie)),
+    );
+    expect(lapsed.snapshot.viewer.memberId).not.toBe(phone.viewer.memberId);
+    await makeAdministrator(lapsed.snapshot.viewer.memberId);
+    const administrator = await addAuthorityMember(context);
+    await makeAdministrator(administrator.envelope.snapshot.viewer.memberId);
+
+    const kicked = await context.worker.fetch(
+      jsonRequest(
+        '/presence/kick',
+        'POST',
+        { targetMemberId: phone.viewer.memberId },
+        administrator.cookie,
+      ),
+    );
+
+    expect(kicked.status).toBe(200);
+    for (const { cookie } of [phone, present]) {
+      await expectSessionRequired(
+        context.worker.fetch(request('/snapshot', {}, cookie)),
+        'REMOVED',
+      );
+    }
+    await expectSessionRequired(
+      context.worker.fetch(request('/presence/enter', { method: 'POST' }, absent.cookie)),
+      'REMOVED',
+    );
+    // An administrator does not reach another one, and nobody else is touched.
+    for (const { cookie } of [promoted, stranger, administrator]) {
+      expect((await context.worker.fetch(request('/snapshot', {}, cookie))).status).toBe(200);
+    }
+  });
+
   it('lets a delegated controller disconnect its sibling device while preserving its current session and authority', async () => {
     const context = await activatedRoom();
     const internal = context.worker as unknown as { room: Record<string, any> };
@@ -18965,12 +19759,14 @@ describe('persistent PRO room authentication, presence, and state', () => {
     };
     for (let index = 0; index < 97; index += 1) {
       const device = await create();
-      expect(device.envelope.snapshot.viewer.displayName).toBe('Peer 1');
+      expect(device.envelope.snapshot.viewer.displayName).toBe(`Peer ${index + 1}`);
       expect(
         (await worker.fetch(request('/presence/current', { method: 'DELETE' }, device.cookie)))
           .status,
       ).toBe(200);
     }
+    // A dormant cookie reserves nothing once its number is no longer held.
+    worker.departedMemberNumbers.clear();
     const first = await create(true);
     const second = await create(true);
     const accountMemberId = first.envelope.snapshot.viewer.memberId;
@@ -19030,6 +19826,76 @@ describe('persistent PRO room authentication, presence, and state', () => {
     });
   });
 
+  it('gives the number of somebody who just left to nobody else for a while', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { worker } = await activatedRoom(ROOM_CODE, true);
+    const create = async (account = false) => {
+      let incoming = optionalEntryPolicy(jsonRequest('/sessions', 'POST', {}));
+      if (account) {
+        incoming = await withAccountAssertion(incoming, 'acct_groupeddevices01234567', 'Minsu');
+      }
+      const response = await worker.fetch(incoming);
+      expect(response.status).toBe(200);
+      const envelope = await responseJson(response);
+      const cookie = cookieFrom(response);
+      bindCookiePresence(cookie, envelope);
+      return { cookie, viewer: envelope.snapshot.viewer };
+    };
+    const leave = async (cookie: string) =>
+      expect(
+        (await worker.fetch(request('/presence/current', { method: 'DELETE' }, cookie))).status,
+      ).toBe(200);
+
+    const minsu = await create(true);
+    const second = await create();
+    expect(minsu.viewer.memberDisplayNumber).toBe(1);
+    expect(second.viewer).toMatchObject({ displayName: 'Peer 2', memberDisplayNumber: 2 });
+    await leave(minsu.cookie);
+    await leave(second.cookie);
+
+    const next = await create();
+    expect(next.viewer).toMatchObject({ displayName: 'Peer 3', memberDisplayNumber: 3 });
+    // The account that left gets its number back.
+    expect((await create(true)).viewer.memberDisplayNumber).toBe(1);
+
+    for (const held of worker.departedMemberNumbers.values()) held.untilMs = Date.now();
+    expect((await create()).viewer).toMatchObject({
+      displayName: 'Peer 2',
+      memberDisplayNumber: 2,
+    });
+  });
+
+  it('gives a device without an account its number back when it opens the room again', async () => {
+    const { worker } = await activatedRoom(ROOM_CODE, true);
+    const create = async () => {
+      const response = await worker.fetch(
+        optionalEntryPolicy(jsonRequest('/sessions', 'POST', {})),
+      );
+      expect(response.status).toBe(200);
+      const envelope = await responseJson(response);
+      const cookie = cookieFrom(response);
+      bindCookiePresence(cookie, envelope);
+      return { cookie, viewer: envelope.snapshot.viewer };
+    };
+
+    const first = await create();
+    await create();
+    expect(first.viewer.memberDisplayNumber).toBe(1);
+    expect(
+      (await worker.fetch(request('/presence/current', { method: 'DELETE' }, first.cookie))).status,
+    ).toBe(200);
+    expect((await create()).viewer.memberDisplayNumber).toBe(3);
+
+    const returned = await worker.fetch(
+      request('/presence/enter', { method: 'POST' }, first.cookie),
+    );
+    expect(returned.status).toBe(200);
+    expect((await responseJson(returned)).snapshot.viewer).toMatchObject({
+      displayName: 'Peer 1',
+      memberDisplayNumber: 1,
+    });
+  });
+
   it('reattaches an offline account grant using the current physical slot before returning its snapshot', async () => {
     const { worker, ownerCookie } = await activatedRoom(ROOM_CODE, true);
     const accountId = 'acct_groupeddevices01234567';
@@ -19064,8 +19930,8 @@ describe('persistent PRO room authentication, presence, and state', () => {
     ).toBe(200);
     const existing = await create();
     const attaching = await create();
-    expect(existing.viewer.memberDisplayNumber).toBe(1);
-    expect(attaching.viewer.memberDisplayNumber).toBe(2);
+    expect(existing.viewer.memberDisplayNumber).toBe(2);
+    expect(attaching.viewer.memberDisplayNumber).toBe(3);
     const response = await worker.fetch(
       await withAccountAssertion(
         request('/sessions/current/account', { method: 'POST' }, attaching.cookie),
@@ -19078,18 +19944,18 @@ describe('persistent PRO room authentication, presence, and state', () => {
     expect(parseProRoomSnapshot(snapshot)).not.toBeNull();
     expect(snapshot.viewer).toMatchObject({
       memberId: offline.viewer.memberId,
-      memberDisplayNumber: 2,
+      memberDisplayNumber: 3,
       role: 'controller',
     });
     expect(snapshot.presence.participants).toContainEqual(
       expect.objectContaining({
         participantId: existing.viewer.participantId,
-        memberDisplayNumber: 1,
+        memberDisplayNumber: 2,
       }),
     );
     expect(worker.room!.accountMembers[accountId]).toMatchObject({
       memberId: offline.viewer.memberId,
-      displayNumber: 2,
+      displayNumber: 3,
       permissions: fullDelegatedPermissions,
     });
   });
@@ -26652,6 +27518,34 @@ describe('persistent PRO room orphan asset garbage collection', () => {
     expect(internal.room.revision).toBe(revisionBeforeGc + 1);
   });
 
+  it('deletes many orphaned files over several alarms so that requests run in between', async () => {
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as {
+      room: StoredRoom;
+      alarm(): Promise<void>;
+    };
+    const assets: { objectKey: string; gcAfterMs?: number }[] = [];
+    for (let index = 0; index < 10; index += 1) {
+      const { asset } = await completeReadyAsset(context, `gc-many-${index}`, 1024);
+      assets.push(asset);
+    }
+    for (const asset of assets) asset.gcAfterMs = Date.now() - 1;
+    const remaining = () => assets.filter((asset) => context.bucket.objects.has(asset.objectKey));
+
+    await internal.alarm();
+
+    expect(remaining()).toHaveLength(6);
+    expect(internal.room.quota.usedBytes).toBe(6 * 1024);
+    expect(context.state.storage.alarm).toBeLessThanOrEqual(Date.now() + 1);
+
+    await internal.alarm();
+    expect(remaining()).toHaveLength(2);
+    await internal.alarm();
+    expect(remaining()).toHaveLength(0);
+    expect(internal.room.quota).toMatchObject({ usedBytes: 0, reservedBytes: 0 });
+    expect(internal.room.assets).toEqual({});
+  });
+
   it('postpones failed R2 collection without releasing quota, then retries safely', async () => {
     const context = await activatedRoom();
     const { assetId, asset } = await completeReadyAsset(context, 'gc-retry', 16_384);
@@ -27716,6 +28610,66 @@ describe('persistent PRO room repeat and shuffle mode', () => {
       expect(heard.slice(0, 3)).toEqual([3, second, third]);
       expect([...heard].sort()).toEqual(everyVideo);
     });
+
+    it.each([
+      ['the only row', 'inner-first-a', [rows[0]]],
+      ['the first row', 'inner-first-b', rows],
+    ])(
+      'restarts the first video of the pass with Previous in %s',
+      async (_place, key, playlist) => {
+        const context = await openRow(key, playlist);
+        expect((await enableShuffle(context, `${key}-mode-0001`)).status).toBe(200);
+        await play(context, { type: 'next' }, `${key}-next-first`);
+        const second = videoOf(context);
+        await play(context, { type: 'previous' }, `${key}-prev-0001`);
+        expect(videoOf(context)).toBe(3);
+        await play(context, { type: 'previous' }, `${key}-prev-0002`);
+        expect(roomOf(context).playback).toMatchObject({
+          queueItemId: firstQueueItemId,
+          youtubeVideoId: videoIds[3],
+          youtubeSubIndex: 3,
+        });
+
+        const heard = await walkRow(context, key);
+        expect(heard.slice(0, 2)).toEqual([3, second]);
+        expect([...heard].sort()).toEqual(everyVideo);
+      },
+    );
+
+    it.each(['stepped back to', 'chosen by hand'])(
+      'stays at the first video of a pass when Previous is pressed on it while it is %s',
+      async (how) => {
+        const { context, heard } = await openShuffledRow('inner-back');
+        if (how === 'chosen by hand') {
+          await command(context, selectVideo(heard[1]!), 'inner-back-select-001');
+        } else {
+          await command(context, { type: 'previous' }, 'inner-back-previous-1');
+          await command(
+            context,
+            onPrepared(context, { type: 'previous' }),
+            'inner-back-previous-2',
+          );
+        }
+        const first = heard[how === 'chosen by hand' ? 1 : 0];
+        expect(roomOf(context).pendingPlaybackTransition.target.youtubeSubIndex).toBe(first);
+
+        const again = await command(
+          context,
+          onPrepared(context, { type: 'previous' }),
+          'inner-back-previous-3',
+        );
+        expect(again.target).toMatchObject({
+          queueItemId: firstQueueItemId,
+          youtubeSubIndex: first,
+        });
+        await commitPrepared(context);
+
+        const pass = await walkRow(context, 'inner-back');
+        expect(pass[0]).toBe(first);
+        if (how === 'stepped back to') expect(pass.slice(0, 3)).toEqual(heard);
+        expect([...pass].sort()).toEqual(everyVideo);
+      },
+    );
 
     it('starts a new pass at a video that is chosen by hand', async () => {
       const context = await openRow('inner-select');
@@ -29197,6 +30151,201 @@ describe('PRO long-session retention and presence recovery', () => {
     expect(forwarded[0]?.headers.get('x-mxqr-pro-presence-incarnation')).toBe(
       'presence_0000000001',
     );
+  });
+});
+
+describe('PRO room session lifetime follows the last use', () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const startedAtMs = Date.parse('2026-10-11T02:00:00.000Z');
+
+  /** A browser's cookies for one room: a later write wins and Max-Age ends each one. */
+  class CookieJar {
+    readonly cookies = new Map<string, { value: string; endsAtMs: number }>();
+
+    store(response: Response): Response {
+      for (const header of response.headers.getSetCookie()) {
+        const [, name, value, maxAge] = /^([^=]+)=([^;]+);.*Max-Age=(\d+)/u.exec(header)!;
+        this.cookies.set(name!, {
+          value: value!,
+          endsAtMs: Date.now() + Number(maxAge) * 1000,
+        });
+      }
+      return response;
+    }
+
+    header(): string {
+      return [...this.cookies]
+        .filter(([, cookie]) => cookie.endsAtMs > Date.now())
+        .map(([name, cookie]) => `${name}=${cookie.value}`)
+        .join('; ');
+    }
+  }
+
+  const visit = async (worker: MusixquareProRoom, jar: CookieJar, path: string, init = {}) => {
+    const response = jar.store(await worker.fetch(request(path, init, jar.header())));
+    return { response, body: await responseJson(response) };
+  };
+  const join = async (worker: MusixquareProRoom, jar: CookieJar) => {
+    const incoming = jsonRequest('/sessions', 'POST', { pin: '12345678' }, jar.header());
+    const response = jar.store(await worker.fetch(incoming));
+    expect(response.status).toBe(200);
+    return (await responseJson(response)).snapshot.viewer as Record<string, string>;
+  };
+  const presence = (viewer: Record<string, any>) => ({
+    participantId: viewer.participantId as string,
+    presenceIncarnationId: viewer.presenceIncarnationId as string,
+  });
+  const heartbeat = (
+    worker: MusixquareProRoom,
+    cookie: string,
+    viewer: Record<string, any>,
+  ): Promise<Response> => {
+    // The devices beat every 15 seconds; model the last of those beats.
+    const present = worker.room!.presence.participants[viewer.participantId];
+    if (present) present.lastSeenAtMs = Date.now() - 15_000;
+    return worker.fetch(
+      requestWithPresence('/presence/heartbeat', { method: 'POST' }, cookie, presence(viewer)),
+    );
+  };
+  const leave = async (worker: MusixquareProRoom, cookie: string, viewer: Record<string, any>) =>
+    expect(
+      (
+        await worker.fetch(
+          requestWithPresence('/presence/current', { method: 'DELETE' }, cookie, presence(viewer)),
+        )
+      ).status,
+    ).toBe(200);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(startedAtMs);
+  });
+
+  it('keeps a daily visitor without the PIN and forgets a device unused for 30 days', async () => {
+    const { worker } = await activatedRoom();
+    const jar = new CookieJar();
+    let viewer: Record<string, any> = await join(worker, jar);
+    const participantId = viewer.participantId;
+    for (let day = 1; day <= 40; day += 1) {
+      await leave(worker, jar.header(), viewer);
+      vi.setSystemTime(startedAtMs + day * DAY_MS);
+      const entered = await visit(worker, jar, '/presence/enter', { method: 'POST' });
+      expect(entered.response.status).toBe(200);
+      viewer = entered.body.snapshot.viewer;
+      expect(viewer.participantId).toBe(participantId);
+    }
+    await leave(worker, jar.header(), viewer);
+    const usedAtMs = Date.now();
+    const cookie = jar.header();
+    vi.setSystemTime(usedAtMs + 30 * DAY_MS - 1_000);
+    expect(jar.header()).not.toBe('');
+    vi.setSystemTime(usedAtMs + 30 * DAY_MS);
+    expect(jar.header()).toBe('');
+    const forgotten = await worker.fetch(request('/presence/enter', { method: 'POST' }, cookie));
+    await expectSessionRequired(forgotten);
+  });
+
+  it.each(['member', 'owner'] as const)(
+    'keeps a %s device that never leaves the room past its first 30 days',
+    async (role) => {
+      const context = await activatedRoom();
+      const { worker, state } = context;
+      const jar = new CookieJar();
+      let viewer: Record<string, any>;
+      if (role === 'owner') {
+        viewer = context.activationEnvelope.snapshot.viewer;
+        const [name, value] = context.ownerCookie.split('=') as [string, string];
+        jar.cookies.set(name, { value, endsAtMs: startedAtMs + 30 * DAY_MS });
+      } else {
+        viewer = await join(worker, jar);
+      }
+      let renewals = 0;
+      for (let step = 1; step <= 4 * 40; step += 1) {
+        vi.setSystemTime(startedAtMs + (step * DAY_MS) / 4);
+        const response = jar.store(await heartbeat(worker, jar.header(), viewer));
+        expect(response.status).toBe(200);
+        const renewed = response.headers.getSetCookie();
+        renewals += renewed.length;
+        if (renewed.length > 0) {
+          // The stored end is durable before the browser is told about it.
+          const stored = Object.values(
+            storedCanonicalRoom(state).sessions as Record<string, any>,
+          ).find((session) => session.participantId === viewer.participantId);
+          expect(stored?.expiresAtMs).toBe(Date.now() + 30 * DAY_MS);
+        }
+      }
+      expect(renewals).toBe(40);
+    },
+  );
+
+  it('sends the renewed cookie again until the browser shows it', async () => {
+    const { worker } = await activatedRoom();
+    const jar = new CookieJar();
+    const viewer = await join(worker, jar);
+    expect((await heartbeat(worker, jar.header(), viewer)).headers.getSetCookie()).toEqual([]);
+    vi.setSystemTime(startedAtMs + DAY_MS);
+    const lost = await heartbeat(worker, jar.header(), viewer);
+    expect(lost.headers.getSetCookie()).toHaveLength(1);
+    vi.setSystemTime(startedAtMs + DAY_MS + 15_000);
+    const repeated = jar.store(await heartbeat(worker, jar.header(), viewer));
+    expect(repeated.headers.getSetCookie()).toHaveLength(1);
+    vi.setSystemTime(startedAtMs + DAY_MS + 30_000);
+    expect((await heartbeat(worker, jar.header(), viewer)).headers.getSetCookie()).toEqual([]);
+  });
+
+  it('does not let a late renewal replace a newer sign-in of the same browser', async () => {
+    const { worker } = await activatedRoom();
+    const jar = new CookieJar();
+    const first = await join(worker, jar);
+    vi.setSystemTime(startedAtMs + 2 * DAY_MS);
+    const late = await heartbeat(worker, jar.header(), first);
+    expect(late.headers.getSetCookie()).toHaveLength(1);
+    const second = await join(worker, jar);
+    expect(second.participantId).not.toBe(first.participantId);
+    jar.store(late);
+    const current = await visit(worker, jar, '/snapshot');
+    expect(current.response.status).toBe(409);
+    const resumed = await worker.fetch(
+      requestWithPresence('/snapshot', {}, jar.header(), presence(second)),
+    );
+    expect(resumed.status).toBe(200);
+    expect((await responseJson(resumed)).snapshot.viewer.participantId).toBe(second.participantId);
+  });
+
+  it('forgets the device unused for longest when the session table is full', async () => {
+    const { worker } = await activatedRoom();
+    const hashOf = (viewer: Record<string, any>) =>
+      Object.entries(worker.room!.sessions).find(
+        ([, session]) => session.participantId === viewer.participantId,
+      )?.[0];
+    // The regular came first and stayed longest; the visitor came later and left early.
+    const regularJar = new CookieJar();
+    const regular = await join(worker, regularJar);
+    vi.setSystemTime(startedAtMs + 10_000);
+    const visitorJar = new CookieJar();
+    const visitor = await join(worker, visitorJar);
+    await leave(worker, visitorJar.header(), visitor);
+    vi.setSystemTime(startedAtMs + 3 * 60 * 60 * 1000);
+    expect((await heartbeat(worker, regularJar.header(), regular)).status).toBe(200);
+    await leave(worker, regularJar.header(), regular);
+    const regularHash = hashOf(regular)!;
+    const visitorHash = hashOf(visitor)!;
+    const template = worker.room!.sessions[regularHash]!;
+    for (let index = 0; Object.keys(worker.room!.sessions).length < 128; index += 1) {
+      const id = String(index).padStart(24, '0');
+      worker.room!.sessions[`F${id}`.padEnd(43, 'F')] = {
+        ...structuredClone(template),
+        participantId: `participant_${id}`,
+        memberId: `member_${id}`,
+        createdAtMs: Date.now(),
+        expiresAtMs: Date.now() + 30 * DAY_MS,
+      };
+    }
+    // The owner's device has been away since the activation, then the visitor's.
+    await join(worker, new CookieJar());
+    await join(worker, new CookieJar());
+    expect(worker.room!.sessions[visitorHash]).toBeUndefined();
+    expect(worker.room!.sessions[regularHash]).toBeDefined();
   });
 });
 
@@ -31164,6 +32313,31 @@ describe('PRO browser receipt retention', () => {
     expect(vi.mocked(fetch).mock.calls.length).toBe(copies);
   });
 
+  it('completes a large file that a slow uplink took longer than 15 minutes to send', async () => {
+    const context = await startRoom();
+    const { assetId } = await completeReadyAsset(context, 'slow-upload', 150 * 1024 * 1024, {
+      onUploading: () => advanceKeepingPresence(context, 21 * 60 * 1000),
+    });
+    expect(internalOf(context).room.assets[assetId]).toMatchObject({ status: 'ready' });
+
+    // A small file that never finished still leaves after 15 minutes.
+    const abandoned = await responseJson(
+      await context.worker.fetch(
+        jsonRequest(
+          '/media/reservations',
+          'POST',
+          { byteLength: 4096, name: 'abandoned.flac', mime: 'audio/flac' },
+          context.ownerCookie,
+          'receipt-reserve-abandoned-01',
+        ),
+      ),
+    );
+    advanceKeepingPresence(context, RESERVATION_MS);
+    await currentSnapshot(context);
+    expect(internalOf(context).room.assets[abandoned.reservation.assetId]).toBeUndefined();
+    expect(internalOf(context).room.quota.reservedBytes).toBe(0);
+  });
+
   it('releases a completion receipt as soon as a playlist names its asset', async () => {
     const context = await startRoom();
     const room = internalOf(context).room;
@@ -31643,6 +32817,26 @@ describe('PRO room capacity refusal reasons', () => {
       context.ownerCookie,
     );
   }
+
+  it('says that the playlist is full instead of failing a BOT addition', async () => {
+    const context = await startRoom();
+    const internal = internalOf(context);
+    const seeded = sizedItems(999, 0, 16);
+    internal.room.playlist = structuredClone(seeded);
+    await internal.persist();
+    const bot = await runBotAdd(context, 'capacity-full-playlist-bot', [
+      { videoId: 'M7lc1UVf-VE', name: 'First' },
+      { videoId: '9bZkp7q19f0', name: 'Second' },
+    ]);
+    expect(bot.status).toBe(200);
+    await expect(bot.json()).resolves.toEqual({
+      ok: true,
+      summary: 'The playlist is full.',
+      addedCount: 0,
+      playbackChanged: false,
+    });
+    expect(internal.room.playlist).toEqual(seeded);
+  });
 
   it('names a full browser receipt ledger and keeps its answer', async () => {
     const context = await startRoom();

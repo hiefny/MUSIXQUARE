@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
-import { resetState, setState } from '../../core/state.ts';
+import { getState, resetState, setState } from '../../core/state.ts';
 import { MAX_MSG_LENGTH, MAX_SENDER_LABEL_LENGTH, MSG } from '../../core/constants.ts';
 import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 
@@ -335,6 +335,54 @@ describe('room control plane', () => {
     expect(mocks.broadcast).toHaveBeenCalledWith(
       expect.objectContaining({ type: MSG.CHAT_NOTICE, text: 'Pinned' }),
     );
+    // The refused device is told why.
+    expect(mocks.sendSystemMessage).toHaveBeenCalledExactlyOnceWith(
+      senderConn,
+      'chat.cmd_no_permission',
+    );
+  });
+
+  it('never mutes the account that asked', async () => {
+    const { initRoomControl } = await import('../room-control.ts');
+    initRoomControl(() => null);
+
+    handlers[MSG.REQUEST_CHAT_COMMAND]?.({ command: 'mute', args: ['Administrator'] }, senderConn);
+
+    expect(getState('network.mutedPeers').size).toBe(0);
+    expect(mocks.broadcast).not.toHaveBeenCalled();
+    expect(mocks.sendSystemMessage).toHaveBeenCalledExactlyOnceWith(
+      senderConn,
+      'chat.cmd_self_refused',
+    );
+  });
+
+  it('ignores a filter value the command line would have refused', async () => {
+    const { initRoomControl } = await import('../room-control.ts');
+    setState('network.filterEnabled', true);
+    initRoomControl(() => null);
+
+    handlers[MSG.REQUEST_CHAT_COMMAND]?.({ command: 'filter', args: ['maybe'] }, senderConn);
+
+    expect(getState('network.filterEnabled')).toBe(true);
+    expect(mocks.broadcast).not.toHaveBeenCalled();
+  });
+
+  it('mutes the person with that nickname, not the number it starts with', async () => {
+    const { initRoomControl } = await import('../room-control.ts');
+    const namesakeConn = makeConnection('namesake');
+    setState('network.connectedPeers', [
+      ...getState('network.connectedPeers'),
+      makePeer('namesake', namesakeConn, { label: '#2pac', memberDisplayNumber: 3 }),
+    ]);
+    setState(
+      'network.activeHostConnByPeerId',
+      new Map([...getState('network.activeHostConnByPeerId'), ['namesake', namesakeConn]]),
+    );
+    initRoomControl(() => null);
+
+    handlers[MSG.REQUEST_CHAT_COMMAND]?.({ command: 'mute', args: ['#2pac'] }, senderConn);
+
+    expect([...getState('network.mutedPeers')]).toEqual(['namesake']);
   });
 
   it('requires the projected operator role for PRO chat administration', async () => {

@@ -1618,7 +1618,9 @@ describe('standard owner-sibling chat control routing', () => {
     await handleData({ type: MSG.REQUEST_CHAT_COMMAND, command: 'freeze', args: ['on'] }, sender);
 
     expect(getState('network.chatFrozen')).toBe(false);
-    expect(sender.send).not.toHaveBeenCalled();
+    expect(sender.send).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: MSG.CHAT_SYSTEM, i18nKey: 'chat.cmd_no_permission' }),
+    );
   });
 });
 

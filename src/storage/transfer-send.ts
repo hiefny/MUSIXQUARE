@@ -7,7 +7,7 @@
 import { log } from '../core/log.ts';
 import { getState, setState } from '../core/state.ts';
 import { MSG, CHUNK_SIZE, DELAY } from '../core/constants.ts';
-import { delay, setManagedTimer, clearManagedTimer } from '../core/timers.ts';
+import { delay, setManagedTimer, clearManagedTimer, yieldToPage } from '../core/timers.ts';
 import { filterEligiblePeers, canSendFileTo, safeSend } from '../network/peer.ts';
 import { SessionScope } from '../core/session-scope.ts';
 import {
@@ -15,9 +15,11 @@ import {
   isPeerConnectionCurrent,
   isBulkTransferWritablePeer,
 } from './chunk-pump.ts';
-import type { DataConnection, AnyProtocolMsg } from '../types/index.ts';
+import type { ConnectedPeer, DataConnection, AnyProtocolMsg } from '../types/index.ts';
+import { isExternalOwner } from '../player/ownership.ts';
 import {
   freezeFileDeliveryMode,
+  isConnectionFileDeliveryPending,
   isR2DeliveryRefused,
   resolvePeerFileDelivery,
 } from '../share/file-delivery-policy.ts';
@@ -117,14 +119,112 @@ function claimBroadcastPeer(
   return owner;
 }
 
+/**
+ * This receiver reported that it already holds the current file, so the room
+ * broadcast and a late bootstrap leave it out. Its own file request still
+ * replaces this owner. A lane that already streams the file goes on.
+ */
+export function completeHeldFileTransfer(
+  conn: DataConnection,
+  queueItemId: string,
+  sessionId: number,
+): void {
+  if (
+    getState('playlist.currentQueueItemId') !== queueItemId ||
+    getState('transfer.currentSessionId') !== sessionId ||
+    !isPeerConnectionCurrent(conn.peer, conn)
+  )
+    return;
+  const existing = _peerTransferOwners.get(conn.peer);
+  if (existing && isExactPeerTransfer(existing, conn, queueItemId, sessionId)) return;
+  if (existing) disposeSupersededUnicast(conn.peer, existing);
+  const scope = new SessionScope();
+  scope.dispose();
+  _peerTransferOwners.set(conn.peer, {
+    kind: 'unicast',
+    conn,
+    queueItemId,
+    sessionId,
+    scope,
+    status: 'complete',
+  });
+}
+
+/** Whether every connected receiver already got or holds this exact file. */
+export function isFileHeldByEveryPeer(queueItemId: string, sessionId: number): boolean {
+  return getState('network.connectedPeers').every((peer) => {
+    const owner = peer.conn && _peerTransferOwners.get(peer.id);
+    return (
+      peer.status !== 'connected' ||
+      (!!owner &&
+        owner.status === 'complete' &&
+        isExactPeerTransfer(owner, peer.conn!, queueItemId, sessionId))
+    );
+  });
+}
+
 function releasePeerTransfer(peerId: string, owner: PeerTransferOwner): void {
   if (ownsPeerTransfer(peerId, owner)) _peerTransferOwners.delete(peerId);
 }
 
+/**
+ * The broadcast of one tuple that a direct receiver missed, wholly or from
+ * `nextChunk` on, because its link was interrupted or not classified again yet.
+ * resumeMissedFileTransfer continues it once the link is back.
+ */
+interface MissedFileTransfer {
+  readonly queueItemId: string;
+  readonly sessionId: number;
+  readonly nextChunk: number;
+}
+let _missedFileTransfers = new WeakMap<DataConnection, MissedFileTransfer>();
+
+/** An established direct receiver that a new bulk stream has to leave out for now. */
+export function isAwayDirectReceiver(peer: ConnectedPeer, sessionId: number): boolean {
+  if (peer.status !== 'connected' || !peer.conn?.open || !peer.isDataTarget) return false;
+  const delivery = resolvePeerFileDelivery(peer, sessionId);
+  return (
+    delivery === 'pending' || (delivery === 'direct-local' && !isBulkTransferWritablePeer(peer))
+  );
+}
+
+/**
+ * RO-18: continue what this exact connection missed of the current file. Every
+ * frame sent before the interruption still arrives in order, so a stream cut in
+ * the middle goes on at its next chunk as soon as the link is back. A receiver
+ * that never got the header drops it while its own route is unclassified, so
+ * that one waits until the host has published the route again (`routeKnown`).
+ */
+export async function resumeMissedFileTransfer(
+  conn: DataConnection,
+  routeKnown: boolean,
+): Promise<void> {
+  const missed = _missedFileTransfers.get(conn);
+  if (!missed || (missed.nextChunk === 0 && !routeKnown) || isExternalOwner()) return;
+  const peer = getState('network.connectedPeers').find((candidate) => candidate.conn === conn);
+  if (
+    !peer ||
+    !isBulkTransferWritablePeer(peer) ||
+    isConnectionFileDeliveryPending(conn, missed.sessionId)
+  )
+    return;
+  _missedFileTransfers.delete(conn);
+  const { queueItemId, sessionId } = missed;
+  const resident = getState('files.current');
+  if (!resident || resident.queueItemId !== queueItemId || resident.sessionId !== sessionId) return;
+  // Bootstrap joins a lane that serves or served this tuple already, such as
+  // the receiver's own file request.
+  await unicastFile(conn, resident.blob, missed.nextChunk, sessionId, {
+    queueItemId,
+    purpose: 'bootstrap',
+    isSourceCurrent: () => getState('files.current') === resident && !isExternalOwner(),
+  });
+}
+
 // Every lane holds its next send above BULK_LOCAL_BUFFER_LIMIT_BYTES. A broadcast
-// excludes a peer stuck there sooner than a unicast lane stops
-// (BULK_UNICAST_STALL_TIMEOUT_MS); recovery handles that peer's missing suffix.
-const BROADCAST_BACKPRESSURE_TIMEOUT = 5_000;
+// excludes a peer stuck there as late as a unicast lane stops: receivers stream
+// independently, and a short outage can end before ICE reports it.
+const BROADCAST_BACKPRESSURE_TIMEOUT = BULK_UNICAST_STALL_TIMEOUT_MS;
 
 // ─── Broadcast Debounce ──────────────────────────────────────────────
 
@@ -442,6 +542,10 @@ export async function broadcastFile(
     };
 
     const eligiblePeers = filterEligiblePeers(sessionId).filter(isBulkTransferWritablePeer);
+    for (const peer of getState('network.connectedPeers')) {
+      if (!peer.conn || !isAwayDirectReceiver(peer, sessionId)) continue;
+      _missedFileTransfers.set(peer.conn, { queueItemId, sessionId, nextChunk: 0 });
+    }
 
     // The ownership-conditional finally block clears this session.
     if (eligiblePeers.length === 0) return;
@@ -469,8 +573,8 @@ export async function broadcastFile(
       }
     });
 
-    // A peer excluded for backpressure receives no later chunks from this
-    // stream; recovery handles its missing suffix.
+    // An excluded peer receives no later chunks from this stream. Its missing
+    // suffix follows once its link is back, or when it asks for it.
     await pumpChunksToPeers({
       file,
       chunkSize: CHUNK,
@@ -499,9 +603,15 @@ export async function broadcastFile(
         getState('transfer.activeBroadcastSession') === sessionId &&
         getState('playlist.currentQueueItemId') === queueItemId &&
         getState('files.current')?.blob === file,
-      onPeerExcluded: (peer) => {
+      onPeerExcluded: (peer, nextChunk) => {
         const owner = ownedPeers.get(peer.id);
-        if (owner) releasePeerTransfer(peer.id, owner);
+        if (!owner || !ownsPeerTransfer(peer.id, owner)) return;
+        releasePeerTransfer(peer.id, owner);
+        _missedFileTransfers.set(owner.conn, {
+          queueItemId,
+          sessionId,
+          nextChunk: Math.min(nextChunk, total - 1),
+        });
       },
       // The pump rechecks source and connection ownership before completion.
       // Finish this receiver immediately; another peer's wait must not delay
@@ -588,13 +698,15 @@ export async function unicastFile(
     isCurrent: isTransferStillCurrent,
   };
   _preparingUnicasts.add(preparing);
+  let cancelled: boolean;
   try {
     if (!options.skipTransportGuard && !(await canSendFileTo(conn, effectiveSessionId))) {
       log.info('[Unicast] Skipped: connection has no frozen direct assignment');
       return;
     }
   } finally {
-    _preparingUnicasts.delete(preparing);
+    // cancelOutgoingFileTransfers ends a transfer that still waits here too.
+    cancelled = !_preparingUnicasts.delete(preparing);
   }
 
   const CHUNK = CHUNK_SIZE;
@@ -603,7 +715,7 @@ export async function unicastFile(
   // canSendFileTo may await ICE classification. Revalidate the selected peer
   // connection, stable queue occurrence, and exact source Blob before emitting
   // the header.
-  if (!isPeerConnectionCurrent(unicastKey, conn) || !isTransferStillCurrent()) {
+  if (cancelled || !isPeerConnectionCurrent(unicastKey, conn) || !isTransferStillCurrent()) {
     log.info('[Unicast] Selected source was superseded before transfer start');
     return;
   }
@@ -623,6 +735,7 @@ export async function unicastFile(
   // makes its per-peer writability gate exclude this connection without
   // aborting healthy recipients of the same room broadcast.
   if (existingOwner) disposeSupersededUnicast(unicastKey, existingOwner);
+  _missedFileTransfers.delete(conn);
 
   // Cancel any previous unicast to same peer.
   const prevScope = _activeUnicasts.get(unicastKey) ?? null;
@@ -714,7 +827,7 @@ export async function unicastFile(
         break;
       }
 
-      if (i % 50 === 0) await delay(DELAY.TICK);
+      if (i % 50 === 0) await yieldToPage(DELAY.TICK);
     }
 
     if (canContinue()) {
@@ -759,15 +872,51 @@ export function cancelOutgoingFileTransferForPeer(peerId: string): void {
 }
 
 export function cancelOutgoingFileTransfers(): void {
-  _broadcastGeneration++;
-  _startingBroadcast = null;
   _preparingUnicasts.clear();
   // A broadcast still parked in the debounce window is an outgoing transfer
   // too — drop it first so it can't fire after this teardown and resurrect
   // a chunk stream for a file the caller just discarded.
   _activePendingBroadcastSuspension = null;
   cancelPendingBroadcast();
+  stopOutgoingFileStreams();
+  _peerTransferOwners.clear();
+  _missedFileTransfers = new WeakMap();
+}
 
+/**
+ * RO-18: a system audio share replaced the current file, and its guests discard
+ * every byte of it. End the running streams and remember their receivers, which
+ * start again at the first chunk after the share (startHeldFileTransfers in
+ * preload.ts). A finished receiver keeps its completed owner as the fence.
+ */
+export function holdCurrentFileTransfers(): void {
+  const resident = getState('files.current');
+  const unfinished = getState('network.connectedPeers').flatMap(({ conn }) => {
+    const missed = conn && _missedFileTransfers.get(conn);
+    const missedCurrent =
+      !!missed &&
+      missed.queueItemId === resident?.queueItemId &&
+      missed.sessionId === resident.sessionId;
+    return conn && (missedCurrent || hasPendingCurrentFileTransfer(conn)) ? [conn] : [];
+  });
+  for (const [peerId, owner] of _peerTransferOwners) {
+    if (owner.status === 'active') releasePeerTransfer(peerId, owner);
+  }
+  stopOutgoingFileStreams();
+  unfinished.forEach(rememberMissedCurrentFile);
+}
+
+/** RO-18: this direct receiver gets the current file when nothing holds it back. */
+export function rememberMissedCurrentFile(conn: DataConnection): void {
+  const resident = getState('files.current');
+  if (!resident || resident.queueItemId !== getState('playlist.currentQueueItemId')) return;
+  const { queueItemId, sessionId } = resident;
+  _missedFileTransfers.set(conn, { queueItemId, sessionId, nextChunk: 0 });
+}
+
+function stopOutgoingFileStreams(): void {
+  _broadcastGeneration++;
+  _startingBroadcast = null;
   if (_broadcastScope) {
     _broadcastScope.dispose();
     _broadcastScope = null;
@@ -778,5 +927,4 @@ export function cancelOutgoingFileTransfers(): void {
     scope.dispose();
   }
   _activeUnicasts.clear();
-  _peerTransferOwners.clear();
 }

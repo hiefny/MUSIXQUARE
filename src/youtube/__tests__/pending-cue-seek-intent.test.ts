@@ -14,6 +14,7 @@ import type { YouTubePlayerInstance } from '../_state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { SCRIPT_LOAD_TIMEOUT_MS } from '../constants.ts';
 import { makeFakeYtPlayer } from './__helpers__/fake-yt-player.ts';
+import { makeIframeLive } from './__helpers__/live-iframe.ts';
 import { setPlaybackYouTubePaused, setPlaybackSystemAudioPlaying } from '../../player/ownership.ts';
 
 // Only external peers, metadata, audio initialization and incidental UI are mocked.
@@ -93,12 +94,14 @@ const broadcastMock = vi.mocked(broadcast);
 interface YtTestHandle {
   fireReady: () => void;
   fireStateChange: (state: number) => void;
+  fireError: (code: number) => void;
 }
 
 function installYtNamespace(player: YouTubePlayerInstance): YtTestHandle {
   let capturedOnReady: ((event: { target: YouTubePlayerInstance }) => void) | undefined;
   let capturedOnStateChange:
     ((event: { data: number; target: YouTubePlayerInstance }) => void) | undefined;
+  let capturedOnError: typeof capturedOnStateChange;
   (window as unknown as { YT: unknown }).YT = {
     Player: vi.fn(function (
       _target: string,
@@ -106,11 +109,13 @@ function installYtNamespace(player: YouTubePlayerInstance): YtTestHandle {
         events: {
           onReady?: (event: { target: YouTubePlayerInstance }) => void;
           onStateChange?: (event: { data: number; target: YouTubePlayerInstance }) => void;
+          onError?: (event: { data: number; target: YouTubePlayerInstance }) => void;
         };
       },
     ) {
       capturedOnStateChange = options.events.onStateChange;
       capturedOnReady = options.events.onReady;
+      capturedOnError = options.events.onError;
       return player;
     }),
     PlayerState: {
@@ -130,6 +135,10 @@ function installYtNamespace(player: YouTubePlayerInstance): YtTestHandle {
     fireStateChange: (state: number) => {
       if (!capturedOnStateChange) throw new Error('onStateChange was never captured');
       capturedOnStateChange({ data: state, target: player });
+    },
+    fireError: (code: number) => {
+      if (!capturedOnError) throw new Error('onError was never captured');
+      capturedOnError({ data: code, target: player });
     },
   };
 }
@@ -953,6 +962,29 @@ describe('a Pause pressed while the host sets its YouTube timing', () => {
     expect(getState('playback.activity')).toBe('playing');
     expect(sentStates().at(-1)!.state).toBe(1);
   });
+
+  it.each([
+    ['goes on with', false],
+    ['keeps the Pause for', true],
+  ])('%s the next video when the playing one fails in the edit', async (_name, paused) => {
+    const h = await editing(() => {});
+    (await import('../../player/playlist.ts')).initPlaylist();
+    // The edit rests this speaker, not the room.
+    expect(h.player.getPlayerState()).toBe(2);
+    if (paused) h.press('host', false);
+    h.player.__state = -1;
+    h.yt.fireError(150);
+    // The next video is loaded once the edit has ended.
+    for (let second = 0; second < 15 && h.cues.length === 0; second += 1) {
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(9000);
+
+    expect(h.player.getVideoData().video_id).toBe(VID_B);
+    expect(h.player.getPlayerState() === 1).toBe(!paused);
+    expect(getState('playback.activity')).toBe(paused ? 'paused' : 'playing');
+  });
 });
 
 it('does not lend a superseded seek to a new queue occurrence', async () => {
@@ -1044,6 +1076,178 @@ describe.each([5, -1])('a next video the browser refused to start, left in state
     const operator = { peer: 'operator-peer', open: true } as DataConnection;
     await registered.get(MSG.REQUEST_YOUTUBE_PAUSE)!({ queueItemId: B }, operator);
     expect(getState('playback.activity')).toBe('paused');
+  });
+});
+
+describe('the next video after a removal', () => {
+  const C = '99999999-9999-4999-8999-999999999999';
+  const VID_C = 'wxyzabcdefg';
+  const row = (queueItemId: string, name: string, videoId: string) =>
+    ({ queueItemId, type: 'youtube', name, videoId, playlistId: null }) as const;
+
+  /** The host has played A, and either still plays it or has paused it. */
+  async function roomOnA(playing: boolean, next: 'row' | 'video in the row') {
+    const h = await fixture();
+    (await import('../../player/playlist.ts')).initPlaylist();
+    setState(
+      'playlist.items',
+      next === 'row'
+        ? [row(A, 'A', VID_A), row(B, 'B', VID_B), row(C, 'C', VID_C)]
+        : [
+            row(A, 'A', VID_A),
+            {
+              queueItemId: B,
+              type: 'youtube',
+              name: 'B',
+              videoId: VID_B,
+              playlistId: 'PLfakelist0000001',
+              youtubeVideoIds: [VID_B, VID_C],
+            },
+          ],
+    );
+    if (playing) {
+      bus.emit('youtube:toggle-play', true);
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(h.player.getPlayerState()).toBe(1);
+    }
+    h.player.__log.length = 0;
+    bus.emit('playlist:remove-tracks', [A]);
+    expect(getState('playlist.currentQueueItemId')).toBe(B);
+    return h;
+  }
+
+  /** The player holds B without a picture and reports why. */
+  function failB(h: Awaited<ReturnType<typeof fixture>>, code: number): void {
+    h.cues.length = 0;
+    h.player.__videoId = VID_B;
+    h.player.__state = -1;
+    h.yt.fireError(code);
+  }
+
+  it.each([
+    { code: 100, next: 'row' },
+    { code: 150, next: 'row' },
+    { code: 150, next: 'video in the row' },
+  ] as const)(
+    'leaves a paused room paused on the next $next after error $code',
+    async ({ code, next }) => {
+      const h = await roomOnA(false, next);
+      failB(h, code);
+
+      expect(getState('playlist.currentQueueItemId')).toBe(next === 'row' ? C : B);
+      expect(getState('youtube.currentSubIndex')).toBe(next === 'row' ? 0 : 1);
+      expect(h.cues).toEqual([[VID_C, 0]]);
+      h.finishCue();
+      await vi.advanceTimersByTimeAsync(6_000);
+
+      expect(h.player.getVideoData().video_id).toBe(VID_C);
+      expect(h.player.getPlayerState()).not.toBe(1);
+      expect(getState('playback.activity')).toBe('paused');
+      expect(h.player.__log.map(({ op }) => op)).not.toContain('playVideo');
+      expect(broadcastMock).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: MSG.YOUTUBE_STATE, state: 1 }),
+      );
+    },
+  );
+
+  it('leaves the room paused when the error comes after the cue has settled', async () => {
+    const h = await roomOnA(false, 'row');
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(h.playerMod.getPendingAutoSyncOnReadyForTests()).toBe(false);
+    failB(h, 150);
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(6_000);
+
+    expect(getState('playlist.currentQueueItemId')).toBe(C);
+    expect(getState('playback.activity')).toBe('paused');
+    expect(h.player.__log.map(({ op }) => op)).not.toContain('playVideo');
+  });
+
+  it.each(['row', 'video in the row'] as const)(
+    'goes on with the next %s while the room plays',
+    async (next) => {
+      const h = await roomOnA(true, next);
+      failB(h, 150);
+      h.finishCue();
+      await vi.advanceTimersByTimeAsync(6_000);
+
+      expect(h.player.getVideoData().video_id).toBe(VID_C);
+      expect(h.player.getPlayerState()).toBe(1);
+      expect(getState('playback.activity')).toBe('playing');
+    },
+  );
+
+  it('goes on when Play was pressed on the video before it failed', async () => {
+    const h = await roomOnA(false, 'row');
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(1_000);
+    h.player.playVideo = () => h.player.__setState(3);
+    bus.emit('youtube:toggle-play', true);
+    await vi.advanceTimersByTimeAsync(500);
+    h.player.playVideo = () => h.player.__setState(1);
+    failB(h, 150);
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(6_000);
+
+    expect(getState('playlist.currentQueueItemId')).toBe(C);
+    expect(h.player.getPlayerState()).toBe(1);
+  });
+
+  it.each([
+    ['is removed', 'host'],
+    ['is removed', 'operator'],
+    ['is unavailable', 'host'],
+  ] as const)('keeps a Pause made while a video loads that then %s (%s)', async (outcome, by) => {
+    const h = await roomOnA(true, 'row');
+    if (by === 'host') bus.emit('youtube:toggle-play', false);
+    else {
+      const operator = { peer: 'operator-peer', open: true } as DataConnection;
+      await registered.get(MSG.REQUEST_YOUTUBE_PAUSE)!({ queueItemId: B }, operator);
+    }
+    broadcastMock.mockClear();
+    if (outcome === 'is removed') {
+      h.cues.length = 0;
+      bus.emit('playlist:remove-tracks', [B]);
+    } else failB(h, 150);
+
+    expect(getState('playlist.currentQueueItemId')).toBe(C);
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(h.player.getVideoData().video_id).toBe(VID_C);
+    expect(h.player.getPlayerState()).not.toBe(1);
+    expect(getState('playback.activity')).toBe('paused');
+    expect(broadcastMock).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: MSG.YOUTUBE_STATE, state: 1 }),
+    );
+  });
+
+  it.each([
+    ['a video', false],
+    ['a live', true],
+  ] as const)('starts %s on which Play is pressed while it loads', async (_name, live) => {
+    const h = await roomOnA(false, 'row');
+    if (live) makeIframeLive(h.player, { ageSec: 5_000, rewindSec: 1_800 });
+    bus.emit('youtube:toggle-play', true);
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(9_000);
+
+    expect(h.player.getVideoData().video_id).toBe(VID_B);
+    expect(h.player.getPlayerState()).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
+    if (live) expect(h.player.getCurrentTime()).toBeGreaterThan(4_900);
+    else expect(h.player.getCurrentTime()).toBeLessThan(10);
+  });
+
+  it('goes on when Play was pressed on a video that fails while it loads', async () => {
+    const h = await roomOnA(false, 'row');
+    bus.emit('youtube:toggle-play', true);
+    failB(h, 150);
+    h.finishCue();
+    await vi.advanceTimersByTimeAsync(6_000);
+
+    expect(getState('playlist.currentQueueItemId')).toBe(C);
+    expect(h.player.getPlayerState()).toBe(1);
   });
 });
 

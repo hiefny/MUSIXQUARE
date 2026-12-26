@@ -60,6 +60,28 @@ export const QUEUE_ITEM_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const PLAYLIST_MAX_ITEMS = 1000;
 
+/**
+ * The row that follows `current` once `removed`, which holds it, has left the
+ * playlist, as in a Standard room. Null where a shuffled pass has no row left.
+ */
+export function successorAfterRemoval(
+  playlist: readonly QueueModePlaylistItem[],
+  queueMode: QueueModeValues,
+  current: string,
+  removed: ReadonlySet<string>,
+): string | null {
+  const survives = (queueItemId: string) => !removed.has(queueItemId);
+  const shuffled = queueMode.shuffleEnabled && queueMode.shuffleOrder.includes(current);
+  const order = shuffled ? queueMode.shuffleOrder : playlist.map((item) => item.queueItemId);
+  const index = order.indexOf(current);
+  if (index < 0) return null;
+  const next = order.slice(index + 1).find(survives);
+  if (next !== undefined) return next;
+  const earlier = order.slice(0, index);
+  if (!shuffled) return earlier.reverse().find(survives) ?? null;
+  return queueMode.repeatMode === 1 ? (earlier.find(survives) ?? null) : null;
+}
+
 export function initialQueueModeState(): StoredQueueMode {
   return {
     revision: 0,

@@ -565,6 +565,8 @@ describe('completed translation factual contracts', () => {
       'zh-hans': '媒体项',
       'zh-hant': '項',
     } as const;
+    // Here the sentence about a switched playlist names the upload instead.
+    const namesTheUpload = new Set(['ru', 'pl', 'tr']);
     for (const [language, word] of Object.entries(words)) {
       const dictionary = APP_DICTIONARIES[language as LanguageCode];
       for (const key of [
@@ -576,7 +578,32 @@ describe('completed translation factual contracts', () => {
         'pro.upload.batch_failed_title',
         'pro.upload.batch_failed_message',
       ] as const) {
+        if (key === 'pro.upload.playlist_switched' && namesTheUpload.has(language)) continue;
         expectContains(dictionary[key], word, `${language}.${key}`);
+      }
+    }
+  });
+
+  it('tells a new upload from the Retry button in the same window', () => {
+    // Retry sends only the files that can still succeed, so the advice for the
+    // others must not sound like that button.
+    const buttonWords = {
+      de: 'wiederhol',
+      el: 'επαν',
+      nl: 'opnieuw',
+      pl: 'ponów',
+      ru: 'повтор',
+      uk: 'повтор',
+    } as const;
+    for (const [language, word] of Object.entries(buttonWords)) {
+      const dictionary = APP_DICTIONARIES[language as LanguageCode];
+      expect(dictionary['common.retry'].toLowerCase(), language).toContain(word);
+      for (const key of [
+        'pro.upload.playlist_switched',
+        'pro.upload.retry_unavailable',
+        'pro.upload.room_state_limit',
+      ] as const) {
+        expect(dictionary[key].toLowerCase(), `${language}.${key}`).not.toContain(word);
       }
     }
   });

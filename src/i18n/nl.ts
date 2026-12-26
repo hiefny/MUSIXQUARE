@@ -201,7 +201,8 @@ const nl: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Laden...',
   'playlist.track_fallback': 'Track {{idx}}',
   'playlist.deferred_load_hint': 'Start het afspelen om de volledige tracklijst te laden',
-  'playlist.host_update_required': 'Werk het apparaat bij dat deze kamer beheert',
+  'playlist.host_answer_pending':
+    'Wachten op antwoord van het hostapparaat\nJe verzoek wordt mogelijk later uitgevoerd',
   'playlist.queue_full': 'De afspeellijst is vol',
   'playlist.mutation_retry': 'De afspeellijst is gewijzigd\nProbeer het opnieuw',
   'transfer.host_busy': 'De host verwerkt een ander bestand\nProbeer het zo opnieuw',
@@ -473,8 +474,23 @@ const nl: Record<I18nKey, string> = {
   'chat.system_sender': 'SYSTEEM',
   'chat.bot_unavailable': 'De BOT is alleen beschikbaar in PRO-kamers',
   'chat.bot_processing': 'BOT verwerkt het verzoek...',
+  'chat.bot_busy': 'Stuur het opnieuw als het huidige verzoek klaar is',
   'chat.bot_completed': 'BOT-verzoek voltooid',
   'chat.bot_failed': 'BOT kon het verzoek niet uitvoeren',
+  'chat.bot_no_results': 'Geen passende track gevonden. Noem zowel de titel als de artiest',
+  'chat.bot_not_run':
+    'Ik heb dat niet uitgevoerd. Probeer bijvoorbeeld "voeg twee jazznummers toe" of "speel het volgende nummer"',
+  'chat.bot_remove_by_number':
+    'Noem de nummers als je maar een paar tracks wilt verwijderen, bijvoorbeeld "remove track 3"',
+  'chat.bot_clear_hint': 'Typ "clear the playlist" om ze allemaal te verwijderen',
+  'chat.bot_track_missing': 'Er staat geen track met dat nummer in de afspeellijst',
+  'chat.bot_playlist_missing': 'Die afspeellijst is niet beschikbaar',
+  'chat.bot_cleared': 'Afspeellijst geleegd. Verwijderde tracks: {{count}}',
+  'chat.bot_list_empty': 'De afspeellijst is al leeg',
+  'chat.bot_playing': 'Afspelen wordt gestart',
+  'chat.bot_playing_track': 'Track {{number}} wordt afgespeeld',
+  'chat.bot_paused': 'Afspelen gepauzeerd',
+  'chat.bot_next': 'Door naar de volgende track',
   'chat.bot_added_tracks': 'Door BOT toegevoegde tracks: {{count}}',
   'chat.bot_added_and_playing': 'Door BOT toegevoegde tracks: {{count}}. Afspelen gestart',
   'chat.bot_rate_limited':
@@ -512,6 +528,9 @@ const nl: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Privé aan {{name}}',
   'chat.cmd_target_not_found': 'Deelnemer niet gevonden: {{target}}',
   'chat.cmd_no_permission': 'Je hebt geen toestemming',
+  'chat.cmd_self_refused': 'Je kunt deze opdracht niet op jezelf gebruiken',
+  'chat.cmd_kick_protected': 'De host en beheerders kunnen niet worden verwijderd',
+  'chat.cmd_kick_protected_pro': 'De kamereigenaar en beheerders kunnen niet worden verwijderd',
   'chat.cmd_nick_changed': 'Bijnaam gewijzigd in {{name}}',
   'chat.cmd_already_op': '{{name}} is al beheerder',
   'chat.cmd_not_op': '{{name}} is geen beheerder',
@@ -655,6 +674,8 @@ const nl: Record<I18nKey, string> = {
     'Bericht kon niet worden verzonden\nHet hostapparaat reageert niet',
   'toast.host_unresponsive_blocked':
     'Verzoek kon niet worden verzonden\nHet hostapparaat reageert niet',
+  'toast.host_audio_stopped':
+    'De audio op het hostapparaat is gestopt\nHet afspelen begint zodra de host de audio herstelt',
   'toast.announcement_available': 'Nieuwe aankondiging\nBekijk het chatvenster',
   'toast.copy_failed': 'Kopiëren mislukt',
   'toast.email_copied': 'E-mailadres gekopieerd!',
@@ -946,24 +967,27 @@ const nl: Record<I18nKey, string> = {
   'pro.active_tab_replaced': 'Deze PRO-kamer is al geopend in een ander tabblad',
   'pro.use_this_tab': 'Hier doorgaan',
   'pro.upload.retry_unavailable':
-    'Deze upload kan niet meer worden voltooid. Selecteer het bestand opnieuw.',
+    'De upload kan niet meer worden voltooid. Start een nieuwe upload.',
   'pro.upload.failed_retryable': 'De upload kon niet worden voltooid. Probeer het opnieuw.',
   'pro.upload.empty_file': 'Een leeg bestand kan niet worden geüpload.',
-  'pro.upload.file_too_large': 'Dit bestand overschrijdt de limiet van 200 MB per bestand.',
-  'pro.upload.quota_exceeded': 'Deze PRO-kamer heeft de opslaglimiet van 1 GB bereikt.',
-  'pro.upload.playlist_full': 'De afspeellijst is vol.',
+  'pro.upload.file_too_large': 'De limiet van 200 MB per bestand is overschreden.',
+  'pro.upload.quota_exceeded':
+    'Deze PRO-kamer heeft niet genoeg ruimte. Verwijder een paar tracks en upload opnieuw.',
+  'pro.upload.playlist_full':
+    'De afspeellijst is vol. Verwijder een paar tracks en upload opnieuw.',
   'pro.upload.room_capacity': 'Deze PRO-kamer kan geen tracks meer bevatten.',
   'pro.upload.room_state_limit':
-    'Deze PRO-kamer kan op dit moment geen wijzigingen meer verwerken. Selecteer het bestand straks opnieuw.',
+    'Deze PRO-kamer kan op dit moment geen wijzigingen meer verwerken. Start straks een nieuwe upload.',
   'pro.upload.pending_limit':
     'Deze PRO-kamer heeft te veel onvoltooide uploads. Probeer het straks opnieuw.',
   'pro.upload.playlist_switched':
-    'Er werd een andere afspeellijst actief voordat deze track werd toegevoegd. Selecteer het bestand opnieuw.',
+    'Er werd een andere afspeellijst actief voordat de upload klaar was. Start een nieuwe upload.',
   'pro.upload.permission_required': 'Toestemming voor mediabeheer is vereist.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Upload afronden {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Tracks uploaden {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Sommige tracks konden niet worden geüpload',
+  'pro.upload.all_failed_title': 'Uploaden mislukt',
   'pro.upload.batch_failed_message':
     '{{failed}} van de {{total}} aangevraagde tracks konden niet worden geüpload.',
   'pro.upload.cancel_file': 'Upload van {{name}} annuleren',

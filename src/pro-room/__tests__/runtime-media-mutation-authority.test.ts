@@ -40,8 +40,10 @@ import {
   handleProRoomYouTubeForSession,
 } from '../media-hooks.ts';
 import { ProRoomMediaTransfer } from '../media-transfer.ts';
-import { getProRoomUploadRows } from '../active-upload-queue.ts';
+import { cancelProRoomUpload, getProRoomUploadRows } from '../active-upload-queue.ts';
+import { ProRoomPlaylistStateManager } from '../playlist-state-manager.ts';
 import { joinProRoom } from '../runtime.ts';
+import * as dialog from '../../ui/dialog.ts';
 // Frames reach the runtime with the RO-29 invalidation spread drawn at 0.
 import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { proHeartbeat } from './__helpers__/pro-heartbeat.ts';
@@ -459,6 +461,30 @@ describe('PRO queued media mutations across authority changes', () => {
     expect(onAdded).toHaveBeenCalledOnce();
   });
 
+  it('confirms no video that the server refuses', async () => {
+    vi.spyOn(ProRoomPlaylistStateManager.prototype, 'addYouTube').mockRejectedValueOnce(
+      new Error('refused'),
+    );
+    const onAdded = vi.fn();
+    expect(
+      handleProRoomYouTubeForSession(
+        captureProRoomMediaHookSession()!,
+        {
+          queueItemId: ADDED_ITEM,
+          type: 'youtube',
+          name: 'New video',
+          videoId: 'M7lc1UVf-VE',
+          playlistId: null,
+        },
+        'https://www.youtube.com/watch?v=M7lc1UVf-VE',
+        undefined,
+        onAdded,
+      ),
+    ).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onAdded).not.toHaveBeenCalled();
+  });
+
   it('does not submit a queued removal while the queue permission remains revoked', async () => {
     await queueRemoval();
     await authority(false);
@@ -671,5 +697,421 @@ describe('PRO queued media mutations across authority changes', () => {
     expect(canonical.playlist.map((item) => item.name)).not.toContain('old.flac');
     expect(canonical.playlist.map((item) => item.name)).not.toContain('queued.flac');
     expect(getProRoomUploadRows()).toHaveLength(0);
+  });
+
+  describe('uploads of a person who stays the same', () => {
+    type UploadInput = Parameters<ProRoomMediaTransfer['upload']>[0];
+    let started: Array<{
+      name: string;
+      signal: AbortSignal;
+      finish: () => void;
+      fail: (error: unknown) => void;
+    }>;
+    let toasts: string[];
+
+    beforeEach(() => {
+      holdFirstMutation = false;
+      started = [];
+      toasts = [];
+      onTestFinished(bus.on('ui:show-toast', (message) => toasts.push(message)));
+      upload.mockImplementation(
+        (input: UploadInput) =>
+          new Promise((resolve, reject) => {
+            const sequence = started.length + 1;
+            input.signal!.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            );
+            started.push({
+              name: input.file.name,
+              signal: input.signal!,
+              fail: reject,
+              finish: () =>
+                resolve({
+                  asset: {
+                    kind: 'pro-r2',
+                    assetId: `asset_same_person_up_${sequence}`,
+                    version: 1,
+                    byteLength: input.file.size,
+                    mime: 'audio/mp3',
+                  },
+                  quota: canonical.quota,
+                }),
+            });
+          }),
+      );
+    });
+
+    function addTwoFiles() {
+      expect(
+        handleProRoomFiles([
+          new File(['1234'], 'first.mp3', { type: 'audio/mp3' }),
+          new File(['1234'], 'second.mp3', { type: 'audio/mp3' }),
+        ]),
+      ).toBe(true);
+    }
+
+    function names() {
+      return canonical.playlist.map((item) => item.name);
+    }
+
+    function projectMember(memberId: string, displayName: string) {
+      canonical = {
+        ...canonical,
+        revision: canonical.revision + 1,
+        presence: {
+          ...canonical.presence,
+          revision: canonical.presence.revision + 1,
+          participants: canonical.presence.participants.map((participant) => ({
+            ...participant,
+            memberId,
+            displayName,
+          })),
+        },
+        viewer: { ...canonical.viewer!, memberId, displayName },
+        administrators: canonical.administrators.map((administrator) =>
+          administrator.role === 'owner'
+            ? administrator
+            : { ...administrator, memberId, displayName },
+        ),
+      };
+      return canonical;
+    }
+
+    it('keeps the running upload and the captured hooks through a nickname change', async () => {
+      addTwoFiles();
+      await vi.waitFor(() => expect(started).toHaveLength(1));
+      const hooks = captureProRoomMediaHookSession()!;
+      vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount).mockImplementation(async () =>
+        projectMember('member_0000000002', 'Renamed'),
+      );
+      applyAccountSession({
+        configured: true,
+        authenticated: true,
+        account: { nickname: 'Renamed', profileComplete: true },
+        statsScope: 'a'.repeat(43),
+      });
+      expect(getState('room.context').capabilities).toContain('queue.mutate');
+      await vi.waitFor(() => expect(getState('network.myDeviceLabel')).toBe('Renamed'));
+      expect(hooks.signal.aborted).toBe(false);
+      expect(started[0]!.signal.aborted).toBe(false);
+      started[0]!.finish();
+      await vi.waitFor(() => expect(started).toHaveLength(2));
+      started[1]!.finish();
+      await vi.waitFor(() => expect(names()).toEqual(expect.arrayContaining(['second.mp3'])));
+      expect(names()).toContain('first.mp3');
+      expect(started).toHaveLength(2);
+    });
+
+    it('asks again when the answer to a nickname change is lost', async () => {
+      const attach = vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount);
+      attach.mockClear();
+      attach.mockRejectedValueOnce(new ProRoomApiError('NETWORK_ERROR'));
+      applyAccountSession({
+        configured: true,
+        authenticated: true,
+        account: { nickname: 'Renamed', profileComplete: true },
+        statsScope: 'a'.repeat(43),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(attach).toHaveBeenCalledTimes(1);
+      expect(getState('room.context').capabilities).toContain('queue.mutate');
+      attach.mockImplementation(async () => projectMember('member_0000000002', 'Renamed'));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(attach).toHaveBeenCalledTimes(2);
+      expect(getState('network.myDeviceLabel')).toBe('Renamed');
+    });
+
+    it('waits while a new sign-in is confirmed and goes on as the same member', async () => {
+      addTwoFiles();
+      await vi.waitFor(() => expect(started).toHaveLength(1));
+      let confirm!: () => void;
+      vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount).mockImplementation(
+        () => new Promise((resolve) => (confirm = () => resolve(canonical))),
+      );
+      applyAccountSession({
+        configured: true,
+        authenticated: true,
+        account: { nickname: 'Controller', profileComplete: true },
+        statsScope: 'c'.repeat(43),
+      });
+      expect(getState('room.context').capabilities).toEqual([]);
+      expect(started[0]!.signal.aborted).toBe(true);
+      expect(getProRoomUploadRows().map((row) => row.phase)).toEqual(['waiting', 'waiting']);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(started).toHaveLength(1);
+      confirm();
+      await vi.waitFor(() => expect(started).toHaveLength(2));
+      expect(started[1]!.name).toBe('first.mp3');
+      started[1]!.finish();
+      await vi.waitFor(() => expect(started).toHaveLength(3));
+      started[2]!.finish();
+      await vi.waitFor(() => expect(names()).toContain('second.mp3'));
+      expect(names().filter((name) => name === 'first.mp3')).toHaveLength(1);
+    });
+
+    it('drops the files when the room confirms another member', async () => {
+      addTwoFiles();
+      await vi.waitFor(() => expect(started).toHaveLength(1));
+      vi.mocked(ProRoomApiClient.prototype.attachCurrentAccount).mockImplementation(async () =>
+        projectMember('member_0000000003', 'Successor'),
+      );
+      applyAccountSession({
+        configured: true,
+        authenticated: true,
+        account: { nickname: 'Successor', profileComplete: true },
+        statsScope: 'b'.repeat(43),
+      });
+      await vi.waitFor(() => expect(getState('network.myMemberId')).toBe('member_0000000003'));
+      await vi.waitFor(() =>
+        expect(getState('room.context').capabilities).toContain('queue.mutate'),
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getProRoomUploadRows()).toHaveLength(0);
+      expect(started).toHaveLength(1);
+      expect(names()).not.toContain('first.mp3');
+      expect(toasts).not.toContain(t('toast.added_tracks', { count: 2 }));
+    });
+
+    it('explains files no upload could take at once, and uploads the rest', async () => {
+      const show = vi
+        .spyOn(dialog, 'showDialog')
+        .mockResolvedValue({ action: 'ok' } as Awaited<ReturnType<typeof dialog.showDialog>>);
+      const huge = new File(['1'], 'huge.wav', { type: 'audio/wav' });
+      Object.defineProperty(huge, 'size', { value: 200 * 1024 * 1024 + 1 });
+      expect(
+        handleProRoomFiles([
+          huge,
+          new File(['1234'], 'first.mp3', { type: 'audio/mp3' }),
+          new File([], 'empty.mp3', { type: 'audio/mp3' }),
+        ]),
+      ).toBe(true);
+      expect(show).toHaveBeenCalledOnce();
+      const shown = show.mock.calls[0]![0] as { message: string; secondaryText?: string };
+      expect(shown.message).toContain('huge.wav');
+      expect(shown.message).toContain('empty.mp3');
+      expect(shown.message).not.toContain('first.mp3');
+      expect(shown.secondaryText).toBeUndefined();
+      expect(getProRoomUploadRows().map((row) => row.name)).toEqual(['first.mp3']);
+      await vi.waitFor(() => expect(started).toHaveLength(1));
+      started[0]!.finish();
+      await vi.waitFor(() => expect(names()).toContain('first.mp3'));
+      expect(show).toHaveBeenCalledOnce();
+    });
+
+    describe('the failure window', () => {
+      type Shown = { title: string; message: string };
+      let shown: Shown[];
+
+      beforeEach(() => {
+        shown = [];
+        vi.spyOn(dialog, 'showDialog').mockImplementation(async (options) => {
+          shown.push(options as unknown as Shown);
+          return { action: 'secondary' } as Awaited<ReturnType<typeof dialog.showDialog>>;
+        });
+      });
+
+      const some = () => t('pro.upload.batch_failed_title');
+      const all = () => t('pro.upload.all_failed_title');
+      const count = (failed: number, total: number) =>
+        t('pro.upload.batch_failed_message', { failed, total });
+      const offline = () => new ProRoomApiError('NETWORK_ERROR');
+      const files = (...sizes: number[]) =>
+        sizes.map((size, index) => {
+          const file = new File(['1234'], `${index + 1}.mp3`, { type: 'audio/mp3' });
+          Object.defineProperty(file, 'size', { value: size });
+          return file;
+        });
+      const HUGE = PRO_ROOM_MAX_ASSET_BYTES + 1;
+
+      it('says that some failed and how many only when others went up', async () => {
+        upload.mockRejectedValueOnce(offline());
+        addTwoFiles();
+        await vi.waitFor(() => expect(started).toHaveLength(1));
+        started[0]!.finish();
+        await vi.waitFor(() => expect(shown).toHaveLength(1));
+        expect(shown[0]!.title).toBe(some());
+        expect(shown[0]!.message).toContain(count(1, 2));
+      });
+
+      it.each([1, 2])(
+        'says that the upload failed when none of %s files went up',
+        async (total) => {
+          for (let index = 0; index < total; index += 1) upload.mockRejectedValueOnce(offline());
+          handleProRoomFiles(files(...Array.from({ length: total }, () => 4)));
+          await vi.waitFor(() => expect(shown).toHaveLength(1));
+          expect(shown[0]!.title).toBe(all());
+          expect(shown[0]!.message).toContain('1.mp3');
+          expect(shown[0]!.message).not.toContain(count(total, total));
+        },
+      );
+
+      it('does not count a cancelled file as one that went up', async () => {
+        addTwoFiles();
+        await vi.waitFor(() => expect(started).toHaveLength(1));
+        upload.mockRejectedValueOnce(offline());
+        cancelProRoomUpload(getProRoomUploadRows()[0]!.id);
+        await vi.waitFor(() => expect(shown).toHaveLength(1));
+        expect(shown[0]!.title).toBe(all());
+      });
+
+      it('tells a selection with only refused files from one with others', () => {
+        handleProRoomFiles(files(HUGE));
+        handleProRoomFiles(files(HUGE, 4));
+        expect(shown.map(({ title }) => title)).toEqual([all(), some()]);
+        expect(shown[0]!.message).not.toContain(count(1, 1));
+        expect(shown[1]!.message).toContain(count(1, 2));
+      });
+    });
+
+    /** The presence lapsed: every heartbeat says so until a new incarnation entered. */
+    async function expirePresence() {
+      const heartbeat = vi.mocked(ProRoomApiClient.prototype.heartbeat);
+      const answer = heartbeat.getMockImplementation()!;
+      const reentered = {
+        ...canonical,
+        revision: canonical.revision + 1,
+        viewer: { ...canonical.viewer!, presenceIncarnationId: 'presence_0000000003' },
+      };
+      const enter = vi
+        .spyOn(ProRoomApiClient.prototype, 'enterPresence')
+        .mockImplementation(async () => {
+          heartbeat.mockImplementation(answer);
+          canonical = { ...canonical, revision: reentered.revision, viewer: reentered.viewer };
+          return canonical;
+        });
+      vi.mocked(ProRoomApiClient.prototype.createSignalingTicket).mockResolvedValue({
+        ticket: `v1.${'a'.repeat(32)}.${'B'.repeat(43)}` as ProRoomSignalingAccess['ticket'],
+        expiresAtMs: Date.now() + 60_000,
+        role: 'member',
+        coordinatorEpoch: 1,
+        presenceIncarnationId: 'presence_0000000003',
+        ticketSequence: 1,
+        pendingPlaybackTransition: null,
+      });
+      heartbeat.mockRejectedValue(new ProRoomApiError('PRESENCE_EXPIRED', 409));
+      acceptProRoomRealtimeFrameForTests({
+        type: 'pro-server-event',
+        version: 1,
+        roomCode: ROOM,
+        coordinatorEpoch: 1,
+        event: { type: 'pro-presence-snapshot', presenceRevision: canonical.presence.revision + 1 },
+      });
+      await vi.waitFor(() => expect(enter).toHaveBeenCalledOnce());
+      await vi.waitFor(() =>
+        expect(getState('room.context').capabilities).toContain('queue.mutate'),
+      );
+    }
+
+    it('goes on with every unfinished file after an expired presence re-enters', async () => {
+      addTwoFiles();
+      await vi.waitFor(() => expect(started).toHaveLength(1));
+      await expirePresence();
+      await vi.waitFor(() => expect(started).toHaveLength(2));
+      expect(started[0]!.signal.aborted).toBe(true);
+      expect(started[1]!.name).toBe('first.mp3');
+      started[1]!.finish();
+      await vi.waitFor(() => expect(started).toHaveLength(3));
+      started[2]!.finish();
+      await vi.waitFor(() => expect(names()).toContain('second.mp3'));
+      expect(names().filter((name) => name === 'first.mp3')).toHaveLength(1);
+      expect(getProRoomUploadRows()).toHaveLength(0);
+      // The selection goes on across the re-entry, so it is confirmed once and whole.
+      expect(toasts).toEqual([t('toast.added_tracks', { count: 2 })]);
+    });
+
+    it.each([
+      ['its presence ended', new ProRoomApiError('PRESENCE_EXPIRED', 409)],
+      ['its sign-in lapsed', new ProRoomApiError('CAPABILITY_REQUIRED', 403)],
+      [
+        'the transfer broke off',
+        Object.assign(new Error('offline'), { code: 'PRO_ROOM_MEDIA_UPLOAD_NETWORK' }),
+      ],
+    ])(
+      'goes on with every file when the upload of a locked phone hears first that %s',
+      async (_heard, failure) => {
+        const show = vi.spyOn(dialog, 'showDialog');
+        addTwoFiles();
+        await vi.waitFor(() => expect(started).toHaveLength(1));
+        // The page stood still for longer than a presence lasts.
+        vi.setSystemTime(Date.now() + 50_000);
+        started[0]!.fail(failure);
+        await expirePresence();
+        await vi.waitFor(() => expect(started).toHaveLength(2));
+        expect(started[1]!.name).toBe('first.mp3');
+        started[1]!.finish();
+        await vi.waitFor(() => expect(started).toHaveLength(3));
+        started[2]!.finish();
+        await vi.waitFor(() => expect(names()).toContain('second.mp3'));
+        expect(names().slice(-2)).toEqual(['first.mp3', 'second.mp3']);
+        expect(show).not.toHaveBeenCalled();
+        expect(toasts).toEqual([t('toast.added_tracks', { count: 2 })]);
+      },
+    );
+
+    it('names a right that was taken away at once, without asking the room again', async () => {
+      const show = vi
+        .spyOn(dialog, 'showDialog')
+        .mockResolvedValue({ action: 'ok' } as Awaited<ReturnType<typeof dialog.showDialog>>);
+      handleProRoomFiles([new File(['1234'], 'first.mp3', { type: 'audio/mp3' })]);
+      await vi.waitFor(() => expect(started).toHaveLength(1));
+      const heartbeat = vi.mocked(ProRoomApiClient.prototype.heartbeat);
+      heartbeat.mockClear();
+      started[0]!.fail(new ProRoomApiError('CAPABILITY_REQUIRED', 403));
+      await vi.waitFor(() => expect(show).toHaveBeenCalledOnce());
+      expect((show.mock.calls[0]![0] as { message: string }).message).toContain(
+        t('pro.upload.permission_required'),
+      );
+      expect(heartbeat).not.toHaveBeenCalled();
+    });
+
+    it('retries from a failure dialog that was open while the presence re-entered', async () => {
+      let answer!: (result: { action: 'ok' }) => void;
+      const show = vi
+        .spyOn(dialog, 'showDialog')
+        .mockImplementation(() => new Promise((resolve) => (answer = resolve as typeof answer)));
+      upload.mockRejectedValueOnce(
+        Object.assign(new Error('offline'), { code: 'PRO_ROOM_MEDIA_UPLOAD_NETWORK' }),
+      );
+      handleProRoomFiles([new File(['1234'], 'first.mp3', { type: 'audio/mp3' })]);
+      await vi.waitFor(() => expect(show).toHaveBeenCalledOnce());
+      await expirePresence();
+      expect(started).toHaveLength(0);
+      answer({ action: 'ok' });
+      await vi.waitFor(() => expect(started).toHaveLength(1));
+      started[0]!.finish();
+      await vi.waitFor(() => expect(names()).toContain('first.mp3'));
+    });
+
+    it('does not add a file twice when it was committed as the presence expired', async () => {
+      handleProRoomFiles([new File(['1234'], 'first.mp3', { type: 'audio/mp3' })]);
+      await vi.waitFor(() => expect(started).toHaveLength(1));
+      const update = vi.mocked(ProRoomApiClient.prototype.updateCompactSnapshot);
+      const commit = update.getMockImplementation()!;
+      update.mockImplementationOnce(async (input, signal) => {
+        await commit(input);
+        // The commit's answer is lost; the request ends with the session.
+        return new Promise<never>((_resolve, reject) => {
+          signal!.addEventListener('abort', () => reject(new ProRoomApiError('ABORTED')));
+        });
+      });
+      upload.mock.calls[0]![0].retryState!.completion = {
+        file: upload.mock.calls[0]![0].file,
+        sha256: undefined,
+        input: { code: ROOM, assetId: 'asset_same_person_up_1', idempotencyKey: 'k'.repeat(24) },
+        expectedSource: {
+          kind: 'pro-r2',
+          assetId: 'asset_same_person_up_1',
+          version: 1,
+          byteLength: 4,
+          mime: 'audio/mp3',
+        },
+      };
+      started[0]!.finish();
+      await vi.waitFor(() => expect(names()).toContain('first.mp3'));
+      await expirePresence();
+      await vi.waitFor(() => expect(getProRoomUploadRows()).toHaveLength(0));
+      expect(started).toHaveLength(1);
+      expect(names().filter((name) => name === 'first.mp3')).toHaveLength(1);
+    });
   });
 });

@@ -500,8 +500,9 @@ change you made, is the current one.
 
 As manually recorded on 2026-08-17, the `production` environment uses an
 account-owned Cloudflare Worker deployment token with a recorded 2027-07-16
-expiry. Repository automation cannot verify that provider-side date; confirm it
-in Cloudflare and rotate before expiry. Update the environment secret named
+expiry. Every Production Release reads the date from Cloudflare after the login
+check, and from 30 days before it shows a warning on the run's page. The warning
+stops nothing; rotate before expiry. Update the environment secret named
 `CLOUDFLARE_API_TOKEN`; never copy a local Wrangler OAuth credential into
 GitHub. Keep D1 writes on a separate account token in
 `CLOUDFLARE_D1_API_TOKEN`, restricted to this account with the `D1:Edit`
@@ -1424,9 +1425,10 @@ The workflow builds whatever `main` is when it starts, which can be newer than t
 last release or the last merge of the package. That commit must meet both
 conditions:
 
-- Its own `main` push CI succeeded.
+- Its own `main` push CI succeeded. Both modes check this first and stop when it
+  failed or has not finished. The conclusion below only saves a run that would stop.
 - Production runs its App and API. Nothing that feeds the App or a Worker changed
-  after the live release.
+  after the live release. The workflow does not check this.
 
 Check them immediately before the run whose tarball will be published:
 
@@ -1496,7 +1498,7 @@ new commit.
 
    `stage` stops when the version is already published, or is a stable version
    that is not higher than every published stable one. It cannot see a version
-   that is still staged, and it checks neither the CI result nor the live release.
+   that is still staged, and it does not check the live release.
    `ENEEDAUTH` in the staging job means that the trusted publisher settings do
    not match or have expired.
 5. The owner compares the staged file with the tested one. The run summary shows

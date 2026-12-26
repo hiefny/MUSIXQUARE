@@ -24,6 +24,7 @@ import { newLoadEpoch } from '../../player/_state.ts';
 import { beginLocalProSystemAudioLeaseAttempt } from '../../pro-room/system-audio-bridge.ts';
 import { getAnalyser, getWidener, initAudio } from '../engine.ts';
 import {
+  getSystemAudioReplacedPlayback,
   isSystemAudioActive,
   registerSystemCaptureListeners,
   startSystemAudioCapture,
@@ -103,10 +104,12 @@ const proAudio = vi.hoisted(() => ({
   },
   ownerName: null as string | null,
   acquire: vi.fn(),
+  confirm: vi.fn(async () => {}),
   publish: vi.fn(),
   release: vi.fn(),
   restorePlayback: vi.fn<(isCurrent: () => boolean) => void>(),
   holdPlaybackRepair: vi.fn<() => void>(),
+  owePlayback: vi.fn<() => void>(),
   attemptToken: null as symbol | null,
   coordinatorCompatible: true,
 }));
@@ -124,6 +127,7 @@ const transfer = vi.hoisted(() => {
     resumePendingBroadcastSuspension: vi.fn(),
     discardPendingBroadcastSuspension: vi.fn(),
     cancelOutgoingFileTransfers: vi.fn(),
+    holdCurrentFileTransfers: vi.fn(),
   };
 });
 
@@ -139,6 +143,7 @@ vi.mock('../../storage/transfer.ts', async (importOriginal) => ({
   resumePendingBroadcastSuspension: transfer.resumePendingBroadcastSuspension,
   discardPendingBroadcastSuspension: transfer.discardPendingBroadcastSuspension,
   cancelOutgoingFileTransfers: transfer.cancelOutgoingFileTransfers,
+  holdCurrentFileTransfers: transfer.holdCurrentFileTransfers,
 }));
 
 vi.mock('../engine.ts', () => ({
@@ -157,6 +162,7 @@ vi.mock('../context.ts', () => ({
 vi.mock('../../pro-room/system-audio-bridge.ts', () => ({
   restoreProPlaybackAfterSystemAudioRelease: proAudio.restorePlayback,
   holdProPlaybackRepairForLocalShare: proAudio.holdPlaybackRepair,
+  oweProPlaybackAfterFailedShareStart: proAudio.owePlayback,
   beginLocalProSystemAudioLeaseAttempt: vi.fn(() => {
     const token = Symbol('test-pro-lease-attempt');
     proAudio.attemptToken = token;
@@ -164,6 +170,7 @@ vi.mock('../../pro-room/system-audio-bridge.ts', () => ({
     let releaseFlight: Promise<unknown> | null = null;
     return {
       result,
+      confirmClaim: proAudio.confirm,
       releaseIfCurrent: vi.fn(() => {
         if (releaseFlight) return releaseFlight;
         releaseFlight = result.then(
@@ -454,32 +461,24 @@ describe('stopSystemAudioCapture restore semantics (SA-02)', () => {
     });
   });
 
-  it('keeps the visual and announced role selection aligned during sharing and restore', async () => {
-    document.body.innerHTML = `
-      <div id="grid-standard">
-        <button class="ch-opt" data-ch="0" aria-pressed="false"></button>
-        <button class="ch-opt active" data-ch="-1" aria-pressed="true"></button>
-      </div>
-    `;
-    setState('audio.channelMode', -1);
-    stubDisplayMedia();
-
-    await startSystemAudioCapture();
-
-    const center = document.querySelector<HTMLElement>('.ch-opt[data-ch="0"]');
-    const left = document.querySelector<HTMLElement>('.ch-opt[data-ch="-1"]');
-    expect(center?.classList.contains('active')).toBe(true);
-    expect(center?.getAttribute('aria-pressed')).toBe('true');
-    expect(left?.classList.contains('active')).toBe(false);
-    expect(left?.getAttribute('aria-pressed')).toBe('false');
-
-    bus.emit('system-audio:stop');
-
-    expect(center?.classList.contains('active')).toBe(false);
-    expect(center?.getAttribute('aria-pressed')).toBe('false');
-    expect(left?.classList.contains('active')).toBe(true);
-    expect(left?.getAttribute('aria-pressed')).toBe('true');
-  });
+  it.each(['stop', 'force-stop', 'failed PRO publication'] as const)(
+    'tells the settings screen when the capture begins and that it ended after a %s',
+    async (ending) => {
+      const captureActive: boolean[] = [];
+      bus.on('system-audio:capture-changed', () => captureActive.push(isSystemAudioActive()));
+      stubDisplayMedia();
+      if (ending === 'failed PRO publication') {
+        setProRoom();
+        proAudio.publish.mockRejectedValueOnce(new Error('publish unavailable'));
+        await startSystemAudioCapture();
+      } else {
+        await startSystemAudioCapture();
+        expect(captureActive).toEqual([true]);
+        bus.emit(`system-audio:${ending}`);
+      }
+      expect(captureActive).toEqual([true, false]);
+    },
+  );
 
   it('force-stop releases ownership WITHOUT restoring the pre-share snapshot', async () => {
     const restoreSpy = await startShareWithPriorYouTube();
@@ -567,6 +566,19 @@ describe('stopSystemAudioCapture restore semantics (SA-02)', () => {
       queueItemId,
       reason: 'seek',
     });
+  });
+
+  it('reports what the running share replaced, and nothing before or after it', async () => {
+    expect(getSystemAudioReplacedPlayback()).toBeNull();
+    await startShareWithPriorYouTube();
+
+    expect(getSystemAudioReplacedPlayback()).toMatchObject({
+      playback: { mode: 'youtube', activity: 'playing' },
+      queueItemId: YOUTUBE_QUEUE_ITEM_ID,
+    });
+
+    bus.emit('system-audio:force-stop');
+    expect(getSystemAudioReplacedPlayback()).toBeNull();
   });
 
   it('a force-stopped share does not leak its snapshot into a later explicit stop', async () => {
@@ -1143,7 +1155,7 @@ describe('system audio start failure rollback', () => {
     expect(isSystemAudioActive()).toBe(false);
   });
 
-  it('keeps a PRO room fail-closed when setup fails after prior media STOP', async () => {
+  it('leaves a PRO room video to the room checkpoint when setup fails after prior media STOP', async () => {
     setState('room.context', {
       kind: 'pro',
       roomId: '000001',
@@ -1169,7 +1181,7 @@ describe('system audio start failure rollback', () => {
     expect(isSystemAudioActive()).toBe(false);
   });
 
-  it('keeps PRO fail-closed when WebAudio graph construction throws after STOP', async () => {
+  it('leaves a PRO room video to the room checkpoint when WebAudio graph construction throws after STOP', async () => {
     setProRoom();
     const restoreSpy = preparePriorYouTubePlayback();
     const error = new Error('media source construction failed');
@@ -1191,7 +1203,26 @@ describe('system audio start failure rollback', () => {
     expect(isSystemAudioActive()).toBe(false);
   });
 
-  it('keeps a PRO room fail-closed when publication fails after prior media STOP', async () => {
+  it('keeps the current media playing when a slow share window outlasted a PRO claim that is not given again', async () => {
+    setProRoom();
+    preparePriorYouTubePlayback();
+    const toasts = vi.fn();
+    bus.on('ui:show-toast', toasts);
+    proAudio.confirm.mockRejectedValueOnce(new Error('claim unavailable'));
+    stubDisplayMedia();
+
+    await startSystemAudioCapture();
+
+    expect(transport.stopAllMediaAsync).not.toHaveBeenCalled();
+    expect(proAudio.publish).not.toHaveBeenCalled();
+    expect(proAudio.release).toHaveBeenCalledTimes(1);
+    expect(lastDisplayCapture?.track.stop).toHaveBeenCalledOnce();
+    expect(getState('playback.mode')).toBe('youtube');
+    expect(getState('playback.activity')).toBe('playing');
+    expect(toasts).toHaveBeenCalledExactlyOnceWith(t('system_audio.pro_publish_failed'));
+  });
+
+  it('leaves a PRO room video to the room checkpoint when publication fails after prior media STOP', async () => {
     setState('room.context', {
       kind: 'pro',
       roomId: '000001',
@@ -1213,6 +1244,82 @@ describe('system audio start failure rollback', () => {
     expect(proAudio.publish).toHaveBeenCalledTimes(1);
     expect(proAudio.release).toHaveBeenCalledTimes(1);
     expect(isSystemAudioActive()).toBe(false);
+  });
+
+  describe('a PRO start that stopped a playing file', () => {
+    /** Ends the start at one stage after its own STOP; resolves once it settled. */
+    async function endStart(
+      ending:
+        | 'the setup fails'
+        | 'the publication fails'
+        | 'the capture ends during the STOP'
+        | 'a Stop during the STOP'
+        | 'a Stop during the publication'
+        | 'a force-stop during the STOP'
+        | 'a force-stop during the publication',
+    ): Promise<void> {
+      setProRoom();
+      setPlaybackTrackMeta(fileMeta('room-track.mp3'));
+      setState('playback.mode', 'file');
+      setState('playback.activity', 'playing');
+      transport.getTrackPosition.mockReturnValue(42);
+      stubDisplayMedia();
+      const signal = ending.startsWith('a Stop') ? 'system-audio:stop' : 'system-audio:force-stop';
+      if (ending === 'the setup fails') vi.mocked(getAnalyser).mockReturnValueOnce(null);
+      if (ending === 'the publication fails') {
+        proAudio.publish.mockRejectedValueOnce(new Error('publish unavailable'));
+      }
+      if (ending.endsWith('during the STOP')) {
+        transport.stopAllMediaAsync.mockImplementationOnce(async () => {
+          await Promise.resolve();
+          if (ending.startsWith('the capture')) lastDisplayCapture!.dispatchEnded();
+          else bus.emit(signal);
+          return true;
+        });
+      }
+      if (ending.endsWith('during the publication')) {
+        proAudio.publish.mockImplementationOnce(async () => {
+          bus.emit(signal);
+          throw new Error('publish aborted');
+        });
+      }
+      await startSystemAudioCapture();
+      expect(isSystemAudioActive()).toBe(false);
+    }
+
+    it.each([
+      'the setup fails',
+      'the publication fails',
+      'the capture ends during the STOP',
+      'a Stop during the STOP',
+      'a Stop during the publication',
+    ] as const)(
+      'owes the room playback before it settles and shows the file paused when %s',
+      async (ending) => {
+        const order: string[] = [];
+        proAudio.owePlayback.mockImplementation(() => order.push('owed'));
+        bus.on('system-audio:start-settled', ({ started }) => order.push(`settled ${started}`));
+        try {
+          await endStart(ending);
+        } finally {
+          proAudio.owePlayback.mockReset();
+        }
+        expect(order).toEqual(['owed', 'settled false']);
+        expect(getState('player.currentTrackMeta')?.title).toBe('room-track.mp3');
+        expect(getState('player.pausedAt')).toBe(42);
+        expect(getState('playback.mode')).toBe('file');
+        expect(getState('playback.activity')).toBe('paused');
+      },
+    );
+
+    it.each(['a force-stop during the STOP', 'a force-stop during the publication'] as const)(
+      'owes nothing to the flow that takes over with %s',
+      async (ending) => {
+        await endStart(ending);
+        expect(proAudio.owePlayback).not.toHaveBeenCalled();
+        expect(getState('playback.activity')).not.toBe('paused');
+      },
+    );
   });
 });
 
@@ -1564,6 +1671,7 @@ describe('system audio operating-cost limits', () => {
     expect(transfer.beginPendingBroadcastSuspension).toHaveBeenCalledTimes(1);
     expect(transfer.discardPendingBroadcastSuspension).not.toHaveBeenCalled();
     expect(transfer.resumePendingBroadcastSuspension).not.toHaveBeenCalled();
+    expect(transfer.holdCurrentFileTransfers).not.toHaveBeenCalled();
 
     settleStop(true);
     await startPromise;
@@ -1572,6 +1680,7 @@ describe('system audio operating-cost limits', () => {
     expect(transfer.discardPendingBroadcastSuspension).toHaveBeenCalledWith(transfer.suspension);
     expect(transfer.resumePendingBroadcastSuspension).not.toHaveBeenCalled();
     expect(transfer.cancelOutgoingFileTransfers).not.toHaveBeenCalled();
+    expect(transfer.holdCurrentFileTransfers).toHaveBeenCalledOnce();
   });
 
   it('resumes the suspended broadcast when previous media teardown cannot commit', async () => {
@@ -1585,6 +1694,7 @@ describe('system audio operating-cost limits', () => {
     expect(transfer.resumePendingBroadcastSuspension).toHaveBeenCalledWith(transfer.suspension);
     expect(transfer.discardPendingBroadcastSuspension).not.toHaveBeenCalled();
     expect(transfer.cancelOutgoingFileTransfers).not.toHaveBeenCalled();
+    expect(transfer.holdCurrentFileTransfers).not.toHaveBeenCalled();
     expect(isSystemAudioActive()).toBe(false);
   });
 

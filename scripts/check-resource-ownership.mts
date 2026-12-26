@@ -829,6 +829,7 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
       reason: 'guest wait, request and receive with one write for the label and progress',
     },
   ],
+  ['src/player/transport.ts', { count: 1, reason: 'a stop that cancels the load clears its text' }],
   [
     'src/share/remote-share.ts',
     { count: 11, reason: 'foreground remote-share wait and download (uploads are named)' },

@@ -16,12 +16,13 @@ import {
 } from '../youtube/standard-playlist.ts';
 import { MSG, WARN_WHEN_CONNECTED_LOCAL_GUESTS_AT_LEAST } from '../core/constants.ts';
 import { nextSessionId } from '../core/session.ts';
-import { clearManagedTimer, delay, setManagedTimer } from '../core/timers.ts';
+import { clearManagedTimer, delay, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import {
   pause,
   stopAllMedia,
   getTrackPosition,
   isFilePipelineBusyForPlay,
+  isFilePlayStarting,
   applyProPlaybackFileCommit,
   fmtTime,
   startHostFileAndBroadcastPlay,
@@ -35,6 +36,7 @@ import {
   getCurrentLoadEpoch,
   getTrackKeyFromItem,
   isTrackFailed,
+  markPausedFileLoad,
   setCurrentAudioBuffer,
 } from './_state.ts';
 import {
@@ -47,6 +49,8 @@ import { resetPlaylistVideoOrder, startPlaylistVideoPass } from './playlist-vide
 import {
   schedulePreload,
   cancelPreloadTransfer,
+  isPreloadStillNext,
+  keepPreloadForYouTube,
   resetPreloadReceiveAuthority,
 } from '../storage/preload.ts';
 import { postCommand } from '../storage/storage.ts';
@@ -58,10 +62,11 @@ import {
   sendFilePrepareByDelivery,
 } from '../storage/transfer.ts';
 import { broadcast, safeSend, sendToHost } from '../network/peer.ts';
-import { refuseHostCommand } from '../network/host-presence.ts';
+import { notifyRequester, refuseHostCommand } from '../network/host-presence.ts';
 import {
   cancelYtAutoSync,
   getYouTubePlayer,
+  isYouTubePlaybackIntended,
   applyProPlaybackYouTubeCommit,
   setPendingAutoSyncOnReady,
 } from '../youtube/player.ts';
@@ -86,21 +91,26 @@ import {
   getPlaybackSelectionTrackMeta,
   isPlaybackIdleCompat,
   isExternalOwner,
+  isSystemAudioOwner,
   isYouTubeOwner,
   setPlaybackTrackMeta,
 } from './ownership.ts';
+import { isSystemAudioCaptureActive } from '../audio/system-audio-policy.ts';
 import type {
   AnyProtocolMsg,
   DataConnection,
+  NextTrackOptions,
   PlaylistItem,
   PlaylistTransferMode,
   QueueItemId,
 } from '../types/index.ts';
 import {
+  addToInactivePlaylist,
   appendToInactivePlaylists,
   canAppendToPlaylistSlot,
   createPlaylistSlotsSummary,
   getActivePlaylistSlot,
+  getInactivePlaylistItems,
   isPlaylistSlot,
   resetPlaylistSlots,
   swapActivePlaylist,
@@ -111,6 +121,7 @@ import { hasFileShareWarned, markFileShareWarned } from '../ui/large-room-warnin
 import {
   cancelRemoteShareWait,
   isTooLargeForSomeGuest,
+  preloadRemoteFileIfNeeded,
   shareRemoteFileIfNeeded,
 } from '../share/remote-share.ts';
 import { hasQueueAuthority, markQueueAuthorityReady } from '../network/queue-authority.ts';
@@ -160,6 +171,7 @@ import {
   getCurrentQueueItemId,
   getCurrentQueueItemIndex,
   getQueueItemById,
+  isQueueItemId,
   moveQueueItemBefore,
   selectQueueItemById,
 } from './queue-model.ts';
@@ -234,7 +246,8 @@ function deferStandardHostManualNavigation(
   return true;
 }
 
-interface PlayTrackOptions {
+interface PlayTrackOptions extends NextTrackOptions {
+  /** The host started this track with a tap here, so its screen follows it. */
   navigateToPlay?: boolean;
   proFilePreparation?: ProRoomFilePreparation;
   /** Treat the selection as an explicit play command, including the first file. */
@@ -264,17 +277,57 @@ interface ProRoomFilePreparation {
   positionSeconds: number;
 }
 
+/** What the file load of one load epoch does once its file is ready. */
+let _localFileLoad: { epoch: number; willStart: () => boolean } | null = null;
+
+function beginLocalFileLoad(epoch: number, staysPaused: boolean, willStart: () => boolean): void {
+  _localFileLoad = { epoch, willStart };
+  markPausedFileLoad(staysPaused ? epoch : null);
+}
+
+/** The file is ready: from here on, playback itself says what the room does. */
+function endLocalFileLoad(): void {
+  _localFileLoad = null;
+  markPausedFileLoad(null);
+}
+
+/** Whether the host's current track plays or a start of it is on its way. */
+function isCurrentTrackPlayingOrStarting(): boolean {
+  if (getManagedTimer('ended-advance-next') || getManagedTimer('ended-advance-retry')) return true;
+  const advancesAfterFailure = getManagedTimer('decode-fail-advance') !== null;
+  if (
+    _localFileLoad &&
+    isCurrentLoadEpoch(_localFileLoad.epoch) &&
+    (isFilePipelineBusyForPlay() || advancesAfterFailure)
+  ) {
+    return _localFileLoad.willStart();
+  }
+  if (advancesAfterFailure) return true;
+  if (isYouTubeOwner()) return isYouTubePlaybackIntended();
+  return getState('playback.activity') === 'playing' || isFilePlayStarting();
+}
+
+function isYouTubePlayerHolding(videoId: string | null): boolean {
+  try {
+    return !!videoId && getYouTubePlayer()?.getVideoData?.()?.video_id === videoId;
+  } catch {
+    return true;
+  }
+}
+
 function startLocalFileAndBroadcastPlay({
   time,
   queueItemId,
   name,
   shouldApply,
+  requestedBy,
   context,
 }: {
   time: number;
   queueItemId: QueueItemId;
   name?: string;
   shouldApply?: () => boolean;
+  requestedBy?: DataConnection;
   context: string;
 }): void {
   startHostFileAndBroadcastPlay({
@@ -285,6 +338,7 @@ function startLocalFileAndBroadcastPlay({
     // separately snapshots coordinator authority and publishes only while
     // that exact Standard-room authority remains current.
     shouldApply: () => !!getQueueItemById(queueItemId) && shouldApply?.() !== false,
+    requestedBy,
     context,
   }).catch((error) => {
     log.warn(`[Playlist] Failed to start ${context} outside its transport boundary:`, error);
@@ -610,13 +664,15 @@ export function setRepeatMode(mode: number, notify = true): void {
   // means "replay current" which doesn't preload a different track). Also
   // sequential→repeat-all at last track flips from end-of-playlist to wrap-0.
   // Regenerate on the standard host or independently on each PRO participant.
-  if (mode !== prevMode) {
-    const hostConn = getState('network.hostConn');
-    if (!hostConn) {
-      clearPreloadState(false, true);
-      schedulePreload();
-    }
-  }
+  if (mode !== prevMode) refreshPreloadForQueueMode();
+}
+
+/** Replace the prepared next file only when the new mode picks another one. */
+function refreshPreloadForQueueMode(): void {
+  if (getState('network.hostConn')) return;
+  const shuffleNext = getState('playlist.isShuffle') ? getShuffleNextQueueItemId() : null;
+  if (!isPreloadStillNext(shuffleNext)) clearPreloadState(false, true);
+  schedulePreload();
 }
 
 function syncShuffleControl(enabled: boolean): void {
@@ -666,13 +722,7 @@ export function setShuffle(
   // Preload was chosen under the opposite mode — the stale hint may point to
   // a track that is no longer the "next" under the new mode (sequential vs
   // shuffled). Regenerate on the standard host or each PRO participant.
-  if (enabled !== prevEnabled || orderChanged) {
-    const hostConn = getState('network.hostConn');
-    if (!hostConn) {
-      clearPreloadState(false, true);
-      schedulePreload();
-    }
-  }
+  if (enabled !== prevEnabled || orderChanged) refreshPreloadForQueueMode();
 }
 
 // ─── Clear Preload State ───────────────────────────────────────────
@@ -725,6 +775,15 @@ export function clearPreloadState(force = false, preserveCurrentTransfer = false
 }
 
 // ─── Play Track ────────────────────────────────────────────────────
+
+/** Leaving a file drops a guest's R2 download that waited behind it. */
+function publishKeptNextFile(): void {
+  const ready = getState('preload.ready');
+  if (!(ready?.blob instanceof File)) return;
+  preloadRemoteFileIfNeeded(ready.blob, ready.sessionId, ready.queueItemId).catch(
+    (error: unknown) => log.warn('[Playlist] Next file publication failed', error),
+  );
+}
 
 export async function playTrack(
   queueItemId: QueueItemId,
@@ -887,7 +946,9 @@ export async function playTrack(
     !hostConn &&
     _isSameTrack &&
     _isLocalFileTrack &&
-    _bufferMatchesTrack
+    _bufferMatchesTrack &&
+    // Only the normal path ends a system audio share.
+    !isSystemAudioOwner()
   ) {
     log.debug('[Host] Same-track re-click: fast replay path (no redecode/rebroadcast)');
 
@@ -910,6 +971,7 @@ export async function playTrack(
       time: 0,
       queueItemId,
       name: file.name,
+      requestedBy: options.requestedBy,
       context: 'same-track replay',
     });
 
@@ -920,10 +982,10 @@ export async function playTrack(
   // the preload cache since the next track is unchanged)
   setState('preload.isPreloading', false);
 
-  // Direct track choices still reveal the player. Sequential playback can opt
-  // out so a Next/Ended transition never interrupts another visible task such
-  // as playlist deletion selection.
-  if (!hostConn && options.navigateToPlay !== false) bus.emit('ui:switch-tab', 'play');
+  // Only the host's own tap reveals the player. A track that an administrator,
+  // a deletion or the end of the last one starts must not close the host's chat
+  // or end a deletion selection.
+  if (!hostConn && options.navigateToPlay) bus.emit('ui:switch-tab', 'play');
 
   const myLoadEpoch = newLoadEpoch();
   // Any accepted replacement (including a ready preload) supersedes a parked
@@ -1087,11 +1149,14 @@ export async function playTrack(
     // owns its auto-advance path; supersession transfers playback ownership to
     // the newer playTrack invocation.
     const mayAutoStart = captureFilePlayIntentGuard();
+    const staysPaused = options.startPaused === true;
+    beginLocalFileLoad(myLoadEpoch, staysPaused, () => !staysPaused && mayAutoStart());
     const activated = await loadPreloadedTrack(queueItemId, myLoadEpoch);
     if (!activated || !isCurrentLoadEpoch(myLoadEpoch) || getCurrentQueueItemId() !== queueItemId) {
       log.debug('[Host] Preloaded activation failed or superseded. Skipping play/broadcast');
       return;
     }
+    endLocalFileLoad();
     // Whole-object remote upload is admitted against the active PCM buffer.
     // Start it only after this preloaded track has decoded and published its
     // own AudioBuffer, never while the previous track still owns that slot.
@@ -1103,6 +1168,10 @@ export async function playTrack(
         log.warn('[Playlist] Preloaded Remote Share publication failed', error);
       });
     }
+    if (staysPaused) {
+      schedulePreload();
+      return;
+    }
     const started = await startHostFileAndBroadcastPlay({
       time: 0,
       queueItemId,
@@ -1110,6 +1179,7 @@ export async function playTrack(
       shouldApply: () =>
         mayAutoStart() && isCurrentLoadEpoch(myLoadEpoch) && !!getQueueItemById(queueItemId),
       onStarted: schedulePreload,
+      requestedBy: options.requestedBy,
       context: 'activated preload',
     });
     // play() crosses AudioContext resume/engine-init awaits. A newer
@@ -1128,7 +1198,9 @@ export async function playTrack(
     return;
   }
 
-  clearPreloadState();
+  const mayKeepNextFile =
+    item.type === 'youtube' && !hostConn && getRoomContext().kind === 'standard';
+  if (!mayKeepNextFile) clearPreloadState();
 
   // YOUTUBE_STOP is scoped to the queue occurrence currently owned by each
   // guest. End an outgoing YouTube owner before publishing a file selection;
@@ -1142,11 +1214,18 @@ export async function playTrack(
 
   // YouTube
   if (item.type === 'youtube') {
-    // Force-clear any stale audio preload state to prevent incorrect
-    // preloaded file being used when switching back from YouTube to audio
-    setState('preload.ready', null);
-    setState('preload.activeTarget', null);
-    setState('preload.nextQueueItemId', null);
+    // The next file stays ready in every device while it stays the next one.
+    const keepsNextFile =
+      mayKeepNextFile &&
+      keepPreloadForYouTube(getState('playlist.isShuffle') ? getShuffleNextQueueItemId() : null);
+    if (!keepsNextFile) {
+      if (mayKeepNextFile) clearPreloadState();
+      // Force-clear any stale audio preload state to prevent incorrect
+      // preloaded file being used when switching back from YouTube to audio
+      setState('preload.ready', null);
+      setState('preload.activeTarget', null);
+      setState('preload.nextQueueItemId', null);
+    }
 
     // Cancel a debounced local-file broadcast before entering YouTube. An
     // already in-flight transfer may finish because its bytes remain reusable
@@ -1221,6 +1300,23 @@ export async function playTrack(
         // native playlist behind the server's canonical queue occurrence.
         bus.emit('youtube:load', preparedVideoId, null, queueItemId, false, preparedSubIndex);
         schedulePreload();
+        return;
+      }
+
+      if (options.startPaused) {
+        // Cueing the video that the player already holds can keep its old
+        // position, so a second row with the same video starts from a stop.
+        if (isYtToYt && isYouTubePlayerHolding(broadcastVideoId)) stopAllMedia({ silent: true });
+        bus.emit('youtube:restore-room-playback', {
+          videoId: broadcastVideoId,
+          playlistId: item.playlistId ?? null,
+          name: item.name || item.title,
+          queueItemId,
+          autoplay: false,
+          positionSeconds: 0,
+          subIndex: resolvedSubIndex,
+        });
+        if (keepsNextFile && !isYtToYt) publishKeptNextFile();
         return;
       }
 
@@ -1321,6 +1417,7 @@ export async function playTrack(
       // Keep hybrid playlists warm; preload scanning skips YouTube entries and
       // selects the next preloadable local file.
       schedulePreload();
+      if (keepsNextFile && !isAlreadyYt) publishKeptNextFile();
     }
     return;
   }
@@ -1385,7 +1482,9 @@ export async function playTrack(
     setState('transfer.currentSessionId', sessionId);
 
     const isFirstTrackLoad = getState('player.isFirstTrackLoad');
-    const waitsForManualFirstStart = isFirstTrackLoad && !options.explicitPlaybackIntent;
+    const staysPaused = options.startPaused === true;
+    const waitsForManualStart =
+      staysPaused || (isFirstTrackLoad && !options.explicitPlaybackIntent);
 
     // Publish selection before any audio initialization/decode await so every
     // guest stops the old track and shows the new title while it is prepared.
@@ -1405,6 +1504,7 @@ export async function playTrack(
       sendFilePrepareByDelivery(prepareMsg, sessionId, { announcePending: true });
     }
     const mayAutoStart = captureFilePlayIntentGuard();
+    beginLocalFileLoad(myLoadEpoch, staysPaused, () => !waitsForManualStart && mayAutoStart());
     const didLoad = await loadAndBroadcastFile(
       file,
       queueItemId,
@@ -1413,6 +1513,7 @@ export async function playTrack(
       prepareMsg,
     );
     if (!didLoad) return;
+    if (isCurrentLoadEpoch(myLoadEpoch)) endLocalFileLoad();
 
     if (options.proFilePreparation) {
       if (
@@ -1452,20 +1553,22 @@ export async function playTrack(
     }
 
     if (isFirstTrackLoad) setState('player.isFirstTrackLoad', false);
-    if (waitsForManualFirstStart) {
-      showToast(
-        t(
-          isTooLargeForSomeGuest(queueItemId)
-            ? 'toast.file_ready_too_large_for_some'
-            : 'toast.file_ready',
-        ),
-      );
+    if (waitsForManualStart) {
+      if (!staysPaused) {
+        const tooLarge = isTooLargeForSomeGuest(queueItemId);
+        const notice = tooLarge ? 'toast.file_ready_too_large_for_some' : 'toast.file_ready';
+        showToast(t(notice));
+        // The administrator who added the file is still receiving it, so that
+        // device cannot start it yet and gets no call to press Play.
+        if (tooLarge) notifyRequester(options.requestedBy, notice);
+      }
     } else {
       startLocalFileAndBroadcastPlay({
         time: 0,
         queueItemId,
         name: file.name,
         shouldApply: () => mayAutoStart() && isCurrentLoadEpoch(myLoadEpoch),
+        requestedBy: options.requestedBy,
         context: 'automatic track start',
       });
     }
@@ -1486,7 +1589,10 @@ export async function playTrack(
  */
 function handleEndOfPlaylist(reason: string): void {
   log.debug(`[Host] End of playlist: ${reason}. Resetting to deselected state.`);
-  stopAllMedia();
+  // The last track can still be loading or on its way to participants.
+  stopAllMedia({ cancelInFlight: true });
+  cancelOutgoingFileTransfers();
+  setState('transfer.meta', null);
   setCurrentAudioBuffer(null);
   setPlaybackTrackMeta(null);
   selectQueueItemById(null);
@@ -1505,9 +1611,11 @@ function handleEndOfPlaylist(reason: string): void {
 
 // ─── Play Next Track ───────────────────────────────────────────────
 
-export function playNextTrack(): void {
+export function playNextTrack(options: NextTrackOptions = {}): void {
   if (isGuestBlocked()) return;
-  if (deferStandardHostManualNavigation('next-track navigation', () => playNextTrack())) return;
+  if (deferStandardHostManualNavigation('next-track navigation', () => playNextTrack(options))) {
+    return;
+  }
 
   if (
     routeProPlaybackCommand({
@@ -1540,9 +1648,13 @@ export function playNextTrack(): void {
 
   if (isYouTubeOwner()) {
     let handled = false;
-    bus.emit('youtube:try-next-internal', (success: boolean) => {
-      handled = success;
-    });
+    bus.emit(
+      'youtube:try-next-internal',
+      (success: boolean) => {
+        handled = success;
+      },
+      options,
+    );
     if (handled) return;
   }
 
@@ -1583,10 +1695,7 @@ export function playNextTrack(): void {
   }
 
   if (nextQueueItemId) {
-    observePlayTrack(
-      playTrack(nextQueueItemId, undefined, { navigateToPlay: false }),
-      'play the next track',
-    );
+    observePlayTrack(playTrack(nextQueueItemId, undefined, options), 'play the next track');
   }
 }
 
@@ -1599,22 +1708,31 @@ export function playNextTrack(): void {
  * During file preparation the resident AudioBuffer belongs to the prior track.
  * Ignore restart in that window and let decode completion own the new start.
  */
-function restartCurrentTrackFromStart(queueItemId: QueueItemId): void {
+function restartCurrentTrackFromStart(
+  queueItemId: QueueItemId,
+  requestedBy?: DataConnection,
+): void {
   if (isFilePipelineBusyForPlay()) {
     log.debug('[Playlist] Ignoring restart-current while file pipeline is preparing');
+    notifyRequester(requestedBy, 'toast.sync_not_ready');
     return;
   }
   startLocalFileAndBroadcastPlay({
     time: 0,
     queueItemId,
+    requestedBy,
     context: 'current-track restart',
   });
   // SharedClock handles sync
 }
 
-export function playPrevTrack(): void {
+export function playPrevTrack(requestedBy?: DataConnection): void {
   if (isGuestBlocked()) return;
-  if (deferStandardHostManualNavigation('previous-track navigation', () => playPrevTrack())) return;
+  if (
+    deferStandardHostManualNavigation('previous-track navigation', () => playPrevTrack(requestedBy))
+  ) {
+    return;
+  }
 
   if (
     routeProPlaybackCommand({
@@ -1647,13 +1765,25 @@ export function playPrevTrack(): void {
     const playlist = getState('playlist.items') || [];
     const repeatMode = getState('playlist.repeatMode') || 0;
     const isShuffle = getState('playlist.isShuffle');
+    // With no row to go back to, the shuffled pass stays at its first video
+    // instead of starting again at the video the link names.
+    const firstSubIndex =
+      isShuffle && playlist[currentIndex]?.playlistId
+        ? getState('youtube.currentSubIndex')
+        : undefined;
 
     if (isShuffle && playlist.length > 1) {
       const previousQueueItemId = advanceToShufflePreviousQueueItemId();
       if (previousQueueItemId) {
-        observePlayTrack(playTrack(previousQueueItemId), 'play the previous shuffled track');
+        observePlayTrack(
+          playTrack(previousQueueItemId, undefined, { requestedBy }),
+          'play the previous shuffled track',
+        );
       } else if (currentQueueItemId) {
-        observePlayTrack(playTrack(currentQueueItemId), 'restart the current shuffled track');
+        observePlayTrack(
+          playTrack(currentQueueItemId, firstSubIndex, { requestedBy }),
+          'restart the current shuffled track',
+        );
       }
       return;
     }
@@ -1661,16 +1791,25 @@ export function playPrevTrack(): void {
     if (currentIndex > 0) {
       const previousQueueItemId = playlist[currentIndex - 1]?.queueItemId;
       if (previousQueueItemId) {
-        observePlayTrack(playTrack(previousQueueItemId), 'play the previous YouTube track');
+        observePlayTrack(
+          playTrack(previousQueueItemId, undefined, { requestedBy }),
+          'play the previous YouTube track',
+        );
       }
     } else {
       if (repeatMode === 1 && playlist.length > 1) {
         const lastQueueItemId = playlist[playlist.length - 1]?.queueItemId;
         if (lastQueueItemId) {
-          observePlayTrack(playTrack(lastQueueItemId), 'wrap to the last YouTube track');
+          observePlayTrack(
+            playTrack(lastQueueItemId, undefined, { requestedBy }),
+            'wrap to the last YouTube track',
+          );
         }
       } else if (playlist[0]) {
-        observePlayTrack(playTrack(playlist[0].queueItemId), 'restart the first YouTube track');
+        observePlayTrack(
+          playTrack(playlist[0].queueItemId, firstSubIndex, { requestedBy }),
+          'restart the first YouTube track',
+        );
       }
     }
     return;
@@ -1680,7 +1819,7 @@ export function playPrevTrack(): void {
   const pos = getTrackPosition();
   if (pos > 3) {
     // Restart current track from the beginning
-    if (currentQueueItemId) restartCurrentTrackFromStart(currentQueueItemId);
+    if (currentQueueItemId) restartCurrentTrackFromStart(currentQueueItemId, requestedBy);
     return;
   }
 
@@ -1693,7 +1832,10 @@ export function playPrevTrack(): void {
   if (isShuffle && playlist.length > 1) {
     const previousQueueItemId = advanceToShufflePreviousQueueItemId();
     if (previousQueueItemId) {
-      observePlayTrack(playTrack(previousQueueItemId), 'play the previous shuffled track');
+      observePlayTrack(
+        playTrack(previousQueueItemId, undefined, { requestedBy }),
+        'play the previous shuffled track',
+      );
       return;
     }
 
@@ -1702,10 +1844,13 @@ export function playPrevTrack(): void {
     if (isQueueIdle()) {
       const fallbackQueueItemId = currentQueueItemId ?? playlist[0]?.queueItemId;
       if (fallbackQueueItemId) {
-        observePlayTrack(playTrack(fallbackQueueItemId), 'reload the shuffled fallback track');
+        observePlayTrack(
+          playTrack(fallbackQueueItemId, undefined, { requestedBy }),
+          'reload the shuffled fallback track',
+        );
       }
     } else if (currentQueueItemId) {
-      restartCurrentTrackFromStart(currentQueueItemId);
+      restartCurrentTrackFromStart(currentQueueItemId, requestedBy);
     }
     return;
   }
@@ -1713,14 +1858,20 @@ export function playPrevTrack(): void {
   if (currentIndex > 0) {
     const previousQueueItemId = playlist[currentIndex - 1]?.queueItemId;
     if (previousQueueItemId) {
-      observePlayTrack(playTrack(previousQueueItemId), 'play the previous track');
+      observePlayTrack(
+        playTrack(previousQueueItemId, undefined, { requestedBy }),
+        'play the previous track',
+      );
     }
   } else {
     // At first track: wrap to last if repeat-all, otherwise restart
     if (repeatMode === 1 && playlist.length > 1) {
       const lastQueueItemId = playlist[playlist.length - 1]?.queueItemId;
       if (lastQueueItemId) {
-        observePlayTrack(playTrack(lastQueueItemId), 'wrap to the last track');
+        observePlayTrack(
+          playTrack(lastQueueItemId, undefined, { requestedBy }),
+          'wrap to the last track',
+        );
       }
     } else {
       // In IDLE state (after track ended + stopAllMedia), play(0) silently fails
@@ -1729,10 +1880,13 @@ export function playPrevTrack(): void {
       if (isQueueIdle()) {
         const fallbackQueueItemId = currentQueueItemId ?? playlist[0]?.queueItemId;
         if (fallbackQueueItemId) {
-          observePlayTrack(playTrack(fallbackQueueItemId), 'reload the fallback track');
+          observePlayTrack(
+            playTrack(fallbackQueueItemId, undefined, { requestedBy }),
+            'reload the fallback track',
+          );
         }
       } else if (currentQueueItemId) {
-        restartCurrentTrackFromStart(currentQueueItemId);
+        restartCurrentTrackFromStart(currentQueueItemId, requestedBy);
       }
     }
   }
@@ -1874,7 +2028,7 @@ function handleTrackChange(data: Record<string, unknown>, conn: DataConnection):
     return;
   }
   observePlayTrack(
-    playTrack(queueItemId, undefined, { explicitPlaybackIntent: true }),
+    playTrack(queueItemId, undefined, { explicitPlaybackIntent: true, requestedBy: conn }),
     'apply the operator track change',
   );
 }
@@ -1898,7 +2052,7 @@ function handleRequestNextTrack(data: Record<string, unknown>, conn: DataConnect
   ) {
     return;
   }
-  playNextTrack();
+  playNextTrack({ requestedBy: conn });
 }
 
 function handleRequestPrevTrack(data: Record<string, unknown>, conn: DataConnection): void {
@@ -1920,7 +2074,7 @@ function handleRequestPrevTrack(data: Record<string, unknown>, conn: DataConnect
   ) {
     return;
   }
-  playPrevTrack();
+  playPrevTrack(conn);
 }
 
 function handleRequestSetting(data: Record<string, unknown>, conn: DataConnection): void {
@@ -2237,12 +2391,24 @@ function handleRequestPlaylistTransfer(
   );
 }
 
+function isQueueItemIdInUse(queueItemId: QueueItemId): boolean {
+  return (
+    !!getQueueItemById(queueItemId) ||
+    getInactivePlaylistItems().some((item) => item.queueItemId === queueItemId)
+  );
+}
+
+/**
+ * Add files on the host. An administrator's upload brings its own chat line and
+ * its confirmation on the administrator's device, both once per batch.
+ */
 function appendStandardHostFiles(
   files: readonly File[],
   rejectedCount = 0,
   actorName = localQueueActorName(),
-  announceAddition = true,
   targetSlot = getActivePlaylistSlot(),
+  uploader?: DataConnection,
+  uploadId?: string,
 ): boolean {
   if (
     files.length === 0 ||
@@ -2258,8 +2424,12 @@ function appendStandardHostFiles(
     return false;
   }
 
-  const addedItems = files.map((file): PlaylistItem => ({
-    queueItemId: createQueueItemId(),
+  const addedItems = files.map((file, index): PlaylistItem => ({
+    // The upload names its queue item: the sender then knows its own file in it.
+    queueItemId:
+      index === 0 && isQueueItemId(uploadId) && !isQueueItemIdInUse(uploadId)
+        ? uploadId
+        : createQueueItemId(),
     type: 'file',
     file,
     name: file.name,
@@ -2268,7 +2438,8 @@ function appendStandardHostFiles(
     playlistId: null,
   }));
   const announce = (): void => {
-    if (announceAddition) broadcastTracksAdded(actorName, addedItems.length, addedItems[0]?.title);
+    if (uploader) return;
+    broadcastTracksAdded(actorName, addedItems.length, addedItems[0]?.title);
     const addedMessage = t('toast.added_tracks', { count: addedItems.length });
     showToast(
       rejectedCount > 0
@@ -2280,7 +2451,7 @@ function appendStandardHostFiles(
   // The room switched playlists after these files were chosen. They still go
   // where they were meant to, and nothing starts playing from there.
   if (targetSlot !== getActivePlaylistSlot()) {
-    if (!appendToInactivePlaylists(addedItems, [targetSlot])) return false;
+    if (!addToInactivePlaylist(targetSlot, addedItems)) return false;
     publishPlaylistSlots();
     announce();
     return true;
@@ -2301,7 +2472,13 @@ function appendStandardHostFiles(
   announce();
 
   if (shouldAutoPlay && firstAddedQueueItemId) {
-    observePlayTrack(playTrack(firstAddedQueueItemId), 'autoplay the first added track');
+    observePlayTrack(
+      playTrack(firstAddedQueueItemId, undefined, {
+        navigateToPlay: !uploader,
+        requestedBy: uploader,
+      }),
+      'autoplay the first added track',
+    );
   } else {
     schedulePreload(1000);
   }
@@ -2373,7 +2550,7 @@ async function handleFilesSelected(files: FileList | readonly File[] | null): Pr
     if (getState('network.sessionCode') !== sessionCode) targetSlot = getActivePlaylistSlot();
   }
 
-  appendStandardHostFiles(accepted, rejected.length, localQueueActorName(), true, targetSlot);
+  appendStandardHostFiles(accepted, rejected.length, localQueueActorName(), targetSlot);
 }
 
 // ─── Init ──────────────────────────────────────────────────────────
@@ -2612,16 +2789,20 @@ function removeQueueItems(queueItemIds: readonly QueueItemId[]): void {
       currentIndex,
       removedQueueItemIds,
     );
+    // The last track of a shuffled pass has no successor: the playlist ends.
     successorQueueItemId =
-      getState('playlist.isShuffle') && nextShuffleOrder.length > 0 && currentQueueItemId
-        ? (findShuffleRemovalSuccessor(
+      getState('playlist.isShuffle') &&
+      currentQueueItemId &&
+      previousShuffleOrder.includes(currentQueueItemId)
+        ? findShuffleRemovalSuccessor(
             previousShuffleOrder,
             currentQueueItemId,
             removedQueueItemIds,
             (getState('playlist.repeatMode') || 0) === 1,
-          ) ?? sequentialSuccessor)
+          )
         : sequentialSuccessor;
   }
+  const staysPlaying = wasCurrent && isCurrentTrackPlayingOrStarting();
 
   commitPlaylistItems(nextItems, { currentQueueItemId: successorQueueItemId });
   _shuffleOrder = nextShuffleOrder;
@@ -2683,10 +2864,17 @@ function removeQueueItems(queueItemIds: readonly QueueItemId[]): void {
     setState('files.current', null);
     // The snapshot already selects the successor. Preserve its occurrence
     // boundary so a repeated video cannot take the current-row replay path.
+    // Removing a track is no Play command: a paused room, or one that never
+    // played, gets the successor ready without starting it.
     observePlayTrack(
-      playTrack(successorQueueItemId, undefined, { forceNewYouTubeOccurrence: true }),
-      'play the successor after removal',
+      playTrack(successorQueueItemId, undefined, {
+        forceNewYouTubeOccurrence: true,
+        startPaused: !staysPlaying,
+      }),
+      'load the successor after removal',
     );
+  } else if (wasCurrent && nextItems.length > 0) {
+    handleEndOfPlaylist('shuffle-end');
   } else if (preloadOwnsRemovedItem && nextItems.length > 0) {
     schedulePreload();
   }
@@ -2825,8 +3013,17 @@ async function prepareAuthoritativePlayback(
       // authority-generation fence before the old request touches the iframe.
       if (request.isCurrent?.() === false) return supersededAuthorityPrepare(request);
     }
+    if (
+      request.prepareBudgetMs !== undefined &&
+      isSystemAudioOwner() &&
+      !isSystemAudioCaptureActive()
+    ) {
+      // The room chose this media over the share this device receives, and the
+      // sharing device ends its share for this same PREPARE. End the reception
+      // first: while the slot holds it, no other media can take over.
+      bus.emit('system-audio:force-stop');
+    }
     await playTrack(request.queueItemId, item.type === 'youtube' ? subIndex : undefined, {
-      navigateToPlay: false,
       explicitPlaybackIntent: false,
       forceNewYouTubeOccurrence: item.type === 'youtube',
       proAuthority: request.authority,
@@ -3174,7 +3371,7 @@ export function initPlaylist(): void {
 
   // Handle MediaSession navigation requests
   bus.on('playlist:prev-track', () => playPrevTrack());
-  bus.on('playlist:next-track', () => playNextTrack());
+  bus.on('playlist:next-track', (options) => playNextTrack(options));
 
   // File selection
   bus.on('app:files-selected', (files) => {
@@ -3184,7 +3381,7 @@ export function initPlaylist(): void {
   // The operator uplink emits only after the host has received and verified
   // the complete File. Re-run the shared media candidate filter, then append
   // directly without a second large-room confirmation dialog.
-  bus.on('standard-room:operator-file-received', (file, acknowledge, sourceConnection, slot) => {
+  bus.on('standard-room:operator-file-received', (file, acknowledge, conn, uploadId, slot) => {
     let outcome: true | false | 'queue-full' = false;
     try {
       const { accepted } = partitionAudioFileCandidates([file]);
@@ -3194,11 +3391,9 @@ export function initPlaylist(): void {
       } else if (!canAppendToPlaylistSlot(targetSlot)) {
         outcome = 'queue-full';
       } else {
-        const actorName = sourceConnection
-          ? queueActorNameForConnection(sourceConnection)
-          : localQueueActorName();
+        const actorName = queueActorNameForConnection(conn);
         outcome = actorName
-          ? appendStandardHostFiles(accepted, 0, actorName, false, targetSlot)
+          ? appendStandardHostFiles(accepted, 0, actorName, targetSlot, conn, uploadId)
           : false;
       }
     } finally {

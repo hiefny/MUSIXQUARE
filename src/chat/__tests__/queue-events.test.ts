@@ -111,6 +111,22 @@ describe('queue-add system messages', () => {
     ]);
   });
 
+  it('names an uploaded PRO file as the playlist does and marks it for a counting row', () => {
+    const emitted = vi.fn();
+    bus.on('chat:system-message', emitted);
+
+    expect(announceTracksAddedLocally('Peer 2', 1, 'Three.wav')).toBe(true);
+    expect(announceTracksAddedLocally('Peer 2', 1, 'Version.2')).toBe(true);
+
+    expect(emitted.mock.calls).toEqual([
+      [
+        t('chat.track_added_named', { name: 'Peer 2', count: 1, title: 'Three' }),
+        { addition: { name: 'Peer 2', count: 1, title: 'Three' } },
+      ],
+      [t('chat.track_added_named', { name: 'Peer 2', count: 1, title: 'Version.2' }), undefined],
+    ]);
+  });
+
   it('rejects zero, fractional, and oversized counts without emitting', () => {
     const localMessages = vi.fn();
     bus.on('chat:system-message', localMessages);

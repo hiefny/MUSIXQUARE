@@ -40,7 +40,9 @@ vi.mock('../../ui/chat-render.ts', () => ({
 }));
 vi.mock('../../network/peer.ts', () => ({ sendToHost: mocks.sendToHost }));
 vi.mock('../debug-console.ts', () => ({ cmdDebug: mocks.cmdDebug }));
-vi.mock('../protocol.ts', () => ({
+vi.mock('../protocol.ts', async (importOriginal) => ({
+  // The host's refusals of a delegated command go out as they do in the app.
+  sendSystemMessage: (await importOriginal<typeof import('../protocol.ts')>()).sendSystemMessage,
   rememberPinnedNotice: mocks.rememberPinnedNotice,
   isNoticeOff: (text: string) => text.trim().toLowerCase() === 'off',
   beginLocalBotChatRequest: mocks.beginLocalBotChatRequest,
@@ -221,6 +223,12 @@ describe.each([
         );
 
         executeCommand(parseCommand(`/${command} ${target}`)!);
+        if (availability === 'host' && command === 'mute') {
+          // Number zero is the owner, so this device's own account too.
+          expect(mocks.sendToHost).not.toHaveBeenCalled();
+          expect(mocks.addSystemChatMessage).toHaveBeenCalledWith(t('chat.cmd_self_refused'));
+          return;
+        }
         expect(mocks.sendToHost).toHaveBeenCalledOnce();
         const [frame] = mocks.sendToHost.mock.calls[0]!;
 
@@ -244,7 +252,15 @@ describe.each([
         );
         expect(getState('network.mutedPeers').has(sibling.peer)).toBe(false);
         if (!applied) {
-          expect(sibling.send).not.toHaveBeenCalled();
+          // Only the device that asked hears why nothing happened.
+          expect(sibling.send).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+              type: MSG.CHAT_SYSTEM,
+              i18nKey: 'chat.cmd_target_not_found',
+              i18nParams: { target },
+            }),
+          );
+          expect(listener.send).not.toHaveBeenCalled();
           return;
         }
         expect(sibling.send).toHaveBeenCalledWith(
@@ -366,8 +382,12 @@ describe('/notice off', () => {
 
   it('takes the notice down for every guest of a standard room', () => {
     setState('network.appRole', 'host');
+    const listener = hostConnection('listener');
+    setState('network.connectedPeers', [
+      { id: 'listener', conn: listener, status: 'connected' } as ConnectedPeer,
+    ]);
     executeCommand(parseCommand('/notice OFF')!);
-    expect(broadcast).toHaveBeenCalledExactlyOnceWith({ type: MSG.CHAT_NOTICE_CLEAR });
+    expect(listener.send).toHaveBeenCalledExactlyOnceWith({ type: MSG.CHAT_NOTICE_CLEAR });
     expect(withdrawn).toHaveBeenCalledOnce();
     expect(mocks.rememberPinnedNotice).not.toHaveBeenCalled();
     expect(mocks.addSystemChatMessage).toHaveBeenCalledWith(t('chat.cmd_notice_off'));
@@ -483,6 +503,50 @@ describe('getAvailableCommands permission filtering', () => {
     expect(mocks.addSystemChatMessage).toHaveBeenCalled();
   });
 
+  it('carries out the same moderation as a request when the host types it', () => {
+    setState('network.appRole', 'host');
+    setState('network.myId', 'physical-host');
+    const listener = hostConnection('listener');
+    const peer: ConnectedPeer = {
+      id: 'listener',
+      conn: listener,
+      slot: 1,
+      joinOrder: 1,
+      memberDisplayNumber: 1,
+      label: 'Listener',
+      isAuthenticated: false,
+      isOp: false,
+      status: 'connected',
+      connectionType: 'local',
+      isDataTarget: true,
+      preloadedQueueItemIds: new Set(),
+      lastHeartbeat: 0,
+    };
+    setState('network.connectedPeers', [peer]);
+    setState('network.lastKnownDeviceList', [{ ...peer, isHost: false }]);
+    const lines: string[] = [];
+    bus.on('chat:system-message', (text) => lines.push(text));
+
+    for (const command of ['/freeze on', '/mute #1', '/unmute #1', '/filter on', '/slowmode 5']) {
+      executeCommand(parseCommand(command)!);
+    }
+
+    expect(vi.mocked(listener.send).mock.calls.map(([frame]) => frame)).toEqual([
+      { type: MSG.CHAT_FREEZE },
+      { type: MSG.CHAT_MUTE, targetId: 'listener', targetLabel: 'Listener' },
+      { type: MSG.CHAT_UNMUTE, targetId: 'listener', targetLabel: 'Listener' },
+      { type: MSG.CHAT_FILTER, on: true },
+      { type: MSG.CHAT_SLOWMODE, seconds: 5 },
+    ]);
+    expect(lines).toEqual([
+      t('chat.cmd_frozen'),
+      t('chat.cmd_muted', { name: 'Listener' }),
+      t('chat.cmd_unmuted', { name: 'Listener' }),
+      t('chat.cmd_filter_on'),
+      t('chat.cmd_slowmode_on', { sec: 5 }),
+    ]);
+  });
+
   it('routes an account target kick through the account-wide standard member event', () => {
     setState('network.appRole', 'guest');
     setState('network.hostConn', hostConnection());
@@ -543,6 +607,31 @@ describe('getAvailableCommands permission filtering', () => {
     expect(requested).not.toHaveBeenCalled();
   });
 
+  it('takes a nickname that starts with # and a digit as a nickname, not as a number', () => {
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', hostConnection());
+    setState('network.isOperator', true);
+    setState('network.standardRoomCapabilities', ['members.manage']);
+    setState(
+      'network.lastKnownDeviceList',
+      ['Minji', 'Jisu', '#1King'].map((label, index) => ({
+        id: `device-${index + 1}`,
+        label,
+        isOp: false,
+        isHost: false,
+        status: 'connected',
+        joinOrder: index + 1,
+        memberDisplayNumber: index + 1,
+      })),
+    );
+    const requested = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requested);
+
+    executeCommand({ name: 'kick', args: ['#1King'], rawArgs: '#1King' });
+
+    expect(requested).toHaveBeenCalledExactlyOnceWith({ memberId: 'peer:device-3' });
+  });
+
   it('keeps physical joinOrder targeting for a legacy anonymous device projection', () => {
     setState('network.appRole', 'guest');
     setState('network.hostConn', hostConnection());
@@ -595,6 +684,136 @@ describe('getAvailableCommands permission filtering', () => {
     executeCommand({ name: 'kick', args: ['#4'], rawArgs: '#4' });
 
     expect(requested).toHaveBeenCalledWith('member_zyxwvutsrqponmlkjihgfe');
+  });
+});
+
+describe('commands aimed at oneself', () => {
+  const requests = {
+    standardKick: vi.fn(),
+    proKick: vi.fn(),
+  };
+
+  beforeEach(() => {
+    bus.on('network:request-kick-standard-room-member', requests.standardKick);
+    bus.on('pro-room:kick-member', requests.proKick);
+  });
+
+  function device(id: string, label: string, number: number, memberId?: string) {
+    return {
+      id,
+      label,
+      isOp: number === 0,
+      isHost: false,
+      status: 'connected',
+      joinOrder: number,
+      memberDisplayNumber: number,
+      ...(memberId ? { memberId, isAuthenticated: true } : {}),
+    };
+  }
+
+  function enterRoom(kind: 'standard host' | 'standard administrator' | 'PRO owner'): void {
+    if (kind === 'PRO owner') {
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'member',
+        coordinatorId: null,
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['members.manage', 'room.configure'],
+      });
+    } else if (kind === 'standard host') {
+      setState('network.appRole', 'host');
+    } else {
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', hostConnection());
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['members.manage']);
+    }
+    setState('network.myId', 'my-phone');
+    setState('network.myDeviceLabel', 'Owner');
+    setState('network.myMemberId', 'member_owner');
+    setState('network.myMemberDisplayNumber', 0);
+    setState('network.lastKnownDeviceList', [
+      device('my-phone', 'Owner', 0, 'member_owner'),
+      device('my-laptop', 'Owner', 0, 'member_owner'),
+      device('listener', 'Listener', 1),
+    ]);
+  }
+
+  it.each([
+    ['standard host', '/kick #0'],
+    ['standard host', '/kick owner'],
+    ['standard host', '/mute #0'],
+    ['standard host', '/w #0 hello'],
+    ['standard administrator', '/kick #0'],
+    ['standard administrator', '/w owner hello'],
+    ['PRO owner', '/kick #0'],
+    ['PRO owner', '/mute #0'],
+    ['PRO owner', '/w #0 hello'],
+  ] as const)('refuses in one line and does nothing: %s %s', (kind, command) => {
+    enterRoom(kind);
+
+    executeCommand(parseCommand(command)!);
+
+    expect(mocks.addSystemChatMessage).toHaveBeenCalledExactlyOnceWith(t('chat.cmd_self_refused'));
+    expect(requests.standardKick).not.toHaveBeenCalled();
+    expect(requests.proKick).not.toHaveBeenCalled();
+    expect(getState('network.mutedPeers').size).toBe(0);
+    expect(mocks.addWhisperMessage).not.toHaveBeenCalled();
+    expect(mocks.sendToHost).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['standard administrator', 'host', true],
+    ['standard administrator', 'administrator', true],
+    ['standard administrator', 'listener', false],
+    ['standard host', 'administrator', false],
+    ['PRO administrator', 'host', true],
+    ['PRO administrator', 'administrator', true],
+    ['PRO administrator', 'listener', false],
+    ['PRO owner', 'administrator', false],
+  ] as const)('says that the target is protected: %s kicks %s (%s)', (sender, target, refused) => {
+    enterRoom(sender === 'PRO administrator' ? 'PRO owner' : sender);
+    const room = getState('room.context');
+    if (sender === 'PRO administrator') {
+      setState('room.context', { ...room, capabilities: ['members.manage'] });
+    }
+    setState('network.myMemberId', 'member_me');
+    setState('network.myMemberDisplayNumber', 5);
+    const isHost = target === 'host';
+    const isOp = target !== 'listener';
+    setState('network.lastKnownDeviceList', [
+      device('my-phone', 'Me', 5, 'member_me'),
+      {
+        ...device('target', 'Target', isHost ? 0 : 1, 'member_target'),
+        isHost,
+        isOp,
+        role: isHost ? 'owner' : isOp ? 'controller' : 'member',
+      },
+    ]);
+
+    executeCommand(parseCommand('/kick target')!);
+
+    const request = room.kind === 'pro' ? requests.proKick : requests.standardKick;
+    expect(request).toHaveBeenCalledTimes(refused ? 0 : 1);
+    if (refused) {
+      // A PRO room calls this person its owner, a Standard room its host.
+      expect(mocks.addSystemChatMessage).toHaveBeenCalledExactlyOnceWith(
+        t(room.kind === 'pro' ? 'chat.cmd_kick_protected_pro' : 'chat.cmd_kick_protected'),
+      );
+    } else {
+      expect(mocks.addSystemChatMessage).not.toHaveBeenCalled();
+    }
+  });
+
+  it('still reaches another person', () => {
+    enterRoom('standard host');
+
+    executeCommand(parseCommand('/kick #1')!);
+
+    expect(requests.standardKick).toHaveBeenCalledExactlyOnceWith({ memberId: 'peer:listener' });
+    expect(mocks.addSystemChatMessage).not.toHaveBeenCalled();
   });
 });
 
@@ -891,6 +1110,23 @@ describe('/bot PRO-room command', () => {
     expect(mocks.publishBotChatResult.mock.calls.flat().join(' ')).not.toContain(
       'secret upstream detail',
     );
+  });
+
+  it('names the network when this device is offline', async () => {
+    enterBotRoom();
+    vi.stubGlobal('navigator', { onLine: false });
+    try {
+      mocks.requestActiveProRoomBotCommand.mockRejectedValueOnce({ code: 'NETWORK_ERROR' });
+      executeCommand({ name: 'bot', args: ['next'], rawArgs: 'next' }, { botRequestId: requestId });
+      await vi.waitFor(() => {
+        expect(mocks.publishBotChatResult).toHaveBeenCalledWith(requestId, {
+          kind: 'failed',
+          offline: true,
+        });
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('settles its own bubble without publishing when the BOT session was superseded', async () => {

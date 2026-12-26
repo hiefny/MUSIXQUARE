@@ -760,6 +760,9 @@ paths:
       description: |
         Requires queue:write. Remove one item by its queueItemId. Without playlist, the result is the active queue.
         When playlist is supplied, the result contains that playlist. Removing an inactive item leaves playback unchanged.
+        Removing the current item moves on to the next one: a playing room prepares and plays it, and a paused room selects it.
+        At the end of the list, that is the nearest earlier item. While system audio is shared, nothing starts.
+        After the last item of a shuffled pass, playback stops unless the room repeats all.
       parameters:
         - $ref: '#/components/parameters/RoomCode'
         - $ref: '#/components/parameters/ApiVersion'

@@ -73,6 +73,9 @@ export const RECONNECT_TARGET_KEY = 'mxqr_reconnect_target';
  */
 export const JOINED_ROOM_KEY = 'mxqr-joined-room';
 
+/** "<room>:<random key>" of this tab's visit to a Standard room (network/room-visit.ts). */
+export const ROOM_VISIT_KEY = 'mxqr-room-visit';
+
 /**
  * The language of a visit that began at a language address, for the one
  * document the app opens next (i18n/visit-language.ts writes, reads and removes

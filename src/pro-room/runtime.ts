@@ -4,7 +4,7 @@ import { batchSetState, getState, setState } from '../core/state.ts';
 import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { PLAYLIST_SLOT_COUNT } from '../core/constants.ts';
 import { scheduleDocumentReload, scheduleSessionReset } from '../core/session-reset.ts';
-import { t } from '../i18n/index.ts';
+import { t, type I18nKey } from '../i18n/index.ts';
 import { navigateToAppHome } from '../core/navigation.ts';
 import { getAccountSnapshot, getAccountStatsScope, subscribeAccount } from '../account/state.ts';
 import { ProRoomAccountReconciler } from './account-reconciliation.ts';
@@ -69,7 +69,12 @@ import {
 import { schedulePreload } from '../storage/preload.ts';
 import { setPlaybackTrackMeta } from '../player/ownership.ts';
 import { resolveYouTubePlaylistManifest } from '../youtube/search.ts';
-import { hasRoomCapability, resetRoomContext, setRoomContext } from '../rooms/authority.ts';
+import {
+  hasRoomCapability,
+  resetRoomContext,
+  roomCapabilityStatus,
+  setRoomContext,
+} from '../rooms/authority.ts';
 import type {
   PlaylistItem,
   PlaylistStorageUsage,
@@ -174,7 +179,7 @@ import {
   ProRoomPlaylistStateManager,
   type ProRoomFirstAppendSelectionRequest,
 } from './playlist-state-manager.ts';
-import { ProRoomUploadQueue } from './upload-queue.ts';
+import { ProRoomUploadQueue, splitProRoomUploadSizes } from './upload-queue.ts';
 import { setActiveProRoomUploadQueue } from './active-upload-queue.ts';
 import {
   describeProRoomUploadFailures,
@@ -297,6 +302,7 @@ configureProSystemAudioService(
     return item?.source.kind === 'pro-r2';
   },
   holdCheckpointReapplyForLocalShare,
+  oweCheckpointReapplyAfterFailedShareStart,
 );
 const bridge = proRoomServerBridge;
 
@@ -424,6 +430,8 @@ let presenceRecoveryAbort: AbortController | null = null;
  * room renewed the presence.
  */
 let heartbeatFailureStreak = 0;
+/** When the room last answered this presence. A locked phone stands still, so this grows old. */
+let presenceAnsweredAtMs = 0;
 /**
  * The control channel's recovery (RO-29): `recovering` holds the heartbeat
  * slot for its bounded attempts; `exhausted` has spent them, returned the
@@ -447,6 +455,14 @@ let accountMediaHookRecovery: {
   roomCode: string;
   playlistLease: PlaylistRuntimeLease;
 } | null = null;
+/**
+ * The App-account session whose attachment this room confirmed last, and the
+ * member it became. A later attach under the same session (a changed nickname)
+ * is the same person, so it needs no closed authority.
+ */
+let confirmedAccountAttachment: { statsScope: string; memberId: string } | null = null;
+/** An attach that kept the authority open has no answer yet and is owed again. */
+let sameAccountAttachOwed = false;
 let acceptedAccountIdentityProjectionKey = proRoomAccountIdentityProjectionKey(
   getAccountSnapshot(),
   getAccountStatsScope(),
@@ -490,7 +506,26 @@ interface DeferredPreloadRequest {
 }
 let deferredPreloadRequest: DeferredPreloadRequest | null = null;
 let deferredPreloadGeneration = 0;
-let proRoomUploadQueue: ProRoomUploadQueue | null = null;
+/**
+ * The files this person is uploading to this room. The queue outlives one
+ * authority projection and one playlist runtime: it waits (held) while
+ * the account is being confirmed and while an expired presence re-enters, and
+ * goes on only for the same person in the same room. A right that is really
+ * lost, a successor account and leaving the room drop it.
+ */
+interface ProRoomUploadOwner {
+  readonly queue: ProRoomUploadQueue;
+  readonly roomCode: string;
+  readonly participantId: string;
+  readonly memberId: string;
+  readonly loaderIds: Map<string, string>;
+  /** Where the next file goes; null while the queue is held. */
+  target: { readonly manager: ProRoomPlaylistStateManager; readonly signal: AbortSignal } | null;
+  /** Set from the presence expiry until the re-entered room settles who this is. */
+  awaitingReentry: boolean;
+}
+let proRoomUploadOwner: ProRoomUploadOwner | null = null;
+let reconcileUploadAuthority: (() => void) | null = null;
 let transferLoaderSequence = 0;
 const activeTransferLoaderIds = new Set<string>();
 let youtubeManifestUpgradeTail: Promise<void> = Promise.resolve();
@@ -523,6 +558,24 @@ function closeTransferLoader(id: string, completed = false): void {
 function closeAllTransferLoaders(): void {
   for (const id of activeTransferLoaderIds) showLoader(false, undefined, id);
   activeTransferLoaderIds.clear();
+}
+
+function holdProRoomUploads(): void {
+  const owner = proRoomUploadOwner;
+  if (!owner) return;
+  owner.target = null;
+  owner.queue.hold();
+  for (const loaderId of owner.loaderIds.values()) closeTransferLoader(loaderId, false);
+  owner.loaderIds.clear();
+}
+
+function retireProRoomUploads(): void {
+  const owner = proRoomUploadOwner;
+  if (!owner) return;
+  holdProRoomUploads();
+  proRoomUploadOwner = null;
+  setActiveProRoomUploadQueue(null);
+  owner.queue.reset();
 }
 
 /**
@@ -1111,6 +1164,35 @@ function playlistErrorCode(error: unknown): unknown {
   return error && typeof error === 'object' ? (error as { code?: unknown }).code : null;
 }
 
+function playlistErrorKey(code: unknown): I18nKey {
+  switch (code) {
+    case 'PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID':
+      return 'pro.file_too_large';
+    case 'ROOM_QUOTA_EXCEEDED':
+      return 'pro.quota_exceeded';
+    case 'ROOM_STATE_CAPACITY_EXCEEDED':
+      // Usually the room's receipt ledger is full (RO-53). Nothing changed in
+      // the playlist, and receipts expire within minutes.
+      return 'pro.room_state_limit';
+    case 'PLAYLIST_CAPACITY_EXCEEDED':
+    case 'PRO_ROOM_PLAYLIST_LIMIT_REACHED':
+    case 'REQUEST_TOO_LARGE':
+      return 'playlist.queue_full';
+    case 'REVISION_CONFLICT':
+    case 'PRO_ROOM_PLAYLIST_CONFLICT_REFRESH_STALE':
+    case 'PRO_ROOM_PLAYLIST_SWITCHED':
+    case 'PRO_ROOM_PLAYLIST_TRANSFER_STALE':
+    case 'PRO_ROOM_PLAYLIST_QUEUE_ITEM_NOT_FOUND':
+      return 'playlist.mutation_retry';
+    case 'PERMISSION_REQUIRED':
+    case 'CAPABILITY_REQUIRED':
+    case 'ADMINISTRATOR_REQUIRED':
+      return 'toast.media_management_required';
+    default:
+      return 'pro.connect_failed';
+  }
+}
+
 /**
  * Whether the server, or a check before the request, turned the change down.
  * Without a usable answer the change may still have been applied.
@@ -1123,24 +1205,7 @@ function isDefinitePlaylistRefusal(error: unknown): boolean {
 
 function reportPlaylistError(error: unknown): void {
   log.warn('[PRO] Persistent playlist operation failed', error);
-  const code = playlistErrorCode(error);
-  const message =
-    code === 'PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID'
-      ? t('pro.file_too_large')
-      : code === 'ROOM_QUOTA_EXCEEDED'
-        ? t('pro.quota_exceeded')
-        : code === 'ROOM_STATE_CAPACITY_EXCEEDED'
-          ? // Usually the room's receipt ledger is full (RO-53). Nothing
-            // changed in the playlist, and receipts expire within minutes.
-            t('pro.room_state_limit')
-          : code === 'PLAYLIST_CAPACITY_EXCEEDED' ||
-              code === 'PRO_ROOM_PLAYLIST_LIMIT_REACHED' ||
-              code === 'REQUEST_TOO_LARGE'
-            ? t('playlist.queue_full')
-            : code === 'PRO_ROOM_PLAYLIST_SWITCHED' || code === 'PRO_ROOM_PLAYLIST_TRANSFER_STALE'
-              ? t('playlist.mutation_retry')
-              : t('pro.connect_failed');
-  bus.emit('ui:show-toast', message);
+  bus.emit('ui:show-toast', t(playlistErrorKey(playlistErrorCode(error))));
 }
 
 /** A change the room answers sooner than this shows no wait, so nothing flashes. */
@@ -1149,8 +1214,9 @@ let playlistChangeWaitSequence = 0;
 
 /**
  * Switching playlists and copying or moving tracks close their window before
- * the room answers, so a slow answer shows the header loader meanwhile. The
- * request's own deadline bounds the wait.
+ * the room answers, so a slow answer shows the header loader meanwhile. A
+ * switch first waits for the file this device is uploading; the request's own
+ * deadline bounds the rest.
  */
 function showPlaylistChangeWait<T>(change: Promise<T>): Promise<T> {
   const id = `pro-room-playlist-change-${++playlistChangeWaitSequence}`;
@@ -1503,6 +1569,153 @@ function publishProRoomMembership(snapshot: ProRoomSnapshot): void {
   publishProRoomAdministratorDirectory(result.snapshot.administrators);
 }
 
+function createProRoomUploadOwner(
+  roomCode: string,
+  participantId: string,
+  memberId: string,
+): ProRoomUploadOwner {
+  const loaderIds = new Map<string, string>();
+  const queue = new ProRoomUploadQueue({
+    run: async ({ id, file, retryState }, context) => {
+      const target = owner.target;
+      if (!target) return;
+      const { manager } = target;
+      // The owner has just confirmed the same person in the same room, so a
+      // continuation from before a re-entry belongs to its new manager too.
+      if (retryState.target && retryState.target.owner !== manager) {
+        retryState.target = { ...retryState.target, owner: manager };
+      }
+      const progressText = () =>
+        t('pro.upload.batch_progress', { current: context.current, total: context.total });
+      let loaderId = loaderIds.get(context.batchId);
+      if (!loaderId) {
+        loaderId = openTransferLoader('upload', progressText);
+        loaderIds.set(context.batchId, loaderId);
+      } else {
+        showLoader(true, progressText, loaderId);
+      }
+      reportTransferProgress(loaderId, (context.current - 1) / context.total);
+      let confirming = false;
+      const added = manager.addLocalFile(
+        {
+          queueItemId: id,
+          file,
+          retryState,
+          onProgress: (fraction) => {
+            if (context.signal.aborted || owner.target !== target) return;
+            context.onProgress(fraction);
+            if (fraction >= 1 && !confirming) {
+              confirming = true;
+              showLoader(
+                true,
+                () =>
+                  t('pro.upload.confirming', {
+                    current: context.current,
+                    total: context.total,
+                  }),
+                loaderId,
+              );
+            }
+            reportTransferProgress(
+              loaderId,
+              (context.current - 1 + Math.max(0, Math.min(1, fraction))) / context.total,
+            );
+          },
+        },
+        {
+          signal: context.signal,
+          refreshBeforeUpload: context.isRetry,
+        },
+      );
+      try {
+        await added;
+      } catch (error) {
+        // A phone that was locked hears here first, before any heartbeat, that
+        // its presence or its sign-in lapsed, or only that the transfer broke
+        // off. Ask the room once: when the presence is gone, the re-entry holds
+        // the files and goes on with them.
+        if (
+          !context.signal.aborted &&
+          Date.now() - presenceAnsweredAtMs > 2 * HEARTBEAT_INTERVAL_MS
+        ) {
+          await runHeartbeat(true);
+        }
+        throw error;
+      }
+    },
+    reportFailure(error) {
+      log.warn('[PRO] Persistent local upload failed', error);
+    },
+    onBatchSettled(result) {
+      const loaderId = loaderIds.get(result.batchId);
+      if (loaderId) {
+        loaderIds.delete(result.batchId);
+        closeTransferLoader(loaderId, result.failedCount === 0 && result.cancelledCount === 0);
+      }
+      if (result.failedCount === 0) {
+        // Once per selection, as in a Standard room.
+        const count = result.requestedCount - result.cancelledCount;
+        if (count > 0 && proRoomUploadOwner === owner) {
+          bus.emit('ui:show-toast', t('toast.added_tracks', { count }));
+        }
+        return;
+      }
+      const canRetry = result.retryableCount > 0;
+      observeProRoomRuntimeTask(
+        resolveProRoomUploadFailureDialog({
+          queue,
+          batchId: result.batchId,
+          canRetry,
+          show: () => showProRoomUploadFailures(result.failures, result, canRetry),
+          isCurrent: () => proRoomUploadOwner === owner,
+          reportPresentationFailure: (error) =>
+            log.warn('[PRO] Upload failure dialog could not be presented', error),
+        }),
+        'upload failure dialog',
+      );
+    },
+  });
+  const owner: ProRoomUploadOwner = {
+    queue,
+    roomCode,
+    participantId,
+    memberId,
+    loaderIds,
+    target: null,
+    awaitingReentry: false,
+  };
+  proRoomUploadOwner = owner;
+  setActiveProRoomUploadQueue(queue);
+  return owner;
+}
+
+function showProRoomUploadFailures(
+  failures: Parameters<typeof describeProRoomUploadFailures>[0],
+  batch: { readonly requestedCount: number; readonly cancelledCount: number },
+  canRetry: boolean,
+): ReturnType<typeof showDialog> {
+  // The count says something only when other files went up.
+  const allFailed = failures.length >= batch.requestedCount - batch.cancelledCount;
+  return showDialog({
+    title: t(allFailed ? 'pro.upload.all_failed_title' : 'pro.upload.batch_failed_title'),
+    message: describeProRoomUploadFailures(
+      failures,
+      t,
+      allFailed
+        ? []
+        : [
+            t('pro.upload.batch_failed_message', {
+              total: batch.requestedCount,
+              failed: failures.length,
+            }),
+          ],
+    ).join('\n'),
+    buttonText: t(canRetry ? 'common.retry' : 'common.close'),
+    ...(canRetry ? { secondaryText: t('common.close'), defaultFocus: 'secondary' as const } : {}),
+    contentLayout: 'reading',
+  });
+}
+
 function installMediaHooks(
   manager: ProRoomPlaylistStateManager,
   lease: PlaylistRuntimeLease,
@@ -1511,148 +1724,60 @@ function installMediaHooks(
   // uninterrupted grant that admitted them, not whichever grant exists later.
   const roomSignal = playlistRuntimeAbort!.signal;
   let mutationLifetime: ReturnType<typeof createRoomLinkedAbortController> | null = null;
-  let uploadQueue: ProRoomUploadQueue | null = null;
   const reportCurrentPlaylistError = (signal: AbortSignal) => (error: unknown) => {
     if (!signal.aborted && isPlaylistLeaseCurrent(lease)) reportPlaylistError(error);
   };
-  const uploadBatchLoaderIds = new Map<string, string>();
-  const createUploadQueue = (signal: AbortSignal): ProRoomUploadQueue => {
-    const queue = new ProRoomUploadQueue({
-      signal,
-      run: async ({ id, file, retryState }, context) => {
-        if (signal.aborted || !isPlaylistLeaseCurrent(lease)) return;
-        const progressText = () =>
-          t('pro.upload.batch_progress', { current: context.current, total: context.total });
-        let loaderId = uploadBatchLoaderIds.get(context.batchId);
-        if (!loaderId) {
-          loaderId = openTransferLoader('upload', progressText);
-          uploadBatchLoaderIds.set(context.batchId, loaderId);
-        } else {
-          showLoader(true, progressText, loaderId);
-        }
-        reportTransferProgress(loaderId, (context.current - 1) / context.total);
-        let confirming = false;
-        await manager.addLocalFile(
-          {
-            queueItemId: id,
-            file,
-            retryState,
-            onProgress: (fraction) => {
-              if (context.signal.aborted || !isPlaylistLeaseCurrent(lease) || uploadQueue !== queue)
-                return;
-              context.onProgress(fraction);
-              if (fraction >= 1 && !confirming) {
-                confirming = true;
-                showLoader(
-                  true,
-                  () =>
-                    t('pro.upload.confirming', {
-                      current: context.current,
-                      total: context.total,
-                    }),
-                  loaderId,
-                );
-              }
-              reportTransferProgress(
-                loaderId,
-                (context.current - 1 + Math.max(0, Math.min(1, fraction))) / context.total,
-              );
-            },
-          },
-          {
-            signal: context.signal,
-            refreshBeforeUpload: context.isRetry,
-          },
-        );
-      },
-      reportFailure(error) {
-        if (!signal.aborted && isPlaylistLeaseCurrent(lease)) {
-          log.warn('[PRO] Persistent local upload failed', error);
-        }
-      },
-      onBatchSettled(result) {
-        const loaderId = uploadBatchLoaderIds.get(result.batchId);
-        if (loaderId) {
-          uploadBatchLoaderIds.delete(result.batchId);
-          closeTransferLoader(loaderId, result.failedCount === 0 && result.cancelledCount === 0);
-        }
-        if (result.failedCount === 0) {
-          // Once per selection, as in a Standard room.
-          const count = result.requestedCount - result.cancelledCount;
-          if (count > 0 && !signal.aborted && isPlaylistLeaseCurrent(lease)) {
-            bus.emit('ui:show-toast', t('toast.added_tracks', { count }));
-          }
-          return;
-        }
-        if (signal.aborted || uploadQueue !== queue || !isPlaylistLeaseCurrent(lease)) {
-          queue.dismissFailedBatch(result.batchId);
-          return;
-        }
-        const canRetry = result.retryableCount > 0;
-        const failureReasons = describeProRoomUploadFailures(result.failures, t);
-        observeProRoomRuntimeTask(
-          resolveProRoomUploadFailureDialog({
-            queue,
-            batchId: result.batchId,
-            canRetry,
-            show: () =>
-              showDialog({
-                title: t('pro.upload.batch_failed_title'),
-                message: [
-                  t('pro.upload.batch_failed_message', {
-                    total: result.requestedCount,
-                    failed: result.failedCount,
-                  }),
-                  ...failureReasons,
-                ].join('\n'),
-                buttonText: t(canRetry ? 'common.retry' : 'common.close'),
-                ...(canRetry
-                  ? { secondaryText: t('common.close'), defaultFocus: 'secondary' as const }
-                  : {}),
-                contentLayout: 'reading',
-              }),
-            isCurrent: () =>
-              !signal.aborted && uploadQueue === queue && isPlaylistLeaseCurrent(lease),
-            reportPresentationFailure: (error) =>
-              log.warn('[PRO] Upload failure dialog could not be presented', error),
-          }),
-          'upload failure dialog',
-        );
-      },
-    });
-    return queue;
+  const releaseMutationLifetime = () => {
+    mutationLifetime?.controller.abort();
+    mutationLifetime?.detach();
+    mutationLifetime = null;
   };
-  const retireUploadQueue = () => {
-    uploadQueue?.reset();
-    uploadQueue = null;
-    proRoomUploadQueue = null;
-    setActiveProRoomUploadQueue(null);
-    for (const loaderId of uploadBatchLoaderIds.values()) closeTransferLoader(loaderId, false);
-    uploadBatchLoaderIds.clear();
+  const reconcileUploads = (signal: AbortSignal) => {
+    const viewer = controller.snapshot?.viewer;
+    const owner = proRoomUploadOwner;
+    if (owner?.target?.manager === manager && owner.target.signal === signal) return;
+    if (owner?.awaitingReentry && !active) return;
+    if (
+      !viewer ||
+      !hasRoomCapability('asset.upload') ||
+      (owner &&
+        (owner.roomCode !== lease.roomCode ||
+          owner.participantId !== viewer.participantId ||
+          owner.memberId !== viewer.memberId))
+    ) {
+      retireProRoomUploads();
+    }
+    if (!viewer || !hasRoomCapability('asset.upload')) return;
+    const next =
+      proRoomUploadOwner ??
+      createProRoomUploadOwner(lease.roomCode, viewer.participantId, viewer.memberId);
+    next.awaitingReentry = false;
+    next.target = { manager, signal };
+    next.queue.release();
   };
   const reconcileMutationAuthority = () => {
     const context = getState('room.context');
-    const canMutate =
-      !roomSignal.aborted &&
-      isPlaylistLeaseCurrent(lease) &&
-      context.kind === 'pro' &&
-      context.roomId === lease.roomCode &&
-      hasRoomCapability('queue.mutate');
-    if (!canMutate) {
-      mutationLifetime?.controller.abort();
-      mutationLifetime?.detach();
-      mutationLifetime = null;
-      retireUploadQueue();
+    if (
+      roomSignal.aborted ||
+      !isPlaylistLeaseCurrent(lease) ||
+      context.kind !== 'pro' ||
+      context.roomId !== lease.roomCode
+    ) {
+      releaseMutationLifetime();
+      if (!proRoomUploadOwner?.awaitingReentry) retireProRoomUploads();
+      return;
+    }
+    if (!hasRoomCapability('queue.mutate')) {
+      releaseMutationLifetime();
+      if (proRoomUploadOwner?.awaitingReentry && !active) return;
+      // An account that is still being confirmed has not lost its rights.
+      if (roomCapabilityStatus('asset.upload') === 'pending') holdProRoomUploads();
+      else retireProRoomUploads();
       return;
     }
     mutationLifetime ??= createRoomLinkedAbortController(roomSignal);
-    if (!hasRoomCapability('asset.upload')) {
-      retireUploadQueue();
-    } else if (!uploadQueue) {
-      uploadQueue = createUploadQueue(mutationLifetime.controller.signal);
-      proRoomUploadQueue = uploadQueue;
-      setActiveProRoomUploadQueue(uploadQueue);
-    }
+    if (hasRoomCapability('asset.upload')) reconcileUploads(mutationLifetime.controller.signal);
+    else retireProRoomUploads();
   };
   const unsubscribeAuthority = bus.on('state:room.context', reconcileMutationAuthority);
   roomSignal.addEventListener(
@@ -1663,6 +1788,7 @@ function installMediaHooks(
     },
     { once: true },
   );
+  reconcileUploadAuthority = reconcileMutationAuthority;
   reconcileMutationAuthority();
   const captureMutationSignal = (): AbortSignal | null => {
     reconcileMutationAuthority();
@@ -1670,12 +1796,24 @@ function installMediaHooks(
   };
   const hooks: ProRoomMediaHooks = {
     addFiles(files, rejectedCount) {
-      if (!captureMutationSignal() || !uploadQueue) return true;
+      const owner = captureMutationSignal() ? proRoomUploadOwner : null;
+      if (!owner) return true;
       if (files.length === 0) return true;
       if (rejectedCount > 0) {
         bus.emit('ui:show-toast', t('toast.unsupported_files_excluded', { count: rejectedCount }));
       }
-      uploadQueue.enqueueFiles(files);
+      const { allowed, refused } = splitProRoomUploadSizes(files);
+      if (allowed.length > 0) owner.queue.enqueueFiles(allowed);
+      if (refused.length > 0) {
+        observeProRoomRuntimeTask(
+          showProRoomUploadFailures(
+            refused,
+            { requestedCount: files.length, cancelledCount: 0 },
+            false,
+          ),
+          'refused upload dialog',
+        );
+      }
       return true;
     },
     addYouTube(item, _sourceUrl, completeVideoIds, onAdded, targetSlot) {
@@ -1938,6 +2076,9 @@ function installMediaHooks(
 }
 
 function resetPlaylistRuntime(): void {
+  // An expired presence keeps its files for the same person's re-entry.
+  if (!proRoomUploadOwner?.awaitingReentry) retireProRoomUploads();
+  reconcileUploadAuthority = null;
   playlistRuntimeGeneration += 1;
   playlistRuntimeLease = null;
   cancelDeferredProRoomPreload();
@@ -1947,9 +2088,6 @@ function resetPlaylistRuntime(): void {
   pendingPreloadDownload = null;
   playlistRuntimeAbort?.abort();
   playlistRuntimeAbort = null;
-  setActiveProRoomUploadQueue(null);
-  proRoomUploadQueue?.reset();
-  proRoomUploadQueue = null;
   closeAllTransferLoaders();
   youtubeManifestUpgradeTail = Promise.resolve();
   attemptedYouTubeManifestUpgrades.clear();
@@ -2961,6 +3099,8 @@ function stopLifecycle(): void {
   accountAuthorityStatus = 'confirmed';
   accountMediaHookRenewal = null;
   accountMediaHookRecovery = null;
+  confirmedAccountAttachment = null;
+  sameAccountAttachOwed = false;
   accountLeaseRenewalOwner = null;
   accountIdentityLeaseExpiresAtMs = null;
   accountIdentityLeaseRetryAttempt = 0;
@@ -3001,6 +3141,7 @@ const observer: ProRoomSessionObserver = {
     bus.emit('pro-room:administrators-updated', []);
     stopLifecycle();
     resetProSystemAudioService();
+    retireProRoomUploads();
     resetPlaylistRuntime();
     resetProRoomTransportRecovery();
     resetRoomContext();
@@ -3030,10 +3171,75 @@ const playbackController = new ProRoomPlaybackController({
   holdsCheckpointReapply: () => holdsCheckpointReapply(),
 });
 
+/**
+ * True when an attach only renews the account this room already confirmed, as
+ * after a nickname change: the same App session, still projected as the member
+ * it became, under a confirmed authority.
+ */
+function isConfirmedAccountAttach(): boolean {
+  const viewer = controller.snapshot?.viewer;
+  return (
+    active &&
+    accountAuthorityStatus === 'confirmed' &&
+    !accountMediaHookRenewal &&
+    confirmedAccountAttachment !== null &&
+    confirmedAccountAttachment.statsScope === getAccountStatsScope() &&
+    viewer?.isAuthenticated === true &&
+    viewer.memberId === confirmedAccountAttachment.memberId
+  );
+}
+
+/**
+ * Attach the same account again without closing its authority, so running
+ * uploads, queued edits and YouTube lookups go on. Returns false when the
+ * answer is not that account and the full transition has to decide.
+ */
+async function renewConfirmedAccountAttachment(signal: AbortSignal): Promise<boolean> {
+  const lease = controller.captureSessionLease();
+  const identityGeneration = accountIdentityGeneration;
+  const previous = projectProRoomAccountCommitIdentity(controller.snapshot!);
+  sameAccountAttachOwed = true;
+  let snapshot: ProRoomSnapshot;
+  try {
+    snapshot = await controller.attachCurrentAccount(signal);
+  } catch (error) {
+    // A definite refusal is no longer proof of this account. No answer, a busy
+    // server or an ended session says nothing about it.
+    if (
+      error instanceof ProRoomApiError &&
+      error.status >= 400 &&
+      error.status < 500 &&
+      error.status !== 429 &&
+      !isTerminalSessionError(error)
+    ) {
+      return false;
+    }
+    throw error;
+  }
+  const isCurrent = () =>
+    !signal.aborted &&
+    identityGeneration === accountIdentityGeneration &&
+    controller.isSessionLeaseCurrent(lease, snapshot.roomCode);
+  if (!isCurrent()) return true;
+  const accepted = projectProRoomAccountCommitIdentity(snapshot);
+  if (!previous || !accepted || !sameProRoomAccountCommitIdentity(previous, accepted)) return false;
+  sameAccountAttachOwed = false;
+  await acceptPlaylistSnapshot(snapshot);
+  if (isCurrent()) refreshHeartbeatAdjunctState(snapshot);
+  return true;
+}
+
 async function acceptAccountReconciliationSnapshot(
   operation: 'attach' | 'detach',
   signal: AbortSignal,
 ): Promise<void> {
+  if (operation === 'attach' && isConfirmedAccountAttach()) {
+    if (await renewConfirmedAccountAttachment(signal)) return;
+    if (signal.aborted) return;
+  }
+  confirmedAccountAttachment = null;
+  sameAccountAttachOwed = false;
+  const attachingStatsScope = getAccountStatsScope();
   let lease = controller.captureSessionLease();
   const identityGeneration = accountIdentityGeneration;
   const playlistLease = playlistRuntimeLease;
@@ -3200,6 +3406,17 @@ async function acceptAccountReconciliationSnapshot(
       isAccountMediaHookCommitIdentityCurrent(committedIdentity)
     ) {
       accountAuthorityStatus = 'confirmed';
+      if (
+        operation === 'attach' &&
+        committedIdentity.isAuthenticated &&
+        attachingStatsScope !== null &&
+        attachingStatsScope === getAccountStatsScope()
+      ) {
+        confirmedAccountAttachment = {
+          statsScope: attachingStatsScope,
+          memberId: committedIdentity.memberId,
+        };
+      }
       const context = controller.context;
       if (active && context) applyAuthority(context);
       renewAccountMediaHooksIfCurrent(
@@ -3314,6 +3531,7 @@ async function recoverTerminalSession(error: ProRoomApiError): Promise<void> {
     presenceRecoveryAbort = recoveryAbort;
     const context = controller.context;
     if (context) applyAuthority(context, 'pending');
+    if (proRoomUploadOwner) proRoomUploadOwner.awaitingReentry = true;
     // The server closed the channel with the presence, but after a sleep this
     // answer can come before the socket's own close, which the stopped
     // lifecycle then ignores. Report the loss here, so the recovery below is
@@ -3482,7 +3700,9 @@ async function runHeartbeat(
             rebuildControlChannel: controlChannelRecoveryPhase !== 'exhausted',
             onAnswered: () => {
               answered = true;
-              if (isCurrent()) heartbeatFailureStreak = 0;
+              if (!isCurrent()) return;
+              heartbeatFailureStreak = 0;
+              presenceAnsweredAtMs = Date.now();
             },
           });
         } catch (error) {
@@ -3776,7 +3996,7 @@ async function renewAccountIdentityLease(): Promise<void> {
     return;
   }
   if (
-    accountMediaHookRenewal &&
+    (accountMediaHookRenewal || sameAccountAttachOwed) &&
     account.status === 'authenticated' &&
     account.account?.profileComplete === true &&
     !!account.account.nickname
@@ -4207,6 +4427,21 @@ function holdCheckpointReapplyForLocalShare(): void {
   }
 }
 
+/**
+ * RO-21 requester: this device's own share start ends without a share after
+ * the capture's STOP of every medium, through the capture bridge while the
+ * start is still pending. The other devices of the room go on with the
+ * checkpoint, so this one owes it too, a file included. A share the room had
+ * live before its publication failed ended for every device, so then only what
+ * a share's end does is owed.
+ */
+function oweCheckpointReapplyAfterFailedShareStart(): void {
+  oweCheckpointReapply({
+    youtubeOnly: getProSystemAudioViewState().phase === 'live',
+    preparePaused: true,
+  });
+}
+
 type RoomShareView = Readonly<{
   initialized: boolean;
   phase: 'idle' | 'preparing' | 'live';
@@ -4484,6 +4719,7 @@ function startLifecycle(controlChannel: OpenedRoomControlChannel = 'open'): void
   bindVisibilityRefresh();
   bindNetworkRefresh();
   heartbeatFailureStreak = 0;
+  presenceAnsweredAtMs = Date.now();
   controlChannelRecoveryPhase = 'idle';
   clearManagedTimer(INVALIDATION_HEARTBEAT_TIMER);
   clearManagedTimer(CONTROL_CHANNEL_REBUILD_TIMER);
@@ -4496,6 +4732,8 @@ function startLifecycle(controlChannel: OpenedRoomControlChannel = 'open'): void
   // never stay pinned to the login-time generic "Peer" value.
   observeProRoomRuntimeTask(runHeartbeat(true), 'initial account-display heartbeat');
   accountReconciler.update(getAccountSnapshot());
+  // An account still to be confirmed has turned the authority pending by now.
+  reconcileUploadAuthority?.();
 }
 
 export function getProRoomBootstrap(code: string, signal?: AbortSignal): Promise<ProRoomBootstrap> {
@@ -5098,6 +5336,9 @@ bus.on('pro-room:kick-member', (memberIdOrLegacyParticipantId) => {
       return;
     }
     log.warn('[PRO] Could not remove participant', error);
+    // The room this belonged to is gone, so nobody waits for an answer.
+    if (error instanceof ProRoomApiError && error.code === 'PRO_ROOM_SESSION_SUPERSEDED') return;
+    bus.emit('chat:system-message', t('error.network_generic'));
   });
 });
 

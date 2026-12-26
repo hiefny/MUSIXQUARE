@@ -203,7 +203,8 @@ const fil: Record<I18nKey, string> = {
   'playlist.video_fallback': 'Nilo-load...',
   'playlist.track_fallback': 'Track {{idx}}',
   'playlist.deferred_load_hint': 'I-play para i-load ang buong listahan ng track',
-  'playlist.host_update_required': 'Paki-update ang device na namamahala sa kuwartong ito',
+  'playlist.host_answer_pending':
+    'Hinihintay ang tugon ng host device\nMaaaring mahuli ang epekto ng hiling mo',
   'playlist.queue_full': 'Puno na ang playlist',
   'playlist.mutation_retry': 'Nagbago ang playlist\nPakisubukan muli',
   'transfer.host_busy': 'May ibang file na pinoproseso ang host\nSubukan muli maya-maya',
@@ -480,8 +481,23 @@ const fil: Record<I18nKey, string> = {
   'chat.system_sender': 'SYSTEM',
   'chat.bot_unavailable': 'Sa mga PRO room lang available ang BOT',
   'chat.bot_processing': 'Pinoproseso ito ng BOT...',
+  'chat.bot_busy': 'Ipadala ulit kapag tapos na ang kasalukuyang hiling',
   'chat.bot_completed': 'Tapos na ang hiling sa BOT',
   'chat.bot_failed': 'Hindi makumpleto ng BOT ang hiling',
+  'chat.bot_no_results': 'Walang nahanap na tugmang track. Isulat ang pamagat kasama ang artist',
+  'chat.bot_not_run':
+    'Hindi ko isinagawa ang hiling. Subukan ang gaya ng "magdagdag ng dalawang jazz track" o "i-play ang susunod na track"',
+  'chat.bot_remove_by_number':
+    'Para ilang track lang ang i-delete, sabihin ang mga numero nito, halimbawa "remove track 3"',
+  'chat.bot_clear_hint': 'Para i-delete ang lahat, isulat ang "clear the playlist"',
+  'chat.bot_track_missing': 'Walang track na may ganoong numero sa playlist',
+  'chat.bot_playlist_missing': 'Hindi available ang playlist na iyon',
+  'chat.bot_cleared': 'Na-clear ang playlist. Mga na-delete na track: {{count}}',
+  'chat.bot_list_empty': 'Wala nang laman ang playlist',
+  'chat.bot_playing': 'Sisimulan ang pag-play',
+  'chat.bot_playing_track': 'Ipe-play ang track {{number}}',
+  'chat.bot_paused': 'Naka-pause na',
+  'chat.bot_next': 'Lilipat sa susunod na track',
   'chat.bot_added_tracks': 'Mga track na idinagdag ng BOT: {{count}}',
   'chat.bot_added_and_playing':
     'Mga track na idinagdag ng BOT: {{count}}. Nagsimula na ang pag-play',
@@ -521,6 +537,10 @@ const fil: Record<I18nKey, string> = {
   'chat.preview_whisper_to': 'Pribado kay {{name}}',
   'chat.cmd_target_not_found': 'Hindi nakita ang target: {{target}}',
   'chat.cmd_no_permission': 'Wala kang pahintulot',
+  'chat.cmd_self_refused': 'Hindi mo magagamit ang command na ito sa sarili mo',
+  'chat.cmd_kick_protected': 'Hindi maaaring alisin ang host at mga administrator',
+  'chat.cmd_kick_protected_pro':
+    'Hindi maaaring alisin ang may-ari ng kuwarto at mga administrator',
   'chat.cmd_nick_changed': 'Ang bago mong palayaw ay {{name}}',
   'chat.cmd_already_op': 'Administrator na si {{name}}',
   'chat.cmd_not_op': 'Hindi administrator si {{name}}',
@@ -652,6 +672,8 @@ const fil: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Pinapatakbo ng host ang gabay\nPakisubukan muli kapag tapos na ito',
   'toast.host_unresponsive_chat': 'Hindi maipadala ang mensahe\nHindi tumutugon ang host device',
   'toast.host_unresponsive_blocked': 'Hindi maipadala ang hiling\nHindi tumutugon ang host device',
+  'toast.host_audio_stopped':
+    'Nakahinto ang audio sa host device\nMagsisimula ang pag-play kapag ibinalik ng host ang audio',
   'toast.announcement_available': 'May bagong abiso\nTingnan ang chat panel',
 
   // ─── Static na notification ──────────────────────────────────────
@@ -946,24 +968,28 @@ const fil: Record<I18nKey, string> = {
   'pro.active_tab_message': 'Kapag nagpatuloy ka rito, mapuputol ang naunang koneksyon.',
   'pro.active_tab_replaced': 'Bukas na sa ibang tab ang PRO room na ito',
   'pro.use_this_tab': 'Ituloy rito',
-  'pro.upload.retry_unavailable': 'Hindi na makukumpleto ang upload na ito. Piliin muli ang file.',
+  'pro.upload.retry_unavailable':
+    'Hindi na makukumpleto ang upload. Magsimula ng bagong pag-upload.',
   'pro.upload.failed_retryable': 'Hindi makumpleto ang upload. Subukan muli.',
   'pro.upload.empty_file': 'Hindi maaaring mag-upload ng walang laman na file.',
-  'pro.upload.file_too_large': 'Lumampas ang file na ito sa 200 MB na limitasyon bawat file.',
-  'pro.upload.quota_exceeded': 'Naabot na ng PRO room na ito ang 1 GB na limitasyon sa storage.',
-  'pro.upload.playlist_full': 'Puno na ang playlist.',
+  'pro.upload.file_too_large': 'Lumampas sa 200 MB na limitasyon bawat file.',
+  'pro.upload.quota_exceeded':
+    'Kulang ang espasyo ng PRO room na ito. Magbura ng ilang track, pagkatapos ay mag-upload muli.',
+  'pro.upload.playlist_full':
+    'Puno na ang playlist. Magbura ng ilang track, pagkatapos ay mag-upload muli.',
   'pro.upload.room_capacity': 'Hindi na makakapagdagdag ng iba pang track sa PRO room na ito.',
   'pro.upload.room_state_limit':
-    'Hindi muna makakatanggap ng iba pang pagbabago ang PRO room na ito. Piliin muli ang file maya-maya.',
+    'Hindi muna makakatanggap ng iba pang pagbabago ang PRO room na ito. Magsimula ng bagong pag-upload maya-maya.',
   'pro.upload.pending_limit':
     'Masyadong maraming hindi pa natatapos na upload sa PRO room na ito. Subukan ulit maya-maya.',
   'pro.upload.playlist_switched':
-    'Naging aktibo ang ibang playlist bago naidagdag ang track na ito. Piliin muli ang file.',
+    'Naging aktibo ang ibang playlist bago natapos ang upload. Magsimula ng bagong pag-upload.',
   'pro.upload.permission_required': 'Kailangan ang pahintulot na mamahala ng media.',
   'pro.upload.failed_file': '{{name}}: {{reason}}',
   'pro.upload.confirming': 'Tinatapos ang pag-upload {{current}}/{{total}}',
   'pro.upload.batch_progress': 'Ina-upload ang mga track {{current}}/{{total}}',
   'pro.upload.batch_failed_title': 'Hindi na-upload ang ilang track',
+  'pro.upload.all_failed_title': 'Hindi nakumpleto ang upload',
   'pro.upload.batch_failed_message':
     'Hindi namin na-upload ang {{failed}} sa {{total}} track na hiniling mo.',
   'pro.upload.cancel_file': 'Kanselahin ang pag-upload ng {{name}}',

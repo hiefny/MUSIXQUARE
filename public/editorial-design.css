@@ -280,6 +280,11 @@
   font-size: 16px;
   font-weight: var(--font-weight-body);
 }
+.spec .s13 {
+  color: var(--text-sub);
+  font-size: 13px;
+  font-weight: var(--font-weight-label);
+}
 .spec .s12 {
   color: var(--text-sub);
   font-size: 12px;
@@ -2080,15 +2085,9 @@
 }
 
 /* The manual sync value is display M, typed like a message. */
-.sync-manual-display {
-  margin: 12px 0 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
 .sync-manual-input-wrapper {
+  margin-top: 12px;
+  margin-bottom: 20px;
   padding-bottom: 0;
 }
 
@@ -2120,15 +2119,11 @@
 }
 
 /* A field label: 13 / 600 --text-sub in sentence case at normal tracking. */
-.setup-code-label,
-.sync-col-label {
+.setup-code-label {
   color: var(--text-sub);
   font-size: var(--fs-13);
   font-weight: var(--font-weight-label);
   letter-spacing: normal;
-}
-
-.setup-code-label {
   width: 100%;
   margin-bottom: 8px;
   text-align: center;

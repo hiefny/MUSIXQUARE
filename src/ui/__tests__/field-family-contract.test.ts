@@ -494,14 +494,6 @@ describe('one field family (owner decision 2026-11-03)', () => {
         .map((property) => `${describeRule(found)} { ${property} }`),
     );
     expect(dressed).toEqual([]);
-    expect(theRule('.sync-col-label', BASE).declarations).toEqual({
-      'font-size': '13px',
-      'font-weight': 'var(--font-weight-label)',
-      color: 'var(--text-sub)',
-      'letter-spacing': 'normal',
-    });
-    // The label sits 8px above the field, through the display's flex gap.
-    expect(theRule('.sync-manual-display', BASE).declarations.gap).toBe('8px');
   });
 
   it('uses the shared muted placeholder role for manual sync without an extra fade', () => {
@@ -634,7 +626,6 @@ describe('one field family (owner decision 2026-11-03)', () => {
       [`${KEYBOARD} .chat-send-btn:focus-visible`, BASE],
       [`${KEYBOARD} .clearable-editor-button:focus-visible`, BASE],
       ['.setup-code-label', BASE],
-      ['.sync-col-label', BASE],
       ['.sync-col-value', BASE],
       [SYNC_INVALID, BASE],
       [JOIN_INVALID, BASE],
@@ -755,14 +746,12 @@ describe('the design-system page mirrors the field family', () => {
         '.setup-code-label',
         ['width', 'margin-bottom', 'font-size', 'color', 'font-weight', 'text-align'],
       ],
-      ['.sync-col-label', BASE, '.sync-col-label', all('.sync-col-label', BASE)],
       [
-        '.sync-manual-display',
+        '.sync-manual-input-wrapper',
         BASE,
-        '.sync-manual-display',
-        ['display', 'flex-direction', 'align-items', 'gap', 'margin'],
+        '.sync-manual-input-wrapper',
+        ['margin-bottom', 'padding-bottom'],
       ],
-      ['.sync-manual-input-wrapper', BASE, '.sync-manual-input-wrapper', ['padding-bottom']],
       [
         '.setup-join-input',
         BASE,
@@ -889,9 +878,7 @@ describe('the design-system page mirrors the field family', () => {
     expect(drift).toEqual([]);
     // No label on the page goes back to uppercase, tracking or a fade.
     const dressed = PAGE_RULES.filter((found) =>
-      found.selectors.some((selector) =>
-        /\.(?:setup-code-label|sync-col-label)(?![\w-])/u.test(selector),
-      ),
+      found.selectors.some((selector) => /\.setup-code-label(?![\w-])/u.test(selector)),
     ).flatMap((found) =>
       Object.entries(found.declarations)
         .filter(

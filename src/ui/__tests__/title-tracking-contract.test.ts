@@ -70,8 +70,8 @@ const POSITIVE_TRACKING: Readonly<Record<string, { value: string; reason: string
     reason: 'The PIN placeholder dashes.',
   },
   'css/style.css .dialog-input-segment': { value: '0.12em', reason: 'Room PIN entry digits.' },
-  // Owner decision (2026-11-03, the input system): the labels above a field
-  // (.setup-code-label, .sync-col-label) are sentence case at normal tracking
+  // Owner decision (2026-11-03, the input system): the label above a field
+  // (.setup-code-label) is sentence case at normal tracking
   // (README: do not rely on extreme tracking or uppercase for hierarchy).
   'css/style.css .setup-join-input': { value: '0.12em', reason: 'Invite code entry digits.' },
   'css/style.css .invite-meta-label': {

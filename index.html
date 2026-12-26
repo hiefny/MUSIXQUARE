@@ -4369,11 +4369,10 @@
 
     <div class="manual-sync-overlay" id="manual-sync-overlay" aria-hidden="true">
       <div
-        class="sync-glass-panel"
+        class="dialog sync-glass-panel"
         role="dialog"
         aria-modal="true"
-        aria-label="Sync"
-        data-i18n-aria-label="common.sync"
+        aria-labelledby="manual-sync-title"
       >
         <div class="sync-scroll-frame">
           <div
@@ -4382,29 +4381,29 @@
             data-custom-scroll-contained
             data-custom-scroll-gutter
           >
-            <div class="sync-manual-display">
-              <span class="sync-col-label" data-i18n="player.manual_sync_label">Manual sync (ms)</span>
-              <div class="chat-input-wrapper sync-manual-input-wrapper">
-                <div
-                  class="chat-input sync-col-value sync-manual-input"
-                  id="manual-sync-value"
-                  contenteditable="true"
-                  tabindex="0"
-                  role="textbox"
-                  aria-label="Manual sync (ms)"
-                  data-i18n-aria-label="player.manual_sync_label"
-                  aria-describedby="manual-sync-range-hint manual-sync-direction-hint"
-                  data-placeholder="0"
-                  inputmode="text"
-                  enterkeyhint="done"
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                ></div>
-                <span id="manual-sync-range-hint" hidden>-9999 … +9999 ms</span>
-              </div>
-              <p class="sync-direction-hint" id="manual-sync-direction-hint" data-i18n="player.manual_sync_hint">Press + if this device sounds late, or - if it sounds early</p>
+            <div class="dialog-header">
+              <span class="dialog-title" id="manual-sync-title" data-i18n="player.manual_sync_label">Manual sync (ms)</span>
+            </div>
+            <p class="dialog-message sync-direction-hint" id="manual-sync-direction-hint" data-i18n="player.manual_sync_hint">Press + if this device sounds late, or - if it sounds early</p>
+            <div class="chat-input-wrapper sync-manual-input-wrapper">
+              <div
+                class="chat-input sync-col-value sync-manual-input"
+                id="manual-sync-value"
+                contenteditable="true"
+                tabindex="0"
+                role="textbox"
+                aria-label="Manual sync (ms)"
+                data-i18n-aria-label="player.manual_sync_label"
+                aria-describedby="manual-sync-range-hint manual-sync-direction-hint"
+                data-placeholder="0"
+                inputmode="text"
+                enterkeyhint="done"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+              ></div>
+              <span id="manual-sync-range-hint" hidden>-9999 … +9999 ms</span>
             </div>
             <div class="sync-nudge-row">
               <button class="sync-nudge-btn" id="btn-nudge-minus10" aria-label="-10 ms" aria-describedby="manual-sync-direction-hint">-10</button>

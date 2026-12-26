@@ -162,7 +162,7 @@ for (const theme of ['dark', 'light'] as const) {
 
     await sync.click();
     await expect(overlay).toHaveClass(/demo-settings-open/);
-    await expect(panel).toHaveAttribute('aria-label', 'Sync');
+    await expect(panel).toHaveAccessibleName('Manual sync (ms)');
     await expect(panel).toHaveCSS('opacity', '1');
     await expect(panel.locator('[data-demo-play]')).toHaveCount(0);
     await expect(panel.locator('.sync-nudge-row')).toBeVisible();
@@ -337,6 +337,45 @@ test('keeps the manual sync value field in view while the keyboard is open on sh
   await page.setViewportSize({ width: 360, height: 640 });
   await editor.focus();
   const portrait = await layout();
+  // A keyboard that covers the page instead (src/core/platform.ts) leaves a
+  // 360x640 phone 340px: the title, the field, the nudges and the pair all
+  // stay in view there, and the panel keeps 12px from both ends.
+  const cover = (overlap: number) =>
+    root.evaluate((element, height) => {
+      element.classList.toggle('keyboard-open', height > 0);
+      element.style.setProperty('--keyboard-overlap', `${height}px`);
+    }, overlap);
+  await cover(300);
+  const covered = await layout();
+  const nudges = (await page.locator('#manual-sync-overlay .sync-nudge-row').boundingBox())!;
+  await page.screenshot({ path: testInfo.outputPath('demo-sync-keyboard-covering.png') });
+  await cover(0);
+  // The narrowest phone with a two-line title and a stacked pair, as in Tamil:
+  // the field stays whole and the panel scrolls to the pair.
+  await page.setViewportSize({ width: 320, height: 568 });
+  const setCopy = (title: string, reset: string) =>
+    page.evaluate(
+      ([titleText, resetText]) => {
+        document.getElementById('manual-sync-title')!.textContent = titleText!;
+        document.getElementById('btn-auto-sync')!.textContent = resetText!;
+      },
+      [title, reset],
+    );
+  await setCopy('Manual sync of the sound (ms)', 'Auf null zurücksetzen');
+  await cover(300);
+  const stacked = await layout();
+  await cover(0);
+  await setCopy('Manual sync (ms)', 'Reset');
+  await page.setViewportSize({ width: 360, height: 640 });
+  expect(stacked.pair.bottom - stacked.pair.top).toBeGreaterThan(100);
+  expect(stacked.editor.top).toBeGreaterThanOrEqual(stacked.body.top);
+  expect(stacked.editor.bottom).toBeLessThanOrEqual(stacked.body.bottom);
+  expect(stacked.editor.bottom).toBeLessThanOrEqual(stacked.panel.bottom);
+  expect(covered.panel.top).toBeGreaterThanOrEqual(12);
+  expect(covered.panel.bottom).toBeLessThanOrEqual(340 - 12);
+  expect(covered.editor.top).toBeGreaterThanOrEqual(covered.body.top);
+  expect(nudges.y + nudges.height).toBeLessThanOrEqual(covered.body.bottom);
+  expect(covered.pair.bottom).toBeLessThanOrEqual(covered.panel.bottom);
   await page.setViewportSize({ width: 360, height: 330 });
   await root.evaluate((element) => element.classList.add('keyboard-open'));
   const shrunk = await layout();

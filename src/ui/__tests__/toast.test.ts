@@ -778,6 +778,38 @@ describe('showToast', () => {
     expect(msgEl.innerText).toBe('Second');
   });
 
+  it('stands above what its message asks for where it would lie over it', () => {
+    const toast = document.getElementById('toast')!;
+    const field = document.createElement('div');
+    document.body.append(field);
+    const place = (top: number, bottom: number): void => {
+      field.getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
+    };
+    Object.defineProperty(toast, 'offsetTop', { value: 380, configurable: true });
+    Object.defineProperty(toast, 'offsetHeight', { value: 78, configurable: true });
+
+    // Its usual place ends at 458px: 8px above a field at 360px is 106px up.
+    place(360, 430);
+    showToast('No camera permission', { above: field });
+    expect(toast.style.marginBottom).toBe('106px');
+    // The next toast is back at the usual place.
+    showToast('Copied');
+    expect(toast.style.marginBottom).toBe('');
+    // Nothing moves where the two do not meet.
+    for (const [top, bottom] of [
+      [280, 380],
+      [458, 530],
+    ] as const) {
+      place(top, bottom);
+      showToast('No camera permission', { above: field });
+      expect(toast.style.marginBottom).toBe('');
+    }
+    // It never leaves the screen.
+    place(20, 460);
+    showToast('No camera permission', { above: field });
+    expect(toast.style.marginBottom).toBe('380px');
+  });
+
   it('falls back to console.info when DOM elements missing', () => {
     document.body.innerHTML = '';
     const spy = vi.spyOn(console, 'info').mockImplementation(() => {});

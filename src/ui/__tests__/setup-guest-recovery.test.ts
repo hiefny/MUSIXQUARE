@@ -344,13 +344,26 @@ describe('guest setup recovery', () => {
     ['camera-start-stalled', 'setup.camera_stream_stalled'],
   ])('keeps the camera toast for %s', (reason, message) => {
     startGuestFlow();
+    const field = document.createElement('div');
+    field.className = 'setup-code-area-bottom';
+    const input = document.getElementById('setup-join-code')!;
+    input.replaceWith(field);
+    field.append(input);
+    input.blur();
 
     mocks.scannerCallbacks?.onError?.(reason);
 
     expect(mocks.showToast).toHaveBeenCalledOnce();
     expect(mocks.showToast.mock.calls[0]?.[0]).toBe(message);
     // Two lines, the second with what to do instead, need the time to be read.
-    expect(mocks.showToast.mock.calls[0]?.[1]).toEqual({ durationMs: 6000 });
+    // The message sends the person to the code field: it stays clear of it and
+    // goes as soon as they are there.
+    const options = mocks.showToast.mock.calls[0]?.[1];
+    expect(options.durationMs).toBe(6000);
+    expect(options.above.commonAncestorContainer).toBe(field);
+    expect(options.signal.aborted).toBe(false);
+    input.focus();
+    expect(options.signal.aborted).toBe(true);
   });
 
   it('does not admit a canceled attempt after its late activation proof', async () => {

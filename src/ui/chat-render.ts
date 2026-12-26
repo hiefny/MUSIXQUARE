@@ -15,6 +15,7 @@ import { PEER_NAME_PREFIX } from '../core/constants.ts';
 import { escapeHtml, escapeAttr } from './dom.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
+import { isolateBidi } from '../i18n/bidi.ts';
 import { t } from '../i18n/index.ts';
 import type { I18nKey } from '../i18n/ko.ts';
 import type {
@@ -573,7 +574,8 @@ function rewriteSystemRow(group: HTMLElement, text: string, timeStr: string): vo
   const textNode = group.querySelector<HTMLElement>('.chat-text');
   if (textNode) {
     textNode.dir = document.documentElement.dir;
-    textNode.textContent = text;
+    textNode.replaceChildren();
+    appendIsolatedText(textNode, text);
     applyUserTextFontFallback(textNode, text);
   }
   const timeNode = group.querySelector<HTMLElement>('.chat-time');
@@ -597,7 +599,13 @@ function joinTrackAddition(
   if (!last || !(group instanceof HTMLElement)) return false;
   if (last.notice.name !== notice.name || now - last.at > ADDITION_GAP_MS) return false;
   const total = { ...last.notice, count: last.notice.count + notice.count };
-  rewriteSystemRow(group, t('chat.tracks_added_named', { ...total }), timeStr);
+  const name = isolateBidi(total.name);
+  const title = isolateBidi(total.title);
+  rewriteSystemRow(
+    group,
+    t('chat.tracks_added_named', { name, title, count: total.count }),
+    timeStr,
+  );
   additionRows.set(group, { notice: total, at: now });
   return true;
 }

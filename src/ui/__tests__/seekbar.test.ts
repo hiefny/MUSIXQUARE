@@ -1466,6 +1466,20 @@ describe('initSeekBar playback mode gates', () => {
       expect(getState('player.isSeeking')).toBe(false);
     });
 
+    it('asks the host for more than the present that this device knows', () => {
+      // The host's iframe can know a later one, and it limits what is past its own.
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', { open: true } as DataConnection);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['playback.control']);
+      setState('playback.activity', 'paused');
+      tick(START + 100);
+      word().click();
+      expect(seekTo).toHaveBeenCalledOnce();
+      expect(vi.mocked(seekTo).mock.lastCall![0]).toBeGreaterThan(HEAD + 20);
+      expect(slider().value).toBe(String(HEAD));
+    });
+
     it('loads the present again by its word only while the live rests', () => {
       tick(HEAD);
       word().click();

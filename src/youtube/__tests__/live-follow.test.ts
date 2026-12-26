@@ -19,7 +19,11 @@ import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { stopYouTubeMode } from '../player.ts';
 import { resetYouTubeModuleState } from '../_state.ts';
 import { guestRendezvousSync, resetYouTubeSyncState } from '../sync.ts';
-import { YOUTUBE_LIVE_START_BEHIND_HEAD_SEC } from '../constants.ts';
+import {
+  YOUTUBE_LIVE_PRESENT_TOLERANCE_SEC,
+  YOUTUBE_LIVE_SEGMENT_SEC,
+  YOUTUBE_LIVE_START_BEHIND_HEAD_SEC,
+} from '../constants.ts';
 import {
   knowsYouTubeTimeline,
   limitYouTubeSeek,
@@ -61,6 +65,11 @@ let LIVE = RIGHT_LENGTH;
 const FIRST = '90000000-0000-4000-8000-000000000021' as QueueItemId;
 const NEXT = '90000000-0000-4000-8000-000000000022' as QueueItemId;
 const VIDEO = 'liveTrack01';
+/** The furthest behind the broadcast that a room at its present stays, its newest part unheard of. */
+const AT_PRESENT_SEC =
+  YOUTUBE_LIVE_START_BEHIND_HEAD_SEC +
+  YOUTUBE_LIVE_PRESENT_TOLERANCE_SEC +
+  YOUTUBE_LIVE_SEGMENT_SEC;
 const startFakeClock = createFakeClockStarter(Date.UTC(2026, 11, 26, 0, 0, 0));
 let rig: StandardRig | null = null;
 
@@ -187,7 +196,7 @@ describe.each(LENGTHS)('a host whose iframe names %s plays past it', (_length, o
 
     const behind = live.head() - fake.getCurrentTime();
     expect(behind).toBeGreaterThanOrEqual(YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
-    expect(behind).toBeLessThan(20);
+    expect(behind).toBeLessThan(AT_PRESENT_SEC);
     for (const { frame } of current.sent) {
       if (typeof frame.time === 'number') expect(frame.time).toBeLessThan(live.head());
     }
@@ -211,7 +220,7 @@ describe.each(LENGTHS)('a host whose iframe names %s plays past it', (_length, o
     expect(fake.playerInfo?.progressState?.seekableEnd).toBeLessThan(live.head() - 55);
     const present = readYouTubeLiveTimeline(fake)!.head;
     expect(live.head() - present).toBeGreaterThanOrEqual(YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
-    expect(live.head() - present).toBeLessThan(20);
+    expect(live.head() - present).toBeLessThan(AT_PRESENT_SEC);
 
     if (sentToPresent) bus.emit('youtube:seek-to', present);
     await current.advanceTo(90_000);
@@ -221,7 +230,7 @@ describe.each(LENGTHS)('a host whose iframe names %s plays past it', (_length, o
 
     expect(fake.__state).toBe(1);
     const behind = live.head() - fake.getCurrentTime();
-    if (sentToPresent) expect(behind).toBeLessThan(20);
+    if (sentToPresent) expect(behind).toBeLessThan(AT_PRESENT_SEC);
     else expect(fake.getCurrentTime()).toBeLessThan(pausedAt + 11);
     const said = current.sent.findLast(({ frame }) => frame.type === MSG.YOUTUBE_SYNC)!;
     expect(
@@ -247,7 +256,7 @@ describe.each(LENGTHS)('a host whose iframe names %s plays past it', (_length, o
       expect(fake.playerInfo?.progressState?.seekableEnd).toBeLessThan(live.head() - 35);
       const present = readYouTubeLiveTimeline(fake)!.head;
       expect(live.head() - present).toBeGreaterThanOrEqual(YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
-      expect(live.head() - present).toBeLessThan(20);
+      expect(live.head() - present).toBeLessThan(AT_PRESENT_SEC);
 
       bus.emit('youtube:seek-to', present);
       await current.advanceTo(122_000);
@@ -255,7 +264,7 @@ describe.each(LENGTHS)('a host whose iframe names %s plays past it', (_length, o
       expect(fake.__state).toBe(1);
       const behind = live.head() - fake.getCurrentTime();
       expect(behind).toBeGreaterThanOrEqual(YOUTUBE_LIVE_START_BEHIND_HEAD_SEC);
-      expect(behind).toBeLessThan(20);
+      expect(behind).toBeLessThan(AT_PRESENT_SEC);
       const said = current.sent.findLast(({ frame }) => frame.type === MSG.YOUTUBE_SYNC)!;
       expect(
         live.head() - (current.now() - said.at) / 1000 - (said.frame.time as number),
@@ -291,6 +300,74 @@ describe.each(LENGTHS)('a host whose iframe names %s plays past it', (_length, o
 
       expect(getState('sync.youtubeCoordinatorAppliedOffset')).toBeCloseTo(offset, 1);
       expect(Math.abs(roomLead() - before)).toBeLessThan(0.3);
+    },
+  );
+
+  /** Where the room and its guests were sent, in its own iframe and by a frame. */
+  const placesAskedSince = (current: StandardRig, from: number) => [
+    ...current
+      .iframe()
+      .__log.slice(from)
+      .flatMap(({ op, args }) => (op === 'seekTo' ? [args![0] as number] : [])),
+    ...current.sent.flatMap(({ frame }) => (typeof frame.time === 'number' ? [frame.time] : [])),
+  ];
+
+  it.each([
+    ['rests', false],
+    ['plays an old part that its iframe loaded long ago', true],
+  ])(
+    'goes to the present with Previous while it %s, never to its oldest part',
+    async (_case, plays) => {
+      const current = await setUp('host');
+      const fake = current.iframe();
+      const live = makeIframeLive(fake, { ...LIVE, loadsAhead: plays });
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(10_000);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(45_000);
+      if (plays) bus.emit('youtube:toggle-play');
+      await current.advanceTo(65_000);
+      const before = fake.getCurrentTime();
+      const calls = fake.__log.length;
+      current.sent.length = 0;
+
+      const answered = vi.fn();
+      bus.emit('youtube:try-prev-internal', answered);
+      await current.advanceTo(77_000);
+
+      expect(answered).toHaveBeenCalledExactlyOnceWith(true);
+      expect(Math.min(...placesAskedSince(current, calls))).toBeGreaterThan(before - 1);
+      expect(fake.__state).toBe(1);
+      expect(live.head() - fake.getCurrentTime()).toBeLessThan(AT_PRESENT_SEC);
+    },
+  );
+
+  it.each([0, 0.5, -0.5])(
+    'names no old place to anybody when Play follows long after it was sent to the present (offset %s s)',
+    async (offset) => {
+      const current = await setUp('host');
+      const fake = current.iframe();
+      const live = makeIframeLive(fake, { ...LIVE, loadsAhead: true });
+      fake.getPlaylistIndex = () => -1;
+      await import('../standard-host-manual-offset-runtime.ts');
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(8_000);
+      if (offset) bus.emit('youtube:set-coordinator-manual-offset', offset, 'committed');
+      await current.advanceTo(16_000);
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(80_000);
+      const before = fake.getCurrentTime();
+      bus.emit('youtube:seek-to', readYouTubeLiveTimeline(fake)!.head);
+      await current.advanceTo(100_000);
+      const calls = fake.__log.length;
+      current.sent.length = 0;
+
+      bus.emit('youtube:toggle-play');
+      await current.advanceTo(112_000);
+
+      expect(Math.min(...placesAskedSince(current, calls))).toBeGreaterThan(before - 1);
+      expect(fake.__state).toBe(1);
+      expect(live.head() - fake.getCurrentTime()).toBeLessThan(AT_PRESENT_SEC);
     },
   );
 
@@ -507,6 +584,14 @@ describe('a position in a live', () => {
     expect(reachYouTubePosition(fixed, 4_900)).toBe(5_001);
     // It does not say where its newest part ends, so the seek itself answers.
     expect(reachYouTubePosition(firstMoments, 5_010)).toBe(5_010);
+    // Nor does this one, but it named one twelve seconds ago: two more can have come.
+    const late = player(4_900, { seekableEnd: 5_000, duration: 8_600 });
+    readYouTubeLiveTimeline(late);
+    vi.setSystemTime(Date.now() + 12_000);
+    late.getCurrentTime = () => 5_006;
+    Object.assign(late.playerInfo.progressState, { seekableEnd: 5_006 });
+    expect(reachYouTubePosition(late, 5_009)).toBe(5_009);
+    expect(reachYouTubePosition(late, 5_011)).toBe(5_006);
   });
 
   it('is at the right end of the bar up to ten seconds late, and no later', () => {
@@ -517,6 +602,9 @@ describe('a position in a live', () => {
     });
     // Ten seconds back from there.
     expect(readYouTubeLiveTimeline(player(4_979, { seekableEnd: 5_000 }))?.head).toBe(4_990);
+    // One that began seconds ago offers no other place yet.
+    const young = player(1_007, { seekableEnd: 1_008 });
+    expect(readYouTubeLiveTimeline(young)).toEqual({ start: 1_007, head: 1_007 });
   });
 
   it('goes on with the clock while the iframe hears of no new part', () => {
@@ -537,6 +625,11 @@ describe('a position in a live', () => {
     resting.getVideoData = () => ({ video_id: 'otherLive01', isLive: true });
     Object.assign(resting.playerInfo.progressState, { seekableEnd: 4_950, duration: 4_950 });
     expect(headAfter(0)).toBe(4_940);
+    // One that plays at its head has named no part of its own yet.
+    resting.getVideoData = () => ({ video_id: 'otherLive02', isLive: true });
+    resting.getCurrentTime = () => 3_001;
+    Object.assign(resting.playerInfo.progressState, { seekableEnd: 3_001, duration: 3_000 });
+    expect(headAfter(0)).toBe(3_001);
   });
 
   it('can be placed as soon as the iframe knows its window', () => {

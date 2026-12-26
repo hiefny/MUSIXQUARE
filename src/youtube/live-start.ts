@@ -115,8 +115,8 @@ interface NamedPart {
 const namedParts = new WeakMap<object, NamedPart>();
 
 /**
- * The newest part this iframe named, or null while it has named none. Near the
- * head, one that gives the length wrong names only the place it plays.
+ * The newest part this iframe named, or null while it has named none. One that
+ * gives the length wrong names only the place it plays while near the head.
  */
 function readNamedPart(player: YouTubeLivePlayer, window: YouTubeLiveWindow): NamedPart | null {
   const answers = player.playerInfo;
@@ -124,9 +124,10 @@ function readNamedPart(player: YouTubeLivePlayer, window: YouTubeLiveWindow): Na
   const videoId = player.getVideoData?.()?.video_id ?? '';
   const last = namedParts.get(answers);
   const known = last?.videoId === videoId ? last : null;
-  const isNamed = window.head - (player.getCurrentTime?.() ?? 0) >= 1;
-  if (!isNamed || known?.end === window.head) return known;
-  const part = { videoId, end: window.head, atMs: Date.now() };
+  const playsBehind = window.head - (player.getCurrentTime?.() ?? 0) >= 1;
+  const end = readNewestPartEnd(player) ?? (playsBehind ? window.head : null);
+  if (end === null || known?.end === end) return known;
+  const part = { videoId, end, atMs: Date.now() };
   namedParts.set(answers, part);
   return part;
 }
@@ -138,11 +139,18 @@ function readNamedPart(player: YouTubeLivePlayer, window: YouTubeLiveWindow): Na
  */
 function readHeadNow(player: YouTubeLivePlayer, window: YouTubeLiveWindow): number {
   const part = readNamedPart(player, window);
-  return part ? Math.max(window.head, part.end + elapsedSec(part)) : window.head;
+  return part ? part.end + elapsedSec(part) : window.head;
 }
 
 function elapsedSec(part: NamedPart): number {
   return Math.max(0, Date.now() - part.atMs) / 1000;
+}
+
+/** Whether a live has surely not broadcast `seconds` yet, by the clock. */
+export function isPastYouTubeLiveHead(player: YouTubeLivePlayer, seconds: number): boolean {
+  const window = readYouTubeLiveWindow(player);
+  const part = window && readNamedPart(player, window);
+  return part !== null && seconds > part.end + elapsedSec(part);
 }
 
 /**

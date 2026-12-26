@@ -4,8 +4,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { t } from '../../i18n/index.ts';
+import { markStandardRoomAuthorityConfirmed } from '../../rooms/authority.ts';
+import type { DataConnection } from '../../types/index.ts';
 import { __resetModalStackForTests, whenBackSurfaceSettled } from '../dom.ts';
 
 const { switchPlaylist, transferTracks, showToast } = vi.hoisted(() => ({
@@ -262,6 +265,20 @@ describe('an open playlist switcher', () => {
     expect(rows().some((row) => row.hasAttribute('aria-describedby'))).toBe(false);
     expect(message.textContent).toBe(t('playlist.slots_subtitle'));
     expect(message.classList.contains('is-reason')).toBe(false);
+  });
+
+  it('stops saying that the right is being checked once the answer is no', async () => {
+    const link = { open: true, peer: 'host' } as DataConnection;
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', link);
+    const { openPlaylistSlotsDialog } = await import('../playlist-slots-dialog.ts');
+    openPlaylistSlotsDialog();
+    const message = document.getElementById('playlist-slots-message')!;
+    expect(message.textContent).toBe(t('toast.media_management_checking'));
+    // The answer for a plain participant changes no value the room keeps.
+    markStandardRoomAuthorityConfirmed(link);
+    bus.emit('network:role-badge-update');
+    expect(message.textContent).toBe(t('toast.media_management_required'));
   });
 });
 

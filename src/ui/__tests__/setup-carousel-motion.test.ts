@@ -604,6 +604,85 @@ describe('onboarding carousel motion preference', () => {
     expect(motion.reducedQuery.removeListener).toHaveBeenCalledOnce();
   });
 
+  it('widens the slides, moves them closer, then leaves their text out, while they would end under the actions', () => {
+    renderCarouselFixture();
+    const area = document.getElementById('setup-welcome-area')!;
+    const slides = document.getElementById('ob-slider-viewport')!;
+    const dots = document.getElementById('ob-dots')!;
+    let resized = (): void => undefined;
+    const observed: Element[] = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe = (element: Element) => observed.push(element);
+        disconnect = disconnect;
+      },
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    // The step area is 300px high from 40px on. The dots end 30px below the
+    // text. A wider text is 20px shorter, closer together everything is 40px
+    // shorter, and without text 100px.
+    let room = 300;
+    let textEnd = 300;
+    const has = (name: string) => area.classList.contains(name);
+    const end = () =>
+      textEnd -
+      (has('is-wide') ? 20 : 0) -
+      (has('is-tight') ? 40 : 0) -
+      (has('has-no-text-room') ? 100 : 0);
+    Object.defineProperty(area, 'clientHeight', { configurable: true, get: () => room });
+    area.getBoundingClientRect = () => ({ top: 40 }) as DOMRect;
+    slides.getBoundingClientRect = () => ({ bottom: end() }) as DOMRect;
+    dots.getBoundingClientRect = () => ({ bottom: end() + 30 }) as DOMRect;
+    const state = () =>
+      ['is-wide', 'is-tight', 'has-no-text-room'].filter((name) => area.classList.contains(name));
+
+    const controller = new AbortController();
+    onTestFinished(() => controller.abort());
+    initObCarousel(controller.signal);
+    expect(observed).toEqual([area]);
+    resized();
+    expect(state()).toEqual([]);
+    // Each longer language gives up a little more.
+    textEnd = 330;
+    bus.emit('i18n:changed', 'es');
+    expect(state()).toEqual(['is-wide']);
+    textEnd = 370;
+    bus.emit('i18n:changed', 'de');
+    expect(state()).toEqual(['is-wide', 'is-tight']);
+    // The text itself still fits: dots alone take none away.
+    textEnd = 400;
+    bus.emit('i18n:changed', 'ru');
+    expect(state()).toEqual(['is-wide', 'is-tight']);
+    textEnd = 405;
+    bus.emit('i18n:changed', 'ta');
+    expect(state()).toEqual(['has-no-text-room']);
+    // Not even the picture and the title fit at their own size.
+    textEnd = 420;
+    resized();
+    expect(state()).toEqual(['is-wide', 'is-tight', 'has-no-text-room']);
+    // A taller window has room for all of it.
+    room = 420;
+    resized();
+    expect(state()).toEqual([]);
+    // The wide layout moves the slides out of the step area.
+    room = 200;
+    resized();
+    expect(state()).not.toEqual([]);
+    document.body.append(document.getElementById('ob-slider-area')!);
+    resized();
+    expect(state()).toEqual([]);
+
+    controller.abort();
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
   it('moves the other way in a right-to-left document, follows a language change and mirrors the swipe', async () => {
     document.documentElement.setAttribute('dir', 'rtl');
     onTestFinished(() => document.documentElement.removeAttribute('dir'));

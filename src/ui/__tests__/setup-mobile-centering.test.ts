@@ -122,15 +122,12 @@ describe('short phone held upright', () => {
     expect(Number(shrink) * Number(basis)).toBeCloseTo(32, 1);
   });
 
-  it('leaves out the text only in the languages whose text would be cut', async () => {
-    const css = await block(
-      '(max-width: 359.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait)',
-    );
-    expect(css).toMatch(/\.ob-desc:is\([^{]*:lang\(ml\)[^{]*\{\s*display: none;/);
-    for (const fits of ['ko', 'en', 'ja', 'de', 'fr']) expect(css).not.toContain(`:lang(${fits})`);
-    expect(
-      await block('(max-width: 719.98px) and (max-height: 700px) and (orientation: portrait)'),
-    ).toMatch(/#setup-welcome-area \.ob-desc:lang\(ta\) \{\s*display: none;/);
+  it('keeps text that has no room for screen readers, whatever its language', async () => {
+    const css = await readFile('css/style.css', 'utf8');
+    const rule = css.match(/#setup-welcome-area\.has-no-text-room \.ob-desc \{([^}]*)\}/)?.[1];
+    expect(rule).toContain('clip-path: inset(50%);');
+    expect(rule).not.toMatch(/display: none|visibility: hidden/);
+    expect(css).not.toMatch(/\.ob-desc:(?:is\(\s*)?:?lang\(/);
   });
 
   it('draws the smaller picture from 660px down, below the 664px of a larger phone', async () => {

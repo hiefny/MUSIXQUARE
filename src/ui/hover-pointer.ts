@@ -224,17 +224,28 @@ function countKey(event: KeyboardEvent): 'navigates' | 'moves-focus' | 'field-ta
   return target && !isTextEntry(target) && movesWithArrows(target) ? 'navigates' : 'moves-focus';
 }
 
+/** The app's own scroll bar, or a browser's, which lies outside its element's client box. */
+function isOnScrollBar({ offsetX, offsetY }: PointerEvent, target: Element): boolean {
+  if (target.closest('.cscroll-track')) return true;
+  const { clientWidth, clientHeight, scrollWidth, scrollHeight } = target;
+  return (
+    (scrollHeight > clientHeight && (offsetX < 0 || offsetX > clientWidth)) ||
+    (scrollWidth > clientWidth && offsetY > clientHeight)
+  );
+}
+
 /**
  * Take away the blue mark over text a mouse selected (css/style.css lets it
  * select chat messages, dialog copy and the track's title). A browser does so
  * only for a press on selectable text, and most of the page is not. A press on
  * such text, on a field, or with another button keeps the browser's own way,
- * and so does a selection inside an editor.
+ * and so does a selection inside an editor. A press on a scroll bar scrolls and
+ * is no press on the page.
  */
 function clearSelectionOnPress(event: PointerEvent): void {
   if (event.pointerType !== 'mouse' || event.button !== 0) return;
   const target = event.target;
-  if (!(target instanceof Element) || isTextEntry(target)) return;
+  if (!(target instanceof Element) || isTextEntry(target) || isOnScrollBar(event, target)) return;
   const selection = window.getSelection();
   if (!selection || selection.isCollapsed) return;
   const anchor = selection.anchorNode;

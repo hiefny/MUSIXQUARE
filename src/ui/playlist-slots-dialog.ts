@@ -369,6 +369,9 @@ function bindDialogs(): void {
   bus.on('state:room.context', refreshSlots);
   bus.on('state:network.isOperator', refreshSlots);
   bus.on('state:network.standardRoomCapabilities', refreshSlots);
+  // An answer that takes no right away changes none of these, yet the reason
+  // is no longer that the right is being checked.
+  bus.on('network:role-badge-update', refreshSlots);
   // The markup names the message's usual text, which a new language puts back.
   bus.on('i18n:changed', refreshSlots);
 }

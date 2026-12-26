@@ -209,6 +209,44 @@ describe('hover pointer owner', () => {
     }
   });
 
+  it('keeps a text selection when a mouse presses a scroll bar', async () => {
+    installAnyHover(true);
+    const { initHoverPointer } = await freshHoverPointer();
+    initHoverPointer();
+    const page = document.createElement('div');
+    page.innerHTML = `
+      <p style="user-select: text">Some words</p>
+      <div class="cscroll-track" style="user-select: none">
+        <div class="cscroll-thumb" style="user-select: none"></div>
+      </div>
+      <div style="user-select: none">A list with the browser's own scroll bar</div>`;
+    document.body.append(page);
+    const list = page.lastElementChild!;
+    const size = { clientWidth: 100, scrollWidth: 100, clientHeight: 80, scrollHeight: 400 };
+    for (const [name, value] of Object.entries(size)) Object.defineProperty(list, name, { value });
+    const keptAfter = (target: Element, offsetX = 5) => {
+      window.getSelection()!.selectAllChildren(page.firstElementChild!);
+      const event = pointer('pointerdown', 'mouse');
+      Object.defineProperties(event, {
+        button: { value: 0 },
+        offsetX: { value: offsetX },
+        offsetY: { value: 5 },
+      });
+      target.dispatchEvent(event);
+      return !window.getSelection()!.isCollapsed;
+    };
+    try {
+      expect(keptAfter(page.querySelector('.cscroll-thumb')!)).toBe(true);
+      expect(keptAfter(page.querySelector('.cscroll-track')!)).toBe(true);
+      expect(keptAfter(list, 108)).toBe(true);
+      // Beside the list's own scroll bar, on the left in a right-to-left page.
+      expect(keptAfter(list, -4)).toBe(true);
+      expect(keptAfter(list, 50)).toBe(false);
+    } finally {
+      page.remove();
+    }
+  });
+
   it('mirrors only the primary button touch and clears it on release, interruption or blur', async () => {
     installAnyHover(true);
     const { initHoverPointer } = await freshHoverPointer();
@@ -1299,6 +1337,11 @@ describe('one keyboard gate for focus rings in the app stylesheets', () => {
     const ON_BLUE = '.chat-bubble.mine:not(.whisper) .chat-timestamp:focus-visible';
     expect(compactRulesFor(`${RING} ${ON_BLUE}`)).toEqual([
       { conditions: [], declarations: ['outline-color: white'] },
+      // A contrast theme fills the bubble with Highlight.
+      {
+        conditions: ['@media (forced-colors: active)'],
+        declarations: ['outline-color: HighlightText !important'],
+      },
     ]);
     const paler = selectorSites()
       .filter((site) => afterGate(site.selector, RING) !== null)

@@ -394,7 +394,11 @@ export function createPlaylistReorderController(
     beforeId: string | null,
     reveal = false,
   ): void {
-    if (currentBeforeId(sourceEntry) === beforeId) return;
+    if (currentBeforeId(sourceEntry) === beforeId) {
+      // Nothing moves, but the list may have been scrolled away from the row.
+      if (reveal) revealSource(sourceEntry, new Map());
+      return;
+    }
     const firstRects = captureEntryRects();
     clearAllEntryMotion();
     const savedScrollTop = scrollContainer.scrollTop;

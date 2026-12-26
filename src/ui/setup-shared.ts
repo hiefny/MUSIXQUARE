@@ -35,6 +35,9 @@ const OB_CAROUSEL_AUTOPLAY_DELAY_MS = 6000;
 const OB_CAROUSEL_FIRST_DWELL_MS = 3000;
 const OB_CAROUSEL_AUTOPLAY_TIMER = 'setup-ob-carousel-autoplay';
 const OB_CAROUSEL_SWIPE_THRESHOLD_PX = 50;
+/** What the slides give up first, one after the other (css/style.css). */
+const OB_FIT_CLASSES = ['is-wide', 'is-tight'] as const;
+const OB_NO_TEXT_ROOM_CLASS = 'has-no-text-room';
 /** Space left under an error line that a short screen scrolls into view. */
 const INLINE_ERROR_REVEAL_GAP_PX = 8;
 
@@ -695,6 +698,39 @@ function stopObCarouselForUser(): void {
 }
 
 /**
+ * On a small phone a long translation would end the slides' text, or push the
+ * dots below it, under the actions. The text then takes the space at its
+ * sides; next the picture gets smaller and all of it moves closer together.
+ * Where that is not enough the picture and the title stand without the text,
+ * which a screen reader still reads. Dots that alone have no room take no text
+ * away: a swipe turns the slides, and the area scrolls.
+ */
+function fitObSlides(): void {
+  const area = setupEl('setup-welcome-area');
+  const slides = setupEl('ob-slider-viewport');
+  const dots = setupEl('ob-dots');
+  if (!area || !slides || !dots) return;
+  area.classList.remove(...OB_FIT_CLASSES, OB_NO_TEXT_ROOM_CLASS);
+  // The two-column layout shows the slides in the panel beside this area.
+  if (!area.clientHeight || !area.contains(dots)) return;
+  const past = (element: Element): number =>
+    element.getBoundingClientRect().bottom -
+    area.getBoundingClientRect().top +
+    area.scrollTop -
+    area.clientHeight;
+  for (const name of OB_FIT_CLASSES) {
+    if (past(dots) <= 0) return;
+    area.classList.add(name);
+  }
+  // The slides are as high as the longest of their four texts, whose last line
+  // has about 3px of its own space below the letters.
+  if (past(dots) <= 0 || past(slides) <= 3) return;
+  area.classList.remove(...OB_FIT_CLASSES);
+  area.classList.add(OB_NO_TEXT_ROOM_CLASS);
+  if (past(dots) > 0) area.classList.add(...OB_FIT_CLASSES);
+}
+
+/**
  * Bind the welcome carousel for one setup-overlay lifetime.
  * Manual, focus, and touch interaction is a sticky stop for this welcome
  * visit. Hover and page visibility only suspend rotation temporarily.
@@ -852,15 +888,26 @@ export function initObCarousel(signal: AbortSignal): void {
     attributeFilter: ['dir'],
   });
 
+  // The area takes its size from the window, never from its content. Its first
+  // size arrives before the first paint, and so does each later one.
+  const welcome = setupEl('setup-welcome-area');
+  const welcomeResize =
+    welcome && typeof ResizeObserver === 'function' ? new ResizeObserver(fitObSlides) : null;
+  if (welcome) welcomeResize?.observe(welcome);
+  // A script's own fonts can arrive later and change the height of the text.
+  document.fonts?.addEventListener('loadingdone', fitObSlides, { signal });
+
   const unsubscribeLanguageChange = bus.on('i18n:changed', () => {
     // A language in the other writing direction moves the track the other
     // way; the current slide stays in view.
     placeObSliderWithoutMotion();
+    fitObSlides();
     updateObCarouselA11y();
   });
 
   const dispose = () => {
     directionObserver?.disconnect();
+    welcomeResize?.disconnect();
     unsubscribeLanguageChange();
     removeReducedMotionListener();
     clearObCarouselAutoplayTimer();

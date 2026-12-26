@@ -201,7 +201,11 @@ function readSetupLayout(area: Element, { earlierInsets, marginProbe }: ReadOpti
   };
 }
 
-async function openSetup(page: Page, viewport: { width: number; height: number }): Promise<void> {
+async function openSetup(
+  page: Page,
+  viewport: { width: number; height: number },
+  path = '/',
+): Promise<void> {
   await page.setViewportSize(viewport);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
@@ -228,7 +232,7 @@ async function openSetup(page: Page, viewport: { width: number; height: number }
   await page.route('https://static.cloudflareinsights.com/**', (route) =>
     route.fulfill({ contentType: 'application/javascript', body: '' }),
   );
-  await page.goto('/');
+  await page.goto(path);
   await waitForBootstrapReady(page);
   await expect(page.locator('#btn-setup-host')).toBeVisible();
   await page.evaluate(async () => {
@@ -493,6 +497,62 @@ test.describe('phone start screen language button', () => {
       expect(read.titleTop, label).toBe(read.cardContentTop);
       expect(read.viewBottom, label).toBe(read.cardContentBottom);
       expect(read.actionsBottom, label).toBe(read.cardContentBottom);
+    });
+  }
+
+  // Long translations need more height than small phones have there.
+  for (const language of ['de', 'el', 'hu', 'ml', 'ru', 'ta']) {
+    test(`shows the slides' text whole or not at all on small phones in ${language}`, async ({
+      page,
+    }) => {
+      await openSetup(page, { width: 375, height: 667 }, `/${language}/`);
+      for (const { width, height } of [
+        { width: 375, height: 667 },
+        // Measured again from the fitted slides.
+        { width: 375, height: 668 },
+        { width: 375, height: 553 },
+        { width: 360, height: 560 },
+        { width: 320, height: 568 },
+        { width: 390, height: 844 },
+      ]) {
+        await page.setViewportSize({ width, height });
+        // The slides are fitted in the frame that lays the new size out. A size
+        // read too early there would show itself a few frames later.
+        await page.evaluate(async () => {
+          for (let frame = 0; frame < 6; frame++) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+          }
+        });
+        await expect
+          .poll(
+            () =>
+              page.evaluate(() => {
+                const area = document.getElementById('setup-welcome-area')!;
+                const { bottom } = area.getBoundingClientRect();
+                const isCut = (element: Element | Range): boolean =>
+                  Math.round(element.getBoundingClientRect().bottom - bottom) > 0;
+                const isTextCut = [...area.querySelectorAll('.ob-desc')].some((text) => {
+                  const range = document.createRange();
+                  range.selectNodeContents(text);
+                  return isCut(range);
+                });
+                const isLeftOut = area.classList.contains('has-no-text-room');
+                const problems: string[] = [];
+                if ([...area.querySelectorAll('.ob-title')].some(isCut)) problems.push('title cut');
+                if (isTextCut && !isLeftOut) problems.push('text cut');
+                // With this much height every language keeps its text and the dots.
+                if (window.innerHeight >= 667 && isLeftOut) problems.push('text left out');
+                if (window.innerHeight >= 667 && isCut(area.querySelector('.ob-dots')!))
+                  problems.push('dots cut');
+                // An ordinary phone shows the slides as they are.
+                if (window.innerHeight >= 844 && area.matches('.is-wide, .is-tight'))
+                  problems.push('fitted');
+                return problems;
+              }),
+            `${width}x${height}`,
+          )
+          .toEqual([]);
+      }
     });
   }
 

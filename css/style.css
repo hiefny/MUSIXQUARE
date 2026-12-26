@@ -14734,32 +14734,44 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       margin-inline: -28px;
     }
   }
-  /* In these languages the slides' text still ends under the actions there,
-     and the dots with it: the picture and the title stand without it. The
-     Tamil text is the longest and does so on every short phone. */
-  @media (max-width: 359.98px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait) {
-    #setup-welcome-area
-      .ob-desc:is(
-        :lang(bg),
-        :lang(el),
-        :lang(es),
-        :lang(fil),
-        :lang(hu),
-        :lang(id),
-        :lang(kn),
-        :lang(ml),
-        :lang(pl),
-        :lang(pt),
-        :lang(ru),
-        :lang(uk)
-      ) {
-      display: none;
-    }
+  /* Where a long translation would still end the slides' text, or push the
+     dots, under the actions, src/ui/setup-shared.ts first lets the text reach
+     28px into both sides on any screen, then draws the slides' picture smaller
+     and everything closer. Where that is not enough it leaves the text out:
+     the picture and the title stand alone, and a screen reader still reads
+     it. */
+  #setup-welcome-area > .ob-slider-block,
+  #setup-welcome-area .ob-nav-row {
+    /* It measures right after each change, where the 0.01ms transition that
+       reduced motion puts on everything would still give the size before. */
+    transition-property: none;
   }
-  @media (max-width: 719.98px) and (max-height: 700px) and (orientation: portrait) {
-    #setup-welcome-area .ob-desc:lang(ta) {
-      display: none;
-    }
+  #setup-welcome-area.is-wide > .ob-slider-block {
+    width: auto;
+    margin-inline: -28px;
+  }
+  #setup-welcome-area.is-tight .ob-slide .ob-icon-circle {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12.5px;
+  }
+  #setup-welcome-area.is-tight .ob-icon-circle svg {
+    width: 22px;
+    height: 22px;
+  }
+  #setup-welcome-area.is-tight .ob-slide .ob-title {
+    margin-bottom: 4.5px;
+  }
+  #setup-welcome-area.is-tight .ob-nav-row {
+    margin-top: 9.5px;
+  }
+  #setup-welcome-area.has-no-text-room .ob-desc {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   /* A small phone held sideways keeps the one-column screens but has no height
      to spare: they give their empty margins to what the person came for. */

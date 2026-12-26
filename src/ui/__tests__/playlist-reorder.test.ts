@@ -888,6 +888,12 @@ describe('playlist reorder interaction controller', () => {
         press(key);
         expectInView();
       }
+      // The list is scrolled away from the first place, which no key leaves upward.
+      for (const key of ['ArrowUp', 'Home']) {
+        scroller.scrollTop = 68;
+        press(key);
+        expectInView();
+      }
       vi.unstubAllGlobals();
     },
   );

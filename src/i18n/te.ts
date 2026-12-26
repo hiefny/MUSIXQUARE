@@ -537,7 +537,7 @@ const te: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'స్క్రీన్‌సేవర్ తెరువు',
   'chat.cmd_d_filter': 'అనుచిత పదాల ఫిల్టర్',
   'chat.cmd_d_freeze': 'చాట్‌ను నిలిపివేయి',
-  'chat.cmd_d_slowmode': 'స్లో మోడ్ (0 = ఆఫ్)',
+  'chat.cmd_d_slowmode': 'స్లో మోడ్ (0\u00a0=\u00a0ఆఫ్)',
   'chat.cmd_d_w': 'ప్రైవేట్ సందేశం',
   'chat.cmd_d_notice': 'నోటీస్',
   'chat.cmd_d_nick': 'మారుపేరు మార్చు (సైన్ ఇన్ అవసరం)',

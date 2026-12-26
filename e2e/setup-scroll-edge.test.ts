@@ -59,7 +59,8 @@ const MARGIN_PROBE = 20;
 /**
  * The phone insets before this change, put back for a moment to compare
  * every box: the card's and the view's 28px each, none on the step areas,
- * the actions bar's own 28px.
+ * the actions bar's own 28px. That bar always filled its view, as the shorter
+ * one under 360px must look to do.
  */
 const EARLIER_PHONE_INSETS = `
   #setup-overlay .setup-card.full-screen,
@@ -72,6 +73,7 @@ const EARLIER_PHONE_INSETS = `
     padding-right: 0 !important;
   }
   #setup-overlay .setup-mobile-view > .ob-actions {
+    min-width: 100% !important;
     padding-left: 28px !important;
     padding-right: 28px !important;
   }

@@ -573,7 +573,7 @@ const it: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Apri salvaschermo',
   'chat.cmd_d_filter': 'Filtra parole inappropriate',
   'chat.cmd_d_freeze': 'Blocca la chat',
-  'chat.cmd_d_slowmode': 'Modalità lenta (0 = disattivata)',
+  'chat.cmd_d_slowmode': 'Modalità lenta (0\u00a0=\u00a0disattivata)',
   'chat.cmd_d_w': 'Invia messaggio privato',
   'chat.cmd_d_notice': 'Invia un avviso',
   'chat.cmd_d_nick': 'Cambia nickname (accesso richiesto)',

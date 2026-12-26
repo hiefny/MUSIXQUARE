@@ -342,8 +342,12 @@ export const KOREAN_ENGLISH_COPY_RULES: Readonly<Record<string, string>> = {
   'html:lang(ko) .chat-bubble':
     "the app's own chat notices and the messages: only line breaks change, so Korean words are kept whole; a longer word or link still wraps anywhere",
   'html:lang(ko) .chat-input': 'the text being typed breaks its lines like the message it becomes',
+  'html:lang(ko) .chat-yt-title':
+    'the video title on a link card breaks its lines like the messages around it',
   'html:lang(ko) .chat-pinned-notice-text':
     'the pinned notice breaks its lines like the full notice and its message',
+  'html:lang(ko) .sub-track-item.error':
+    'the failure row of an opened YouTube playlist keeps Korean words whole like the other notices',
 };
 
 /** A :lang() range matches its tag and every tag that extends it; '*' matches every tag. */

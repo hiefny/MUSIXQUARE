@@ -3605,7 +3605,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* The loading and hint rows do nothing, so only a video row and the failure
      row, which loads again, answer the pointer. A press paints the hover's fill
      for a finger too, as on a track row. */
-  .sub-track-item:not([data-sub-index], [data-action]) {
+  .sub-track-item:not([data-sub-index]):not([data-action]) {
     cursor: default;
   }
 
@@ -3664,6 +3664,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .sub-track-item.active .sub-name {
     font-weight: var(--font-weight-selected);
+  }
+
+  /* Two sentences on two lines of about the same length. */
+  .sub-track-item.error {
+    text-wrap: balance;
+  }
+
+  html:lang(ko) .sub-track-item.error {
+    word-break: keep-all;
   }
 
   .sub-track-item.loading {
@@ -5989,7 +5998,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .nav-item span {
     display: block;
-    max-width: 100%;
+    max-width: calc(100% + 0.2em);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -6002,6 +6011,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        the tab keeps its height. */
     padding-block: 0.3em;
     margin-block: -0.3em;
+    /* The same at the sides, where a last letter may reach past its width (a
+       tenth of the size in Malayalam). More would hang out of the tab under
+       the longest names. */
+    padding-inline: 0.1em;
+    margin-inline: -0.1em;
     /* Inactive text: adaptive.grey600 */
     color: #6b7684;
   }
@@ -6621,6 +6635,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Without a nickname the label asks for one, in words that may need a
      second line. */
   .account-dialog-title-edit-label.is-prompt {
+    /* Two lines fill the button; the room above and below stays outside them. */
+    margin-block: 0;
     overflow: visible;
     white-space: normal;
     text-align: start;
@@ -8549,8 +8565,16 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-sub);
     line-height: 1.6;
     word-break: keep-all;
-    /* No single word on a last line, for each of the lines the copy sets. */
-    text-wrap: pretty;
+  }
+
+  /* No single word on a last line, for each of the lines the copy sets. Only
+     where auto-phrase is known (Chromium): Safari's `pretty` also splits a line
+     that fits, because the text is as wide as its longest line. */
+  @supports (word-break: auto-phrase) {
+    .demo-step-copy p,
+    .ob-slide .ob-desc {
+      text-wrap: pretty;
+    }
   }
 
   .ob-slide .ob-icon-circle {
@@ -9576,6 +9600,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
      longer word or link still breaks, also where `anywhere` is unknown. */
   html:lang(ko) .chat-bubble,
   html:lang(ko) .chat-input,
+  html:lang(ko) .chat-yt-title,
   html:lang(ko) .chat-pinned-notice-text {
     word-break: keep-all;
     overflow-wrap: break-word;
@@ -10070,7 +10095,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .chat-cmd-ghost-hint {
+    min-width: 0;
+    overflow: hidden;
     color: var(--text-muted);
+    text-overflow: ellipsis;
     white-space: pre;
   }
 
@@ -13531,6 +13559,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     flex-wrap: wrap;
   }
 
+  /* Without spaces a Japanese label would break inside its word. */
+  html:lang(ja) .setup-card-mt-8-row > button {
+    word-break: keep-all;
+  }
+
   .setup-mt-0 {
     margin-top: 0;
   }
@@ -13540,6 +13573,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* YouTube preview text rows */
+  /* A title and its channel keep the order of their own scripts, but both
+     stand on the side where the page starts (css/rtl.css), as in the list. */
+  :is(.yt-preview-title, .yt-preview-channel, .yt-search-title, .yt-search-channel) {
+    text-align: left;
+  }
+
   .yt-preview-title {
     font-size: 13px;
     font-weight: var(--font-weight-title);

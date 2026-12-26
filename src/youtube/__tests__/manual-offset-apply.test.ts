@@ -5,6 +5,7 @@ import { MSG } from '../../core/constants.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { setPlaybackYouTubePlaying } from '../../player/ownership.ts';
+import { claimTrackLoadFailureNotice } from '../../player/track-load-notice.ts';
 import type { DataConnection } from '../../types/index.ts';
 import {
   incrementSessionId,
@@ -321,6 +322,15 @@ describe('the guest Sync button', () => {
     expect(player.getPlayerState()).toBe(1);
     expect(isLocalYouTubePaused()).toBe(false);
     expect(onComplete).toHaveBeenCalledOnce();
+  });
+
+  it('lets a player that still refuses the video say so again', () => {
+    heartbeat();
+    expect(claimTrackLoadFailureNotice(QUEUE_ID)).toBe(true);
+    guestRendezvousSync({ silent: true });
+    expect(claimTrackLoadFailureNotice(QUEUE_ID)).toBe(false);
+    press();
+    expect(claimTrackLoadFailureNotice(QUEUE_ID)).toBe(true);
   });
 
   it('keeps the own pause when there is no host position to join', () => {

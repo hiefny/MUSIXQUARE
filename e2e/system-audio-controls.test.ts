@@ -826,7 +826,7 @@ test('a cancelled share dialog keeps the picker open and the option ready again'
   await expect(overlay).toHaveClass(/\bactive\b/);
   await expect(label).toHaveAttribute('data-i18n', 'system_audio.button');
   await expect(label).toHaveText('System audio');
-  await expect(option).not.toHaveAttribute('aria-disabled');
+  await expect(option).toHaveAttribute('aria-disabled', 'false');
   await expect(option).toBeFocused();
   await expect(page.locator('#toast')).toContainText('Audio sharing was cancelled');
   // The picker stays on top, so the page under it, the toast included, is

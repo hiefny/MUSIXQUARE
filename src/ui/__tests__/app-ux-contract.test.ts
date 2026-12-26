@@ -842,6 +842,7 @@ describe('app UX markup contract', () => {
       '.help-desc',
       '.chat-bubble',
       '.chat-input',
+      '.chat-yt-title',
       '.chat-pinned-notice-text',
       '#dialog-overlay.dialog-reading .dialog-message',
       '.sync-direction-hint',

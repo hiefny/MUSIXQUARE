@@ -563,7 +563,7 @@ const nl: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Schermbeveiliging openen',
   'chat.cmd_d_filter': 'Scheldwoordenfilter',
   'chat.cmd_d_freeze': 'Chat vergrendelen',
-  'chat.cmd_d_slowmode': 'Langzame modus (0 = uit)',
+  'chat.cmd_d_slowmode': 'Langzame modus (0\u00a0=\u00a0uit)',
   'chat.cmd_d_w': 'Privébericht',
   'chat.cmd_d_notice': 'Aankondiging',
   'chat.cmd_d_nick': 'Bijnaam wijzigen (inloggen vereist)',

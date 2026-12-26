@@ -576,7 +576,7 @@ const fil: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Buksan ang screensaver',
   'chat.cmd_d_filter': 'Filter ng masasamang salita',
   'chat.cmd_d_freeze': 'I-freeze ang chat',
-  'chat.cmd_d_slowmode': 'Slow mode (0 = naka-off)',
+  'chat.cmd_d_slowmode': 'Slow mode (0\u00a0=\u00a0naka-off)',
   'chat.cmd_d_w': 'Pribadong mensahe',
   'chat.cmd_d_notice': 'Abiso',
   'chat.cmd_d_nick': 'Palitan ang palayaw (kailangang mag-sign in)',

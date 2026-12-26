@@ -121,6 +121,8 @@ export interface FakeYtPlayer {
    */
   __stateNotifyDelayMs: number | null;
   __onStateChange?: (event: FakeYtStateChangeEvent) => void;
+  /** The App's onError; the fake never calls it itself. */
+  __onError?: (event: FakeYtStateChangeEvent) => void;
   // YT IFrame API surface used by sync.ts / player.ts
   playVideo: () => void;
   pauseVideo: () => void;

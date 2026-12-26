@@ -537,7 +537,7 @@ const ar: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'فتح شاشة التوقف',
   'chat.cmd_d_filter': 'فلتر الألفاظ المسيئة',
   'chat.cmd_d_freeze': 'تجميد الدردشة',
-  'chat.cmd_d_slowmode': 'الوضع البطيء (0 = تعطيل)',
+  'chat.cmd_d_slowmode': 'الوضع البطيء (0\u00a0=\u00a0تعطيل)',
   'chat.cmd_d_w': 'رسالة خاصة',
   'chat.cmd_d_notice': 'إشعار',
   'chat.cmd_d_nick': 'تغيير الاسم المستعار (يتطلب تسجيل الدخول)',

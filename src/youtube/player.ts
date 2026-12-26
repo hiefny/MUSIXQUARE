@@ -440,6 +440,7 @@ import {
   getActivePlaylistSlot,
   updateInactivePlaylistItems,
 } from '../player/playlist-slots.ts';
+import { forgetTrackLoadFailureNotice } from '../player/track-load-notice.ts';
 
 // ─── Sub-module imports ────────────────────────────────────────────
 
@@ -3255,6 +3256,8 @@ export function initYouTube(): void {
       // Without a target, a device whose own video still loads cannot know
       // whether the press would pause the playing room.
       if (desiredPlaying === undefined && isYtLoadInProgress()) return;
+      // A video that still cannot play here is told again after a Play.
+      if (desiredPlaying !== false) forgetTrackLoadFailureNotice();
       // Explicit targets use existing play/pause messages so a stale operator
       // view cannot toggle a host that already reached the requested state.
       const queueItemId = getCurrentQueueItemId();

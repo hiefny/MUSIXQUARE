@@ -534,7 +534,7 @@ const pa: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'ਸਕ੍ਰੀਨਸੇਵਰ ਖੋਲ੍ਹੋ',
   'chat.cmd_d_filter': 'ਅਣਉਚਿਤ ਸ਼ਬਦਾਂ ਦਾ ਫ਼ਿਲਟਰ',
   'chat.cmd_d_freeze': 'ਚੈਟ ਰੋਕੋ',
-  'chat.cmd_d_slowmode': 'ਹੌਲੀ ਮੋਡ (0 = ਬੰਦ)',
+  'chat.cmd_d_slowmode': 'ਹੌਲੀ ਮੋਡ (0\u00a0=\u00a0ਬੰਦ)',
   'chat.cmd_d_w': 'ਨਿੱਜੀ ਸੁਨੇਹਾ',
   'chat.cmd_d_notice': 'ਸੂਚਨਾ',
   'chat.cmd_d_nick': 'ਉਪਨਾਮ ਬਦਲੋ (ਸਾਈਨ ਇਨ ਜ਼ਰੂਰੀ)',

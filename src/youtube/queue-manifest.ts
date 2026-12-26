@@ -52,21 +52,23 @@ export function playlistInfoMessages(
   ids: readonly string[],
   titles: readonly string[],
 ): [AnyProtocolMsg, ...AnyProtocolMsg[]] {
-  const parts: { index: number; title: string }[][] = [[]];
+  let part: { index: number; title: string }[] = [];
+  const parts = [part];
   let bytes = 0;
   titles.slice(0, ids.length).forEach((title, index) => {
     if (!title) return;
     // A UTF-16 unit takes at most three bytes.
     const size = title.length * 3 + TITLE_ENTRY_OVERHEAD_BYTES;
     if (bytes + size > PLAYLIST_TITLES_MESSAGE_MAX_BYTES) {
-      parts.push([]);
+      part = [];
+      parts.push(part);
       bytes = 0;
     }
     bytes += size;
-    parts.at(-1)!.push({ index, title });
+    part.push({ index, title });
   });
   const [first, ...rest] = parts;
-  const firstEnd = (first!.at(-1)?.index ?? -1) + 1;
+  const firstEnd = (first![first!.length - 1]?.index ?? -1) + 1;
   return [
     {
       type: MSG.YOUTUBE_PLAYLIST_INFO,

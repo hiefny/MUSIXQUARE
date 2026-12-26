@@ -2093,6 +2093,11 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
     expect(showToastMock).toHaveBeenCalledExactlyOnceWith('youtube.device_unavailable', KEEP);
     expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
     expect(nextTrack).not.toHaveBeenCalled();
+
+    // The heartbeats of the host start it again: the same refusal stays quiet.
+    handle.fireError(150);
+    handle.fireError(150);
+    expect(showToastMock).toHaveBeenCalledOnce();
   });
 });
 

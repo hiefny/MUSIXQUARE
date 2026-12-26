@@ -99,7 +99,9 @@ p {
 }
 
 :root:lang(ja) p {
+  white-space: pre-line;
   word-break: normal;
+  word-break: auto-phrase;
   line-break: strict;
   text-wrap: pretty;
 }

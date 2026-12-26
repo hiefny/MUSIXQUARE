@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { uploadFixtures } from './helpers/file-upload.ts';
 import { injectPeerServer } from './helpers/peer-server.ts';
 import { setupHostAndStart } from './helpers/setup-flow.ts';
@@ -18,6 +18,15 @@ async function playlistGeometry(
       header: header.getBoundingClientRect().height,
       list: list.getBoundingClientRect().top,
     };
+  });
+}
+
+/** A title's line, without the room its box adds above and below for marks. */
+function lineHeight(title: Locator): Promise<number> {
+  return title.evaluate((element) => {
+    const { paddingTop, paddingBottom } = getComputedStyle(element);
+    const room = Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom);
+    return element.getBoundingClientRect().height - room;
   });
 }
 
@@ -153,7 +162,7 @@ for (const [language, fonts] of [
         }, slotState);
         await expect(page.locator(title)).toBeVisible();
         const titleBefore = await titleBaseline(page.locator(title));
-        const lineBefore = (await page.locator(title).boundingBox())!.height;
+        const lineBefore = await lineHeight(page.locator(title));
         const before = await playlistGeometry(page);
         // The row is taller than 36px, or this case proves nothing.
         expect(before.header, variant).toBeGreaterThan(80.5);
@@ -161,7 +170,7 @@ for (const [language, fonts] of [
         await page.locator('.btn-playlist-select').first().click();
         await expect(selectionTitle).toBeVisible();
         const titleDuring = await titleBaseline(selectionTitle);
-        const lineDuring = (await selectionTitle.boundingBox())!.height;
+        const lineDuring = await lineHeight(selectionTitle);
         const during = await playlistGeometry(page);
         await page.locator('[data-selection-action="cancel"]').click();
         await expect(selectionTitle).toBeHidden();

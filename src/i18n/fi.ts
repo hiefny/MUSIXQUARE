@@ -559,7 +559,7 @@ const fi: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Avaa näytönsäästäjä',
   'chat.cmd_d_filter': 'Kirosanasuodatin',
   'chat.cmd_d_freeze': 'Jäädytä chat',
-  'chat.cmd_d_slowmode': 'Hidas tila (0 = pois)',
+  'chat.cmd_d_slowmode': 'Hidas tila (0\u00a0=\u00a0pois)',
   'chat.cmd_d_w': 'Yksityisviesti',
   'chat.cmd_d_notice': 'Ilmoitus',
   'chat.cmd_d_nick': 'Vaihda nimimerkki (vaatii kirjautumisen)',

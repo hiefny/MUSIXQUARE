@@ -526,7 +526,7 @@ const th: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'เปิดโปรแกรมรักษาหน้าจอ',
   'chat.cmd_d_filter': 'ตัวกรองคำหยาบ',
   'chat.cmd_d_freeze': 'ล็อกแชต',
-  'chat.cmd_d_slowmode': 'โหมดช้า (0 = ปิด)',
+  'chat.cmd_d_slowmode': 'โหมดช้า (0\u00a0=\u00a0ปิด)',
   'chat.cmd_d_w': 'กระซิบ',
   'chat.cmd_d_notice': 'ประกาศ',
   'chat.cmd_d_nick': 'เปลี่ยนชื่อเล่น (ต้องเข้าสู่ระบบ)',

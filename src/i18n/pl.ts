@@ -568,7 +568,7 @@ const pl: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Otwórz wygaszacz ekranu',
   'chat.cmd_d_filter': 'Włącz lub wyłącz filtr słów niecenzuralnych',
   'chat.cmd_d_freeze': 'Zablokuj lub odblokuj czat',
-  'chat.cmd_d_slowmode': 'Ustaw odstęp między wiadomościami (0 = wył.)',
+  'chat.cmd_d_slowmode': 'Ustaw odstęp między wiadomościami (0\u00a0=\u00a0wył.)',
   'chat.cmd_d_w': 'Wyślij prywatną wiadomość do urządzenia',
   'chat.cmd_d_notice': 'Wyślij ogłoszenie do wszystkich',
   'chat.cmd_d_nick': 'Zmień pseudonim (wymaga zalogowania)',

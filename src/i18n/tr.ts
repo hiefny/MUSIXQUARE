@@ -546,7 +546,7 @@ const tr: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Ekran koruyucuyu aç',
   'chat.cmd_d_filter': 'Uygunsuz kelime filtresi',
   'chat.cmd_d_freeze': 'Sohbeti kilitle',
-  'chat.cmd_d_slowmode': 'Yavaş mod (0 = kapalı)',
+  'chat.cmd_d_slowmode': 'Yavaş mod (0\u00a0=\u00a0kapalı)',
   'chat.cmd_d_w': 'Özel mesaj',
   'chat.cmd_d_notice': 'Duyuru',
   'chat.cmd_d_nick': 'Takma adı değiştir (oturum açmak gerekir)',

@@ -563,7 +563,7 @@ const uk: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'Відкрити заставку',
   'chat.cmd_d_filter': 'Фільтр ненормативної лексики',
   'chat.cmd_d_freeze': 'Заморозити чат',
-  'chat.cmd_d_slowmode': 'Повільний режим (0 = вимкнено)',
+  'chat.cmd_d_slowmode': 'Повільний режим (0\u00a0=\u00a0вимкнено)',
   'chat.cmd_d_w': 'Приватне повідомлення',
   'chat.cmd_d_notice': 'Оголошення',
   'chat.cmd_d_nick': 'Змінити псевдонім (потрібен вхід)',

@@ -152,7 +152,11 @@ describe('welcome carousel spacing', () => {
         declarations(rules, `${area} .ob-slide .ob-desc`, '@media (max-width: 719.98px)'),
       ).toEqual({ 'padding-inline': '0' });
     }
-    expect(declarations(rules, '.ob-slide .ob-desc', null)['text-wrap']).toBe('pretty');
+    // Not in Safari, where it splits lines that fit.
+    expect(declarations(rules, '.ob-slide .ob-desc', null)).not.toHaveProperty('text-wrap');
+    expect(
+      declarations(rules, '.ob-slide .ob-desc', '@supports (word-break: auto-phrase)'),
+    ).toEqual({ 'text-wrap': 'pretty' });
   });
 
   it('sizes the dots as 9.0.850 did, with no tier sizes of their own', async () => {

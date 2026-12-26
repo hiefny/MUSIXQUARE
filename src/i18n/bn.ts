@@ -546,7 +546,7 @@ const bn: Record<I18nKey, string> = {
   'chat.cmd_d_screensaver': 'স্ক্রিনসেভার খুলুন',
   'chat.cmd_d_filter': 'আপত্তিকর শব্দের ফিল্টার',
   'chat.cmd_d_freeze': 'চ্যাট স্থগিত করুন',
-  'chat.cmd_d_slowmode': 'স্লো মোড (0 = বন্ধ)',
+  'chat.cmd_d_slowmode': 'স্লো মোড (0\u00a0=\u00a0বন্ধ)',
   'chat.cmd_d_w': 'ব্যক্তিগত বার্তা',
   'chat.cmd_d_notice': 'নোটিশ',
   'chat.cmd_d_nick': 'ডাকনাম পরিবর্তন করুন (সাইন ইন প্রয়োজন)',

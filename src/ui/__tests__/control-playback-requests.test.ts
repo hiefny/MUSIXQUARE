@@ -13,6 +13,7 @@ import {
 import { setCurrentAudioBuffer } from '../../player/_state.ts';
 import { initPlaylist } from '../../player/playlist.ts';
 import { MAX_QUEUE_ITEMS } from '../../player/queue-model.ts';
+import { claimTrackLoadFailureNotice } from '../../player/track-load-notice.ts';
 import { stopAllMedia } from '../../player/transport.ts';
 import {
   registerProPlaybackCommandHandler,
@@ -227,6 +228,17 @@ describe('a Play or Pause that follows one still on its way', () => {
     bus.emit('player:toggle-play', false);
     expect(await run('playback.pause')).toMatchObject(accepted);
     expect(sentTypes()).toEqual([MSG.REQUEST_PLAY, MSG.REQUEST_PAUSE]);
+  });
+
+  it('lets a video this device cannot play be told again after a Play, not after a Pause', () => {
+    operatorGuest();
+    initYouTube();
+    setState('playlist.currentQueueItemId', VIDEO);
+    expect(claimTrackLoadFailureNotice(VIDEO)).toBe(true);
+    bus.emit('youtube:toggle-play', false);
+    expect(claimTrackLoadFailureNotice(VIDEO)).toBe(false);
+    bus.emit('youtube:toggle-play', true);
+    expect(claimTrackLoadFailureNotice(VIDEO)).toBe(true);
   });
 
   it('pauses a requested video by its own message', async () => {

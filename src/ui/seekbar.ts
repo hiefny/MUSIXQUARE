@@ -799,7 +799,7 @@ function initSeekBarBusHandlers(): void {
     renderPausedFilePosition();
   });
 
-  _busScope.on('ui:seek-reset', () => {
+  _busScope.on('ui:seek-reset', (heldPositionSeconds = 0) => {
     cancelSeekGesture();
     clearManagedTimer('time-update-loop');
     _stopSeekRaf();
@@ -814,6 +814,11 @@ function initSeekBarBusHandlers(): void {
     const timelineReason = getTimelineUnavailableReason();
     if (timelineReason) {
       renderUnavailableTimeline(timelineReason);
+      return;
+    }
+    // A PRO resume prepares the file it already shows. It has not moved.
+    if (heldPositionSeconds > 0) {
+      renderSeekPosition(heldPositionSeconds);
       return;
     }
     const slider = document.getElementById('seek-slider') as HTMLInputElement | null;

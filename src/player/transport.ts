@@ -738,6 +738,8 @@ interface StopMediaOptions {
   readonly silent?: boolean;
   readonly cancelInFlight?: boolean;
   readonly clearBuffer?: boolean;
+  /** The same track comes back here, so this position stays on the screen. */
+  readonly heldPositionSeconds?: number;
 }
 
 // ─── Track Position ────────────────────────────────────────────────
@@ -1065,12 +1067,13 @@ function stopAllMediaLegacy(opts: StopMediaOptions = {}): void {
   if (opts?.clearBuffer) setCurrentAudioBuffer(null);
 
   // Reset master clock
+  const heldPositionSeconds = opts?.heldPositionSeconds ?? 0;
   setState('player.startedAt', 0);
-  setState('player.pausedAt', 0);
+  setState('player.pausedAt', heldPositionSeconds);
 
   // Reset the seekbar even for silent transitions; the position loop does not
   // repaint while file playback is pending.
-  bus.emit('ui:seek-reset');
+  bus.emit('ui:seek-reset', heldPositionSeconds);
 
   // A host mirrors the stop so guests do not continue the previous track while
   // a replacement is prepared. Guest-side callers never broadcast.

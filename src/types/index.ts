@@ -1397,7 +1397,8 @@ interface BaseEventMap {
   'ui:play-loading-state': [loading: boolean];
   'ui:update-play-state': [playing: boolean];
   'ui:duration-update': [duration: number];
-  'ui:seek-reset': [];
+  /** The position to show instead of the start while the same track is prepared again. */
+  'ui:seek-reset': [heldPositionSeconds?: number];
   'ui:loop-start': [];
   'ui:scrollbar-relayout': [];
   /**

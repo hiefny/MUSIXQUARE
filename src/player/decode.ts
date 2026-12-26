@@ -417,7 +417,8 @@ export async function loadAndBroadcastFile(
     return text;
   };
   if (!isResidentAgain) showPreparingLoader();
-  stopAllMedia({ silent: true });
+  // playTrack's own stop has left the position it holds, or 0.
+  stopAllMedia({ silent: true, heldPositionSeconds: getState('player.pausedAt') });
   if (!isCurrentOwner()) return false;
 
   // Lifecycle: host has the file locally (no download phase). Transition

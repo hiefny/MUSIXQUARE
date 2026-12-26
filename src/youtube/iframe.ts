@@ -1380,8 +1380,16 @@ export function showLiveStreamSyncWarning(): void {
   showToast(t('youtube.live_sync_warning'), { afterWindow: () => true });
 }
 
-export function markYtStateBroadcast(): void {
+/**
+ * Note that the app told the room something, so that the iframe's own report of
+ * the same change is not sent as well. `sentState` is the state that was sent:
+ * a pause is what the iframe reports next, and a play ends that expectation, so
+ * a real pause right after it still goes out.
+ */
+export function markYtStateBroadcast(sentState?: number): void {
   _ifr.lastStateBroadcast = Date.now();
+  if (sentState === 2) _ifr.lastBroadcastState = 2;
+  else if (sentState === 1 && _ifr.lastBroadcastState === 2) _ifr.lastBroadcastState = -1;
 }
 
 /**

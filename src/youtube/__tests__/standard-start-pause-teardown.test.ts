@@ -58,6 +58,7 @@ import {
   runStandardScenario,
   setUpStandardRig,
   standardScenarios,
+  syntheticConnection,
   type StandardRig,
   type StandardRigOptions,
 } from './__helpers__/standard-start-harness.ts';
@@ -590,6 +591,74 @@ describe('Standard host pausing while an earlier press still settles', () => {
     expect(roomStates(current, frameIndex).filter((sent) => sent.endsWith(' 1'))).toEqual([]);
     expect(current.iframe().__state).toBe(2);
     expect(getState('playback.activity')).toBe('paused');
+  });
+
+  it.each(['the button', 'an administrator', 'the video'])(
+    'tells the guests once about the first pause after a load, from %s',
+    async (by) => {
+      const { current } = await playingHost();
+      const frameIndex = current.sent.length;
+      if (by === 'the button') bus.emit('youtube:toggle-play', false);
+      else if (by === 'the video') current.iframe().__setState(2);
+      else {
+        setState('network.connectedPeers', [
+          { id: current.remotePeerId, isOp: true, conn: current.conn },
+        ] as never);
+        current.deliver({
+          type: MSG.REQUEST_YOUTUBE_PAUSE,
+          queueItemId: IDENTITY.queueItemId,
+        });
+      }
+      await wait(current, 500);
+
+      expect(current.iframe().__state).toBe(2);
+      expect(getState('playback.activity')).toBe('paused');
+      expect(roomStates(current, frameIndex)).toEqual([`${MSG.YOUTUBE_STATE} 2`]);
+    },
+  );
+
+  it('tells the guests about a pause right after the play that followed another pause', async () => {
+    // Without the native-control owner, only the iframe's own report reaches the room.
+    const current = await startRig('host', { iframeInit: { __stateNotifyDelayMs: 0 } });
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(8_000);
+    const frameIndex = current.sent.length;
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 100);
+    bus.emit('youtube:toggle-play', true);
+    await wait(current, STAGE2_RENDEZVOUS_BROADCAST_MS + 50);
+    current.iframe().__setState(2);
+    await wait(current, 100);
+
+    expect(roomStates(current, frameIndex)).toEqual([
+      `${MSG.YOUTUBE_STATE} 2`,
+      `${MSG.YOUTUBE_STATE} 1`,
+      `${MSG.YOUTUBE_SYNC} 1`,
+      `${MSG.YOUTUBE_STATE} 2`,
+    ]);
+  });
+
+  it('gives a guest that joins before the iframe reports the pause a paused video', async () => {
+    const { current } = await playingHost();
+    makeRealPauseSlow(current, 200);
+    bus.emit('youtube:toggle-play', false);
+    expect(current.iframe().__state).toBe(1);
+    const newcomer = syntheticConnection('guest-2');
+    setState(
+      'network.activeHostConnByPeerId',
+      new Map([
+        [current.remotePeerId, current.conn],
+        ['guest-2', newcomer],
+      ]),
+    );
+    bus.emit('network:peer-connected', newcomer);
+    await wait(current, 1_000);
+
+    expect(
+      current.sent
+        .filter(({ to, type }) => to === 'guest-2' && type !== MSG.YOUTUBE_PLAY)
+        .map(({ type, frame }) => `${type} ${String(frame.state)}`),
+    ).toEqual([`${MSG.YOUTUBE_SYNC} 2`]);
   });
 
   it.each([0, 200])(

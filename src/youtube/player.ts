@@ -1040,7 +1040,7 @@ export function scheduleYtAutoSync(targetTime: number, overrides?: YouTubeAutoSy
 
   // 2. Stage 1: rough state broadcast — guests do executeImmediate to
   // catch up to roughly the right place while Stage 2's wait elapses.
-  markYtStateBroadcast();
+  markYtStateBroadcast(targetState);
   broadcast({
     type: MSG.YOUTUBE_STATE,
     queueItemId,
@@ -2146,9 +2146,14 @@ type YouTubeFallbackAudioIntent = { muted: boolean; volume: number };
  * counts before the iframe reports it, unless a shared start only passes through it.
  */
 function isYouTubeRoomPlaying(playerState: number): boolean {
-  const player = getYouTubePlayer();
-  if (player && isYouTubePauseUnreported(player) && !isYouTubeAutoSyncPendingOwned()) return false;
+  if (isYouTubeRoomPauseUnreported()) return false;
   return playerState === 1 || (playerState === 3 && isPlaybackPlayingYouTube());
+}
+
+/** The room was paused, but the host's iframe does not say so yet. */
+function isYouTubeRoomPauseUnreported(): boolean {
+  const player = getYouTubePlayer();
+  return !!player && isYouTubePauseUnreported(player) && !isYouTubeAutoSyncPendingOwned();
 }
 
 function seekYouTubeFromApp(player: YouTubePlayerInstance, seconds: number): void {
@@ -3339,9 +3344,9 @@ export function initYouTube(): void {
         }
         // PAUSE: immediate, no delay
         cancelYtAutoSync();
-        markYtStateBroadcast();
         const queueItemId = getCurrentQueueItemId();
         if (queueItemId) {
+          markYtStateBroadcast(2);
           broadcast({
             type: MSG.YOUTUBE_STATE,
             queueItemId,
@@ -4894,12 +4899,13 @@ export function initYouTube(): void {
         });
         scheduleLateJoinRendezvousSync(conn, item.queueItemId, subIdx, currentVideoId);
       } else {
-        // Host paused — simple sync frame is fine
+        // Host paused — simple sync frame is fine. The room is not told again
+        // when the iframe reports the pause, so say paused before it does.
         safeSend(conn, {
           type: MSG.YOUTUBE_SYNC,
           queueItemId: item.queueItemId,
           time: ytTime,
-          state: ytState,
+          state: isYouTubeRoomPauseUnreported() ? 2 : ytState,
           subIndex: subIdx,
           videoId: currentVideoId,
           hostClock: getHostNow(),

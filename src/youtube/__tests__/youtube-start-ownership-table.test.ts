@@ -970,15 +970,10 @@ const H9_AUX = [
   // rows, and H9a, hold that PLAYING and send Stage 1 alone.
   '200 notify:1 idle sent',
 ];
-// Looks like a defect, a different one: the pause path broadcasts its formal
-// PAUSED first; the iframe's own PAUSED follows and is not deduped, because
-// markYtStateBroadcast() stamps only the time while the 300 ms dedupe also
-// compares the last auxiliary state (reset to none by every load). Real
-// delivery keeps this pair (H10a). How often it happens is H10c's: the first
-// pause after a load, and a pause after another auxiliary state left (a
-// stall's BUFFERING and PLAYING); a pause after a resume sends one PAUSED.
-// Under synchronous notifications every legacy resume's own PLAYING also
-// leaves (H9's fake ordering), so there every pause sends the pair.
+// Fake ordering: the cancel's pause reports PAUSED inside cancelYtAutoSync(),
+// before the pause path broadcasts its formal PAUSED and records it, so both
+// leave. Real delivery reports it after the formal one, whose record then holds
+// the iframe's own (H10a, H10c).
 const H10_AUX = [
   '100 notify:1 warming held',
   '200 notify:2 warming held',
@@ -1027,14 +1022,14 @@ const H9A_SAMPLES = [
   '2200 rest idle playing',
 ];
 const H9A_AUX = ['101 notify:1 warming held', '200 notify:2 idle held', '200 notify:1 idle held'];
-/** The formal PAUSED and the iframe's own PAUSED, at 0:00.1. */
+/** The iframe's own PAUSED and the formal PAUSED, at 0:00.1. */
 const H10_STATES = ['200 state 2 at 0.1', '200 state 2 at 0.1'];
 /**
- * The cancel's pause is reported once, after the formal PAUSED, and leaves
- * as the auxiliary half of the pair; the pause path's own pause re-pauses
- * and is not reported.
+ * The cancel's pause is reported once, after the formal PAUSED, and is held
+ * as the same state; the pause path's own pause re-pauses and is not reported.
  */
-const H10A_AUX = ['101 notify:1 warming held', '200 notify:2 idle sent'];
+const H10A_AUX = ['101 notify:1 warming held', '200 notify:2 idle held'];
+const H10A_STATES = ['200 state 2 at 0.1'];
 const H10C_SAMPLES = [
   ...HOST_ALL_READY_SAMPLES.slice(0, 12),
   '1423 loading:idle:zero-start@notify:1 playing owned protocol guestPending auxHeld beatHeld playing',
@@ -1061,29 +1056,27 @@ const H10C_AUX = [
   '101 notify:1 warming held',
   '361 notify:2 settling held',
   '1423 notify:1 starting held',
-  '3000 notify:2 idle sent',
+  '3000 notify:2 idle held',
   // Each resume is a legacy rendezvous, whose Stage 2 wait holds its PLAYING.
   '4000 notify:1 idle held',
   '7000 notify:2 idle held',
   '7500 notify:1 idle held',
   '10000 notify:3 idle sent',
   '10000 notify:1 idle sent',
-  '11000 notify:2 idle sent',
+  '11000 notify:2 idle held',
 ];
 /** Stage 2 at +6000 and the Stage 2 wait at +9000 hold those heartbeats. */
 const H10C_BEAT = ['3000 beat playing held', '6000 beat idle held', '9000 beat idle held'];
 const H10C_STATES = [
-  // The first pause after the load: the pair.
-  '3000 state 2 at 1.578',
+  // Every pause sends one PAUSED: the first after the load,
   '3000 state 2 at 1.578',
   '4000 state 1 at 1.578',
-  // A pause after a resume: one PAUSED.
+  // one after a resume,
   '7000 state 2 at 4.578',
   '7500 state 1 at 4.578',
   '10000 state 3 at 7.078',
   '10000 state 1 at 7.078',
-  // A pause after the stall's auxiliary states: the pair again.
-  '11000 state 2 at 8.078',
+  // and one after the stall's auxiliary states.
   '11000 state 2 at 8.078',
 ];
 
@@ -1253,7 +1246,7 @@ describe('start-ownership table: Standard host, notifications one task later (pi
     expect(result.samples).toEqual(H10_SAMPLES);
     expect(result.aux).toEqual(H10A_AUX);
     expect(result.beat).toEqual(ALL_BEATS_SENT);
-    expect(result.states).toEqual(H10_STATES);
+    expect(result.states).toEqual(H10A_STATES);
   });
 
   it('H10c pauses after a zero-start: after the load, after a resume, after a stall', async () => {

@@ -32,8 +32,8 @@ import { initMediaSession } from '../../player/media-session.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { isStandardHostYouTubeLocalStartPending } from '../local-offset.ts';
-import { stopYouTubeMode } from '../player.ts';
-import { STAGE2_RENDEZVOUS_BROADCAST_MS } from '../constants.ts';
+import { setPendingAutoSyncOnReady, stopYouTubeMode } from '../player.ts';
+import { STAGE2_RENDEZVOUS_BROADCAST_MS, UNAVAILABLE_STUCK_THRESHOLD_MS } from '../constants.ts';
 import {
   isStandardHostYouTubePausing,
   isYouTubeAutoSyncPending,
@@ -627,6 +627,83 @@ describe('Standard host pausing while an earlier press still settles', () => {
     await wait(current, 6_000);
     expect(roomStates(current, frameIndex).filter((sent) => sent.endsWith(' 2'))).toEqual([]);
     expect(current.iframe().__state).toBe(1);
+  });
+
+  /** Next to a video that rests in `state` while it loads, with Play stored for it. */
+  async function loadNextVideo(current: StandardRig, state: -1 | 3): Promise<void> {
+    const { nextQueueItemId, nextVideoId } = IDENTITY;
+    const fake = current.iframe();
+    fake.cueVideoById = (videoId: string) => {
+      fake.__videoId = videoId;
+      fake.__currentTime = 0;
+      fake.__setState(state);
+    };
+    setState('playlist.currentQueueItemId', nextQueueItemId);
+    bus.emit('youtube:load', nextVideoId, null, nextQueueItemId, false, 0);
+    setPendingAutoSyncOnReady(true, {
+      isTrackTransition: true,
+      zeroStart: true,
+      targetTime: 0,
+      videoId: nextVideoId,
+      skipSeek: true,
+    });
+    await wait(current, 600);
+    expect(getState('playback.activity')).toBe('playing');
+  }
+
+  it('stays on a refused video that was paused while it loaded, and plays it again on Play', async () => {
+    const { current } = await playingHost();
+    const nextTrack = vi.fn();
+    bus.on('playlist:next-track', nextTrack);
+    await loadNextVideo(current, -1);
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 300);
+    const fake = current.iframe();
+    fake.__onError?.({ data: 150, target: fake });
+    await wait(current, 25_000);
+    expect(nextTrack).not.toHaveBeenCalled();
+    expect(getState('playback.activity')).toBe('paused');
+
+    // Nothing is left of the load to wait for, so Play reaches the video at once.
+    const commands = fake.__log.length;
+    bus.emit('youtube:toggle-play', true);
+    await wait(current, 100);
+    expect(fake.__log.slice(commands).map(({ op }) => op)).toContain('playVideo');
+  });
+
+  it('stays on a video that was paused while it loaded, however long it buffers', async () => {
+    const { current } = await playingHost();
+    const nextTrack = vi.fn();
+    bus.on('playlist:next-track', nextTrack);
+    await loadNextVideo(current, 3);
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, UNAVAILABLE_STUCK_THRESHOLD_MS + 5_000);
+    expect(nextTrack).not.toHaveBeenCalled();
+    expect(getState('playback.activity')).toBe('paused');
+
+    bus.emit('youtube:toggle-play', true);
+    await wait(current, 6_000);
+    expect(current.iframe().__state).toBe(1);
+    expect(getState('playback.activity')).toBe('playing');
+  });
+
+  it('passes over a video that never starts after a quick Pause and Play', async () => {
+    const { current } = await playingHost();
+    const nextTrack = vi.fn();
+    bus.on('playlist:next-track', nextTrack);
+    makeRealPauseSlow(current, 200);
+    bus.emit('youtube:toggle-play', false);
+    // The Play only buffers, and the report of the Pause arrives after it.
+    const fake = current.iframe();
+    fake.playVideo = () => {
+      setTimeout(() => fake.__setState(3), 250);
+    };
+    expect(instrumentYouTubeStableControls(fake as unknown as YouTubePlayerInstance)).toBe(true);
+    bus.emit('youtube:toggle-play', true);
+    await wait(current, 300);
+    expect(fake.__state).toBe(3);
+    await wait(current, UNAVAILABLE_STUCK_THRESHOLD_MS + 1_000);
+    expect(nextTrack).toHaveBeenCalledOnce();
   });
 
   it.each(['media key', 'explicit Pause'])(

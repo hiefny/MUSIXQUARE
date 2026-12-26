@@ -78,6 +78,11 @@ export function isYouTubeLoadStatePending(): boolean {
   return runtimeHooks.getPendingAutoSyncState() !== null;
 }
 
+/** Whether that state is a Pause: the last thing asked for while the video loads. */
+export function isYouTubeLoadPaused(): boolean {
+  return runtimeHooks.getPendingAutoSyncState() === 2;
+}
+
 /**
  * Whether a Standard shared start is under way while this iframe is still
  * silent: its video loads, the devices prepare together, or this speaker waits

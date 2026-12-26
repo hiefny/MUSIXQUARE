@@ -76,6 +76,7 @@ interface ScriptedPlayerOptions {
   events: {
     onReady: (event: { target: unknown }) => void;
     onStateChange: (event: { data: number; target: unknown }) => void;
+    onError: (event: { data: number; target: unknown }) => void;
   };
 }
 
@@ -104,6 +105,7 @@ export function installScriptedIframeApi(init: ScriptedIframeInit = {}): Scripte
     };
     for (const name of IFRAME_API_METHODS) Reflect.deleteProperty(fake, name);
     fake.__onStateChange = options.events.onStateChange;
+    fake.__onError = options.events.onError;
     iframes.push({
       fake,
       videoId,

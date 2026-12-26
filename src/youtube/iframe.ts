@@ -119,8 +119,10 @@ import {
   type YouTubeAuthorityTimingMode,
 } from './authority-arm.ts';
 import {
+  cancelPendingYouTubeStartFromSync,
   consumePendingAutoSyncOnReadyFromIframe,
   isYouTubeAutoSyncPending,
+  isYouTubeLoadPaused,
   isYouTubeStartUnderWay,
   joinLateNamedYouTubeLive,
 } from './player-runtime-bridge.ts';
@@ -3253,12 +3255,16 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
       return;
     }
     // A paused room stays paused. The next Play meets the same refusal.
+    const pausedWhileLoading = isYouTubeLoadPaused();
     if (
-      !_ifr.playbackWanted &&
-      !isYouTubePlayRequested() &&
-      !isPlaybackPlayingYouTube() &&
-      !isYouTubeStartUnderWay()
+      pausedWhileLoading ||
+      (!_ifr.playbackWanted &&
+        !isYouTubePlayRequested() &&
+        !isPlaybackPlayingYouTube() &&
+        !isYouTubeStartUnderWay())
     ) {
+      // The load is over. A Play must not wait for it any longer.
+      if (pausedWhileLoading) cancelPendingYouTubeStartFromSync();
       showVideoRefusal('youtube.video_unplayable');
       return;
     }
@@ -3545,7 +3551,8 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     bus.emit('ui:update-play-state', true);
   } else if (state === YT.PlayerState.PAUSED) {
     // A video that never played rests like this after its start failed, too.
-    if (_ifr.hasPlayed) endYouTubePlaybackRequest();
+    // During the alignment wait the report belongs to a press before that Play.
+    if (_ifr.hasPlayed && !isYouTubeAutoSyncPending()) endYouTubePlaybackRequest();
     showYouTubeSyncOverlay(false);
     showLoader(false);
     setPlaybackYouTubePaused();
@@ -3928,6 +3935,7 @@ function updateYouTubeUI(): void {
       // the room's content is unavailable, even when it has playback control.
       getState('room.context').kind !== 'pro' &&
       stuckStateEligible &&
+      !isYouTubeLoadPaused() &&
       !iosOverlayVisible &&
       !document.hidden &&
       !isBrowserReportedOffline() &&

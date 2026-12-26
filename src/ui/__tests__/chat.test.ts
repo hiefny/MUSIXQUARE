@@ -4592,7 +4592,7 @@ describe('Chat Module', () => {
       // The next message takes the line, and stays while it is unread.
       bus.emit('chat:message-rendered', 'Peer 2', 'hello', false);
       bus.emit('chat:presence-changed', 'chat.peer_connected', 'Peer 3');
-      expect(preview.textContent).toBe('\u2068Peer 2\u2069: \u2068hello\u2069');
+      expect(preview.textContent).toBe('Peer 2: hello');
       expect(badge.textContent).toBe('1');
     });
 

@@ -802,6 +802,11 @@ export async function removeAccount(
     }
     broadcastAccountChange();
     return result;
+  } catch (error) {
+    // The deletion may have worked although its answer was lost. The login is
+    // then gone because this tab asked for it, which is no news.
+    _sessionEndExpected = true;
+    throw error;
   } finally {
     finishAccountMutation();
   }

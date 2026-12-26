@@ -50,6 +50,7 @@ import {
   setCurrentObSlide,
   setupHighlightJoinRole,
   setupRenderActions,
+  setupSetAutoJoinCode,
   setupSetGuestJoinBusy,
   setupSetGuestJoinError,
   setupShowWelcome,
@@ -683,6 +684,37 @@ describe('onboarding carousel motion preference', () => {
 
     controller.abort();
     expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('fits the slides on the screen of an invite link too, also below a message that joining failed', () => {
+    renderCarouselFixture();
+    const welcome = document.getElementById('setup-welcome-area')!;
+    const invite = document.createElement('div');
+    invite.id = 'setup-auto-join-area';
+    invite.innerHTML = '<p id="setup-auto-join-error" role="alert" hidden></p>';
+    welcome.after(invite);
+    invite.append(document.getElementById('ob-slider-area')!);
+    const error = document.getElementById('setup-auto-join-error')!;
+    // The message takes 60px of the 300px, and a wider text gives back 20px.
+    const end = () =>
+      260 + (error.hidden ? 0 : 60) - (invite.classList.contains('is-wide') ? 20 : 0);
+    Object.defineProperty(invite, 'clientHeight', { configurable: true, value: 300 });
+    invite.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    document.getElementById('ob-slider-viewport')!.getBoundingClientRect = () =>
+      ({ bottom: end() }) as DOMRect;
+    document.getElementById('ob-dots')!.getBoundingClientRect = () =>
+      ({ bottom: end() + 30 }) as DOMRect;
+    // Left from the first screen, which the slides came from.
+    welcome.classList.add('is-tight');
+
+    const controller = new AbortController();
+    onTestFinished(() => controller.abort());
+    initObCarousel(controller.signal);
+    setupSetGuestJoinError('Could not join', true);
+    expect([...invite.classList]).toEqual(['is-wide', 'is-tight']);
+    expect(welcome.classList).toHaveLength(0);
+    setupSetGuestJoinError(null, true);
+    expect(invite.classList).toHaveLength(0);
   });
 
   it('moves the other way in a right-to-left document, follows a language change and mirrors the swipe', async () => {

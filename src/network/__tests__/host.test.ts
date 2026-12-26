@@ -7,7 +7,6 @@ import { t } from '../../i18n/index.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import type { StandardRoomMemberIdentity } from '../transport/types.ts';
-import { t } from '../../i18n/index.ts';
 import { isCoordinator } from '../../rooms/authority.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../standard-room-authority.ts';
 import { JOIN_BOOTSTRAP_TIMEOUT_MS } from '../join-bootstrap.ts';
@@ -2199,6 +2198,8 @@ describe('departure notices', () => {
       expect(mocks.showToast.mock.calls).toEqual([[t(toastKey, { name: deviceName('AB12') })]]);
       expect(leaveRows(phone)).toEqual([]);
 
+      // Later than the devices that share one counting toast.
+      vi.advanceTimersByTime(2000);
       mocks.showToast.mockClear();
       phone.fire(event, new Error('gone'));
       expect(mocks.showToast.mock.calls).toEqual([[t(toastKey, { name: 'Minsu' })]]);

@@ -157,7 +157,8 @@ takes no part in a publish.
 - A published version number can never be used again.
 - Publish only from a `main` commit whose own push CI succeeded and whose App and
   API are live in production. The workflow builds whatever `main` is when it
-  starts and checks neither, so
+  starts. It stops when the main CI of that commit has not succeeded, but it does
+  not check what production runs, so
   [check that commit](hotfix-procedure.md#check-the-commit-to-build) immediately
   before the `stage` run. For the first version, do it before the `check` run
   whose tarball the owner publishes by hand.

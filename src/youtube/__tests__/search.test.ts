@@ -414,6 +414,79 @@ describe('YouTube playlist titles of several lists', () => {
     ]);
     expect(asked(fetch)).toHaveLength(1);
   });
+
+  it.each([
+    ['the server is still answering', false],
+    ['the list waits behind another one', true],
+  ])('still asks the server for an opened PRO list played while %s', async (_, waits) => {
+    const queueItemId = '10000000-0000-4000-8000-0000000000ab';
+    prepare((url) =>
+      url.pathname === '/oembed'
+        ? Response.json({ title: 'From YouTube' })
+        : Response.json({
+            playlistId: LONG,
+            videoId: longIds[0],
+            videoIds: longIds,
+            title: 'Title 0',
+            titles: longIds.map((_id, index) => `Title ${index}`),
+          }),
+    );
+    setState('playlist.items', [
+      {
+        queueItemId,
+        type: 'youtube',
+        name: 'Saved list',
+        videoId: longIds[0],
+        playlistId: LONG,
+        youtubeVideoIds: longIds,
+      },
+    ]);
+    const key = `pro-queue:${queueItemId}`;
+    setState('youtube.subItemsMap', {
+      [key]: { ids: longIds, titles: [] },
+      [NEXT]: { ids: nextIds, titles: [] },
+    });
+
+    start(LONG, longIds, { queueItemId, askServer: true });
+    if (waits) start(NEXT, nextIds);
+    start(LONG, longIds, { queueItemId });
+    await vi.runAllTimersAsync();
+    expect(getState('youtube.subItemsMap')[key]?.titles).toEqual(
+      longIds.map((_id, index) => `Title ${index}`),
+    );
+  });
+
+  it('asks a failing server once for an opened PRO list, however often it is played', async () => {
+    const queueItemId = '10000000-0000-4000-8000-0000000000ac';
+    const fetch = prepare((url) =>
+      url.pathname === '/oembed'
+        ? Response.json({ title: 'From YouTube' })
+        : new Response('', { status: 400 }),
+    );
+    setState('playlist.items', [
+      {
+        queueItemId,
+        type: 'youtube',
+        name: 'Saved list',
+        videoId: longIds[0],
+        playlistId: LONG,
+        youtubeVideoIds: longIds,
+      },
+    ]);
+    const key = `pro-queue:${queueItemId}`;
+    setState('youtube.subItemsMap', { [key]: { ids: longIds, titles: [] } });
+    const askedServer = () =>
+      fetch.mock.calls.filter(([input]) => String(input).includes(LONG)).length;
+
+    start(LONG, longIds, { queueItemId, askServer: true });
+    await vi.advanceTimersByTimeAsync(1_000);
+    const before = askedServer();
+    expect(before).toBeGreaterThan(0);
+    start(LONG, longIds, { queueItemId });
+    await vi.runAllTimersAsync();
+    expect(askedServer()).toBe(before);
+    expect(missing(key)).toBe(0);
+  });
 });
 
 describe('YouTube request lifetime', () => {

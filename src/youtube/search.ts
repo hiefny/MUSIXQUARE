@@ -1139,6 +1139,8 @@ export function fetchYouTubePreview(url: string): void {
 interface SubTitleCrawl {
   readonly abort: AbortController;
   readonly cacheKey: string;
+  /** True until the server has answered for a list that was opened. */
+  askServer: boolean;
   readonly resume: () => void;
 }
 
@@ -1147,14 +1149,14 @@ let _subTitleCrawl: SubTitleCrawl | null = null;
 
 /** The lists a newer crawl interrupted. They go on, the latest first, when the
  *  running crawl ends. */
-const _waitingSubTitleCrawls = new Map<string, SubTitleCrawl['resume']>();
+const _waitingSubTitleCrawls = new Map<string, SubTitleCrawl>();
 
 function resumeWaitingSubTitleCrawls(): void {
   // A list that has nothing left to fetch starts no crawl, so take the next.
   while (!_subTitleCrawl && _waitingSubTitleCrawls.size > 0) {
-    const [cacheKey, resume] = [..._waitingSubTitleCrawls].pop()!;
+    const [cacheKey, crawl] = [..._waitingSubTitleCrawls].pop()!;
     _waitingSubTitleCrawls.delete(cacheKey);
-    resume();
+    crawl.resume();
   }
 }
 
@@ -1233,23 +1235,31 @@ export async function fetchPlaylistSubTitles(
   const expectedIds = [...ids];
   const missingCount = (titles: readonly string[]): number =>
     expectedIds.reduce((count, _, index) => (titles[index] ? count : count + 1), 0);
+  const previous = _subTitleCrawl;
+  // Playing an opened list asks for it again. The server may still owe the
+  // titles it was asked for when the list was opened.
+  const sameList =
+    previous?.cacheKey === cacheKey ? previous : _waitingSubTitleCrawls.get(cacheKey);
   _waitingSubTitleCrawls.delete(cacheKey);
   if (missingCount(data.titles) === 0) return;
 
   // The list asked for last goes first; the one it interrupts waits.
-  const previous = _subTitleCrawl;
   if (previous) {
     previous.abort.abort();
     if (previous.cacheKey !== cacheKey) {
-      _waitingSubTitleCrawls.set(previous.cacheKey, previous.resume);
+      _waitingSubTitleCrawls.set(previous.cacheKey, previous);
     }
   }
   const abort = new AbortController();
   const crawl: SubTitleCrawl = {
     abort,
     cacheKey,
+    askServer: options?.askServer || sameList?.askServer || false,
     resume: () => {
-      fetchPlaylistSubTitles(playlistId, expectedIds, options).catch((error) => {
+      fetchPlaylistSubTitles(playlistId, expectedIds, {
+        ...options,
+        askServer: crawl.askServer,
+      }).catch((error) => {
         log.warn(`[YouTube Feed] Title fetch for ${playlistId} did not go on:`, error);
       });
     },
@@ -1268,9 +1278,10 @@ export async function fetchPlaylistSubTitles(
       if (!data) return;
       if (data.titles === hostTitles) break;
     }
-    if (options?.askServer && missingCount(data.titles) > OEMBED_INITIAL_BATCH_SIZE) {
+    if (crawl.askServer && missingCount(data.titles) > OEMBED_INITIAL_BATCH_SIZE) {
       await fillSubTitlesFromManifest(playlistId, cacheKey, expectedIds, abort.signal);
       if (abort.signal.aborted) return;
+      crawl.askServer = false;
       data = getState('youtube.subItemsMap')[cacheKey];
       if (!data) return;
     }

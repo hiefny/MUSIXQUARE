@@ -185,7 +185,7 @@ const tr: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Karışık çalma kapalı',
   'playlist.empty_hint': 'Henüz medya yok',
   'playlist.loading_info': 'Medya bilgileri yükleniyor...',
-  'playlist.sub_load_failed': 'Video bilgileri alınamadı',
+  'playlist.sub_load_failed': 'Video bilgileri alınamadı. Tekrar denemek için bas',
   'playlist.select_track': '{{title}} öğesini seç',
   'playlist.select_mode_hint': 'Bu medyayı seç ve seçim moduna geç',
   'playlist.deselect_all': 'Tüm seçimleri kaldır',

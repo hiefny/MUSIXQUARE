@@ -285,7 +285,7 @@ const id: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Pemutaran acak dinonaktifkan',
   'playlist.empty_hint': 'Belum ada media',
   'playlist.loading_info': 'Memuat info media...',
-  'playlist.sub_load_failed': 'Tidak dapat memuat info video',
+  'playlist.sub_load_failed': 'Tidak dapat memuat info video. Tekan untuk mencoba lagi',
   'playlist.select_track': 'Pilih {{title}}',
   'playlist.select_mode_hint': 'Pilih media ini dan masuk ke mode pemilihan',
   'playlist.deselect_all': 'Batalkan semua pilihan',

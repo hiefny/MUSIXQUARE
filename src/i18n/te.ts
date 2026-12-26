@@ -187,7 +187,7 @@ const te: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'షఫుల్ ఆఫ్‌లో ఉంది',
   'playlist.empty_hint': 'ఇంకా మీడియా ఏదీ లేదు',
   'playlist.loading_info': 'ట్రాక్ సమాచారం లోడ్ అవుతోంది...',
-  'playlist.sub_load_failed': 'వీడియో సమాచారం లోడ్ కాలేదు',
+  'playlist.sub_load_failed': 'వీడియో సమాచారం లోడ్ కాలేదు. మళ్లీ ప్రయత్నించడానికి నొక్కండి',
   'playlist.select_track': '{{title}}ను ఎంచుకో',
   'playlist.select_mode_hint': 'ఈ ట్రాక్‌ను ఎంచుకుని ఎంపిక మోడ్‌లోకి వెళ్లు',
   'playlist.deselect_all': 'అన్ని ఎంపికలను తీసివేయి',

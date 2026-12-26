@@ -190,7 +190,8 @@ const sv: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Slumpvis uppspelning är avstängd',
   'playlist.empty_hint': 'Inga medier ännu',
   'playlist.loading_info': 'Läser in spårinformation…',
-  'playlist.sub_load_failed': 'Det gick inte att läsa in videoinformation',
+  'playlist.sub_load_failed':
+    'Det gick inte att läsa in videoinformation. Tryck för att försöka igen',
   'playlist.select_track': 'Markera {{title}}',
   'playlist.select_mode_hint': 'Markera det här spåret och gå till markeringsläge',
   'playlist.deselect_all': 'Avmarkera alla',

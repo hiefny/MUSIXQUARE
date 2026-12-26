@@ -191,7 +191,7 @@ const nb: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Tilfeldig rekkefølge er slått av',
   'playlist.empty_hint': 'Ingen medier ennå',
   'playlist.loading_info': 'Laster inn sporinformasjon…',
-  'playlist.sub_load_failed': 'Kunne ikke laste inn videoinformasjon',
+  'playlist.sub_load_failed': 'Kunne ikke laste inn videoinformasjon. Trykk for å prøve igjen',
   'playlist.select_track': 'Merk {{title}}',
   'playlist.select_mode_hint': 'Merk dette sporet og gå til markeringsmodus',
   'playlist.deselect_all': 'Fjern all merking',

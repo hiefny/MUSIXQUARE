@@ -278,7 +278,7 @@ const vi: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Đã tắt phát ngẫu nhiên',
   'playlist.empty_hint': 'Chưa có nội dung',
   'playlist.loading_info': 'Đang tải thông tin mục...',
-  'playlist.sub_load_failed': 'Không thể tải thông tin video',
+  'playlist.sub_load_failed': 'Không thể tải thông tin video. Nhấn để thử lại',
   'playlist.select_track': 'Chọn {{title}}',
   'playlist.select_mode_hint': 'Chọn mục này và vào chế độ chọn',
   'playlist.deselect_all': 'Bỏ chọn tất cả',

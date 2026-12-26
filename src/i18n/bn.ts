@@ -188,7 +188,7 @@ const bn: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'শাফল বন্ধ আছে',
   'playlist.empty_hint': 'এখনো কোনো মিডিয়া নেই',
   'playlist.loading_info': 'ট্র্যাকের তথ্য লোড হচ্ছে...',
-  'playlist.sub_load_failed': 'ভিডিওর তথ্য লোড করা যায়নি',
+  'playlist.sub_load_failed': 'ভিডিওর তথ্য লোড করা যায়নি। আবার চেষ্টা করতে চাপুন',
   'playlist.select_track': '{{title}} বেছে নিন',
   'playlist.select_mode_hint': 'এই ট্র্যাকটি বেছে নিন এবং নির্বাচন মোডে যান',
   'playlist.deselect_all': 'সব নির্বাচন বাতিল করুন',

@@ -191,7 +191,8 @@ const el: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Η τυχαία αναπαραγωγή είναι ανενεργή',
   'playlist.empty_hint': 'Δεν υπάρχουν ακόμα πολυμέσα',
   'playlist.loading_info': 'Φόρτωση πληροφοριών κομματιού...',
-  'playlist.sub_load_failed': 'Δεν ήταν δυνατή η φόρτωση των πληροφοριών βίντεο',
+  'playlist.sub_load_failed':
+    'Δεν ήταν δυνατή η φόρτωση των πληροφοριών βίντεο. Πατήστε για να δοκιμάσετε ξανά',
   'playlist.select_track': 'Επιλογή του {{title}}',
   'playlist.select_mode_hint': 'Επιλογή αυτού του κομματιού και μετάβαση σε λειτουργία επιλογής',
   'playlist.deselect_all': 'Κατάργηση όλων των επιλογών',

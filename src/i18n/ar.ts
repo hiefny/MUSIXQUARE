@@ -184,7 +184,7 @@ const ar: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'التشغيل العشوائي متوقف',
   'playlist.empty_hint': 'لا توجد وسائط بعد',
   'playlist.loading_info': 'جارٍ تحميل معلومات المقطع...',
-  'playlist.sub_load_failed': 'تعذّر تحميل معلومات الفيديو',
+  'playlist.sub_load_failed': 'تعذّر تحميل معلومات الفيديو. اضغط للمحاولة مرة أخرى',
   'playlist.select_track': 'تحديد {{title}}',
   'playlist.select_mode_hint': 'تحديد هذا المقطع والدخول إلى وضع التحديد',
   'playlist.deselect_all': 'إلغاء تحديد الكل',

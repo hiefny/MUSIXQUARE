@@ -191,7 +191,7 @@ const ms: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Rawak dimatikan',
   'playlist.empty_hint': 'Belum ada media',
   'playlist.loading_info': 'Memuatkan maklumat trek...',
-  'playlist.sub_load_failed': 'Tidak dapat memuatkan maklumat video',
+  'playlist.sub_load_failed': 'Tidak dapat memuatkan maklumat video. Tekan untuk cuba lagi',
   'playlist.select_track': 'Pilih {{title}}',
   'playlist.select_mode_hint': 'Pilih trek ini dan masuk ke mod pemilihan',
   'playlist.deselect_all': 'Nyahpilih semua',

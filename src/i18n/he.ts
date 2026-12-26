@@ -185,7 +185,7 @@ const he: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'הערבוב כבוי',
   'playlist.empty_hint': 'אין עדיין מדיה',
   'playlist.loading_info': 'פרטי הרצועה נטענים...',
-  'playlist.sub_load_failed': 'לא הצלחנו לטעון את פרטי הסרטון',
+  'playlist.sub_load_failed': 'לא הצלחנו לטעון את פרטי הסרטון. יש ללחוץ כדי לנסות שוב',
   'playlist.select_track': 'בחירת {{title}}',
   'playlist.select_mode_hint': 'בחירת הרצועה הזו ומעבר למצב בחירה',
   'playlist.deselect_all': 'ביטול בחירת הכול',

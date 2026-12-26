@@ -268,7 +268,7 @@ const zhHant: Record<I18nKey, string> = {
   'playlist.shuffle_off': '已關閉隨機播放',
   'playlist.empty_hint': '目前沒有媒體',
   'playlist.loading_info': '正在載入項目資訊…',
-  'playlist.sub_load_failed': '無法載入影片資訊',
+  'playlist.sub_load_failed': '無法載入影片資訊。請按此重試',
   'playlist.select_track': '選取 {{title}}',
   'playlist.select_mode_hint': '選取此項目並進入選取模式',
   'playlist.deselect_all': '取消全選',

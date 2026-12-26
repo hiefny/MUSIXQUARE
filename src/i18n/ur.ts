@@ -187,7 +187,7 @@ const ur: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'شفل بند ہے',
   'playlist.empty_hint': 'ابھی کوئی میڈیا نہیں',
   'playlist.loading_info': 'ٹریک کی معلومات لوڈ ہو رہی ہیں...',
-  'playlist.sub_load_failed': 'ویڈیو کی معلومات لوڈ نہیں ہو سکیں',
+  'playlist.sub_load_failed': 'ویڈیو کی معلومات لوڈ نہیں ہو سکیں۔ دوبارہ کوشش کرنے کے لیے دبائیں',
   'playlist.select_track': '{{title}} منتخب کریں',
   'playlist.select_mode_hint': 'یہ ٹریک منتخب کریں اور انتخاب موڈ میں جائیں',
   'playlist.deselect_all': 'سب کا انتخاب ہٹائیں',

@@ -188,7 +188,7 @@ const en: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Shuffle is off',
   'playlist.empty_hint': 'No media yet',
   'playlist.loading_info': 'Loading track info...',
-  'playlist.sub_load_failed': "Couldn't load video info",
+  'playlist.sub_load_failed': "Couldn't load video info. Press to try again",
   'playlist.select_track': 'Select {{title}}',
   'playlist.select_mode_hint': 'Select this track and enter selection mode',
   'playlist.deselect_all': 'Deselect all',

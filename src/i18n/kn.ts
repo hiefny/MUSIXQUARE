@@ -187,7 +187,7 @@ const kn: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'ಷಫಲ್ ಆಫ್ ಆಗಿದೆ',
   'playlist.empty_hint': 'ಇನ್ನೂ ಯಾವುದೇ ಮೀಡಿಯಾ ಇಲ್ಲ',
   'playlist.loading_info': 'ಟ್ರ್ಯಾಕ್ ಮಾಹಿತಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
-  'playlist.sub_load_failed': 'ವೀಡಿಯೊ ಮಾಹಿತಿ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
+  'playlist.sub_load_failed': 'ವೀಡಿಯೊ ಮಾಹಿತಿ ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಒತ್ತಿರಿ',
   'playlist.select_track': '{{title}} ಆರಿಸಿ',
   'playlist.select_mode_hint': 'ಈ ಟ್ರ್ಯಾಕ್ ಆರಿಸಿ ಮತ್ತು ಆಯ್ಕೆ ಮೋಡ್‌ಗೆ ಹೋಗಿ',
   'playlist.deselect_all': 'ಎಲ್ಲಾ ಆಯ್ಕೆಗಳನ್ನು ರದ್ದುಮಾಡಿ',

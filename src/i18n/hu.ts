@@ -190,7 +190,8 @@ const hu: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Véletlenszerű lejátszás kikapcsolva',
   'playlist.empty_hint': 'Még nincs média',
   'playlist.loading_info': 'A szám adatainak betöltése...',
-  'playlist.sub_load_failed': 'Nem sikerült betölteni a videó adatait',
+  'playlist.sub_load_failed':
+    'Nem sikerült betölteni a videó adatait. Nyomd meg az újrapróbáláshoz',
   'playlist.select_track': '{{title}} kijelölése',
   'playlist.select_mode_hint': 'Ennek a számnak a kijelölése és váltás kijelölési módba',
   'playlist.deselect_all': 'Összes kijelölés megszüntetése',

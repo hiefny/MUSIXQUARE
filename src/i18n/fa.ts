@@ -186,7 +186,7 @@ const fa: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'پخش تصادفی خاموش است',
   'playlist.empty_hint': 'هنوز رسانه‌ای نیست',
   'playlist.loading_info': 'اطلاعات قطعه در حال بارگیری است...',
-  'playlist.sub_load_failed': 'اطلاعات ویدیو بارگیری نشد',
+  'playlist.sub_load_failed': 'اطلاعات ویدیو بارگیری نشد. برای تلاش دوباره بزنید',
   'playlist.select_track': 'انتخاب {{title}}',
   'playlist.select_mode_hint': 'انتخاب این قطعه و رفتن به حالت انتخاب',
   'playlist.deselect_all': 'برداشتن انتخاب همه',

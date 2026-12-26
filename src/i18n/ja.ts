@@ -282,7 +282,7 @@ const ja: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'シャッフルは無効です',
   'playlist.empty_hint': 'まだメディアがありません',
   'playlist.loading_info': 'トラック情報を読み込み中...',
-  'playlist.sub_load_failed': '動画情報を読み込めませんでした',
+  'playlist.sub_load_failed': '動画情報を読み込めませんでした。押してもう一度お試しください',
   'playlist.select_track': '{{title}}を選択',
   'playlist.select_mode_hint': 'このトラックを選択して選択モードを開始',
   'playlist.deselect_all': 'すべて選択解除',

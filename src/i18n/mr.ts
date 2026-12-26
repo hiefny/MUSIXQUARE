@@ -187,7 +187,7 @@ const mr: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'यादृच्छिक क्रम बंद',
   'playlist.empty_hint': 'अद्याप कोणतेही मीडिया नाही',
   'playlist.loading_info': 'ट्रॅकची माहिती लोड होत आहे...',
-  'playlist.sub_load_failed': 'व्हिडिओची माहिती लोड करता आली नाही',
+  'playlist.sub_load_failed': 'व्हिडिओची माहिती लोड करता आली नाही. पुन्हा प्रयत्न करण्यासाठी दाबा',
   'playlist.select_track': '{{title}} निवडा',
   'playlist.select_mode_hint': 'हा ट्रॅक निवडा आणि निवड मोडमध्ये जा',
   'playlist.deselect_all': 'सर्व निवडी रद्द करा',

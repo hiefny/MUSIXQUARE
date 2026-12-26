@@ -193,7 +193,8 @@ const ro: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Redarea aleatorie este dezactivată',
   'playlist.empty_hint': 'Nu există încă niciun conținut media',
   'playlist.loading_info': 'Se încarcă informațiile pistei...',
-  'playlist.sub_load_failed': 'Informațiile videoclipului nu au putut fi încărcate',
+  'playlist.sub_load_failed':
+    'Informațiile videoclipului nu au putut fi încărcate. Apasă pentru a încerca din nou',
   'playlist.select_track': 'Selectează {{title}}',
   'playlist.select_mode_hint': 'Selectează această pistă și intră în modul de selecție',
   'playlist.deselect_all': 'Deselectează tot',

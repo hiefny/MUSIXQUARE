@@ -1688,7 +1688,7 @@ describe('playlist queue identity rendering and actions', () => {
       expect(reveal.classList.contains('collapsed')).toBe(false);
       expect(reveal.hasAttribute('inert')).toBe(false);
       // Opening still asks for the playlist's tracks.
-      expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B);
+      expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B, true);
     });
 
     it('builds a list that was not there closed, then opens it so it slides open', async () => {
@@ -1784,6 +1784,48 @@ describe('playlist queue identity rendering and actions', () => {
         expect(subList()?.querySelector('.loading, .error')).toBeNull();
       } finally {
         vi.useRealTimers();
+      }
+    });
+
+    it('loads a failed list again from its message', async () => {
+      const items = sampleItems();
+      items[1] = { ...items[1]!, isExpanded: false };
+      setState('playlist.items', items);
+      setState('youtube.subItemsMap', {});
+      initPlaylistView();
+      await vi.dynamicImportSettled();
+      const populate = vi.fn();
+      const unsubscribe = bus.on('youtube:populate-sub-items', populate);
+      const subList = () => revealOf(YT_B)!.querySelector<HTMLElement>('.sub-playlist')!;
+      const retry = () => subList().querySelector<HTMLElement>('[role="button"]')!;
+      const fail = async () => {
+        setState('youtube.subItemsMap', { PL_TEST: { ids: [], titles: [], loadError: true } });
+        await nextAnimationFrame();
+      };
+      try {
+        chevronOf(YT_B).click();
+        await fail();
+        expect(retry().textContent).toBe(t('playlist.sub_load_failed'));
+        expect(retry().tabIndex).toBe(0);
+
+        retry().click();
+        await nextAnimationFrame();
+        expect(populate).toHaveBeenCalledTimes(2);
+        expect(populate).toHaveBeenLastCalledWith('PL_TEST', YT_B, true);
+        expect(subList().dataset.renderState).toBe('loading');
+
+        await fail();
+        retry().focus();
+        retry().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await nextAnimationFrame();
+        expect(populate).toHaveBeenCalledTimes(3);
+        expect(subList().dataset.renderState).toBe('loading');
+        // The keyboard stays in this playlist when the message goes.
+        expect(
+          document.activeElement?.closest<HTMLElement>('[data-queue-item-id]')?.dataset,
+        ).toEqual(expect.objectContaining({ queueItemId: YT_B }));
+      } finally {
+        unsubscribe();
       }
     });
 
@@ -2597,7 +2639,7 @@ describe('playlist queue identity rendering and actions', () => {
       document
         .querySelector<HTMLElement>(`[data-action="expand"][data-queue-item-id="${YT_B}"]`)!
         .click();
-      expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B);
+      expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B, true);
       document.querySelector<HTMLElement>('.sub-track-item[data-sub-index="0"]')!.click();
       expect(subSeek).toHaveBeenCalledWith(YT_B, 0, false);
 

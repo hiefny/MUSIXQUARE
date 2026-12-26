@@ -187,7 +187,7 @@ const gu: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'શફલ બંધ',
   'playlist.empty_hint': 'હજી કોઈ મીડિયા નથી',
   'playlist.loading_info': 'ટ્રૅકની માહિતી લોડ થઈ રહી છે...',
-  'playlist.sub_load_failed': 'વિડિયોની માહિતી લોડ થઈ શકી નથી',
+  'playlist.sub_load_failed': 'વિડિયોની માહિતી લોડ થઈ શકી નથી. ફરી પ્રયાસ કરવા દબાવો',
   'playlist.select_track': '{{title}} પસંદ કરો',
   'playlist.select_mode_hint': 'આ ટ્રૅક પસંદ કરો અને પસંદગી મોડમાં જાઓ',
   'playlist.deselect_all': 'બધી પસંદગી હટાવો',

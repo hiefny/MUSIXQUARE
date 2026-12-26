@@ -286,7 +286,8 @@ const es: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Aleatorio desactivado',
   'playlist.empty_hint': 'Aún no hay contenido',
   'playlist.loading_info': 'Cargando información de la pista...',
-  'playlist.sub_load_failed': 'No se pudo cargar la información del video',
+  'playlist.sub_load_failed':
+    'No se pudo cargar la información del video. Pulsa para intentarlo de nuevo',
   'playlist.select_track': 'Seleccionar {{title}}',
   'playlist.select_mode_hint': 'Seleccionar esta pista y entrar en el modo de selección',
   'playlist.deselect_all': 'Deseleccionar todo',

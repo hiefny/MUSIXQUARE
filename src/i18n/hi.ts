@@ -188,7 +188,7 @@ const hi: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'शफ़ल बंद है',
   'playlist.empty_hint': 'अभी कोई मीडिया नहीं है',
   'playlist.loading_info': 'ट्रैक की जानकारी लोड हो रही है...',
-  'playlist.sub_load_failed': 'वीडियो की जानकारी लोड नहीं हो सकी',
+  'playlist.sub_load_failed': 'वीडियो की जानकारी लोड नहीं हो सकी। फिर कोशिश करने के लिए दबाएँ',
   'playlist.select_track': '{{title}} चुनें',
   'playlist.select_mode_hint': 'यह ट्रैक चुनें और चयन मोड में जाएँ',
   'playlist.deselect_all': 'सभी का चयन हटाएँ',

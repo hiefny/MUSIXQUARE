@@ -186,7 +186,7 @@ const pa: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'ਬੇਤਰਤੀਬ ਕ੍ਰਮ ਬੰਦ ਹੈ',
   'playlist.empty_hint': 'ਹਾਲੇ ਕੋਈ ਮੀਡੀਆ ਨਹੀਂ ਹੈ',
   'playlist.loading_info': 'ਟਰੈਕ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਹੋ ਰਹੀ ਹੈ...',
-  'playlist.sub_load_failed': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ',
+  'playlist.sub_load_failed': 'ਵੀਡੀਓ ਦੀ ਜਾਣਕਾਰੀ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਲਈ ਦਬਾਓ',
   'playlist.select_track': '{{title}} ਚੁਣੋ',
   'playlist.select_mode_hint': 'ਇਹ ਟਰੈਕ ਚੁਣੋ ਅਤੇ ਚੋਣ ਮੋਡ ਵਿੱਚ ਜਾਓ',
   'playlist.deselect_all': 'ਸਾਰੀਆਂ ਚੋਣਾਂ ਹਟਾਓ',

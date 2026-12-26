@@ -269,7 +269,7 @@ const zhHans: Record<I18nKey, string> = {
   'playlist.shuffle_off': '已关闭随机播放',
   'playlist.empty_hint': '暂无媒体',
   'playlist.loading_info': '正在加载媒体信息...',
-  'playlist.sub_load_failed': '无法加载视频信息',
+  'playlist.sub_load_failed': '无法加载视频信息。请点击重试',
   'playlist.select_track': '选择 {{title}}',
   'playlist.select_mode_hint': '选择此媒体项并进入选择模式',
   'playlist.deselect_all': '取消全选',

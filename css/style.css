@@ -3603,18 +3603,18 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transition: all 0.2s;
   }
 
-  /* The loading, hint and error rows play nothing, so only a video row answers
-     the pointer. A press paints the hover's fill for a finger too, as on a
-     track row. */
-  .sub-track-item:not([data-sub-index]) {
+  /* The loading and hint rows do nothing, so only a video row and the failure
+     row, which loads again, answer the pointer. A press paints the hover's fill
+     for a finger too, as on a track row. */
+  .sub-track-item:not([data-sub-index], [data-action]) {
     cursor: default;
   }
 
-  .sub-track-item[data-sub-index]:active {
+  .sub-track-item:is([data-sub-index], [data-action]):active {
     background: var(--surface-2);
   }
 
-  :where(html[data-hover-pointer]) .sub-track-item:where([data-sub-index]):hover {
+  :where(html[data-hover-pointer]) .sub-track-item:where([data-sub-index], [data-action]):hover {
     background: var(--surface-2);
     color: var(--text-main);
   }

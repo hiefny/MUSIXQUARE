@@ -192,7 +192,7 @@ const fil: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Naka-off ang shuffle',
   'playlist.empty_hint': 'Wala pang media',
   'playlist.loading_info': 'Nilo-load ang impormasyon ng track...',
-  'playlist.sub_load_failed': 'Hindi ma-load ang impormasyon ng video',
+  'playlist.sub_load_failed': 'Hindi ma-load ang impormasyon ng video. Pindutin para subukan muli',
   'playlist.select_track': 'Piliin ang {{title}}',
   'playlist.select_mode_hint': 'Piliin ang track na ito at pumasok sa mode ng pagpili',
   'playlist.deselect_all': 'Alisin sa pagpili ang lahat',

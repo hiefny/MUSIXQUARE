@@ -190,7 +190,7 @@ const nl: Record<I18nKey, string> = {
   'playlist.shuffle_off': 'Willekeurige volgorde uit',
   'playlist.empty_hint': 'Nog geen media',
   'playlist.loading_info': 'Trackinfo laden...',
-  'playlist.sub_load_failed': 'Video-info kon niet worden geladen',
+  'playlist.sub_load_failed': 'Video-info kon niet worden geladen. Druk om het opnieuw te proberen',
   'playlist.select_track': '{{title}} selecteren',
   'playlist.select_mode_hint': 'Deze track selecteren en de selectiemodus starten',
   'playlist.deselect_all': 'Alles deselecteren',

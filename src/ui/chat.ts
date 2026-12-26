@@ -215,7 +215,11 @@ function renderChatPreview(): void {
   if (_presencePreview && !_serviceNotice?.preview) {
     const { i18nKey, name } = _presencePreview;
     previewText.removeAttribute('data-i18n');
-    previewText.textContent = t(i18nKey, { name: `\u2068${name}\u2069` });
+    // In a part of its own, like a message: the line ends a part in an ellipsis.
+    const line = document.createElement('span');
+    line.className = 'chat-preview-message';
+    line.textContent = t(i18nKey, { name: `\u2068${name}\u2069` });
+    previewText.replaceChildren(line);
     applyUserTextFontFallback(previewText, name);
     return;
   }

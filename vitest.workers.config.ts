@@ -12,6 +12,8 @@ export default defineConfig({
       'src/core/__tests__/control-contracts.test.ts',
       'src/core/__tests__/{about-lifetime-room-count-worker,account-assertion,account-auth,account-auth-request-lifetime,account-auth-sqlite,account-nickname-policy,app-build-floor-app-worker,app-build-floor-contract,app-build-floor-ops,app-maintenance-admin,app-worker-cors,auxiliary-service-maintenance,designsystem-preview-indexing,display-name-policy,event-campaign-route,pro-bot-worker,service-maintenance,standard-room-account-assertion,standard-room-pin-membership}.test.ts',
       'src/core/__tests__/account-cookie-ordering.test.ts',
+      // The page that the sign-in Worker answers with when a sign-in stops.
+      'src/ui/__tests__/account-complete.test.ts',
       'src/core/__tests__/screensaver-security.test.ts',
       'src/core/__tests__/announcement-expiry.test.ts',
       'src/core/__tests__/cloudflare-signaling-http-bridge.test.ts',
@@ -38,6 +40,8 @@ export default defineConfig({
       'src/core/__tests__/owner-transfer-saga-mixed-version-sqlite.test.ts',
       // The transfer link and the room entry password through the App facade.
       'src/core/__tests__/owner-transfer-entry-password-sqlite.test.ts',
+      // The nickname a transfer shows for the new owner, on the real tables.
+      'src/core/__tests__/owner-transfer-target-nickname-sqlite.test.ts',
       'src/core/__tests__/pro-room-signaling-contract-workerd.test.ts',
       'src/pro-room/__tests__/pro-room-signaling-delivery.test.ts',
       'src/pro-room/__tests__/pro-room-duration-reads.test.ts',

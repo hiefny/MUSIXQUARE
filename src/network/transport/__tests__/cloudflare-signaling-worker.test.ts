@@ -10711,7 +10711,7 @@ describe('Cloudflare signaling Worker hibernation behavior', () => {
       const awake = wake(state);
       expect(fenced.closeEvents.at(-1)?.reason).toBe('ROOM_PASSWORD_CONFIGURATION_RETRY_REQUIRED');
       const early = await joinGuest(awake, 'early-guest');
-      expect(early.closeEvents.at(-1)?.reason).toBe('HOST_NOT_AVAILABLE');
+      expect(early.closeEvents.at(-1)?.reason).toBe('HOST_AWAY');
       const host = await authenticateHost(awake, 'host-1', 'secret-a');
       expect(host.closed).toBe(false);
       expect(sent(await joinGuest(awake, 'later-guest'))[0]).toMatchObject({ type: 'peer-open' });

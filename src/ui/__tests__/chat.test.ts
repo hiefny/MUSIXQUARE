@@ -4585,6 +4585,8 @@ describe('Chat Module', () => {
       bus.emit('chat:presence-changed', 'chat.peer_connected', 'Peer 1');
       expect(preview.textContent).toContain('chat.peer_connected');
       expect(preview.hasAttribute('data-i18n')).toBe(false);
+      // The line lays its parts out in columns, and only a part has the ellipsis.
+      expect([...preview.childNodes]).toEqual([preview.querySelector('.chat-preview-message')]);
       bus.emit('chat:presence-changed', 'chat.peer_disconnected', 'Peer 1');
       expect(preview.textContent).toContain('chat.peer_disconnected');
       expect(badge.classList.contains('show')).toBe(false);

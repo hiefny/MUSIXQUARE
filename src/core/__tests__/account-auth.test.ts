@@ -1776,7 +1776,9 @@ describe('Google Authorization Code + PKCE account flow', () => {
       expect(setCookieValues(callback).join('\n')).toContain(`${started.flowCookieName}=;`);
       expect(optionalAccountCookiePair(callback)).toBeNull();
       expect(google.mock).not.toHaveBeenCalled();
-      expect(logged).toEqual([['[AccountAuth] Google callback failed', 'response-invalid']]);
+      expect(logged).toEqual([
+        ['[AccountAuth] sign-in answer check failed', 'ANSWER_CODE_INVALID'],
+      ]);
     },
   );
 

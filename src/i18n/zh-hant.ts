@@ -542,7 +542,7 @@ const zhHant: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} 連線錯誤',
   'toast.device_kicked': '{{name}} 已被移出房間',
   'toast.physical_device_kicked': '{{name}} 已被移出房間',
-  'toast.already_left_room': '已經離開房間',
+  'toast.already_left_room': '{{name}} 已經離開房間',
   'toast.administrator_already_revoked': '管理員權限已經撤銷',
   'toast.remote_decode_device_wait': '有裝置無法解碼此項目\n其他裝置會繼續播放',
   'toast.added_tracks': '已新增 {{count}} 項',

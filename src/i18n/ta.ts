@@ -617,7 +617,7 @@ const ta: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} இணைப்பில் பிழை',
   'toast.device_kicked': '{{name}} நீக்கப்பட்டார்',
   'toast.physical_device_kicked': '{{name}} நீக்கப்பட்டது',
-  'toast.already_left_room': 'ஏற்கனவே அறையிலிருந்து வெளியேறிவிட்டார்',
+  'toast.already_left_room': '{{name}} ஏற்கனவே அறையிலிருந்து வெளியேறிவிட்டார்',
   'toast.administrator_already_revoked': 'நிர்வாகி அனுமதி ஏற்கனவே திரும்பப் பெறப்பட்டது',
   'toast.remote_decode_device_wait':
     'ஒரு சாதனத்தால் இந்த டிராக்கை டிகோட் செய்ய முடியவில்லை\nமற்றவர்களுக்கு பிளேபேக் தொடர்கிறது',

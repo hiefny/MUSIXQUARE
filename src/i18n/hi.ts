@@ -611,7 +611,7 @@ const hi: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} के कनेक्शन में गड़बड़ी',
   'toast.device_kicked': '{{name}} को निकाल दिया गया है',
   'toast.physical_device_kicked': '{{name}} को निकाल दिया गया है',
-  'toast.already_left_room': 'पहले ही रूम छोड़ चुके हैं',
+  'toast.already_left_room': '{{name}} पहले ही रूम छोड़ चुके हैं',
   'toast.administrator_already_revoked': 'एडमिन अनुमति पहले ही वापस ली जा चुकी है',
   'toast.remote_decode_device_wait':
     'एक डिवाइस इस ट्रैक को डिकोड नहीं कर सका\nबाकी सभी के लिए प्लेबैक जारी है',

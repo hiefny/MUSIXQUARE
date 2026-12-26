@@ -634,7 +634,7 @@ const cs: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Chyba připojení: {{name}}',
   'toast.device_kicked': 'Odebráno: {{name}}',
   'toast.physical_device_kicked': 'Odebráno: {{name}}',
-  'toast.already_left_room': 'Už není v místnosti',
+  'toast.already_left_room': '{{name}} už není v místnosti',
   'toast.administrator_already_revoked': 'Oprávnění správce už bylo odebráno',
   'toast.remote_decode_device_wait':
     'Jednomu zařízení se nepodařilo tuto skladbu dekódovat\nNa ostatních zařízeních přehrávání pokračuje',

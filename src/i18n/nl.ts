@@ -654,7 +654,7 @@ const nl: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Verbindingsfout met {{name}}',
   'toast.device_kicked': '{{name}} is verwijderd',
   'toast.physical_device_kicked': '{{name}} is verwijderd',
-  'toast.already_left_room': 'Heeft de kamer al verlaten',
+  'toast.already_left_room': '{{name}} heeft de kamer al verlaten',
   'toast.administrator_already_revoked': 'Beheerdersrechten zijn al ingetrokken',
   'toast.remote_decode_device_wait':
     'Een apparaat kon deze track niet decoderen\nAfspelen gaat door voor de anderen',

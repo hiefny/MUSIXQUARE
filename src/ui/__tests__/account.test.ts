@@ -2911,7 +2911,7 @@ describe('optional account UI', () => {
     expect(await operation).toBe('cancelled');
     expect(await joined).toBe('cancelled');
     expect(fetch).toHaveBeenCalledOnce();
-    expect(showToast).toHaveBeenCalledOnce();
+    expect(showToast).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -2945,9 +2945,9 @@ describe('optional account UI', () => {
       const field = typeof options === 'object' ? options.inputField : undefined;
       // Owner decision 2026-11-03: the refusal is the red line under the field,
       // and the hint stays the rule, so the first keystroke brings "Use up to
-      // 12 characters" back. The toast still shows.
+      // 12 characters" back. A toast would only say the same line again.
       expect(read(await field?.submit?.('First'))).toBe(message);
-      expect(showToast).toHaveBeenLastCalledWith(message);
+      expect(showToast).not.toHaveBeenCalled();
       expect(read(field?.hint)).toBe('Use up to 12 characters');
       expect(field?.preserveWhitespace).toBe(true);
       return answerNickname('Second')(options);
@@ -2984,7 +2984,7 @@ describe('optional account UI', () => {
 
     await vi.waitFor(() => expect(getAccountSnapshot().account?.nickname).toBe('Free'));
     expect(showDialog).toHaveBeenCalledOnce();
-    expect(showToast).toHaveBeenCalledWith('That nickname is already in use');
+    expect(showToast).not.toHaveBeenCalledWith('That nickname is already in use');
   });
 
   it('prompts once for an incomplete first-login profile without blocking the app', async () => {

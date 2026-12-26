@@ -640,7 +640,7 @@ const hu: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} kapcsolati hibája',
   'toast.device_kicked': '{{name}} eltávolítva',
   'toast.physical_device_kicked': '{{name}} eltávolítva',
-  'toast.already_left_room': 'Már kilépett a szobából',
+  'toast.already_left_room': '{{name}} már kilépett a szobából',
   'toast.administrator_already_revoked': 'Az adminisztrátori jogosultság már vissza lett vonva',
   'toast.remote_decode_device_wait':
     'Egy eszköz nem tudta dekódolni ezt a számot\nA többi eszközön folytatódik a lejátszás',

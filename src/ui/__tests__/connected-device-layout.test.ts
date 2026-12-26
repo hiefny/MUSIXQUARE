@@ -47,6 +47,39 @@ describe('connected-device list layout', () => {
     expect(stylesheet).toMatch(
       /@media \(max-width: 420px\) \{\s*\.device-row\s*\{[^}]*\}[\s\S]{0,120}?\.d-actions\s*\{\s*--member-action-gap: 8px;/,
     );
+    // On the narrowest ones the names need the width more. This rule comes
+    // after the one above, or it would not apply.
+    const narrowest = stylesheet.search(
+      /@media \(max-width: 374px\) \{\s*\.d-actions\s*\{\s*--member-action-gap: 6px;/,
+    );
+    expect(narrowest).toBeGreaterThan(stylesheet.indexOf('--member-action-gap: 8px;'));
+  });
+
+  it('gives the numbers and the administrators above them one column', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    for (const [digits, width] of [
+      ['2', '28px'],
+      ['3', '38px'],
+    ]) {
+      expect(stylesheet).toMatch(
+        new RegExp(
+          `\\.administrator-list\\[data-order-digits='${digits}'\\],\\s*\\.device-list\\[data-order-digits='${digits}'\\]\\s*\\{\\s*--device-order-width: ${width};`,
+        ),
+      );
+    }
+    for (const selector of ['\\.d-order', '\\.administrator-crown']) {
+      expect(stylesheet).toMatch(
+        new RegExp(`\\n  ${selector}\\s*\\{[^}]*width: var\\(--device-order-width, 24px\\)`),
+      );
+    }
+  });
+
+  it('keeps the wide PIN field to the rooms that can show the digits', async () => {
+    const stylesheet = await readFile('css/style.css', 'utf8');
+    expect(stylesheet).toMatch(/\n {2}\.room-password-code\s*\{[^}]*min-width: 150px/);
+    expect(stylesheet).toMatch(
+      /html\[data-pro-room\] \.room-password-code\s*\{\s*min-width: 136px;/,
+    );
   });
 
   it('never cuts off the code that tells two devices of one person apart', async () => {

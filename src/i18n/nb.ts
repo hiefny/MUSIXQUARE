@@ -633,7 +633,7 @@ const nb: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Tilkoblingsfeil for {{name}}',
   'toast.device_kicked': '{{name}} er fjernet',
   'toast.physical_device_kicked': '{{name}} er fjernet',
-  'toast.already_left_room': 'Har allerede forlatt rommet',
+  'toast.already_left_room': '{{name}} har allerede forlatt rommet',
   'toast.administrator_already_revoked': 'Administratorrettigheter er allerede trukket tilbake',
   'toast.remote_decode_device_wait':
     'En enhet kunne ikke dekode dette sporet\nAvspillingen fortsetter for alle andre',

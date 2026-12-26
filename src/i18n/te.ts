@@ -607,7 +607,7 @@ const te: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} కనెక్షన్ లోపం',
   'toast.device_kicked': '{{name}} తొలగించబడ్డారు',
   'toast.physical_device_kicked': '{{name}} తొలగించబడింది',
-  'toast.already_left_room': 'ఇప్పటికే గది నుండి వెళ్లిపోయారు',
+  'toast.already_left_room': '{{name}} ఇప్పటికే గది నుండి వెళ్లిపోయారు',
   'toast.administrator_already_revoked': 'అడ్మిన్ అనుమతి ఇప్పటికే ఉపసంహరించబడింది',
   'toast.remote_decode_device_wait': 'ఒక పరికరం ఈ ట్రాక్‌ను డీకోడ్ చేయలేకపోయింది\nమిగతావారికి ప్లేబ్యాక్ కొనసాగుతోంది',
   'toast.added_tracks': '{{count}} ట్రాక్‌లు జోడించబడ్డాయి',

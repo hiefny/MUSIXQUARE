@@ -608,7 +608,7 @@ const ar: Record<I18nKey, string> = {
   'toast.device_conn_error': 'خطأ في اتصال {{name}}',
   'toast.device_kicked': 'تمت إزالة {{name}}',
   'toast.physical_device_kicked': 'تمت إزالة {{name}}',
-  'toast.already_left_room': 'سبقت مغادرة الغرفة',
+  'toast.already_left_room': 'سبقت مغادرة {{name}} للغرفة',
   'toast.administrator_already_revoked': 'سبق سحب صلاحية المسؤول',
   'toast.remote_decode_device_wait':
     'تعذّر على أحد الأجهزة فك ترميز هذا المقطع\nيستمر التشغيل على بقية الأجهزة',

@@ -1367,10 +1367,16 @@ const SETTLED_MEMBER_ACTION_TOAST: Readonly<Record<string, I18nKey>> = {
   ADMINISTRATOR_NOT_FOUND: 'toast.administrator_already_revoked',
 };
 
-function showMemberActionError(error: unknown): void {
+/** `name` is the person the action was for, as the row or the dialog named them. */
+function showMemberActionError(error: unknown, name: string): void {
   const settled =
     error instanceof ProRoomApiError ? SETTLED_MEMBER_ACTION_TOAST[error.code] : undefined;
-  showToast(t(settled ?? 'error.network_generic'));
+  showToast(t(settled ?? 'error.network_generic', { name }));
+}
+
+/** One device is gone, which does not mean that its person has left the room. */
+function showDeviceAlreadyGone(name: string): void {
+  showToast(t('toast.device_disconnected', { name }));
 }
 
 /** The person became an administrator, or this device lost a right, while the dialog was open. */
@@ -1526,6 +1532,12 @@ function claimMemberListRedraw(list: HTMLElement, content: string): boolean {
   return true;
 }
 
+/** Both member lists take the column of the longest number, so all names start together. */
+function markOrderDigits(list: HTMLElement, digits: number): void {
+  if (digits > 1) list.dataset.orderDigits = String(digits);
+  else delete list.dataset.orderDigits;
+}
+
 function _administratorActionButton(
   className: string,
   ariaLabel: string,
@@ -1549,6 +1561,7 @@ function _administratorActionButton(
 function renderAdministratorLists(
   administrators: readonly AdministratorView[],
   content: string,
+  orderDigits: number,
 ): void {
   const canManage = _canManageAdministrators();
   reconcileAdministratorPermissionsDialog(administrators);
@@ -1572,6 +1585,7 @@ function renderAdministratorLists(
     const container = getUiElement(id);
     if (!container || !claimMemberListRedraw(container, content)) return;
     container.setAttribute('role', 'list');
+    markOrderDigits(container, orderDigits);
     container.replaceChildren();
 
     for (const administrator of administrators) {
@@ -1711,7 +1725,7 @@ async function confirmRevokeAdministrator(administrator: AdministratorView): Pro
     );
   } catch (error) {
     log.warn('[Connect] Could not revoke administrator', error);
-    showMemberActionError(error);
+    showMemberActionError(error, administrator.displayName);
   }
 }
 
@@ -2013,7 +2027,7 @@ async function saveAdministratorPermissions(): Promise<void> {
     _permissionDialogBusy = false;
     dialog?.setAttribute('aria-busy', 'false');
     log.warn('[Connect] Could not update administrator permissions', error);
-    showMemberActionError(error);
+    showMemberActionError(error, target.displayName);
   }
 }
 
@@ -2107,7 +2121,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
   );
   const content = memberListContent(devices, administrators);
   const focusedPlace = captureMemberListFocus();
-  renderAdministratorLists(administrators, content);
+  renderAdministratorLists(administrators, content, orderDigits);
 
   const containers = [
     getUiElement('connect-device-list'),
@@ -2117,8 +2131,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
   containers.forEach((container) => {
     if (!claimMemberListRedraw(container, content)) return;
     container.setAttribute('role', 'list');
-    if (orderDigits > 1) container.dataset.orderDigits = String(orderDigits);
-    else delete container.dataset.orderDigits;
+    markOrderDigits(container, orderDigits);
     container.replaceChildren();
 
     members.forEach((member, memberIndex) => {
@@ -2153,7 +2166,8 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
       const nameLabel = document.createElement('span');
       nameLabel.className = 'd-name-label';
       nameLabel.dir = 'auto';
-      nameLabel.textContent = member.label || t('common.peer');
+      const personName = member.label || t('common.peer');
+      nameLabel.textContent = personName;
       applyUserTextFontFallback(nameLabel, nameLabel.textContent);
       name.appendChild(nameLabel);
       row.appendChild(name);
@@ -2193,7 +2207,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
             runMemberAction(`grant:${authorityKey}`, () => grantAdministrator(member)).catch(
               (error) => {
                 log.warn('[Connect] Could not grant administrator', error);
-                showMemberActionError(error);
+                showMemberActionError(error, personName);
               },
             );
           });
@@ -2266,7 +2280,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                     candidate.deviceIds.some((id) => member.deviceIds.includes(id)),
                 );
               if (!latestMember) {
-                showToast(t('toast.already_left_room'));
+                showToast(t('toast.already_left_room', { name: personName }));
                 return;
               }
               const administrator = _administratorsForMembers(latestMembers).find(
@@ -2286,7 +2300,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
             };
             confirmAndKickMember().catch((error) => {
               log.warn('[Connect] Could not remove member', error);
-              showMemberActionError(error);
+              showMemberActionError(error, personName);
             });
           });
           actions.appendChild(kickBtn);
@@ -2388,7 +2402,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                   latestTarget.id === latestCurrentDeviceId ||
                   latestTarget.status !== 'connected'
                 ) {
-                  showToast(t('toast.already_left_room'));
+                  showDeviceAlreadyGone(displayName);
                   return;
                 }
 
@@ -2436,7 +2450,11 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
               };
               confirmAndKickPhysicalDevice().catch((error) => {
                 log.warn('[Connect] Could not disconnect physical device', error);
-                showMemberActionError(error);
+                if (error instanceof ProRoomApiError && error.code === 'PARTICIPANT_NOT_FOUND') {
+                  showDeviceAlreadyGone(displayName);
+                } else {
+                  showMemberActionError(error, displayName);
+                }
               });
             });
             subrow.appendChild(kickDeviceBtn);

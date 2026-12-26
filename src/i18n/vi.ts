@@ -574,7 +574,7 @@ const vi: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Lỗi kết nối {{name}}',
   'toast.device_kicked': '{{name}} đã bị mời ra',
   'toast.physical_device_kicked': '{{name}} đã bị mời ra',
-  'toast.already_left_room': 'Đã rời phòng từ trước',
+  'toast.already_left_room': '{{name}} đã rời phòng từ trước',
   'toast.administrator_already_revoked': 'Quyền quản trị đã được thu hồi từ trước',
   'toast.remote_decode_device_wait':
     'Một thiết bị không thể giải mã mục này\nCác thiết bị khác vẫn tiếp tục phát',

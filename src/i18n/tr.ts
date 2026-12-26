@@ -618,7 +618,7 @@ const tr: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} bağlantı hatası',
   'toast.device_kicked': '{{name}} odadan çıkarıldı',
   'toast.physical_device_kicked': '{{name}} odadan çıkarıldı',
-  'toast.already_left_room': 'Odadan zaten ayrıldı',
+  'toast.already_left_room': '{{name}} odadan zaten ayrıldı',
   'toast.administrator_already_revoked': 'Yönetici yetkisi zaten geri alınmış',
   'toast.remote_decode_device_wait':
     'Bir cihaz medyayı çözemedi\nDiğer cihazlarda oynatma devam ediyor',

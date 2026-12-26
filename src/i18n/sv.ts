@@ -636,7 +636,7 @@ const sv: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Anslutningsfel för {{name}}',
   'toast.device_kicked': '{{name}} har tagits bort',
   'toast.physical_device_kicked': '{{name}} har tagits bort',
-  'toast.already_left_room': 'Har redan lämnat rummet',
+  'toast.already_left_room': '{{name}} har redan lämnat rummet',
   'toast.administrator_already_revoked': 'Administratörsbehörighet har redan återkallats',
   'toast.remote_decode_device_wait':
     'En enhet kunde inte avkoda spåret\nUppspelningen fortsätter för alla andra',

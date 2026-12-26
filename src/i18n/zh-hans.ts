@@ -543,7 +543,7 @@ const zhHans: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} 连接错误',
   'toast.device_kicked': '{{name}} 已被移出房间',
   'toast.physical_device_kicked': '{{name}} 已被移出房间',
-  'toast.already_left_room': '已经离开房间',
+  'toast.already_left_room': '{{name}} 已经离开房间',
   'toast.administrator_already_revoked': '管理员权限已经撤销',
   'toast.remote_decode_device_wait': '有设备无法解码当前媒体\n其他设备会继续播放',
   'toast.added_tracks': '已添加 {{count}} 个媒体项',

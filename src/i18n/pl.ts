@@ -642,7 +642,7 @@ const pl: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Błąd połączenia: {{name}}',
   'toast.device_kicked': 'Wyrzucono z pokoju: {{name}}',
   'toast.physical_device_kicked': 'Wyrzucono z pokoju: {{name}}',
-  'toast.already_left_room': 'Już nie ma w pokoju',
+  'toast.already_left_room': 'Użytkownika {{name}} już nie ma w pokoju',
   'toast.administrator_already_revoked': 'Uprawnienia administratora zostały już odebrane',
   'toast.remote_decode_device_wait':
     'Dekodowanie materiału nie powiodło się na jednym z urządzeń\nOdtwarzanie jest kontynuowane na pozostałych',

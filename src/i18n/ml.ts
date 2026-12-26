@@ -612,7 +612,7 @@ const ml: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}}-ന്റെ കണക്ഷനിൽ പിശക്',
   'toast.device_kicked': '{{name}}-നെ പുറത്താക്കി',
   'toast.physical_device_kicked': '{{name}} പുറത്താക്കി',
-  'toast.already_left_room': 'ഇതിനകം റൂമിൽ നിന്ന് പുറത്തുപോയി',
+  'toast.already_left_room': '{{name}} ഇതിനകം റൂമിൽ നിന്ന് പുറത്തുപോയി',
   'toast.administrator_already_revoked': 'അഡ്മിൻ അനുമതി ഇതിനകം പിൻവലിച്ചിട്ടുണ്ട്',
   'toast.remote_decode_device_wait':
     'ഒരു ഡിവൈസിന് ഈ ട്രാക്ക് ഡീകോഡ് ചെയ്യാനായില്ല\nമറ്റെല്ലാവർക്കും പ്ലേബാക്ക് തുടരുന്നു',

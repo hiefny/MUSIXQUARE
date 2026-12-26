@@ -604,7 +604,7 @@ const pa: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} ਦੇ ਕਨੈਕਸ਼ਨ ਵਿੱਚ ਗੜਬੜ',
   'toast.device_kicked': '{{name}} ਨੂੰ ਕੱਢ ਦਿੱਤਾ ਗਿਆ',
   'toast.physical_device_kicked': '{{name}} ਨੂੰ ਕੱਢ ਦਿੱਤਾ ਗਿਆ',
-  'toast.already_left_room': 'ਪਹਿਲਾਂ ਹੀ ਰੂਮ ਵਿੱਚੋਂ ਬਾਹਰ ਚਲੇ ਗਏ ਹਨ',
+  'toast.already_left_room': '{{name}} ਪਹਿਲਾਂ ਹੀ ਰੂਮ ਵਿੱਚੋਂ ਬਾਹਰ ਚਲੇ ਗਏ ਹਨ',
   'toast.administrator_already_revoked': 'ਪ੍ਰਬੰਧਕ ਇਜਾਜ਼ਤ ਪਹਿਲਾਂ ਹੀ ਵਾਪਸ ਲਈ ਜਾ ਚੁੱਕੀ ਹੈ',
   'toast.remote_decode_device_wait':
     'ਇੱਕ ਡਿਵਾਈਸ ਇਸ ਟਰੈਕ ਨੂੰ ਡੀਕੋਡ ਨਹੀਂ ਕਰ ਸਕੀ\nਬਾਕੀ ਸਾਰਿਆਂ ਲਈ ਪਲੇਬੈਕ ਜਾਰੀ ਹੈ',

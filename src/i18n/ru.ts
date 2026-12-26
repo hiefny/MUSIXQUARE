@@ -638,7 +638,7 @@ const ru: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Ошибка подключения: {{name}}',
   'toast.device_kicked': '{{name}} исключён из комнаты',
   'toast.physical_device_kicked': '{{name}} исключено из комнаты',
-  'toast.already_left_room': 'Уже не в комнате',
+  'toast.already_left_room': '{{name}} уже не в комнате',
   'toast.administrator_already_revoked': 'Права администратора уже отозваны',
   'toast.remote_decode_device_wait':
     'Не удалось декодировать материал на одном из устройств\nВоспроизведение на остальных продолжается',

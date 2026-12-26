@@ -603,7 +603,7 @@ const es: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Error de conexión de {{name}}',
   'toast.device_kicked': 'Se expulsó a {{name}}',
   'toast.physical_device_kicked': 'Se expulsó: {{name}}',
-  'toast.already_left_room': 'Ya salió de la sala',
+  'toast.already_left_room': '{{name}} ya salió de la sala',
   'toast.administrator_already_revoked': 'El permiso de administrador ya estaba revocado',
   'toast.remote_decode_device_wait':
     'Un dispositivo no pudo decodificar esta pista\nLa reproducción continúa para los demás',

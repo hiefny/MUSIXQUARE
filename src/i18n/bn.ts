@@ -616,7 +616,7 @@ const bn: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}}-এর সংযোগে সমস্যা',
   'toast.device_kicked': '{{name}}-কে সরিয়ে দেওয়া হয়েছে',
   'toast.physical_device_kicked': '{{name}} সরিয়ে দেওয়া হয়েছে',
-  'toast.already_left_room': 'ইতিমধ্যে রুম ছেড়ে গেছেন',
+  'toast.already_left_room': '{{name}} ইতিমধ্যে রুম ছেড়ে গেছেন',
   'toast.administrator_already_revoked': 'অ্যাডমিন অনুমতি ইতিমধ্যে প্রত্যাহার করা হয়েছে',
   'toast.remote_decode_device_wait':
     'একটি ডিভাইস এই ট্র্যাকটি ডিকোড করতে পারেনি\nঅন্য সবার জন্য প্লেব্যাক চলতে থাকবে',

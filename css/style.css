@@ -4604,6 +4604,17 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     text-align: center;
   }
 
+  /* A PRO room never shows the digits, so its pencil stands close to the dots. */
+  html[data-pro-room] .room-password-code {
+    min-width: 136px;
+  }
+
+  @media (max-width: 420px) {
+    html[data-pro-room] .room-password-code {
+      min-width: 132px;
+    }
+  }
+
   /* Only the digits the eye shows can be copied. */
   .room-password-code:not(:disabled) {
     cursor: pointer;
@@ -5268,11 +5279,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* A list with a longer number gives every row one wider column, so the names
-     still start together, and the numbers end at the same gap before them. */
+     still start together, and the numbers end at the same gap before them. The
+     administrator list above takes the same column for its crowns. */
+  .administrator-list[data-order-digits='2'],
   .device-list[data-order-digits='2'] {
     --device-order-width: 28px;
   }
 
+  .administrator-list[data-order-digits='3'],
   .device-list[data-order-digits='3'] {
     --device-order-width: 38px;
   }
@@ -5397,9 +5411,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .administrator-crown {
-    width: 24px;
+    width: var(--device-order-width, 24px);
     height: 24px;
-    flex: 0 0 24px;
+    flex-shrink: 0;
     display: grid;
     place-items: center;
     color: var(--text-muted);
@@ -5591,6 +5605,15 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     .device-sublist {
       padding-inline-start: calc(var(--device-order-width, 24px) + 16px);
       padding-inline-end: 8px;
+    }
+  }
+
+  /* On the narrowest phones the names need that width more: the buttons stand
+     a little closer, and a name may run up to the clear edge of the first. */
+  @media (max-width: 374px) {
+    .d-actions {
+      --member-action-gap: 6px;
+      margin-inline-start: -6px;
     }
   }
 

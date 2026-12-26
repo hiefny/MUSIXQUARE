@@ -2014,7 +2014,7 @@ describe('a member change confirmed after its reason is gone', () => {
     show(row('second-visit', 1));
     confirm();
 
-    await expectToast(t('toast.already_left_room'));
+    await expectToast(t('toast.already_left_room', { name: 'Peer 1' }));
     expect(requestKick).not.toHaveBeenCalled();
   });
 
@@ -2108,7 +2108,7 @@ describe('a member change confirmed after its reason is gone', () => {
     show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));
     press(KICK)();
 
-    await expectToast(t(key));
+    await expectToast(t(key, { name: 'Peer 1' }));
   });
 
   it('explains a PRO grant for a person who just left and a revoke that was already done', async () => {
@@ -2141,7 +2141,7 @@ describe('a member change confirmed after its reason is gone', () => {
     document
       .querySelector<HTMLButtonElement>('#connect-device-list .administrator-state-button.grant')!
       .click();
-    await expectToast(t('toast.already_left_room'));
+    await expectToast(t('toast.already_left_room', { name: 'Peer 1' }));
 
     vi.mocked(showToast).mockClear();
     mockedRevokeActiveProRoomAdministrator.mockRejectedValueOnce(
@@ -2284,11 +2284,14 @@ describe('member-level connection and administrator UI', () => {
       );
     show(longest);
     const list = document.getElementById('connect-device-list')!;
+    const administrators = document.getElementById('connect-administrator-list')!;
     expect(list.dataset.orderDigits).toBe(digits);
+    expect(administrators.dataset.orderDigits).toBe(digits);
     expect(list.querySelectorAll('.d-order')).toHaveLength(2);
 
     show(4);
     expect(list.dataset.orderDigits).toBeUndefined();
+    expect(administrators.dataset.orderDigits).toBeUndefined();
   });
 
   it('asks once, with the name, before it revokes an administrator', async () => {
@@ -2925,6 +2928,9 @@ describe('member-level connection and administrator UI', () => {
         resolveOfflineDialog = resolve;
       }),
     );
+    const siblingName = siblingKick
+      ?.closest('.device-subrow')
+      ?.querySelector('.device-sub-name')?.textContent;
     siblingKick?.click();
     bus.emit(
       'network:device-list-update',
@@ -2934,7 +2940,10 @@ describe('member-level connection and administrator UI', () => {
     );
     resolveOfflineDialog({ action: 'ok' });
     await vi.waitFor(() =>
-      expect(vi.mocked(showToast)).toHaveBeenCalledExactlyOnceWith(t('toast.already_left_room')),
+      // One device is gone, and its person may still be in the room.
+      expect(vi.mocked(showToast)).toHaveBeenCalledExactlyOnceWith(
+        t('toast.device_disconnected', { name: siblingName! }),
+      ),
     );
     expect(requestExactKick).toHaveBeenCalledTimes(1);
 

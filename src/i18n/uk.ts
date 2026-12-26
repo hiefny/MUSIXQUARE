@@ -635,7 +635,7 @@ const uk: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Помилка підключення: {{name}}',
   'toast.device_kicked': '{{name}} вилучено',
   'toast.physical_device_kicked': '{{name}} вилучено',
-  'toast.already_left_room': 'Уже не в кімнаті',
+  'toast.already_left_room': '{{name}} уже не в кімнаті',
   'toast.administrator_already_revoked': 'Права адміністратора вже відкликано',
   'toast.remote_decode_device_wait':
     'Один із пристроїв не зміг декодувати цей трек\nНа інших пристроях відтворення триває',

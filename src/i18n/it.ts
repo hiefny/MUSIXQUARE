@@ -649,7 +649,7 @@ const it: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Errore di connessione con {{name}}',
   'toast.device_kicked': '{{name}} è stato rimosso',
   'toast.physical_device_kicked': '{{name}} è stato rimosso',
-  'toast.already_left_room': 'Ha già lasciato la stanza',
+  'toast.already_left_room': '{{name}} ha già lasciato la stanza',
   'toast.administrator_already_revoked': 'I permessi di amministratore erano già stati revocati',
   'toast.remote_decode_device_wait':
     'Un dispositivo non è riuscito a decodificare questa traccia\nLa riproduzione continua sugli altri',

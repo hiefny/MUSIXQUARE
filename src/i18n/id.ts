@@ -585,7 +585,7 @@ const id: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Kesalahan koneksi {{name}}',
   'toast.device_kicked': '{{name}} telah dikeluarkan',
   'toast.physical_device_kicked': '{{name}} telah dikeluarkan',
-  'toast.already_left_room': 'Sudah keluar dari ruang',
+  'toast.already_left_room': '{{name}} sudah keluar dari ruang',
   'toast.administrator_already_revoked': 'Izin admin sudah dicabut',
   'toast.remote_decode_device_wait':
     'Sebuah perangkat gagal mendekode media ini\nPemutaran berlanjut untuk perangkat lain',

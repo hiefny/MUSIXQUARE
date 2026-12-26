@@ -1241,9 +1241,10 @@ async function runAccountNicknameChange(
         if (!intent.isCurrent()) return null;
         refreshChangedAccountSession(error);
         const refusal = () => accountNicknameMutationErrorMessage(error);
-        showToast(refusal());
         if (isAccountSessionRefusal(error)) {
-          // This sign-in cannot save any name, so there is nothing to retry here.
+          // This sign-in cannot save any name, so there is nothing to retry
+          // here: the box closes, and the reason goes with it as a toast.
+          showToast(refusal());
           outcome = 'error';
           return null;
         }

@@ -609,7 +609,7 @@ const he: Record<I18nKey, string> = {
   'toast.device_conn_error': 'שגיאת חיבור אצל {{name}}',
   'toast.device_kicked': 'הסרה: {{name}}',
   'toast.physical_device_kicked': 'הסרה: {{name}}',
-  'toast.already_left_room': 'כבר לא בחדר',
+  'toast.already_left_room': '{{name}} כבר לא בחדר',
   'toast.administrator_already_revoked': 'הרשאת המנהל כבר בוטלה',
   'toast.remote_decode_device_wait':
     'אחד המכשירים לא הצליח לפענח את הרצועה\nההפעלה נמשכת בשאר המכשירים',

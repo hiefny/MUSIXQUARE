@@ -646,7 +646,7 @@ const ro: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Eroare de conexiune pentru {{name}}',
   'toast.device_kicked': '{{name}} a fost eliminat',
   'toast.physical_device_kicked': '{{name}} a fost eliminat',
-  'toast.already_left_room': 'A ieșit deja din cameră',
+  'toast.already_left_room': '{{name}} a ieșit deja din cameră',
   'toast.administrator_already_revoked': 'Drepturile de administrator au fost deja retrase',
   'toast.remote_decode_device_wait':
     'Un dispozitiv nu a putut decoda această pistă\nRedarea continuă pe celelalte dispozitive',

@@ -608,7 +608,7 @@ const mr: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}}: कनेक्शनमध्ये त्रुटी',
   'toast.device_kicked': '{{name}} यांना काढले आहे',
   'toast.physical_device_kicked': '{{name}} काढले आहे',
-  'toast.already_left_room': 'आधीच रूममधून बाहेर पडले आहेत',
+  'toast.already_left_room': '{{name}} आधीच रूममधून बाहेर पडले आहेत',
   'toast.administrator_already_revoked': 'प्रशासकीय परवानगी आधीच रद्द केली आहे',
   'toast.remote_decode_device_wait':
     'एका डिव्हाइसवर हा ट्रॅक डीकोड झाला नाही\nइतर सर्वांसाठी प्लेबॅक सुरू आहे',

@@ -600,7 +600,7 @@ const de: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Verbindungsfehler bei {{name}}',
   'toast.device_kicked': '{{name}} wurde entfernt',
   'toast.physical_device_kicked': '{{name}} wurde entfernt',
-  'toast.already_left_room': 'Hat den Raum bereits verlassen',
+  'toast.already_left_room': '{{name}} hat den Raum bereits verlassen',
   'toast.administrator_already_revoked': 'Administratorrechte wurden bereits entzogen',
   'toast.remote_decode_device_wait':
     'Ein Gerät konnte diesen Titel nicht dekodieren\nDie Wiedergabe läuft für die anderen weiter',

@@ -21,6 +21,13 @@ beforeAll(() => {
 });
 
 describe('About page current UI contract', () => {
+  it('prints the numbers of the clock card at full strength while they fade', () => {
+    expect(aboutRuntime).toMatch(/\.style\.opacity = /);
+    expect(aboutStyles.slice(aboutStyles.indexOf('@media print'))).toMatch(
+      /\.lp-sync__timecode,\s*\.lp-sync__peer-tc\s*\{\s*opacity: 1 !important;/,
+    );
+  });
+
   it('sends light pictures in the size each screen shows', () => {
     const pictures = [...aboutDocument.querySelectorAll('img[src^="/landing/"]')];
     expect(pictures.map((picture) => picture.getAttribute('src'))).toEqual([

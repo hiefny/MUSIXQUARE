@@ -579,7 +579,7 @@ const ja: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}}の接続エラー',
   'toast.device_kicked': '{{name}}を退出させました',
   'toast.physical_device_kicked': '{{name}}を退出させました',
-  'toast.already_left_room': 'すでにルームから退出しています',
+  'toast.already_left_room': '{{name}}はすでにルームから退出しています',
   'toast.administrator_already_revoked': '管理者権限はすでに解除されています',
   'toast.remote_decode_device_wait':
     'このトラックをデコードできないデバイスがあります\n他のデバイスでは再生を続けます',

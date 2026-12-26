@@ -595,7 +595,7 @@ const th: Record<I18nKey, string> = {
   'toast.device_conn_error': 'ข้อผิดพลาดการเชื่อมต่อของ {{name}}',
   'toast.device_kicked': '{{name}} ถูกนำออกแล้ว',
   'toast.physical_device_kicked': '{{name}} ถูกนำออกแล้ว',
-  'toast.already_left_room': 'ออกจากห้องไปแล้ว',
+  'toast.already_left_room': '{{name}} ออกจากห้องไปแล้ว',
   'toast.administrator_already_revoked': 'ถอนสิทธิ์ผู้ดูแลไปแล้ว',
   'toast.remote_decode_device_wait': 'มีอุปกรณ์ที่ถอดรหัสรายการนี้ไม่ได้\nการเล่นจะดำเนินต่อสำหรับอุปกรณ์อื่น',
   'toast.added_tracks': 'เพิ่ม {{count}} รายการแล้ว',

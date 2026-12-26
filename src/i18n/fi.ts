@@ -629,9 +629,9 @@ const fi: Record<I18nKey, string> = {
   'toast.device_disconnected': '{{name}}: yhteys katkesi',
   'toast.devices_disconnected': '{{count}} laitteen yhteys katkesi',
   'toast.device_conn_error': '{{name}}: yhteysvirhe',
-  'toast.device_kicked': 'Laite {{name}} poistettiin',
+  'toast.device_kicked': '{{name}} poistettiin',
   'toast.physical_device_kicked': '{{name}} poistettiin',
-  'toast.already_left_room': 'On jo poistunut huoneesta',
+  'toast.already_left_room': '{{name}} on jo poistunut huoneesta',
   'toast.administrator_already_revoked': 'Ylläpitäjäoikeudet on jo peruttu',
   'toast.remote_decode_device_wait':
     'Yksi laite ei pystynyt purkamaan kappaletta\nToisto jatkuu muilla laitteilla',

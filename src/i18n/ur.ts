@@ -623,7 +623,7 @@ const ur: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} کے کنکشن میں خرابی',
   'toast.device_kicked': '{{name}} کو نکال دیا گیا',
   'toast.physical_device_kicked': '{{name}} کو نکال دیا گیا',
-  'toast.already_left_room': 'پہلے ہی کمرے سے نکل چکے ہیں',
+  'toast.already_left_room': '{{name}} پہلے ہی کمرے سے نکل چکے ہیں',
   'toast.administrator_already_revoked': 'منتظم کی اجازت پہلے ہی واپس لے لی گئی ہے',
   'toast.remote_decode_device_wait':
     'ایک آلہ یہ ٹریک ڈی کوڈ نہیں کر سکا\nباقی سب کے لیے پلے بیک جاری ہے',

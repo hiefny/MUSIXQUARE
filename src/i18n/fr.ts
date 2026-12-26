@@ -594,9 +594,9 @@ const fr: Record<I18nKey, string> = {
   'toast.device_disconnected': 'Déconnexion : {{name}}',
   'toast.devices_disconnected': '{{count}} appareils déconnectés',
   'toast.device_conn_error': 'Erreur de connexion : {{name}}',
-  'toast.device_kicked': 'L’appareil {{name}} a été expulsé',
+  'toast.device_kicked': 'Expulsion : {{name}}',
   'toast.physical_device_kicked': '{{name}} a été expulsé',
-  'toast.already_left_room': 'A déjà quitté le salon',
+  'toast.already_left_room': '{{name}} a déjà quitté le salon',
   'toast.administrator_already_revoked': 'Les droits d’administrateur ont déjà été retirés',
   'toast.remote_decode_device_wait':
     'Un appareil n’a pas pu décoder cette piste\nLa lecture continue pour les autres',

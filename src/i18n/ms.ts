@@ -641,7 +641,7 @@ const ms: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Ralat sambungan {{name}}',
   'toast.device_kicked': '{{name}} telah dikeluarkan',
   'toast.physical_device_kicked': '{{name}} telah dikeluarkan',
-  'toast.already_left_room': 'Sudah keluar dari bilik',
+  'toast.already_left_room': '{{name}} sudah keluar dari bilik',
   'toast.administrator_already_revoked': 'Kebenaran pentadbir sudah ditarik balik',
   'toast.remote_decode_device_wait':
     'Sebuah peranti gagal menyahkod trek ini\nMain balik diteruskan untuk peranti lain',

@@ -654,7 +654,7 @@ const fil: Record<I18nKey, string> = {
   'toast.device_conn_error': 'May error sa koneksyon: {{name}}',
   'toast.device_kicked': 'Inalis si {{name}}',
   'toast.physical_device_kicked': 'Inalis ang {{name}}',
-  'toast.already_left_room': 'Nakaalis na sa kuwarto',
+  'toast.already_left_room': 'Nakaalis na si {{name}} sa kuwarto',
   'toast.administrator_already_revoked': 'Nabawi na ang pahintulot ng administrator',
   'toast.remote_decode_device_wait':
     'Hindi na-decode ng isang device ang track na ito\nNagpapatuloy ang pag-play sa lahat ng iba pang device',

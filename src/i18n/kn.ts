@@ -611,7 +611,7 @@ const kn: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}}: ಸಂಪರ್ಕದಲ್ಲಿ ದೋಷ',
   'toast.device_kicked': '{{name}} ಅವರನ್ನು ಹೊರಹಾಕಲಾಗಿದೆ',
   'toast.physical_device_kicked': '{{name}} ಅನ್ನು ಹೊರಹಾಕಲಾಗಿದೆ',
-  'toast.already_left_room': 'ಈಗಾಗಲೇ ರೂಮ್‌ನಿಂದ ಹೊರಟಿದ್ದಾರೆ',
+  'toast.already_left_room': '{{name}} ಈಗಾಗಲೇ ರೂಮ್‌ನಿಂದ ಹೊರಟಿದ್ದಾರೆ',
   'toast.administrator_already_revoked': 'ನಿರ್ವಾಹಕ ಅನುಮತಿಯನ್ನು ಈಗಾಗಲೇ ಹಿಂಪಡೆಯಲಾಗಿದೆ',
   'toast.remote_decode_device_wait':
     'ಒಂದು ಸಾಧನವು ಈ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಡಿಕೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ\nಉಳಿದ ಎಲ್ಲರಿಗೂ ಪ್ಲೇಬ್ಯಾಕ್ ಮುಂದುವರಿಯುತ್ತಿದೆ',

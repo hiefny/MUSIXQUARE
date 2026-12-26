@@ -653,7 +653,7 @@ const el: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Σφάλμα σύνδεσης για {{name}}',
   'toast.device_kicked': 'Αφαιρέθηκε: {{name}}',
   'toast.physical_device_kicked': 'Αφαιρέθηκε: {{name}}',
-  'toast.already_left_room': 'Έχει ήδη αποχωρήσει από το δωμάτιο',
+  'toast.already_left_room': 'Έχει ήδη αποχωρήσει από το δωμάτιο: {{name}}',
   'toast.administrator_already_revoked': 'Τα δικαιώματα διαχειριστή έχουν ήδη ανακληθεί',
   'toast.remote_decode_device_wait':
     'Μια συσκευή δεν μπόρεσε να αποκωδικοποιήσει αυτό το κομμάτι\nΗ αναπαραγωγή συνεχίζεται στις υπόλοιπες',

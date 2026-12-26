@@ -622,7 +622,7 @@ const en: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} connection error',
   'toast.device_kicked': '{{name}} has been kicked',
   'toast.physical_device_kicked': '{{name}} has been kicked',
-  'toast.already_left_room': 'Already left the room',
+  'toast.already_left_room': '{{name}} has already left the room',
   'toast.administrator_already_revoked': 'Administrator permissions were already revoked',
   'toast.remote_decode_device_wait':
     'A device failed to decode this track\nPlayback is continuing for everyone else',

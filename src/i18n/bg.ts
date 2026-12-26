@@ -642,7 +642,7 @@ const bg: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Грешка във връзката с {{name}}',
   'toast.device_kicked': '{{name}} е премахнат',
   'toast.physical_device_kicked': '{{name}} е премахнато',
-  'toast.already_left_room': 'Вече не е в стаята',
+  'toast.already_left_room': '{{name}} вече не е в стаята',
   'toast.administrator_already_revoked': 'Администраторските права вече са отнети',
   'toast.remote_decode_device_wait':
     'Едно устройство не успя да декодира песента\nВъзпроизвеждането продължава за останалите',

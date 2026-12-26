@@ -613,7 +613,7 @@ const ko = {
   'toast.device_conn_error': '{{name}} 연결 오류',
   'toast.device_kicked': '{{name}} 님을 내보냈어요',
   'toast.physical_device_kicked': '{{name}}를 내보냈어요',
-  'toast.already_left_room': '이미 방에서 나갔어요',
+  'toast.already_left_room': '{{name}} 님은 이미 방에서 나갔어요',
   'toast.administrator_already_revoked': '관리자 권한이 이미 해제됐어요',
   'toast.remote_decode_device_wait':
     '현재 디코딩에 실패한 기기가 있어요\n해당 기기를 제외하고 재생 중이에요',

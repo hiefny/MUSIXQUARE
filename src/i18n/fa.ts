@@ -620,7 +620,7 @@ const fa: Record<I18nKey, string> = {
   'toast.device_conn_error': 'خطای اتصال {{name}}',
   'toast.device_kicked': '{{name}} حذف شد',
   'toast.physical_device_kicked': '{{name}} حذف شد',
-  'toast.already_left_room': 'پیش از این از اتاق خارج شده است',
+  'toast.already_left_room': '{{name}} پیش از این از اتاق خارج شده است',
   'toast.administrator_already_revoked': 'مجوز مدیریت از قبل لغو شده است',
   'toast.remote_decode_device_wait':
     'یکی از دستگاه‌ها نتوانست این قطعه را رمزگشایی کند\nپخش برای بقیه ادامه دارد',

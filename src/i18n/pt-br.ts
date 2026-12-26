@@ -599,7 +599,7 @@ const ptBr: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Erro de conexão de {{name}}',
   'toast.device_kicked': '{{name}} foi removido',
   'toast.physical_device_kicked': '{{name}} foi removido',
-  'toast.already_left_room': 'Já saiu da sala',
+  'toast.already_left_room': '{{name}} já saiu da sala',
   'toast.administrator_already_revoked': 'A permissão de administrador já foi revogada',
   'toast.remote_decode_device_wait':
     'Um dispositivo não conseguiu decodificar esta faixa\nA reprodução continua para os outros',

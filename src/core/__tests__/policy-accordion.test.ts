@@ -559,6 +559,15 @@ describe('policy-page accordions', () => {
     expect(css.slice(css.indexOf('@media print'))).toMatch(
       /\.policy-accordion:not\(\[open\]\)::details-content\s*\{[^}]*content-visibility:\s*visible;/u,
     );
+    // The question list stays a grid with its gap. Its rule needs more weight
+    // than the one that shows everything else in a closed section as a block.
+    expect(css.slice(css.indexOf('@media print'))).toMatch(
+      /\.policy-doc > \.policy-accordion:not\(\[open\]\) > dl\s*\{\s*display:\s*grid !important;/u,
+    );
+    // Neither a title nor a question is left alone at the foot of a sheet.
+    expect(css.slice(css.indexOf('@media print'))).toMatch(
+      /\.policy-accordion__summary,\s*\.policy-doc dt\s*\{\s*break-after:\s*avoid;/u,
+    );
 
     const code = await policyAccordionRuntime();
     for (const supported of [true, false]) {
@@ -601,6 +610,21 @@ describe('policy-page accordions', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain('@media print');
     expect(css).toContain('.policy-accordion:not([open]) > :not(.policy-accordion__summary)');
+  });
+
+  it('prints dark on white, like the other pages', async () => {
+    const paper = async (path: string) => {
+      const css = await readFile(path, 'utf8');
+      const root = css.slice(css.indexOf('@media print')).match(/:root\s*\{([^}]*)\}/u)?.[1] ?? '';
+      return Object.fromEntries(
+        [...root.matchAll(/(--(?:bg|divider|text-main|text-sub|text-muted)):\s*([^;]+);/gu)].map(
+          (match) => [match[1], match[2]],
+        ),
+      );
+    };
+    const documentPaper = await paper(STYLE_PATH);
+    expect(Object.keys(documentPaper)).toHaveLength(5);
+    expect(documentPaper).toEqual(await paper('public/editorial-base.css'));
   });
 
   it('emphasizes only open headings and removes the introductory divider', async () => {

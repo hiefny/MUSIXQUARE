@@ -608,7 +608,7 @@ const gu: Record<I18nKey, string> = {
   'toast.device_conn_error': '{{name}} ના જોડાણમાં ભૂલ',
   'toast.device_kicked': '{{name}} ને દૂર કરવામાં આવ્યા',
   'toast.physical_device_kicked': '{{name}} ને દૂર કરવામાં આવ્યું',
-  'toast.already_left_room': 'પહેલેથી રૂમમાંથી બહાર નીકળી ગયા છે',
+  'toast.already_left_room': '{{name}} પહેલેથી રૂમમાંથી બહાર નીકળી ગયા છે',
   'toast.administrator_already_revoked': 'સંચાલક પરવાનગી પહેલેથી રદ કરવામાં આવી છે',
   'toast.remote_decode_device_wait':
     'એક ડિવાઇસ આ ટ્રૅકને ડિકોડ કરી શક્યું નથી\nબાકીના બધા માટે પ્લેબૅક ચાલુ છે',

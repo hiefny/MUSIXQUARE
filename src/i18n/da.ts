@@ -637,7 +637,7 @@ const da: Record<I18nKey, string> = {
   'toast.device_conn_error': 'Forbindelsesfejl for {{name}}',
   'toast.device_kicked': '{{name}} er blevet fjernet',
   'toast.physical_device_kicked': '{{name}} er blevet fjernet',
-  'toast.already_left_room': 'Har allerede forladt rummet',
+  'toast.already_left_room': '{{name}} har allerede forladt rummet',
   'toast.administrator_already_revoked': 'Administratorrettigheder er allerede tilbagekaldt',
   'toast.remote_decode_device_wait':
     'En enhed kunne ikke afkode dette nummer\nAfspilningen fortsætter for alle andre',

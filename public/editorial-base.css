@@ -161,6 +161,13 @@ svg {
   opacity: 0.7;
 }
 
+/* On the narrowest phones the button needs the room for one line. */
+@media (max-width: 359.98px) {
+  .lp-header {
+    gap: 6px;
+  }
+}
+
 /* The logo fills the header, which clips a ring outside it: the ring goes
    inside, and the padding keeps it off the letters without moving them. */
 .lp-logo:focus-visible {
@@ -1037,8 +1044,20 @@ html:not([data-page-script], [data-landing-copy-pending]) .lp-header.is-loading:
     padding-top: 16px;
   }
 
-  .editorial-page .lp-lead {
+  .editorial-page .lp-lead,
+  .editorial-page .lp-btn-row {
     margin-top: 16px;
+  }
+}
+
+@media (max-height: 379px) {
+  .editorial-page .hero {
+    padding-top: 8px;
+  }
+
+  .editorial-page .lp-lead,
+  .editorial-page .lp-btn-row {
+    margin-top: 12px;
   }
 }
 

@@ -266,7 +266,7 @@ describe('playlist current-track jump affordance', () => {
       expect(button.classList).toContain('show');
 
       selection.subIndex = -1;
-      controller.afterRender();
+      controller.refresh();
       vi.advanceTimersByTime(16);
       expect(button.classList).not.toContain('show');
     } finally {
@@ -309,7 +309,7 @@ describe('playlist current-track jump affordance', () => {
 
       reveal.classList.remove('collapsed');
       reveal.removeAttribute('inert');
-      controller.afterRender();
+      controller.refresh();
       vi.advanceTimersByTime(16);
       expect(button.classList).toContain('show');
     } finally {

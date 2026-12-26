@@ -135,7 +135,7 @@ import {
 } from './ui/dom.ts';
 import { initEmailCopyLinks } from './ui/copy-email.ts';
 import { initToast } from './ui/toast.ts';
-import { initDialog, showDialog } from './ui/dialog.ts';
+import { showDialog } from './ui/dialog.ts';
 import { confirmLeaveSession } from './ui/leave-session-confirmation.ts';
 import { createLongBackgroundWarning } from './ui/long-background-warning.ts';
 import { initTabs } from './ui/tabs.ts';
@@ -1282,7 +1282,6 @@ async function bootstrap(): Promise<void> {
   safeInit('OverlayObservers', initOverlayObservers);
   safeInit('Toast', initToast);
   safeInit('EmailCopy', initEmailCopyLinks);
-  safeInit('Dialog', initDialog);
   safeInit('Tabs', initTabs);
   // A standalone PWA may relaunch at `/` with a durable PRO-room return.
   // Restore that room route before initializing its language and account state.

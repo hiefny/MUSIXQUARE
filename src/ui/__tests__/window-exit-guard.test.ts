@@ -394,7 +394,7 @@ interface DialogFinding {
 }
 
 const UNREADABLE = '(unreadable: write the label as t(key) in the options literal)';
-const DIALOG_OPTIONS = new Set(['buttonText', 'secondaryText', 'cancelText', 'closeOnBack']);
+const DIALOG_OPTIONS = new Set(['buttonText', 'secondaryText', 'closeOnBack']);
 
 type Conditions = ReadonlyMap<string, boolean>;
 const conditionText = (node: ts.Expression): string => node.getText().replace(/\s+/gu, ' ');
@@ -514,7 +514,7 @@ function dialogFindings(
     closeOnBack,
   });
   const findings: DialogFinding[] = [];
-  const exit = options.get('secondaryText') ?? options.get('cancelText');
+  const exit = options.get('secondaryText');
   if (exit) {
     // The engine shows the secondary action on the left of the pair.
     const labels = dialogLabels(exit, conditions);

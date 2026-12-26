@@ -203,6 +203,11 @@ export function syncDesktopLeftPanel(): void {
   if (headerHtml !== _desktopHeaderHtml || !headerContainer.firstChild) {
     _desktopHeaderHtml = headerHtml;
     headerContainer.innerHTML = headerHtml;
+    // An id belongs to the original alone; the copy only names its source.
+    for (const el of headerContainer.querySelectorAll('[id]')) {
+      el.setAttribute('data-copy-of', el.id);
+      el.removeAttribute('id');
+    }
   }
   if (!visibleArea || !areaEl) return;
 
@@ -395,6 +400,11 @@ export function setupPlaceCarousel(screen: 'welcome' | 'invite'): void {
   slider.hidden = false;
 }
 
+/** A header line, with its copy while the wide layout's left panel shows one. */
+function setupLineAndCopy(id: string): NodeListOf<HTMLElement> {
+  return document.querySelectorAll<HTMLElement>(`#${id}, [data-copy-of="${id}"]`);
+}
+
 let _autoJoinCode = '';
 let _unsubscribeAutoJoinLanguage: (() => void) | null = null;
 
@@ -408,8 +418,7 @@ export function setupSetAutoJoinCode(code: string): void {
 // The line carries the code, which a data-i18n key cannot.
 function refreshAutoJoinSubtitle(): void {
   if (!_autoJoinCode) return;
-  // The wide layout's left panel shows a copy of the line.
-  document.querySelectorAll('[id="setup-auto-join-subtitle"]').forEach((el) => {
+  setupLineAndCopy('setup-auto-join-subtitle').forEach((el) => {
     el.textContent = t('setup.join_session_subtitle', { code: _autoJoinCode });
   });
 }
@@ -422,8 +431,7 @@ function refreshHostDevices(): void {
     1 + getState('network.connectedPeers').filter((peer) => peer.status === 'connected').length;
   const askingText = t('setup.connect_devices');
   const text = count > 1 ? t('connect.device_list', { count }) : askingText;
-  // The wide layout's left panel shows a copy of the line.
-  document.querySelectorAll<HTMLElement>('[id="setup-host-devices"]').forEach((el) => {
+  setupLineAndCopy('setup-host-devices').forEach((el) => {
     el.style.minHeight = '';
     el.setAttribute('data-i18n', 'setup.connect_devices');
     el.textContent = askingText;

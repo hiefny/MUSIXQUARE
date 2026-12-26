@@ -53,7 +53,13 @@ import { getState } from '../core/state.ts';
 import { getResolvedLanguage, t } from '../i18n/index.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import { showDialog } from './dialog.ts';
-import { onWindowBack, syncOverlayState, trackClosingCssTransition } from './dom.ts';
+import {
+  getFocusableWithin,
+  onWindowBack,
+  syncOverlayState,
+  trackClosingCssTransition,
+  wrapFocusWithin,
+} from './dom.ts';
 import { showToast } from './toast.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 
@@ -1092,16 +1098,6 @@ function isAccountRetryView(snapshot: Readonly<AccountSnapshot>): boolean {
   );
 }
 
-function getFocusableElements(): HTMLElement[] {
-  const dialog = byId<HTMLElement>('account-dialog');
-  if (!dialog) return [];
-  return Array.from(
-    dialog.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), a[href]:not([aria-disabled="true"])',
-    ),
-  ).filter((element) => !element.hidden && element.offsetParent !== null);
-}
-
 function closeAccountDialog(): void {
   const overlay = byId<HTMLElement>('account-dialog-overlay');
   // Only log out and deletion hold the dialog open; a running Retry does not.
@@ -1377,27 +1373,8 @@ function bindAccountDialog(): void {
   });
   overlay.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusable = getFocusableElements();
-    if (focusable.length === 0) {
-      event.preventDefault();
-      focusWithoutScroll(byId<HTMLElement>('account-dialog'));
-      return;
-    }
-    const first = focusable[0]!;
-    const last = focusable[focusable.length - 1]!;
-    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (!active || !focusable.includes(active)) {
-      event.preventDefault();
-      focusWithoutScroll(event.shiftKey ? last : first);
-      return;
-    }
-    if (event.shiftKey && (active === first || !overlay.contains(active))) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (active === last || !overlay.contains(active))) {
-      event.preventDefault();
-      first.focus();
-    }
+    const dialog = byId<HTMLElement>('account-dialog');
+    if (dialog) wrapFocusWithin(event, getFocusableWithin(dialog), dialog);
   });
 
   byId<HTMLButtonElement>('btn-account-title-edit')?.addEventListener('click', () => {
@@ -1480,7 +1457,7 @@ function handleAccountState(snapshot: Readonly<AccountSnapshot>): void {
   if (activeDialogElement && !viewLeaving) {
     queueMicrotask(() => {
       if (!overlay?.classList.contains('show')) return;
-      if (!getFocusableElements().includes(activeDialogElement)) {
+      if (!dialog || !getFocusableWithin(dialog).includes(activeDialogElement)) {
         focusWithoutScroll(getPreferredAccountDialogFocus(snapshot));
       } else if (document.activeElement === document.body) {
         // The render hides every button and shows its own again, and Chromium

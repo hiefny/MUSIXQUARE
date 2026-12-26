@@ -138,8 +138,11 @@ function isCanonicalTimelineManualSyncEndpoint(): boolean {
   return room.kind === 'pro' || isActiveStandardRoomCoordinator();
 }
 
-function canApplyManualSyncAction(): boolean {
+/** Whether this device can adjust its own sync offset now. */
+export function canApplyManualSyncAction(): boolean {
   if (getState('playback.mode') === 'system-audio') return false;
+  // Demo sync stays available while its next file is being prepared. The
+  // editor writes the same device offset used outside the demo.
   if (getState('demo.active')) return true;
   if (!hasManualSyncEndpoint()) return false;
   if (isPlaybackModeYouTube()) {

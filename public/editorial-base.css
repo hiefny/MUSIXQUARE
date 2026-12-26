@@ -402,18 +402,6 @@ svg {
   transform: scale(0.98);
 }
 
-.lp-btn--ghost {
-  background: transparent;
-  color: var(--text-main);
-  border-color: var(--surface-3);
-}
-
-:where(html[data-hover-pointer]) .lp-btn--ghost:hover {
-  opacity: 1;
-  border-color: var(--text-main);
-  background: rgba(255, 255, 255, 0.03);
-}
-
 .lp-btn--solid {
   background: #fff;
   border-color: #fff;
@@ -568,6 +556,8 @@ svg {
   text-transform: uppercase;
 }
 
+/* Blog posts from the article feed keep their class names, so a name that no page here
+   uses (.milestone, .infra-card, .ahead-item, .wall-item, .infra-grid) can still match. */
 .prose,
 .log li,
 .milestone,

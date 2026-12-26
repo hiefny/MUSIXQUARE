@@ -2464,10 +2464,6 @@ describe('optional account UI', () => {
     const edit = document.getElementById('btn-account-title-edit') as HTMLButtonElement;
     const logout = document.getElementById('btn-account-logout') as HTMLButtonElement;
     expect(document.activeElement).toBe(edit);
-    // jsdom has no layout; the dialog counts a button without an offsetParent as hidden.
-    for (const button of [edit, logout]) {
-      Object.defineProperty(button, 'offsetParent', { configurable: true, value: document.body });
-    }
     const readAgain = () =>
       applyAccountSession({
         configured: true,
@@ -2769,17 +2765,8 @@ describe('optional account UI', () => {
     initAccount();
     await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
     const overlay = document.getElementById('account-dialog-overlay') as HTMLElement;
-    const dialog = document.getElementById('account-dialog') as HTMLElement;
-    const close = document.getElementById('btn-account-login-close') as HTMLButtonElement;
     const google = document.getElementById('btn-account-google') as HTMLAnchorElement;
     const terms = document.getElementById('account-terms') as HTMLAnchorElement;
-    const privacy = document.getElementById('account-privacy') as HTMLAnchorElement;
-    // jsdom has no layout and therefore reports a null offsetParent for every
-    // element. Model the controls that are visible in the real dialog.
-    Object.defineProperty(close, 'offsetParent', { configurable: true, value: dialog });
-    Object.defineProperty(google, 'offsetParent', { configurable: true, value: dialog });
-    Object.defineProperty(terms, 'offsetParent', { configurable: true, value: dialog });
-    Object.defineProperty(privacy, 'offsetParent', { configurable: true, value: dialog });
 
     openAccountDialog();
     await Promise.resolve();
@@ -3435,8 +3422,11 @@ describe('optional account UI', () => {
     expect(shortRules).toMatch(
       /\.administrator-permissions-overlay \{\s*--dialog-edge-gap: 12px;\s*\}/,
     );
-    expect(shortRules).toContain('max-height: var(--dialog-available-height)');
-    expect(shortRules).not.toContain('align-items');
+    for (const dialog of ['account-dialog', 'administrator-permissions-dialog']) {
+      const panel = stylesheet.match(new RegExp(`\\n {2}\\.dialog\\.${dialog} \\{([^}]*)\\}`))?.[1];
+      expect(panel, dialog).toContain('max-height: var(--dialog-available-height)');
+    }
+    expect(shortRules).not.toMatch(/max-height: var|align-items/);
     // The signed-in view shows all three statistics there: smaller rows and
     // margins, with a scrollbar where even those do not fit.
     expect(shortRules).toMatch(

@@ -331,7 +331,7 @@ const actionLabelMarkup = `
     </div>
     <div class="demo-large-actions">
       <button class="accent-action-btn demo-link-button"><svg viewBox="0 0 24 24"></svg><span data-label="demo-info">Log out</span></button>
-      <button class="leave-session-btn demo-exit-button"><svg viewBox="0 0 24 24"></svg><span data-label="demo-exit" data-danger>Log out</span></button>
+      <button class="leave-session-btn"><svg viewBox="0 0 24 24"></svg><span data-label="demo-exit" data-danger>Log out</span></button>
     </div>
   </main>`;
 

@@ -296,10 +296,10 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
           replaceIn(
             sources,
             'src/ui/player-controls.ts',
-            "  $on('btn-help', 'click', () => switchTab('guide'));",
-            "  $on('btn-help', 'click', () => switchTab('guide'));\n" +
-              '  const doc = document as FullscreenDocument;\n' +
-              '  void (doc.webkitExitFullscreen || doc.exitFullscreen);',
+            '  const syncFullscreenToggleAvailability = (): void => {',
+            '  const doc = document as FullscreenDocument;\n' +
+              '  void (doc.webkitExitFullscreen || doc.exitFullscreen);\n' +
+              '  const syncFullscreenToggleAvailability = (): void => {',
           );
         }),
       );

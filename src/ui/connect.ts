@@ -20,10 +20,12 @@ import {
   copyTextToClipboard,
   finishOverlayExit,
   getUiElement,
+  getFocusableWithin,
   onWindowBack,
   startOverlayExit,
   syncOverlayState,
   syncScrollTabStop,
+  wrapFocusWithin,
   trackClosingCssTransition,
   trackOverlayExit,
 } from './dom.ts';
@@ -491,21 +493,10 @@ function initSignalingRecoveryDialog(): void {
   });
   overlay.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusables: HTMLElement[] = [confirm, retry].filter(
-      (button) => !button.hidden && !button.disabled,
-    );
-    if (focusables.length === 0) return;
     const message = getUiElement('signaling-recovery-message');
-    if (message && syncScrollTabStop(message)) focusables.unshift(message);
-    const first = focusables[0]!;
-    const last = focusables[focusables.length - 1]!;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    // Its Tab stop has to be right before the list is read.
+    if (message) syncScrollTabStop(message);
+    wrapFocusWithin(event, getFocusableWithin(dialog), dialog);
   });
 }
 
@@ -2067,21 +2058,7 @@ function initAdministratorPermissionsDialog(): void {
   overlay.addEventListener('keydown', (event) => {
     if (!overlay.classList.contains('show')) return;
     if (event.key !== 'Tab') return;
-    const focusable = Array.from(
-      overlay.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
-      ),
-    ).filter((element) => !element.hidden);
-    if (focusable.length === 0) return;
-    const first = focusable[0]!;
-    const last = focusable[focusable.length - 1]!;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
+    wrapFocusWithin(event, getFocusableWithin(overlay), overlay);
   });
 }
 

@@ -155,7 +155,7 @@ function installLanguageSettingsDom(): void {
   document.body.insertAdjacentHTML(
     'beforeend',
     `
-      <div class="channel-grid language-mode-grid" id="grid-lang">
+      <div class="channel-grid" id="grid-lang">
         <button
           type="button"
           class="ch-opt"

@@ -23,6 +23,7 @@ import {
   syncScrollTabStop,
   toSingleLineText,
   trackOverlayExit,
+  wrapFocusWithin,
 } from './dom.ts';
 import { keepDigitsInField, toAsciiDigits } from './code-digits.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
@@ -40,7 +41,6 @@ interface DialogOptions {
   message?: DialogText;
   buttonText?: DialogText;
   secondaryText?: DialogText;
-  cancelText?: DialogText;
   /**
    * History Back and Escape close the dialog as `back`, a cancel, by
    * default. Set false for a dialog whose primary tap is required; Back and
@@ -433,13 +433,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   const title = dialogText(o.title) || t('common.info');
   const message = dialogText(o.message);
   const buttonText = dialogText(o.buttonText) || t('common.ok');
-  const secondaryTextRaw =
-    o.secondaryText !== undefined && o.secondaryText !== null
-      ? o.secondaryText
-      : o.cancelText !== undefined && o.cancelText !== null
-        ? o.cancelText
-        : '';
-  const secondaryText = dialogText(secondaryTextRaw).trim();
+  const secondaryText = dialogText(o.secondaryText).trim();
   const hasSecondary = !!secondaryText;
   const defaultFocus = o.defaultFocus
     ? String(o.defaultFocus)
@@ -830,7 +824,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
   const pageSecondaryText = () =>
     (choicePageShown && stepCfg
       ? dialogText(stepCfg.backText)
-      : dialogText(secondaryTextRaw)
+      : dialogText(o.secondaryText)
     ).trim();
   const secondaryShown = () => !!secondaryBtn && !secondaryBtn.hidden;
   const applyPageCopy = () => {
@@ -1193,23 +1187,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
         (x): x is HTMLElement =>
           x != null && x.offsetParent !== null && !(x instanceof HTMLButtonElement && x.disabled),
       );
-      if (focusables.length === 0) return;
-
-      const first = focusables[0]!;
-      const last = focusables[focusables.length - 1]!;
-      const activeEl = document.activeElement;
-
-      if (ke.shiftKey) {
-        if (activeEl === first || !overlay.contains(activeEl)) {
-          ke.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (activeEl === last || !overlay.contains(activeEl)) {
-          ke.preventDefault();
-          first.focus();
-        }
-      }
+      if (focusables.length > 0) wrapFocusWithin(ke, focusables, overlay);
     }
   });
 
@@ -1253,8 +1231,4 @@ export function showDialog(opts: DialogOptions | string = {}): Promise<DialogRes
     _dialogQueue.push({ opts, resolve });
     drainDialogQueue();
   });
-}
-
-export function initDialog(): void {
-  log.info('[Dialog] Initialized');
 }

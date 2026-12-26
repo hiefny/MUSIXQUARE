@@ -115,6 +115,9 @@ describe('desktop setup left panel', () => {
     // The panel's copy of the line follows a language change with the original.
     setupSetAutoJoinCode('123456');
     expect(el('desktop-step-header').textContent).toContain('setup.join_session_subtitle');
+    // The copy comes first in the page, so an id on it would take the original's place.
+    expect(document.querySelectorAll('[id="setup-auto-join-subtitle"]')).toHaveLength(1);
+    expect(el('desktop-step-header').contains(el('setup-auto-join-subtitle'))).toBe(false);
 
     setupShowAutoJoinArea(false);
     expect(el('ob-slider-area').parentElement).toBe(el('setup-auto-join-area'));

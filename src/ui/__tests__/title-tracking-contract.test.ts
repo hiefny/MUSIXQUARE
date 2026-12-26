@@ -52,7 +52,7 @@ const NAMED_TITLES = [
   'css/style.css .chat-drawer-title',
   'css/style.css .dialog-title',
   'css/style.css .section-title',
-  'css/style.css .ob-title',
+  'css/style.css .ob-slide .ob-title',
   'css/style.css .setup-header-text h2',
   'css/style.css .desktop-step-header h2',
   'css/desktop.css .tab-title',

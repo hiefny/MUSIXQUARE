@@ -1341,9 +1341,6 @@
       tabindex="-1"
       data-custom-scroll
     >
-      <div class="tab-header play-header-desktop">
-        <span class="tab-title" role="heading" aria-level="2" data-i18n="nav.home">Home</span>
-      </div>
       <div class="tab-body" data-custom-scroll>
         <div class="playback-stage">
           <div class="vinyl-wrapper">
@@ -1470,9 +1467,6 @@
               >
                 <svg id="icon-play" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M8 5v14l11-7z" />
-                </svg>
-                <svg id="icon-pause" viewBox="0 0 24 24" aria-hidden="true" display="none">
-                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
                 </svg>
                 <span class="material-elastic-spinner play-loading-spinner" aria-hidden="true">
                   <span class="material-elastic-turn">
@@ -2009,7 +2003,7 @@
               Choose a language or follow your system language.
             </p>
             <div
-              class="channel-grid language-mode-grid"
+              class="channel-grid"
               id="grid-lang"
               role="group"
               aria-labelledby="settings-language-title"
@@ -2775,7 +2769,7 @@
                 Apply synthesized effects to the audio. This may cause heavy distortion.
               </p>
               <div
-                class="channel-grid virtual-effects-grid"
+                class="channel-grid"
                 id="grid-virtual-effects"
                 role="group"
                 aria-labelledby="settings-virtual-effects-title"
@@ -3318,8 +3312,6 @@
         </div>
 
         <div class="setup-mobile-view" data-custom-scroll>
-          <div class="setup-header-pill" hidden></div>
-
           <div
             id="setup-welcome-area"
             class="setup-welcome-wrap"
@@ -3327,8 +3319,8 @@
             data-custom-scroll-contained
           >
             <div id="setup-welcome-header" class="setup-header-text">
-              <div class="setup-brand-greeting-stage is-greeting-visible">
-                <div class="setup-greeting-row is-visible">
+              <div class="setup-brand-greeting-stage">
+                <div class="setup-greeting-row">
                   <h2 class="setup-greeting-heading">
                     <button
                       type="button"
@@ -3674,8 +3666,8 @@
             hidden
           >
             <div class="setup-header-text">
-              <div class="setup-brand-greeting-stage is-greeting-visible">
-                <div class="setup-greeting-row is-visible">
+              <div class="setup-brand-greeting-stage">
+                <div class="setup-greeting-row">
                   <h2 class="setup-greeting-heading can-wrap">
                     <button
                       type="button"
@@ -4421,7 +4413,6 @@
                 type="button"
                 class="demo-settings-button"
                 id="btn-demo-settings"
-                data-demo-settings
                 aria-expanded="false"
                 aria-controls="demo-inline-controls"
                 aria-label="Settings"
@@ -4477,7 +4468,6 @@
                     type="button"
                     class="ctrl-btn"
                     id="btn-demo-next-track"
-                    data-demo-next-track
                     aria-label="Next track"
                     data-i18n-aria-label="player.next_track"
                   >
@@ -4594,7 +4584,7 @@
                 </h2>
                 <p data-i18n="setup.change_later">You can adjust this anytime in Settings.</p>
               </div>
-              <div class="demo-step-content demo-role-content">
+              <div class="demo-step-content">
                 <div class="setup-graphic-container demo-role-diagram" data-role-diagram="demo">
                   <svg
                     class="setup-graphic-svg svg-overflow-visible"
@@ -4793,7 +4783,7 @@
                   </div>
                 </div>
                 <div class="demo-large-actions">
-                  <button type="button" class="leave-session-btn demo-exit-button" data-demo-exit>
+                  <button type="button" class="leave-session-btn" data-demo-exit>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path
                         d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
@@ -4852,7 +4842,6 @@
             multiple
             aria-label="Choose local file"
             data-i18n-aria-label="help.local_file"
-            accept=".mp3,.wav,.flac,.m4a,.aac,.ogg,.aif,.aiff,.caf,audio/*"
             hidden
           />
           <button class="file-select-btn btn-label-compact" id="btn-youtube-source">

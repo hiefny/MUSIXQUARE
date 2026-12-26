@@ -200,6 +200,50 @@ describe('app UX markup contract', () => {
     );
   });
 
+  it('keeps the phone and desktop copies of the connect panel and Help the same', () => {
+    // index.html writes both twice; a part added to one copy belongs in the other.
+    const contentOf = (selector: string): string => {
+      const copy = appDocument.querySelector(selector)!.cloneNode(true) as Element;
+      for (const element of copy.querySelectorAll('*')) {
+        for (const name of ['id', 'aria-labelledby', 'aria-describedby', 'aria-controls']) {
+          const value = element.getAttribute(name);
+          if (value !== null) {
+            element.setAttribute(
+              name,
+              value.replace(/^(?:desktop|connect)-/u, '').replace(/-mobile$/u, ''),
+            );
+          }
+        }
+        // The copies' only different look: how the divider under Help is inset.
+        element.classList.replace('divider-narrower', 'divider-narrow');
+      }
+      return copy.innerHTML
+        .replace(/\s+/gu, ' ')
+        .replace(/ ?([<>]) ?/gu, '$1')
+        .trim();
+    };
+    const connect = contentOf('#tab-connect > .tab-body');
+    expect(connect).toContain('room-password-toggle');
+    expect(contentOf('#desktop-connect-content')).toBe(connect);
+    const help = contentOf('#tab-guide > .tab-body');
+    expect(help).toContain('data-i18n-html="legal.content_html"');
+    expect(contentOf('#settings-subtab-panel-help > .desktop-help-section')).toBe(help);
+  });
+
+  it('draws the EQ bars with the shared slider track, so their ends are round too', () => {
+    for (const engine of ['-webkit-slider-runnable-track', '-moz-range-track']) {
+      expect(declarationsForSelector(`input[type='range']::${engine}`)[0]).toContain(
+        'border-radius: 100px;',
+      );
+      const own = declarationsForSelector(`input[type='range'].eq-slider::${engine}`).join('');
+      expect(own, engine).not.toMatch(/border-radius|height|background|transition/u);
+    }
+    // The bars are turned a quarter, so right-to-left keeps their fill direction.
+    expect(readFileSync(resolve('css/rtl.css'), 'utf8')).toContain(
+      "input[type='range']:not(.eq-slider)",
+    );
+  });
+
   it('uses stable cutout question icons on help titles without changing navigation icons', () => {
     const icons = [...appDocument.querySelectorAll<SVGElement>('.help-question-icon')];
     const compactNavPath = appDocument.querySelector('#btn-help-compact path')?.getAttribute('d');
@@ -491,7 +535,7 @@ describe('app UX markup contract', () => {
         // the header keeps a heading of its own beside that button.
         .filter((title) => !title.closest('button'))
         .map((title) => [title.getAttribute('role'), title.getAttribute('aria-level')].join(' '));
-    expect(levels('.tab-title')).toEqual(Array(5).fill('heading 2'));
+    expect(levels('.tab-title')).toEqual(Array(4).fill('heading 2'));
     for (const selector of ['.section-title', '.help-title']) {
       expect(levels(selector).length).toBeGreaterThan(0);
       expect(new Set(levels(selector)), selector).toEqual(new Set(['heading 3']));
@@ -725,14 +769,18 @@ describe('app UX markup contract', () => {
       state === 'hover'
         ? `:where(html[data-hover-pointer]) ${selector}[aria-disabled='true']:hover`
         : `${selector}[aria-disabled='true']:${state}`;
+    // Sync and Media take their states from css/playback-actions.css alone.
     for (const selector of largeActions) {
       for (const state of ['hover', 'active']) {
-        const rules = declarationsForSelector(gated(selector, state));
-        expect(rules, `${selector} ${state} style`).toHaveLength(1);
-        expect(rules[0]).toMatch(/background:\s*var\(--surface-2\)\s*;/u);
-        if (state === 'active') expect(rules[0]).toMatch(/transform:\s*none\s*;/u);
+        expect(declarationsForSelector(gated(selector, state)), selector).toEqual([]);
       }
     }
+    expect(playbackActionsStylesheet).toMatch(
+      /:is\(#btn-sync, #btn-media-source\)\[aria-disabled='true'\]:hover \{\s*background: var\(--play-action-surface\);\s*\}/u,
+    );
+    expect(playbackActionsStylesheet).toMatch(
+      /:is\(#btn-sync, #btn-media-source\)\[aria-disabled='true'\]:active \{\s*background: var\(--play-action-surface\);\s*transform: none;\s*\}/u,
+    );
 
     for (const selector of compactActions) {
       for (const state of ['hover', 'active']) {
@@ -1177,7 +1225,6 @@ describe('app UX markup contract', () => {
     // on the left of Refresh. Closing declines like Back, so only that feature
     // stays unopened and the room stays as it is.
     expect(recoverySource).toContain("secondaryText: t('common.close')");
-    expect(recoverySource).not.toContain('cancelText');
     expect(recoverySource).toContain("return result.action === 'ok' ? 'accept' : 'decline';");
     // No abort signal or room check that would hide or retract it in a room
     // the way the waiting-worker update dialog was before 2026-10-17.

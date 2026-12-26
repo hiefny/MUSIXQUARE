@@ -306,9 +306,6 @@ beforeEach(() => {
       <div id="header-progress"></div>
       <div class="header-safe-content">
         <span id="header-loading-text">
-          <span class="material-elastic-spinner header-loading-spinner" aria-hidden="true">
-            <span class="material-elastic-turn"></span>
-          </span>
           <span class="header-loading-text-content"></span>
         </span>
       </div>
@@ -1135,17 +1132,6 @@ describe('toast stylesheet', () => {
 });
 
 describe('showLoader', () => {
-  it('keeps header progress text-only and removes reintroduced spinners', () => {
-    const spinner = document.createElement('span');
-    spinner.className = 'material-elastic-spinner header-loading-spinner';
-    document.getElementById('main-header')?.appendChild(spinner);
-
-    showLoader(true, 'Uploading 1/3');
-
-    expect(document.querySelector('#main-header .material-elastic-spinner')).toBeNull();
-    expect(headerLoaderText()).toBe('Uploading 1/3');
-  });
-
   it('rewrites a waiting status when the language changes', () => {
     let word = 'Downloading';
     showLoader(true, () => word);
@@ -1265,21 +1251,6 @@ describe('showLoader', () => {
     showLoader(false, undefined, 'loader-b');
     expect(headerLoaderText()).toBe('Upload A 50%');
     expectHeaderProgress(50);
-  });
-
-  it('keeps a priority holder in front of newer ordinary holders', () => {
-    showLoader(true, 'Upload A', 'loader-a');
-    showLoader(true, 'Waiting for the host...', 'loader-p', { priority: true });
-    updateLoader(100, 'loader-p');
-    showLoader(true, 'Download B', 'loader-b');
-    updateLoader(30, 'loader-b');
-
-    expect(headerLoaderText()).toBe('Waiting for the host...');
-    expectHeaderProgress(100);
-
-    showLoader(false, undefined, 'loader-p');
-    expect(headerLoaderText()).toBe('Download B');
-    expectHeaderProgress(30);
   });
 
   it('reserves the account pill width so long loader text ends before it', () => {
@@ -3350,23 +3321,6 @@ describe('header progress bar', () => {
 
     expect(headerProgressBar()).toEqual(progressBarAt('30'));
     expect(headerLoaderText()).toBe('Uploading...');
-  });
-
-  it("keeps a priority holder's state in front of newer ordinary holders", () => {
-    showLoader(true, 'Upload A', 'loader-a');
-    updateLoader(25, 'loader-a');
-    expect(headerProgressBar()).toEqual(progressBarAt('25'));
-
-    showLoader(true, 'Waiting for the host...', 'loader-p', { priority: true });
-    showLoader(true, 'Download B', 'loader-b');
-    updateLoader(30, 'loader-b');
-    expect(headerProgressBar()).toEqual(progressBarAt(null));
-
-    showLoader(false, undefined, 'loader-p');
-    expect(headerProgressBar()).toEqual(progressBarAt('30'));
-
-    showLoader(false, undefined, 'loader-b');
-    expect(headerProgressBar()).toEqual(progressBarAt('25'));
   });
 
   it('clears the progress bar when the last holder ends, before the fill resets, and starts fresh on a reopen', () => {

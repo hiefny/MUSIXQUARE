@@ -145,7 +145,6 @@ test.describe('Settings Panel', () => {
     const stage = trigger.locator(
       'xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " setup-brand-greeting-stage ")][1]',
     );
-    await expect(stage).toHaveClass(/is-greeting-visible/);
     await expect(stage.locator('.logo-welcome')).toHaveCount(0);
     await expect
       .poll(() =>

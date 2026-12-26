@@ -3666,10 +3666,9 @@ describe('member-level connection and administrator UI', () => {
     expect(desktopStylesheet).toMatch(
       /#desktop-connect-content \.qr-container,\s*#desktop-connect-content \.administrator-list,\s*#desktop-connect-content \.device-list,/,
     );
-    // Keyboard focus sits behind the keyboard gate (src/ui/hover-pointer.ts).
-    expect(stylesheet).toMatch(
-      /:where\(html\[data-hover-pointer\]\) \.administrator-permission-row:hover,\s*:where\(html:not\(\[data-keyboard-navigation='off'\]\)\) \.administrator-permission-row:focus-visible\s*{\s*background:\s*transparent;/,
-    );
+    // The row itself paints nothing in any state: only its switch answers.
+    expect(permissionRowRules).toContain('background: transparent');
+    expect(stylesheet).not.toMatch(/\.administrator-permission-row:hover\s*[,{]/);
     expect(stylesheet).not.toContain('.d-device-count');
     expect(deviceSubrowRules).toContain('font-size: 13px');
     expect(deviceSubrowRules).toContain('color: var(--text-sub)');
@@ -3760,7 +3759,8 @@ describe('member-level connection and administrator UI', () => {
 
   it('shares crown colors with chat and distinguishes online from offline administrators', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
-    const grantActionRules = stylesheet.match(/\.d-op-btn\s*\{([^}]*)\}/)?.[1] ?? '';
+    const grantActionRules =
+      stylesheet.match(/\.d-op-btn\.administrator-state-button\s*\{([^}]*)\}/)?.[1] ?? '';
     const administratorActionRules =
       stylesheet.match(/\.administrator-action-button\s*\{([^}]*)\}/)?.[1] ?? '';
     const administratorActionHoverRules =

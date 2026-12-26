@@ -7,6 +7,7 @@ import { bus } from '../../core/events.ts';
 import { resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
 import { handleData } from '../../network/protocol.ts';
+import { registerDemoProtocol } from './__helpers__/demo-protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import {
   isLocalFilePaused,
@@ -14,6 +15,7 @@ import {
   setCurrentAudioBuffer,
 } from '../../player/_state.ts';
 import type { DataConnection } from '../../types/index.ts';
+import { handleDemoProtocolMessage, initDemoMode } from '../mode.ts';
 
 const mocks = vi.hoisted(() => ({
   play: vi.fn(
@@ -104,8 +106,8 @@ describe('demo playback sync bootstrap', () => {
     mocks.isClockCalibrated.mockReturnValue(true);
     setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
 
-    const { initDemoMode } = await import('../mode.ts');
     initDemoMode();
+    registerDemoProtocol(handleDemoProtocolMessage);
   });
 
   afterEach(() => {

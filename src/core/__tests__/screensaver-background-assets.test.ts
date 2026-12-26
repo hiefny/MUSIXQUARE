@@ -41,10 +41,12 @@ describe('screensaver background asset contract', () => {
     expect(source).not.toMatch(/open-meteo|geolocation/iu);
   });
 
-  it('ships only the clock background folder', async () => {
-    const folders = await readdir(
-      new URL('../../../public/assets/screensaver/backgrounds/', import.meta.url),
+  it('ships only the clock background folder, with no image the manifest does not name', async () => {
+    const backgrounds = new URL('../../../public/assets/screensaver/backgrounds/', import.meta.url);
+    expect(await readdir(backgrounds)).toEqual(['clock']);
+    const images = await readdir(new URL('clock/', backgrounds));
+    expect(images.map((file) => `/assets/screensaver/backgrounds/clock/${file}`).sort()).toEqual(
+      CLOCK_BACKGROUND.variants.map(({ file }) => file).sort(),
     );
-    expect(folders).toEqual(['clock']);
   });
 });

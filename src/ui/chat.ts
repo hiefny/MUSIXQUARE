@@ -59,16 +59,16 @@ import {
 } from './chat-render.ts';
 import { seekFromTimeLink } from './seekbar.ts';
 import { showToast } from './toast.ts';
-import { beginScreensaverEntry } from './screensaver-entry.ts';
+import { bindScreensaverOpener } from './screensaver-entry.ts';
 import {
   beginBackSurfaceTransition,
   cycleFocusWithin,
+  getFocusableWithin,
   getUiElement,
   normalizeEmptyContentEditable,
   onWindowBack,
   refuseTextFormatting,
 } from './dom.ts';
-import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setTextInPlace } from './text-in-place.ts';
 import {
@@ -621,16 +621,6 @@ function syncChatDrawerModalAccessibility(
   }
 }
 
-function getChatDrawerFocusableElements(drawer: HTMLElement): HTMLElement[] {
-  // The pinned notice stays in the sheet while hidden. Its buttons cannot take
-  // focus then, and keeping them in the cycle left Tab on the handle.
-  return Array.from(
-    drawer.querySelectorAll<HTMLElement>(
-      'button, input, textarea, select, a[href], [contenteditable="true"], [tabindex]',
-    ),
-  ).filter((element) => element.tabIndex >= 0 && isAvailableFocusTarget(element));
-}
-
 function handleChatDrawerKeyboard(event: KeyboardEvent): void {
   if (!isChatDrawerOpen() || !isMobileChatDrawer()) return;
   const drawer = getUiElement('chat-drawer');
@@ -676,7 +666,7 @@ function handleChatDrawerKeyboard(event: KeyboardEvent): void {
   }
 
   if (event.key !== 'Tab' || event.defaultPrevented) return;
-  cycleFocusWithin(event, getChatDrawerFocusableElements(drawer), drawer);
+  cycleFocusWithin(event, getFocusableWithin(drawer), drawer);
 }
 
 function clearChatDrawerLiveGeometry(drawer: HTMLElement): void {
@@ -2983,27 +2973,6 @@ export function initChat(): void {
       attributes: true,
       attributeFilter: ['lang'],
     });
-
-    // platform.ts manages keyboard-open through visualViewport detection before
-    // focus, preventing layout thrashing. Keep the delayed blur handler as
-    // safety-net cleanup in case the
-    // visualViewport.resize event doesn't fire (e.g. external keyboard).
-    chatInput.addEventListener(
-      'blur',
-      () => {
-        setManagedTimer(
-          'kb-blur-guard',
-          () => {
-            const active = document.activeElement;
-            if (!active?.matches('input, textarea, [contenteditable="true"]')) {
-              document.documentElement.classList.remove('keyboard-open');
-            }
-          },
-          400,
-        );
-      },
-      { signal: uiSignal },
-    );
   }
 
   // Render primitives emit this when a chat, whisper, or banner-only notice
@@ -3090,49 +3059,7 @@ export function initChat(): void {
     if (isChatDrawerOpen()) toggleChatDrawer();
   });
 
-  _busScope.on('ui:open-screensaver', async () => {
-    if (!getState('setup.sessionStarted') || uiSignal.aborted) return;
-    const youtubeSelected = (): boolean =>
-      getState('playback.mode') === 'youtube' ||
-      getState('player.currentTrackMeta')?.type === 'youtube';
-    if (youtubeSelected()) {
-      showToast(t('toast.screensaver_youtube'));
-      return;
-    }
-    const entry = beginScreensaverEntry();
-    if (!entry) return;
-    const pendingScope = createBusScope();
-    const cancel = (): void => entry.release();
-    const checkPendingState = (): void => {
-      if (entry.closed) return;
-      if (youtubeSelected()) {
-        cancel();
-        showToast(t('toast.screensaver_youtube'));
-      } else if (!getState('setup.sessionStarted')) cancel();
-    };
-    const cancelOnEscape = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !event.isComposing) cancel();
-    };
-    pendingScope.on('state:setup.sessionStarted', checkPendingState);
-    pendingScope.on('state:playback.mode', checkPendingState);
-    pendingScope.on('state:player.currentTrackMeta', checkPendingState);
-    uiSignal.addEventListener('abort', cancel, { once: true });
-    document.addEventListener('keydown', cancelOnEscape, true);
-    try {
-      const { openScreensaver } = await import('./screensaver.ts');
-      if (!entry.closed && !uiSignal.aborted && getState('setup.sessionStarted')) {
-        openScreensaver(entry);
-      } else entry.release();
-    } catch (error) {
-      entry.release();
-      log.error('[Chat] Failed to load screensaver', error);
-      if (!uiSignal.aborted) showToast(t('error.load_failed', { msg: t('screensaver.name') }));
-    } finally {
-      pendingScope.dispose();
-      uiSignal.removeEventListener('abort', cancel);
-      document.removeEventListener('keydown', cancelOnEscape, true);
-    }
-  });
+  bindScreensaverOpener(_busScope, uiSignal);
 
   // System messages from loader (avoids circular import with toast.ts)
   _busScope.on('chat:system-message', (text, options) => {

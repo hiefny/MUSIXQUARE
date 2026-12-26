@@ -3144,7 +3144,7 @@ describe('compact-landscape scrollbar ownership contract', () => {
       /\.onboarding-card\s*>\s*div:not\(\.ob-actions\):not\(\.cscroll-track\)\s*\{/,
     );
     expect(stylesheet).toMatch(
-      /\.setup-mobile-view\s*>\s*div:not\(\.ob-actions\):not\(\.setup-header-pill\):not\(\.cscroll-track\)\s*\{/,
+      /\.setup-mobile-view\s*>\s*div:not\(\.ob-actions\):not\(\.cscroll-track\)\s*\{/,
     );
   });
 

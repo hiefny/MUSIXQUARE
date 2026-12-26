@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus, createBusScope } from '../../core/events.ts';
 import { batchSetState, resetState, setState } from '../../core/state.ts';
-import {
-  getPlaybackModeActivitySnapshot,
-  scopePlaybackModeActivity,
-  subscribePlaybackModeActivity,
-} from '../_state-hooks.ts';
+import { getPlaybackModeActivitySnapshot } from '../../player/ownership.ts';
+import { scopePlaybackModeActivity } from '../_state-hooks.ts';
 
 beforeEach(() => {
   resetState();
@@ -16,7 +13,8 @@ describe('ui playback mode/activity hooks', () => {
   it('can render immediately from the current playback snapshot and receive mode/activity changes', () => {
     const handler = vi.fn();
 
-    const unsubscribe = subscribePlaybackModeActivity(handler, { immediate: true });
+    const scope = createBusScope();
+    scopePlaybackModeActivity(scope, handler, { immediate: true });
 
     expect(handler).toHaveBeenCalledWith(
       { mode: null, activity: 'idle' },
@@ -37,7 +35,7 @@ describe('ui playback mode/activity hooks', () => {
 
     expect(getPlaybackModeActivitySnapshot()).toEqual({ mode: 'youtube', activity: 'playing' });
 
-    unsubscribe();
+    scope.dispose();
     setState('playback.activity', 'paused');
     expect(handler).toHaveBeenCalledTimes(3);
   });
@@ -62,7 +60,7 @@ describe('ui playback mode/activity hooks', () => {
   it('reports the final playback snapshot once for batched mode/activity writes', () => {
     const handler = vi.fn();
 
-    subscribePlaybackModeActivity(handler);
+    scopePlaybackModeActivity(createBusScope(), handler);
 
     batchSetState({
       'playback.mode': 'file',
@@ -78,7 +76,7 @@ describe('ui playback mode/activity hooks', () => {
 
   it('ignores malformed playback mode/activity bus payloads', () => {
     const handler = vi.fn();
-    subscribePlaybackModeActivity(handler);
+    scopePlaybackModeActivity(createBusScope(), handler);
 
     bus.emit('state:playback.mode', 'NOT_A_MODE', 'playback.mode');
     bus.emit('state:playback.activity', 'NOT_AN_ACTIVITY', 'playback.activity');

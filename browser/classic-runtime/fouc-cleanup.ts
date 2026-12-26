@@ -9,8 +9,10 @@
  * Falls back to a 3s timeout in case the stylesheet never loads (offline /
  * network failure) so the page isn't permanently blank.
  *
- * The guard lives in style.css so the CSP does not require inline styles;
- * this script only toggles the reveal class.
+ * The guard lives in style.css; this script only toggles the reveal class.
+ * The app's CSP must still allow inline styles: the boot splash is drawn by a
+ * style block in index.html, and the Help and Terms text styles its links with
+ * style attributes.
  */
 
 /**

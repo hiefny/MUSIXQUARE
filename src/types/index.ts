@@ -1322,7 +1322,6 @@ interface BaseEventMap {
   'demo:open-info': [];
   'demo:toggle-play': [];
   'demo:next-track': [];
-  'demo:seek': [seconds: number];
   'demo:set-role': [mode: number];
   'demo:toggle-reverb': [];
   'demo:toggle-bass': [];

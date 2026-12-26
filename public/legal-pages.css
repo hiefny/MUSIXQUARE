@@ -125,9 +125,6 @@ a {
 
 .policy-hero p {
   max-width: 680px;
-}
-
-.policy-hero p:not(.policy-kicker) {
   margin: 24px 0 0;
   color: var(--text-sub);
   font-size: clamp(16px, 2vw, 20px);

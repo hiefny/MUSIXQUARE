@@ -12,18 +12,13 @@ import { log } from '../core/log.ts';
 import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { getState } from '../core/state.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
-import { getCurrentAudioBuffer } from '../player/_state.ts';
-import {
-  isPlaybackModeFile,
-  isPlaybackModeSystemAudio,
-  isPlaybackModeYouTube,
-} from '../player/ownership.ts';
+import { isPlaybackModeYouTube } from '../player/ownership.ts';
+import { canApplyManualSyncAction } from '../network/sync.ts';
 import { getCurrentQueueItemId } from '../player/queue-model.ts';
-import { isFilePipelineBusyForPlay } from '../player/transport.ts';
-import { getRoomContext, isActiveStandardRoomCoordinator } from '../rooms/authority.ts';
+import { getRoomContext } from '../rooms/authority.ts';
 import { broadcastYouTubeSync, guestRendezvousSync } from '../youtube/sync.ts';
-import { isYouTubeStartSyncOwned } from '../youtube/start-ownership.ts';
 import {
+  getFocusableWithin,
   holdKeyboardPlacement,
   isInputOutsideComposition,
   normalizeEmptyContentEditable,
@@ -31,13 +26,14 @@ import {
   onWindowBack,
   syncOverlayState,
   trackClosingCssTransition,
+  wrapFocusWithin,
 } from './dom.ts';
 import { toAsciiDigits } from './code-digits.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
 import { t } from '../i18n/index.ts';
 import { showToast } from './toast.ts';
 
-type MainSyncUnavailableReason = 'no-media' | 'not-ready' | 'system-audio';
+export type MainSyncUnavailableReason = 'no-media' | 'not-ready' | 'system-audio';
 
 interface ManualSyncControllerBridge {
   getUnavailableReason(): MainSyncUnavailableReason | null;
@@ -255,24 +251,7 @@ function handleOverlayKeydown(event: KeyboardEvent): void {
   const overlay = document.getElementById('manual-sync-overlay');
   if (!overlay?.classList.contains('show')) return;
   if (event.key !== 'Tab') return;
-  const focusables = Array.from(
-    overlay.querySelectorAll<HTMLElement>(
-      'button, input, textarea, select, a[href], [contenteditable="true"], [tabindex]',
-    ),
-  ).filter((element) => element.tabIndex >= 0 && isAvailableFocusTarget(element));
-  if (focusables.length === 0) return;
-  const first = focusables[0]!;
-  const last = focusables[focusables.length - 1]!;
-  const active = document.activeElement;
-  if (event.shiftKey) {
-    if (active === first || !overlay.contains(active)) {
-      event.preventDefault();
-      last.focus();
-    }
-  } else if (active === last || !overlay.contains(active)) {
-    event.preventDefault();
-    first.focus();
-  }
+  wrapFocusWithin(event, getFocusableWithin(overlay), overlay);
 }
 
 function bindEditor(editor: HTMLElement): void {
@@ -445,17 +424,9 @@ function bindOverlay(): void {
   if (editor?.getAttribute('contenteditable') === 'true') bindEditor(editor);
 }
 
+/** The panel can open wherever its adjustment can be applied. */
 export function canUseManualSyncPanelRuntime(): boolean {
-  if (isPlaybackModeSystemAudio()) return false;
-  // Demo sync stays available while its next file is being prepared. The
-  // editor writes the same device offset used outside the demo.
-  if (getState('demo.active')) return true;
-  const hostConn = getState('network.hostConn');
-  const room = getRoomContext();
-  const isProRoom = room.kind === 'pro';
-  if (!hostConn?.open && !isProRoom && !isActiveStandardRoomCoordinator()) return false;
-  if (isPlaybackModeYouTube()) return !isYouTubeStartSyncOwned();
-  return isPlaybackModeFile() && !!getCurrentAudioBuffer();
+  return canApplyManualSyncAction();
 }
 
 function open(fromDemo = false): boolean {
@@ -466,12 +437,6 @@ function open(fromDemo = false): boolean {
   finishOverlayClose?.();
   finishOverlayClose = null;
   overlay.classList.toggle('demo-settings-open', fromDemo);
-  const nudgeRow = overlay.querySelector<HTMLElement>('.sync-nudge-row');
-  if (nudgeRow) nudgeRow.hidden = false;
-  const panel = overlay.querySelector<HTMLElement>('[role="dialog"]');
-  const labelKey = 'common.sync';
-  panel?.setAttribute('aria-label', t(labelKey));
-  panel?.setAttribute('data-i18n-aria-label', labelKey);
   bindOverlay();
   refreshManualSyncOverlayRuntime();
   if (!overlay.classList.contains('show')) {
@@ -526,7 +491,11 @@ function showGuestRendezvousPending(bridge: ManualSyncControllerBridge): void {
   });
 }
 
-/** Execute the full Sync-button branch only after its interaction chunk loads. */
+/**
+ * Execute the full Sync-button branch only after its interaction chunk loads.
+ * The bridge alone decides whether Sync can run: past it, the media, the room
+ * and the connection are ready.
+ */
 export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge): void {
   const unavailableReason = bridge.getUnavailableReason();
   if (unavailableReason) {
@@ -534,16 +503,6 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
     showToast(bridge.getUnavailableMessage(unavailableReason));
     return;
   }
-  if (isPlaybackModeSystemAudio()) {
-    showToast(t('toast.sync_not_in_system_audio'));
-    return;
-  }
-  if (isPlaybackModeYouTube() && isYouTubeStartSyncOwned()) {
-    close();
-    showToast(t('toast.sync_not_ready'));
-    return;
-  }
-
   const hostConn = getState('network.hostConn');
   const room = getRoomContext();
   const mode = getState('playback.mode');
@@ -561,13 +520,8 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
       getCurrentQueueItemId() === queueItemId
     );
   };
-  const isProRoom = room.kind === 'pro';
-  if (!hostConn && !isPlaybackModeFile() && !isPlaybackModeYouTube()) {
-    showToast(t('toast.sync_no_media'));
-    return;
-  }
 
-  if (isProRoom) {
+  if (room.kind === 'pro') {
     const requestToken = bridge.beginRequest();
     void import('../pro-room/runtime.ts')
       .then(({ requestActiveProRoomPlaybackReconciliation }) =>
@@ -596,10 +550,6 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
       open();
       return;
     }
-    if (!hostConn.open) {
-      showToast(t('toast.sync_not_ready'));
-      return;
-    }
     const openAfterSync = (): void => {
       if (!isCurrentRequest()) return;
       openAfterAutomaticSync();
@@ -621,18 +571,6 @@ export function handleMainSyncButtonRuntime(bridge: ManualSyncControllerBridge):
   }
 
   if (!hostConn) {
-    if (isFilePipelineBusyForPlay() || !getCurrentQueueItemId() || !getCurrentAudioBuffer()) {
-      showToast(t('toast.sync_not_ready'));
-      return;
-    }
-    open();
-    return;
-  }
-  if (!hostConn.open) {
-    showToast(t('toast.sync_not_ready'));
-    return;
-  }
-  if (!canUseManualSyncPanelRuntime()) {
     open();
     return;
   }

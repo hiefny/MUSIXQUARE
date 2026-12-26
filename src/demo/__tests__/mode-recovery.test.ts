@@ -19,6 +19,7 @@ import { syncRoomEffectsUI } from '../../audio/effects.ts';
 import { showDialog } from '../../ui/dialog.ts';
 import { isAnyOverlayShown } from '../../ui/dom.ts';
 import { handleData } from '../../network/protocol.ts';
+import { registerDemoProtocol } from './__helpers__/demo-protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
 import {
   STANDARD_ROOM_FULL_PERMISSIONS,
@@ -278,8 +279,9 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
       setPlaybackIdle();
     });
 
-    const { initDemoMode } = await import('../mode.ts');
+    const { handleDemoProtocolMessage, initDemoMode } = await import('../mode.ts');
     initDemoMode();
+    registerDemoProtocol(handleDemoProtocolMessage);
   });
 
   afterEach(() => {
@@ -1321,12 +1323,30 @@ describe('demo recovery pins (DEMO-1 / DEMO-4)', () => {
     await flush(50);
   });
 
+  it('keeps an effect the host turns on to the host, with no second demo entry', async () => {
+    setState('network.appRole', 'host');
+    setState('setup.sessionStarted', true);
+    bus.emit('demo:enter');
+    await flush();
+    FakeXHR.pending[0]?.resolveOk();
+    await flush();
+    mocks.broadcast.mockClear();
+
+    setState('audio.virtualBass', 0.6);
+    await flush(60);
+
+    expect(getState('demo.bassBoostOn')).toBe(true);
+    expect(mocks.broadcast).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: MSG.DEMO_ENTER }),
+    );
+  });
+
   it.each(['load-failure', 'authority-reset'] as const)(
     'releases demo visualizer presentation after %s',
     async (exit) => {
       const released = vi.fn(() => {
         expect(getState('demo.active')).toBe(false);
-        expect(document.body.classList.contains('demo-mobile')).toBe(false);
+        expect(document.body.classList.contains('mode-demo')).toBe(false);
       });
       bus.on('visualizer:refresh-presentation', released);
       setState('network.appRole', 'host');

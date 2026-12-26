@@ -23,6 +23,7 @@ import { trackScrollEdges } from './scroll-edges.ts';
 import { revealWithin } from './scroll-viewport.ts';
 import {
   cycleFocusWithin,
+  getFocusableWithin,
   getUiElement,
   syncOverlayState,
   animateTransition,
@@ -145,7 +146,7 @@ const STANDARD_ROLE_MAP: Record<string, { labelKey: I18nKey; placementToastKey: 
 };
 
 let _ytPlayButtonLoading = false;
-const _ytSyncLoadingOwners = new Set<YouTubeSyncLoadingOwner | 'legacy'>();
+const _ytSyncLoadingOwners = new Set<YouTubeSyncLoadingOwner>();
 let _filePlayButtonLoading = false;
 let _scheduledFileStartLoading = false;
 let _fileStartLoadingController: ReturnType<typeof createFileStartLoadingController> | null = null;
@@ -662,8 +663,8 @@ function toggleMute(): void {
 }
 
 // ─── Role Badge ──────────────────────────────────────────────────
-// Badge text is intentionally English-only (HOST, PEER, GUEST, etc.)
-// — treated as a brand/UI label, not translatable content.
+// The badge shows the account nickname, or else HOST, PEER or LOGIN, which
+// stay English in every language, or the translated word for Account.
 
 export function updateRoleBadge(): void {
   const badge = getUiElement('role-badge');
@@ -684,7 +685,6 @@ export function updateRoleBadge(): void {
     nickname ||
     (isAuthenticated ? roleLabel : canOfferLogin ? 'LOGIN' : t('account.account_title'));
 
-  badge.classList.remove('connected', 'remote', 'pro-equal', 'account-authenticated');
   badge.classList.toggle('account-authenticated', isAuthenticated);
   text.dir = 'auto';
   text.textContent = displayText;
@@ -801,24 +801,10 @@ function restoreOverlayOpener(opener: HTMLElement | null, overlay: HTMLElement):
   });
 }
 
-function getOverlayFocusableElements(overlay: HTMLElement): HTMLElement[] {
-  return Array.from(
-    overlay.querySelectorAll<HTMLElement>(
-      'button, input, textarea, select, a[href], [contenteditable="true"], [tabindex]',
-    ),
-  ).filter(
-    (element) =>
-      element.tabIndex >= 0 &&
-      !element.hasAttribute('disabled') &&
-      !element.hidden &&
-      element.getAttribute('aria-hidden') !== 'true',
-  );
-}
-
 function handleFullscreenOverlayKeydown(overlay: HTMLElement, event: KeyboardEvent): void {
   if (event.key !== 'Tab') return;
 
-  cycleFocusWithin(event, getOverlayFocusableElements(overlay), overlay);
+  cycleFocusWithin(event, getFocusableWithin(overlay), overlay);
 }
 
 function isKeyboardLikeActivation(event: Event): boolean {
@@ -852,7 +838,7 @@ function openMediaSourcePopup(focusFirstAction = true): void {
           const active = document.activeElement;
           if (focusFirstAction && active !== overlay && overlay.contains(active)) return;
           const focusTarget = focusFirstAction
-            ? (getOverlayFocusableElements(overlay)[0] ?? overlay)
+            ? (getFocusableWithin(overlay)[0] ?? overlay)
             : overlay;
           focusTarget.focus({ preventScroll: true });
         },
@@ -917,7 +903,6 @@ function canStopLocalSystemAudio(): boolean {
 function syncMainMediaSourceButtonLabel(): void {
   const button = getUiElement('btn-media-source');
   if (!button) return;
-  const isSystemAudio = isPlaybackModeSystemAudio();
   const canStopSystemAudio = canStopLocalSystemAudio();
   const accessibleKey: I18nKey = canStopSystemAudio ? 'system_audio.stop' : 'player.play_media';
   // Keep the two copy layers intact so they can cross-fade without replacing
@@ -929,7 +914,6 @@ function syncMainMediaSourceButtonLabel(): void {
   }
   button.setAttribute('aria-label', t(accessibleKey));
   button.setAttribute('data-i18n-aria-label', accessibleKey);
-  button.classList.toggle('sys-audio-guest', isSystemAudio && !canStopSystemAudio);
   if (canStopSystemAudio) {
     clearMediaSourceAttentionHint();
   }
@@ -1216,6 +1200,8 @@ function openFileSelector(): void {
 // ─── Sync Button ─────────────────────────────────────────────────
 
 type ManualSyncOverlayRuntime = typeof import('./manual-sync-overlay-runtime.ts');
+type MainSyncUnavailableReason =
+  import('./manual-sync-overlay-runtime.ts').MainSyncUnavailableReason;
 let _manualSyncOverlayRuntime: ManualSyncOverlayRuntime | null = null;
 let _manualSyncOverlayLoad: Promise<ManualSyncOverlayRuntime> | null = null;
 let _manualSyncOverlayRequest = 0;
@@ -1237,8 +1223,6 @@ function closeManualSyncOverlay(cancelPending = true): void {
   _manualSyncOverlayRequest += 1;
   _manualSyncOverlayRuntime?.closeManualSyncOverlayRuntime(cancelPending);
 }
-
-type MainSyncUnavailableReason = 'no-media' | 'not-ready' | 'system-audio';
 
 function getMainSyncUnavailableReason(): MainSyncUnavailableReason | null {
   if (_mainSyncPending) return 'not-ready';
@@ -1375,11 +1359,10 @@ function syncDemoTransportControls(): void {
   const disabled = !getState('demo.active') || getState('demo.loading');
   // A guest's press still says that the button is the host's.
   const unavailable = disabled || !!getState('network.hostConn');
-  for (const id of ['btn-demo-next-track']) {
-    const button = getUiElement<HTMLButtonElement>(id);
-    if (!button) continue;
-    setDisabledKeepingFocus(button, disabled);
-    button.setAttribute('aria-disabled', String(unavailable));
+  const nextButton = getUiElement<HTMLButtonElement>('btn-demo-next-track');
+  if (nextButton) {
+    setDisabledKeepingFocus(nextButton, disabled);
+    nextButton.setAttribute('aria-disabled', String(unavailable));
   }
   const syncButton = getUiElement<HTMLButtonElement>('btn-demo-sync');
   if (syncButton) syncButton.disabled = isPlaybackModeSystemAudio();
@@ -1464,8 +1447,6 @@ function installAndroidRangeScrollFix(signal: AbortSignal): void {
   }
 }
 
-// ─── Seek Bar Delegation ────────────────────────────────────────
-
 // ─── Volume Sync ─────────────────────────────────────────────────
 
 function syncVolumeSlider(): void {
@@ -1521,8 +1502,6 @@ function explainLockedVolume(event: Event): void {
   if (event instanceof KeyboardEvent && event.repeat) return;
   showRoomCapabilityRequired('effects.control');
 }
-
-// ─── Module State ───────────────────────────────────────────────
 
 // ─── Init ────────────────────────────────────────────────────────
 
@@ -1607,8 +1586,6 @@ export function initPlayerControls(): void {
     );
   }
 
-  // Header
-  $on('btn-help', 'click', () => switchTab('guide'));
   // Owner decision O2 (2026-10-23): while the screensaver's own fullscreen exit
   // settles (at most FULLSCREEN_SETTLEMENT_MS), a tap could only join that
   // exit, so the toggle is briefly unavailable and comes back when it settles.
@@ -2127,12 +2104,6 @@ export function initPlayerControls(): void {
   // latency samples never change it. Clock correction stays off the panel.
   _busScope.on('state:network.myDeviceLabel', updateRoleBadge);
 
-  // Connection type updated (e.g. ICE resolved) → Re-trigger title update to check for Wi-Fi warning
-  _busScope.on('state:network.connectionType', () => {
-    refreshTrackTitle();
-    updateRoleBadge();
-  });
-
   // Ordinary guests cannot select media, while every authenticated PRO
   // controller can. Derive the visual affordance from the same capability
   // guard as the click handler instead of the legacy host/guest topology.
@@ -2345,7 +2316,8 @@ export function initPlayerControls(): void {
     { immediate: true },
   );
 
-  // YouTube pause/play doesn't change playback activity — still need this event
+  // Playback activity can read as playing before the YouTube player plays; this
+  // event carries the state of the video itself.
   _busScope.on('ui:update-play-state', (playing) => {
     if (isPlaybackModeYouTube()) {
       updatePlayIcon(playing);
@@ -2357,9 +2329,7 @@ export function initPlayerControls(): void {
     if (owner) {
       if (loading) _ytSyncLoadingOwners.add(owner);
       else _ytSyncLoadingOwners.delete(owner);
-    } else if (loading) {
-      _ytSyncLoadingOwners.add('legacy');
-    } else {
+    } else if (!loading) {
       // An unscoped false is the teardown hard reset used by mode/session
       // owners that invalidate every outstanding synchronization operation.
       _ytSyncLoadingOwners.clear();
@@ -2447,9 +2417,6 @@ export function initPlayerControls(): void {
     ) {
       clearProRoomTrackChangeIntent();
     }
-    syncMediaSourceButtonAuthority();
-    syncQueueModeButtonAuthority();
-    syncMainSyncButtonState();
   });
   _busScope.on('pro-system-audio:state-changed', () => {
     syncMediaSourceButtonAuthority();
@@ -2621,7 +2588,7 @@ export function initPlayerControls(): void {
     { immediate: true },
   );
 
-  // YouTube pause/play doesn't change playback activity — handle via play-state event
+  // The title follows the YouTube video itself, as the play button does.
   _busScope.on('ui:update-play-state', (playing) => {
     if (!isPlaybackModeYouTube()) return;
     setTabTitlePlaying(playing);

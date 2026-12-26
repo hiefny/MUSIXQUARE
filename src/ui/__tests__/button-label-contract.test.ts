@@ -1837,7 +1837,7 @@ const ROLE_SLOTS: readonly RoleSlot[] = [
     name: 'demo',
     prepare: (markup) => {
       // As src/demo/mode.ts applies the demo.
-      markup.body.classList.add('mode-demo', 'demo-mobile');
+      markup.body.classList.add('mode-demo');
       markup.getElementById('demo-overlay')!.classList.add('active');
       for (const panel of markup.querySelectorAll('.demo-step-panel')) {
         panel.classList.add('active');

@@ -66,41 +66,12 @@ for (const outcome of ['failed', 'successful'] as const) {
       await expect.poll(() => readState(pair.hostPage, 'playback.activity')).toBe('playing');
       await pair.hostPage.locator('[data-demo-play]').click();
       await expect.poll(() => readState(pair.hostPage, 'playback.activity')).toBe('paused');
-      await pair.guestPage.evaluate(() => {
-        const w = window as unknown as {
-          __MUSIXQUARE_GET_STATE__(path: string): unknown;
-          __demoNewEffectsEnterReceived: boolean;
-        };
-        w.__demoNewEffectsEnterReceived = false;
-        const host = w.__MUSIXQUARE_GET_STATE__('network.hostConn') as {
-          on(
-            event: string,
-            listener: (frame: { type: string; bassBoostOn?: boolean }) => void,
-          ): void;
-        };
-        host.on('data', (frame) => {
-          if (frame.type === 'demo-enter' && frame.bassBoostOn) {
-            w.__demoNewEffectsEnterReceived = true;
-          }
-        });
-      });
       await pair.hostPage.locator('[data-demo-step="3"]').click();
       const bass = pair.hostPage.locator('[data-demo-effect="bass"]');
       await expect(bass).toHaveAttribute('aria-pressed', 'false');
       await bass.click();
       await expect(bass).toHaveAttribute('aria-pressed', 'true');
       await expect.poll(() => readState(pair.guestPage, 'audio.virtualBass')).toBe(0.6);
-      // Wait for the host's debounced effect-flag message too. Delivering it
-      // after the simulated outage would legitimately start a new demo attempt.
-      await expect
-        .poll(() =>
-          pair.guestPage.evaluate(
-            () =>
-              (window as unknown as { __demoNewEffectsEnterReceived: boolean })
-                .__demoNewEffectsEnterReceived,
-          ),
-        )
-        .toBe(true);
       // The newer value reached the guest through the real peer connection,
       // while the entry snapshot still contains the pre-demo value of zero.
       release();

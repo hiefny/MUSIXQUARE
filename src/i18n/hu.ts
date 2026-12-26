@@ -135,6 +135,8 @@ const hu: Record<I18nKey, string> = {
   'player.seek': 'Lejátszási pozíció',
   'player.seek_unavailable_system_audio':
     'Rendszerhang megosztása közben nem módosítható a lejátszási pozíció',
+  'player.live': 'Élő',
+  'player.go_live': 'Ugrás az élő közvetítéshez',
   'player.volume': 'Hangerő',
   'player.toggle_mute': 'Némítás',
   'player.fullscreen': 'Teljes képernyő',

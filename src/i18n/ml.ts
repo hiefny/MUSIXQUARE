@@ -134,6 +134,8 @@ const ml: Record<I18nKey, string> = {
   'player.visualizer': 'ഓഡിയോ ദൃശ്യാവിഷ്കാരം',
   'player.seek': 'പ്ലേബാക്ക് സ്ഥാനം',
   'player.seek_unavailable_system_audio': 'സിസ്റ്റം ഓഡിയോ പങ്കിടുമ്പോൾ പ്ലേബാക്ക് സ്ഥാനം മാറ്റാനാകില്ല',
+  'player.live': 'തത്സമയം',
+  'player.go_live': 'തത്സമയ സ്ട്രീമിലേക്ക് പോകുക',
   'player.volume': 'ശബ്ദനില',
   'player.toggle_mute': 'നിശ്ശബ്ദമാക്കുക',
   'player.fullscreen': 'പൂർണ്ണസ്ക്രീൻ',

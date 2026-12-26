@@ -108,6 +108,7 @@ const REGISTRY: Readonly<Record<string, Entry>> = {
   'player.manual_sync_label': { kinds: ['value'] },
   'player.media_management_checking_tip': { kinds: ['tip'] },
   'player.media_management_required_tip': { kinds: ['tip'] },
+  'player.go_live': { kinds: ['action'] },
   'player.next_track': { kinds: ['action'] },
   'player.no_media': {
     kinds: ['visible', 'tip'],

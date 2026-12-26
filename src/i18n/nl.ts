@@ -136,6 +136,8 @@ const nl: Record<I18nKey, string> = {
   'player.visualizer': 'Audiovisualisatie',
   'player.seek': 'Afspeelpositie',
   'player.seek_unavailable_system_audio': 'Je kunt niet spoelen terwijl systeemaudio wordt gedeeld',
+  'player.live': 'Live',
+  'player.go_live': 'Naar de livestream',
   'player.volume': 'Volume',
   'player.toggle_mute': 'Dempen',
   'player.fullscreen': 'Volledig scherm',

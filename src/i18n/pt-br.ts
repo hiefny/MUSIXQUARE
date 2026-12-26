@@ -232,6 +232,8 @@ const ptBr: Record<I18nKey, string> = {
   'player.seek': 'Posição da reprodução',
   'player.seek_unavailable_system_audio':
     'Não é possível mudar a posição enquanto o áudio do sistema é compartilhado',
+  'player.live': 'Ao vivo',
+  'player.go_live': 'Ir para a transmissão ao vivo',
   'player.volume': 'Volume',
   'player.toggle_mute': 'Silenciar',
   'player.fullscreen': 'Tela cheia',

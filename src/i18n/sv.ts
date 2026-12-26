@@ -136,6 +136,8 @@ const sv: Record<I18nKey, string> = {
   'player.visualizer': 'Ljudvisualisering',
   'player.seek': 'Uppspelningsposition',
   'player.seek_unavailable_system_audio': 'Du kan inte spola medan systemljud delas',
+  'player.live': 'Live',
+  'player.go_live': 'Gå till livesändningen',
   'player.volume': 'Volym',
   'player.toggle_mute': 'Ljud av',
   'player.fullscreen': 'Helskärm',

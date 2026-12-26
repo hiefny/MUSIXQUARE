@@ -178,6 +178,7 @@ const NOT_ROLE_BUTTONS: Readonly<Record<string, string>> = {
   'settings-invite-wrapper': 'Invite code display.',
   'settings-sync-indicator': 'Sync status indicator.',
   'slider-default-btn': "A slider's default value in the hint role beside its name.",
+  'time-live-btn': "A live's word in the place and the size of the total time.",
   'demo-step-next': 'Demo step navigation pill, part of the step indicator.',
   'demo-play-button': 'Icon-only demo control.',
   'demo-settings-button': 'Icon-only demo control.',

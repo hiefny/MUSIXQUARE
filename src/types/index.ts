@@ -1430,6 +1430,8 @@ interface BaseEventMap {
     totalFormatted: string,
     currentTime: number,
     duration: number,
+    /** What a running live can play now. It has no length, so `duration` is 0. */
+    live?: { readonly start: number; readonly head: number },
   ];
   'ui:switch-tab': [tabId: string];
   'ui:tab-changed': [tabId: string];

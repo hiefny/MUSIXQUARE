@@ -138,6 +138,8 @@ const ro: Record<I18nKey, string> = {
   'player.seek': 'Poziția redării',
   'player.seek_unavailable_system_audio':
     'Nu poți derula cât timp este partajat sunetul sistemului',
+  'player.live': 'Live',
+  'player.go_live': 'Mergi la momentul live',
   'player.volume': 'Volum',
   'player.toggle_mute': 'Fără sunet',
   'player.fullscreen': 'Ecran complet',

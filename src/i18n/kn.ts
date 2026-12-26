@@ -135,6 +135,8 @@ const kn: Record<I18nKey, string> = {
   'player.visualizer': 'ಆಡಿಯೊ ದೃಶ್ಯೀಕರಣ',
   'player.seek': 'ಪ್ಲೇಬ್ಯಾಕ್ ಸ್ಥಾನ',
   'player.seek_unavailable_system_audio': 'ಸಿಸ್ಟಮ್ ಆಡಿಯೊ ಹಂಚುತ್ತಿರುವಾಗ ಪ್ಲೇಬ್ಯಾಕ್ ಸ್ಥಾನ ಬದಲಿಸಲಾಗುವುದಿಲ್ಲ',
+  'player.live': 'ಲೈವ್',
+  'player.go_live': 'ನೇರ ಪ್ರಸಾರಕ್ಕೆ ಹೋಗಿ',
   'player.volume': 'ಧ್ವನಿಮಟ್ಟ',
   'player.toggle_mute': 'ಮ್ಯೂಟ್',
   'player.fullscreen': 'ಪೂರ್ಣಪರದೆ',

@@ -138,6 +138,8 @@ const fil: Record<I18nKey, string> = {
   'player.seek': 'Posisyon ng playback',
   'player.seek_unavailable_system_audio':
     'Hindi mababago ang posisyon ng playback habang ibinabahagi ang system audio',
+  'player.live': 'Live',
+  'player.go_live': 'Pumunta sa live',
   'player.volume': 'Volume',
   'player.toggle_mute': 'I-mute',
   'player.fullscreen': 'Full screen',

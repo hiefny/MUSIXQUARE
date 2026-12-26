@@ -135,6 +135,8 @@ const ta: Record<I18nKey, string> = {
   'player.visualizer': 'ஆடியோ காட்சியாக்கி',
   'player.seek': 'இயக்க நேரம்',
   'player.seek_unavailable_system_audio': 'சிஸ்டம் ஆடியோ பகிரப்படும்போது இயக்க நேரத்தை மாற்ற முடியாது',
+  'player.live': 'நேரலை',
+  'player.go_live': 'நேரலைக்குச் செல்',
   'player.volume': 'ஒலியளவு',
   'player.toggle_mute': 'ஒலியடக்கு',
   'player.fullscreen': 'முழுத்திரை',

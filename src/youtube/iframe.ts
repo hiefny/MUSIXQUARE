@@ -136,7 +136,12 @@ import {
 } from './native-control-authority.ts';
 import { consumeYouTubeStartOwnedState } from './native-control-origin.ts';
 import { applyYouTubeCaptionPolicy } from './caption-policy.ts';
-import { isUnresolvedFreshYouTubeStart, isYouTubeLive, readYouTubeLength } from './live-start.ts';
+import {
+  isUnresolvedFreshYouTubeStart,
+  isYouTubeLive,
+  readYouTubeLength,
+  readYouTubeLiveWindow,
+} from './live-start.ts';
 import {
   RetainedYouTubePlayerController,
   type RetainedPlayerHandoffRequest,
@@ -4069,7 +4074,15 @@ function updateYouTubeUI(): void {
     // (stale videoId, stale rawDuration) and permanently pin the cache to
     // the previous video's duration. Re-reading every poll is cheap, and
     // a small threshold keeps the emit quiet when rawDuration is stable.
-    if (rawDuration > 0 && Math.abs(rawDuration - getCachedYtDuration()) > DURATION_CACHE_EPSILON) {
+    // A live has no length, and the number the iframe gives for one is wrong.
+    const videoData = readVideoData();
+    const isLive = videoData?.isLive === true;
+    const videoLength = isLive ? 0 : rawDuration;
+    if (isLive) setCachedYtDuration(0);
+    else if (
+      rawDuration > 0 &&
+      Math.abs(rawDuration - getCachedYtDuration()) > DURATION_CACHE_EPSILON
+    ) {
       setCachedYtDuration(rawDuration);
     }
 
@@ -4081,7 +4094,8 @@ function updateYouTubeUI(): void {
     // slider.max, so a 0 duration just means the thumb won't move but
     // the current time text still updates.
     {
-      const displayDuration = cachedDuration > 0 ? cachedDuration : rawDuration;
+      const displayDuration = cachedDuration > 0 ? cachedDuration : videoLength;
+      // A broadcast that ended shows its last length, which is still no bound.
       const isUnbounded = rawDuration > 0 && length === 0;
       const displayTime = toCanonicalYouTubeTime(currentTime, isUnbounded ? 0 : displayDuration);
       bus.emit(
@@ -4090,6 +4104,15 @@ function updateYouTubeUI(): void {
         fmtTime(displayDuration),
         displayTime,
         displayDuration,
+        // The outgoing live can still answer while the next video loads.
+        isLive && isVideoDataForCurrentSelection(videoData.video_id, playlistIdx)
+          ? (readYouTubeLiveWindow({
+              getVideoData: () => videoData,
+              getCurrentTime: () => currentTime,
+              getDuration: () => rawDuration,
+              playerInfo: player.playerInfo,
+            }) ?? undefined)
+          : undefined,
       );
     }
   } catch {

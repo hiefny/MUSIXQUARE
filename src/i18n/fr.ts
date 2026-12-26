@@ -231,6 +231,8 @@ const fr: Record<I18nKey, string> = {
   'player.seek': 'Position de lecture',
   'player.seek_unavailable_system_audio':
     'Impossible de changer la position pendant le partage de l’audio système',
+  'player.live': 'En direct',
+  'player.go_live': 'Aller au direct',
   'player.volume': 'Volume',
   'player.toggle_mute': 'Couper le son',
   'player.fullscreen': 'Plein écran',

@@ -135,6 +135,8 @@ const cs: Record<I18nKey, string> = {
   'player.seek': 'Pozice přehrávání',
   'player.seek_unavailable_system_audio':
     'Při sdílení systémového zvuku nelze měnit pozici přehrávání',
+  'player.live': 'Živě',
+  'player.go_live': 'Přejít na živé vysílání',
   'player.volume': 'Hlasitost',
   'player.toggle_mute': 'Ztlumit',
   'player.fullscreen': 'Celá obrazovka',

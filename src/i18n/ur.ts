@@ -134,6 +134,8 @@ const ur: Record<I18nKey, string> = {
   'player.visualizer': 'آڈیو ویژولائزر',
   'player.seek': 'پلے بیک کی پوزیشن',
   'player.seek_unavailable_system_audio': 'سسٹم آڈیو شیئر ہوتے وقت آگے پیچھے نہیں جا سکتے',
+  'player.live': 'لائیو',
+  'player.go_live': 'لائیو پر جائیں',
   'player.volume': 'آواز',
   'player.toggle_mute': 'خاموش',
   'player.fullscreen': 'فل اسکرین',

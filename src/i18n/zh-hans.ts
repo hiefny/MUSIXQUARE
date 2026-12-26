@@ -217,6 +217,8 @@ const zhHans: Record<I18nKey, string> = {
   'player.visualizer': '音频可视化',
   'player.seek': '播放位置',
   'player.seek_unavailable_system_audio': '共享系统音频时无法调整播放位置',
+  'player.live': '直播',
+  'player.go_live': '跳至当前直播',
   'player.volume': '音量',
   'player.toggle_mute': '静音',
   'player.fullscreen': '全屏',

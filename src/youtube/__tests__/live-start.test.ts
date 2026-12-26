@@ -11,7 +11,8 @@ import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { broadcast, safeSend, sendToHost } from '../../network/peer.ts';
 import type { QueueItemId } from '../../types/index.ts';
-import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
+import { getCurrentTrackLength } from '../../player/transport.ts';
+import { cancelYouTubeAuthorityPreparation, updateYouTubeUIForTests } from '../iframe.ts';
 import { stopYouTubeMode } from '../player.ts';
 import { resetYouTubeModuleState } from '../_state.ts';
 import { resetYouTubeSyncState } from '../sync.ts';
@@ -167,6 +168,49 @@ describe('what the iframe says about a live', () => {
     expect(readYouTubeLiveWindow(recording)).toBeNull();
     expect(readYouTubeLength({ ...recording, getDuration: () => Number.NaN })).toBe(0);
     expect(readYouTubeLength({})).toBe(0);
+  });
+});
+
+describe('the timeline of a live', () => {
+  it('has the ends the live plays between, and no length', async () => {
+    const current = await startHost(false);
+    const live = makeIframeLive(current.iframe(), { ageSec: 1_262 * HOUR, rewindSec: 12 * HOUR });
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(8_000);
+    // The iframe's own number is an hour too long here.
+    expect(current.iframe().getDuration()).toBeGreaterThan(live.head() + HOUR - 60);
+
+    const update = vi.fn();
+    bus.on('ui:time-update', update);
+    updateYouTubeUIForTests();
+
+    const now = current.iframe().getCurrentTime();
+    expect(update).toHaveBeenLastCalledWith(expect.any(String), '0:00', now, 0, {
+      start: 1_250 * HOUR + 5,
+      head: now,
+    });
+    expect(getCurrentTrackLength()).toBe(0);
+  });
+
+  it('is a length again for the next video, and no other video’s live meanwhile', async () => {
+    const current = await startHost(false);
+    const fake = current.iframe();
+    makeIframeLive(fake, { ageSec: 2 * HOUR, rewindSec: 12 * HOUR });
+    bus.emit('youtube:toggle-play');
+    await current.advanceTo(8_000);
+    const update = vi.fn();
+    bus.on('ui:time-update', update);
+
+    // The iframe still answers for a live that is not the selected video.
+    fake.getVideoData = () => ({ video_id: 'otherLive01', isLive: true });
+    updateYouTubeUIForTests();
+    expect(update.mock.lastCall?.slice(3)).toEqual([0, undefined]);
+
+    fake.getVideoData = () => ({ video_id: 'liveStart01', isLive: false });
+    fake.getDuration = () => 213.4;
+    updateYouTubeUIForTests();
+    expect(update.mock.lastCall?.slice(3)).toEqual([213.4, undefined]);
+    expect(getCurrentTrackLength()).toBe(213.4);
   });
 });
 

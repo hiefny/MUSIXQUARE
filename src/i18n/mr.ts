@@ -135,6 +135,8 @@ const mr: Record<I18nKey, string> = {
   'player.visualizer': 'ऑडिओ दृश्यरूप',
   'player.seek': 'प्लेबॅकचे स्थान',
   'player.seek_unavailable_system_audio': 'सिस्टम ऑडिओ शेअर होत असताना स्थान बदलता येत नाही',
+  'player.live': 'लाइव्ह',
+  'player.go_live': 'थेट प्रसारणावर जा',
   'player.volume': 'आवाज',
   'player.toggle_mute': 'आवाज बंद',
   'player.fullscreen': 'पूर्णस्क्रीन',

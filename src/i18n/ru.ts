@@ -133,6 +133,8 @@ const ru: Record<I18nKey, string> = {
   'player.seek': 'Позиция воспроизведения',
   'player.seek_unavailable_system_audio':
     'Нельзя перематывать во время трансляции системного звука',
+  'player.live': 'В эфире',
+  'player.go_live': 'Перейти к прямому эфиру',
   'player.volume': 'Громкость',
   'player.toggle_mute': 'Без звука',
   'player.fullscreen': 'Полноэкранный режим',

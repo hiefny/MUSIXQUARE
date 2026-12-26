@@ -44,6 +44,7 @@ import {
   setLocalYouTubePaused,
 } from './_state.ts';
 import type { YouTubePlayerInstance } from './_state.ts';
+import { isYouTubePauseUnreported } from './native-control-origin.ts';
 import {
   prepareYouTubeMediaReplacementFromSync,
   expectYouTubeMetadataVideoIdFromSync,
@@ -441,7 +442,16 @@ export function broadcastYouTubeSync(isManual = false, stateOverride?: number): 
     // networks doesn't poison guests' lastHostSnapshot.hostState, which would
     // make guestRendezvousSync answer busy and wait for another host snapshot.
     // Periodic heartbeats (no override) read the live iframe state because they
-    // describe actual ongoing playback, not a freshly issued action.
+    // describe actual ongoing playback, not a freshly issued action. Only a pause
+    // the iframe has not reported yet counts already: the room was told, and is
+    // not told again when the report comes.
+    const liveState = player.getPlayerState ? player.getPlayerState() : -1;
+    const roomState =
+      (liveState === 1 || liveState === 3) &&
+      isYouTubePauseUnreported(player) &&
+      !isYouTubeAutoSyncPending()
+        ? 2
+        : liveState;
     // A speaker-local start or tail hold does not pause the room timeline.
     // Preserve PLAYING while that owned hold runs; explicit pause wins.
     const state =
@@ -449,7 +459,7 @@ export function broadcastYouTubeSync(isManual = false, stateOverride?: number): 
         ? 2
         : isStandardHostYouTubeEndHoldActive() || isStandardHostYouTubeLocalStartPending()
           ? 1
-          : (stateOverride ?? (player.getPlayerState ? player.getPlayerState() : -1));
+          : (stateOverride ?? roomState);
 
     // Sub-index tracking for playlists
     if (player.getPlaylistIndex) {

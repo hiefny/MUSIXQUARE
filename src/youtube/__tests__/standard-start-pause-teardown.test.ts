@@ -33,7 +33,7 @@ import type { QueueItemId } from '../../types/index.ts';
 import { cancelYouTubeAuthorityPreparation } from '../iframe.ts';
 import { isStandardHostYouTubeLocalStartPending } from '../local-offset.ts';
 import { stopYouTubeMode } from '../player.ts';
-import { STAGE2_RENDEZVOUS_BROADCAST_MS } from '../constants.ts';
+import { HEARTBEAT_INTERVAL_MS, STAGE2_RENDEZVOUS_BROADCAST_MS } from '../constants.ts';
 import {
   isStandardHostYouTubePausing,
   isYouTubeAutoSyncPending,
@@ -660,6 +660,56 @@ describe('Standard host pausing while an earlier press still settles', () => {
         .map(({ type, frame }) => `${type} ${String(frame.state)}`),
     ).toEqual([`${MSG.YOUTUBE_SYNC} 2`]);
   });
+
+  it('does not start a new guest that the pause reached just before its follow-up alignment', async () => {
+    const { current } = await playingHost();
+    makeRealPauseSlow(current, 150);
+    const newcomer = syntheticConnection('guest-2');
+    setState(
+      'network.activeHostConnByPeerId',
+      new Map([
+        [current.remotePeerId, current.conn],
+        ['guest-2', newcomer],
+      ]),
+    );
+    bus.emit('network:peer-connected', newcomer);
+    await wait(current, STAGE2_RENDEZVOUS_BROADCAST_MS - 50);
+    const frameIndex = current.sent.length;
+    bus.emit('youtube:toggle-play', false);
+    await wait(current, 100);
+    expect(current.iframe().__state).toBe(1);
+    await wait(current, 500);
+
+    expect(current.iframe().__state).toBe(2);
+    expect(roomStates(current, frameIndex)).toEqual([`${MSG.YOUTUBE_STATE} 2`]);
+  });
+
+  it.each(['the button', 'an administrator'])(
+    'keeps the room paused in a heartbeat before the iframe reports the pause from %s',
+    async (by) => {
+      const { current } = await playingHost();
+      makeRealPauseSlow(current, 150);
+      const nextBeat = Math.ceil((current.now() + 100) / HEARTBEAT_INTERVAL_MS);
+      await current.advanceTo(nextBeat * HEARTBEAT_INTERVAL_MS - 50);
+      const frameIndex = current.sent.length;
+      if (by === 'the button') bus.emit('youtube:toggle-play', false);
+      else {
+        setState('network.connectedPeers', [
+          { id: current.remotePeerId, isOp: true, conn: current.conn },
+        ] as never);
+        current.deliver({
+          type: MSG.REQUEST_YOUTUBE_PAUSE,
+          queueItemId: IDENTITY.queueItemId,
+        });
+      }
+      await wait(current, 100);
+      expect(current.iframe().__state).toBe(1);
+      expect(roomStates(current, frameIndex)).toEqual([
+        `${MSG.YOUTUBE_STATE} 2`,
+        `${MSG.YOUTUBE_SYNC} 2`,
+      ]);
+    },
+  );
 
   it.each([0, 200])(
     'keeps the room playing when the sync offset changes %i ms after a seek',

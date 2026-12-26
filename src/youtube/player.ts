@@ -1840,6 +1840,8 @@ function scheduleLateJoinRendezvousSync(
       try {
         const liveState = player.getPlayerState?.() ?? 1;
         if (liveState === 2 || liveState === 0 || liveState === -1) return;
+        // The pause has already reached this device; aligning it now would start it again.
+        if (isYouTubeRoomPauseUnreported()) return;
         const currentSubIndex = getState('youtube.currentSubIndex');
 
         safeSend(conn, {

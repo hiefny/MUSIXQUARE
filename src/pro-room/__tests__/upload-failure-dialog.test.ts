@@ -22,18 +22,18 @@ function reasonKey(code: string | null, size: number, retryable: boolean): strin
 const REASONS = [
   ['PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID', PRO_ROOM_MAX_ASSET_BYTES + 1, false, 'file_too_large'],
   ['PRO_ROOM_MEDIA_UPLOAD_SIZE_INVALID', 0, false, 'empty_file'],
-  ['ROOM_QUOTA_EXCEEDED', 4, true, 'quota_exceeded'],
-  ['PRO_ROOM_PLAYLIST_LIMIT_REACHED', 4, true, 'playlist_full'],
-  ['PLAYLIST_CAPACITY_EXCEEDED', 4, true, 'playlist_full'],
-  ['REQUEST_TOO_LARGE', 4, true, 'playlist_full'],
+  ['ROOM_QUOTA_EXCEEDED', 4, false, 'quota_exceeded'],
+  ['PRO_ROOM_PLAYLIST_LIMIT_REACHED', 4, false, 'playlist_full'],
+  ['PLAYLIST_CAPACITY_EXCEEDED', 4, false, 'playlist_full'],
+  ['REQUEST_TOO_LARGE', 4, false, 'playlist_full'],
   ['ROOM_STATE_CAPACITY_EXCEEDED', 4, false, 'room_state_limit'],
   ['ASSET_CAPACITY_EXCEEDED', 4, false, 'room_capacity'],
   ['RESERVATION_CAPACITY_EXCEEDED', 4, true, 'pending_limit'],
   ['PRO_ROOM_PLAYLIST_SWITCHED', 4, false, 'playlist_switched'],
-  ['PERMISSION_REQUIRED', 4, true, 'permission_required'],
-  ['CAPABILITY_REQUIRED', 4, true, 'permission_required'],
-  ['ADMINISTRATOR_REQUIRED', 4, true, 'permission_required'],
-  ['RESERVATION_OWNER_REQUIRED', 4, true, 'permission_required'],
+  ['PERMISSION_REQUIRED', 4, false, 'permission_required'],
+  ['CAPABILITY_REQUIRED', 4, false, 'permission_required'],
+  ['ADMINISTRATOR_REQUIRED', 4, false, 'permission_required'],
+  ['RESERVATION_OWNER_REQUIRED', 4, false, 'permission_required'],
   ['ASSET_NOT_FOUND', 4, false, 'retry_unavailable'],
   ['ASSET_NOT_READY', 4, false, 'retry_unavailable'],
   ['UPLOAD_MISMATCH', 4, false, 'retry_unavailable'],
@@ -61,6 +61,63 @@ describe('PRO upload failure file names', () => {
       );
       expect((line ?? '').split('|')[0]).toBe(name);
     }
+  });
+});
+
+describe('PRO upload failure lines', () => {
+  const translate = (key: string, params?: Readonly<Record<string, string>>) =>
+    key === 'pro.upload.failed_file' ? `${params?.name}: ${params?.reason}` : key;
+  const failure = (name: string, code: string | null) => ({
+    name,
+    size: 4,
+    code,
+    retryable: code === null,
+  });
+
+  it('says a reason that several files share once, above all of their names', () => {
+    expect(
+      describeProRoomUploadFailures(
+        [
+          failure('1.wav', 'ROOM_QUOTA_EXCEEDED'),
+          failure('2.wav', null),
+          // Three codes, one sentence.
+          failure('3.wav', 'PLAYLIST_CAPACITY_EXCEEDED'),
+          failure('4.wav', 'ROOM_QUOTA_EXCEEDED'),
+          failure('5.wav', 'PRO_ROOM_PLAYLIST_LIMIT_REACHED'),
+          failure('4.wav', 'ROOM_QUOTA_EXCEEDED'),
+        ],
+        translate,
+        ['4 of 9'],
+      ),
+    ).toEqual([
+      '4 of 9',
+      // The odd one out is not left below a long list.
+      '2.wav: pro.upload.failed_retryable',
+      '',
+      'pro.upload.quota_exceeded',
+      '1.wav',
+      '4.wav',
+      '4.wav',
+      '',
+      'pro.upload.playlist_full',
+      '3.wav',
+      '5.wav',
+    ]);
+  });
+
+  it('keeps one line per file while every reason differs', () => {
+    expect(
+      describeProRoomUploadFailures(
+        [failure('1.wav', 'ROOM_QUOTA_EXCEEDED'), failure('2.wav', null)],
+        translate,
+      ),
+    ).toEqual(['1.wav: pro.upload.quota_exceeded', '2.wav: pro.upload.failed_retryable']);
+  });
+
+  it('starts with the reason when nothing stands above it', () => {
+    expect(
+      describeProRoomUploadFailures([failure('1.wav', null), failure('2.wav', null)], translate),
+    ).toEqual(['pro.upload.failed_retryable', '1.wav', '2.wav']);
   });
 });
 
@@ -130,6 +187,29 @@ describe('PRO upload failure reasons', () => {
         !/^\{\{name\}\}：\{\{reason\}\}$/u.test(line)
       ) {
         violations.push(`${language}.pro.upload.failed_file: ${line}`);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it('words every reason so that it fits one file and several', () => {
+    // "this file", "the file", "this track" or "this upload" would be wrong
+    // above a list of names.
+    const single = {
+      en: /\b(?:this|the) (?:file|track)\b|\bthis upload\b/iu,
+      ko: /이 (?:파일|트랙|업로드)/u,
+      ja: /この(?:ファイル|トラック|アップロード)/u,
+      de: /\bdiese[rn]? (?:Datei|Titel|Upload)\b|\bdie Datei\b/iu,
+      fr: /\b(?:ce|cette|cet) (?:fichier|piste|envoi)\b|\ble fichier\b/iu,
+      es: /\best[ae] (?:archivo|pista|subida)\b|\bel archivo\b/iu,
+      ru: /эт(?:от|ого|у) (?:файл|трек|загрузк)|выберите файл/iu,
+      'zh-hans': /[此该](?:文件|曲目|次上传)/u,
+    } as const;
+    const violations: string[] = [];
+    for (const [language, pattern] of Object.entries(single)) {
+      const dictionary: TranslationDictionary = APP_DICTIONARIES[language as keyof typeof single];
+      for (const key of REASON_KEYS) {
+        if (pattern.test(dictionary[key]!)) violations.push(`${language}.${key}`);
       }
     }
     expect(violations).toEqual([]);

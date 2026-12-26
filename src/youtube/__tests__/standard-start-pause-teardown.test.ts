@@ -651,7 +651,7 @@ describe('Standard host pausing while an earlier press still settles', () => {
     expect(getState('playback.activity')).toBe('playing');
   }
 
-  it('stays on a refused video that was paused while it loaded, and plays it again on Play', async () => {
+  it('goes on without starting the next track from a refused video that was paused while it loaded', async () => {
     const { current } = await playingHost();
     const nextTrack = vi.fn();
     bus.on('playlist:next-track', nextTrack);
@@ -661,14 +661,8 @@ describe('Standard host pausing while an earlier press still settles', () => {
     const fake = current.iframe();
     fake.__onError?.({ data: 150, target: fake });
     await wait(current, 25_000);
-    expect(nextTrack).not.toHaveBeenCalled();
+    expect(nextTrack).toHaveBeenCalledExactlyOnceWith({ startPaused: true });
     expect(getState('playback.activity')).toBe('paused');
-
-    // Nothing is left of the load to wait for, so Play reaches the video at once.
-    const commands = fake.__log.length;
-    bus.emit('youtube:toggle-play', true);
-    await wait(current, 100);
-    expect(fake.__log.slice(commands).map(({ op }) => op)).toContain('playVideo');
   });
 
   it('stays on a video that was paused while it loaded, however long it buffers', async () => {

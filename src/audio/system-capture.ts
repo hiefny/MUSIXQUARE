@@ -44,6 +44,7 @@ import { getStandardHostManualOffsetPlaybackIntent } from '../youtube/standard-h
 import {
   beginPendingBroadcastSuspension,
   discardPendingBroadcastSuspension,
+  holdCurrentFileTransfers,
   resumePendingBroadcastSuspension,
 } from '../storage/transfer.ts';
 import { getRoomContext, isCoordinator } from '../rooms/authority.ts';
@@ -60,6 +61,7 @@ import {
   getProSystemAudioOwnerDisplayName,
   getProSystemAudioViewState,
   holdProPlaybackRepairForLocalShare,
+  oweProPlaybackAfterFailedShareStart,
   publishLocalProSystemAudio,
   releaseLocalProSystemAudioLease,
   restoreProPlaybackAfterSystemAudioRelease,
@@ -95,7 +97,6 @@ interface PreSystemAudioState {
   positionSeconds: number;
   currentTrackMeta: TrackMeta | null;
   claimedSystemAudioTrackMeta: TrackMeta | null;
-  channelMode: number;
   queueItemId: QueueItemId | null;
   subIndex: number;
 }
@@ -118,18 +119,6 @@ let _captureRoomKind: 'standard' | 'pro' | null = null;
 let _standardMeteredRouteExpiresAt: number | null = null;
 let _captureTrackEndedCleanup: (() => void) | null = null;
 const SYSTEM_AUDIO_SHARE_LIMIT_TIMER = 'system-audio-host-share-limit';
-
-function syncStandardRoleControlState(mode: number): void {
-  try {
-    document.querySelectorAll<HTMLElement>('#grid-standard .ch-opt[data-ch]').forEach((element) => {
-      const selected = Number(element.dataset.ch) === mode;
-      element.classList.toggle('active', selected);
-      element.setAttribute('aria-pressed', String(selected));
-    });
-  } catch {
-    /* presentation recovery must not change the media outcome */
-  }
-}
 
 function captureSystemAudioRoomIdentity(): SystemAudioRoomIdentity {
   const room = getRoomContext();
@@ -223,6 +212,25 @@ function restoreRejectedPendingCapture(snapshot: Readonly<PreSystemAudioState>):
   return true;
 }
 
+/**
+ * A PRO start that ends without a share after its own STOP. The room went on
+ * playing, so its checkpoint is owed to this device; until that is applied, a
+ * file shows as after a share's end: its title, paused where it stopped.
+ */
+function returnToProRoomPlayback(snapshot: Readonly<PreSystemAudioState>): void {
+  const attemptOwnedMeta =
+    snapshot.claimedSystemAudioTrackMeta ?? snapshot.currentTrackMeta ?? null;
+  // A successor already owns the visible selection.
+  if (getState('player.currentTrackMeta') !== attemptOwnedMeta) return;
+  setPlaybackTrackMeta(null);
+  if (!isCurrentSystemAudioRoom(snapshot.room)) {
+    setPlaybackIdle();
+    return;
+  }
+  oweProPlaybackAfterFailedShareStart();
+  restorePreSystemAudioPlaybackState(snapshot);
+}
+
 interface ProLeaseAttempt {
   owner: ProSystemAudioLeaseAttempt;
   result: Promise<{ ok: true } | { ok: false; error: unknown }>;
@@ -254,6 +262,21 @@ function beginProLeaseAttempt(): ProLeaseAttempt {
     ),
     released: null,
   };
+}
+
+/** The lease this start goes on with: taken again when the share window outlasted it. */
+async function confirmProLease(
+  attempt: ProLeaseAttempt,
+): Promise<Awaited<ProLeaseAttempt['result']>> {
+  const result = await attempt.result;
+  if (!result.ok) return result;
+  try {
+    await attempt.owner.confirmClaim();
+    return result;
+  } catch (error) {
+    releaseProLeaseAttempt(attempt);
+    return { ok: false, error };
+  }
 }
 
 function releaseProLeaseAttempt(attempt: ProLeaseAttempt | null): void {
@@ -395,6 +418,14 @@ configureSystemAudioCaptureActivityProbe(isSystemAudioActive);
 // system-audio:start-captured.
 configureSystemAudioCaptureStartProbe(() => _captureStartPromise !== null);
 configureSystemAudioCapturedStartProbe(getCapturedStartSurface);
+
+/**
+ * What this device's running share replaced, for a flow that ends the share
+ * with a force-stop and puts the previous playback back itself (the demo).
+ */
+export function getSystemAudioReplacedPlayback(): Readonly<PreSystemAudioState> | null {
+  return _capturedStream ? _preSysAudioState : null;
+}
 
 /** Return a stream containing the original captured audio track. */
 export function getCapturedAudioStream(): MediaStream | null {
@@ -728,7 +759,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
   bus.emit('system-audio:start-captured');
 
   if (isProRoom) {
-    const leaseResult = await proLeaseAttempt!.result;
+    const leaseResult = await confirmProLease(proLeaseAttempt!);
     if (
       startEpoch !== _captureStartEpoch ||
       !isCurrentLoadEpoch(startLoadEpoch) ||
@@ -846,7 +877,6 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
     positionSeconds: Number.isFinite(rawPositionSeconds) ? Math.max(0, rawPositionSeconds) : 0,
     currentTrackMeta: getState('player.currentTrackMeta'),
     claimedSystemAudioTrackMeta: null,
-    channelMode: getState('audio.channelMode'),
     queueItemId: getState('playlist.currentQueueItemId'),
     subIndex: getState('youtube.currentSubIndex'),
   };
@@ -914,10 +944,10 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
       startRoom,
       isSelectedCaptureTrackLive,
     );
-    // A force-stop, room transition, coordinator change, or PRO authority
-    // change transfers ownership and must not resurrect local media. Only a
-    // same-room standard coordinator rejected solely by the device limit can
-    // safely repair the exact STOP it already published.
+    // A force-stop, room transition or coordinator change transfers ownership
+    // and must not resurrect local media. A same-room standard coordinator
+    // rejected solely by the device limit can safely repair the exact STOP it
+    // already published, and a PRO room's checkpoint is owed to this device.
     const restoreRejectedStart =
       !isProRoom &&
       startEpoch === _captureStartEpoch &&
@@ -926,6 +956,8 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
       (!hasSystemAudioDeviceCapacity() || !captureTrackStillLive);
     if (restoreRejectedStart) {
       if (restoreRejectedPendingCapture(preSysAudioState)) onPreviousMediaRestored();
+    } else if (isProRoom && _preSysAudioState === preSysAudioState) {
+      returnToProRoomPlayback(preSysAudioState);
     }
     discardPendingStart();
     if (startEpoch === _captureStartEpoch && roomStillCurrent) {
@@ -949,8 +981,8 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
   _debugLastCaptureStartedAt = Date.now();
 
   try {
-    // 3.5 UI only: show stereo button as active (actual channelMode unchanged)
-    syncStandardRoleControlState(0);
+    // 3.5 UI only: the settings screen shows Center (channelMode unchanged)
+    bus.emit('system-audio:capture-changed');
 
     // 4. Audio was initialized before changing the previous playback state.
     const ctx = getAudioContext();
@@ -1088,6 +1120,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
     trackEndLifecycleCommitted = true;
     _debugLastStartBroadcastAt = Date.now();
     broadcast(createSystemAudioStartFrame(selectedSurface));
+    holdCurrentFileTransfers();
     _debugLastStreamsReadyAt = Date.now();
     bus.emit('system-audio:streams-ready');
     broadcastSystemMessage('chat.system_audio_started_system_message');
@@ -1125,6 +1158,13 @@ function stopSystemAudioCapture(opts?: {
 }): void {
   clearManagedTimer(SYSTEM_AUDIO_SHARE_LIMIT_TIMER);
   const startWasPending = _captureStartPromise !== null;
+  const shouldRestore = opts?.restore ?? true;
+  if (startWasPending && shouldRestore && _preSysAudioState?.room.kind === 'pro') {
+    // A Stop while the start prepares, after its own STOP of the media. With
+    // the capture held, the restore below shows what was stopped.
+    if (_capturedStream) oweProPlaybackAfterFailedShareStart();
+    else returnToProRoomPlayback(_preSysAudioState);
+  }
   if (isSystemAudioActive() || _capturedStream || startWasPending) ++_captureRestoreEpoch;
   ++_captureStartEpoch;
   _captureStartPromise = null;
@@ -1141,7 +1181,6 @@ function stopSystemAudioCapture(opts?: {
     _preSysAudioState = null;
     return;
   }
-  const shouldRestore = opts?.restore ?? true;
   const captureRoomKind = _captureRoomKind;
 
   _debugLastStopBroadcastAt = Date.now();
@@ -1198,9 +1237,6 @@ function stopSystemAudioCapture(opts?: {
 }
 
 export function restorePreSystemAudioPlaybackState(snapshot: PreSystemAudioState): void {
-  // Restore channel UI to previous selection.
-  syncStandardRoleControlState(snapshot.channelMode);
-
   if (snapshot.room.kind === 'pro' && snapshot.playback.mode === 'youtube') {
     // The server checkpoint (not this pre-share position) owns PRO YouTube.
     // Resume through participant-local reconciliation after confirmed release.
@@ -1298,6 +1334,8 @@ function cleanupCapture(): void {
   if (_capturedStream) {
     for (const track of _capturedStream.getTracks()) track.stop();
     _capturedStream = null;
+    // Every ending passes here, a transition's force-stop included.
+    bus.emit('system-audio:capture-changed');
   }
 }
 
@@ -1309,16 +1347,10 @@ function abortPreparedCapture(snapshot: Readonly<PreSystemAudioState>): boolean 
   muteLocalOutput(false);
   if (_preSysAudioState === snapshot) {
     if (snapshot.room.kind === 'pro') {
-      // PRO playback truth is server-authoritative. Once the prior media STOP
-      // has committed, a local-only rollback (file or YouTube) would
-      // fork this device from the room. Until an authoritative PRO resume
-      // command exists, publication/setup aborts must remain fail-closed.
-      const attemptOwnedMeta =
-        snapshot.claimedSystemAudioTrackMeta ?? snapshot.currentTrackMeta ?? null;
-      if (getState('player.currentTrackMeta') === attemptOwnedMeta) {
-        setPlaybackTrackMeta(null);
-        setPlaybackIdle();
-      }
+      // PRO playback truth is server-authoritative: a local-only rollback
+      // (file or YouTube) would fork this device from the room, so it is no
+      // restored media of this start.
+      returnToProRoomPlayback(snapshot);
     } else {
       restorePreSystemAudioPlaybackState(snapshot);
       restoredPreviousMedia = true;

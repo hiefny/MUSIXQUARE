@@ -2109,7 +2109,7 @@ describe('YouTube Player', () => {
       bus.on('playlist:play-track', selectTrack);
       initYouTube();
 
-      bus.emit('youtube:sub-seek', SECOND_QUEUE_ITEM_ID, 1, false);
+      bus.emit('youtube:sub-seek', SECOND_QUEUE_ITEM_ID, 1);
 
       expect(selectTrack).toHaveBeenCalledWith(SECOND_QUEUE_ITEM_ID, 1);
     });
@@ -2156,7 +2156,7 @@ describe('YouTube Player', () => {
       bus.on('playlist:play-track', selectTrack);
       initYouTube();
 
-      bus.emit('youtube:sub-seek', QUEUE_ITEM_ID, 1, true);
+      bus.emit('youtube:sub-seek', QUEUE_ITEM_ID, 1);
 
       expect(selectTrack).toHaveBeenCalledWith(QUEUE_ITEM_ID, 1);
       expect(player.loadVideoById).not.toHaveBeenCalled();
@@ -3522,11 +3522,15 @@ describe('YouTube Player', () => {
       const { showLoader } = await import('../../ui/toast.ts');
       const { initYouTube } = await import('../player.ts');
       initYouTube();
+      const slots = Array.from({ length: 3 }, () => ({ count: 1, bytes: null }));
+      setState('playlist.slots', { activeSlot: 1, slots });
 
       const firstUrl = 'https://www.youtube.com/watch?v=VIDEO_ID_01';
       const secondUrl = 'https://www.youtube.com/watch?v=VIDEO_ID_02';
       bus.emit('youtube:load-from-chat', firstUrl);
       bus.emit('youtube:load-from-chat', secondUrl);
+      // Another playlist opens before the titles answer.
+      setState('playlist.slots', { activeSlot: 0, slots });
       await Promise.resolve();
       expect(addYouTube).not.toHaveBeenCalled();
       expect(showLoader).toHaveBeenCalledWith(
@@ -3548,12 +3552,14 @@ describe('YouTube Player', () => {
         firstUrl,
         undefined,
         expect.any(Function),
+        1,
       ]);
       // A video without details still goes in under its link.
       expect(addYouTube.mock.calls[1]![0]).toMatchObject({
         videoId: 'VIDEO_ID_02',
         name: secondUrl,
       });
+      expect(addYouTube.mock.calls[1]![4]).toBe(1);
       const loaders = vi.mocked(showLoader).mock.calls;
       for (const [, , id] of loaders.filter(([show]) => show)) {
         expect(loaders).toContainEqual([false, undefined, id]);
@@ -4119,6 +4125,126 @@ describe('YouTube Player', () => {
       },
     );
 
+    it.each(['host', 'operator'] as const)(
+      'keeps a playlist link of the %s in the playlist it was added to when another one opens meanwhile',
+      async (who) => {
+        const slots = await import('../../player/playlist-slots.ts');
+        slots.resetPlaylistSlots();
+        const search = await import('../search.ts');
+        vi.mocked(search.extractYouTubePlaylistId).mockReturnValue('PL_SWITCHED');
+        let finish!: (value: import('../search.ts').YouTubePlaylistManifest) => void;
+        vi.mocked(search.resolveYouTubePlaylistManifest).mockReturnValueOnce(
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+        );
+        const existing = {
+          queueItemId: QUEUE_ITEM_ID,
+          type: 'file' as const,
+          name: 'First.mp3',
+          videoId: null,
+          playlistId: null,
+        };
+        setState('playlist.items', [existing]);
+        const slotsChanged = vi.fn();
+        bus.on('playlist:inactive-items-added', slotsChanged);
+        const selected = vi.fn();
+        bus.on('state:playlist.currentQueueItemId', selected);
+        const protocol = await import('../../network/protocol.ts');
+        const authority = await import('../../network/queue-mutation-authority.ts');
+        const settle = vi.spyOn(authority, 'settleStandardQueueMutationRequest');
+        const { initYouTube } = await import('../player.ts');
+        initYouTube();
+        const source = 'https://www.youtube.com/playlist?list=PL_SWITCHED';
+        if (who === 'host') bus.emit('youtube:load-from-chat', source);
+        else {
+          const conn = {
+            peer: 'operator-switch',
+            open: true,
+            send: vi.fn(),
+          } as unknown as DataConnection;
+          setState('network.appRole', 'host');
+          setState('network.activeHostConnByPeerId', new Map([[conn.peer, conn]]));
+          setState('network.connectedPeers', [
+            {
+              id: conn.peer,
+              slot: 1,
+              label: 'Operator',
+              conn,
+              isOp: true,
+              preloadedQueueItemIds: new Set(),
+              status: 'connected',
+              isDataTarget: true,
+              joinOrder: 1,
+              connectionType: 'local',
+              lastHeartbeat: Date.now(),
+            },
+          ]);
+          const handlers = vi.mocked(protocol.registerHandlers).mock.calls.at(-1)?.[0] as Record<
+            string,
+            ((data: Record<string, unknown>, conn: DataConnection) => void) | undefined
+          >;
+          handlers[MSG.REQUEST_PLAYLIST_ADD_YOUTUBE]?.(
+            {
+              type: MSG.REQUEST_PLAYLIST_ADD_YOUTUBE,
+              requestId: '99999999-9999-4999-8999-999999999999',
+              baseRevision: 0,
+              sourceUrl: source,
+              title: source,
+            },
+            conn,
+          );
+        }
+        await vi.waitFor(() =>
+          expect(search.resolveYouTubePlaylistManifest).toHaveBeenCalledOnce(),
+        );
+
+        // Playlist 2 opens, empty and idle, before the manifest answers.
+        setState('playlist.items', slots.swapActivePlaylist(1, [existing])!);
+        finish({
+          playlistId: 'PL_SWITCHED',
+          videoId: 'AAAAAAAAAAA',
+          videoIds: ['AAAAAAAAAAA', 'BBBBBBBBBBB'],
+          title: 'Late',
+        });
+
+        await vi.waitFor(() => expect(slotsChanged).toHaveBeenCalledOnce());
+        // The person who added the link reads the confirmation, not the host.
+        const { showToast } = await import('../../ui/toast.ts');
+        const confirmations = vi
+          .mocked(showToast)
+          .mock.calls.filter(([text]) => text === 'youtube.added_to_playlist');
+        expect(confirmations).toHaveLength(who === 'host' ? 1 : 0);
+        expect(getState('playlist.items')).toEqual([]);
+        expect(selected).not.toHaveBeenCalled();
+        expect(getState('playlist.currentQueueItemId')).toBeNull();
+        if (who === 'operator') {
+          await vi.waitFor(() =>
+            expect(settle).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+              outcome: 'applied',
+            }),
+          );
+        }
+        // The late title reaches the row in its own playlist as well.
+        await vi.waitFor(() => {
+          slots.swapActivePlaylist(2, []);
+          const first = slots.swapActivePlaylist(0, [])!;
+          slots.swapActivePlaylist(1, first);
+          expect(first).toEqual([
+            existing,
+            expect.objectContaining({
+              type: 'youtube',
+              title: 'Test Title',
+              videoId: 'AAAAAAAAAAA',
+              playlistId: 'PL_SWITCHED',
+            }),
+          ]);
+        });
+        settle.mockRestore();
+        slots.resetPlaylistSlots();
+      },
+    );
+
     function connectOperator(connected: boolean): DataConnection {
       const conn = {
         peer: 'operator-one-video',
@@ -4426,42 +4552,39 @@ describe('YouTube Player', () => {
     });
 
     it.each([
-      ['playlist-refused', true],
-      [null, false],
-    ] as const)(
-      'tells an administrator when the host added only the video (%s)',
-      async (code, told) => {
-        const send = vi.fn();
-        const conn = { peer: 'host', open: true, send } as unknown as DataConnection;
-        setState('network.appRole', 'guest');
-        setState('network.hostConn', conn);
-        setState('network.isOperator', true);
-        setState('network.standardRoomCapabilities', ['media.add']);
-        const search = await import('../search.ts');
-        vi.mocked(search.extractYouTubePlaylistId).mockReturnValue('PL_UNREADABLE');
-        const { showToast } = await import('../../ui/toast.ts');
-        const protocol = await import('../../network/protocol.ts');
-        const { initStandardQueueMutationAuthority } =
-          await import('../../network/queue-mutation-authority.ts');
-        initStandardQueueMutationAuthority();
-        const answer = vi
-          .mocked(protocol.registerHandler)
-          .mock.calls.findLast(([type]) => type === MSG.OPERATOR_QUEUE_MUTATION_RESULT)![1] as (
-          data: Record<string, unknown>,
-          conn: DataConnection,
-        ) => void;
-        const { initYouTube } = await import('../player.ts');
-        initYouTube();
-        bus.emit(
-          'youtube:load-from-chat',
-          'https://www.youtube.com/watch?v=AAAAAAAAAAA&list=PL_UNREADABLE',
-        );
-        const { requestId } = send.mock.calls[0]![0] as { requestId: string };
-        answer({ requestId, phase: 'settled', outcome: 'applied', revision: 1, code }, conn);
-        const messages = vi.mocked(showToast).mock.calls.map(([message]) => message);
-        expect(messages.includes('youtube.playlist_refused_video_added')).toBe(told);
-      },
-    );
+      ['playlist-refused', ['youtube.playlist_refused_video_added']],
+      [null, ['youtube.added_to_playlist']],
+    ] as const)('tells an administrator what the host added (%s)', async (code, told) => {
+      const send = vi.fn();
+      const conn = { peer: 'host', open: true, send } as unknown as DataConnection;
+      setState('network.appRole', 'guest');
+      setState('network.hostConn', conn);
+      setState('network.isOperator', true);
+      setState('network.standardRoomCapabilities', ['media.add']);
+      const search = await import('../search.ts');
+      vi.mocked(search.extractYouTubePlaylistId).mockReturnValue('PL_UNREADABLE');
+      const { showToast } = await import('../../ui/toast.ts');
+      const protocol = await import('../../network/protocol.ts');
+      const { initStandardQueueMutationAuthority } =
+        await import('../../network/queue-mutation-authority.ts');
+      initStandardQueueMutationAuthority();
+      const answer = vi
+        .mocked(protocol.registerHandler)
+        .mock.calls.findLast(([type]) => type === MSG.OPERATOR_QUEUE_MUTATION_RESULT)![1] as (
+        data: Record<string, unknown>,
+        conn: DataConnection,
+      ) => void;
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      bus.emit(
+        'youtube:load-from-chat',
+        'https://www.youtube.com/watch?v=AAAAAAAAAAA&list=PL_UNREADABLE',
+      );
+      const { requestId } = send.mock.calls[0]![0] as { requestId: string };
+      expect(showToast).not.toHaveBeenCalled();
+      answer({ requestId, phase: 'settled', outcome: 'applied', revision: 1, code }, conn);
+      expect(vi.mocked(showToast).mock.calls.map(([message]) => message)).toEqual(told);
+    });
 
     it('adds a looked-up playlist to the playlist that was active when it was asked for', async () => {
       const search = await import('../search.ts');
@@ -4759,8 +4882,12 @@ describe('YouTube Player', () => {
       bus.on('player:stop-all-media', stopMedia);
       const { initYouTube } = await import('../player.ts');
       initYouTube();
+      const slots = Array.from({ length: 3 }, () => ({ count: 1, bytes: null }));
+      setState('playlist.slots', { activeSlot: 1, slots });
 
       bus.emit('youtube:load-from-input');
+      // Another playlist opens before the manifest answers.
+      setState('playlist.slots', { activeSlot: 0, slots });
 
       await vi.waitFor(() => {
         expect(addYouTube).toHaveBeenCalledWith(
@@ -4771,6 +4898,7 @@ describe('YouTube Player', () => {
           'https://www.youtube.com/playlist?list=PL_PERSISTENT',
           ['RESOLVED001', 'RESOLVED002'],
           expect.any(Function),
+          1,
         );
       });
       expect(getState('playlist.items')).toEqual([existing]);
@@ -5174,6 +5302,11 @@ describe('YouTube Player', () => {
       setState('playlist.revision', 8);
       const { initYouTube } = await import('../player.ts');
       initYouTube();
+      const { registerHandler } = await import('../../network/protocol.ts');
+      const { initStandardQueueMutationAuthority } =
+        await import('../../network/queue-mutation-authority.ts');
+      const { showToast } = await import('../../ui/toast.ts');
+      initStandardQueueMutationAuthority();
 
       const sourceUrl = 'https://www.youtube.com/watch?v=VIDEO_ID_01';
       bus.emit('youtube:load-from-chat', sourceUrl);
@@ -5187,6 +5320,26 @@ describe('YouTube Player', () => {
           sourceUrl,
         }),
       );
+
+      // The confirmation belongs to the device that added the track.
+      expect(showToast).not.toHaveBeenCalled();
+      const settle = vi
+        .mocked(registerHandler)
+        .mock.calls.findLast(([type]) => type === MSG.OPERATOR_QUEUE_MUTATION_RESULT)![1];
+      await settle(
+        {
+          type: MSG.OPERATOR_QUEUE_MUTATION_RESULT,
+          requestId: send.mock.calls[0]![0].requestId,
+          phase: 'settled',
+          outcome: 'applied',
+          revision: 9,
+          code: null,
+        },
+        hostConn,
+      );
+      expect(showToast).toHaveBeenCalledExactlyOnceWith('youtube.added_to_playlist', {
+        afterWindow: expect.any(Function),
+      });
     });
 
     it('lets the exact live standard operator append over a stale revision', async () => {
@@ -5421,6 +5574,9 @@ describe('YouTube Player', () => {
           'VIDEO_ID_02',
         ]);
       });
+      // The administrator who added them sees the confirmation, not the host.
+      const { showToast } = await import('../../ui/toast.ts');
+      expect(showToast).not.toHaveBeenCalledWith('youtube.added_to_playlist');
     });
 
     it('releases a pending room lane so the next room can commit immediately', async () => {

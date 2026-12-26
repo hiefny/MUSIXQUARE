@@ -187,6 +187,11 @@ describe('Cloudflare file boundary routing', () => {
       MSG.OPERATOR_FILE_UPLOAD_CHUNK,
       MSG.OPERATOR_FILE_UPLOAD_FINISH,
     ],
+    [
+      MSG.OPERATOR_FILE_UPLOAD_START,
+      MSG.OPERATOR_FILE_UPLOAD_CHUNK,
+      MSG.OPERATOR_FILE_UPLOAD_ABORT,
+    ],
   ])('keeps %s / %s / %s on the original ordered bulk lane', async (start, payload, end) => {
     const p = await pair();
     await p.activate();

@@ -15,6 +15,12 @@ export function normalizeCommandHead(text: string): string {
   return '/'.repeat(slashes.length) + plainName + text.slice(typed.length);
 }
 
+/** `on` is true, `off` is false, anything else is a mistake (null). */
+export function parseOnOff(arg: string | undefined): boolean | null {
+  const flag = arg?.normalize('NFKC').toLowerCase();
+  return flag === 'on' ? true : flag === 'off' ? false : null;
+}
+
 /** Seconds from 0 to 60, with or without a unit after the number; null for anything else. */
 export function parseSlowmodeSeconds(arg: string | undefined): number | null {
   const digits = /^(\d+)\p{L}*$/u.exec((arg ?? '').normalize('NFKC'))?.[1];

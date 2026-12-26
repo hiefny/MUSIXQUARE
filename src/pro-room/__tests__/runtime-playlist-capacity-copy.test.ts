@@ -292,6 +292,45 @@ describe('PRO playlist feedback when the room receipt ledger is full', () => {
     ]);
   });
 
+  it('asks to try again when another playlist opened while a link was looked up', async () => {
+    const path: PlaylistPath = {
+      name: 'add to a playlist that is not active',
+      start: () =>
+        handleProRoomYouTubeForSession(
+          captureProRoomMediaHookSession()!,
+          {
+            queueItemId: ADDED,
+            type: 'youtube',
+            name: 'Added',
+            videoId: '9bZkp7q19f0',
+            playlistId: null,
+          },
+          'https://youtube.test/added',
+          undefined,
+          undefined,
+          1,
+        ),
+    };
+    expect(await toastsAfter(path, new Error('no request is expected'))).toEqual([
+      t('playlist.mutation_retry'),
+    ]);
+  });
+
+  it('asks to try again when the room kept changing under the edit', async () => {
+    expect(await toastsAfter(PATHS[1]!, new ProRoomApiError('REVISION_CONFLICT', 409))).toEqual([
+      t('playlist.mutation_retry'),
+    ]);
+  });
+
+  it.each(['PERMISSION_REQUIRED', 'CAPABILITY_REQUIRED', 'ADMINISTRATOR_REQUIRED'])(
+    'names the missing permission when the room answers %s',
+    async (code) => {
+      expect(await toastsAfter(PATHS[3]!, new ProRoomApiError(code, 403))).toEqual([
+        t('toast.media_management_required'),
+      ]);
+    },
+  );
+
   it('keeps the connection failure message for other errors', async () => {
     expect(await toastsAfter(PATHS[3]!, new ProRoomApiError('NETWORK_ERROR'))).toEqual([
       t('pro.connect_failed'),

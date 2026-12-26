@@ -49,6 +49,25 @@ describe('npm publish workflow', () => {
     expect(workflow).not.toContain('secrets.');
   });
 
+  it('stops first when the main CI of the commit has not succeeded, in both modes', () => {
+    const steps = job(workflow, 'package').split('\n      - name: ');
+    const names = steps.slice(1).map((step) => step.slice(0, step.indexOf('\n')));
+    expect(names.slice(0, 4)).toEqual([
+      'Checkout main',
+      'Setup Node.js',
+      'Require the main CI of this commit',
+      'Install dependencies with pinned npm',
+    ]);
+    const guard = steps[3] ?? '';
+    expect(guard).toContain('run: node scripts/release-evidence.mts require-main-ci\n');
+    expect(guard).not.toMatch(/\n\s+(?:if|continue-on-error):/u);
+    // The token that reads the runs reaches this step alone.
+    expect(workflow.match(/github\.token/gu)).toHaveLength(1);
+    expect(guard).toContain('GH_TOKEN: ${{ github.token }}');
+    expect(workflow.match(/actions: read/gu)).toHaveLength(1);
+    expect(job(workflow, 'package')).toContain('\n      actions: read\n      contents: read\n');
+  });
+
   it('leaves no repository token behind any checkout', () => {
     const checkouts = workflow
       .split(/\n {6}- /u)

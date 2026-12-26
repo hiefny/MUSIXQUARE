@@ -222,23 +222,17 @@ describe('queue edits across native preload I/O', () => {
       expect(getState('preload.nextQueueItemId')).toBe(
         mode === 'repeat-one' || mode === 'remove-future' ? null : FUTURE,
       );
-      if (lane === 'unicast' && mode !== 'unchanged') {
-        expect(
-          frames.filter(
-            (frame) =>
-              frame.queueItemId === FUTURE &&
-              frame.sessionId === speculativeSession &&
-              frame.type === MSG.PRELOAD_ABORT,
-          ),
-        ).toHaveLength(1);
-        expect(
-          frames.some(
-            (frame) =>
-              frame.queueItemId === FUTURE &&
-              frame.sessionId === speculativeSession &&
-              (frame.type === MSG.PRELOAD_CHUNK || frame.type === MSG.PRELOAD_END),
-          ),
-        ).toBe(false);
+      if (lane === 'unicast') {
+        const futureFrames = frames
+          .filter((frame) => frame.queueItemId === FUTURE)
+          .map(({ type, sessionId }) => ({ type, sessionId }));
+        const stillNext = mode === 'repeat-all' || mode === 'shuffle';
+        expect(futureFrames).toEqual(
+          (stillNext
+            ? [MSG.PRELOAD_START, MSG.PRELOAD_CHUNK, MSG.PRELOAD_CHUNK, MSG.PRELOAD_END]
+            : [MSG.PRELOAD_ABORT]
+          ).map((type) => ({ type, sessionId: speculativeSession })),
+        );
       }
     } finally {
       finishRead?.(bytes);

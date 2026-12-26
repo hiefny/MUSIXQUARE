@@ -167,6 +167,7 @@ beforeEach(() => {
     isYouTubeAutoSyncPending: () => false,
     isYouTubeStartAwaitingCommit: () => false,
     isStandardHostYouTubePausing: () => false,
+    isYouTubePlaybackIntended: () => true,
     joinLateNamedLive: () => undefined,
   });
   // player.ts does not load here: the start ledger reads the real run's two

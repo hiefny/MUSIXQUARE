@@ -937,7 +937,7 @@ function isBulkPayload(data: unknown): boolean {
   // File chunks are carried by the ordered bulk channel. Keep their headers and
   // terminal fences there as well: ordering is guaranteed within one
   // RTCDataChannel, but not between the bulk and control channels, so chunks
-  // cannot overtake their header/END. Receivers still accept these messages
+  // cannot overtake their header/END, nor an upload's ABORT its START. Receivers still accept these messages
   // from either channel because the PeerJS fallback has a single channel.
   return (
     payload.type === MSG.FILE_START ||
@@ -946,7 +946,8 @@ function isBulkPayload(data: unknown): boolean {
     payload.type === MSG.OPERATOR_FILE_UPLOAD_START ||
     payload.type === MSG.FILE_END ||
     payload.type === MSG.PRELOAD_END ||
-    payload.type === MSG.OPERATOR_FILE_UPLOAD_FINISH
+    payload.type === MSG.OPERATOR_FILE_UPLOAD_FINISH ||
+    payload.type === MSG.OPERATOR_FILE_UPLOAD_ABORT
   );
 }
 

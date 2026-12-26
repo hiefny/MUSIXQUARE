@@ -20,6 +20,7 @@ interface YouTubePlayerRuntimeHooks {
   isYouTubeAutoSyncPending(): boolean;
   isYouTubeStartAwaitingCommit(): boolean;
   isStandardHostYouTubePausing(): boolean;
+  isYouTubePlaybackIntended(): boolean;
   joinLateNamedLive(): void;
 }
 
@@ -30,6 +31,7 @@ const unavailableHooks: YouTubePlayerRuntimeHooks = {
   isYouTubeAutoSyncPending: () => false,
   isYouTubeStartAwaitingCommit: () => false,
   isStandardHostYouTubePausing: () => false,
+  isYouTubePlaybackIntended: () => true,
   joinLateNamedLive: () => undefined,
 };
 
@@ -96,4 +98,9 @@ export function isYouTubeStartUnderWay(): boolean {
   if (isStandardHostYouTubeLocalStartPending()) return true;
   if (runtimeHooks.isYouTubeStartAwaitingCommit()) return true;
   return isYouTubeStartTimelineHeld();
+}
+
+/** Whether the host's selected video plays or waits for its start; player.ts answers. */
+export function isYouTubePlaybackIntendedFromIframe(): boolean {
+  return runtimeHooks.isYouTubePlaybackIntended();
 }

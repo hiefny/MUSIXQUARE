@@ -24,7 +24,10 @@ import {
   updateSubItemTitle,
 } from '../../youtube/_state.ts';
 import { ProRoomUploadQueue } from '../../pro-room/upload-queue.ts';
-import { setActiveProRoomUploadQueue } from '../../pro-room/active-upload-queue.ts';
+import {
+  publishOperatorUploadRows,
+  setActiveProRoomUploadQueue,
+} from '../../pro-room/active-upload-queue.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../../network/standard-room-authority.ts';
 import { ProRoomPlaylistProjection } from '../../pro-room/playlist-projection.ts';
 import { hydrateProRoomYouTubeManifests } from '../../pro-room/youtube-manifest-policy.ts';
@@ -453,6 +456,68 @@ describe('PRO upload rows', () => {
     await nextAnimationFrame();
 
     expect(document.querySelector('.pro-upload-name')?.textContent).toBe('각.flac');
+  });
+
+  it("shows and cancels an administrator's uploads to a Standard room's host", async () => {
+    const cancel = vi.fn(() => true);
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+
+    publishOperatorUploadRows(
+      [
+        { id: FILE_A, batchId: 'batch', name: 'one.flac', size: 1, phase: 'confirming' },
+        { id: YT_B, batchId: 'batch', name: 'two.flac', size: 1, phase: 'waiting' },
+      ],
+      cancel,
+    );
+    await nextAnimationFrame();
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.pro-upload-cancel');
+    expect(Array.from(buttons, (button) => button.disabled)).toEqual([true, false]);
+    buttons[1]!.click();
+    expect(cancel).toHaveBeenCalledExactlyOnceWith(YT_B);
+
+    publishOperatorUploadRows([], cancel);
+    await nextAnimationFrame();
+    expect(document.querySelector('.pro-upload-entry')).toBeNull();
+  });
+
+  it("shows an administrator's file once when the playlist has it before the host's answer", async () => {
+    initPlaylistView();
+    await vi.dynamicImportSettled();
+    publishOperatorUploadRows(
+      [
+        { id: FILE_A, batchId: 'batch', name: 'a.mp3', size: 1, phase: 'confirming' },
+        { id: YT_B, batchId: 'batch', name: 'b.mp3', size: 1, phase: 'waiting' },
+      ],
+      vi.fn(() => true),
+    );
+    await nextAnimationFrame();
+    document.querySelector<HTMLElement>(`.pro-upload-row[data-pro-upload-id="${FILE_A}"]`)!.focus();
+
+    setState('playlist.items', [sampleItems()[0]!]);
+    await nextAnimationFrame();
+
+    expect(renderedQueueIds()).toEqual([FILE_A]);
+    const uploads = [...document.querySelectorAll<HTMLElement>('.pro-upload-entry')];
+    expect(uploads.map((entry) => entry.dataset.proUploadId)).toEqual([YT_B]);
+    expect(uploads[0]!.querySelector('.track-idx')?.textContent).toBe('2');
+    expect(document.activeElement?.closest<HTMLElement>('.track-item')?.dataset.queueItemId).toBe(
+      FILE_A,
+    );
+
+    // The next file's step is drawn beside the rows that stay.
+    publishOperatorUploadRows(
+      [
+        { id: FILE_A, batchId: 'batch', name: 'a.mp3', size: 1, phase: 'confirming' },
+        { id: YT_B, batchId: 'batch', name: 'b.mp3', size: 1, phase: 'uploading' },
+      ],
+      vi.fn(() => true),
+    );
+    await nextAnimationFrame();
+    const later = [...document.querySelectorAll<HTMLElement>('.pro-upload-entry')];
+    expect(later.map((entry) => entry.dataset.proUploadId)).toEqual([YT_B]);
+    expect(later[0]!.classList).toContain('is-uploading');
+    publishOperatorUploadRows([], () => false);
   });
 
   it('renders active uploads as compact file rows with icon-only cancel controls', async () => {
@@ -2722,7 +2787,7 @@ describe('playlist queue identity rendering and actions', () => {
         .click();
       expect(populate).toHaveBeenCalledWith('PL_TEST', YT_B, true);
       document.querySelector<HTMLElement>('.sub-track-item[data-sub-index="0"]')!.click();
-      expect(subSeek).toHaveBeenCalledWith(YT_B, 0, false);
+      expect(subSeek).toHaveBeenCalledWith(YT_B, 0);
 
       const removeButton = document.querySelector<HTMLButtonElement>(
         `[data-action="select"][data-queue-item-id="${FILE_A}"]`,

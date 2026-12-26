@@ -181,9 +181,13 @@ describe('standard host playlists', () => {
     ]);
     const acknowledge = vi.fn();
     const file = new File([new Uint8Array(8)], 'late.mp3', { type: 'audio/mpeg' });
-    bus.emit('standard-room:operator-file-received', file, acknowledge, conn, 0);
+    const uploadId = '7a7a7a7a-7a7a-4a7a-8a7a-7a7a7a7a7a7a';
+    vi.mocked(showToast).mockClear();
+    bus.emit('standard-room:operator-file-received', file, acknowledge, conn, uploadId, 0);
 
     expect(acknowledge).toHaveBeenCalledWith(true);
+    // The administrator is told, not the host.
+    expect(showToast).not.toHaveBeenCalled();
     expect(getState('playlist.items')).toEqual([]);
     expect(getState('playlist.currentQueueItemId')).toBeNull();
     expect(getState('playlist.slots')?.slots[0]).toEqual({ count: 2, bytes: 9 });
@@ -192,5 +196,7 @@ describe('standard host playlists', () => {
       items[0]!.name,
       'late.mp3',
     ]);
+    // The sender still knows its own file by the upload.
+    expect(getState('playlist.items')[1]!.queueItemId).toBe(uploadId);
   });
 });

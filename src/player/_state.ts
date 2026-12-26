@@ -222,6 +222,18 @@ export function isCurrentLoadEpoch(epoch: number): boolean {
   return epoch === _loadEpoch;
 }
 
+let _pausedFileLoadEpoch: number | null = null;
+
+/** The file load of this epoch leaves the room paused once its file is ready; null ends it. */
+export function markPausedFileLoad(epoch: number | null): void {
+  _pausedFileLoadEpoch = epoch;
+}
+
+/** A failed load that would have stayed paused hands that on to the next track. */
+export function isPausedFileLoad(epoch: number): boolean {
+  return epoch === _pausedFileLoadEpoch;
+}
+
 // ─── Load Session ID ───────────────────────────────────────────────
 
 export function getActiveLoadSessionId(): number {

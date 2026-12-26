@@ -87,6 +87,13 @@ export const PRELOAD_RECEIVE_DEADLINE_MS = {
   loaderAfterProgress: 15_000,
 } as const;
 
+/**
+ * How long a guest's play command waits for the route of its own link. The
+ * shared ICE classifier polls for up to 10 seconds; the extra second keeps this
+ * safety timeout from racing the final poll.
+ */
+export const GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS = 11_000;
+
 /** Maximum authenticated whole-object size for standard-room remote sharing. */
 export const REMOTE_SHARE_MAX_BYTES = 200 * 1024 * 1024;
 

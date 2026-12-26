@@ -121,10 +121,10 @@ import {
   type YouTubeAuthorityTimingMode,
 } from './authority-arm.ts';
 import {
-  cancelPendingYouTubeStartFromSync,
   consumePendingAutoSyncOnReadyFromIframe,
   isYouTubeAutoSyncPending,
   isYouTubeLoadPaused,
+  isYouTubePlaybackIntendedFromIframe,
   isYouTubeStartUnderWay,
   joinLateNamedYouTubeLive,
 } from './player-runtime-bridge.ts';
@@ -1918,7 +1918,8 @@ export function loadYouTubeVideo(
     // Stop existing media BEFORE creating new scope/session — otherwise
     // stopYouTubeMode() (triggered by player:stop-all-media) disposes the
     // new scope immediately, causing the first-ever IFrame API load to abort.
-    bus.emit('player:stop-all-media');
+    // The decoded track is not used again: a return to its file decodes it anew.
+    bus.emit('player:stop-all-media', { clearBuffer: true });
   }
   setEngineMode('youtube');
   const sessionId = incrementSessionId();
@@ -2417,6 +2418,21 @@ export function endYouTubePlaybackRequest(): void {
   _ifr.pausedPlayRequest = getYtPlayRequest();
 }
 
+/**
+ * Whether the room plays this video or asked it to, also when that start
+ * failed. A Pause ends the wish, also one made while the video loads.
+ */
+function isYouTubePlaybackWanted(): boolean {
+  if (isYouTubeLoadPaused()) return false;
+  const askedSinceLoad = getYtPlayRequest() !== _ifr.playRequestBeforeLoad;
+  return (
+    (_ifr.playbackWanted && askedSinceLoad) ||
+    isYouTubePlayRequested() ||
+    isYouTubeStartUnderWay() ||
+    isYouTubePlaybackIntendedFromIframe()
+  );
+}
+
 /** The video plays, so its load is healthy and no pause is left to respect. */
 function noteYouTubePlaying(): void {
   _ifr.pausedPlayRequest = -1;
@@ -2428,7 +2444,7 @@ function noteYouTubePlaying(): void {
  * Standard host: the room cannot play this video, so it goes on. Whether a
  * track follows decides what is said, so the step comes before the words.
  */
-function passOverUnavailableVideo(): void {
+function passOverUnavailableVideo(startPaused = false): void {
   const queueItemId = getCurrentQueueItemId();
   if (queueItemId) noteRefusedVideo(queueItemId, getState('youtube.currentSubIndex') ?? 0);
   // Repeating one track goes around as well: shuffle gives a lone track again.
@@ -2439,10 +2455,14 @@ function passOverUnavailableVideo(): void {
     return;
   }
   let advanced = false;
-  bus.emit('youtube:try-next-internal', (ok: boolean) => {
-    advanced = ok;
-  });
-  if (!advanced) bus.emit('playlist:next-track');
+  bus.emit(
+    'youtube:try-next-internal',
+    (ok: boolean) => {
+      advanced = ok;
+    },
+    { startPaused },
+  );
+  if (!advanced) bus.emit('playlist:next-track', { startPaused });
   const ended = queueItemId !== null && getCurrentQueueItemId() === null;
   if (ended) forgetRefusedVideos();
   const message = ended ? 'youtube.video_unplayable' : 'youtube.video_unavailable';
@@ -3200,21 +3220,9 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
       routeCurrentProYouTubeObservation('unavailable');
       return;
     }
-    // A paused room stays paused. The next Play meets the same refusal.
-    const pausedWhileLoading = isYouTubeLoadPaused();
-    if (
-      pausedWhileLoading ||
-      (!_ifr.playbackWanted &&
-        !isYouTubePlayRequested() &&
-        !isPlaybackPlayingYouTube() &&
-        !isYouTubeStartUnderWay())
-    ) {
-      // The load is over. A Play must not wait for it any longer.
-      if (pausedWhileLoading) cancelPendingYouTubeStartFromSync();
-      showVideoRefusal('youtube.video_unplayable');
-      return;
-    }
-    passOverUnavailableVideo();
+    // An unavailable video is no Play command: in a paused room the video or
+    // track after it waits at its start as well.
+    passOverUnavailableVideo(!isYouTubePlaybackWanted());
     return;
   }
 

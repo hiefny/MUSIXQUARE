@@ -13,6 +13,7 @@ import {
   RECONNECT_TARGET_KEY,
   RESET_FIRST_FRAME_LIMIT_MS,
   RESET_PAINT_FALLBACK_MS,
+  ROOM_VISIT_KEY,
   SW_CONTROLLER_CONFIRMED_KEY,
   SW_UPDATE_KEY,
   UPDATE_COMPLETION_KEY,
@@ -75,6 +76,7 @@ describe('next-document sessionStorage markers', () => {
     expect({
       RECONNECT_TARGET_KEY,
       JOINED_ROOM_KEY,
+      ROOM_VISIT_KEY,
       SW_UPDATE_KEY,
       SW_CONTROLLER_CONFIRMED_KEY,
       UPDATE_COMPLETION_KEY,
@@ -86,6 +88,7 @@ describe('next-document sessionStorage markers', () => {
     }).toEqual({
       RECONNECT_TARGET_KEY: 'mxqr_reconnect_target',
       JOINED_ROOM_KEY: 'mxqr-joined-room',
+      ROOM_VISIT_KEY: 'mxqr-room-visit',
       SW_UPDATE_KEY: 'sw-updated-at',
       SW_CONTROLLER_CONFIRMED_KEY: 'sw-controller-confirmed-at',
       UPDATE_COMPLETION_KEY: 'mxqr-swu',

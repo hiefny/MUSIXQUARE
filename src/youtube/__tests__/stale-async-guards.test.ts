@@ -1626,14 +1626,16 @@ describe('onYouTubePlayerError supersession gates (F-2402)', () => {
       expect(host.nextTrack).toHaveBeenCalledTimes(2);
     });
 
-    it('leaves a paused room paused', async () => {
+    it.each([
+      ['starts', 'playing', false],
+      ['does not start', 'paused', true],
+    ])('%s the track after a refused video in a %s room', async (_name, room, startPaused) => {
       const host = await setup(videos('vidA000000A', 'vidB000000B'));
       host.handle.fireStateChange(1);
-      host.handle.fireStateChange(2);
+      if (room === 'paused') host.handle.fireStateChange(2);
       host.handle.fireError(150);
-      expect(host.nextTrack).not.toHaveBeenCalled();
-      expect(showToastMock).toHaveBeenLastCalledWith('youtube.video_unplayable', KEEP);
-      expect(broadcastSystemMessageMock).not.toHaveBeenCalled();
+      expect(host.nextTrack).toHaveBeenCalledExactlyOnceWith({ startPaused });
+      expect(showToastMock).toHaveBeenLastCalledWith('youtube.video_unavailable', KEEP);
     });
 
     it('does not pass over a paused video whose seek takes long', async () => {

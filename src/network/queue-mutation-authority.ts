@@ -73,12 +73,20 @@ interface GuestMutationOutcome {
 
 interface PendingGuestMutation extends GuestMutationOutcome {
   conn: DataConnection;
+  message: StandardQueueMutationRequest;
   accepted: boolean;
+  /** Reported as late, and not settled since. The host may still apply it. */
+  overdue: boolean;
+  /** The request ID of the latest attempt; the message keeps the one it was first sent with. */
+  attemptId: string;
+  /** The playlist that was open when the message was first sent, if this guest knew it. */
+  playlistSlot: number | undefined;
+  /** Ends what is shown while the request waits. */
+  onEnd?: () => void;
 }
 
 const requestsByConnection = new WeakMap<DataConnection, Map<string, HostMutationRecord>>();
 const pendingGuestMutations = new Map<string, PendingGuestMutation>();
-const guestMutationEndings = new Map<string, () => void>();
 let guestLifecycleScope: SessionScope | null = null;
 let guestMutationScope: SessionScope | null = null;
 
@@ -90,34 +98,42 @@ function settleTimerKey(requestId: string): string {
   return `operator-queue-settle-${requestId}`;
 }
 
-function runGuestMutationEnding(requestId: string): void {
-  const ending = guestMutationEndings.get(requestId);
-  guestMutationEndings.delete(requestId);
-  ending?.();
+function endGuestMutationWait(pending: PendingGuestMutation | undefined): void {
+  const onEnd = pending?.onEnd;
+  if (!pending || !onEnd) return;
+  pending.onEnd = undefined;
+  onEnd();
 }
 
 function clearGuestMutation(requestId: string): void {
+  const pending = pendingGuestMutations.get(requestId);
   pendingGuestMutations.delete(requestId);
   guestMutationScope?.clearTimer(acceptTimerKey(requestId));
   guestMutationScope?.clearTimer(settleTimerKey(requestId));
-  runGuestMutationEnding(requestId);
+  endGuestMutationWait(pending);
 }
 
 function cancelAllGuestMutations(): void {
+  const cancelled = [...pendingGuestMutations.values()];
   pendingGuestMutations.clear();
   guestMutationScope?.dispose();
   guestMutationScope = null;
-  for (const requestId of [...guestMutationEndings.keys()]) runGuestMutationEnding(requestId);
+  for (const pending of cancelled) endGuestMutationWait(pending);
 }
 
 /**
- * Run once when a request this guest sent stops being pending, however it
- * ends: applied, refused, timed out, or dropped with its connection or
- * permission. A request that is not pending has already ended.
+ * Run once when a request this guest sent has its end: applied, refused, or
+ * dropped with its connection or permission. A request that is reported as late
+ * ends here too, for the report takes over what was shown while it waited; when
+ * it is asked for again, it waits again. One that is not pending has ended.
  */
 export function onStandardQueueMutationEnd(requestId: string, onEnd: () => void): void {
-  if (pendingGuestMutations.has(requestId)) guestMutationEndings.set(requestId, onEnd);
-  else onEnd();
+  for (const pending of pendingGuestMutations.values()) {
+    if (pending.attemptId !== requestId) continue;
+    pending.onEnd = onEnd;
+    return;
+  }
+  onEnd();
 }
 
 function ensureGuestMutationScope(): SessionScope {
@@ -127,15 +143,61 @@ function ensureGuestMutationScope(): SessionScope {
   return guestMutationScope;
 }
 
-function failGuestMutation(
-  requestId: string,
-  reason: 'send-failed' | 'accept-timeout' | 'settle-timeout' | 'rejected',
-  code: StandardQueueMutationResultCode | null = null,
-): void {
-  if (!pendingGuestMutations.has(requestId) && reason !== 'send-failed') return;
-  clearGuestMutation(requestId);
+function reportGuestMutation(reason: 'send-failed' | 'accept-timeout' | 'settle-timeout'): void {
   bus.emit('playlist:refresh-requested');
-  bus.emit('standard-room:queue-mutation-failed', reason, code);
+  bus.emit('standard-room:queue-mutation-failed', reason, null);
+}
+
+function reportLateGuestMutation(
+  pending: PendingGuestMutation,
+  reason: 'accept-timeout' | 'settle-timeout',
+): void {
+  endGuestMutationWait(pending);
+  reportGuestMutation(reason);
+}
+
+/** What a request asks for, apart from the attempt that carries it. */
+function requestIntent(message: StandardQueueMutationRequest): string {
+  if (message.type === MSG.REQUEST_PLAYLIST_ADD_YOUTUBE) return message.sourceUrl;
+  return JSON.stringify({ ...message, requestId: null, baseRevision: null });
+}
+
+/** Whether a playlist switch arrived, or was asked for, after `pending` was first sent. */
+function wasPlaylistSwitchedAfter(pending: PendingGuestMutation): boolean {
+  const openSlot = getState('playlist.slots')?.activeSlot;
+  if (pending.playlistSlot !== undefined && pending.playlistSlot !== openSlot) return true;
+  // The pending requests are in the order they were first sent.
+  const sent = [...pendingGuestMutations.values()];
+  return sent
+    .slice(sent.indexOf(pending) + 1)
+    .some(({ message }) => message.type === MSG.REQUEST_PLAYLIST_SWITCH);
+}
+
+function findOverdueMutation(
+  conn: DataConnection,
+  message: StandardQueueMutationRequest,
+): PendingGuestMutation | null {
+  // A move and a playlist switch name the state they ask for: the last one
+  // counts, and applying the same one twice changes nothing.
+  if (
+    message.type === MSG.REQUEST_PLAYLIST_REORDER ||
+    message.type === MSG.REQUEST_PLAYLIST_SWITCH
+  ) {
+    return null;
+  }
+  const intent = requestIntent(message);
+  for (const pending of pendingGuestMutations.values()) {
+    if (!pending.overdue || pending.conn !== conn || requestIntent(pending.message) !== intent) {
+      continue;
+    }
+    // A track goes to the playlist that is open, so after a switch the same
+    // link asks for something else.
+    if (message.type === MSG.REQUEST_PLAYLIST_ADD_YOUTUBE && wasPlaylistSwitchedAfter(pending)) {
+      continue;
+    }
+    return pending;
+  }
+  return null;
 }
 
 function isExactLiveStandardGuestConnection(conn: DataConnection): boolean {
@@ -322,8 +384,11 @@ export function settleStandardQueueMutationRequest(
 
 /**
  * Submit one standard-room operator queue request without optimistic state.
- * No automatic retry is performed: a silent old host gets a compatibility
- * timeout, while the UI re-renders from its last authoritative snapshot.
+ * No automatic retry is performed. The channel delivers every request, so one
+ * that was reported as late stays pending until the host settles it or the
+ * connection is gone, and asking for the same again sends the same request:
+ * the host applies a request ID once. A move and a playlist switch go out as a
+ * new request, and so does a track after the playlist was switched.
  */
 export function sendStandardQueueMutationRequest(
   message: StandardQueueMutationRequest,
@@ -351,23 +416,38 @@ export function sendStandardQueueMutationRequest(
     return false;
   }
 
-  pendingGuestMutations.set(message.requestId, { ...outcome, conn, accepted: false });
-  const scope = ensureGuestMutationScope();
-  scope.timer(
-    acceptTimerKey(message.requestId),
-    () => failGuestMutation(message.requestId, 'accept-timeout'),
-    ACCEPT_TIMEOUT_MS,
-  );
-  scope.timer(
-    settleTimerKey(message.requestId),
-    () => failGuestMutation(message.requestId, 'settle-timeout'),
-    message.type === MSG.REQUEST_PLAYLIST_ADD_YOUTUBE
-      ? YOUTUBE_ADD_SETTLE_TIMEOUT_MS
-      : SETTLE_TIMEOUT_MS,
-  );
+  const pending: PendingGuestMutation = findOverdueMutation(conn, message) ?? {
+    conn,
+    message,
+    accepted: false,
+    overdue: false,
+    attemptId: message.requestId,
+    playlistSlot: getState('playlist.slots')?.activeSlot,
+  };
+  const { requestId } = pending.message;
+  pending.attemptId = message.requestId;
+  pending.onApplied = outcome.onApplied;
+  pending.onRejected = outcome.onRejected;
+  pendingGuestMutations.set(requestId, pending);
+  // An accepted request already runs against its settle timer.
+  if (!pending.accepted) {
+    ensureGuestMutationScope().timer(
+      acceptTimerKey(requestId),
+      () => {
+        pending.overdue = true;
+        reportLateGuestMutation(pending, 'accept-timeout');
+      },
+      ACCEPT_TIMEOUT_MS,
+    );
+  }
 
-  if (safeSend(conn, message)) return true;
-  failGuestMutation(message.requestId, 'send-failed');
+  if (safeSend(conn, pending.message)) return true;
+  if (pending.overdue) {
+    // An earlier copy of a late request can still reach the host; this one ended.
+    pending.attemptId = requestId;
+    guestMutationScope?.clearTimer(acceptTimerKey(requestId));
+  } else clearGuestMutation(requestId);
+  reportGuestMutation('send-failed');
   return false;
 }
 
@@ -379,6 +459,18 @@ function handleQueueMutationResult(data: QueueMutationResult, conn: DataConnecti
     if (pending.accepted) return;
     pending.accepted = true;
     guestMutationScope?.clearTimer(acceptTimerKey(data.requestId));
+    ensureGuestMutationScope().timer(
+      settleTimerKey(data.requestId),
+      () => {
+        // Back to waiting for any answer: the host can still settle it.
+        pending.accepted = false;
+        pending.overdue = true;
+        reportLateGuestMutation(pending, 'settle-timeout');
+      },
+      pending.message.type === MSG.REQUEST_PLAYLIST_ADD_YOUTUBE
+        ? YOUTUBE_ADD_SETTLE_TIMEOUT_MS
+        : SETTLE_TIMEOUT_MS,
+    );
     return;
   }
 
@@ -413,8 +505,13 @@ export function initStandardQueueMutationAuthority(): void {
   scope.own(
     bus.on('state:network.standardRoomCapabilities', () => {
       // A fine-grained permission edit can revoke the request capability while
-      // the compatibility ADMIN projection remains true.
-      cancelAllGuestMutations();
+      // the compatibility ADMIN projection remains true. The host also repeats
+      // an unchanged grant, which must not forget a request on its way.
+      for (const [requestId, { message }] of pendingGuestMutations) {
+        if (!hasRoomCapability(requiredQueueMutationCapability(message))) {
+          clearGuestMutation(requestId);
+        }
+      }
     }),
   );
   scope.own(

@@ -14,7 +14,12 @@ import { log } from '../core/log.ts';
 import { t } from '../i18n/index.ts';
 import { bus } from '../core/events.ts';
 import { getState, setState } from '../core/state.ts';
-import { MSG, PLAYBACK_STATE, TRANSFER_STATE } from '../core/constants.ts';
+import {
+  GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS,
+  MSG,
+  PLAYBACK_STATE,
+  TRANSFER_STATE,
+} from '../core/constants.ts';
 import { transition } from './lifecycle.ts';
 import {
   captureLocalFileOutputIdentity,
@@ -22,7 +27,11 @@ import {
 } from './local-file-output-identity.ts';
 import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { cleanupStoredFile, readStoredFile } from '../storage/storage.ts';
-import { cancelIncomingFileTransfer, unicastFile } from '../storage/transfer.ts';
+import {
+  cancelIncomingFileTransfer,
+  rememberMissedCurrentFile,
+  unicastFile,
+} from '../storage/transfer.ts';
 import { unicastPreload } from '../storage/preload.ts';
 import { broadcast, isRemoteGuest, safeSend, waitForGuestConnectionType } from '../network/peer.ts';
 import {
@@ -32,12 +41,13 @@ import {
   shouldWaitForRemoteShare,
 } from '../share/remote-share.ts';
 import { registerHandlers, verifyOperator } from '../network/protocol.ts';
+import { notifyRequester } from '../network/host-presence.ts';
+import { clearGuestFilePause, rememberGuestFilePause } from './guest-file-pause.ts';
 import {
-  clearGuestFilePause,
-  rememberGuestFilePause,
-  takeInterruptedGuestFile,
-} from './guest-file-pause.ts';
-import { beginFileRequest, sendFileRequest } from '../network/file-request-authority.ts';
+  beginFileRequest,
+  isFileRequestOpen,
+  sendFileRequest,
+} from '../network/file-request-authority.ts';
 import type { AnyProtocolMsg, DataConnection, QueueItemId, ResidentFile } from '../types/index.ts';
 import {
   isGuestR2FileDelivery,
@@ -91,6 +101,7 @@ import {
   isPlaybackPlayingSystemAudio,
   isSystemAudioOwner,
   isYouTubeOwner,
+  setPlaybackFilePaused,
   setPlaybackTrackMeta,
   setPlaybackTransferState,
 } from './ownership.ts';
@@ -112,9 +123,6 @@ import { captureGuestFilePlayTiming, resolveFilePlayTiming } from './file-play-t
 import { getFileDisplayName } from './track-display.ts';
 
 const SAME_TRACK_REPLAY_RESYNC_DELAY_MS = 1000;
-// The shared ICE classifier polls for up to 10 seconds. Keep PLAY neutral for
-// one extra second so its safety timeout does not race the final poll.
-const GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS = 11000;
 let _guestPlayIntentEpoch = 0;
 let _activeGuestFileRouteLoaderId: string | null = null;
 
@@ -229,32 +237,6 @@ function requestCurrentFile(queueItemId: QueueItemId, name: string, reason: stri
   });
 }
 
-/**
- * A demo stopped this file while it was arriving. The host has it loaded again
- * when it sends its position after the demo, so ask then: the file is on its
- * way before the host plays. Without it, the next PLAY makes the same request.
- */
-function requestInterruptedFile(queueItemId: QueueItemId): void {
-  const item = getQueueItemById(queueItemId);
-  if (
-    item?.type !== 'file' ||
-    hasOwnedAudioBuffer(queueItemId) ||
-    getState('playback.lifecycle') !== PLAYBACK_STATE.IDLE ||
-    getState('transfer.state') !== TRANSFER_STATE.IDLE ||
-    getState('network.connectionType') === 'unknown' ||
-    isTrackFailed(getTrackKeyFromItem(item))
-  )
-    return;
-  if (isRemoteGuest() || isGuestR2FileDelivery(queueItemId)) {
-    if (!shouldWaitForRemoteShare()) return;
-    prepareRemoteShareWait(queueItemId, item.name, getRemoteWaitSessionId());
-    requestCurrentFile(queueItemId, item.name, 'remote_share_wait');
-    return;
-  }
-  setRecoveryTarget(queueItemId, item.name);
-  requestCurrentFile(queueItemId, item.name, 'no_buffer');
-}
-
 function setRecoveryTarget(queueItemId: QueueItemId, name: string): void {
   const indexHint = findQueueItemIndex(queueItemId);
   if (indexHint < 0) return;
@@ -277,9 +259,10 @@ function getRemoteWaitSessionId(): number {
 // stall timer or issue a REQUEST_DATA_RECOVERY for the wrong track.
 let _activePreloadWaiterCleanup: (() => void) | null = null;
 // Every preload activation, including the direct PLAY fast path, is registered
-// here. Matching both queue identity and Blob identity lets duplicate notifications join
-// the in-flight work without decoding the same bytes twice, while a replacement
-// resident for the same occurrence still supersedes the stale activation.
+// here. Matching queue identity, transfer session and Blob identity lets duplicate
+// notifications join the in-flight work without decoding the same bytes twice, while
+// a replacement resident for the same occurrence still supersedes the stale activation.
+// So does the same Blob under a new session: the load for the old one drops its result.
 interface ActivePreloadTarget {
   readonly resident: Readonly<ResidentFile>;
   readonly epoch: number;
@@ -299,6 +282,7 @@ function activatePreloadedTrack(
   // the epoch and permits an intentional same-Blob restart.
   if (
     active?.resident.queueItemId === queueItemId &&
+    active.resident.sessionId === resident.sessionId &&
     active.resident.blob === blob &&
     isCurrentLoadEpoch(active.epoch)
   ) {
@@ -326,6 +310,65 @@ function activatePreloadedTrack(
 
 // ─── Network Message Handlers ──────────────────────────────────────
 
+/** Wait for this occurrence's share descriptor, and ask the host once per wait. */
+function requestRemoteShareFile(queueItemId: QueueItemId, name: string): void {
+  // Only escalate to the host when this call arms a new descriptor wait.
+  const recoveryTarget = getState('playback.pendingRecoveryTarget');
+  const alreadyWaiting =
+    getState('playback.lifecycle') === PLAYBACK_STATE.AWAITING_PRELOAD &&
+    recoveryTarget?.queueItemId === queueItemId &&
+    recoveryTarget.name === name;
+  prepareRemoteShareWait(queueItemId, name, getRemoteWaitSessionId());
+  if (!alreadyWaiting) requestCurrentFile(queueItemId, name, 'remote_share_wait');
+}
+
+/**
+ * Show the track the host has paused on a device that shows no media: a share
+ * or the demo held its screen or cut its download, or it joined during one and
+ * missed the file. The host has the file loaded when it sends its position, so
+ * asking then puts the file on its way before the host plays.
+ */
+function showHostPausedFile(queueItemId: QueueItemId, reason: unknown): void {
+  // Only a pause the host keeps, never the stop inside a transition.
+  if (reason !== 'pause' && reason !== 'seek') return;
+  if (getState('demo.active') || getState('playback.mode') !== null) return;
+  const item = getQueueItemById(queueItemId);
+  if (item?.type !== 'file' || isTrackFailed(getTrackKeyFromItem(item))) return;
+
+  if (getState('files.current')?.queueItemId === queueItemId) {
+    // Without its buffer, the end of the demo is about to put the file back.
+    if (!getCurrentAudioBuffer()) return;
+    setPlaybackTrackMeta(item);
+    setPlaybackFilePaused();
+    return;
+  }
+
+  // The file follows by itself after the pause a joining device gets first
+  // ('pause'), and while the host has not told this device its route yet.
+  const transferState = getState('transfer.state');
+  if (
+    reason !== 'seek' ||
+    getState('network.connectionType') === 'unknown' ||
+    getState('playback.lifecycle') !== PLAYBACK_STATE.IDLE ||
+    transferState === TRANSFER_STATE.RECEIVING ||
+    transferState === TRANSFER_STATE.PROCESSING
+  ) {
+    return;
+  }
+  if (!isRemoteGuest() && !isGuestR2FileDelivery(queueItemId)) {
+    // The host sends every position it moves to while paused. One request is
+    // enough: a second one would start the file again.
+    if (isFileRequestOpen(getState('network.hostConn'), queueItemId)) return;
+    setRecoveryTarget(queueItemId, item.name);
+    requestCurrentFile(queueItemId, item.name, 'no_buffer');
+  } else if (shouldWaitForRemoteShare() && !isRemoteFileRefused(queueItemId)) {
+    requestRemoteShareFile(queueItemId, item.name);
+  } else {
+    // No file can come for this track, so only its title is shown.
+    setPlaybackTrackMeta(item);
+  }
+}
+
 function handleRemoteGuestPlay(
   data: Record<string, unknown>,
   incomingQueueItemId: QueueItemId,
@@ -340,17 +383,8 @@ function handleRemoteGuestPlay(
   }
   if (shouldWaitForRemoteShare()) {
     const waitName = (typeof data.name === 'string' && data.name) || incomingItem.name || '';
-    // Only escalate to the host when this PLAY arms a new descriptor wait.
-    const recoveryTarget = getState('playback.pendingRecoveryTarget');
-    const alreadyWaiting =
-      getState('playback.lifecycle') === PLAYBACK_STATE.AWAITING_PRELOAD &&
-      recoveryTarget?.queueItemId === incomingQueueItemId &&
-      recoveryTarget.name === waitName;
-    prepareRemoteShareWait(incomingQueueItemId, waitName, getRemoteWaitSessionId());
+    requestRemoteShareFile(incomingQueueItemId, waitName);
     setPendingPlayTime(time, setAt, monotonicSetAt);
-    if (!alreadyWaiting) {
-      requestCurrentFile(incomingQueueItemId, waitName, 'remote_share_wait');
-    }
     log.info('[Guest] Remote guest: waiting for remote share descriptor');
     return;
   }
@@ -751,17 +785,11 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
   // doing the lifecycle transition first can leave audio audible while the UI
   // looks stopped.
   pause(time, { holdVisualizer: isUserPause });
+  if (incomingQueueItemId) showHostPausedFile(incomingQueueItemId, data.reason);
 
   // Regular PAUSE enters PAUSED only after the transport has stopped;
   // endOfPlaylist=true returned through the terminal branch above.
   transition({ type: 'PAUSE', time, queueItemId: incomingQueueItemId, endOfPlaylist });
-  if (
-    incomingQueueItemId &&
-    data.reason === 'seek' &&
-    !getState('demo.active') &&
-    takeInterruptedGuestFile(incomingQueueItemId)
-  )
-    requestInterruptedFile(incomingQueueItemId);
 }
 
 /** The room's running file for one device, which joins it without moving the others. */
@@ -783,12 +811,19 @@ function createRunningFilePlay(queueItemId: QueueItemId): AnyProtocolMsg {
  * An operator's Play that must load its row first. When it starts the list
  * over, shuffle begins at the front of its order.
  */
-function loadRowForOperatorPlay(queueItemId: QueueItemId, startsList = false): void {
+function loadRowForOperatorPlay(
+  queueItemId: QueueItemId,
+  requestedBy: DataConnection,
+  startsList = false,
+): void {
   void loadPlaylistModule()
     .then((mod) => {
       const front =
         startsList && getState('playlist.isShuffle') ? mod.getShuffleStartQueueItemId() : null;
-      return mod.playTrack(front ?? queueItemId, undefined, { explicitPlaybackIntent: true });
+      return mod.playTrack(front ?? queueItemId, undefined, {
+        explicitPlaybackIntent: true,
+        requestedBy,
+      });
     })
     .catch((error) => {
       log.warn('[Playback] Failed to load the playlist for an operator play request:', error);
@@ -825,7 +860,7 @@ async function handleRequestPlay(
       log.debug('[Playback] Ignoring stale REQUEST_PLAY');
       return;
     }
-    loadRowForOperatorPlay(firstQueueItemId, true);
+    loadRowForOperatorPlay(firstQueueItemId, conn, true);
     return;
   }
   if (data.queueItemId !== currentQueueItemId) {
@@ -839,9 +874,10 @@ async function handleRequestPlay(
   if (!currentQueueItemId) return;
 
   // A busy pipeline still holds the previous track's AudioBuffer. Ignore the
-  // request; decode completion owns playback of the newly selected track.
+  // request; decode completion owns whether the newly selected track plays.
   if (isFilePipelineBusyForPlay()) {
     log.debug('[Playback] Ignoring REQUEST_PLAY while file pipeline is preparing');
+    notifyRequester(conn, 'toast.sync_not_ready');
     return;
   }
 
@@ -857,7 +893,7 @@ async function handleRequestPlay(
       !isSystemAudioOwner() &&
       !getState('demo.active')
     ) {
-      loadRowForOperatorPlay(currentQueueItemId);
+      loadRowForOperatorPlay(currentQueueItemId, conn);
     }
     return;
   }
@@ -873,6 +909,7 @@ async function handleRequestPlay(
     time,
     queueItemId: currentQueueItemId,
     shouldApply: () => verifyOperator(conn, data),
+    requestedBy: conn,
     context: 'operator play request',
   });
   // SharedClock handles sync
@@ -947,6 +984,7 @@ async function handleRequestSeek(
   // block seeks owned by another playback mode.
   if (isFilePipelineBusyForPlay()) {
     log.debug('[Playback] Ignoring REQUEST_SEEK while file pipeline is preparing');
+    notifyRequester(conn, 'toast.sync_not_ready');
     return;
   }
 
@@ -964,11 +1002,16 @@ async function handleRequestSeek(
       time,
       queueItemId: currentQueueItemId,
       shouldApply: () => verifyOperator(conn, data),
+      requestedBy: conn,
       context: 'operator seek request',
     });
   } else {
-    movePausedHostFile(time, currentQueueItemId, 'operator seek request', () =>
-      verifyOperator(conn, data),
+    movePausedHostFile(
+      time,
+      currentQueueItemId,
+      'operator seek request',
+      () => verifyOperator(conn, data),
+      conn,
     );
   }
   // SharedClock handles sync
@@ -989,7 +1032,7 @@ function handleRequestSkipTime(data: Record<string, unknown>, conn: DataConnecti
 
   const sec = Number(data.sec);
   if (!Number.isFinite(sec)) return;
-  skipTime(sec, () => verifyOperator(conn, data));
+  skipTime(sec, () => verifyOperator(conn, data), conn);
 }
 
 // ─── Init ──────────────────────────────────────────────────────────
@@ -1361,7 +1404,9 @@ export function initPlayback(): void {
     markLateLocalPeerForR2(peerId);
 
     const currentResident = getState('files.current');
-    if (item.type !== 'youtube' && currentResident?.queueItemId === currentQueueItemId) {
+    const isCurrentFile =
+      item.type !== 'youtube' && currentResident?.queueItemId === currentQueueItemId;
+    if (isCurrentFile) {
       const delivery = resolvePeerFileDelivery(peer, currentResident.sessionId);
       const prepare = {
         type: MSG.FILE_PREPARE,
@@ -1385,6 +1430,11 @@ export function initPlayback(): void {
       }
       // 'unsupported' answers only a resident without a valid transfer session.
       if (delivery !== 'direct-local' || !peer.isDataTarget) return;
+    }
+    if (isCurrentFile && isSystemAudioOwner()) {
+      // A guest discards every byte of this file until the share ends.
+      rememberMissedCurrentFile(conn);
+    } else if (isCurrentFile) {
       log.debug(`[Playback] Sending current file to ${peer.label || peerId} (${reason})`);
       try {
         await unicastFile(conn, currentResident.blob, 0, currentResident.sessionId, {
@@ -1393,6 +1443,7 @@ export function initPlayback(): void {
           isSourceCurrent: () => {
             const latest = getState('files.current');
             return (
+              !isSystemAudioOwner() &&
               getCurrentQueueItemId() === currentQueueItemId &&
               latest?.queueItemId === currentQueueItemId &&
               latest.sessionId === currentResident.sessionId &&

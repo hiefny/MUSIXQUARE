@@ -10,7 +10,7 @@ import { getState, resetState, setState } from '../../core/state.ts';
 import { bus } from '../../core/events.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import { sendToHost } from '../../network/peer.ts';
-import type { DataConnection } from '../../types/index.ts';
+import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import { showToast } from '../toast.ts';
 import { t } from '../../i18n/index.ts';
 import type { ScreensaverEntry } from '../screensaver-entry.ts';
@@ -130,6 +130,27 @@ afterEach(() => {
   clearAllManagedTimers();
   vi.restoreAllMocks();
 });
+
+/** One connected guest of this host; returns what the host sends to it. */
+function connectGuest() {
+  const send = vi.fn();
+  setState('network.connectedPeers', [
+    {
+      id: 'guest-connected',
+      slot: 1,
+      label: 'Peer 1',
+      conn: { peer: 'guest-connected', open: true, send } as unknown as DataConnection,
+      isOp: false,
+      status: 'connected',
+      connectionType: 'local',
+      isDataTarget: true,
+      joinOrder: 1,
+      lastHeartbeat: 0,
+      preloadedQueueItemIds: new Set(),
+    },
+  ]);
+  return send;
+}
 
 describe('Chat Module', () => {
   it('requests fullscreen within command dispatch before the lazy host resolves', async () => {
@@ -789,8 +810,7 @@ describe('Chat Module', () => {
     initChat();
     const wrapper = document.querySelector<HTMLElement>('.chat-input-wrapper')!;
     const input = document.getElementById('chat-input')!;
-    const sent = vi.fn();
-    bus.on('network:broadcast', sent);
+    const sent = connectGuest();
     for (let index = 0; index < 2; index += 1) {
       const paste = new Event('paste', { bubbles: true, cancelable: true });
       Object.defineProperty(paste, 'clipboardData', {
@@ -818,8 +838,7 @@ describe('Chat Module', () => {
     setState('network.appRole', 'host');
     const { sendChatMessage } = await import('../chat.ts');
     document.getElementById('chat-input')!.textContent = '/notice ' + 'x'.repeat(MAX_MSG_LENGTH);
-    const sent = vi.fn();
-    bus.on('network:broadcast', sent);
+    const sent = connectGuest();
     sendChatMessage();
     const notice = sent.mock.calls.find(([frame]) => frame.type === MSG.CHAT_NOTICE)?.[0];
     expect(notice).toBeDefined();
@@ -5083,10 +5102,16 @@ describe('Chat Module', () => {
       expect(show).not.toHaveBeenCalled();
     });
 
+    const listener = { open: true, peer: 'listener', send: vi.fn() } as unknown as DataConnection;
     it.each([
       [
         'the host',
-        () => setState('network.appRole', 'host'),
+        () => {
+          setState('network.appRole', 'host');
+          setState('network.connectedPeers', [
+            { id: listener.peer, conn: listener, status: 'connected' } as ConnectedPeer,
+          ]);
+        },
         { type: MSG.CHAT_NOTICE_CLEAR },
         true,
       ],
@@ -5119,8 +5144,6 @@ describe('Chat Module', () => {
       become();
       const dialog = await import('../dialog.ts');
       const show = vi.spyOn(dialog, 'showDialog').mockResolvedValue({ action: 'ok' });
-      const broadcasts = vi.fn();
-      bus.on('network:broadcast', broadcasts);
       const { initChat } = await import('../chat.ts');
       initChat();
       bus.emit('chat:notice-message', 'HOST', 'We close at eleven', 123);
@@ -5128,7 +5151,7 @@ describe('Chat Module', () => {
       expect(show).toHaveBeenCalledOnce();
       await vi.waitFor(() =>
         expect([
-          ...broadcasts.mock.calls.map(([sent]) => sent),
+          ...vi.mocked(listener.send).mock.calls.map(([sent]) => sent),
           ...vi.mocked(sendToHost).mock.calls.map(([sent]) => sent),
           ...proRealtimeMocks.send.mock.calls.map(([, sent]) => sent),
         ]).toEqual([frame]),
@@ -6126,6 +6149,36 @@ describe('Chat Module', () => {
         });
         sendChatMessage();
         await vi.waitFor(() => expect(requestActiveProRoomBotCommand).toHaveBeenCalledOnce());
+        expect(input.textContent).toBe('');
+      });
+
+      it('keeps the draft of a second BOT request until the first one is answered', async () => {
+        setProRole('owner');
+        const input = renderSendShell('/bot play next');
+        let answer!: (value: object) => void;
+        requestActiveProRoomBotCommand.mockReturnValueOnce(
+          new Promise((resolve) => (answer = resolve)),
+        );
+        const { sendChatMessage } = await import('../chat.ts');
+        sendChatMessage();
+        await vi.waitFor(() => expect(requestActiveProRoomBotCommand).toHaveBeenCalledOnce());
+        vi.mocked(showToast).mockClear();
+
+        input.textContent = '/bot add two jazz tracks';
+        sendChatMessage();
+        sendChatMessage();
+        expect(input.textContent).toBe('/bot add two jazz tracks');
+        expect(vi.mocked(showToast).mock.calls).toEqual([['chat.bot_busy'], ['chat.bot_busy']]);
+        expect(document.querySelectorAll('.chat-group.system')).toHaveLength(0);
+        expect(document.querySelectorAll('.chat-bubble.mine')).toHaveLength(1);
+
+        const answered = { addedCount: 0, summary: 'Ready', playbackChanged: false };
+        answer(answered);
+        await vi.waitFor(() => expect(botProtocolMocks.publishBotChatResult).toHaveBeenCalled());
+        await Promise.resolve();
+        requestActiveProRoomBotCommand.mockResolvedValueOnce(answered);
+        sendChatMessage();
+        await vi.waitFor(() => expect(requestActiveProRoomBotCommand).toHaveBeenCalledTimes(2));
         expect(input.textContent).toBe('');
       });
 

@@ -186,6 +186,7 @@ import {
   getTrackPosition,
   getStandardHostPendingFileStartAt,
   getPlayLockSnapshot,
+  isFilePlayStarting,
   isFileSourceNodeUsable,
   isLocalFileStartPending,
   pause,
@@ -1958,6 +1959,22 @@ describe('play invocation owner — stale unlock/watchdog isolation', () => {
     expect(getPlayLockSnapshot()).toMatchObject({ locked: false, consistent: true });
   });
 
+  it('reports a file start in flight until it settles or a pause revokes it', async () => {
+    setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
+    const unlock = deferred<void>();
+    mocks.ensureRunning.mockReturnValueOnce(unlock.promise).mockResolvedValue(undefined);
+    expect(isFilePlayStarting()).toBe(false);
+
+    const first = play(1);
+    expect(isFilePlayStarting()).toBe(true);
+    pause(1);
+    expect(isFilePlayStarting()).toBe(false);
+
+    unlock.resolve();
+    await first;
+    expect(isFilePlayStarting()).toBe(false);
+  });
+
   it('self-heals a stale lock even when WebKit never runs its watchdog timer', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-08-21T00:00:00.000Z'));
@@ -2319,6 +2336,66 @@ describe('play invocation owner — stale unlock/watchdog isolation', () => {
     });
     expect(mocks.broadcast).not.toHaveBeenCalledWith(expect.objectContaining({ type: MSG.PLAY }));
   });
+
+  it.each(['still wanted', 'superseded', 'moved by a seek', 'moved by a skip'] as const)(
+    "tells the administrator whose Play finds the host's audio stopped, once and unless superseded: %s",
+    async (fate) => {
+      const queueItemId = selectIndex(0)!;
+      const item = itemAt(0);
+      const blob = makeFile(item.name);
+      setState('files.current', { ...fileMetaFor(item, blob, 1), blob });
+      setCurrentAudioBuffer({ duration: 120 } as AudioBuffer);
+      setPlaybackFilePaused();
+      setState('playback.lifecycle', PLAYBACK_STATE.READY);
+      setState('network.appRole', 'host');
+      const send = vi.fn();
+      const operator = { open: true, peer: 'operator-1', send } as unknown as DataConnection;
+      setState('network.activeHostConnByPeerId', new Map([[operator.peer, operator]]));
+      setState('network.connectedPeers', [
+        {
+          id: operator.peer,
+          slot: 1,
+          label: 'OP',
+          conn: operator,
+          isOp: true,
+          preloadedQueueItemIds: new Set<QueueItemId>(),
+          status: 'connected',
+          isDataTarget: true,
+          joinOrder: 1,
+          connectionType: 'local',
+          lastHeartbeat: Date.now(),
+        },
+      ]);
+      const resume = deferred<void>();
+      mocks.ensureRunning.mockReturnValueOnce(resume.promise);
+      initPlayback();
+
+      const request = handleData({ type: MSG.REQUEST_PLAY, time: 3, queueItemId }, operator);
+      await vi.waitFor(() => expect(mocks.ensureRunning).toHaveBeenCalledOnce());
+      if (fate === 'superseded') stopAllMedia({ cancelInFlight: true });
+      const moved = fate.startsWith('moved');
+      if (moved) {
+        // The Play starts again from the new position and finds the same.
+        mocks.ensureRunning.mockRejectedValueOnce(new Error('WebKit context did not resume'));
+        await handleData(
+          fate === 'moved by a seek'
+            ? { type: MSG.REQUEST_SEEK, time: 40, queueItemId }
+            : { type: MSG.REQUEST_SKIP_TIME, sec: 10, queueItemId },
+          operator,
+        );
+      }
+      resume.reject(new Error('WebKit context did not resume'));
+      await request;
+      await vi.waitFor(() => expect(mocks.ensureRunning).toHaveBeenCalledTimes(moved ? 2 : 1));
+      await flushAsync();
+
+      expect(send.mock.calls.filter(([message]) => message.type === MSG.OPERATOR_TOAST)).toEqual(
+        fate === 'superseded'
+          ? []
+          : [[{ type: MSG.OPERATOR_TOAST, i18nKey: 'toast.host_audio_stopped' }]],
+      );
+    },
+  );
 
   it('does not let an old same-track prompt retry after a newer PLAY succeeds', async () => {
     selectIndex(0);

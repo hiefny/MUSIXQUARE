@@ -1,7 +1,8 @@
 /** @vitest-environment jsdom */
 import { Buffer } from 'node:buffer';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { CHUNK_SIZE, MSG } from '../../core/constants.ts';
+import { CHUNK_SIZE, MSG, PLAYBACK_STATE, TRANSFER_STATE } from '../../core/constants.ts';
+import * as audioContext from '../../audio/context.ts';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
@@ -12,9 +13,15 @@ import { CloudflareDataConnection } from '../../network/transport/cloudflare-sig
 import { admitAcknowledgingPeer } from '../../network/transport/__tests__/fixtures/acknowledging-peer.ts';
 import { canSendFileTo } from '../../network/peer-state.ts';
 
+import {
+  beginTrustedSystemAudioReception,
+  endTrustedSystemAudioReception,
+} from '../../network/system-audio-receive-slot.ts';
+import { getCurrentAudioBuffer } from '../../player/_state.ts';
 import { initPlayback } from '../../player/playback.ts';
 import { finalizeGuestFile } from '../../player/decode.ts';
 import {
+  recordGuestFileDelivery,
   resetFileDeliveryPolicies,
   resolvePeerFileDelivery,
 } from '../../share/file-delivery-policy.ts';
@@ -31,9 +38,14 @@ import {
   resetPreloadReceiveAuthority,
   unicastPreload,
 } from '../../storage/preload.ts';
-import { readStoredFile, resetAllStoredFiles } from '../../storage/storage.ts';
+import {
+  readStoredFile,
+  resetAllStoredFiles,
+  retainStoredFileAdmission,
+  storedFileAdmissionStatsForTests,
+} from '../../storage/storage.ts';
 import { initTransfer, resetIncomingTransferAuthority } from '../../storage/transfer.ts';
-import { ramContiguousCount } from '../../storage/ramstore.ts';
+import { ramContiguousCount, ramStats } from '../../storage/ramstore.ts';
 import {
   broadcastFile,
   cancelOutgoingFileTransfers,
@@ -298,6 +310,31 @@ for (const kind of ['main', 'preload'] as const) {
   }
 }
 
+it.each([0, 2])(
+  'completes the file sent again after a system audio share that began after %i chunks',
+  async (received) => {
+    const trace = await capture(2 * CHUNK_SIZE + 11);
+    const controls = [...trace.sender.control.sent];
+    const g = await guest(trace);
+    if (received > 0) {
+      for (const frame of controls) await g.deliver(frame, 'control');
+      for (const frame of trace.sender.bulk.sent.slice(0, received + 1))
+        await g.deliver(frame, 'bulk');
+      expect(ramContiguousCount(trace.qid, false, SID)).toBe(received);
+    }
+
+    expect(beginTrustedSystemAudioReception('display', { deadline: 'route' })).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(ramContiguousCount(trace.qid, false, SID)).toBe(0);
+    endTrustedSystemAudioReception();
+    await handleData({ type: MSG.PAUSE, time: 0, queueItemId: A, reason: 'seek' }, g.receiver.conn);
+
+    for (const frame of trace.sender.bulk.sent) await g.deliver(frame, 'bulk');
+    await assertBytes(trace);
+    expect(finalizeGuestFile).toHaveBeenCalledOnce();
+  },
+);
+
 for (const chunks of [60, 64, 65]) {
   it(`admits ${chunks} preload chunks behind a legacy control START that arrives first`, async () => {
     const trace = await capture(chunks * CHUNK_SIZE, 'preload');
@@ -351,4 +388,196 @@ it('retains ordinary partial direct-file recovery after the same connection beco
   );
   for (const frame of trace.sender.bulk.sent.slice(3)) await g.deliver(frame, 'bulk');
   await assertBytes(trace);
+});
+
+it('receives a preload that its host still sends directly after the connection became remote', async () => {
+  const trace = await capture(2 * CHUNK_SIZE + 11, 'preload');
+  const relabeled = { ...trace.peer, connectionType: 'remote' as const, isDataTarget: false };
+  setState('network.connectedPeers', [relabeled]);
+  expect(resolvePeerFileDelivery(relabeled, SID)).toBe('direct-local');
+
+  const g = await guest(trace);
+  await g.deviceList('remote');
+  for (const frame of trace.sender.bulk.sent) await g.deliver(frame, 'bulk');
+
+  await assertBytes(trace);
+  expect(getState('preload.ready')).toMatchObject({ queueItemId: B, sessionId: SID });
+});
+
+it.each(['complete', 'in progress'] as const)(
+  'keeps the selected preload (%s) when frames of the track before it arrive late',
+  async (preload) => {
+    const skipped = await capture(2 * CHUNK_SIZE + 11);
+    const [prepare] = skipped.sender.control.sent;
+    expect(JSON.parse(prepare as string).type).toBe(MSG.FILE_PREPARE);
+    const g = await guest(skipped);
+    await g.deliver(prepare!, 'control');
+    expect(getState('playlist.currentQueueItemId')).toBe(A);
+    const total = 2;
+    const host = g.receiver.conn;
+    // The preload may be older than the transfer of the track the host skipped.
+    const preloadSessionId = SID - 1;
+    const identity = { queueItemId: B, sessionId: preloadSessionId };
+    await handleData(
+      { type: MSG.PRELOAD_START, ...identity, name: 'normal.bin', total, size: total * CHUNK_SIZE },
+      host,
+    );
+    for (let chunkIndex = 0; chunkIndex < (preload === 'complete' ? total : 1); chunkIndex++) {
+      const chunk = new Uint8Array(CHUNK_SIZE);
+      await handleData({ type: MSG.PRELOAD_CHUNK, ...identity, chunkIndex, chunk }, host);
+    }
+    await vi.advanceTimersByTimeAsync(1);
+    await handleData({ type: MSG.PLAY_PRELOADED, queueItemId: B, name: 'normal.bin' }, host);
+    const selected = getState('playback.lifecycle');
+
+    for (const frame of skipped.sender.bulk.sent) await g.deliver(frame, 'bulk');
+
+    expect(getState('playlist.currentQueueItemId')).toBe(B);
+    expect(getState('playback.lifecycle')).toBe(selected);
+    expect(getState('transfer.state')).not.toBe(TRANSFER_STATE.RECEIVING);
+    expect(ramContiguousCount(A, false, SID)).toBe(0);
+
+    // The host can still send the selected track itself, and select the other again.
+    const again = JSON.parse(prepare as string) as Record<string, unknown>;
+    await handleData({ ...again, sessionId: SID + 1 }, host);
+    expect(getState('playlist.currentQueueItemId')).toBe(A);
+  },
+);
+
+/** The guest received the whole file and still holds it, as its current file or as its next one. */
+async function holdReceivedFile(
+  trace: Awaited<ReturnType<typeof capture>>,
+  g: Awaited<ReturnType<typeof guest>>,
+) {
+  for (const frame of trace.sender.control.sent) await g.deliver(frame, 'control');
+  for (const frame of trace.sender.bulk.sent) await g.deliver(frame, 'bulk');
+  const identity = { queueItemId: trace.qid, name: trace.file.name };
+  if (trace.kind === 'main') {
+    const blob = (await readStoredFile(trace.qid, trace.file.name, false, SID))!;
+    expect(retainStoredFileAdmission(trace.qid, trace.file.name, false, SID, blob)).toBe(true);
+    setState('files.current', {
+      ...identity,
+      indexHint: 0,
+      sessionId: SID,
+      size: blob.size,
+      mime: blob.type,
+      blob,
+    });
+    // The room was on another track in between.
+    setState('playlist.currentQueueItemId', B);
+    setState('playback.lifecycle', PLAYBACK_STATE.IDLE);
+  }
+  const held = getState(trace.kind === 'main' ? 'files.current' : 'preload.ready')!;
+  expect(held.sessionId).toBe(SID);
+  g.receiver.control.sent.length = 0;
+  return { identity, held };
+}
+
+it.each(['main', 'preload'] as const)(
+  'plays the held %s copy for a new session and takes none of its bytes again',
+  async (kind) => {
+    // The decode never ends: only what the guest receives and keeps matters here.
+    vi.spyOn(audioContext, 'getAudioContext').mockReturnValue({
+      state: 'suspended',
+      sampleRate: 48_000,
+      decodeAudioData: () => new Promise(() => {}),
+    } as unknown as AudioContext);
+    const trace = await capture(2 * CHUNK_SIZE + 11, kind);
+    const g = await guest(trace);
+    const { identity, held } = await holdReceivedFile(trace, g);
+
+    const { size, type: mime } = trace.file;
+    const sessionId = SID + 4;
+    const total = trace.total;
+    const resend = [
+      { type: MSG.FILE_PREPARE, ...identity, sessionId, size, mime },
+      { type: MSG.FILE_PREPARE, ...identity, sessionId, size, mime },
+      { type: MSG.FILE_START, ...identity, sessionId, size, mime, total },
+      {
+        type: MSG.FILE_CHUNK,
+        ...identity,
+        sessionId,
+        size,
+        mime,
+        total,
+        chunkIndex: 0,
+        chunk: trace.bytes.slice(0, CHUNK_SIZE),
+      },
+    ];
+    for (const frame of resend) await handleData(frame, g.receiver.conn);
+
+    expect(getState('playlist.currentQueueItemId')).toBe(trace.qid);
+    expect(getState('files.current')).toMatchObject({ ...identity, sessionId, blob: held.blob });
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.DECODING);
+    expect(getState('transfer.state')).not.toBe(TRANSFER_STATE.RECEIVING);
+    expect(ramContiguousCount(trace.qid, false, sessionId)).toBe(0);
+    const answers = g.receiver.control.sent.map(
+      (frame) => JSON.parse(frame as string) as Record<string, unknown>,
+    );
+    expect(answers.filter(({ type }) => type === MSG.PRELOAD_ACK)).toEqual([
+      { type: MSG.PRELOAD_ACK, queueItemId: trace.qid, sessionId },
+    ]);
+    expect(storedFileAdmissionStatsForTests()).toEqual([
+      expect.objectContaining({ queueItemId: trace.qid, isPreload: false, sessionId }),
+    ]);
+    expect(ramStats()).toMatchObject({ mainBytes: 0, preloadBytes: 0 });
+  },
+);
+
+it.each([
+  ['main', MSG.FILE_PREPARE],
+  ['preload', MSG.FILE_PREPARE],
+  ['preload', MSG.PLAY_PRELOADED],
+] as const)(
+  'plays the held %s copy when a newer session follows %s during the decode',
+  async (kind, first) => {
+    const decodes: Array<(buffer: AudioBuffer) => void> = [];
+    vi.spyOn(audioContext, 'getAudioContext').mockReturnValue({
+      state: 'suspended',
+      sampleRate: 48_000,
+      decodeAudioData: () => new Promise<AudioBuffer>((resolve) => decodes.push(resolve)),
+    } as unknown as AudioContext);
+    const trace = await capture(2 * CHUNK_SIZE + 11, kind);
+    const g = await guest(trace);
+    const { identity, held } = await holdReceivedFile(trace, g);
+    const { size, type: mime } = trace.file;
+    const prepare = { type: MSG.FILE_PREPARE, ...identity, size, mime };
+    const select =
+      first === MSG.FILE_PREPARE
+        ? { ...prepare, sessionId: SID + 4 }
+        : { type: first, ...identity };
+
+    await handleData(select, g.receiver.conn);
+    await vi.waitFor(() => expect(decodes).toHaveLength(1));
+    // The host selects the same track once more before this device has decoded it.
+    const again = { ...prepare, sessionId: SID + 5 };
+    await handleData(again, g.receiver.conn);
+    await handleData(again, g.receiver.conn);
+    await vi.waitFor(() => expect(decodes).toHaveLength(2));
+    const buffers = decodes.map((resolve) => {
+      const buffer = { duration: 1, length: 48_000, sampleRate: 48_000, numberOfChannels: 2 };
+      resolve(buffer as AudioBuffer);
+      return buffer;
+    });
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.READY);
+    expect(getCurrentAudioBuffer()).toBe(buffers[1]);
+    expect(getState('files.current')).toMatchObject({
+      ...identity,
+      sessionId: SID + 5,
+      blob: held.blob,
+    });
+    expect(decodes).toHaveLength(2);
+  },
+);
+
+it('refuses direct preload bytes of a session that its host delivers through remote share', async () => {
+  const trace = await capture(2 * CHUNK_SIZE + 11, 'preload');
+  const g = await guest(trace);
+  recordGuestFileDelivery(B, SID, 'r2');
+  for (const frame of trace.sender.bulk.sent) await g.deliver(frame, 'bulk');
+
+  expect(getState('preload.sessionState').has(SID)).toBe(false);
+  expect(getState('preload.ready')).toBeNull();
 });

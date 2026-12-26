@@ -25,7 +25,7 @@ import {
   isWhisperCommand,
   getAvailableCommands,
   getCommandArgHint,
-  takeRoomNoticeDown,
+  runNoticeOffCommand,
 } from '../chat/commands.ts';
 import { normalizeCommandHead } from '../chat/command-syntax.ts';
 import { createProRoomIdempotencyKey } from '../pro-room/idempotency.ts';
@@ -3149,7 +3149,7 @@ export function initChat(): void {
   });
   getUiElement('btn-chat-notice-close')?.addEventListener(
     'click',
-    () => dismissPinnedNotice(hasRoomCapability('chat.notice') ? takeRoomNoticeDown : null),
+    () => dismissPinnedNotice(hasRoomCapability('chat.notice') ? runNoticeOffCommand : null),
     { signal: uiSignal },
   );
 

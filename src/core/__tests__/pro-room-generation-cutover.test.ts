@@ -50,6 +50,41 @@ describe('PRO room generation release fence', () => {
     ).toThrow(/did not contain one valid JSON envelope/);
   });
 
+  it('passes on the reason that Wrangler printed for a failed D1 command, in one bounded line', () => {
+    const failed = {
+      error: {
+        text: 'A request to the Cloudflare API (/accounts/example/d1/database/example/query) failed.',
+        notes: [{ text: 'D1 is overloaded.\n::error::Too many requests queued. [code: 7429]' }],
+        kind: 'error',
+        name: 'APIError',
+      },
+    };
+    const message = (output: string): string => {
+      try {
+        parseWranglerD1JsonOutput(output);
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+      throw new Error('The failed command was accepted.');
+    };
+    const unreadable = 'Wrangler D1 output did not contain one valid JSON envelope.';
+    expect(message(JSON.stringify(failed, null, 2))).toBe(
+      `${unreadable} Wrangler reported: D1 is overloaded. ::error::Too many requests queued. [code: 7429] A request to the Cloudflare API (/accounts/example/d1/database/example/query) failed.`,
+    );
+    expect(message(`\u2502\n${JSON.stringify({ error: 'no such table: example' })}\n`)).toBe(
+      `${unreadable} Wrangler reported: no such table: example`,
+    );
+    expect(message(JSON.stringify({ error: { text: 'x'.repeat(2_000) } }))).toBe(
+      `${unreadable} Wrangler reported: ${'x'.repeat(300)}`,
+    );
+    // Rows and any other output stay out of the public log.
+    expect(message(JSON.stringify([{ success: false, results: [{ secret: 'row' }] }]))).toBe(
+      unreadable,
+    );
+    expect(message(JSON.stringify({ secret: 'row' }))).toBe(unreadable);
+    expect(message('{ not json')).toBe(unreadable);
+  });
+
   it('accepts only the established immutable floor and exact ready release SHA', () => {
     expect(assertGenerationCutoverStatus(d1([cutoverRow('disabled')]), 'disabled')).toEqual({
       contractVersion: 1,
@@ -180,6 +215,18 @@ describe('PRO room generation release fence', () => {
     expect(strictCaptures).toHaveLength(d1JsonExecutions?.length ?? 0);
     for (const execution of d1JsonExecutions ?? []) {
       expect(execution).toContain('| node scripts/capture-wrangler-d1-json.mts');
+    }
+  });
+
+  it('prints the counted values whenever a D1 schema check fails', () => {
+    const workflow = readFileSync(resolve('.github/workflows/release.yml'), 'utf8');
+    const checks =
+      workflow.match(/"\$verify_file" >\/dev\/null \|\| \{\n[\s\S]*?\n {10}\}/gu) ?? [];
+    expect(checks).toHaveLength(12);
+    for (const check of checks) {
+      expect(check).toContain('::error::');
+      expect(check).toContain(`\n            jq '.[0].results[0]' "$verify_file"\n`);
+      expect(check).toContain('\n            exit 1\n');
     }
   });
 

@@ -84,3 +84,20 @@ export function getManagedTimer(name: string): ReturnType<typeof setTimeout> | n
 export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+/**
+ * Let the page do its other work between two parts of a long task. A silent
+ * page in the background stretches every timer to a second or more, so there
+ * a message, which is a task too, ends the pause.
+ */
+export function yieldToPage(ms: number): Promise<void> {
+  if (typeof document === 'undefined' || !document.hidden) return delay(ms);
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
+}

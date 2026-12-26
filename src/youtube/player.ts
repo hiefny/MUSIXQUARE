@@ -339,6 +339,21 @@ function consumePendingAutoSyncOnReadyOwned(): PendingAutoSyncOptions | null {
   return options;
 }
 
+/**
+ * Whether a host's selected video plays or its start is wanted, also when it
+ * failed and its iframe never plays. The playback activity cannot say so alone:
+ * every load reports playing, and a video that stays cued never reports PAUSED.
+ */
+export function isYouTubePlaybackIntended(): boolean {
+  const pendingState = getPendingAutoSyncState();
+  if (pendingState !== null) return pendingState === 1;
+  return (
+    isYouTubeAutoSyncPendingOwned() ||
+    (isPlaybackPlayingYouTube() && getYtAutoplayIntent()) ||
+    isStandardHostRoomPlaying()
+  );
+}
+
 function isCompatIdle(): boolean {
   return isPlaybackIdleCompat();
 }
@@ -412,6 +427,7 @@ import {
 } from './playlist-source.ts';
 import type {
   DataConnection,
+  NextTrackOptions,
   PlaylistItem,
   QueueItemId,
   YouTubeZeroStartPlatform,
@@ -427,7 +443,7 @@ import {
   selectQueueItemById,
 } from '../player/queue-model.ts';
 import {
-  appendToInactivePlaylists,
+  addToInactivePlaylist,
   canAppendToPlaylistSlot,
   getActivePlaylistSlot,
   updateInactivePlaylistItems,
@@ -444,6 +460,7 @@ import {
   getCurrentSessionId,
   isYtLoadInProgress,
   setYtLoadInProgress,
+  getYtAutoplayIntent,
   getYtScope,
   setYtScope,
   setCachedYtDuration,
@@ -2070,7 +2087,11 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
  * Legacy partial caches are repaired from the complete server manifest before
  * deciding whether Next leaves the current playlist.
  */
-function navigateSubVideo(direction: 1 | -1, callback: (success: boolean) => void): void {
+function navigateSubVideo(
+  direction: 1 | -1,
+  callback: (success: boolean) => void,
+  options: NextTrackOptions = {},
+): void {
   if (isStandardHostManualOffsetTransactionPending()) {
     callback(false);
     return;
@@ -2094,7 +2115,7 @@ function navigateSubVideo(direction: 1 | -1, callback: (success: boolean) => voi
       // (including leaving this playlist) is evaluated exactly once.
       callback(true);
       void prepareStandardPlaylistSelection(currentTrack.queueItemId, () => {
-        if (direction === 1) bus.emit('playlist:next-track');
+        if (direction === 1) bus.emit('playlist:next-track', options);
         else bus.emit('playlist:prev-track');
       }).catch((error) => {
         log.warn('[YouTube] Playlist navigation failed:', error);
@@ -2117,6 +2138,7 @@ function navigateSubVideo(direction: 1 | -1, callback: (success: boolean) => voi
         return;
       }
       bus.emit('playlist:play-track', currentTrack.queueItemId, targetIdx, {
+        ...options,
         continuesVideoOrder: true,
       });
       callback(true);
@@ -2717,9 +2739,11 @@ export function initYouTube(): void {
       },
       {
         onApplied: (code) => {
-          if (code === 'playlist-refused') {
-            showToast(t('youtube.playlist_refused_video_added'), { afterWindow: () => true });
-          }
+          const refused = code === 'playlist-refused';
+          showToast(
+            t(refused ? 'youtube.playlist_refused_video_added' : 'youtube.added_to_playlist'),
+            { afterWindow: () => true },
+          );
         },
       },
     );
@@ -3690,13 +3714,13 @@ export function initYouTube(): void {
     }
   });
 
-  bus.on('youtube:try-next-internal', (callback) => {
+  bus.on('youtube:try-next-internal', (callback, options) => {
     if (typeof callback !== 'function') return;
     if (routeProYouTubeSubVideoAdvance()) {
       callback(true);
       return;
     }
-    navigateSubVideo(1, callback);
+    navigateSubVideo(1, callback, options);
   });
 
   bus.on('youtube:try-prev-internal', (callback) => {
@@ -3955,6 +3979,22 @@ export function initYouTube(): void {
       .catch((error) => log.warn('[YouTube] PRO add failed:', error));
   }
 
+  /** The playlist a track added now belongs to; PRO rooms learn it from the server. */
+  function activePlaylistSlot(): number | undefined {
+    return getRoomContext().kind === 'pro'
+      ? getState('playlist.slots')?.activeSlot
+      : getActivePlaylistSlot();
+  }
+
+  function broadcastCompleteManifest(
+    playlistId: string | null,
+    videoIds: readonly string[] | undefined,
+  ): void {
+    if (!playlistId || !videoIds?.length) return;
+    const titles = getState('youtube.subItemsMap')[playlistId]?.titles || [];
+    for (const message of playlistInfoMessages(playlistId, videoIds, titles)) broadcast(message);
+  }
+
   /**
    * Shared helper: add a YouTube entry to the playlist, broadcast, load, and fetch title.
    * Used by both `youtube:load-from-input` and `youtube:load-from-chat`.
@@ -3975,7 +4015,7 @@ export function initYouTube(): void {
     // Said in place of the plain "added" notice.
     addedNotice?: I18nKey,
     // The playlist that was active when the add was asked for.
-    targetSlot?: number,
+    targetSlot = activePlaylistSlot(),
   ): QueueItemId {
     const playlist = getState('playlist.items') || [];
     const manifestSelectedIndex =
@@ -4063,8 +4103,7 @@ export function initYouTube(): void {
           acceptedSession,
           completeManifestVideoIds,
           confirmAdded,
-          // The room can switch playlists while the details are looked up.
-          targetSlot ?? getState('playlist.slots')?.activeSlot,
+          targetSlot,
         );
         return queueItemId;
       }
@@ -4095,13 +4134,16 @@ export function initYouTube(): void {
     // The room switched playlists while this link was looked up. The track
     // still goes where it was meant to, and nothing starts playing from there.
     if (targetSlot !== undefined && targetSlot !== getActivePlaylistSlot()) {
-      if (!appendToInactivePlaylists([newTrack], [targetSlot])) {
+      if (!addToInactivePlaylist(targetSlot, [{ ...newTrack, isExpanded: false }])) {
         showToast(t('playlist.queue_full'));
         return queueItemId;
       }
       bus.emit('playlist:inactive-items-added');
-      showToast(t(addedNotice ?? 'youtube.added_to_playlist'), { afterWindow: () => true });
+      if (operatorName === undefined) {
+        showToast(t(addedNotice ?? 'youtube.added_to_playlist'), { afterWindow: () => true });
+      }
       broadcastTracksAdded(operatorName ?? localQueueActorName(), 1, announcedTitle);
+      broadcastCompleteManifest(playlistId, completeManifestVideoIds);
       _refreshYouTubeTitle(queueItemId, title, videoId, playlistId);
       return queueItemId;
     }
@@ -4138,7 +4180,7 @@ export function initYouTube(): void {
         skipSeek: true,
       });
       selectQueueItemById(queueItemId);
-    } else if (!addedNotice) {
+    } else if (operatorName === undefined && !addedNotice) {
       // The first YouTube track also opens the keep-open window.
       showToast(t('youtube.added_to_playlist'), { afterWindow: () => true });
     }
@@ -4154,16 +4196,7 @@ export function initYouTube(): void {
       broadcast({ type: MSG.PLAYLIST_UPDATE, ...playlistSnapshot });
       broadcastTracksAdded(operatorName ?? localQueueActorName(), 1, announcedTitle);
 
-      if (playlistId && completeManifestVideoIds?.length) {
-        const manifestEntry = getState('youtube.subItemsMap')[playlistId];
-        for (const message of playlistInfoMessages(
-          playlistId,
-          completeManifestVideoIds,
-          manifestEntry?.titles || [],
-        )) {
-          broadcast(message);
-        }
-      }
+      broadcastCompleteManifest(playlistId, completeManifestVideoIds);
 
       if (isIdle) {
         broadcast({
@@ -4230,16 +4263,17 @@ export function initYouTube(): void {
       showToast(t('playlist.queue_full'));
       return;
     }
-    if (resolvingStandardPlaylists.has(playlistId)) return;
+    const targetSlot = getActivePlaylistSlot();
+    const attemptKey = `${targetSlot}:${playlistId}`;
+    if (resolvingStandardPlaylists.has(attemptKey)) return;
     const scope = createStandardPlaylistScope();
     if (scope.aborted) return;
-    const targetSlot = getActivePlaylistSlot();
-    resolvingStandardPlaylists.set(playlistId, scope);
+    resolvingStandardPlaylists.set(attemptKey, scope);
     const loaderId = `youtube-standard-playlist:${++_proPlaylistResolutionSequence}`;
     showLoader(true, () => t('youtube.fetching_info'), loaderId);
     scope.own(() => {
-      if (resolvingStandardPlaylists.get(playlistId) === scope) {
-        resolvingStandardPlaylists.delete(playlistId);
+      if (resolvingStandardPlaylists.get(attemptKey) === scope) {
+        resolvingStandardPlaylists.delete(attemptKey);
       }
       showLoader(false, undefined, loaderId);
     });
@@ -4287,14 +4321,15 @@ export function initYouTube(): void {
       return true;
     }
 
+    const targetSlot = activePlaylistSlot();
+    const attemptKey = `${targetSlot}:${playlistId}`;
     let sessionAttempts = resolvingProPlaylists.get(session);
-    if (sessionAttempts?.has(playlistId)) return true;
+    if (sessionAttempts?.has(attemptKey)) return true;
     if (!sessionAttempts) {
       sessionAttempts = new Map();
       resolvingProPlaylists.set(session, sessionAttempts);
     }
 
-    const targetSlot = getState('playlist.slots')?.activeSlot;
     const abort = new AbortController();
     const loaderId = `youtube-playlist-entry:${++_proPlaylistResolutionSequence}`;
     const attempt: ProPlaylistResolutionAttempt = {
@@ -4305,10 +4340,10 @@ export function initYouTube(): void {
       loaderId,
       abort,
     };
-    sessionAttempts.set(playlistId, attempt);
+    sessionAttempts.set(attemptKey, attempt);
 
     const ownsAttempt = (): boolean =>
-      resolvingProPlaylists.get(session)?.get(playlistId) === attempt;
+      resolvingProPlaylists.get(session)?.get(attemptKey) === attempt;
     const attemptStillCurrent = (): boolean => {
       if (!ownsAttempt() || abort.signal.aborted || !isProRoomMediaHookSessionCurrent(session)) {
         return false;
@@ -4329,7 +4364,7 @@ export function initYouTube(): void {
       stopWatchingRoom = null;
       if (!ownsAttempt()) return;
       const ownedSessionAttempts = resolvingProPlaylists.get(session);
-      ownedSessionAttempts?.delete(playlistId);
+      ownedSessionAttempts?.delete(attemptKey);
       if (ownedSessionAttempts?.size === 0) resolvingProPlaylists.delete(session);
       showLoader(false, undefined, loaderId);
     };
@@ -4622,7 +4657,7 @@ export function initYouTube(): void {
   });
 
   // YouTube sub-item seek (from playlist-view sub-item click)
-  bus.on('youtube:sub-seek', (queueItemId, subIdx, _isCurrent) => {
+  bus.on('youtube:sub-seek', (queueItemId, subIdx) => {
     const requestedTrack = getQueueItemById(queueItemId);
     const requestedVideoId = requestedTrack?.playlistId
       ? (getPlaylistSubItems(requestedTrack)?.ids?.[subIdx] ?? requestedTrack.videoId ?? null)
@@ -4959,6 +4994,7 @@ configureYouTubePlayerRuntimeHooks({
   isYouTubeAutoSyncPending: isYouTubeAutoSyncPendingOwned,
   isYouTubeStartAwaitingCommit: () => isYouTubeZeroStartAwaitingCommit(),
   isStandardHostYouTubePausing,
+  isYouTubePlaybackIntended,
   joinLateNamedLive,
 });
 

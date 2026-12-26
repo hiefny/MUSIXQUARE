@@ -144,6 +144,7 @@ function answerAutoSyncOwner(pending: () => boolean): void {
     isYouTubeAutoSyncPending: pending,
     isYouTubeStartAwaitingCommit: () => false,
     isStandardHostYouTubePausing: () => false,
+    isYouTubePlaybackIntended: () => true,
     joinLateNamedLive: () => undefined,
   });
 }

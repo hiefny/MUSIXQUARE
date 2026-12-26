@@ -16,6 +16,7 @@ import type {
 import type { RoomEffectsState } from '../core/room-effects.ts';
 import type { SystemAudioSurface } from '../core/system-audio-profile.ts';
 import type { FilePlaybackSource } from '../player/file-playback-resource.ts';
+import type { HostPeerDeparture } from '../network/host-peer-departure.ts';
 
 export type { SystemAudioSurface } from '../core/system-audio-profile.ts';
 
@@ -1261,6 +1262,7 @@ interface BaseEventMap {
   'account:open': [reason?: 'nickname'];
   'account:deleted': [];
   'account:deletion-pending': [];
+  'account:session-ended': [];
   // ── Audio ─────────────────────────────────────────────────────────
   'audio:ready': [];
   'audio:activate': [];
@@ -1574,6 +1576,8 @@ interface BaseEventMap {
   ];
   'network:peer-connected': [conn: DataConnection];
   'network:peer-disconnected': [peerId: string];
+  /** Host: the heartbeat monitor removed this established guest, which stopped answering. */
+  'network:peer-heartbeat-lost': [departure: HostPeerDeparture];
   /** Same logical peerId, but a new exact authenticated DataConnection. */
   'network:peer-connection-replaced': [peerId: string];
   /** Host: the exact active guest connection recovered after an ICE interruption. */

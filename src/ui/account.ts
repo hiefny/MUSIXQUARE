@@ -20,8 +20,10 @@ import {
   type AccountSnapshot,
 } from '../account/state.ts';
 import {
+  noteAccountSessionRefused,
   removeAccount,
   reconcileAccountLoginSession,
+  refreshAfterUserReturns,
   reconcileAccountLoginResult,
   retryAccountSessionRefresh,
   setAccountLoginPopupHandler,
@@ -35,7 +37,7 @@ import {
 import {
   accountNicknameMutationErrorMessage,
   ACCOUNT_NICKNAME_MAX_CODE_POINTS,
-  isAccountNicknameTakenError,
+  normalizeAccountNickname,
   updateCurrentAccountNickname,
   validateAccountNickname,
 } from '../account/nickname.ts';
@@ -96,6 +98,8 @@ let _accountActionPending = false;
 // A sign-in Retry is only a session read: it holds its own button, never
 // the dialog's Close.
 let _accountRetryPending = false;
+/** From a log out until the dialog has faded: it leaves with the account view it showed. */
+let _accountViewLeaving = false;
 let _accountLoginPopup: Window | null = null;
 let _accountLoginPopupMonitor: ReturnType<typeof setInterval> | null = null;
 let _accountLoginPopupAttempt: {
@@ -443,6 +447,8 @@ async function loadAccountStats(owner: AccountStatsOwner, requestId: number): Pr
       getAccountStatsOwner(getAccountSnapshot()) === owner
     ) {
       startAccountSessionRefresh();
+    } else {
+      refreshChangedAccountSession(error);
     }
     // Account statistics are optional and never gate account or playback UI.
   }
@@ -712,6 +718,7 @@ function prepareSameTabAccountLogin(anchor: HTMLAnchorElement, activationEvent: 
 function preserveActiveRoomOrPrepareSameTabAccountLogin(
   anchor: HTMLAnchorElement,
   activationEvent: MouseEvent,
+  popupOutcome: 'blocked' | 'error',
 ): void {
   // Standard rooms retain an idle provider-neutral context, so
   // setup.sessionStarted is the cross-room signal that the live page owns a
@@ -719,7 +726,9 @@ function preserveActiveRoomOrPrepareSameTabAccountLogin(
   // short lifecycle transitions around the shared setup flag.
   if (getState('setup.sessionStarted') || getRoomContext().role !== 'idle') {
     activationEvent.preventDefault();
-    showToast(t('account.login_failed'));
+    showToast(
+      t(popupOutcome === 'blocked' ? 'account.login_popup_blocked' : 'account.login_failed'),
+    );
     return;
   }
   prepareSameTabAccountLogin(anchor, activationEvent);
@@ -1097,11 +1106,16 @@ function closeAccountDialog(): void {
   if (!overlay?.classList.contains('show') || _accountActionPending) return;
   overlay.classList.remove('show');
   _finishAccountDialogClose?.();
-  _finishAccountDialogClose = trackClosingCssTransition(overlay);
+  _finishAccountDialogClose = trackClosingCssTransition(overlay, () => {
+    if (!_accountViewLeaving) return;
+    _accountViewLeaving = false;
+    renderAccountDialog();
+  });
   overlay.setAttribute('aria-hidden', 'true');
   _accountStatsRequestId += 1;
   _accountStatsLoading = false;
-  renderAccountStats(getAccountSnapshot());
+  if (_accountViewLeaving) resetAccountStatsAnimation();
+  else renderAccountStats(getAccountSnapshot());
   syncOverlayState();
   const focus = _previousFocus;
   _previousFocus = null;
@@ -1129,6 +1143,7 @@ export function openAccountDialog(reason?: 'nickname'): void {
   if (!overlay) return;
   _finishAccountDialogClose?.();
   _finishAccountDialogClose = null;
+  _accountViewLeaving = false;
   const openingNewEpoch = !overlay.classList.contains('show');
   // An open dialog keeps the reason it was opened for.
   if (openingNewEpoch || reason) _loginForNickname = reason === 'nickname';
@@ -1147,6 +1162,8 @@ export function openAccountDialog(reason?: 'nickname'): void {
   const statsOwner = getAccountStatsOwner(snapshot);
   if (openingNewEpoch && statsOwner) {
     beginAccountStatsLoad(statsOwner);
+    // The nickname may have been changed on another device since the last read.
+    refreshAfterUserReturns();
   }
   queueMicrotask(() => {
     focusWithoutScroll(getPreferredAccountDialogFocus(snapshot));
@@ -1168,10 +1185,18 @@ function captureAccountMutationIntent() {
   };
 }
 
+/** The server refused the sign-in itself, not what was asked with it. */
+function isAccountSessionRefusal(error: unknown): boolean {
+  return (
+    error instanceof AccountApiError &&
+    (error.code === 'ACCOUNT_SESSION_CHANGED' || error.status === 401)
+  );
+}
+
 function refreshChangedAccountSession(error: unknown): void {
-  if (error instanceof AccountApiError && error.code === 'ACCOUNT_SESSION_CHANGED') {
-    startAccountSessionRefresh();
-  }
+  if (!(error instanceof AccountApiError)) return;
+  if (error.code === 'ACCOUNT_SESSION_CHANGED') startAccountSessionRefresh();
+  else if (error.status === 401) noteAccountSessionRefused();
 }
 
 export function requestAccountNicknameChange(): Promise<AccountNicknameChangeOutcome> {
@@ -1199,55 +1224,60 @@ async function runAccountNicknameChange(
 ): Promise<AccountNicknameChangeOutcome> {
   try {
     const account = getAccountSnapshot().account;
-    let defaultValue = account?.profileComplete ? account.nickname : account?.nickname || '';
-    const hint = () => t('account.nickname_hint');
-    // A taken name is the server refusing the value in the box: it reopens
-    // as the red line under the field, and the hint stays the rule (owner
-    // decision 2026-11-03).
-    let initialError: (() => string) | undefined;
-    while (true) {
-      const result = await showDialog({
-        title: () => t('account.nickname_title'),
-        message: () => t('account.nickname_message'),
-        inputField: {
-          placeholder: () => t('account.nickname_placeholder'),
-          defaultValue,
-          // HTML maxLength counts UTF-16 code units. Leave room for 12 astral
-          // code points (for example emoji); the validator enforces the exact
-          // server-side code-point contract.
-          maxLength: ACCOUNT_NICKNAME_MAX_CODE_POINTS * 2,
-          hint,
-          validator: validateAccountNickname,
-          initialError,
-          preserveWhitespace: true,
-        },
-        buttonText: () => t('common.ok'),
-        secondaryText: () => (account?.profileComplete ? t('common.cancel') : t('common.later')),
-        defaultFocus: 'primary',
-        signal: intent.signal,
-      });
-      if (result.action !== 'ok' || !intent.isCurrent()) return 'cancelled';
-      try {
-        const nickname = await updateCurrentAccountNickname(
-          result.inputValue || '',
-          intent.expectedScope,
-        );
-        if (!intent.isCurrent()) return 'cancelled';
-        showToast(t('account.nickname_saved', { name: nickname }));
-        return 'completed';
-      } catch (error) {
-        if (!intent.isCurrent()) return 'cancelled';
-        refreshChangedAccountSession(error);
-        const message = accountNicknameMutationErrorMessage(error);
-        showToast(message);
-        if (!isAccountNicknameTakenError(error)) return 'error';
-        // A race-safe UNIQUE constraint can reject a name after the local
-        // validator passes. Keep the attempted spelling and immediately let
-        // both first-login and later rename flows try another name.
-        defaultValue = result.inputValue || '';
-        initialError = () => accountNicknameMutationErrorMessage(error);
+    let outcome: AccountNicknameChangeOutcome = 'cancelled';
+    let savedNickname: string | null = null;
+    const submit = async (value: string): Promise<(() => string) | null> => {
+      if (account?.profileComplete && normalizeAccountNickname(value) === account.nickname) {
+        // The box was left as it was filled. Saving it would change nothing, or
+        // undo a nickname that another device has changed since.
+        outcome = 'completed';
+        return null;
       }
+      try {
+        savedNickname = await updateCurrentAccountNickname(value, intent.expectedScope);
+        outcome = 'completed';
+        return null;
+      } catch (error) {
+        if (!intent.isCurrent()) return null;
+        refreshChangedAccountSession(error);
+        const refusal = () => accountNicknameMutationErrorMessage(error);
+        showToast(refusal());
+        if (isAccountSessionRefusal(error)) {
+          // This sign-in cannot save any name, so there is nothing to retry here.
+          outcome = 'error';
+          return null;
+        }
+        // A taken name or a lost connection: the typed name stays for another
+        // try, with the reason as the red line under it, and the hint stays the
+        // rule (owner decision 2026-11-03).
+        return refusal;
+      }
+    };
+    const result = await showDialog({
+      title: () => t('account.nickname_title'),
+      message: () => t('account.nickname_message'),
+      inputField: {
+        placeholder: () => t('account.nickname_placeholder'),
+        defaultValue: account?.nickname || '',
+        // HTML maxLength counts UTF-16 code units. Leave room for 12 astral
+        // code points (for example emoji); the validator enforces the exact
+        // server-side code-point contract.
+        maxLength: ACCOUNT_NICKNAME_MAX_CODE_POINTS * 2,
+        hint: () => t('account.nickname_hint'),
+        validator: validateAccountNickname,
+        submit,
+        preserveWhitespace: true,
+      },
+      buttonText: () => t('common.ok'),
+      secondaryText: () => (account?.profileComplete ? t('common.cancel') : t('common.later')),
+      defaultFocus: 'primary',
+      signal: intent.signal,
+    });
+    if (result.action !== 'ok' || !intent.isCurrent()) return 'cancelled';
+    if (savedNickname !== null) {
+      showToast(t('account.nickname_saved', { name: savedNickname }));
     }
+    return outcome;
   } finally {
     intent.dispose();
     if (_profilePromptActive === intent) {
@@ -1277,6 +1307,7 @@ async function retryAccountSignIn(): Promise<void> {
     // A dialog closed during the read keeps the focus its close restored.
     if (isOpen() && getAccountSnapshot().status === 'unavailable') {
       focusWithoutScroll(byId<HTMLButtonElement>('btn-account-login-retry'));
+      showToast(t('account.still_unavailable'));
     }
   }
 }
@@ -1326,7 +1357,7 @@ function bindAccountDialog(): void {
 
     const opened = openIsolatedAccountLoginPopup();
     if (opened.outcome !== 'opened') {
-      preserveActiveRoomOrPrepareSameTabAccountLogin(anchor, event);
+      preserveActiveRoomOrPrepareSameTabAccountLogin(anchor, event, opened.outcome);
       return;
     }
     event.preventDefault();
@@ -1375,12 +1406,14 @@ function bindAccountDialog(): void {
     const signOut = async (): Promise<void> => {
       if (_accountActionPending) return;
       setPending(true);
+      _accountViewLeaving = true;
       try {
         await signOutAccount();
         setPending(false);
         closeAccountDialog();
       } catch (error) {
         log.warn('[Account] Sign-out failed', error);
+        _accountViewLeaving = false;
         setPending(false);
         focusWithoutScroll(byId<HTMLButtonElement>('btn-account-logout'));
         showToast(t('account.logout_failed'));
@@ -1439,8 +1472,9 @@ function handleAccountState(snapshot: Readonly<AccountSnapshot>): void {
     document.activeElement instanceof HTMLElement && dialog?.contains(document.activeElement)
       ? document.activeElement
       : null;
-  renderAccountDialog(snapshot);
-  if (activeDialogElement) {
+  const viewLeaving = _accountViewLeaving && snapshot.status !== 'authenticated';
+  if (!viewLeaving) renderAccountDialog(snapshot);
+  if (activeDialogElement && !viewLeaving) {
     queueMicrotask(() => {
       if (!overlay?.classList.contains('show')) return;
       if (!getFocusableElements().includes(activeDialogElement)) {
@@ -1526,6 +1560,7 @@ export function initAccount(): void {
   _busScope.dispose();
   _busScope.on('i18n:changed', () => renderAccountDialog());
   _busScope.on('account:open', openAccountDialog);
+  _busScope.on('account:session-ended', () => showToast(t('account.session_ended')));
   if (!_profilePromptVisibilityBound) {
     document.addEventListener('visibilitychange', handleProfilePromptVisibility);
     _profilePromptVisibilityBound = true;
@@ -1559,6 +1594,7 @@ export function __resetAccountUiForTests(): void {
   _profilePromptOperation = null;
   _accountActionPending = false;
   _accountRetryPending = false;
+  _accountViewLeaving = false;
   _accountStats = null;
   _accountStatsOwner = null;
   _accountStatsLoading = false;

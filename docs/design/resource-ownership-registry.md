@@ -4437,16 +4437,21 @@ RO-59 accepted-exception
   documents carry their own copies, pinned by the contract tests (owner decision O6): the producer
   in `browser/classic-runtime/account-complete.ts` and the third receiver in
   `browser/classic-runtime/events/event.ts`, which reads its campaign session once per pulse copy
-  (no nonce dedupe; a known gap the tests pin). A shared promise per login nonce and a generation
+  (no nonce dedupe; a known gap the tests pin) and sends the mutation pulse after its own nickname
+  save. A shared promise per login nonce and a generation
   fence make the reads converge. Every pulse has carried an id since 8.3.30, so since the
   old-version removal train (survey OV-B08) all three receivers ignore a message without an id of
   8 to 160 characters, including the opaque token and the key removal of older tabs.
 - **Target single owner:** reached in Phase 2: `src/account/session.ts` is the single pulse
   receiver (C8-I10) with the wire-contract module `src/account/account-sync-protocol.ts` (C8-I1)
   pinned against the classic runtimes by a contract test.
-- **Allowed requesters:** the account UI (login-result subscription, popup attempt) and the popup
-  monitor; focus, visibility and online triggers inside the owner.
-- **Lifecycle operations:** read, refresh, reconcile a login, sign out, delete.
+- **Allowed requesters:** the account UI (login-result subscription, popup attempt, opening the
+  account window) and the popup monitor; focus, visibility and online triggers inside the owner. A
+  request of this tab that the server answers as signed out (a room assertion, a PRO lease renewal,
+  an account call) reports it through `noteAccountSessionRefused()`, and a room that names this
+  member differently asks `recheckAccountSession()`; neither changes the snapshot itself. The
+  owner's next read decides, and it alone emits `account:session-ended`.
+- **Lifecycle operations:** read, refresh, recheck, reconcile a login, sign out, delete.
 - **Deadline owner:** the session owner's recovery tail; the popup monitors.
 - **Timing-constant home:** the wire contract `src/account/account-sync-protocol.ts`
   (`accountSync.channel`, `accountSync.storageKey`, the 8 to 160 character pulse token bounds and

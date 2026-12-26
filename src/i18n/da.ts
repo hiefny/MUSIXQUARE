@@ -58,6 +58,9 @@ const da: Record<I18nKey, string> = {
   'account.login_title': 'Log ind',
   'account.login_cancelled': 'Login blev annulleret',
   'account.login_failed': 'Kunne ikke logge ind\nPrøv igen',
+  'account.login_popup_blocked':
+    'Din browser blokerede loginvinduet\nTillad pop op-vinduer, og prøv igen',
+  'account.session_ended': 'Dit login er udløbet\nLog ind igen',
   'account.welcome_back': 'Velkommen tilbage\n{{name}}',
   'account.login_message':
     'Log ind med Google for at beholde dit kaldenavn på tværs af rum. Du kan fortsætte uden at logge ind.',
@@ -66,6 +69,7 @@ const da: Record<I18nKey, string> = {
   'account.terms': 'Vilkår',
   'account.privacy': 'Privatlivspolitik',
   'account.unavailable': 'Login er midlertidigt utilgængeligt. Du kan fortsætte uden det.',
+  'account.still_unavailable': 'Login er stadig ikke tilgængeligt\nPrøv igen senere',
   'account.account_title': 'Konto',
   'account.stats_sessions_label': 'Sessioner, du har deltaget i',
   'account.stats_listening_label': 'Lyttetid',
@@ -314,9 +318,9 @@ const da: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Tildel administratorrettigheder til {{name}}',
   'connect.kick_member_aria': 'Fjern {{name}}',
   'connect.kick_device_aria': 'Fjern {{name}}',
-  'connect.administrator_revoke_title': 'Tilbagekald administratorrettigheder?',
-  'connect.administrator_revoke_message':
+  'connect.administrator_revoke_title':
     'Vil du tilbagekalde administratorrettighederne for {{name}}?',
+  'connect.administrator_revoke_message': 'Personen bliver ikke fjernet fra rummet.',
   'connect.permissions_title': 'Tilladelser for {{name}}',
   'connect.permission_media_add': 'Administrer medier',
   'connect.permission_playback_control': 'Styr afspilningen',
@@ -332,11 +336,12 @@ const da: Record<I18nKey, string> = {
   'connect.generating_qr': 'Opretter QR-kode…',
   'connect.qr_load_failed': 'Kunne ikke indlæse QR-koden',
   'connect.kick_title': 'Fjern enhed',
+  'connect.kick_member_title': 'Fjern deltager',
   'connect.kick_message': 'Fjern {{name}} fra sessionen?',
   'connect.kick_yes': 'Fjern',
   'connect.kick_no': 'Nej',
   'connect.kicked_title': 'Fjernet',
-  'connect.kicked_message': 'Værten har fjernet dig fra sessionen.',
+  'connect.kicked_message': 'Værten eller en administrator har fjernet dig fra rummet.',
   'connect.copy_invite_link': 'Kopiér invitationslink',
   'connect.link_copied': 'Invitationslinket er kopieret',
   'connect.room_password_title': 'Adgangskode til rummet',
@@ -626,6 +631,9 @@ const da: Record<I18nKey, string> = {
   'toast.devices_disconnected': '{{count}} enheder blev afbrudt',
   'toast.device_conn_error': 'Forbindelsesfejl for {{name}}',
   'toast.device_kicked': '{{name}} er blevet fjernet',
+  'toast.physical_device_kicked': '{{name}} er blevet fjernet',
+  'toast.already_left_room': 'Har allerede forladt rummet',
+  'toast.administrator_already_revoked': 'Administratorrettigheder er allerede tilbagekaldt',
   'toast.remote_decode_device_wait':
     'En enhed kunne ikke afkode dette nummer\nAfspilningen fortsætter for alle andre',
   'toast.invite_code_info': '{{count}} forbundet | Kode {{code}}',

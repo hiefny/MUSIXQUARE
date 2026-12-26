@@ -6,10 +6,20 @@
   --text-main: #eeeeee;
   --text-sub: #a1a1aa;
   --radius-l: 32px;
+  --shadow-dialog: drop-shadow(0 20px 48px rgba(0, 0, 0, 0.32));
   color-scheme: dark;
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   background: var(--bg);
   color: var(--text-main);
+}
+
+:root[data-theme='light'] {
+  --bg: #fafafb;
+  --surface-1: #ffffff;
+  --text-main: #303540;
+  --text-sub: #585f66;
+  --shadow-dialog: drop-shadow(0 3px 12px rgb(21 31 48 / 5.4%));
+  color-scheme: light;
 }
 
 @keyframes account-complete-text-wait {
@@ -49,7 +59,7 @@ main {
   border-radius: var(--radius-l);
   background: var(--surface-1);
   text-align: center;
-  filter: drop-shadow(0 20px 48px rgba(0, 0, 0, 0.32));
+  filter: var(--shadow-dialog);
 }
 
 .brand {
@@ -98,7 +108,7 @@ button {
   color: #fff;
   font: inherit;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: transform 0.2s;
   -webkit-tap-highlight-color: transparent;

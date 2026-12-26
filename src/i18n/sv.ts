@@ -58,6 +58,9 @@ const sv: Record<I18nKey, string> = {
   'account.login_title': 'Logga in',
   'account.login_cancelled': 'Inloggningen avbröts',
   'account.login_failed': 'Det gick inte att logga in\nFörsök igen',
+  'account.login_popup_blocked':
+    'Webbläsaren blockerade inloggningsfönstret\nTillåt popup-fönster och försök igen',
+  'account.session_ended': 'Din inloggning har gått ut\nLogga in igen',
   'account.welcome_back': 'Välkommen tillbaka\n{{name}}',
   'account.login_message':
     'Logga in med Google för att behålla ditt smeknamn mellan olika rum. Du kan fortsätta utan att logga in.',
@@ -67,6 +70,7 @@ const sv: Record<I18nKey, string> = {
   'account.privacy': 'Integritet',
   'account.unavailable':
     'Inloggning är tillfälligt otillgänglig. Du kan fortsätta utan att logga in.',
+  'account.still_unavailable': 'Det går fortfarande inte att logga in\nFörsök igen senare',
   'account.account_title': 'Konto',
   'account.stats_sessions_label': 'Sessioner du har anslutit till',
   'account.stats_listening_label': 'Lyssningstid',
@@ -316,9 +320,9 @@ const sv: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Bevilja {{name}} administratörsbehörigheter',
   'connect.kick_member_aria': 'Ta bort {{name}}',
   'connect.kick_device_aria': 'Ta bort {{name}}',
-  'connect.administrator_revoke_title': 'Återkalla administratörsbehörighet?',
-  'connect.administrator_revoke_message':
+  'connect.administrator_revoke_title':
     'Vill du återkalla administratörsbehörigheterna för {{name}}?',
+  'connect.administrator_revoke_message': 'Personen tas inte bort från rummet.',
   'connect.permissions_title': 'Behörigheter för {{name}}',
   'connect.permission_media_add': 'Hantera media',
   'connect.permission_playback_control': 'Styra uppspelning',
@@ -334,11 +338,12 @@ const sv: Record<I18nKey, string> = {
   'connect.generating_qr': 'Skapar QR-kod…',
   'connect.qr_load_failed': 'Det gick inte att läsa in QR-koden',
   'connect.kick_title': 'Ta bort enhet',
+  'connect.kick_member_title': 'Ta bort deltagare',
   'connect.kick_message': 'Ta bort {{name}} från sessionen?',
   'connect.kick_yes': 'Ta bort',
   'connect.kick_no': 'Nej',
   'connect.kicked_title': 'Borttagen',
-  'connect.kicked_message': 'Värden har tagit bort dig från sessionen.',
+  'connect.kicked_message': 'Värden eller en administratör har tagit bort dig från rummet.',
   'connect.copy_invite_link': 'Kopiera inbjudan',
   'connect.link_copied': 'Inbjudningslänken har kopierats',
   'connect.room_password_title': 'Rumslösenord',
@@ -624,6 +629,9 @@ const sv: Record<I18nKey, string> = {
   'toast.devices_disconnected': '{{count}} enheter kopplades från',
   'toast.device_conn_error': 'Anslutningsfel för {{name}}',
   'toast.device_kicked': '{{name}} har tagits bort',
+  'toast.physical_device_kicked': '{{name}} har tagits bort',
+  'toast.already_left_room': 'Har redan lämnat rummet',
+  'toast.administrator_already_revoked': 'Administratörsbehörighet har redan återkallats',
   'toast.remote_decode_device_wait':
     'En enhet kunde inte avkoda spåret\nUppspelningen fortsätter för alla andra',
   'toast.invite_code_info': 'Anslutna enheter: {{count}} | Kod {{code}}',

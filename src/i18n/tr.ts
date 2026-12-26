@@ -54,6 +54,9 @@ const tr: Record<I18nKey, string> = {
   'account.login_title': 'Oturum aç',
   'account.login_cancelled': 'Oturum açma iptal edildi',
   'account.login_failed': 'Oturum açılamadı\nLütfen tekrar dene',
+  'account.login_popup_blocked':
+    'Tarayıcı oturum açma penceresini engelledi\nAçılır pencerelere izin verip tekrar dene',
+  'account.session_ended': 'Hesap oturumun sona erdi\nLütfen tekrar oturum aç',
   'account.welcome_back': 'Tekrar hoş geldin\n{{name}}',
   'account.login_message':
     'Takma adını odalar arasında korumak için Google ile oturum aç. Oturum açmadan da kullanmaya devam edebilirsin.',
@@ -63,6 +66,7 @@ const tr: Record<I18nKey, string> = {
   'account.privacy': 'Gizlilik',
   'account.unavailable':
     'Oturum açma geçici olarak kullanılamıyor. Hesap olmadan devam edebilirsin.',
+  'account.still_unavailable': 'Oturum açma hâlâ kullanılamıyor\nDaha sonra tekrar dene',
   'account.account_title': 'Hesap',
   'account.stats_sessions_label': 'Katıldığın odalar',
   'account.stats_listening_label': 'Dinleme süresi',
@@ -307,9 +311,9 @@ const tr: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': '{{name}} adlı katılımcıya yönetici izinleri ver',
   'connect.kick_member_aria': '{{name}} adlı katılımcıyı çıkar',
   'connect.kick_device_aria': '{{name}} öğesini çıkar',
-  'connect.administrator_revoke_title': 'Yöneticilik kaldırılsın mı?',
-  'connect.administrator_revoke_message':
+  'connect.administrator_revoke_title':
     '{{name}} adlı katılımcının yönetici izinleri kaldırılsın mı?',
+  'connect.administrator_revoke_message': 'Bu işlem katılımcıyı odadan çıkarmaz.',
   'connect.permissions_title': '{{name}} adlı katılımcının izinleri',
   'connect.permission_media_add': 'Medya yönetimi',
   'connect.permission_playback_control': 'Oynatmayı kontrol etme',
@@ -325,11 +329,12 @@ const tr: Record<I18nKey, string> = {
   'connect.generating_qr': 'QR kodu oluşturuluyor...',
   'connect.qr_load_failed': 'QR kodu yüklenemedi',
   'connect.kick_title': 'Cihazı odadan çıkar',
+  'connect.kick_member_title': 'Katılımcıyı odadan çıkar',
   'connect.kick_message': '{{name}} odadan çıkarılsın mı?',
   'connect.kick_yes': 'Çıkar',
   'connect.kick_no': 'Hayır',
   'connect.kicked_title': 'Odadan çıkarıldın',
-  'connect.kicked_message': 'Oda sahibi seni odadan çıkardı.',
+  'connect.kicked_message': 'Oda sahibi veya bir yönetici seni bu odadan çıkardı.',
   'connect.copy_invite_link': 'Daveti kopyala',
   'connect.link_copied': 'Davet bağlantısı kopyalandı',
   'connect.room_password_title': 'Oda şifresi',
@@ -608,6 +613,9 @@ const tr: Record<I18nKey, string> = {
   'toast.devices_disconnected': '{{count}} cihazın bağlantısı koptu',
   'toast.device_conn_error': '{{name}} bağlantı hatası',
   'toast.device_kicked': '{{name}} odadan çıkarıldı',
+  'toast.physical_device_kicked': '{{name}} odadan çıkarıldı',
+  'toast.already_left_room': 'Odadan zaten ayrıldı',
+  'toast.administrator_already_revoked': 'Yönetici yetkisi zaten geri alınmış',
   'toast.remote_decode_device_wait':
     'Bir cihaz medyayı çözemedi\nDiğer cihazlarda oynatma devam ediyor',
   'toast.invite_code_info': '{{count}} cihaz | Kod: {{code}}',

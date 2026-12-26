@@ -33,11 +33,13 @@ import {
   handleAdminTranslationCommunityRequest,
 } from './translation-community.ts';
 import {
+  accountSignInProblemPage,
   cleanupDeletedAccountSessions,
   cleanupPendingAccountDeletions,
   cleanupExpiredAccountSessions,
   handleAccountAuthRequest,
   isAccountAuthConfigured,
+  isAccountSignInPagePath,
   recordAccountProRoomLink,
   retireAccountProRoomLinkForAccount,
   retireAccountProRoomLinkBatch,
@@ -1213,7 +1215,10 @@ async function handleProRoomFacade(request: Request, env: AppEnv, url: URL) {
       if (isProRoomGeneration(recordedRoomGeneration)) {
         await repairUnforwardedAccountProRoomLink(env, roomCode, recordedRoomGeneration);
       }
-      if (accountRequired) {
+      // A lease renewal forwarded without its assertion reads as a sign-out in
+      // the room. A failed read is not one: say so, and the App keeps the rest
+      // of its lease and asks again.
+      if (accountRequired || upstreamPath === accountLeaseAssertionPath) {
         return json({ error: 'PRO_ROOM_ACCOUNT_ASSERTION_UNAVAILABLE' }, 503);
       }
       // PIN sessions keep optional account linking. An identity-store outage
@@ -5505,11 +5510,19 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
   if (!normalizedNickname || !nicknameKey) return null;
   const db = env.MUSIXQUARE_AUTH_DB;
   if (!db?.prepare) throw new Error('Account store unavailable');
+  // The exact stored name goes first: a key saved before the comparison left
+  // out selectors can still have its earlier form, and then the current key
+  // finds nobody or another account whose name only looks the same.
   const statement = db
     .prepare(
-      `SELECT account.account_id, account.nickname, account.nickname_key
+      `SELECT account.account_id, account.nickname
          FROM mxqr_accounts AS account
-        WHERE account.nickname_key = ?1
+        WHERE account.account_id = (
+            SELECT named.account_id FROM mxqr_accounts AS named
+             WHERE named.nickname = ?2 OR named.nickname_key = ?1
+             ORDER BY named.nickname = ?2 DESC
+             LIMIT 1
+          )
           AND account.status = 'active'
           AND account.profile_complete = 1
           AND account.nickname IS NOT NULL
@@ -5519,19 +5532,17 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
           )
         LIMIT 1`,
     )
-    .bind(nicknameKey);
+    .bind(nicknameKey, normalizedNickname);
   const row =
     typeof statement.first === 'function'
       ? await statement.first<{
           account_id: unknown;
           nickname: unknown;
-          nickname_key: unknown;
         }>()
       : (
           await statement.all<{
             account_id: unknown;
             nickname: unknown;
-            nickname_key: unknown;
           }>()
         ).results[0] || null;
   const storedNickname = normalizeAccountNickname(row?.nickname);
@@ -5539,7 +5550,6 @@ async function resolveActiveOwnerTransferTarget(env: AppEnv, targetReference: un
     typeof row?.account_id !== 'string' ||
     !ACCOUNT_ID_RE.test(row.account_id) ||
     !storedNickname ||
-    row?.nickname_key !== nicknameKey ||
     accountNicknameKey(storedNickname) !== nicknameKey
   ) {
     return null;
@@ -17162,7 +17172,10 @@ export default {
       if (maintenance.state?.enabled) {
         return withSecurityHeaders(
           serviceMaintenanceResponse(request, maintenance.state, {
-            format: url.pathname.startsWith('/api/') ? 'json' : 'html',
+            format:
+              url.pathname.startsWith('/api/') && !isAccountSignInPagePath(url.pathname)
+                ? 'json'
+                : 'html',
           }),
         );
       }
@@ -17206,6 +17219,11 @@ export default {
         rateLimit = 600;
       }
       if (!(await checkRateLimit(request, rateKey, rateLimit, rateWindowSeconds))) {
+        if (isAccountSignInPagePath(url.pathname)) {
+          return withSecurityHeaders(
+            accountSignInProblemPage('error', 429, { 'Retry-After': String(rateWindowSeconds) }),
+          );
+        }
         return json({ error: 'AUTH_RATE_LIMITED' }, 429, {
           'Retry-After': String(rateWindowSeconds),
         });

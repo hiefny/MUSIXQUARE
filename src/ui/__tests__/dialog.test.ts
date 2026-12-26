@@ -563,6 +563,98 @@ describe('Dialog System', () => {
       await expect(promise).resolves.toEqual({ action: 'ok', inputValue: 'Studio3' });
     });
 
+    it('stays open and locked while the value is saved, and keeps a refused value', async () => {
+      const { offerBackToTopWindow, __resetModalStackForTests } = await import('../dom.ts');
+      const { showDialog } = await import('../dialog.ts');
+      __resetModalStackForTests();
+      const answers: ((refusal: (() => string) | null) => void)[] = [];
+      const submit = vi.fn(
+        () => new Promise<(() => string) | null>((resolve) => answers.push(resolve)),
+      );
+      const promise = showDialog({
+        title: 'Nickname',
+        secondaryText: 'Cancel',
+        inputField: {
+          defaultValue: 'Studio3',
+          hint: 'Use up to 12 characters',
+          validator: () => null,
+          submit,
+        },
+      });
+      vi.advanceTimersByTime(10);
+      const overlay = document.getElementById('dialog-overlay')!;
+      const ok = document.getElementById('btn-dialog-ok') as HTMLButtonElement;
+      const cancel = document.getElementById('btn-dialog-secondary') as HTMLButtonElement;
+      const input = document.querySelector<HTMLElement>('.dialog-input')!;
+      const hint = document.getElementById('dialog-input-hint')!;
+      // jsdom does not focus an editable element by itself.
+      input.tabIndex = 0;
+      const type = () => {
+        const event = new InputEvent('beforeinput', { data: 'x', cancelable: true });
+        input.dispatchEvent(event);
+        return !event.defaultPrevented;
+      };
+
+      ok.focus();
+      ok.click();
+      expect(submit).toHaveBeenCalledExactlyOnceWith('Studio3');
+      expect(hint.textContent).toBe('common.wait');
+      expect([ok.disabled, cancel.disabled]).toEqual([true, true]);
+      expect(type()).toBe(false);
+      // Neither a second Enter, Cancel nor Back ends or repeats the save.
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      cancel.click();
+      expect(offerBackToTopWindow().handled).toBe(true);
+      expect(submit).toHaveBeenCalledOnce();
+      expect(overlay.classList.contains('show')).toBe(true);
+
+      answers[0]!(() => 'That nickname is already in use');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(overlay.classList.contains('show')).toBe(true);
+      expect(input.textContent).toBe('Studio3');
+      expect(hint.textContent).toBe('That nickname is already in use');
+      expect(hint.classList.contains('error')).toBe(true);
+      expect([ok.disabled, cancel.disabled]).toEqual([false, false]);
+      expect(document.activeElement).toBe(input);
+      expect(type()).toBe(true);
+
+      ok.click();
+      expect(hint.classList.contains('error')).toBe(false);
+      answers[1]!(null);
+      await expect(promise).resolves.toEqual({ action: 'ok', inputValue: 'Studio3' });
+      expect(overlay.classList.contains('show')).toBe(false);
+      expect([ok.disabled, cancel.disabled]).toEqual([false, false]);
+      vi.advanceTimersByTime(10);
+    });
+
+    it('closes a dialog that is saving when its signal aborts, and leaves the next one alone', async () => {
+      const { showDialog, closeDialog } = await import('../dialog.ts');
+      const controller = new AbortController();
+      let answer!: (refusal: string | null) => void;
+      const first = showDialog({
+        inputField: {
+          defaultValue: 'Studio3',
+          submit: () => new Promise<string | null>((resolve) => (answer = resolve)),
+        },
+        signal: controller.signal,
+      });
+      vi.advanceTimersByTime(10);
+      const ok = document.getElementById('btn-dialog-ok') as HTMLButtonElement;
+      ok.click();
+      controller.abort();
+      await expect(first).resolves.toEqual({ action: 'superseded', inputValue: 'Studio3' });
+
+      const next = showDialog({ message: 'Next' });
+      vi.advanceTimersByTime(10);
+      expect(ok.disabled).toBe(false);
+      answer(null);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(document.getElementById('dialog-overlay')!.classList.contains('show')).toBe(true);
+      closeDialog('close');
+      await expect(next).resolves.toEqual({ action: 'close' });
+      vi.advanceTimersByTime(10);
+    });
+
     it('marks both PIN halves invalid under a refused PIN until a digit is typed', async () => {
       const { showDialog, closeDialog } = await import('../dialog.ts');
       const promise = showDialog({

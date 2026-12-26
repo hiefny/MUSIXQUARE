@@ -7,9 +7,11 @@ import { t } from '../../i18n/index.ts';
 import { clearAllManagedTimers } from '../../core/timers.ts';
 import type { ConnectedPeer, DataConnection } from '../../types/index.ts';
 import type { StandardRoomMemberIdentity } from '../transport/types.ts';
+import { t } from '../../i18n/index.ts';
 import { isCoordinator } from '../../rooms/authority.ts';
 import { STANDARD_ROOM_OWNER_PRODUCT_CAPABILITIES } from '../standard-room-authority.ts';
 import { JOIN_BOOTSTRAP_TIMEOUT_MS } from '../join-bootstrap.ts';
+import { initHeartbeatMonitor, recordPeerHeartbeat } from '../heartbeat-monitor.ts';
 
 const mocks = vi.hoisted(() => ({
   showToast: vi.fn(),
@@ -2054,6 +2056,209 @@ describe('standard-room account authority', () => {
     vi.advanceTimersByTime(300);
     expect(first.close).toHaveBeenCalled();
     expect(second.close).not.toHaveBeenCalled();
+  });
+});
+
+describe('removal notices', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setState('setup.sessionStarted', true);
+  });
+
+  afterEach(() => {
+    clearAllManagedTimers();
+    vi.useRealTimers();
+  });
+
+  const otherDeviceName = (code: string) => t('connect.device_label_other', { code });
+
+  function joinGuest(peerId: string, bootstrapId = BOOTSTRAP_ID_A): FiringConn {
+    const conn = makeVerifiedIncomingConn(peerId);
+    handleHostIncomingConnection(conn);
+    completeStandardJoin(conn, bootstrapId);
+    mocks.showToast.mockClear();
+    return conn;
+  }
+
+  it.each([
+    [
+      'a member',
+      () => {
+        bus.emit('network:request-kick-standard-room-member', {
+          memberId: verifiedIdentity().memberId,
+        });
+      },
+      () => t('toast.device_kicked', { name: 'Minsu' }),
+    ],
+    [
+      'one device',
+      () => {
+        bus.emit('network:request-kick-standard-room-device', { peerId: 'removed-device' });
+      },
+      () => t('toast.physical_device_kicked', { name: otherDeviceName('VICE') }),
+    ],
+  ])('tells the host once that it removed %s', (_label, remove, notice) => {
+    const conn = joinGuest('removed-device');
+
+    remove();
+    vi.advanceTimersByTime(300);
+    conn.fire('close');
+
+    expect(mocks.showToast.mock.calls).toEqual([[notice()]]);
+  });
+
+  it('removes an administrator without a second notice about the permission', () => {
+    const conn = joinGuest('removed-device');
+    const { memberId } = verifiedIdentity();
+    bus.emit('network:grant-standard-room-administrator', { memberId });
+    conn.send.mockClear();
+
+    bus.emit('network:request-kick-standard-room-member', { memberId });
+
+    const types = conn.send.mock.calls.map(([message]) => (message as { type: string }).type);
+    expect(conn.send).toHaveBeenCalledWith({ type: MSG.OPERATOR_REVOKE, silent: true });
+    expect(types.indexOf(MSG.OPERATOR_REVOKE)).toBeLessThan(types.indexOf(MSG.KICK_DEVICE));
+    expect(types.filter((type) => type === MSG.OPERATOR_REVOKE)).toHaveLength(1);
+    // Requests in the moment before the close are refused.
+    expect(getState('network.connectedPeers')[0]).toMatchObject({ isOp: false });
+  });
+
+  it.each(['network:kick-device', 'network:kick-physical-device'] as const)(
+    'leaves the notice of an administrator’s removal to that administrator (%s)',
+    (event) => {
+      const conn = joinGuest('removed-device');
+
+      bus.emit(event, 'removed-device');
+      conn.fire('error', new Error('channel closed'));
+
+      expect(conn.send).toHaveBeenCalledWith({ type: MSG.KICK_DEVICE });
+      expect(mocks.showToast).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not call people disconnected when a new PIN sends them out', () => {
+    const conn = joinGuest('removed-device');
+
+    bus.emit('network:room-pin-revoke-present', 'room-pin-changed');
+    conn.fire('close');
+
+    expect(mocks.showToast).not.toHaveBeenCalled();
+  });
+
+  it('still announces a removed person who comes back and then loses the connection', () => {
+    const removed = joinGuest('removed-device');
+    bus.emit('network:request-kick-standard-room-device', { peerId: 'removed-device' });
+    removed.fire('close');
+    const back = joinGuest('removed-device', BOOTSTRAP_ID_B);
+
+    back.fire('close');
+
+    expect(mocks.showToast.mock.calls).toEqual([
+      [t('toast.device_disconnected', { name: 'Minsu' })],
+    ]);
+  });
+});
+
+describe('departure notices', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setState('setup.sessionStarted', true);
+  });
+
+  afterEach(() => {
+    clearAllManagedTimers();
+    vi.useRealTimers();
+  });
+
+  const deviceName = (code: string) => t('connect.device_label_other', { code });
+
+  function join(peerId: string, bootstrapId: string, identity = verifiedIdentity()): FiringConn {
+    const conn = makeVerifiedIncomingConn(peerId, identity);
+    handleHostIncomingConnection(conn);
+    completeStandardJoin(conn, bootstrapId);
+    return conn;
+  }
+
+  function leaveRows(conn: FiringConn): unknown[] {
+    return conn.send.mock.calls
+      .map(([message]) => message as { i18nKey?: string })
+      .filter((message) => message.i18nKey === 'chat.peer_disconnected');
+  }
+
+  it.each([
+    ['close', 'toast.device_disconnected'],
+    ['error', 'toast.device_conn_error'],
+  ] as const)(
+    'names only the device while the person is still here on another one (%s)',
+    (event, toastKey) => {
+      const laptop = join('laptop-AB12', BOOTSTRAP_ID_A);
+      const phone = join('phone-CD34', BOOTSTRAP_ID_B);
+      mocks.showToast.mockClear();
+
+      laptop.fire(event, new Error('gone'));
+      expect(mocks.showToast.mock.calls).toEqual([[t(toastKey, { name: deviceName('AB12') })]]);
+      expect(leaveRows(phone)).toEqual([]);
+
+      mocks.showToast.mockClear();
+      phone.fire(event, new Error('gone'));
+      expect(mocks.showToast.mock.calls).toEqual([[t(toastKey, { name: 'Minsu' })]]);
+    },
+  );
+
+  it('does not tell the host that the host lost the connection', () => {
+    setAuthenticatedPhysicalHost(verifiedIdentity());
+    const laptop = join('laptop-AB12', BOOTSTRAP_ID_A);
+    mocks.showToast.mockClear();
+
+    laptop.fire('close');
+
+    expect(mocks.showToast.mock.calls).toEqual([
+      [t('toast.device_disconnected', { name: deviceName('AB12') })],
+    ]);
+  });
+
+  it('announces a guest whose App stopped answering once, as any lost connection', () => {
+    const other = join(
+      'other-device',
+      BOOTSTRAP_ID_A,
+      verifiedIdentity('member_zyxwvutsrqponmlkjihgfe', 'Jisu', 2),
+    );
+    const frozen = join('frozen-device', BOOTSTRAP_ID_B);
+    // Both links still look alive, as when only the App on the other side stopped.
+    for (const conn of [other, frozen]) {
+      Object.assign(conn, { peerConnection: { connectionState: 'connected' } });
+    }
+    mocks.showToast.mockClear();
+    initHeartbeatMonitor();
+
+    vi.advanceTimersByTime(80_000);
+    recordPeerHeartbeat(other);
+    vi.advanceTimersByTime(20_000);
+    expect(getState('network.connectedPeers').map((peer) => peer.id)).toEqual(['other-device']);
+    frozen.fire('close');
+
+    expect(mocks.showToast.mock.calls).toEqual([
+      [t('toast.device_disconnected', { name: 'Minsu' })],
+    ]);
+    expect(leaveRows(other)).toHaveLength(1);
+  });
+});
+
+describe('a guest that carries the host id', () => {
+  it('is closed before it can enter the device list', () => {
+    const guest = makeIncomingConn('guest-honest');
+    handleHostIncomingConnection(guest);
+    const listUpdate = vi.fn();
+    const stop = bus.on('network:device-list', listUpdate);
+
+    const impostor = makeIncomingConn('host-1');
+    handleHostIncomingConnection(impostor);
+    completeStandardJoin(impostor);
+    stop();
+
+    expect(impostor.close).toHaveBeenCalledOnce();
+    expect(listUpdate).not.toHaveBeenCalled();
+    expect(getState('network.connectedPeers').map((peer) => peer.id)).toEqual(['guest-honest']);
   });
 });
 

@@ -6006,6 +6006,10 @@ export class MusixquareRoom {
     if (isProNamespaceRoomCode(roomId)) {
       return json({ error: 'ROOM_RESERVED' }, 403);
     }
+    // The room code is the host's own id for everyone in the room.
+    if (role === 'guest' && peerId === roomId) {
+      return json({ error: 'Bad request' }, 400);
+    }
     if (!this.rememberStandardRoomId(roomId)) {
       return json({ error: 'ROOM_STATE_INVALID' }, 409);
     }

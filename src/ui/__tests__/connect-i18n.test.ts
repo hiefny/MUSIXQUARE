@@ -1401,8 +1401,8 @@ describe('connect i18n refresh', () => {
 
     expect(kickButtons[0]?.getAttribute('aria-label')).toBe('Friend 님 내보내기');
     expect(mockedShowDialog).toHaveBeenCalledWith({
-      title: '기기 내보내기',
-      message: 'Friend 님과 연결된 모든 기기를 내보낼까요?',
+      title: '참여자 내보내기',
+      message: 'Friend 님의 기기를 모두 내보낼까요?',
       buttonText: '내보내기',
       secondaryText: '취소',
     });
@@ -1893,6 +1893,199 @@ describe('keyboard place in the member lists', () => {
   });
 });
 
+describe('a member change confirmed after its reason is gone', () => {
+  const row = (id: string, joinOrder: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    label: joinOrder === 0 ? 'Host' : `Peer ${joinOrder}`,
+    joinOrder,
+    status: 'connected',
+    isHost: joinOrder === 0,
+    isOp: joinOrder === 0,
+    ...extra,
+  });
+  const show = (...rows: ReturnType<typeof row>[]) =>
+    bus.emit('network:device-list-update', [row('host-device', 0), ...rows]);
+  const press = (selector: string) => {
+    let confirm!: () => void;
+    mockedShowDialog.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          confirm = () => resolve({ action: 'ok' });
+        }),
+    );
+    document.querySelector<HTMLButtonElement>(selector)!.click();
+    return confirm;
+  };
+  const expectToast = (text: string) =>
+    vi.waitFor(() => expect(vi.mocked(showToast)).toHaveBeenCalledExactlyOnceWith(text));
+  const KICK = '#connect-device-list .btn-kick-device';
+  const REVOKE = '#connect-administrator-list .administrator-action-button.revoke';
+
+  function enterProRoom(): void {
+    setState('network.appRole', 'guest');
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['members.manage', 'room.configure'],
+    });
+  }
+
+  beforeEach(() => {
+    setState('network.appRole', 'host');
+    setState('network.myId', 'host-device');
+    initConnect();
+  });
+
+  it('says that the person left, and leaves whoever has the same number now alone', async () => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    show(row('first-visit', 1));
+    const confirm = press(KICK);
+    show(row('second-visit', 1));
+    confirm();
+
+    await expectToast(t('toast.already_left_room'));
+    expect(requestKick).not.toHaveBeenCalled();
+  });
+
+  it('still removes a person who signed in on the same connection meanwhile', async () => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    show(row('one-visit', 1));
+    const confirm = press(KICK);
+    show(row('one-visit', 1, { memberId: 'signed-in-member', isAuthenticated: true }));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(requestKick).toHaveBeenCalledExactlyOnceWith({ memberId: 'signed-in-member' }),
+    );
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['one device', ['one-visit'], []],
+    ['another device gone', ['one-visit', 'two-visit'], ['two-visit']],
+  ])('still removes a person who signed out meanwhile with %s', async (_name, before, gone) => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    const signedIn = { memberId: 'signed-in-member', isAuthenticated: true };
+    show(...before.map((id, index) => row(id, index + 1, signedIn)));
+    const confirm = press(KICK);
+    show(row('one-visit', 1), ...gone.map((id) => row(id, 2, { status: 'disconnected' })));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(requestKick).toHaveBeenCalledExactlyOnceWith({ memberId: 'peer:one-visit' }),
+    );
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+  });
+
+  it('still removes a PRO-room person who signed out on the same connection meanwhile', async () => {
+    enterProRoom();
+    show(row('one-visit', 1, { memberId: 'signed-in-member', isAuthenticated: true }));
+    const confirm = press(KICK);
+    show(row('one-visit', 1, { memberId: 'anonymous-member', isAuthenticated: false }));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(mockedKickActiveProRoomMember).toHaveBeenCalledExactlyOnceWith('anonymous-member'),
+    );
+    expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+  });
+
+  it('removes the signed-in person, not a device that signed out meanwhile', async () => {
+    const requestKick = vi.fn();
+    bus.on('network:request-kick-standard-room-member', requestKick);
+    const signedIn = { memberId: 'signed-in-member', isAuthenticated: true };
+    show(row('one-visit', 1, signedIn), row('two-visit', 2, signedIn));
+    const confirm = press(KICK);
+    show(row('one-visit', 1), row('two-visit', 2, signedIn));
+    confirm();
+
+    await vi.waitFor(() =>
+      expect(requestKick).toHaveBeenCalledExactlyOnceWith({ memberId: 'signed-in-member' }),
+    );
+  });
+
+  it('says that the right to remove people is gone', async () => {
+    enterProRoom();
+    show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));
+    const confirm = press(KICK);
+    setState('room.context', { ...getState('room.context'), capabilities: [] });
+    confirm();
+
+    await expectToast(t('toast.member_management_required'));
+    expect(mockedKickActiveProRoomMember).not.toHaveBeenCalled();
+  });
+
+  it('says that a Standard-room administrator was revoked already', async () => {
+    const requestRevoke = vi.fn();
+    bus.on('network:revoke-standard-room-administrator', requestRevoke);
+    show(row('admin-device', 1, { isOp: true }));
+    const confirm = press(REVOKE);
+    confirm();
+
+    await expectToast(t('toast.administrator_already_revoked'));
+    expect(requestRevoke).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['PARTICIPANT_NOT_FOUND', 404, 'toast.already_left_room'],
+    ['PERSISTENCE_UNAVAILABLE', 503, 'error.network_generic'],
+  ] as const)('explains the refused removal %s', async (code, status, key) => {
+    enterProRoom();
+    mockedKickActiveProRoomMember.mockRejectedValueOnce(new ProRoomApiError(code, status));
+    show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));
+    press(KICK)();
+
+    await expectToast(t(key));
+  });
+
+  it('explains a PRO grant for a person who just left and a revoke that was already done', async () => {
+    enterProRoom();
+    const permissions = {
+      'media.add': true,
+      'playback.control': true,
+      'members.kick': true,
+      'chat.notice': true,
+    };
+    // The room's directory is read again when the room context changes.
+    await vi.waitFor(() => expect(mockedGetActiveProRoomAdministrators).toHaveBeenCalled());
+    bus.emit('pro-room:administrators-updated', [
+      {
+        memberId: 'admin-member',
+        memberDisplayNumber: 2,
+        isAuthenticated: true,
+        displayName: 'Admin',
+        role: 'administrator',
+        permissions,
+        inheritedPermissions: [],
+        onlineDeviceCount: 1,
+      } as unknown as ProRoomAdministrator,
+    ]);
+    show(row('friend-device', 1, { memberId: 'friend-member', isAuthenticated: true }));
+
+    mockedUpdateActiveProRoomAdministrator.mockRejectedValueOnce(
+      new ProRoomApiError('MEMBER_NOT_FOUND', 404),
+    );
+    document
+      .querySelector<HTMLButtonElement>('#connect-device-list .administrator-state-button.grant')!
+      .click();
+    await expectToast(t('toast.already_left_room'));
+
+    vi.mocked(showToast).mockClear();
+    mockedRevokeActiveProRoomAdministrator.mockRejectedValueOnce(
+      new ProRoomApiError('ADMINISTRATOR_NOT_FOUND', 404),
+    );
+    press(REVOKE)();
+    await expectToast(t('toast.administrator_already_revoked'));
+  });
+});
+
 describe('member-level connection and administrator UI', () => {
   it('gives mobile and desktop member/admin names their Han order', () => {
     setState('network.appRole', 'host');
@@ -2000,6 +2193,70 @@ describe('member-level connection and administrator UI', () => {
       'iOS-enhet (0002)',
       'Annan enhet (0003)',
     ]);
+  });
+
+  it.each([
+    [9, undefined],
+    [12, '2'],
+    [100, '3'],
+  ])('sizes every number of the list for the longest one, #%i', (longest, digits) => {
+    initConnect();
+    const show = (memberDisplayNumber: number) =>
+      bus.emit(
+        'network:device-list-update',
+        [3, memberDisplayNumber].map((number, index) => ({
+          id: `device-${number}`,
+          label: `Friend ${number}`,
+          joinOrder: index + 1,
+          status: 'connected',
+          isHost: false,
+          isOp: false,
+          memberId: `member-${number}`,
+          memberDisplayNumber: number,
+          isAuthenticated: true,
+        })),
+      );
+    show(longest);
+    const list = document.getElementById('connect-device-list')!;
+    expect(list.dataset.orderDigits).toBe(digits);
+    expect(list.querySelectorAll('.d-order')).toHaveLength(2);
+
+    show(4);
+    expect(list.dataset.orderDigits).toBeUndefined();
+  });
+
+  it('asks once, with the name, before it revokes an administrator', async () => {
+    setState('network.appRole', 'host');
+    initConnect();
+    bus.emit(
+      'network:device-list-update',
+      ['Host', 'Admin'].map((label, joinOrder) => ({
+        id: `device-${joinOrder}`,
+        label,
+        joinOrder,
+        status: 'connected',
+        isHost: joinOrder === 0,
+        isOp: true,
+      })),
+    );
+    mockedShowDialog.mockClear();
+    mockedShowDialog.mockResolvedValueOnce({ action: 'cancel' } as DialogResult);
+
+    document
+      .querySelector<HTMLButtonElement>(
+        '#connect-administrator-list .administrator-action-button.revoke',
+      )!
+      .click();
+
+    await vi.waitFor(() => expect(mockedShowDialog).toHaveBeenCalledOnce());
+    const { title, message } = mockedShowDialog.mock.calls[0]![0] as {
+      title: string;
+      message: string;
+    };
+    expect(title).toBe(t('connect.administrator_revoke_title', { name: 'Admin' }));
+    expect(title).toContain('Admin');
+    expect(message).toBe(t('connect.administrator_revoke_message'));
+    expect(message).not.toContain('Admin');
   });
 
   it('keeps the current member blue without a display-row background', async () => {
@@ -2610,7 +2867,9 @@ describe('member-level connection and administrator UI', () => {
       ),
     );
     resolveOfflineDialog({ action: 'ok' });
-    await Promise.resolve();
+    await vi.waitFor(() =>
+      expect(vi.mocked(showToast)).toHaveBeenCalledExactlyOnceWith(t('toast.already_left_room')),
+    );
     expect(requestExactKick).toHaveBeenCalledTimes(1);
 
     bus.emit('network:device-list-update', devices);
@@ -4851,6 +5110,30 @@ describe('administrator permission operation ownership', () => {
     open();
     return { context, administrators, open };
   }
+
+  it('marks a permission list that continues below, and starts it at the top', () => {
+    const dialog = document.getElementById('administrator-permissions-dialog')!;
+    const list = document.createElement('div');
+    list.className = 'administrator-permissions-list';
+    dialog.append(list);
+    let visible = 120;
+    Object.defineProperty(list, 'scrollHeight', { get: () => 200 });
+    Object.defineProperty(list, 'clientHeight', { get: () => visible });
+    list.scrollTop = 80;
+
+    startPermissionDraft();
+    expect(list.scrollTop).toBe(0);
+    expect([...list.classList]).toContain('can-scroll-down');
+
+    list.scrollTop = 80;
+    list.dispatchEvent(new Event('scroll'));
+    expect([...list.classList]).toContain('can-scroll-up');
+    expect([...list.classList]).not.toContain('can-scroll-down');
+
+    visible = 200;
+    window.dispatchEvent(new Event('resize'));
+    expect([...list.classList]).toEqual(['administrator-permissions-list']);
+  });
 
   it('waits for the permissions fade and cancels a superseded close on reopen', async () => {
     const { open } = startPermissionDraft();

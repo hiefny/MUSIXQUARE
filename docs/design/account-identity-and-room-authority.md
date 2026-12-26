@@ -97,7 +97,7 @@ unchanged session read is never treated as a new write.
 
 New and changed nicknames cannot contain Unicode whitespace and are globally
 unique by a server-owned comparison key (`NFKC -> fixed-locale lowercase ->
-NFC`). The original NFC display form and casing are retained. A partial unique
+NFC`, without variation selectors, emoji tags, and joiners). The original NFC display form and casing are retained. A partial unique
 D1 index, rather than an availability check in the browser, serializes competing
 claims. Deleting an account releases its nickname. The product does not expose a
 public nickname directory or availability endpoint, and neither a nickname nor

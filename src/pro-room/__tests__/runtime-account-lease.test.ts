@@ -1,7 +1,12 @@
 /** @vitest-environment jsdom */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyAccountSession, setAccountAnonymous } from '../../account/state.ts';
+import * as accountApi from '../../account/api.ts';
+import {
+  applyAccountSession,
+  getAccountSnapshot,
+  setAccountAnonymous,
+} from '../../account/state.ts';
 import { bus } from '../../core/events.ts';
 import { createDefaultRoomEffectsState } from '../../core/room-effects.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
@@ -419,6 +424,13 @@ describe('PRO runtime account identity lease', { concurrent: false }, () => {
   );
 
   it('renews at 60 seconds, refreshes on visibility, and fails account authority closed', async () => {
+    const sessionRead = deferred<accountApi.AccountSessionResponse>();
+    const readSession = vi
+      .spyOn(accountApi, 'getAccountSession')
+      .mockReturnValue(sessionRead.promise);
+    const detach = vi
+      .spyOn(ProRoomApiClient.prototype, 'detachCurrentAccount')
+      .mockResolvedValue({ ok: true, detached: true, snapshot: detachedSnapshot() });
     const renew = vi
       .spyOn(ProRoomApiClient.prototype, 'renewCurrentAccountLease')
       .mockResolvedValueOnce({ leaseExpiresAtMs: Date.now() + 120_000 })
@@ -456,6 +468,43 @@ describe('PRO runtime account identity lease', { concurrent: false }, () => {
     await vi.waitFor(() => expect(renew).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(getState('room.context').capabilities).toEqual([]));
     expect(roomCapabilityStatus('asset.upload')).toBe('denied');
+    expect(detach).not.toHaveBeenCalled();
+    // The header stops showing the nickname of a login that is over, and the
+    // room is left as by any other sign-out.
+    sessionRead.resolve({
+      configured: true,
+      authenticated: false,
+      account: null,
+      statsScope: null,
+    });
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    await vi.waitFor(() => expect(detach).toHaveBeenCalledOnce());
+    expect(readSession).toHaveBeenCalledOnce();
+  });
+
+  it('gives account authority back on the next renewal when the refused login still lives', async () => {
+    vi.spyOn(accountApi, 'getAccountSession').mockResolvedValue({
+      configured: true,
+      authenticated: true,
+      account: { nickname: 'Minsu', profileComplete: true },
+      statsScope: 's'.repeat(43),
+    });
+    const renew = vi
+      .spyOn(ProRoomApiClient.prototype, 'renewCurrentAccountLease')
+      .mockRejectedValueOnce(new ProRoomApiError('ACCOUNT_SESSION_REQUIRED', 401));
+
+    await joinProRoom({ code: ROOM_CODE, pin: '12345678' });
+    await vi.waitFor(() => expect(getState('room.context').capabilities).toContain('queue.mutate'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(renew).toHaveBeenCalledOnce();
+    expect(getState('room.context').capabilities).toEqual([]);
+    expect(getAccountSnapshot().status).toBe('authenticated');
+
+    // The screen stayed on the whole time: no visibility change asks again.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(renew).toHaveBeenCalledTimes(2);
+    expect(getState('room.context').capabilities).toContain('queue.mutate');
+    expect(roomCapabilityStatus('asset.upload')).toBe('granted');
   });
 
   it('does not let unchanged account-session focus publications starve renewal', async () => {

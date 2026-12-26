@@ -4573,7 +4573,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.1em;
     line-height: 36px;
-    min-width: 136px;
+    /* The shown digits need 148px and the dots less, so the eye beside them
+       stays in place when it switches between the two. */
+    min-width: 150px;
     text-align: center;
   }
 
@@ -4627,12 +4629,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .room-password-refresh:not(:disabled):not([aria-disabled='true']):active {
     transform: scale(var(--press-scale));
-  }
-
-  @media (max-width: 420px) {
-    .room-password-code {
-      min-width: 132px;
-    }
   }
 
   /* Target only the very first section (Language) directly inside .tab-body */
@@ -5236,16 +5232,51 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     font-size: 14px;
     color: var(--text-muted);
     font-weight: var(--font-weight-unselected);
-    width: 24px;
+    width: var(--device-order-width, 24px);
     text-align: center;
     flex-shrink: 0;
   }
 
+  /* A list with a longer number gives every row one wider column, so the names
+     still start together, and the numbers end at the same gap before them. */
+  .device-list[data-order-digits='2'] {
+    --device-order-width: 28px;
+  }
+
+  .device-list[data-order-digits='3'] {
+    --device-order-width: 38px;
+  }
+
+  .device-list[data-order-digits] .d-order {
+    text-align: end;
+  }
+
   .d-actions {
+    --member-action-gap: 4px;
     display: flex;
-    gap: 4px;
+    gap: var(--member-action-gap);
     align-items: center;
     flex-shrink: 0;
+  }
+
+  /* The icons keep their size; what a finger can press is 44px high and
+     reaches halfway to the next button, so two targets never overlap.
+     Physical sides: the build lowers inline offsets to :is() rules, which
+     the oldest TV engines cannot parse. */
+  .d-actions > button,
+  .btn-kick-physical-device {
+    position: relative;
+  }
+
+  .d-actions > button::before,
+  .btn-kick-physical-device::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: calc(var(--member-action-gap, 8px) / -2);
+    left: calc(var(--member-action-gap, 8px) / -2);
+    height: 44px;
+    margin-top: -22px;
   }
 
   /* The device list opens and closes with the settings Advanced reveal
@@ -5257,7 +5288,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .device-sublist {
     list-style: none;
     padding: 0;
-    padding-inline-start: 56px;
+    /* In line with the names above: the row's edge, its number and its gap. */
+    padding-inline-start: calc(var(--device-order-width, 24px) + 32px);
     padding-inline-end: 16px;
     margin: 0;
     display: flex;
@@ -5295,9 +5327,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .device-sub-name {
     flex: 1;
     min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    /* The code at the end tells two devices apart, so a long name takes a
+       second line instead of losing it. */
+    line-height: 18px;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
     font-weight: var(--font-weight-unselected);
   }
@@ -5515,8 +5549,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       padding-inline: 8px;
     }
 
+    /* The crown grants at one tap, so it stands clear of the X. */
     .d-actions {
-      gap: 2px;
+      --member-action-gap: 8px;
     }
 
     .d-op-btn {
@@ -5524,7 +5559,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
 
     .device-sublist {
-      padding-inline-start: 40px;
+      padding-inline-start: calc(var(--device-order-width, 24px) + 16px);
       padding-inline-end: 8px;
     }
   }
@@ -6368,6 +6403,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     overflow-wrap: anywhere;
   }
 
+  .administrator-permissions-frame {
+    --language-list-fade-size: 28px;
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+  }
+
   .administrator-permissions-list {
     flex: 1 1 auto;
     min-height: 0;
@@ -6381,7 +6424,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     -webkit-overflow-scrolling: touch;
   }
 
-  .administrator-permissions-dialog > .cscroll-track {
+  .administrator-permissions-frame > .cscroll-track {
     right: 24px;
     z-index: 2;
   }
@@ -6911,6 +6954,28 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       max-height: var(--dialog-available-height);
     }
 
+    /* All four permissions show on a phone held sideways. The list keeps the
+       8px its focus outline needs at both ends. */
+    .dialog.administrator-permissions-dialog .administrator-permissions-header {
+      padding-block: 22px 8px;
+    }
+
+    .administrator-permissions-list {
+      padding-block: 8px;
+    }
+
+    .administrator-permission-row {
+      min-height: 44px;
+    }
+
+    .administrator-permissions-dialog .dialog-actions {
+      padding-block: 4px 22px;
+    }
+
+    .administrator-permissions-dialog .dialog-actions > button {
+      min-height: 48px;
+    }
+
     /* The signed-in view gives up empty space so that all three statistics
        show on a phone held sideways. The usual two rows of actions keep their
        size: they share the height of two 56px pills. Where a long language
@@ -6998,6 +7063,24 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
     html:not(.keyboard-open) .account-dialog-actions .dialog-primary,
     html:not(.keyboard-open) .account-dialog-actions .dialog-secondary {
+      min-height: 44px;
+    }
+
+    /* The permissions window takes the same pills. */
+    .dialog.administrator-permissions-dialog .administrator-permissions-header {
+      padding-block: 12px 4px;
+    }
+
+    .administrator-permissions-list {
+      gap: 0;
+    }
+
+    .administrator-permissions-dialog .dialog-actions {
+      padding-block: 0 12px;
+      gap: 6px;
+    }
+
+    .administrator-permissions-dialog .dialog-actions > button {
       min-height: 44px;
     }
   }
@@ -7783,6 +7866,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   .language-list.can-scroll-up ~ .language-list-edge-top,
   .language-list.can-scroll-down ~ .language-list-edge-bottom,
+  .administrator-permissions-list.can-scroll-up ~ .language-list-edge-top,
+  .administrator-permissions-list.can-scroll-down ~ .language-list-edge-bottom,
   .dialog-choice-list.can-scroll-up ~ .dialog-choice-edge-top,
   .dialog-choice-list.can-scroll-down ~ .dialog-choice-edge-bottom {
     opacity: 1;
@@ -8011,8 +8096,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     opacity: 1;
   }
 
-  /* A playlist a guest may not switch to, and Copy and Move until a playlist
-     is picked, look like the app's other controls that cannot be used yet. */
+  /* A playlist a guest may not switch to, Copy and Move until a playlist is
+     picked, the sign-in Retry while it reads, and a dialog's actions while its
+     value is saved, look like the app's other controls that cannot be used
+     yet. */
+  #dialog-overlay .dialog-actions button:disabled,
+  .account-dialog:not([aria-busy='true']) #btn-account-login-retry:disabled,
   .playlist-slot-option[aria-disabled='true'],
   .playlist-transfer-actions .dialog-primary:disabled {
     opacity: 0.5;

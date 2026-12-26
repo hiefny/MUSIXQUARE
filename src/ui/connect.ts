@@ -10,7 +10,7 @@ import { bus, createBusScope } from '../core/events.ts';
 import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { getState, setState } from '../core/state.ts';
 import { playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
-import { t } from '../i18n/index.ts';
+import { t, type I18nKey } from '../i18n/index.ts';
 import { renderLocalizedPlaceholder } from '../i18n/placeholder.ts';
 import { showDialog } from './dialog.ts';
 import { confirmLeaveSession } from './leave-session-confirmation.ts';
@@ -35,14 +35,18 @@ import {
 } from '../rooms/authority.ts';
 import { retryPeerSignalingConnection } from '../network/peer.ts';
 import { changeStandardRoomPin } from '../network/standard-room-pin.ts';
+import { ProRoomApiError } from '../pro-room/api-error.ts';
 import { normalizeProRoomPin } from '../pro-room/room-code.ts';
 import { restartProRoomTransportRecovery } from '../pro-room/transport-recovery.ts';
 import { requestAccountNicknameChange } from './account.ts';
 import { MATERIAL_ELASTIC_SPINNER_PARTS } from './material-elastic-spinner.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
+import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
 import { createRevealPanel, setRevealPanelOpen } from './reveal-panel.ts';
+import { deviceDisplayName } from '../rooms/device-name.ts';
 import { groupConnectedRoomMembers, type ConnectedRoomMember } from '../rooms/member-directory.ts';
+import { showRoomCapabilityRequired } from '../rooms/permission-feedback.ts';
 import type {
   DeviceInfo,
   DevicePlatform,
@@ -1338,6 +1342,29 @@ async function runMemberAction(action: string, run: () => Promise<void>): Promis
   }
 }
 
+/**
+ * A confirmation can outlive the reason for it. These say why nothing was done
+ * then: the server's "already gone" answers are not a network problem.
+ */
+const SETTLED_MEMBER_ACTION_TOAST: Readonly<Record<string, I18nKey>> = {
+  MEMBER_NOT_FOUND: 'toast.already_left_room',
+  PARTICIPANT_NOT_FOUND: 'toast.already_left_room',
+  ADMINISTRATOR_NOT_FOUND: 'toast.administrator_already_revoked',
+};
+
+function showMemberActionError(error: unknown): void {
+  const settled =
+    error instanceof ProRoomApiError ? SETTLED_MEMBER_ACTION_TOAST[error.code] : undefined;
+  showToast(t(settled ?? 'error.network_generic'));
+}
+
+/** The person became an administrator, or this device lost a right, while the dialog was open. */
+function showMemberActionRefused(): void {
+  if (!hasRoomCapability('members.manage')) showRoomCapabilityRequired('members.manage');
+  else if (_isProRoom()) showRoomCapabilityRequired('room.configure');
+  else showToast(t('toast.host_setting_required'));
+}
+
 // ─── Member lists: redraws and keyboard place ────────────────────
 // Every device-list message asks for a redraw, and most carry nothing new. A
 // list that already shows the same content stays as it is, so a press or a
@@ -1643,21 +1670,33 @@ async function confirmRevokeAdministrator(administrator: AdministratorView): Pro
   if (!_canManageAdministrators()) return;
   const pressedPlace = captureMemberListFocus();
   const result = await showDialog({
-    title: t('connect.administrator_revoke_title'),
-    message: t('connect.administrator_revoke_message', { name: administrator.displayName }),
+    title: t('connect.administrator_revoke_title', { name: administrator.displayName }),
+    message: t('connect.administrator_revoke_message'),
     buttonText: t('common.revoke'),
     secondaryText: t('common.cancel'),
   });
   // The dialog gave focus back already, unless the list was drawn again under it.
   restoreMemberListFocus(pressedPlace);
-  if (result.action !== 'ok' || !_canManageAdministrators()) return;
+  if (result.action !== 'ok') return;
+  if (!_canManageAdministrators()) {
+    showMemberActionRefused();
+    return;
+  }
+  // This host owns the Standard directory. A PRO room's server answers for its own.
+  if (
+    !_isProRoom() &&
+    !getState('network.standardRoomAdministrators').has(administrator.memberId)
+  ) {
+    showToast(t('toast.administrator_already_revoked'));
+    return;
+  }
   try {
     await runMemberAction(`revoke:${administrator.memberId}`, () =>
       revokeAdministrator(administrator.memberId),
     );
   } catch (error) {
     log.warn('[Connect] Could not revoke administrator', error);
-    showToast(t('error.network_generic'));
+    showMemberActionError(error);
   }
 }
 
@@ -1692,37 +1731,6 @@ function syncDeviceExpansionRoomBoundary(): void {
   if (_deviceExpansionRoomBoundary === boundary) return;
   _deviceExpansionRoomBoundary = boundary;
   _expandedDeviceMemberKeys.clear();
-}
-
-function shortDeviceCode(deviceId: string): string {
-  const compact = deviceId.replace(/[^A-Za-z0-9]/g, '');
-  return (compact.slice(-4) || deviceId.slice(-4) || '----').toUpperCase();
-}
-
-function devicePlatformName(platform: DevicePlatform | undefined): string | null {
-  switch (platform) {
-    case 'ios':
-      return 'iOS';
-    case 'android':
-      return 'Android';
-    case 'windows':
-      return 'Windows';
-    case 'macos':
-      return 'macOS';
-    case 'linux':
-      return 'Linux';
-    default:
-      return null;
-  }
-}
-
-function deviceDisplayName(device: DeviceInfo): string {
-  const platform = devicePlatformName(device.devicePlatform);
-  const code = shortDeviceCode(device.id);
-  // "Other" cannot stand where a brand name does: many languages would misspell it there.
-  return platform
-    ? t('connect.device_label', { platform, code })
-    : t('connect.device_label_other', { code });
 }
 
 function isAuthenticatedSiblingDevice(
@@ -1948,6 +1956,11 @@ function openAdministratorPermissionsDialog(administrator: AdministratorView): v
   overlay.classList.add('show');
   overlay.setAttribute('aria-hidden', 'false');
   syncOverlayState('administrator-permissions-overlay');
+  const list = overlay.querySelector<HTMLElement>('.administrator-permissions-list');
+  if (list) {
+    list.scrollTop = 0;
+    updateScrollEdges(list);
+  }
   queueMicrotask(() => {
     if (_permissionDialogGeneration !== generation || !overlay.classList.contains('show')) return;
     const firstEditableRow = permissionRows().find((row) => !row.disabled);
@@ -1985,7 +1998,7 @@ async function saveAdministratorPermissions(): Promise<void> {
     _permissionDialogBusy = false;
     dialog?.setAttribute('aria-busy', 'false');
     log.warn('[Connect] Could not update administrator permissions', error);
-    showToast(t('error.network_generic'));
+    showMemberActionError(error);
   }
 }
 
@@ -1993,6 +2006,8 @@ function initAdministratorPermissionsDialog(): void {
   const overlay = getUiElement('administrator-permissions-overlay');
   if (!overlay || _permissionDialogInitializedFor === overlay) return;
   _permissionDialogInitializedFor = overlay;
+  const list = overlay.querySelector<HTMLElement>('.administrator-permissions-list');
+  if (list) trackScrollEdges(list);
 
   permissionRows().forEach((row) => {
     row.addEventListener('click', () => {
@@ -2071,6 +2086,10 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
       .filter((administrator) => administrator.isOwner)
       .map((administrator) => administrator.memberId),
   );
+  const orderDigits = Math.max(
+    1,
+    ...members.map((member) => String(member.memberDisplayNumber).length),
+  );
   const content = memberListContent(devices, administrators);
   const focusedPlace = captureMemberListFocus();
   renderAdministratorLists(administrators, content);
@@ -2083,6 +2102,8 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
   containers.forEach((container) => {
     if (!claimMemberListRedraw(container, content)) return;
     container.setAttribute('role', 'list');
+    if (orderDigits > 1) container.dataset.orderDigits = String(orderDigits);
+    else delete container.dataset.orderDigits;
     container.replaceChildren();
 
     members.forEach((member, memberIndex) => {
@@ -2157,7 +2178,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
             runMemberAction(`grant:${authorityKey}`, () => grantAdministrator(member)).catch(
               (error) => {
                 log.warn('[Connect] Could not grant administrator', error);
-                showToast(t('error.network_generic'));
+                showMemberActionError(error);
               },
             );
           });
@@ -2205,7 +2226,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
               if (deviceExpansionRoomBoundary() !== renderBoundary) return;
               const pressedPlace = captureMemberListFocus();
               const result = await showDialog({
-                title: t('connect.kick_title'),
+                title: t('connect.kick_member_title'),
                 message: t('connect.kick_member_message', { name: member.label }),
                 buttonText: t('connect.kick_yes'),
                 secondaryText: t('common.cancel'),
@@ -2218,8 +2239,21 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                 _lastDeviceList,
                 getState('network.myId') || '',
               );
-              const latestMember = latestMembers.find((candidate) => candidate.key === member.key);
-              if (!latestMember) return;
+              const stillConnected = latestMembers.filter(({ status }) => status === 'connected');
+              // Signing in or out gives a person a new key while the connection stays.
+              // Never look for someone by name or number: another person can have both.
+              // Another account on the same connection is another person too.
+              const latestMember =
+                stillConnected.find((candidate) => candidate.key === member.key) ??
+                stillConnected.find(
+                  (candidate) =>
+                    !(member.isAuthenticated && candidate.isAuthenticated) &&
+                    candidate.deviceIds.some((id) => member.deviceIds.includes(id)),
+                );
+              if (!latestMember) {
+                showToast(t('toast.already_left_room'));
+                return;
+              }
               const administrator = _administratorsForMembers(latestMembers).find(
                 (candidate) => candidate.memberId === memberAuthorityKey(latestMember),
               );
@@ -2231,11 +2265,13 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                 )
               ) {
                 await runMemberAction(`kick:${member.key}`, () => kickRoomMember(latestMember));
+              } else {
+                showMemberActionRefused();
               }
             };
             confirmAndKickMember().catch((error) => {
               log.warn('[Connect] Could not remove member', error);
-              showToast(t('error.network_generic'));
+              showMemberActionError(error);
             });
           });
           actions.appendChild(kickBtn);
@@ -2313,11 +2349,11 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                   secondaryText: t('common.cancel'),
                 });
                 restoreMemberListFocus(pressedPlace);
-                if (
-                  result.action !== 'ok' ||
-                  !hasRoomCapability('members.manage') ||
-                  deviceExpansionRoomBoundary() !== renderBoundary
-                ) {
+                if (result.action !== 'ok' || deviceExpansionRoomBoundary() !== renderBoundary) {
+                  return;
+                }
+                if (!hasRoomCapability('members.manage')) {
+                  showMemberActionRefused();
                   return;
                 }
 
@@ -2337,6 +2373,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                   latestTarget.id === latestCurrentDeviceId ||
                   latestTarget.status !== 'connected'
                 ) {
+                  showToast(t('toast.already_left_room'));
                   return;
                 }
 
@@ -2375,6 +2412,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
                       latestIsRoomOwner ||
                       (latestIsAdministrator && !_canManageAdministrators())
                 ) {
+                  showMemberActionRefused();
                   return;
                 }
                 await runMemberAction(`kick-device:${latestTarget.id}`, () =>
@@ -2383,7 +2421,7 @@ function renderConnectDeviceList(list: readonly unknown[]): void {
               };
               confirmAndKickPhysicalDevice().catch((error) => {
                 log.warn('[Connect] Could not disconnect physical device', error);
-                showToast(t('error.network_generic'));
+                showMemberActionError(error);
               });
             });
             subrow.appendChild(kickDeviceBtn);

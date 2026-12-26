@@ -57,6 +57,9 @@ const fil: Record<I18nKey, string> = {
   'account.login_title': 'Mag-sign in',
   'account.login_cancelled': 'Kinansela ang pag-sign in',
   'account.login_failed': 'Hindi makapag-sign in\nPakisubukan muli',
+  'account.login_popup_blocked':
+    'Hinarangan ng browser mo ang window sa pag-sign in\nPayagan ang mga pop-up, saka subukan muli',
+  'account.session_ended': 'Natapos na ang pag-sign in mo\nMag-sign in ulit',
   'account.welcome_back': 'Maligayang pagbabalik\n{{name}}',
   'account.login_message':
     'Mag-sign in gamit ang Google para magamit ang parehong palayaw sa iba’t ibang kuwarto. Maaari kang magpatuloy nang hindi nagsa-sign in.',
@@ -66,6 +69,7 @@ const fil: Record<I18nKey, string> = {
   'account.privacy': 'Patakaran sa Privacy',
   'account.unavailable':
     'Pansamantalang hindi available ang pag-sign in. Maaari kang magpatuloy nang wala ito.',
+  'account.still_unavailable': 'Hindi pa rin available ang pag-sign in\nPakisubukan muli mamaya',
   'account.account_title': 'Account',
   'account.stats_sessions_label': 'Mga sinalihang session',
   'account.stats_listening_label': 'Oras ng pakikinig',
@@ -320,9 +324,8 @@ const fil: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Bigyan si {{name}} ng mga pahintulot ng administrator',
   'connect.kick_member_aria': 'Alisin si {{name}}',
   'connect.kick_device_aria': 'Alisin ang {{name}}',
-  'connect.administrator_revoke_title': 'Bawiin ang pagiging administrator?',
-  'connect.administrator_revoke_message':
-    'Bawiin ang mga pahintulot ng administrator kay {{name}}?',
+  'connect.administrator_revoke_title': 'Bawiin ang mga pahintulot ng administrator kay {{name}}?',
+  'connect.administrator_revoke_message': 'Hindi siya maaalis sa kuwarto.',
   'connect.permissions_title': 'Mga pahintulot ni {{name}}',
   'connect.permission_media_add': 'Pamahalaan ang media',
   'connect.permission_playback_control': 'Kontrol sa pag-play',
@@ -338,11 +341,12 @@ const fil: Record<I18nKey, string> = {
   'connect.generating_qr': 'Ginagawa ang QR code...',
   'connect.qr_load_failed': 'Hindi ma-load ang QR code',
   'connect.kick_title': 'Alisin ang device',
+  'connect.kick_member_title': 'Alisin ang kalahok',
   'connect.kick_message': 'Alisin ang {{name}} sa session?',
   'connect.kick_yes': 'Alisin',
   'connect.kick_no': 'Hindi',
   'connect.kicked_title': 'Inalis',
-  'connect.kicked_message': 'Inalis ka ng host sa session.',
+  'connect.kicked_message': 'Inalis ka sa kuwartong ito ng host o ng isang administrator.',
   'connect.copy_invite_link': 'Kopyahin ang link',
   'connect.link_copied': 'Nakopya ang link ng imbitasyon',
   'connect.room_password_title': 'Password ng kuwarto',
@@ -639,10 +643,13 @@ const fil: Record<I18nKey, string> = {
 
   // ─── Dynamic na notification ─────────────────────────────────────
   'toast.screensaver_youtube': 'Hindi magagamit ang screensaver habang nagpe-play ang YouTube',
-  'toast.device_disconnected': 'Nadiskonekta si {{name}}',
+  'toast.device_disconnected': 'Nadiskonekta: {{name}}',
   'toast.devices_disconnected': '{{count}} device ang nadiskonekta',
-  'toast.device_conn_error': 'May error sa koneksyon ni {{name}}',
+  'toast.device_conn_error': 'May error sa koneksyon: {{name}}',
   'toast.device_kicked': 'Inalis si {{name}}',
+  'toast.physical_device_kicked': 'Inalis ang {{name}}',
+  'toast.already_left_room': 'Nakaalis na sa kuwarto',
+  'toast.administrator_already_revoked': 'Nabawi na ang pahintulot ng administrator',
   'toast.remote_decode_device_wait':
     'Hindi na-decode ng isang device ang track na ito\nNagpapatuloy ang pag-play sa lahat ng iba pang device',
   'toast.invite_code_info': '{{count}} nakakonekta | Code {{code}}',

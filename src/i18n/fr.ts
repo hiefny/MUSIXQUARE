@@ -57,6 +57,9 @@ const fr: Record<I18nKey, string> = {
   'account.login_title': 'Se connecter',
   'account.login_cancelled': 'La connexion a été annulée',
   'account.login_failed': 'Connexion impossible\nRéessayez',
+  'account.login_popup_blocked':
+    'Le navigateur a bloqué la fenêtre de connexion\nAutorisez les fenêtres contextuelles, puis réessayez',
+  'account.session_ended': 'Votre connexion a expiré\nReconnectez-vous',
   'account.welcome_back': 'Ravi de vous revoir\n{{name}}',
   'account.login_message':
     'Connectez-vous avec Google pour conserver votre pseudo entre les salons. Vous pouvez continuer à utiliser MUSIXQUARE sans vous connecter.',
@@ -66,6 +69,7 @@ const fr: Record<I18nKey, string> = {
   'account.privacy': 'Confidentialité',
   'account.unavailable':
     'La connexion est temporairement indisponible. Vous pouvez continuer sans compte.',
+  'account.still_unavailable': 'La connexion est toujours indisponible\nRéessayez plus tard',
   'account.account_title': 'Compte',
   'account.stats_sessions_label': 'Salons rejoints',
   'account.stats_listening_label': 'Temps d’écoute',
@@ -316,8 +320,8 @@ const fr: Record<I18nKey, string> = {
   'connect.administrator_grant_aria': 'Accorder les droits d’administrateur à {{name}}',
   'connect.kick_member_aria': 'Expulser {{name}}',
   'connect.kick_device_aria': 'Expulser {{name}}',
-  'connect.administrator_revoke_title': 'Retirer les droits d’administrateur ?',
-  'connect.administrator_revoke_message': 'Retirer les droits d’administrateur de {{name}} ?',
+  'connect.administrator_revoke_title': 'Retirer les droits d’administrateur de {{name}} ?',
+  'connect.administrator_revoke_message': 'Cette personne ne sera pas expulsée du salon.',
   'connect.permissions_title': 'Droits de {{name}}',
   'connect.permission_media_add': 'Gérer les médias',
   'connect.permission_playback_control': 'Contrôler la lecture',
@@ -333,11 +337,12 @@ const fr: Record<I18nKey, string> = {
   'connect.generating_qr': 'Génération du code QR…',
   'connect.qr_load_failed': 'Impossible de charger le code QR',
   'connect.kick_title': 'Expulser un appareil',
+  'connect.kick_member_title': 'Expulser un participant',
   'connect.kick_message': 'Expulser {{name}} du salon ?',
   'connect.kick_yes': 'Expulser',
   'connect.kick_no': 'Non',
   'connect.kicked_title': 'Appareil expulsé',
-  'connect.kicked_message': 'L’hôte a déconnecté cet appareil du salon.',
+  'connect.kicked_message': 'L’hôte ou un administrateur vous a expulsé de ce salon.',
   'connect.copy_invite_link': 'Copier l’invitation',
   'connect.link_copied': 'Lien d’invitation copié',
   'connect.room_password_title': 'Mot de passe du salon',
@@ -583,10 +588,13 @@ const fr: Record<I18nKey, string> = {
   // Toast
   'toast.screensaver_youtube':
     'L’économiseur d’écran est indisponible pendant la lecture sur YouTube',
-  'toast.device_disconnected': 'Déconnexion de {{name}}',
+  'toast.device_disconnected': 'Déconnexion : {{name}}',
   'toast.devices_disconnected': '{{count}} appareils déconnectés',
-  'toast.device_conn_error': 'Erreur de connexion de {{name}}',
+  'toast.device_conn_error': 'Erreur de connexion : {{name}}',
   'toast.device_kicked': 'L’appareil {{name}} a été expulsé',
+  'toast.physical_device_kicked': '{{name}} a été expulsé',
+  'toast.already_left_room': 'A déjà quitté le salon',
+  'toast.administrator_already_revoked': 'Les droits d’administrateur ont déjà été retirés',
   'toast.remote_decode_device_wait':
     'Un appareil n’a pas pu décoder cette piste\nLa lecture continue pour les autres',
   'toast.invite_code_info': 'Appareils connectés : {{count}} | Code {{code}}',

@@ -5,13 +5,18 @@
     htmlLang: string,
     cancelled: string,
     error: string,
+    expired: string,
+    back: string,
   ];
   type CompletionTranslations = Readonly<Record<string, CompletionTranslation>> & {
     readonly en: CompletionTranslation;
   };
 
   const completionUrl = new URL(window.location.href);
-  const marker = completionUrl.searchParams.get('accountAuth');
+  // The App Worker draws this same window for a sign-in step that could not go
+  // back to the app (accountSignInProblemPage in cloudflare/account-auth.ts).
+  const problem = document.documentElement.getAttribute('data-account-problem');
+  const marker = problem ? 'error' : completionUrl.searchParams.get('accountAuth');
   const accountClient = completionUrl.searchParams.get('accountClient');
   const outcome = marker === 'cancelled' || marker === 'error' ? marker : 'success';
   // One completion is announced through three fallback channels. Keep one
@@ -34,6 +39,8 @@
       'en',
       'Sign-in was cancelled.',
       "Couldn't sign in. Please try again.",
+      'Sign-in took too long. Please try again.',
+      'Back to MUSIXQUARE',
     ],
     ko: [
       '로그인이 완료됐어요. 이 창을 닫아도 돼요.',
@@ -41,6 +48,8 @@
       'ko',
       '로그인이 취소됐어요.',
       '로그인하지 못했어요. 다시 시도해 주세요.',
+      '로그인 시간이 지났어요. 다시 시도해 주세요.',
+      'MUSIXQUARE로 돌아가기',
     ],
     ja: [
       'ログインが完了しました。このウィンドウを閉じても大丈夫です。',
@@ -48,6 +57,8 @@
       'ja',
       'ログインがキャンセルされました。',
       'ログインできませんでした。もう一度お試しください。',
+      'ログインの有効時間が過ぎました。もう一度お試しください。',
+      'MUSIXQUAREに戻る',
     ],
     'zh-hans': [
       '登录已完成。现在可以关闭此窗口。',
@@ -55,6 +66,8 @@
       'zh-Hans',
       '已取消登录。',
       '登录失败，请重试。',
+      '登录已超时，请重试。',
+      '返回 MUSIXQUARE',
     ],
     'zh-hant': [
       '登入已完成。現在可以關閉此視窗。',
@@ -62,6 +75,8 @@
       'zh-Hant',
       '已取消登入。',
       '無法登入，請再試一次。',
+      '登入已逾時，請再試一次。',
+      '返回 MUSIXQUARE',
     ],
     es: [
       'Inicio de sesión completado. Puedes cerrar esta ventana.',
@@ -69,6 +84,8 @@
       'es',
       'Se canceló el inicio de sesión.',
       'No se pudo iniciar sesión. Inténtalo de nuevo.',
+      'El inicio de sesión tardó demasiado. Inténtalo de nuevo.',
+      'Volver a MUSIXQUARE',
     ],
     'pt-br': [
       'Login concluído. Você pode fechar esta janela.',
@@ -76,6 +93,8 @@
       'pt-BR',
       'O login foi cancelado.',
       'Não foi possível entrar. Tente novamente.',
+      'O login demorou demais. Tente novamente.',
+      'Voltar ao MUSIXQUARE',
     ],
     fr: [
       'Connexion réussie. Vous pouvez fermer cette fenêtre.',
@@ -83,6 +102,8 @@
       'fr',
       'La connexion a été annulée.',
       'Connexion impossible. Réessayez.',
+      'La connexion a pris trop de temps. Réessayez.',
+      'Retour à MUSIXQUARE',
     ],
     de: [
       'Anmeldung abgeschlossen. Du kannst dieses Fenster schließen.',
@@ -90,6 +111,8 @@
       'de',
       'Die Anmeldung wurde abgebrochen.',
       'Anmeldung fehlgeschlagen. Versuche es erneut.',
+      'Die Anmeldung hat zu lange gedauert. Versuche es erneut.',
+      'Zurück zu MUSIXQUARE',
     ],
     nl: [
       'Inloggen voltooid. Je kunt dit venster sluiten.',
@@ -97,6 +120,8 @@
       'nl',
       'Het inloggen is geannuleerd.',
       'Inloggen mislukt. Probeer het opnieuw.',
+      'Het inloggen duurde te lang. Probeer het opnieuw.',
+      'Terug naar MUSIXQUARE',
     ],
     it: [
       'Accesso completato. Puoi chiudere questa finestra.',
@@ -104,6 +129,8 @@
       'it',
       'Accesso annullato.',
       'Accesso non riuscito. Riprova.',
+      'L’accesso ha richiesto troppo tempo. Riprova.',
+      'Torna a MUSIXQUARE',
     ],
     pl: [
       'Logowanie zakończone. Możesz zamknąć to okno.',
@@ -111,6 +138,8 @@
       'pl',
       'Logowanie anulowano.',
       'Nie udało się zalogować. Spróbuj ponownie.',
+      'Logowanie trwało zbyt długo. Spróbuj ponownie.',
+      'Wróć do MUSIXQUARE',
     ],
     ru: [
       'Вход выполнен. Это окно можно закрыть.',
@@ -118,6 +147,8 @@
       'ru',
       'Вход отменён.',
       'Не удалось войти. Попробуйте ещё раз.',
+      'Вход занял слишком много времени. Попробуйте ещё раз.',
+      'Вернуться в MUSIXQUARE',
     ],
     tr: [
       'Oturum açma tamamlandı. Bu pencereyi kapatabilirsin.',
@@ -125,6 +156,8 @@
       'tr',
       'Oturum açma iptal edildi.',
       'Oturum açılamadı. Lütfen tekrar dene.',
+      'Oturum açma çok uzun sürdü. Lütfen tekrar dene.',
+      'MUSIXQUARE’e dön',
     ],
     id: [
       'Berhasil masuk. Anda dapat menutup jendela ini.',
@@ -132,6 +165,8 @@
       'id',
       'Proses masuk dibatalkan.',
       'Tidak dapat masuk. Coba lagi.',
+      'Proses masuk terlalu lama. Coba lagi.',
+      'Kembali ke MUSIXQUARE',
     ],
     vi: [
       'Đăng nhập hoàn tất. Bạn có thể đóng cửa sổ này.',
@@ -139,6 +174,8 @@
       'vi',
       'Đã hủy đăng nhập.',
       'Không thể đăng nhập. Vui lòng thử lại.',
+      'Đăng nhập mất quá nhiều thời gian. Vui lòng thử lại.',
+      'Quay lại MUSIXQUARE',
     ],
     th: [
       'เข้าสู่ระบบเรียบร้อยแล้ว ปิดหน้าต่างนี้ได้เลย',
@@ -146,6 +183,8 @@
       'th',
       'ยกเลิกการเข้าสู่ระบบแล้ว',
       'เข้าสู่ระบบไม่ได้ ลองอีกครั้ง',
+      'หมดเวลาเข้าสู่ระบบแล้ว ลองอีกครั้ง',
+      'กลับไปที่ MUSIXQUARE',
     ],
     hi: [
       'साइन इन पूरा हुआ। अब आप यह विंडो बंद कर सकते हैं।',
@@ -153,6 +192,8 @@
       'hi-IN',
       'साइन इन रद्द कर दिया गया।',
       'साइन इन नहीं हो सका। कृपया फिर से कोशिश करें।',
+      'साइन इन में बहुत समय लग गया। कृपया फिर से कोशिश करें।',
+      'MUSIXQUARE पर वापस जाएँ',
     ],
     bn: [
       'সাইন-ইন সম্পন্ন হয়েছে। এখন এই উইন্ডোটি বন্ধ করতে পারেন।',
@@ -160,6 +201,8 @@
       'bn-BD',
       'সাইন-ইন বাতিল করা হয়েছে।',
       'সাইন ইন করা যায়নি। আবার চেষ্টা করুন।',
+      'সাইন ইন করতে বেশি সময় লেগেছে। আবার চেষ্টা করুন।',
+      'MUSIXQUARE-এ ফিরে যান',
     ],
     ta: [
       'உள்நுழைவு முடிந்தது. இப்போது இந்தச் சாளரத்தை மூடலாம்.',
@@ -167,6 +210,8 @@
       'ta-IN',
       'உள்நுழைவு ரத்துசெய்யப்பட்டது.',
       'உள்நுழைய முடியவில்லை. மீண்டும் முயலவும்.',
+      'உள்நுழைய அதிக நேரம் ஆனது. மீண்டும் முயலவும்.',
+      'MUSIXQUARE-க்குத் திரும்பு',
     ],
     te: [
       'సైన్ ఇన్ పూర్తయింది. ఇప్పుడు ఈ విండోను మూసివేయవచ్చు.',
@@ -174,6 +219,8 @@
       'te-IN',
       'సైన్ ఇన్ రద్దయింది.',
       'సైన్ ఇన్ చేయడం సాధ్యపడలేదు. మళ్లీ ప్రయత్నించండి.',
+      'సైన్ ఇన్‌కు ఎక్కువ సమయం పట్టింది. మళ్లీ ప్రయత్నించండి.',
+      'MUSIXQUAREకి తిరిగి వెళ్లు',
     ],
     ms: [
       'Log masuk selesai. Anda boleh menutup tetingkap ini.',
@@ -181,6 +228,8 @@
       'ms-MY',
       'Log masuk dibatalkan.',
       'Tidak dapat log masuk. Sila cuba lagi.',
+      'Log masuk mengambil masa terlalu lama. Sila cuba lagi.',
+      'Kembali ke MUSIXQUARE',
     ],
     fil: [
       'Tapos na ang pag-sign in. Maaari mo nang isara ang window na ito.',
@@ -188,6 +237,8 @@
       'fil-PH',
       'Kinansela ang pag-sign in.',
       'Hindi makapag-sign in. Pakisubukan ulit.',
+      'Masyadong natagalan ang pag-sign in. Pakisubukan ulit.',
+      'Bumalik sa MUSIXQUARE',
     ],
     ar: [
       'اكتمل تسجيل الدخول. يمكنك إغلاق هذه النافذة الآن.',
@@ -195,6 +246,8 @@
       'ar',
       'أُلغي تسجيل الدخول.',
       'تعذّر تسجيل الدخول. يُرجى المحاولة مرة أخرى.',
+      'استغرق تسجيل الدخول وقتًا طويلًا. يُرجى المحاولة مرة أخرى.',
+      'العودة إلى MUSIXQUARE',
     ],
     ur: [
       'سائن اِن مکمل ہو گیا۔ اب آپ یہ ونڈو بند کر سکتے ہیں۔',
@@ -202,6 +255,8 @@
       'ur-PK',
       'سائن اِن منسوخ کر دیا گیا۔',
       'سائن اِن نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
+      'سائن اِن میں بہت زیادہ وقت لگ گیا۔ براہِ کرم دوبارہ کوشش کریں۔',
+      'MUSIXQUARE پر واپس جائیں',
     ],
     he: [
       'ההתחברות הושלמה. אפשר לסגור את החלון הזה.',
@@ -209,6 +264,8 @@
       'he-IL',
       'ההתחברות בוטלה.',
       'לא הצלחנו להתחבר. נסו שוב.',
+      'ההתחברות ארכה יותר מדי זמן. נסו שוב.',
+      'חזרה ל-MUSIXQUARE',
     ],
     uk: [
       'Вхід завершено. Тепер це вікно можна закрити.',
@@ -216,6 +273,8 @@
       'uk-UA',
       'Вхід скасовано.',
       'Не вдалося ввійти. Спробуйте ще раз.',
+      'Вхід тривав надто довго. Спробуйте ще раз.',
+      'Повернутися до MUSIXQUARE',
     ],
     ro: [
       'Autentificarea s-a încheiat. Poți închide această fereastră.',
@@ -223,6 +282,8 @@
       'ro-RO',
       'Autentificarea a fost anulată.',
       'Autentificarea nu a reușit. Încearcă din nou.',
+      'Autentificarea a durat prea mult. Încearcă din nou.',
+      'Înapoi la MUSIXQUARE',
     ],
     cs: [
       'Přihlášení je dokončeno. Toto okno můžete zavřít.',
@@ -230,6 +291,8 @@
       'cs-CZ',
       'Přihlášení bylo zrušeno.',
       'Přihlášení se nezdařilo. Zkuste to znovu.',
+      'Přihlášení trvalo příliš dlouho. Zkuste to znovu.',
+      'Zpět do MUSIXQUARE',
     ],
     el: [
       'Η σύνδεση ολοκληρώθηκε. Μπορείτε να κλείσετε αυτό το παράθυρο.',
@@ -237,6 +300,8 @@
       'el-GR',
       'Η σύνδεση ακυρώθηκε.',
       'Δεν ήταν δυνατή η σύνδεση. Δοκιμάστε ξανά.',
+      'Η σύνδεση διήρκεσε πολύ. Δοκιμάστε ξανά.',
+      'Επιστροφή στο MUSIXQUARE',
     ],
     fa: [
       'ورود انجام شد. اکنون می‌توانید این پنجره را ببندید.',
@@ -244,6 +309,8 @@
       'fa-IR',
       'ورود لغو شد.',
       'ورود انجام نشد. لطفاً دوباره تلاش کنید.',
+      'ورود بیش از حد طول کشید. لطفاً دوباره تلاش کنید.',
+      'بازگشت به MUSIXQUARE',
     ],
     mr: [
       'साइन इन पूर्ण झाले. आता तुम्ही ही विंडो बंद करू शकता.',
@@ -251,6 +318,8 @@
       'mr-IN',
       'साइन इन रद्द झाले.',
       'साइन इन करता आले नाही. कृपया पुन्हा प्रयत्न करा.',
+      'साइन इन करण्यास खूप वेळ लागला. कृपया पुन्हा प्रयत्न करा.',
+      'MUSIXQUARE वर परत जा',
     ],
     gu: [
       'સાઇન ઇન પૂર્ણ થયું. હવે તમે આ વિન્ડો બંધ કરી શકો છો.',
@@ -258,6 +327,8 @@
       'gu-IN',
       'સાઇન ઇન રદ થયું.',
       'સાઇન ઇન થઈ શક્યું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.',
+      'સાઇન ઇન કરવામાં ઘણો સમય લાગ્યો. કૃપા કરીને ફરી પ્રયાસ કરો.',
+      'MUSIXQUARE પર પાછા જાઓ',
     ],
     kn: [
       'ಸೈನ್ ಇನ್ ಪೂರ್ಣಗೊಂಡಿದೆ. ಈಗ ನೀವು ಈ ವಿಂಡೋವನ್ನು ಮುಚ್ಚಬಹುದು.',
@@ -265,6 +336,8 @@
       'kn-IN',
       'ಸೈನ್ ಇನ್ ರದ್ದಾಗಿದೆ.',
       'ಸೈನ್ ಇನ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+      'ಸೈನ್ ಇನ್ ಮಾಡಲು ತುಂಬಾ ಸಮಯ ಹಿಡಿಯಿತು. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+      'MUSIXQUAREಗೆ ಹಿಂತಿರುಗಿ',
     ],
     ml: [
       'സൈൻ ഇൻ പൂർത്തിയായി. ഇനി ഈ വിൻഡോ അടയ്ക്കാം.',
@@ -272,6 +345,8 @@
       'ml-IN',
       'സൈൻ ഇൻ റദ്ദാക്കി.',
       'സൈൻ ഇൻ ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക.',
+      'സൈൻ ഇൻ ചെയ്യാൻ കൂടുതൽ സമയമെടുത്തു. വീണ്ടും ശ്രമിക്കുക.',
+      'MUSIXQUARE-ലേക്ക് മടങ്ങുക',
     ],
     pa: [
       'ਸਾਈਨ ਇਨ ਪੂਰਾ ਹੋ ਗਿਆ ਹੈ। ਹੁਣ ਤੁਸੀਂ ਇਹ ਵਿੰਡੋ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।',
@@ -279,6 +354,8 @@
       'pa-IN',
       'ਸਾਈਨ ਇਨ ਰੱਦ ਕਰ ਦਿੱਤਾ ਗਿਆ।',
       'ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+      'ਸਾਈਨ ਇਨ ਕਰਨ ਵਿੱਚ ਬਹੁਤ ਸਮਾਂ ਲੱਗ ਗਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+      'MUSIXQUARE ’ਤੇ ਵਾਪਸ ਜਾਓ',
     ],
     sv: [
       'Inloggningen är klar. Du kan stänga det här fönstret.',
@@ -286,6 +363,8 @@
       'sv-SE',
       'Inloggningen avbröts.',
       'Det gick inte att logga in. Försök igen.',
+      'Inloggningen tog för lång tid. Försök igen.',
+      'Tillbaka till MUSIXQUARE',
     ],
     da: [
       'Login er gennemført. Du kan lukke dette vindue.',
@@ -293,6 +372,8 @@
       'da-DK',
       'Login blev annulleret.',
       'Det var ikke muligt at logge ind. Prøv igen.',
+      'Login tog for lang tid. Prøv igen.',
+      'Tilbage til MUSIXQUARE',
     ],
     nb: [
       'Innloggingen er fullført. Du kan lukke dette vinduet.',
@@ -300,6 +381,8 @@
       'nb-NO',
       'Innloggingen ble avbrutt.',
       'Kunne ikke logge inn. Prøv igjen.',
+      'Innloggingen tok for lang tid. Prøv igjen.',
+      'Tilbake til MUSIXQUARE',
     ],
     fi: [
       'Kirjautuminen onnistui. Voit sulkea tämän ikkunan.',
@@ -307,6 +390,8 @@
       'fi-FI',
       'Kirjautuminen peruutettiin.',
       'Kirjautuminen epäonnistui. Yritä uudelleen.',
+      'Kirjautuminen kesti liian kauan. Yritä uudelleen.',
+      'Takaisin MUSIXQUAREen',
     ],
     hu: [
       'A bejelentkezés befejeződött. Bezárhatod ezt az ablakot.',
@@ -314,6 +399,8 @@
       'hu-HU',
       'A bejelentkezés megszakadt.',
       'Nem sikerült bejelentkezni. Próbáld újra.',
+      'A bejelentkezés túl sokáig tartott. Próbáld újra.',
+      'Vissza a MUSIXQUARE-hez',
     ],
     bg: [
       'Входът е завършен. Можеш да затвориш този прозорец.',
@@ -321,6 +408,8 @@
       'bg-BG',
       'Входът бе отменен.',
       'Входът не бе успешен. Опитай отново.',
+      'Входът отне твърде много време. Опитай отново.',
+      'Обратно към MUSIXQUARE',
     ],
   };
 
@@ -365,29 +454,46 @@
   document.documentElement.dir =
     key === 'ar' || key === 'fa' || key === 'he' || key === 'ur' ? 'rtl' : 'ltr';
   completionMessage.textContent =
-    outcome === 'cancelled' ? translated[3] : outcome === 'error' ? translated[4] : translated[0];
-  closeButton.textContent = translated[1];
+    problem === 'expired'
+      ? translated[5]
+      : outcome === 'cancelled'
+        ? translated[3]
+        : outcome === 'error'
+          ? translated[4]
+          : translated[0];
+  closeButton.textContent = problem ? translated[6] : translated[1];
 
-  try {
-    window.opener?.postMessage(message, window.location.origin);
-  } catch {
-    /* The opener may have closed or use an incompatible origin. */
-  }
-  try {
-    const channel = new BroadcastChannel(syncChannel);
-    channel.postMessage(message);
-    channel.close();
-  } catch {
-    /* BroadcastChannel is optional on older or restricted browsers. */
-  }
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(message));
-  } catch {
-    /* Cross-tab storage signaling is best-effort. */
+  // A problem page belongs to no login a tab still waits for by name: that tab
+  // reads the session when this window closes.
+  if (!problem) {
+    try {
+      window.opener?.postMessage(message, window.location.origin);
+    } catch {
+      /* The opener may have closed or use an incompatible origin. */
+    }
+    try {
+      const channel = new BroadcastChannel(syncChannel);
+      channel.postMessage(message);
+      channel.close();
+    } catch {
+      /* BroadcastChannel is optional on older or restricted browsers. */
+    }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(message));
+    } catch {
+      /* Cross-tab storage signaling is best-effort. */
+    }
   }
 
   const close = () => window.close();
-  closeButton.addEventListener('click', close);
+  closeButton.addEventListener('click', (event) => {
+    close();
+    if (!problem) return;
+    // A sign-in without a popup used the app's own window, which a script may
+    // not close: that one goes on to the app instead.
+    event.preventDefault();
+    if (!window.closed) window.location.replace('/');
+  });
   // Successful popup authentication is already reflected in the source tab,
   // so finish unobtrusively. Keep cancellation and failure explanations open
   // until the user dismisses them instead of flashing the message for 250 ms.

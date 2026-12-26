@@ -14,6 +14,7 @@ import {
 import {
   applyAccountSession,
   getAccountStatsScope,
+  isAccountAuthenticated,
   setAccountAnonymous,
   setAccountLoading,
   setAccountUnavailable,
@@ -65,6 +66,8 @@ let _recoveryTimer: number | null = null;
 let _recoveryAttempt = 0;
 let _recoveryNeeded = false;
 let _recoveryNotBefore = 0;
+/** This or another tab changed the login; the read that shows the result is still to come. */
+let _sessionEndExpected = false;
 
 const ACCOUNT_REFRESH_DEBOUNCE_MS = 30_000;
 const ACCOUNT_RECOVERY_DELAYS_MS = [1_000, 3_000, 10_000] as const;
@@ -239,6 +242,24 @@ function markAccountReadFailed(error: unknown): void {
   scheduleAccountRecovery();
 }
 
+/** The server's definite answer that the request carried no live login. */
+function isAccountAuthRequiredError(error: unknown): boolean {
+  return error instanceof AccountApiError && error.status === 401 && error.code === 'AUTH_REQUIRED';
+}
+
+/**
+ * Apply an ordinary read. A login that ended by itself, or on another device,
+ * is announced once, and only here: a sign-out in this tab changes the
+ * snapshot itself, and one in another tab arrives as a pulse, which makes the
+ * end expected even when an ordinary read is the one that shows it.
+ */
+function applyAccountRefresh(response: AccountSessionResponse): void {
+  const ended = isAccountAuthenticated() && !response.authenticated && !_sessionEndExpected;
+  _sessionEndExpected = false;
+  applyAccountSession(response);
+  if (ended) bus.emit('account:session-ended');
+}
+
 function applyAccountReadFailure(error: unknown): void {
   // Keep the explicit Retry projection on loading while an older read drains.
   // This includes non-transient failures: they describe the pre-click request,
@@ -308,7 +329,8 @@ async function runExplicitAccountRecovery(
   await requestImmediateAccountRecovery(true, true, true);
 }
 
-function refreshAfterUserReturns(): void {
+/** Also for opening an account window, which must not start from an old nickname. */
+export function refreshAfterUserReturns(): void {
   if (_recoveryNeeded) {
     observeAccountSessionOperation(requestImmediateAccountRecovery(false), 'foreground recovery');
     return;
@@ -409,6 +431,7 @@ function reconcileExternalAccountChange(refreshId: string, loginSuccess = false)
   if (!rememberExternalRefreshId(refreshId)) return;
   if (_mutationDepth > 0) {
     _refreshFollowUp = _operationGeneration;
+    _sessionEndExpected = true;
     return;
   }
   if (_externalRefreshInFlight) {
@@ -469,6 +492,20 @@ export function subscribeAccountAuthResults(listener: AccountAuthResultListener)
   };
 }
 
+/** Read the account again without a visible wait: something contradicts the snapshot. */
+export function recheckAccountSession(): void {
+  observeAccountSessionOperation(refreshAccountSession(false, false), 'recheck');
+}
+
+/**
+ * A room or account request of this tab was answered as if nobody were signed
+ * in. The session read decides: the request may have lost a race, so nothing
+ * changes until the server says that the login is over.
+ */
+export function noteAccountSessionRefused(): void {
+  if (isAccountAuthenticated()) recheckAccountSession();
+}
+
 export function startAccountSessionRefresh(): void {
   bindAccountSessionLifecycle();
   observeAccountSessionOperation(refreshAccountSession(), 'startup');
@@ -518,6 +555,7 @@ export async function reconcileAccountLoginSession(): Promise<AccountSessionResp
   // attempt. Do not let an older backoff timer start a competing generation
   // and fence this exact post-login response.
   clearAccountRecoveryTimer();
+  _sessionEndExpected = true;
   const generation = ++_operationGeneration;
   const sessionFence = _sessionFence;
   _lastRefreshStartedAt = Date.now();
@@ -525,6 +563,7 @@ export async function reconcileAccountLoginSession(): Promise<AccountSessionResp
     const response = await getAccountSession();
     if (sessionFence === _sessionFence && generation === _operationGeneration) {
       clearAccountRecovery();
+      _sessionEndExpected = false;
       applyAccountSession(response);
     }
     return response;
@@ -667,7 +706,7 @@ function refreshAccountSession(showLoading = true, followUpIfBusy = true): Promi
       const response = await getAccountSession();
       if (sessionFence !== _sessionFence || generation !== _operationGeneration) return;
       clearAccountRecovery();
-      applyAccountSession(response);
+      applyAccountRefresh(response);
     } catch (error) {
       if (sessionFence !== _sessionFence || generation !== _operationGeneration) return;
       applyAccountReadFailure(error);
@@ -719,15 +758,23 @@ export async function signOutAccount(everywhere = false): Promise<void> {
   const sessionFence = _sessionFence;
   _mutationDepth += 1;
   try {
-    if (everywhere) await logoutAllAccounts();
-    else await logoutAccount();
+    try {
+      if (everywhere) await logoutAllAccounts();
+      else await logoutAccount();
+    } catch (error) {
+      // A login that ran out, or an account deleted on another device, has
+      // nothing left to sign out: this tab only has to catch up.
+      if (!isAccountAuthRequiredError(error)) throw error;
+    }
     clearAccountRecovery();
+    _sessionEndExpected = false;
     if (sessionFence === _sessionFence && generation === _operationGeneration) {
       setAccountAnonymous(true);
     } else if (sessionFence === _sessionFence) {
       // A nickname-conflict retry can start while logout is pending. Its
       // failure must not hide the logout that already revoked this cookie.
       _refreshFollowUp = _operationGeneration;
+      _sessionEndExpected = true;
     }
     broadcastAccountChange();
   } finally {
@@ -744,12 +791,14 @@ export async function removeAccount(
   try {
     const result = await deleteAccount(expectedScope);
     clearAccountRecovery();
+    _sessionEndExpected = false;
     if (sessionFence === _sessionFence && generation === _operationGeneration) {
       if (result.pending) bus.emit('account:deletion-pending');
       else bus.emit('account:deleted');
       setAccountAnonymous(true);
     } else if (sessionFence === _sessionFence) {
       _refreshFollowUp = _operationGeneration;
+      _sessionEndExpected = true;
     }
     broadcastAccountChange();
     return result;
@@ -802,4 +851,5 @@ export function __resetAccountSessionForTests(): void {
   _accountLoginResultBatchInFlight = false;
   _mutationDepth = 0;
   _lastRefreshStartedAt = 0;
+  _sessionEndExpected = false;
 }

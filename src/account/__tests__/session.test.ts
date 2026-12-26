@@ -146,19 +146,17 @@ describe('account session mutation ordering', () => {
         document.getElementById('btn-account-title-edit')!.click();
         submitNickname('New');
         await vi.waitFor(() => expect(patches).toBe(1));
-        // Submission closes the generic prompt; the account control is reachable again.
-        bus.emit('account:open');
-        const button = document.getElementById(`btn-account-${action}`) as HTMLButtonElement;
-        expect(button.disabled).toBe(false);
-        button.click();
-        if (action === 'delete') document.getElementById('btn-dialog-ok')!.click();
+        // The prompt stays open and locked while it saves, above the account window.
+        const ok = document.getElementById('btn-dialog-ok') as HTMLButtonElement;
+        expect(ok.disabled).toBe(true);
+        const mutation = action === 'logout' ? signOutAccount() : removeAccount();
+        mutation.catch(() => undefined);
         await vi.waitFor(() => expect(mutationStarted).toBe(true));
-        // The earlier uniqueness conflict can reopen its actual retry prompt above
-        // the pending account action. Its captured account scope is still current.
+        // The earlier uniqueness conflict frees the prompt for a retry during the
+        // pending account action. Its captured account scope is still current.
         firstPatch.resolve(jsonResponse({ error: 'NICKNAME_TAKEN' }, 409));
-        await vi.waitFor(() =>
-          expect(document.getElementById('dialog-overlay')!.classList.contains('show')).toBe(true),
-        );
+        await vi.waitFor(() => expect(ok.disabled).toBe(false));
+        expect(document.getElementById('dialog-overlay')!.classList.contains('show')).toBe(true);
         submitNickname('Next');
         await vi.waitFor(() => expect(patches).toBe(2));
         const settleRetry = () => retryPatch.resolve(jsonResponse({ error: 'UNAUTHORIZED' }, 401));
@@ -254,8 +252,9 @@ describe('account session mutation ordering', () => {
         await vi.waitFor(() =>
           expect(fetchMock.mock.calls.some(([path]) => path === '/api/auth/profile')).toBe(true),
         );
-        expect(document.getElementById('dialog-overlay')?.classList.contains('show')).toBe(false);
-        // The submitted prompt is closed, so the actual account action remains reachable.
+        // The prompt stays open while it saves; a room event can still open the
+        // account window, so the actual account action can overlap the save.
+        expect(document.getElementById('dialog-overlay')?.classList.contains('show')).toBe(true);
         bus.emit('account:open');
         const logoutButton = document.getElementById('btn-account-logout') as HTMLButtonElement;
         expect(logoutButton.disabled).toBe(false);
@@ -1270,6 +1269,67 @@ describe('account session mutation ordering', () => {
     await expect(reconcileAccountLoginSession()).rejects.toThrow('ACCOUNT_NETWORK_ERROR');
     expect(getAccountSnapshot().status).toBe('unavailable');
   });
+
+  it('announces an ended login when the read on return is the first to learn of it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(AUTHENTICATED_NEW))
+      .mockImplementation(async () => jsonResponse(ANONYMOUS));
+    vi.stubGlobal('fetch', fetchMock);
+    const ended = vi.fn();
+    bus.on('account:session-ended', ended);
+
+    startAccountSessionRefresh();
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+    vi.setSystemTime(Date.now() + 31_000);
+    window.dispatchEvent(new Event('focus'));
+    await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'));
+    expect(ended).toHaveBeenCalledOnce();
+
+    // Only the change is news, not every later read of a signed-out app.
+    vi.setSystemTime(Date.now() + 31_000);
+    window.dispatchEvent(new Event('focus'));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+    expect(ended).toHaveBeenCalledOnce();
+  });
+
+  it.each(['answers', 'fails first', 'waits for a nickname save'])(
+    'says nothing about a sign-out in another tab when the read for it %s',
+    async (course) => {
+      const save = deferred<Response>();
+      let signedOut = false;
+      let failures = course === 'fails first' ? 1 : 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+          if (init?.method === 'PATCH') return save.promise;
+          if (!signedOut) return jsonResponse(AUTHENTICATED_NEW);
+          if (failures-- > 0) throw new Error('offline');
+          return jsonResponse(ANONYMOUS);
+        }),
+      );
+      const ended = vi.fn();
+      bus.on('account:session-ended', ended);
+      startAccountSessionRefresh();
+      await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('authenticated'));
+
+      const saving = course === 'waits for a nickname save' ? saveAccountNickname('Minsu') : null;
+      signedOut = true;
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: window.location.origin,
+          data: { type: 'refresh', id: 'refresh:other-tab-0001' },
+        }),
+      );
+      save.resolve(jsonResponse(AUTHENTICATED_NEW));
+      await saving;
+
+      await vi.waitFor(() => expect(getAccountSnapshot().status).toBe('anonymous'), 3_000);
+      expect(ended).not.toHaveBeenCalled();
+    },
+  );
 
   it('emits a storage pulse for tabs without BroadcastChannel support', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');

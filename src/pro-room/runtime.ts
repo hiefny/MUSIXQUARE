@@ -7,6 +7,7 @@ import { scheduleDocumentReload, scheduleSessionReset } from '../core/session-re
 import { t } from '../i18n/index.ts';
 import { navigateToAppHome } from '../core/navigation.ts';
 import { getAccountSnapshot, getAccountStatsScope, subscribeAccount } from '../account/state.ts';
+import { noteAccountSessionRefused } from '../account/session.ts';
 import { ProRoomAccountReconciler } from './account-reconciliation.ts';
 import {
   isProRoomAccountDetachRecoveryTarget,
@@ -3840,6 +3841,12 @@ async function renewAccountIdentityLease(): Promise<void> {
       Date.now(),
       renewed.leaseExpiresAtMs,
     );
+    if (accountAuthorityStatus === 'denied') {
+      // The login the room refused before is proven again.
+      accountAuthorityStatus = 'confirmed';
+      const context = controller.context;
+      if (active && context) applyAuthority(context);
+    }
   } catch (error) {
     if (
       identityGeneration !== accountIdentityGeneration ||
@@ -3869,9 +3876,11 @@ async function renewAccountIdentityLease(): Promise<void> {
       accountAuthorityStatus = 'denied';
       accountIdentityLeaseExpiresAtMs = null;
       accountIdentityLeaseRetryAttempt = 0;
-      nextRenewalDelayMs = null;
       const context = controller.context;
       if (active && context) applyAuthority(context);
+      // The account's own read decides whether the login ended. If it did not,
+      // the ordinary cadence asks the room again.
+      noteAccountSessionRefused();
       return;
     }
     // Preserve the remaining server lease as a short outage grace. Repeated

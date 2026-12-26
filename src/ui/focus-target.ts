@@ -7,9 +7,17 @@
  * container that only a CSS rule hides still passes.
  */
 export function isAvailableFocusTarget(element: HTMLElement | null): element is HTMLElement {
+  return canTakeFocus(element) && !element.matches('[aria-disabled="true"]');
+}
+
+/**
+ * The same checks without aria-disabled: such a control still takes the
+ * keyboard, and its press says why it is off.
+ */
+export function canTakeFocus(element: HTMLElement | null): element is HTMLElement {
   if (
     !element?.isConnected ||
-    element.matches(':disabled, [aria-disabled="true"]') ||
+    element.matches(':disabled') ||
     element.closest('[hidden], [aria-hidden="true"], [inert]')
   )
     return false;

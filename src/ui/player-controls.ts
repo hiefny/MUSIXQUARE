@@ -23,6 +23,7 @@ import { trackScrollEdges } from './scroll-edges.ts';
 import { revealWithin } from './scroll-viewport.ts';
 import {
   cycleFocusWithin,
+  getFocusableWithin,
   getUiElement,
   syncOverlayState,
   animateTransition,
@@ -691,24 +692,10 @@ function restoreOverlayOpener(opener: HTMLElement | null, overlay: HTMLElement):
   });
 }
 
-function getOverlayFocusableElements(overlay: HTMLElement): HTMLElement[] {
-  return Array.from(
-    overlay.querySelectorAll<HTMLElement>(
-      'button, input, textarea, select, a[href], [contenteditable="true"], [tabindex]',
-    ),
-  ).filter(
-    (element) =>
-      element.tabIndex >= 0 &&
-      !element.hasAttribute('disabled') &&
-      !element.hidden &&
-      element.getAttribute('aria-hidden') !== 'true',
-  );
-}
-
 function handleFullscreenOverlayKeydown(overlay: HTMLElement, event: KeyboardEvent): void {
   if (event.key !== 'Tab') return;
 
-  cycleFocusWithin(event, getOverlayFocusableElements(overlay), overlay);
+  cycleFocusWithin(event, getFocusableWithin(overlay), overlay);
 }
 
 function isKeyboardLikeActivation(event: Event): boolean {
@@ -742,7 +729,7 @@ function openMediaSourcePopup(focusFirstAction = true): void {
           const active = document.activeElement;
           if (focusFirstAction && active !== overlay && overlay.contains(active)) return;
           const focusTarget = focusFirstAction
-            ? (getOverlayFocusableElements(overlay)[0] ?? overlay)
+            ? (getFocusableWithin(overlay)[0] ?? overlay)
             : overlay;
           focusTarget.focus({ preventScroll: true });
         },

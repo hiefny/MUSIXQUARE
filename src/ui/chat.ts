@@ -63,12 +63,12 @@ import { bindScreensaverOpener } from './screensaver-entry.ts';
 import {
   beginBackSurfaceTransition,
   cycleFocusWithin,
+  getFocusableWithin,
   getUiElement,
   normalizeEmptyContentEditable,
   onWindowBack,
   refuseTextFormatting,
 } from './dom.ts';
-import { isAvailableFocusTarget } from './focus-target.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { setTextInPlace } from './text-in-place.ts';
 import {
@@ -617,16 +617,6 @@ function syncChatDrawerModalAccessibility(
   }
 }
 
-function getChatDrawerFocusableElements(drawer: HTMLElement): HTMLElement[] {
-  // The pinned notice stays in the sheet while hidden. Its buttons cannot take
-  // focus then, and keeping them in the cycle left Tab on the handle.
-  return Array.from(
-    drawer.querySelectorAll<HTMLElement>(
-      'button, input, textarea, select, a[href], [contenteditable="true"], [tabindex]',
-    ),
-  ).filter((element) => element.tabIndex >= 0 && isAvailableFocusTarget(element));
-}
-
 function handleChatDrawerKeyboard(event: KeyboardEvent): void {
   if (!isChatDrawerOpen() || !isMobileChatDrawer()) return;
   const drawer = getUiElement('chat-drawer');
@@ -672,7 +662,7 @@ function handleChatDrawerKeyboard(event: KeyboardEvent): void {
   }
 
   if (event.key !== 'Tab' || event.defaultPrevented) return;
-  cycleFocusWithin(event, getChatDrawerFocusableElements(drawer), drawer);
+  cycleFocusWithin(event, getFocusableWithin(drawer), drawer);
 }
 
 function clearChatDrawerLiveGeometry(drawer: HTMLElement): void {

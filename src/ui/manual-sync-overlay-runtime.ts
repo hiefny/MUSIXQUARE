@@ -18,6 +18,7 @@ import { getCurrentQueueItemId } from '../player/queue-model.ts';
 import { getRoomContext } from '../rooms/authority.ts';
 import { broadcastYouTubeSync, guestRendezvousSync } from '../youtube/sync.ts';
 import {
+  getFocusableWithin,
   holdKeyboardPlacement,
   isInputOutsideComposition,
   normalizeEmptyContentEditable,
@@ -25,6 +26,7 @@ import {
   onWindowBack,
   syncOverlayState,
   trackClosingCssTransition,
+  wrapFocusWithin,
 } from './dom.ts';
 import { toAsciiDigits } from './code-digits.ts';
 import { isAvailableFocusTarget } from './focus-target.ts';
@@ -246,24 +248,7 @@ function handleOverlayKeydown(event: KeyboardEvent): void {
   const overlay = document.getElementById('manual-sync-overlay');
   if (!overlay?.classList.contains('show')) return;
   if (event.key !== 'Tab') return;
-  const focusables = Array.from(
-    overlay.querySelectorAll<HTMLElement>(
-      'button, input, textarea, select, a[href], [contenteditable="true"], [tabindex]',
-    ),
-  ).filter((element) => element.tabIndex >= 0 && isAvailableFocusTarget(element));
-  if (focusables.length === 0) return;
-  const first = focusables[0]!;
-  const last = focusables[focusables.length - 1]!;
-  const active = document.activeElement;
-  if (event.shiftKey) {
-    if (active === first || !overlay.contains(active)) {
-      event.preventDefault();
-      last.focus();
-    }
-  } else if (active === last || !overlay.contains(active)) {
-    event.preventDefault();
-    first.focus();
-  }
+  wrapFocusWithin(event, getFocusableWithin(overlay), overlay);
 }
 
 function bindEditor(editor: HTMLElement): void {

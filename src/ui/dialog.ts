@@ -23,6 +23,7 @@ import {
   syncScrollTabStop,
   toSingleLineText,
   trackOverlayExit,
+  wrapFocusWithin,
 } from './dom.ts';
 import { keepDigitsInField, toAsciiDigits } from './code-digits.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
@@ -1186,23 +1187,7 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
         (x): x is HTMLElement =>
           x != null && x.offsetParent !== null && !(x instanceof HTMLButtonElement && x.disabled),
       );
-      if (focusables.length === 0) return;
-
-      const first = focusables[0]!;
-      const last = focusables[focusables.length - 1]!;
-      const activeEl = document.activeElement;
-
-      if (ke.shiftKey) {
-        if (activeEl === first || !overlay.contains(activeEl)) {
-          ke.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (activeEl === last || !overlay.contains(activeEl)) {
-          ke.preventDefault();
-          first.focus();
-        }
-      }
+      if (focusables.length > 0) wrapFocusWithin(ke, focusables, overlay);
     }
   });
 

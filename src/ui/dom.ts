@@ -11,7 +11,7 @@ import { bus } from '../core/events.ts';
 import { setManagedTimer } from '../core/timers.ts';
 import { setElementInertForOwner } from '../core/inert-ownership.ts';
 import { FULLSCREEN_CHANGE_EVENTS, getFullscreenElement } from '../core/fullscreen.ts';
-import { isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
+import { canTakeFocus, isAvailableFocusTarget, isFocusLost } from './focus-target.ts';
 import { prefersReducedMotion } from './scroll-motion.ts';
 import { revealWithin } from './scroll-viewport.ts';
 
@@ -20,6 +20,16 @@ export function getUiElement<T extends HTMLElement = HTMLElement>(id: string): T
   return document.getElementById(id) as T | null;
 }
 
+/** What Tab can reach inside a window, in page order. */
+export function getFocusableWithin(root: HTMLElement): HTMLElement[] {
+  return Array.from(
+    root.querySelectorAll<HTMLElement>(
+      'button, input, textarea, select, a[href], [contenteditable="true"], [tabindex]',
+    ),
+  ).filter((element) => element.tabIndex >= 0 && canTakeFocus(element));
+}
+
+/** Tab moves through `focusable` alone, one step at a time, and wraps at its ends. */
 export function cycleFocusWithin(
   event: KeyboardEvent,
   focusable: HTMLElement[],
@@ -44,6 +54,21 @@ export function cycleFocusWithin(
   // The browser's own focus scroll could also move the page behind the window.
   next.focus({ preventScroll: true });
   revealWithin(next, fallback);
+}
+
+/**
+ * Tab wraps at the ends of `focusable`. Between them the browser moves the
+ * focus itself, which also selects a field's text.
+ */
+export function wrapFocusWithin(
+  event: KeyboardEvent,
+  focusable: HTMLElement[],
+  container: HTMLElement,
+): void {
+  const active = document.activeElement;
+  const end = event.shiftKey ? focusable[0] : focusable[focusable.length - 1];
+  if (end && active !== end && active !== container && container.contains(active)) return;
+  cycleFocusWithin(event, focusable, container);
 }
 
 /**

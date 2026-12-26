@@ -14,7 +14,7 @@ import { initPlaylistView } from '../playlist-view.ts';
 const locators = vi.hoisted(() => ({
   followUpdateSelection: vi.fn(),
   followAfterRender: vi.fn(),
-  jumpAfterRender: vi.fn(),
+  jumpRefresh: vi.fn(),
 }));
 
 vi.mock('../playlist-follow.ts', async (importOriginal) => {
@@ -39,8 +39,7 @@ vi.mock('../playlist-current-jump.ts', async (importOriginal) => {
   return {
     ...actual,
     createPlaylistCurrentJumpController: () => ({
-      afterRender: locators.jumpAfterRender,
-      refresh: vi.fn(),
+      refresh: locators.jumpRefresh,
       destroy: vi.fn(),
     }),
   };
@@ -99,7 +98,7 @@ function chevronOf(queueItemId: string): HTMLButtonElement {
 function clearLocatorSpies(): void {
   locators.followUpdateSelection.mockClear();
   locators.followAfterRender.mockClear();
-  locators.jumpAfterRender.mockClear();
+  locators.jumpRefresh.mockClear();
 }
 
 // Korean is a lazy dictionary; once loaded, switching to it is synchronous.
@@ -154,7 +153,7 @@ describe('a track list turning in place', () => {
     // Folded, the follow aims at the playlist's own row, not a hidden track.
     expect(locators.followUpdateSelection).toHaveBeenCalledWith(YT_B, -1);
     expect(locators.followAfterRender).toHaveBeenCalledTimes(1);
-    expect(locators.jumpAfterRender).toHaveBeenCalledTimes(1);
+    expect(locators.jumpRefresh).toHaveBeenCalledTimes(1);
     clearLocatorSpies();
 
     chevronOf(YT_B).click();
@@ -163,6 +162,6 @@ describe('a track list turning in place', () => {
     expect(reveal.classList.contains('collapsed')).toBe(false);
     expect(locators.followUpdateSelection).toHaveBeenCalledWith(YT_B, 1);
     expect(locators.followAfterRender).toHaveBeenCalledTimes(1);
-    expect(locators.jumpAfterRender).toHaveBeenCalledTimes(1);
+    expect(locators.jumpRefresh).toHaveBeenCalledTimes(1);
   });
 });

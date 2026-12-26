@@ -30,6 +30,7 @@ import {
   type PlaylistCurrentJumpController,
   type PlaylistCurrentSelection,
 } from './playlist-current-jump.ts';
+import { findPlaylistEntry } from './playlist-row.ts';
 import { capturePlaylistScrollAnchor } from './playlist-scroll-anchor.ts';
 import { getRoomContext, hasRoomCapability } from '../rooms/authority.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
@@ -267,11 +268,7 @@ function ensureFollowController(
 
 function renderedPlaylistEntry(queueItemId: QueueItemId): HTMLElement | null {
   const list = document.getElementById('playlist-ui');
-  if (!list) return null;
-  for (const child of list.children) {
-    if (child instanceof HTMLElement && child.dataset.queueItemId === queueItemId) return child;
-  }
-  return null;
+  return list && findPlaylistEntry(list, queueItemId);
 }
 
 /**
@@ -302,7 +299,7 @@ function showExpansionChange(queueItemId: QueueItemId, expanding: boolean): void
     const selection = currentFollowSelection();
     _followController?.updateSelection(selection.queueItemId, selection.subIndex);
     _followController?.afterRender();
-    _currentJumpController?.afterRender();
+    _currentJumpController?.refresh();
     return;
   }
   if (!expanding) {
@@ -1217,7 +1214,7 @@ function syncRenderedPlaylist(): boolean {
   _reorderController?.afterRender();
   _removalController?.afterRender();
   _followController?.afterRender();
-  _currentJumpController?.afterRender();
+  _currentJumpController?.refresh();
   if (changedTitles.length) schedulePlaylistTitleMarqueeMeasure(list, changedTitles);
   return true;
 }
@@ -1271,7 +1268,7 @@ export function updatePlaylistUI(): void {
 
   if (playlist.length === 0 && uploads.length === 0) {
     followController.reset();
-    _currentJumpController?.afterRender();
+    _currentJumpController?.refresh();
     const key = 'playlist.empty_hint';
     const empty = document.createElement('li');
     empty.className = 'list-empty-state';
@@ -1381,7 +1378,7 @@ export function updatePlaylistUI(): void {
   _reorderController?.afterRender();
   _removalController?.afterRender();
   followController.afterRender();
-  _currentJumpController?.afterRender();
+  _currentJumpController?.refresh();
   schedulePlaylistTitleMarqueeMeasure(list);
 }
 

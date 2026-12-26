@@ -4730,8 +4730,8 @@ export function initYouTube(): void {
     _addYouTubeToPlaylist(videoId, null, title, url);
   }
   bus.on('youtube:load-from-chat', (url, title) => addYouTubeLink(url, true, title));
-  bus.on('youtube:queue-video', (videoId) =>
-    addYouTubeLink('https://www.youtube.com/watch?v=' + videoId, false),
+  bus.on('youtube:queue-video', (videoId, live) =>
+    addYouTubeLink(getYouTubeSourceUrl(videoId, null, live), false),
   );
 
   // Host: Send YouTube state to newly connected peer (late-join bootstrap)

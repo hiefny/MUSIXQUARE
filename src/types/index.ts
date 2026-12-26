@@ -1554,7 +1554,7 @@ interface BaseEventMap {
   'youtube:input-problem-shown': [];
   'youtube:load-from-input': [];
   'youtube:input-accepted': [];
-  'youtube:queue-video': [videoId: string];
+  'youtube:queue-video': [videoId: string, live?: boolean];
   // The title the card shows, once its lookup has finished.
   'youtube:load-from-chat': [url: string, title?: string];
   // opts.silent: caller is mid-transition to another mode and will claim

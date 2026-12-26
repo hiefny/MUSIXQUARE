@@ -75,19 +75,19 @@ function formatContrastStatus(status: ContrastStatus): string {
 
 function cmdDebugContrast(args: string[]): void {
   if (args.length === 1) {
-    addSystemChatMessage(formatContrastStatus(getContrastStatus()));
+    addSystemChatMessage(formatContrastStatus(getContrastStatus()), { dir: 'ltr' });
     return;
   }
 
   const requested = (args[1] || '').toLowerCase();
   if (args.length !== 2 || !['on', 'off', 'auto'].includes(requested)) {
-    addSystemChatMessage('Usage: /debug contrast [on | off | auto]');
+    addSystemChatMessage('Usage: /debug contrast [on | off | auto]', { dir: 'ltr' });
     return;
   }
 
   const status = setContrastPreference(requested as ContrastPreference);
   syncAppThemeChrome();
-  addSystemChatMessage(formatContrastStatus(status));
+  addSystemChatMessage(formatContrastStatus(status), { dir: 'ltr' });
 }
 
 function appVersionLine(): string {
@@ -265,7 +265,7 @@ export function cmdDebug(args: string[]): void {
   }
 
   const debugText = lines.join('\n');
-  addSystemChatMessage(debugText, { heading: true });
+  addSystemChatMessage(debugText, { heading: true, dir: 'ltr' });
 
   // Auto-copy to clipboard
   try {

@@ -561,6 +561,7 @@ function joinPresenceBurst(
   });
   const textNode = newest.querySelector<HTMLElement>('.chat-text');
   if (textNode) {
+    textNode.dir = document.documentElement.dir;
     textNode.textContent = text;
     applyUserTextFontFallback(textNode, text);
   }
@@ -568,6 +569,25 @@ function joinPresenceBurst(
   if (timeNode) timeNode.innerText = timeStr;
   presenceRows.set(newest, { names, at: now });
   return true;
+}
+
+/**
+ * Adds a notice's text. Each part that isolateBidi marked becomes an element
+ * that keeps its own direction, so copied text carries no invisible marks and
+ * a copied command still runs.
+ */
+function appendIsolatedText(target: HTMLElement, text: string): void {
+  text.split(/\u2068([^\u2068\u2069]*)\u2069/).forEach((part, index) => {
+    if (!part) return;
+    if (index % 2 === 0) {
+      target.append(part);
+      return;
+    }
+    const isolated = document.createElement('bdi');
+    isolated.dir = 'auto';
+    isolated.textContent = part;
+    target.append(isolated);
+  });
 }
 
 export function addSystemChatMessage(text: string, options: SystemChatMessageOptions = {}): void {
@@ -608,7 +628,9 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
   bubble.className = 'chat-bubble others system';
   const chatTextDiv = document.createElement('div');
   chatTextDiv.className = 'chat-text';
-  chatTextDiv.dir = 'auto';
+  // The sentence reads in the app language's direction, also when it opens with
+  // a name or a word in another script.
+  chatTextDiv.dir = options.dir ?? document.documentElement.dir;
   // Command output (/help, /users, /debug) shows its first line as a heading.
   // Other notices are sentences, even when they span two lines.
   const msgLines = text.split('\n');
@@ -616,9 +638,9 @@ export function addSystemChatMessage(text: string, options: SystemChatMessageOpt
     const strong = document.createElement('strong');
     strong.textContent = msgLines[0];
     chatTextDiv.appendChild(strong);
-    chatTextDiv.appendChild(document.createTextNode('\n' + msgLines.slice(1).join('\n')));
+    appendIsolatedText(chatTextDiv, '\n' + msgLines.slice(1).join('\n'));
   } else {
-    chatTextDiv.textContent = text;
+    appendIsolatedText(chatTextDiv, text);
   }
   applyUserTextFontFallback(chatTextDiv, text);
   bubble.appendChild(chatTextDiv);

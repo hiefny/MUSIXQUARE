@@ -419,6 +419,54 @@ describe('completed translation factual contracts', () => {
     }
   });
 
+  it('keeps a number in front of its Latin unit in right-to-left sentences', () => {
+    // Without the mark the number belongs to the sentence and "20 Hz" is drawn
+    // "Hz 20". The same mark keeps 0% like the value beside it.
+    for (const [language, dictionary] of Object.entries(APP_DICTIONARIES)) {
+      if (languageDirection(language as LanguageCode) !== 'rtl') continue;
+      let amounts = 0;
+      for (const [key, text] of Object.entries(dictionary)) {
+        for (const match of text.matchAll(/(.?)(?<![\d.,])\d[\d.,]* (?:MB|GB|k?Hz)/gu)) {
+          amounts += 1;
+          expect(match[1], `${language}.${key}: ${match[0]}`).toBe('\u200e');
+        }
+      }
+      expect(amounts, language).toBeGreaterThanOrEqual(12);
+      expect(dictionary['settings.default_0pct'], language).toMatch(/\u200e0%$/u);
+    }
+  });
+
+  it('names the arguments of a chat command in the language of the list', () => {
+    const english = APP_DICTIONARIES.en;
+    const keys = (Object.keys(english) as (keyof typeof english)[]).filter(
+      (key) => key.startsWith('chat.cmd_u_') && /\[/u.test(english[key]),
+    );
+    for (const language of ['ar', 'fa', 'he', 'ur'] as const) {
+      const dictionary = APP_DICTIONARIES[language];
+      const words = (text: string) => text.replace(/^\/\w+/u, '').match(/[A-Za-z]+/gu) ?? [];
+      for (const key of keys) {
+        // Only what is typed as it stands may stay: on and off.
+        const left = words(dictionary[key]).filter((word) => word !== 'on' && word !== 'off');
+        expect(left, `${language}.${key}`).toEqual([]);
+        expect(dictionary[key].split('['), `${language}.${key}`).toHaveLength(
+          english[key].split('[').length,
+        );
+      }
+      // The line under the list explains the word that the list shows.
+      const participant = /\[.+\]/u.exec(dictionary['chat.cmd_u_kick'])![0];
+      expect(dictionary['chat.cmd_help_target_hint'], language).toContain(participant);
+    }
+  });
+
+  it('opens an Urdu device name with right-to-left text, not with the platform', () => {
+    // The Connect tab takes the direction of the name from its first letter.
+    for (const language of ['ar', 'fa', 'he', 'ur'] as const) {
+      expect(APP_DICTIONARIES[language]['connect.device_label'], language).toMatch(
+        /^(?:\p{Script=Arabic}|\p{Script=Hebrew}|\u200F)/u,
+      );
+    }
+  });
+
   it('names the remote participants when it says who can listen after a failed upload', () => {
     // The first line speaks of the file only, so "they" would mean nobody here.
     const remoteParticipants = {

@@ -16,6 +16,7 @@ import { getRoomContext, hasRoomCapability, isStandardRoomMember } from '../room
 import { roomCapabilityFeedbackMessage } from '../rooms/permission-feedback.ts';
 import { createProRoomIdempotencyKey } from '../pro-room/idempotency.ts';
 import { sendProRoomRealtime } from '../pro-room/realtime-sender.ts';
+import { isolateBidi } from '../i18n/bidi.ts';
 import { t } from '../i18n/index.ts';
 import {
   addSystemChatMessage,
@@ -228,7 +229,7 @@ function cmdKick(args: string[]): CommandResult {
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
+    return refuse(t('chat.cmd_target_not_found', { target: isolateBidi(args[0]) }));
   }
   if (getRoomContext().kind === 'pro') {
     bus.emit('pro-room:kick-member', target.memberId || target.peerId);
@@ -244,18 +245,18 @@ function cmdOp(args: string[]): CommandResult {
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
+    return refuse(t('chat.cmd_target_not_found', { target: isolateBidi(args[0]) }));
   }
   if (target.peerId === getState('network.myId')) {
-    return refuse(t('chat.cmd_already_op', { name: target.label }));
+    return refuse(t('chat.cmd_already_op', { name: isolateBidi(target.label) }));
   }
   const peers = getState('network.connectedPeers') as ConnectedPeer[];
   const peer = peers.find((p) => p.id === target.peerId);
   if (!peer) {
-    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
+    return refuse(t('chat.cmd_target_not_found', { target: isolateBidi(args[0]) }));
   }
   if (peer.isOp) {
-    return refuse(t('chat.cmd_already_op', { name: target.label }));
+    return refuse(t('chat.cmd_already_op', { name: isolateBidi(target.label) }));
   }
   bus.emit('network:toggle-operator', target.peerId);
 }
@@ -266,7 +267,7 @@ function cmdDeop(args: string[]): CommandResult {
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
+    return refuse(t('chat.cmd_target_not_found', { target: isolateBidi(args[0]) }));
   }
   if (target.peerId === getState('network.myId')) {
     return refuse(t('chat.cmd_no_permission'));
@@ -274,10 +275,10 @@ function cmdDeop(args: string[]): CommandResult {
   const peers = getState('network.connectedPeers') as ConnectedPeer[];
   const peer = peers.find((p) => p.id === target.peerId);
   if (!peer) {
-    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
+    return refuse(t('chat.cmd_target_not_found', { target: isolateBidi(args[0]) }));
   }
   if (!peer.isOp) {
-    return refuse(t('chat.cmd_not_op', { name: target.label }));
+    return refuse(t('chat.cmd_not_op', { name: isolateBidi(target.label) }));
   }
   bus.emit('network:toggle-operator', target.peerId);
 }
@@ -322,7 +323,7 @@ function cmdMute(args: string[]): CommandResult {
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
+    return refuse(t('chat.cmd_target_not_found', { target: isolateBidi(args[0]) }));
   }
 
   if (getRoomContext().kind === 'pro') {
@@ -334,7 +335,7 @@ function cmdMute(args: string[]): CommandResult {
       })
     )
       return false;
-    addSystemChatMessage(t('chat.cmd_muted', { name: target.label }));
+    addSystemChatMessage(t('chat.cmd_muted', { name: isolateBidi(target.label) }));
   } else if (isPhysicalStandardHost()) {
     // Host executes directly
     const current = getState('network.mutedPeers');
@@ -344,7 +345,7 @@ function cmdMute(args: string[]): CommandResult {
       targetId: target.peerId,
       targetLabel: target.label,
     });
-    addSystemChatMessage(t('chat.cmd_muted', { name: target.label }));
+    addSystemChatMessage(t('chat.cmd_muted', { name: isolateBidi(target.label) }));
   } else {
     // OP guest sends request to host
     return sendHostChatCommand('mute', args);
@@ -357,7 +358,7 @@ function cmdUnmute(args: string[]): CommandResult {
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
+    return refuse(t('chat.cmd_target_not_found', { target: isolateBidi(args[0]) }));
   }
 
   if (getRoomContext().kind === 'pro') {
@@ -369,7 +370,7 @@ function cmdUnmute(args: string[]): CommandResult {
       })
     )
       return false;
-    addSystemChatMessage(t('chat.cmd_unmuted', { name: target.label }));
+    addSystemChatMessage(t('chat.cmd_unmuted', { name: isolateBidi(target.label) }));
   } else if (isPhysicalStandardHost()) {
     const current = getState('network.mutedPeers');
     const next = new Set([...current]);
@@ -380,7 +381,7 @@ function cmdUnmute(args: string[]): CommandResult {
       targetId: target.peerId,
       targetLabel: target.label,
     });
-    addSystemChatMessage(t('chat.cmd_unmuted', { name: target.label }));
+    addSystemChatMessage(t('chat.cmd_unmuted', { name: isolateBidi(target.label) }));
   } else {
     return sendHostChatCommand('unmute', args);
   }
@@ -499,7 +500,7 @@ function cmdNick(_: string[], rawArgs: string): CommandResult {
 
   void updateCurrentAccountNickname(newName)
     .then((nickname) => {
-      addSystemChatMessage(t('chat.cmd_nick_changed', { name: nickname }));
+      addSystemChatMessage(t('chat.cmd_nick_changed', { name: isolateBidi(nickname) }));
     })
     .catch((error: unknown) => {
       addSystemChatMessage(accountNicknameMutationErrorMessage(error));
@@ -512,7 +513,7 @@ function cmdWhisper(args: string[], rawArgs: string): CommandResult {
   }
   const target = resolveTarget(args[0]);
   if (!target) {
-    return refuse(t('chat.cmd_target_not_found', { target: args[0] }));
+    return refuse(t('chat.cmd_target_not_found', { target: isolateBidi(args[0]) }));
   }
 
   // Extract message (everything after the target identifier)
@@ -575,7 +576,7 @@ function cmdHelp(): void {
     if (def.hidden) continue;
     if (def.suggestWhen && !def.suggestWhen()) continue;
     if (hasPermission(def.permission)) {
-      lines.push(`${def.usage} - ${def.description}`);
+      lines.push(`${isolateBidi(def.usage)} - ${def.description}`);
     }
   }
   lines.push(t('chat.cmd_help_target_hint'));
@@ -628,7 +629,9 @@ function cmdUsers(): void {
 
     const suffix = flags.length ? ` [${flags.join(', ')}]` : '';
     const deviceCount = member.deviceCount > 1 ? ` (${member.deviceCount})` : '';
-    lines.push(`#${member.memberDisplayNumber}. ${member.label}${deviceCount}${suffix}`);
+    lines.push(
+      `#${member.memberDisplayNumber}. ${isolateBidi(member.label)}${deviceCount}${suffix}`,
+    );
   }
 
   addSystemChatMessage(lines.join('\n'), { heading: true });

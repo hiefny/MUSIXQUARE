@@ -6399,7 +6399,7 @@ and unrelated strings never count, and every baseline is an exact count or list 
       `const`s holding one.
 
     A template or `+` concatenation whose static text cannot spell a start timer, such as the
-    per-peer `` `yt-snapshot-retry-${pid}` ``, names no start timer. Fails closed, with no
+    per-peer `` `yt-late-join-rendezvous-${peerId}` ``, names no start timer. Fails closed, with no
     allowance: a `getManagedTimer()`, `clearManagedTimer()` or `setManagedTimer()` call in
     `src/youtube/` whose name does not resolve (`UNRESOLVED TIMER NAME`, for example a
     parameter typed `string`, a `let` or a template that can spell a start timer); another name

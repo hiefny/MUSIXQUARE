@@ -473,7 +473,6 @@ import {
   resetPersistedTitleAttempts,
   refreshYouTubeDisplay,
   markYtStateBroadcast,
-  clearSnapshotRetries,
   clearYouTubeCallbackSelection,
   showLiveStreamSyncWarning,
   hideYouTubeTapToPlayGate,
@@ -1909,8 +1908,6 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
 
   clearManagedTimer('youtubeUILoop');
   clearManagedTimer('youtubeSyncLoop');
-  clearManagedTimer('yt-first-track-fisher');
-  clearManagedTimer('yt-playlist-snapshot');
   // Teardown immediately parks or destroys this exact player below. Transfer
   // its hard-mute state instead of scheduling a detached audio restore that
   // could unmute the offscreen occurrence after parking.
@@ -1931,7 +1928,6 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
   setYtPriming(false);
   setYtPrimeBouncePending(false);
   setYtAutoplayIntent(false);
-  clearSnapshotRetries();
 
   // Full reset of guest-side sync module state (rendezvous flag, host
   // snapshot, drift-correction cooldown, ad detection, rendezvous timers).

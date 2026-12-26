@@ -356,18 +356,6 @@ export const GUEST_ENDED_FALLBACK_MS = 5000;
  *  billion empty slots and OOM-crash the tab. */
 export const MAX_PLAYLIST_SUB_ITEMS = 5000;
 
-/** Delay after player-ready before snapshotting the iframe's internal
- *  queue. YouTube populates getPlaylist() lazily; too-early snapshots
- *  return [] or a single-element "current video" array. */
-export const PLAYLIST_SNAPSHOT_DELAY_MS = 3500;
-
-/** Aggressive first-track fisher interval — catches the first video_id
- *  from an RD (Mix) playlist the moment it's available. */
-export const FIRST_TRACK_FISHER_INTERVAL_MS = 100;
-
-/** Max fisher polls before giving up (2s ceiling at FIRST_TRACK_FISHER_INTERVAL_MS). */
-export const FIRST_TRACK_FISHER_MAX_POLLS = 20;
-
 /** getVideoData() cross-iframe poll frequency: every Nth UI tick.
  *  Calling it on every tick is a major memory-pressure contributor on
  *  weaker devices, so we batch it — N × UI_LOOP_INTERVAL_MS = ~5s

@@ -4,10 +4,8 @@
  * Regression tests for YouTube stale-async guards.
  *
  * The YT→YT reuse path deliberately skips stopYouTubeMode (gesture
- * preservation), which is the timer-clear owner for the scrape poll, the
- * playlist snapshot, and the first-track fisher. Those tasks must be canceled
- * or identity-guarded across a track switch so they cannot reload the current
- * track or write a new player's list under the prior playlist ID. Likewise,
+ * preservation), which is the timer-clear owner, so what the outgoing video
+ * left pending must be canceled across a track switch. Likewise,
  * onYouTubePlayerError needs the same mode and video-identity gates as its
  * state-change sibling so an abandoned video's late error cannot advance the
  * active room playlist.
@@ -896,95 +894,6 @@ describe('YT→YT reuse timer cleanup (F-2407)', () => {
     // adoptResidentYouTubeOccurrence row in youtube-timer-owner-queries.test.ts
     // pins that with the real sync.ts.
     expect(clearMock).toHaveBeenCalledWith('yt-seek-play');
-  });
-});
-
-// ─── Snapshot / fisher fire-time pid identity ──────────────────────────────
-
-describe('playlist snapshot pid identity (F-2401)', () => {
-  async function armSnapshotForPidA(player: YouTubePlayerInstance): Promise<YtTestHandle> {
-    const { loadYouTubeVideo } = await import('../iframe.ts');
-    const handle = installYtNamespace(player);
-    setPlaybackYouTubePlaying();
-    wireStopAllMediaChain();
-    setState('player.currentTrackMeta', {
-      name: 'Row A',
-      playlistId: 'PL_A',
-    } as unknown as TrackMeta);
-    loadYouTubeVideo(null, 'PL_A', false, 0);
-    handle.fireReady(); // arms 'yt-playlist-snapshot' + 'yt-first-track-fisher' for PL_A
-    return handle;
-  }
-
-  it('a snapshot firing after the track changed must not write or broadcast under the old pid', async () => {
-    const player = createMockYtPlayer(['c1CCCCCCCCC', 'c2CCCCCCCCC']);
-    await armSnapshotForPidA(player);
-    const snapshotCb = lastTimerCallback('yt-playlist-snapshot');
-    expect(snapshotCb).toBeDefined();
-
-    // Track switched (YT→YT reuse keeps the player; timers were armed for PL_A).
-    setState('player.currentTrackMeta', {
-      name: 'Row C',
-      playlistId: 'PL_C',
-    } as unknown as TrackMeta);
-
-    broadcastMock.mockClear();
-    snapshotCb!();
-    expect((getState('youtube.subItemsMap') || {})['PL_A']).toBeUndefined();
-    expect(broadcastMock).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: MSG.YOUTUBE_PLAYLIST_INFO }),
-    );
-  });
-
-  it('a snapshot for the still-current pid keeps working (positive control)', async () => {
-    const player = createMockYtPlayer(['a1AAAAAAAAA', 'a2AAAAAAAAA']);
-    await armSnapshotForPidA(player);
-    const snapshotCb = lastTimerCallback('yt-playlist-snapshot');
-
-    broadcastMock.mockClear();
-    snapshotCb!();
-    expect((getState('youtube.subItemsMap') || {})['PL_A']?.ids).toEqual([
-      'a1AAAAAAAAA',
-      'a2AAAAAAAAA',
-    ]);
-    expect(broadcastMock).toHaveBeenCalledWith(
-      expect.objectContaining({ type: MSG.YOUTUBE_PLAYLIST_INFO, playlistId: 'PL_A' }),
-    );
-  });
-
-  it('a changed snapshot preserves cached titles by video ID before broadcasting', async () => {
-    const player = createMockYtPlayer(['a2AAAAAAAAA', 'a3AAAAAAAAA', 'a1AAAAAAAAA']);
-    await armSnapshotForPidA(player);
-    setState('youtube.subItemsMap', {
-      PL_A: { ids: ['a1AAAAAAAAA', 'a2AAAAAAAAA'], titles: ['Title A1', 'Title A2'] },
-    });
-
-    broadcastMock.mockClear();
-    lastTimerCallback('yt-playlist-snapshot')!();
-
-    expect(getState('youtube.subItemsMap')['PL_A']?.titles).toEqual(['Title A2', '', 'Title A1']);
-    expect(broadcastMock).toHaveBeenCalledWith({
-      type: MSG.YOUTUBE_PLAYLIST_INFO,
-      playlistId: 'PL_A',
-      ids: ['a2AAAAAAAAA', 'a3AAAAAAAAA', 'a1AAAAAAAAA'],
-      titles: ['Title A2', '', 'Title A1'],
-    });
-  });
-
-  it('a first-track fisher firing after the track changed must not write under the old pid', async () => {
-    const player = createMockYtPlayer([]);
-    vi.mocked(player.getVideoData!).mockReturnValue({ video_id: 'cFirstCCCCC' });
-    await armSnapshotForPidA(player);
-    const fisherCb = lastTimerCallback('yt-first-track-fisher');
-    expect(fisherCb).toBeDefined();
-
-    setState('player.currentTrackMeta', {
-      name: 'Row C',
-      playlistId: 'PL_C',
-    } as unknown as TrackMeta);
-
-    fisherCb!();
-    expect((getState('youtube.subItemsMap') || {})['PL_A']).toBeUndefined();
   });
 });
 

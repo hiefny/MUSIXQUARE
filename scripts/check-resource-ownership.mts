@@ -1093,7 +1093,7 @@ const IFRAME_AUDIO_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
 // covers; every counted call names one, so the baselines stay 11 and 9 (per
 // name, T1's tree had 20 reads and 10 clears: the seven-name list in
 // hasProtectedTransitionOwner counted 7). On every tree since T1 each timer
-// call in src/youtube/ resolves its name (the five templates name per-peer
+// call in src/youtube/ resolves its name (the three templates name per-peer
 // timers that cannot spell a start timer), no file renames or passes on a
 // timer function, and each start timer is set only by its listed files, so
 // the fail-closed findings have no allowance.

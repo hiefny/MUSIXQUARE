@@ -1952,7 +1952,7 @@ describe('resource-ownership guard', { timeout: 60_000 }, () => {
             "import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';\n" +
               'export function reset(peerId: string, run: () => void): boolean {\n' +
               "  clearManagedTimer('yt-guest-ended-fallback');\n" +
-              '  setManagedTimer(`yt-snapshot-retry-${peerId}`, run, 10);\n' +
+              '  setManagedTimer(`yt-late-join-rendezvous-${peerId}`, run, 10);\n' +
               "  clearManagedTimer('yt-late-join-rendezvous-' + peerId);\n" +
               "  // getManagedTimer('yt-auto-sync') in a comment does not count.\n" +
               "  return getManagedTimer('youtubeSyncLoop') !== null;\n" +

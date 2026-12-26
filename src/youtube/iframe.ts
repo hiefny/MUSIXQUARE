@@ -75,10 +75,8 @@ import {
   getCachedYtPlaylistIdx,
   setCachedYtPlaylistIdx,
   setYouTubeSubIndex,
-  updateSubItemIds,
 } from './_state.ts';
 import { showToast, showLoader } from '../ui/toast.ts';
-import { fetchPlaylistSubTitles } from './search.ts';
 import { getPlaylistSubItems } from './queue-manifest.ts';
 import { forgetRefusedVideos, isEveryTrackRefused, noteRefusedVideo } from './refused-videos.ts';
 import { configureYouTubeIframeRuntimeHooks } from './iframe-runtime-bridge.ts';
@@ -153,9 +151,6 @@ import {
   GUEST_ENDED_FALLBACK_MS,
   YOUTUBE_PRIME_VIDEO_ID,
   YOUTUBE_PRIME_BOUNCE_TIMEOUT_MS,
-  PLAYLIST_SNAPSHOT_DELAY_MS,
-  FIRST_TRACK_FISHER_INTERVAL_MS,
-  FIRST_TRACK_FISHER_MAX_POLLS,
   VIDEO_DATA_POLL_EVERY_NTH_TICK,
   DURATION_CACHE_EPSILON,
   PRO_YOUTUBE_BARRIERED_PREPARE_TIMEOUT_MS,
@@ -2413,18 +2408,6 @@ function createYouTubePlayer(
     return;
   }
 
-  // Supersede the PREVIOUS load's scrape/snapshot machinery. The YT→YT reuse
-  // path deliberately skips stopYouTubeMode (the usual owner of these clears,
-  // player.ts), so without this a stale scrape poll would _finishScrape
-  // against the new track (force-(re)load from 0:00 / spurious fetch_failed),
-  // and a stale playlist snapshot / first-track fisher would write the NEW
-  // player's list under the OLD pid and broadcast it (cross-device
-  // subItemsMap poisoning). Session bump kills the poll chain even if a step
-  // is already queued; the timer clears are the cheap belt.
-  clearManagedTimer('yt-playlist-snapshot');
-  clearManagedTimer('yt-first-track-fisher');
-  clearSnapshotRetries();
-
   // Set autoplay intent BEFORE any player API call — onStateChange
   // checks this flag to pause-back if autoplay was not requested.
   // Fixes: loadPlaylist() is async, so pauseVideo() on UNSTARTED is a no-op.
@@ -2684,59 +2667,6 @@ function onYouTubePlayerReady(event: { target: YouTubePlayerInstance }): void {
   }
 
   applyYouTubeCaptionPolicy(event.target, getCurrentSessionId());
-
-  const player = getYouTubePlayer();
-  const currentTrack = getState('player.currentTrackMeta');
-  const pid = currentTrack?.playlistId as string;
-
-  // ── Playlist Snapshot & Sync (Host Only) ──
-  const hostConn = getState('network.hostConn');
-  if (!hostConn && pid && !getQueueItemById(getCurrentQueueItemId())?.youtubeVideoIds) {
-    if (player?.getPlaylist) {
-      log.debug('[YouTube] Scheduling host-side playlist snapshot:', pid);
-      setManagedTimer(
-        'yt-playlist-snapshot',
-        () => _triggerPlaylistSnapshot(pid),
-        PLAYLIST_SNAPSHOT_DELAY_MS,
-      );
-
-      // Aggressive First-Track Fisher: Poll fast to catch the first video ID.
-      // Makes the 1st track highlight appear almost instantly even without a v= parameter.
-      let fisherCount = 0;
-      setManagedTimer(
-        'yt-first-track-fisher',
-        () => {
-          // Same fire-time identity check as _triggerPlaylistSnapshot: the
-          // fisher may outlive its arming track — never write another
-          // track's video id under the captured pid.
-          if ((getState('player.currentTrackMeta')?.playlistId as string | undefined) !== pid) {
-            clearManagedTimer('yt-first-track-fisher');
-            return;
-          }
-          try {
-            const p = getYouTubePlayer();
-            const vid = p?.getVideoData?.()?.video_id;
-            if (vid) {
-              const subMap = getState('youtube.subItemsMap') || {};
-              const existing = subMap[pid]?.ids || [];
-              // Only update if we don't have IDs yet, or if it's currently a single-track list
-              if (existing.length <= 1) {
-                updateSubItemIds(pid, [vid]);
-              }
-              clearManagedTimer('yt-first-track-fisher');
-            }
-          } catch {
-            /* ignore */
-          }
-          if (++fisherCount > FIRST_TRACK_FISHER_MAX_POLLS)
-            clearManagedTimer('yt-first-track-fisher');
-        },
-        FIRST_TRACK_FISHER_INTERVAL_MS,
-        { interval: true },
-      );
-    }
-  }
-
   ensureYouTubePlaybackRuntime();
 
   // Notify anyone waiting for the player to become usable, including the URL
@@ -3077,18 +3007,6 @@ function onYouTubePlayerStateChange(event: { data: number; target: YouTubePlayer
     if (IS_IOS && !isYtPrimed()) {
       setYtPrimed(true);
       bus.emit('youtube:zero-start-readiness-changed');
-    }
-
-    // Host: If playlist sub-item data is still missing, attempt immediate snapshot.
-    // This allows immediate Next/Prev navigation and highlights as soon as playback starts.
-    const hostConn = getState('network.hostConn');
-    if (!hostConn) {
-      const currentTrack = getQueueItemById(getState('playlist.currentQueueItemId'));
-      const pid = currentTrack?.playlistId;
-      if (pid && !getPlaylistSubItems(currentTrack)?.ids.length) {
-        log.debug('[YouTube] Playback started. Triggering immediate playlist snapshot');
-        _triggerPlaylistSnapshot(pid);
-      }
     }
 
     // A controller's iframe/OS/headset PLAY reaches the iframe before
@@ -3873,119 +3791,6 @@ export function refreshYouTubeDisplay(): void {
   }
 
   window.dispatchEvent(new Event('resize'));
-}
-
-/**
- * Snapshot the resolved videoId list from the YouTube player's internal queue.
- * This is the ONLY way to get the correct list for RD (Mixes), and lets us
- * drive navigation via loadVideoById so the iframe's native playlist engine
- * stays dormant for PL-type lists.
- *
- * Retry counts are tracked per-playlistId so concurrent snapshots of
- * different playlists don't share/clobber each other's attempt state.
- */
-const SNAPSHOT_MAX_RETRIES = 20;
-const _snapshotRetryCounts = new Map<string, number>();
-
-/**
- * Clear any pending playlist-snapshot retry timers + counter map. Called by
- * `stopYouTubeMode()` — without this, the 20-retry cap keeps firing against
- * a destroyed player (the early-return at `getYouTubePlayer()` makes each
- * call a no-op, but the timers pollute the registry and the Map leaks pids
- * across sessions).
- */
-export function clearSnapshotRetries(): void {
-  for (const pid of _snapshotRetryCounts.keys()) {
-    clearManagedTimer(`yt-snapshot-retry-${pid}`);
-  }
-  _snapshotRetryCounts.clear();
-}
-
-function _triggerPlaylistSnapshot(pid: string, isRetry = false): void {
-  if (
-    getQueueItemById(getCurrentQueueItemId())?.youtubeVideoIds ||
-    getState('youtube.subItemsMap')[pid]?.manifestComplete === true
-  ) {
-    _snapshotRetryCounts.delete(pid);
-    return;
-  }
-  // Fire-time identity check: this timer (and its 1s retry chain) can outlive
-  // the track that armed it — the YT→YT reuse path keeps the player and skips
-  // stopYouTubeMode's clears. A pid mismatch means getPlaylist() now describes
-  // a DIFFERENT track's list; writing it under the captured pid would poison
-  // subItemsMap on every device via the broadcast below.
-  const livePid = getState('player.currentTrackMeta')?.playlistId as string | undefined;
-  if (livePid !== pid) {
-    _snapshotRetryCounts.delete(pid);
-    return;
-  }
-
-  if (!isRetry) _snapshotRetryCounts.set(pid, 0);
-
-  try {
-    const player = getYouTubePlayer();
-    if (!player?.getPlaylist) return;
-
-    const subMap = getState('youtube.subItemsMap') || {};
-    const existingIds = subMap[pid]?.ids || [];
-
-    const ids = player.getPlaylist() || [];
-
-    // YouTube's player sometimes returns a placeholder single-item list
-    // before the real playlist has fully resolved. If we don't already
-    // have a full list cached, retry until we get 2+ items (or give up).
-    if (!Array.isArray(ids) || ids.length === 0 || (ids.length === 1 && existingIds.length <= 1)) {
-      const attempts = _snapshotRetryCounts.get(pid) ?? 0;
-      if (attempts < SNAPSHOT_MAX_RETRIES) {
-        _snapshotRetryCounts.set(pid, attempts + 1);
-        log.debug(
-          `[YouTube Snapshot] Empty/single list for ${pid}, retrying (${attempts + 1}/${SNAPSHOT_MAX_RETRIES})`,
-        );
-        setManagedTimer(
-          `yt-snapshot-retry-${pid}`,
-          () => _triggerPlaylistSnapshot(pid, true),
-          1000,
-        );
-      } else {
-        log.warn(`[YouTube Snapshot] Gave up on ${pid} after ${SNAPSHOT_MAX_RETRIES} retries`);
-        _snapshotRetryCounts.delete(pid);
-      }
-      return;
-    }
-
-    // CRITICAL: If the player is in single-video mode (loadVideoById), getPlaylist()
-    // often returns an array of length 1. Do not overwrite our full list with this.
-    if (existingIds.length > 1 && ids.length <= 1) {
-      log.debug('[YouTube Snapshot] Ignoring skewed snapshot (single-video mode):', pid);
-      _snapshotRetryCounts.delete(pid);
-      return;
-    }
-
-    _snapshotRetryCounts.delete(pid);
-    log.info(`[YouTube Snapshot] Captured ${ids.length} items:`, pid);
-
-    // Preserve fetched titles by video identity when the playlist has changed.
-    updateSubItemIds(pid, ids);
-    const titles = getState('youtube.subItemsMap')[pid]?.titles || [];
-
-    // Broadcast to guests so they use this static list for sub-navigation
-    broadcast({
-      type: MSG.YOUTUBE_PLAYLIST_INFO,
-      playlistId: pid,
-      ids,
-      titles,
-    });
-
-    // Start fetching titles in the background
-    fetchPlaylistSubTitles(pid, ids).catch((error) => {
-      log.warn(`[YouTube Snapshot] Background title fetch failed for ${pid}`, error);
-    });
-
-    // Clear any pending snapshot timers as we just finished it
-    clearManagedTimer('yt-playlist-snapshot');
-  } catch (e) {
-    log.warn('[YouTube Snapshot] Error:', e);
-  }
 }
 
 export const updateYouTubeUIForTests = updateYouTubeUI;

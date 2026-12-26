@@ -608,7 +608,7 @@ const cs: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Spořič obrazovky není během přehrávání YouTube dostupný',
   'toast.device_disconnected': 'Odpojeno: {{name}}',
-  'toast.device_conn_error': 'Chyba připojení zařízení {{name}}',
+  'toast.device_conn_error': 'Chyba připojení: {{name}}',
   'toast.device_kicked': 'Odebráno: {{name}}',
   'toast.physical_device_kicked': 'Odebráno: {{name}}',
   'toast.already_left_room': 'Už není v místnosti',

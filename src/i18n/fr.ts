@@ -577,8 +577,8 @@ const fr: Record<I18nKey, string> = {
   // Toast
   'toast.screensaver_youtube':
     'L’économiseur d’écran est indisponible pendant la lecture sur YouTube',
-  'toast.device_disconnected': 'Déconnexion de {{name}}',
-  'toast.device_conn_error': 'Erreur de connexion de {{name}}',
+  'toast.device_disconnected': 'Déconnexion : {{name}}',
+  'toast.device_conn_error': 'Erreur de connexion : {{name}}',
   'toast.device_kicked': 'L’appareil {{name}} a été expulsé',
   'toast.physical_device_kicked': '{{name}} a été expulsé',
   'toast.already_left_room': 'A déjà quitté le salon',

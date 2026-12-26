@@ -615,7 +615,7 @@ const pl: Record<I18nKey, string> = {
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Wygaszacz ekranu jest niedostępny podczas odtwarzania YouTube',
   'toast.device_disconnected': 'Rozłączono: {{name}}',
-  'toast.device_conn_error': 'Błąd połączenia z {{name}}',
+  'toast.device_conn_error': 'Błąd połączenia: {{name}}',
   'toast.device_kicked': 'Wyrzucono z pokoju: {{name}}',
   'toast.physical_device_kicked': 'Wyrzucono z pokoju: {{name}}',
   'toast.already_left_room': 'Już nie ma w pokoju',

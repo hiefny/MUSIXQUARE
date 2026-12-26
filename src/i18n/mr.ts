@@ -582,8 +582,8 @@ const mr: Record<I18nKey, string> = {
 
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube सुरू असताना स्क्रीनसेव्हर वापरता येत नाही',
-  'toast.device_disconnected': '{{name}} यांचे कनेक्शन तुटले',
-  'toast.device_conn_error': '{{name}} यांच्या कनेक्शनमध्ये त्रुटी',
+  'toast.device_disconnected': '{{name}}: कनेक्शन तुटले',
+  'toast.device_conn_error': '{{name}}: कनेक्शनमध्ये त्रुटी',
   'toast.device_kicked': '{{name}} यांना काढले आहे',
   'toast.physical_device_kicked': '{{name}} काढले आहे',
   'toast.already_left_room': 'आधीच रूममधून बाहेर पडले आहेत',

@@ -581,7 +581,7 @@ const te: Record<I18nKey, string> = {
 
   // ─── Toast (dynamic) ─────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube ప్లే అవుతున్నప్పుడు స్క్రీన్‌సేవర్ అందుబాటులో ఉండదు',
-  'toast.device_disconnected': '{{name}} డిస్‌కనెక్ట్ అయ్యారు',
+  'toast.device_disconnected': '{{name}}: కనెక్షన్ తెగిపోయింది',
   'toast.device_conn_error': '{{name}} కనెక్షన్ లోపం',
   'toast.device_kicked': '{{name}} తొలగించబడ్డారు',
   'toast.physical_device_kicked': '{{name}} తొలగించబడింది',

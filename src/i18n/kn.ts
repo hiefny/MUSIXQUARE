@@ -584,8 +584,8 @@ const kn: Record<I18nKey, string> = {
 
   // ─── Toasts ──────────────────────────────────────────────────────
   'toast.screensaver_youtube': 'YouTube ಪ್ಲೇ ಆಗುತ್ತಿರುವಾಗ ಸ್ಕ್ರೀನ್‌ಸೇವರ್ ಲಭ್ಯವಿಲ್ಲ',
-  'toast.device_disconnected': '{{name}} ಅವರ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ',
-  'toast.device_conn_error': '{{name}} ಅವರ ಸಂಪರ್ಕದಲ್ಲಿ ದೋಷ',
+  'toast.device_disconnected': '{{name}}: ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ',
+  'toast.device_conn_error': '{{name}}: ಸಂಪರ್ಕದಲ್ಲಿ ದೋಷ',
   'toast.device_kicked': '{{name}} ಅವರನ್ನು ಹೊರಹಾಕಲಾಗಿದೆ',
   'toast.physical_device_kicked': '{{name}} ಅನ್ನು ಹೊರಹಾಕಲಾಗಿದೆ',
   'toast.already_left_room': 'ಈಗಾಗಲೇ ರೂಮ್‌ನಿಂದ ಹೊರಟಿದ್ದಾರೆ',

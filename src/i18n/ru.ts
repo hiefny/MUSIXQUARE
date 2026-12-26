@@ -612,8 +612,8 @@ const ru: Record<I18nKey, string> = {
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
   'toast.screensaver_youtube': 'Заставка недоступна во время воспроизведения YouTube',
-  'toast.device_disconnected': '{{name}} отключился',
-  'toast.device_conn_error': 'Ошибка подключения к {{name}}',
+  'toast.device_disconnected': 'Отключено: {{name}}',
+  'toast.device_conn_error': 'Ошибка подключения: {{name}}',
   'toast.device_kicked': '{{name}} исключён из комнаты',
   'toast.physical_device_kicked': '{{name}} исключено из комнаты',
   'toast.already_left_room': 'Уже не в комнате',

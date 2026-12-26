@@ -343,6 +343,7 @@ const fil: Record<I18nKey, string> = {
   'connect.room_password_on': 'Nailapat ang password',
   'connect.room_password_show': 'Ipakita ang password',
   'connect.room_password_hide': 'Itago ang password',
+  'connect.room_password_copied': 'Nakopya ang password ng kuwarto',
   'connect.room_password_invalid': 'Maglagay ng 8 digit',
   'connect.room_password_disabled': 'Hindi na kailangan ng mga kalahok ang password ng kuwarto',
   'connect.room_password_apply_pending':
@@ -425,9 +426,10 @@ const fil: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Ilagay ang code ng imbitasyon',
   'setup.enter_host_code_alt': 'I-scan ang QR code o ilagay ang code.',
   'setup.scan_qr': 'I-scan ang QR code',
-  'setup.camera_permission_denied': 'Tinanggihan ang pahintulot sa camera',
-  'setup.camera_not_found': 'Walang makitang camera na magagamit',
-  'setup.camera_unavailable': 'Hindi ma-on ang camera',
+  'setup.camera_permission_denied':
+    'Tinanggihan ang pahintulot sa camera\nPayagan ito sa settings ng browser o ilagay ang code',
+  'setup.camera_not_found': 'Walang makitang camera na magagamit\nIlagay ang code',
+  'setup.camera_unavailable': 'Hindi ma-on ang camera\nIlagay ang code',
   'setup.camera_stream_stalled':
     'Hindi nagsimula ang preview ng camera\nBuksan sa browser o ilagay ang code',
   'setup.connect_devices': 'Ikonekta ang iba mo pang device para magsimula.',

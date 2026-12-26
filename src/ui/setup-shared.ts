@@ -406,6 +406,25 @@ function refreshAutoJoinSubtitle(): void {
   });
 }
 
+/** Devices join before Start. The line that asked for them then counts them, as the Connect tab does. */
+let _hostDeviceCount = 1;
+
+function refreshHostDevices(): void {
+  const count =
+    1 + getState('network.connectedPeers').filter((peer) => peer.status === 'connected').length;
+  const text = count > 1 ? t('connect.device_list', { count }) : t('setup.connect_devices');
+  // The wide layout's left panel shows a copy of the line.
+  document.querySelectorAll('[id="setup-host-devices"]').forEach((el) => {
+    if (count > 1) el.removeAttribute('data-i18n');
+    else el.setAttribute('data-i18n', 'setup.connect_devices');
+    el.textContent = text;
+  });
+  if (count === _hostDeviceCount) return;
+  _hostDeviceCount = count;
+  const status = setupEl('setup-host-code-status');
+  if (status && count > 1) status.textContent = text;
+}
+
 export function setupShowRoleArea(show: boolean): void {
   const el = setupEl('setup-role-area');
   const becameVisible = !!el && show && el.style.display !== 'flex';
@@ -864,11 +883,14 @@ export function initObCarousel(signal: AbortSignal): void {
     updateObCarouselA11y();
     // The same screen's invite line, which lives as long as this listener.
     refreshAutoJoinSubtitle();
+    refreshHostDevices();
   });
+  const unsubscribeHostDevices = bus.on('state:network.connectedPeers', refreshHostDevices);
 
   const dispose = () => {
     directionObserver?.disconnect();
     unsubscribeLanguageChange();
+    unsubscribeHostDevices();
     removeReducedMotionListener();
     clearObCarouselAutoplayTimer();
     _obCarouselInitialized = false;
@@ -883,6 +905,7 @@ export function initObCarousel(signal: AbortSignal): void {
 
   updateObCarouselA11y();
   scheduleObCarouselAutoplay();
+  refreshHostDevices();
 }
 
 // The slides follow the document's direction: in a right-to-left page they

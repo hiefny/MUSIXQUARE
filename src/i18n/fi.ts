@@ -337,6 +337,7 @@ const fi: Record<I18nKey, string> = {
   'connect.room_password_on': 'Salasana käytössä',
   'connect.room_password_show': 'Näytä salasana',
   'connect.room_password_hide': 'Piilota salasana',
+  'connect.room_password_copied': 'Huoneen salasana kopioitu',
   'connect.room_password_invalid': 'Anna 8 numeroa',
   'connect.room_password_disabled': 'Osallistujat eivät enää tarvitse huoneen salasanaa',
   'connect.room_password_apply_pending': 'Uusi salasana tulee voimaan, kun yhteys palautuu',
@@ -415,9 +416,10 @@ const fi: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Anna kutsukoodi',
   'setup.enter_host_code_alt': 'Skannaa QR-koodi tai anna koodi.',
   'setup.scan_qr': 'Skannaa QR-koodi',
-  'setup.camera_permission_denied': 'Kameran käyttöoikeus on evätty',
-  'setup.camera_not_found': 'Käytettävissä olevaa kameraa ei löytynyt',
-  'setup.camera_unavailable': 'Kameraa ei voitu käynnistää',
+  'setup.camera_permission_denied':
+    'Kameran käyttöoikeus on evätty\nSalli se selaimen asetuksissa tai anna koodi',
+  'setup.camera_not_found': 'Käytettävissä olevaa kameraa ei löytynyt\nAnna koodi',
+  'setup.camera_unavailable': 'Kameraa ei voitu käynnistää\nAnna koodi',
   'setup.camera_stream_stalled':
     'Kameran esikatselu ei käynnistynyt\nAvaa palvelu selaimessa tai anna koodi',
   'setup.connect_devices': 'Aloita yhdistämällä muut laitteesi.',

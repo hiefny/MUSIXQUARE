@@ -335,6 +335,7 @@ const ja: Record<I18nKey, string> = {
   'connect.room_password_on': 'パスワードを適用しました',
   'connect.room_password_show': 'パスワードを表示',
   'connect.room_password_hide': 'パスワードを非表示',
+  'connect.room_password_copied': 'ルームパスワードをコピーしました',
   'connect.room_password_invalid': '8桁の数字を入力してください',
   'connect.room_password_disabled': '参加者はルームパスワードなしで参加できます',
   'connect.room_password_apply_pending': '接続が回復すると、新しいパスワードが適用されます',
@@ -415,9 +416,10 @@ const ja: Record<I18nKey, string> = {
   'setup.enter_host_code': '招待コードを入力',
   'setup.enter_host_code_alt': 'QRコードをスキャンするか、コードを入力してください。',
   'setup.scan_qr': 'QRコードをスキャン',
-  'setup.camera_permission_denied': 'カメラの使用が許可されていません',
-  'setup.camera_not_found': '使用できるカメラが見つかりません',
-  'setup.camera_unavailable': 'カメラを起動できません',
+  'setup.camera_permission_denied':
+    'カメラの使用が許可されていません\nブラウザの設定で許可するか、コードを入力してください',
+  'setup.camera_not_found': '使用できるカメラが見つかりません\nコードを入力してください',
+  'setup.camera_unavailable': 'カメラを起動できません\nコードを入力してください',
   'setup.camera_stream_stalled':
     'カメラ映像を開始できませんでした\nブラウザで開くか、コードを入力してください',
   'setup.connect_devices': '他のデバイスを接続しましょう。',

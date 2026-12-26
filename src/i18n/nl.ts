@@ -338,6 +338,7 @@ const nl: Record<I18nKey, string> = {
   'connect.room_password_on': 'Wachtwoord toegepast',
   'connect.room_password_show': 'Wachtwoord tonen',
   'connect.room_password_hide': 'Wachtwoord verbergen',
+  'connect.room_password_copied': 'Kamerwachtwoord gekopieerd',
   'connect.room_password_invalid': 'Voer 8 cijfers in',
   'connect.room_password_disabled': 'Deelnemers hebben geen wachtwoord meer nodig',
   'connect.room_password_apply_pending':
@@ -420,9 +421,10 @@ const nl: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Voer de uitnodigingscode in',
   'setup.enter_host_code_alt': 'Scan de QR-code of voer de code in.',
   'setup.scan_qr': 'QR-code scannen',
-  'setup.camera_permission_denied': 'Geen toestemming voor de camera',
-  'setup.camera_not_found': 'Geen bruikbare camera gevonden',
-  'setup.camera_unavailable': 'Kan de camera niet starten',
+  'setup.camera_permission_denied':
+    'Geen toestemming voor de camera\nSta dit toe in de browserinstellingen of voer de code in',
+  'setup.camera_not_found': 'Geen bruikbare camera gevonden\nVoer de code in',
+  'setup.camera_unavailable': 'Kan de camera niet starten\nVoer de code in',
   'setup.camera_stream_stalled':
     'Het camerabeeld is niet gestart\nOpen de pagina in de browser of voer de code in',
   'setup.connect_devices': 'Verbind je andere apparaten om te beginnen.',

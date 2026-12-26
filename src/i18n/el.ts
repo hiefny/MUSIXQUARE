@@ -339,6 +339,7 @@ const el: Record<I18nKey, string> = {
   'connect.room_password_on': 'Ο κωδικός εφαρμόστηκε',
   'connect.room_password_show': 'Εμφάνιση κωδικού πρόσβασης',
   'connect.room_password_hide': 'Απόκρυψη κωδικού πρόσβασης',
+  'connect.room_password_copied': 'Ο κωδικός πρόσβασης δωματίου αντιγράφηκε',
   'connect.room_password_invalid': 'Εισαγάγετε 8 ψηφία',
   'connect.room_password_disabled': 'Τα μέλη δεν χρειάζονται πλέον τον κωδικό πρόσβασης δωματίου',
   'connect.room_password_apply_pending':
@@ -421,9 +422,10 @@ const el: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Εισαγάγετε τον κωδικό πρόσκλησης',
   'setup.enter_host_code_alt': 'Σαρώστε τον κωδικό QR ή εισαγάγετε τον κωδικό.',
   'setup.scan_qr': 'Σάρωση κωδικού QR',
-  'setup.camera_permission_denied': 'Η άδεια κάμερας απορρίφθηκε',
-  'setup.camera_not_found': 'Δεν βρέθηκε διαθέσιμη κάμερα',
-  'setup.camera_unavailable': 'Δεν ήταν δυνατή η εκκίνηση της κάμερας',
+  'setup.camera_permission_denied':
+    'Η άδεια κάμερας απορρίφθηκε\nΕπιτρέψτε την στις ρυθμίσεις του φυλλομετρητή ή εισαγάγετε τον κωδικό',
+  'setup.camera_not_found': 'Δεν βρέθηκε διαθέσιμη κάμερα\nΕισαγάγετε τον κωδικό',
+  'setup.camera_unavailable': 'Δεν ήταν δυνατή η εκκίνηση της κάμερας\nΕισαγάγετε τον κωδικό',
   'setup.camera_stream_stalled':
     'Η προεπισκόπηση κάμερας δεν ξεκίνησε\nΑνοίξτε στον φυλλομετρητή ή εισαγάγετε τον κωδικό',
   'setup.connect_devices': 'Συνδέστε τις άλλες συσκευές σας για να ξεκινήσετε.',

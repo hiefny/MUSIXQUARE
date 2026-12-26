@@ -338,6 +338,7 @@ const id: Record<I18nKey, string> = {
   'connect.room_password_on': 'Sandi diterapkan',
   'connect.room_password_show': 'Tampilkan sandi',
   'connect.room_password_hide': 'Sembunyikan sandi',
+  'connect.room_password_copied': 'Sandi ruang disalin',
   'connect.room_password_invalid': 'Masukkan 8 digit',
   'connect.room_password_disabled': 'Peserta tidak lagi memerlukan sandi ruang',
   'connect.room_password_apply_pending': 'Sandi baru akan berlaku setelah koneksi pulih',
@@ -418,9 +419,10 @@ const id: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Masukkan kode undangan',
   'setup.enter_host_code_alt': 'Pindai kode QR atau masukkan kode.',
   'setup.scan_qr': 'Pindai kode QR',
-  'setup.camera_permission_denied': 'Izin kamera tidak diberikan',
-  'setup.camera_not_found': 'Tidak ada kamera yang dapat digunakan',
-  'setup.camera_unavailable': 'Kamera tidak dapat dimulai',
+  'setup.camera_permission_denied':
+    'Izin kamera tidak diberikan\nIzinkan di setelan browser atau masukkan kode',
+  'setup.camera_not_found': 'Tidak ada kamera yang dapat digunakan\nMasukkan kode',
+  'setup.camera_unavailable': 'Kamera tidak dapat dimulai\nMasukkan kode',
   'setup.camera_stream_stalled':
     'Pratinjau kamera tidak dimulai\nBuka di browser atau masukkan kode',
   'setup.connect_devices': 'Sekarang hubungkan perangkat lain.',

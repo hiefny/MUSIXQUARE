@@ -339,6 +339,7 @@ const es: Record<I18nKey, string> = {
   'connect.room_password_on': 'Contraseña aplicada',
   'connect.room_password_show': 'Mostrar contraseña',
   'connect.room_password_hide': 'Ocultar contraseña',
+  'connect.room_password_copied': 'Contraseña de la sala copiada',
   'connect.room_password_invalid': 'Ingresa 8 dígitos',
   'connect.room_password_disabled': 'Los participantes ya no necesitan la contraseña de la sala',
   'connect.room_password_apply_pending':
@@ -422,9 +423,10 @@ const es: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Ingresa el código de invitación',
   'setup.enter_host_code_alt': 'Escanea el código QR o ingresa el código.',
   'setup.scan_qr': 'Escanear código QR',
-  'setup.camera_permission_denied': 'Permiso de cámara denegado',
-  'setup.camera_not_found': 'No se encontró una cámara disponible',
-  'setup.camera_unavailable': 'No se pudo iniciar la cámara',
+  'setup.camera_permission_denied':
+    'Permiso de cámara denegado\nActívalo en los ajustes del navegador o ingresa el código',
+  'setup.camera_not_found': 'No se encontró una cámara disponible\nIngresa el código',
+  'setup.camera_unavailable': 'No se pudo iniciar la cámara\nIngresa el código',
   'setup.camera_stream_stalled':
     'La vista de la cámara no se inició\nAbre la app en el navegador o ingresa el código',
   'setup.connect_devices': 'Conecta tus otros dispositivos para comenzar.',

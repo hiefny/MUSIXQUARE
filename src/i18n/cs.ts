@@ -334,6 +334,7 @@ const cs: Record<I18nKey, string> = {
   'connect.room_password_on': 'Heslo je nastaveno',
   'connect.room_password_show': 'Zobrazit heslo',
   'connect.room_password_hide': 'Skrýt heslo',
+  'connect.room_password_copied': 'Heslo místnosti bylo zkopírováno',
   'connect.room_password_invalid': 'Zadejte 8 číslic',
   'connect.room_password_disabled': 'Účastníci už heslo místnosti nepotřebují',
   'connect.room_password_apply_pending': 'Nové heslo začne platit, jakmile se obnoví připojení',
@@ -414,9 +415,10 @@ const cs: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Zadejte zvací kód',
   'setup.enter_host_code_alt': 'Naskenujte QR kód nebo zadejte kód.',
   'setup.scan_qr': 'Naskenovat QR kód',
-  'setup.camera_permission_denied': 'Přístup ke kameře byl zamítnut',
-  'setup.camera_not_found': 'Nebyla nalezena použitelná kamera',
-  'setup.camera_unavailable': 'Kameru se nepodařilo spustit',
+  'setup.camera_permission_denied':
+    'Přístup ke kameře byl zamítnut\nPovolte ho v nastavení prohlížeče nebo zadejte kód',
+  'setup.camera_not_found': 'Nebyla nalezena použitelná kamera\nZadejte kód',
+  'setup.camera_unavailable': 'Kameru se nepodařilo spustit\nZadejte kód',
   'setup.camera_stream_stalled':
     'Náhled kamery se nespustil\nOtevřete aplikaci v prohlížeči nebo zadejte kód',
   'setup.connect_devices': 'Začněte připojením ostatních zařízení.',

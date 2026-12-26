@@ -336,6 +336,8 @@ describe('guest setup recovery', () => {
 
     expect(mocks.showToast).toHaveBeenCalledOnce();
     expect(mocks.showToast.mock.calls[0]?.[0]).toBe(message);
+    // Two lines, the second with what to do instead, need the time to be read.
+    expect(mocks.showToast.mock.calls[0]?.[1]).toEqual({ durationMs: 6000 });
   });
 
   it('does not admit a canceled attempt after its late activation proof', async () => {

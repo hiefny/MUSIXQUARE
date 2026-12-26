@@ -336,6 +336,7 @@ const uk: Record<I18nKey, string> = {
   'connect.room_password_on': 'Пароль застосовано',
   'connect.room_password_show': 'Показати пароль',
   'connect.room_password_hide': 'Приховати пароль',
+  'connect.room_password_copied': 'Пароль кімнати скопійовано',
   'connect.room_password_invalid': 'Введіть 8 цифр',
   'connect.room_password_disabled': 'Учасникам більше не потрібен пароль кімнати',
   'connect.room_password_apply_pending': 'Новий пароль почне діяти, щойно з’єднання відновиться',
@@ -416,9 +417,10 @@ const uk: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Введіть код запрошення',
   'setup.enter_host_code_alt': 'Відскануйте QR-код або введіть код.',
   'setup.scan_qr': 'Сканувати QR-код',
-  'setup.camera_permission_denied': 'Доступ до камери заборонено',
-  'setup.camera_not_found': 'Не знайдено придатної камери',
-  'setup.camera_unavailable': 'Не вдалося ввімкнути камеру',
+  'setup.camera_permission_denied':
+    'Доступ до камери заборонено\nДозвольте його в налаштуваннях браузера або введіть код',
+  'setup.camera_not_found': 'Не знайдено придатної камери\nВведіть код',
+  'setup.camera_unavailable': 'Не вдалося ввімкнути камеру\nВведіть код',
   'setup.camera_stream_stalled':
     'Попередній перегляд із камери не запустився\nВідкрийте сторінку в браузері або введіть код',
   'setup.connect_devices': 'Підключіть інші пристрої, щоб почати.',

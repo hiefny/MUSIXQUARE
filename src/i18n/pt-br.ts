@@ -339,6 +339,7 @@ const ptBr: Record<I18nKey, string> = {
   'connect.room_password_on': 'Senha aplicada',
   'connect.room_password_show': 'Mostrar senha',
   'connect.room_password_hide': 'Ocultar senha',
+  'connect.room_password_copied': 'Senha da sala copiada',
   'connect.room_password_invalid': 'Digite 8 dígitos',
   'connect.room_password_disabled': 'Os participantes não precisam mais da senha da sala',
   'connect.room_password_apply_pending': 'A nova senha será aplicada quando a conexão voltar',
@@ -420,9 +421,10 @@ const ptBr: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Digite o código de convite',
   'setup.enter_host_code_alt': 'Escaneie o código QR ou digite o código.',
   'setup.scan_qr': 'Escanear código QR',
-  'setup.camera_permission_denied': 'Sem permissão para usar a câmera',
-  'setup.camera_not_found': 'Nenhuma câmera disponível encontrada',
-  'setup.camera_unavailable': 'Não foi possível iniciar a câmera',
+  'setup.camera_permission_denied':
+    'Sem permissão para usar a câmera\nPermita nas configurações do navegador ou digite o código',
+  'setup.camera_not_found': 'Nenhuma câmera disponível encontrada\nDigite o código',
+  'setup.camera_unavailable': 'Não foi possível iniciar a câmera\nDigite o código',
   'setup.camera_stream_stalled':
     'A prévia da câmera não iniciou\nAbra no navegador ou digite o código',
   'setup.connect_devices': 'Agora conecte outros dispositivos.',

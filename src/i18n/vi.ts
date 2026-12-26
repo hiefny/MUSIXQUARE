@@ -330,6 +330,7 @@ const vi: Record<I18nKey, string> = {
   'connect.room_password_on': 'Đã áp dụng mật khẩu',
   'connect.room_password_show': 'Hiện mật khẩu',
   'connect.room_password_hide': 'Ẩn mật khẩu',
+  'connect.room_password_copied': 'Đã sao chép mật khẩu phòng',
   'connect.room_password_invalid': 'Nhập 8 chữ số',
   'connect.room_password_disabled': 'Người tham gia không cần mật khẩu phòng nữa',
   'connect.room_password_apply_pending': 'Mật khẩu mới sẽ có hiệu lực khi kết nối được khôi phục',
@@ -410,9 +411,10 @@ const vi: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Nhập mã mời',
   'setup.enter_host_code_alt': 'Quét mã QR hoặc nhập mã.',
   'setup.scan_qr': 'Quét mã QR',
-  'setup.camera_permission_denied': 'Chưa cấp quyền truy cập camera',
-  'setup.camera_not_found': 'Không tìm thấy camera có thể sử dụng',
-  'setup.camera_unavailable': 'Không thể khởi động camera',
+  'setup.camera_permission_denied':
+    'Chưa cấp quyền truy cập camera\nHãy cho phép trong cài đặt trình duyệt hoặc nhập mã',
+  'setup.camera_not_found': 'Không tìm thấy camera có thể sử dụng\nHãy nhập mã',
+  'setup.camera_unavailable': 'Không thể khởi động camera\nHãy nhập mã',
   'setup.camera_stream_stalled':
     'Không thể mở hình ảnh camera\nHãy mở trong trình duyệt hoặc nhập mã',
   'setup.connect_devices': 'Giờ hãy kết nối các thiết bị khác.',

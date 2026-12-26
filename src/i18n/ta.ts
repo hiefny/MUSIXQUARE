@@ -331,6 +331,7 @@ const ta: Record<I18nKey, string> = {
   'connect.room_password_on': 'கடவுச்சொல் நடைமுறையில் உள்ளது',
   'connect.room_password_show': 'கடவுச்சொல்லைக் காட்டு',
   'connect.room_password_hide': 'கடவுச்சொல்லை மறை',
+  'connect.room_password_copied': 'அறைக் கடவுச்சொல் நகலெடுக்கப்பட்டது',
   'connect.room_password_invalid': '8 இலக்கங்களை உள்ளிடவும்',
   'connect.room_password_disabled': 'பங்கேற்பாளர்களுக்கு இனி அறைக் கடவுச்சொல் தேவையில்லை',
   'connect.room_password_apply_pending': 'இணைப்பு மீண்டும் கிடைத்ததும் புதிய கடவுச்சொல் நடைமுறைக்கு வரும்',
@@ -407,9 +408,10 @@ const ta: Record<I18nKey, string> = {
   'setup.enter_host_code': 'அழைப்புக் குறியீட்டை உள்ளிடவும்',
   'setup.enter_host_code_alt': 'QR குறியீட்டை ஸ்கேன் செய்யுங்கள் அல்லது குறியீட்டை உள்ளிடுங்கள்.',
   'setup.scan_qr': 'QR குறியீட்டை ஸ்கேன் செய்',
-  'setup.camera_permission_denied': 'கேமரா அனுமதி மறுக்கப்பட்டுள்ளது',
-  'setup.camera_not_found': 'பயன்படுத்தக்கூடிய கேமரா கிடைக்கவில்லை',
-  'setup.camera_unavailable': 'கேமராவைத் தொடங்க முடியவில்லை',
+  'setup.camera_permission_denied':
+    'கேமரா அனுமதி மறுக்கப்பட்டுள்ளது\nஉலாவி அமைப்புகளில் அனுமதிக்கவும் அல்லது குறியீட்டை உள்ளிடவும்',
+  'setup.camera_not_found': 'பயன்படுத்தக்கூடிய கேமரா கிடைக்கவில்லை\nகுறியீட்டை உள்ளிடவும்',
+  'setup.camera_unavailable': 'கேமராவைத் தொடங்க முடியவில்லை\nகுறியீட்டை உள்ளிடவும்',
   'setup.camera_stream_stalled':
     'கேமரா முன்னோட்டம் தொடங்கவில்லை\nஉலாவியில் திறக்கவும் அல்லது குறியீட்டை உள்ளிடவும்',
   'setup.connect_devices': 'தொடங்க உங்கள் மற்ற சாதனங்களை இணைக்கவும்.',

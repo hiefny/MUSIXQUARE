@@ -336,6 +336,7 @@ const ru: Record<I18nKey, string> = {
   'connect.room_password_on': 'Пароль установлен',
   'connect.room_password_show': 'Показать пароль',
   'connect.room_password_hide': 'Скрыть пароль',
+  'connect.room_password_copied': 'Пароль комнаты скопирован',
   'connect.room_password_invalid': 'Введите 8-значный пароль',
   'connect.room_password_disabled': 'Для входа в эту комнату больше не требуется пароль',
   'connect.room_password_apply_pending':
@@ -417,9 +418,10 @@ const ru: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Введите код приглашения',
   'setup.enter_host_code_alt': 'Отсканируйте QR-код или введите код.',
   'setup.scan_qr': 'Сканировать QR-код',
-  'setup.camera_permission_denied': 'Нет разрешения на доступ к камере',
-  'setup.camera_not_found': 'Подходящая камера не найдена',
-  'setup.camera_unavailable': 'Не удалось запустить камеру',
+  'setup.camera_permission_denied':
+    'Нет разрешения на доступ к камере\nРазрешите его в настройках браузера или введите код',
+  'setup.camera_not_found': 'Подходящая камера не найдена\nВведите код',
+  'setup.camera_unavailable': 'Не удалось запустить камеру\nВведите код',
   'setup.camera_stream_stalled':
     'Предпросмотр камеры не запустился\nОткройте в браузере или введите код',
   'setup.connect_devices': 'Теперь подключите другие устройства.',

@@ -338,6 +338,7 @@ const fr: Record<I18nKey, string> = {
   'connect.room_password_on': 'Mot de passe appliqué',
   'connect.room_password_show': 'Afficher le mot de passe',
   'connect.room_password_hide': 'Masquer le mot de passe',
+  'connect.room_password_copied': 'Mot de passe du salon copié',
   'connect.room_password_invalid': 'Saisissez 8 chiffres',
   'connect.room_password_disabled': 'Les participants n’ont plus besoin du mot de passe du salon',
   'connect.room_password_apply_pending':
@@ -420,9 +421,10 @@ const fr: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Saisissez le code d’invitation',
   'setup.enter_host_code_alt': 'Scannez le code QR ou saisissez le code.',
   'setup.scan_qr': 'Scanner le code QR',
-  'setup.camera_permission_denied': 'L’accès à la caméra n’est pas autorisé',
-  'setup.camera_not_found': 'Aucune caméra utilisable n’a été trouvée',
-  'setup.camera_unavailable': 'Impossible de démarrer la caméra',
+  'setup.camera_permission_denied':
+    'L’accès à la caméra n’est pas autorisé\nAutorisez-le dans les réglages du navigateur ou saisissez le code',
+  'setup.camera_not_found': 'Aucune caméra utilisable n’a été trouvée\nSaisissez le code',
+  'setup.camera_unavailable': 'Impossible de démarrer la caméra\nSaisissez le code',
   'setup.camera_stream_stalled':
     'L’aperçu de la caméra ne s’est pas lancé\nOuvrez l’app dans le navigateur ou saisissez le code',
   'setup.connect_devices': 'Connectez vos autres appareils pour commencer.',

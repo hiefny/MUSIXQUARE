@@ -330,6 +330,7 @@ const ur: Record<I18nKey, string> = {
   'connect.room_password_on': 'پاس ورڈ لاگو ہے',
   'connect.room_password_show': 'پاس ورڈ دکھائیں',
   'connect.room_password_hide': 'پاس ورڈ چھپائیں',
+  'connect.room_password_copied': 'کمرے کا پاس ورڈ کاپی ہو گیا',
   'connect.room_password_invalid': '8 ہندسے درج کریں',
   'connect.room_password_disabled': 'شرکا کو اب کمرے کا پاس ورڈ درکار نہیں',
   'connect.room_password_apply_pending': 'کنکشن بحال ہونے پر نیا پاس ورڈ لاگو ہو جائے گا',
@@ -407,9 +408,10 @@ const ur: Record<I18nKey, string> = {
   'setup.enter_host_code': 'دعوتی کوڈ درج کریں',
   'setup.enter_host_code_alt': 'QR کوڈ اسکین کریں یا کوڈ درج کریں۔',
   'setup.scan_qr': 'QR کوڈ اسکین کریں',
-  'setup.camera_permission_denied': 'کیمرے کی اجازت مسترد ہے',
-  'setup.camera_not_found': 'کوئی قابل استعمال کیمرا نہیں ملا',
-  'setup.camera_unavailable': 'کیمرا شروع نہیں ہو سکا',
+  'setup.camera_permission_denied':
+    'کیمرے کی اجازت مسترد ہے\nبراؤزر کی ترتیبات میں اجازت دیں یا کوڈ درج کریں',
+  'setup.camera_not_found': 'کوئی قابل استعمال کیمرا نہیں ملا\nکوڈ درج کریں',
+  'setup.camera_unavailable': 'کیمرا شروع نہیں ہو سکا\nکوڈ درج کریں',
   'setup.camera_stream_stalled':
     'کیمرے کا پیش منظر شروع نہیں ہوا\nبراؤزر میں کھولیں یا کوڈ درج کریں',
   'setup.connect_devices': 'شروع کرنے کے لیے اپنے دوسرے آلات منسلک کریں۔',

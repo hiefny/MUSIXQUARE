@@ -336,6 +336,7 @@ const pl: Record<I18nKey, string> = {
   'connect.room_password_on': 'Hasło aktywne',
   'connect.room_password_show': 'Pokaż hasło',
   'connect.room_password_hide': 'Ukryj hasło',
+  'connect.room_password_copied': 'Hasło pokoju skopiowane',
   'connect.room_password_invalid': 'Wpisz 8-cyfrowe hasło',
   'connect.room_password_disabled': 'Wejście do tego pokoju nie wymaga już hasła',
   'connect.room_password_apply_pending':
@@ -418,9 +419,10 @@ const pl: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Wpisz kod zaproszenia',
   'setup.enter_host_code_alt': 'Zeskanuj kod QR lub wpisz kod.',
   'setup.scan_qr': 'Zeskanuj kod QR',
-  'setup.camera_permission_denied': 'Brak dostępu do kamery',
-  'setup.camera_not_found': 'Nie znaleziono dostępnej kamery',
-  'setup.camera_unavailable': 'Nie można uruchomić kamery',
+  'setup.camera_permission_denied':
+    'Brak dostępu do kamery\nZezwól na dostęp w ustawieniach przeglądarki lub wpisz kod',
+  'setup.camera_not_found': 'Nie znaleziono dostępnej kamery\nWpisz kod',
+  'setup.camera_unavailable': 'Nie można uruchomić kamery\nWpisz kod',
   'setup.camera_stream_stalled':
     'Podgląd kamery nie uruchomił się\nOtwórz w przeglądarce lub wpisz kod',
   'setup.connect_devices': 'Teraz połącz pozostałe urządzenia.',

@@ -327,6 +327,7 @@ const he: Record<I18nKey, string> = {
   'connect.room_password_on': 'הסיסמה הוחלה',
   'connect.room_password_show': 'הצגת הסיסמה',
   'connect.room_password_hide': 'הסתרת הסיסמה',
+  'connect.room_password_copied': 'סיסמת החדר הועתקה',
   'connect.room_password_invalid': 'יש להזין 8 ספרות',
   'connect.room_password_disabled': 'משתתפים אינם צריכים עוד את סיסמת החדר',
   'connect.room_password_apply_pending': 'הסיסמה החדשה תיכנס לתוקף כשהחיבור יחזור',
@@ -402,9 +403,10 @@ const he: Record<I18nKey, string> = {
   'setup.enter_host_code': 'הזנת קוד הזמנה',
   'setup.enter_host_code_alt': 'יש לסרוק את קוד ה-QR או להזין את הקוד.',
   'setup.scan_qr': 'סריקת קוד QR',
-  'setup.camera_permission_denied': 'הגישה למצלמה נדחתה',
-  'setup.camera_not_found': 'לא נמצאה מצלמה זמינה',
-  'setup.camera_unavailable': 'לא הצלחנו להפעיל את המצלמה',
+  'setup.camera_permission_denied':
+    'הגישה למצלמה נדחתה\nיש לאשר אותה בהגדרות הדפדפן או להזין את הקוד',
+  'setup.camera_not_found': 'לא נמצאה מצלמה זמינה\nיש להזין את הקוד',
+  'setup.camera_unavailable': 'לא הצלחנו להפעיל את המצלמה\nיש להזין את הקוד',
   'setup.camera_stream_stalled':
     'התצוגה המקדימה של המצלמה לא התחילה\nיש לפתוח בדפדפן או להזין את הקוד',
   'setup.connect_devices': 'כדי להתחיל, חברו את המכשירים הנוספים.',

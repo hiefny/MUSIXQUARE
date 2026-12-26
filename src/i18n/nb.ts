@@ -338,6 +338,7 @@ const nb: Record<I18nKey, string> = {
   'connect.room_password_on': 'Passordet er tatt i bruk',
   'connect.room_password_show': 'Vis passord',
   'connect.room_password_hide': 'Skjul passord',
+  'connect.room_password_copied': 'Rompassordet er kopiert',
   'connect.room_password_invalid': 'Skriv inn 8 sifre',
   'connect.room_password_disabled': 'Deltakere trenger ikke lenger rompassordet',
   'connect.room_password_apply_pending':
@@ -418,9 +419,10 @@ const nb: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Skriv inn invitasjonskoden',
   'setup.enter_host_code_alt': 'Skann QR-koden, eller skriv inn koden.',
   'setup.scan_qr': 'Skann QR-kode',
-  'setup.camera_permission_denied': 'Kameratilgang er avslått',
-  'setup.camera_not_found': 'Fant ikke noe kamera som kan brukes',
-  'setup.camera_unavailable': 'Kunne ikke starte kameraet',
+  'setup.camera_permission_denied':
+    'Kameratilgang er avslått\nTillat det i nettleserinnstillingene, eller skriv inn koden',
+  'setup.camera_not_found': 'Fant ikke noe kamera som kan brukes\nSkriv inn koden',
+  'setup.camera_unavailable': 'Kunne ikke starte kameraet\nSkriv inn koden',
   'setup.camera_stream_stalled':
     'Forhåndsvisningen fra kameraet startet ikke\nÅpne siden i nettleseren, eller skriv inn koden',
   'setup.connect_devices': 'Koble til de andre enhetene dine for å begynne.',

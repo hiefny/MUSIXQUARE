@@ -42,6 +42,7 @@ const SHARED_TOAST_KEYS = [
   'connect.code_copied',
   'connect.link_copied',
   'connect.room_password_apply_pending',
+  'connect.room_password_copied',
   'connect.room_password_disabled',
   'demo.external_playback_stopped',
   'demo.host_ended',

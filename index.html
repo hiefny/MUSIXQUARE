@@ -1721,9 +1721,15 @@
             </button>
           </div>
           <div class="room-password-code-row" id="room-password-code-row">
-            <span class="room-password-code" id="room-password-code" aria-hidden="true"
-              >- - - - - - - -</span
+            <button
+              type="button"
+              class="room-password-code"
+              id="room-password-code"
+              aria-hidden="true"
+              disabled
             >
+              - - - - - - - -
+            </button>
             <span class="sr-only" id="room-password-status"></span>
             <button
               type="button"
@@ -2846,12 +2852,15 @@
                 </button>
               </div>
               <div class="room-password-code-row" id="desktop-room-password-code-row">
-                <span
+                <button
+                  type="button"
                   class="room-password-code"
                   id="desktop-room-password-code"
                   aria-hidden="true"
-                  >- - - - - - - -</span
+                  disabled
                 >
+                  - - - - - - - -
+                </button>
                 <span class="sr-only" id="desktop-room-password-status"></span>
                 <button
                   type="button"
@@ -3416,7 +3425,7 @@
           >
             <div class="setup-header-text">
               <h2 data-i18n="setup.last_step">Let's get started!</h2>
-              <p data-i18n="setup.connect_devices">Connect your other devices to begin.</p>
+              <p id="setup-host-devices" data-i18n="setup.connect_devices">Connect your other devices to begin.</p>
             </div>
             <div id="setup-host-invite-stage" class="setup-host-invite-stage" aria-busy="false">
               <div
@@ -3444,6 +3453,9 @@
                 data-i18n-aria-label="connect.invite_qr_aria"
                 aria-label="Invite QR code"
               ></div>
+              <p class="qr-placeholder setup-host-qr-failure" data-i18n="connect.qr_load_failed">
+                Couldn't load the QR code
+              </p>
               <span
                 class="material-elastic-spinner setup-qr-indicator setup-host-qr-loading-spinner is-paused"
                 aria-hidden="true"

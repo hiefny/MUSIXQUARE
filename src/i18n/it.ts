@@ -338,6 +338,7 @@ const it: Record<I18nKey, string> = {
   'connect.room_password_on': 'Password attiva',
   'connect.room_password_show': 'Mostra password',
   'connect.room_password_hide': 'Nascondi password',
+  'connect.room_password_copied': 'Password della stanza copiata',
   'connect.room_password_invalid': 'Inserisci una password di 8 cifre',
   'connect.room_password_disabled':
     'Ora non è più richiesta la password per accedere a questa stanza',
@@ -421,9 +422,10 @@ const it: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Inserisci il codice d’invito',
   'setup.enter_host_code_alt': 'Scansiona il codice QR o inserisci il codice.',
   'setup.scan_qr': 'Scansiona il codice QR',
-  'setup.camera_permission_denied': 'L’accesso alla fotocamera non è consentito',
-  'setup.camera_not_found': 'Non è stata trovata una fotocamera utilizzabile',
-  'setup.camera_unavailable': 'Impossibile avviare la fotocamera',
+  'setup.camera_permission_denied':
+    'L’accesso alla fotocamera non è consentito\nConsentilo nelle impostazioni del browser o inserisci il codice',
+  'setup.camera_not_found': 'Non è stata trovata una fotocamera utilizzabile\nInserisci il codice',
+  'setup.camera_unavailable': 'Impossibile avviare la fotocamera\nInserisci il codice',
   'setup.camera_stream_stalled':
     'La fotocamera non si è avviata\nApri nel browser o inserisci il codice',
   'setup.connect_devices': 'Ora connetti altri dispositivi.',

@@ -340,6 +340,7 @@ const ro: Record<I18nKey, string> = {
   'connect.room_password_on': 'Parolă aplicată',
   'connect.room_password_show': 'Afișează parola',
   'connect.room_password_hide': 'Ascunde parola',
+  'connect.room_password_copied': 'Parola camerei a fost copiată',
   'connect.room_password_invalid': 'Introdu 8 cifre',
   'connect.room_password_disabled': 'Participanții nu mai au nevoie de parola camerei',
   'connect.room_password_apply_pending': 'Parola nouă se va aplica după ce conexiunea revine',
@@ -421,9 +422,10 @@ const ro: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Introdu codul de invitație',
   'setup.enter_host_code_alt': 'Scanează codul QR sau introdu codul.',
   'setup.scan_qr': 'Scanează codul QR',
-  'setup.camera_permission_denied': 'Accesul la camera foto este refuzat',
-  'setup.camera_not_found': 'Nu s-a găsit nicio cameră foto utilizabilă',
-  'setup.camera_unavailable': 'Camera foto nu a putut fi pornită',
+  'setup.camera_permission_denied':
+    'Accesul la camera foto este refuzat\nPermite accesul în setările browserului sau introdu codul',
+  'setup.camera_not_found': 'Nu s-a găsit nicio cameră foto utilizabilă\nIntrodu codul',
+  'setup.camera_unavailable': 'Camera foto nu a putut fi pornită\nIntrodu codul',
   'setup.camera_stream_stalled':
     'Previzualizarea camerei foto nu a pornit\nDeschide în browser sau introdu codul',
   'setup.connect_devices': 'Conectează celelalte dispozitive pentru a începe.',

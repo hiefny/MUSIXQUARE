@@ -189,6 +189,7 @@ const NOT_ROLE_BUTTONS: Readonly<Record<string, string>> = {
   'header-help-btn': 'Icon-only header control.',
   'app-logo': 'Header logo.',
   'room-password-refresh': 'Icon-only password control.',
+  'room-password-code': 'The room password digits, which copy themselves while shown.',
   'room-password-toggle': 'Icon-only password control.',
   'setup-qr-close': 'Icon-only camera control.',
   'setup-qr-scan-button': 'Icon-only camera control.',

@@ -336,6 +336,7 @@ const hu: Record<I18nKey, string> = {
   'connect.room_password_on': 'Jelszó alkalmazva',
   'connect.room_password_show': 'Jelszó megjelenítése',
   'connect.room_password_hide': 'Jelszó elrejtése',
+  'connect.room_password_copied': 'Szobajelszó kimásolva',
   'connect.room_password_invalid': 'Adj meg 8 számjegyet',
   'connect.room_password_disabled': 'A résztvevőknek már nincs szükségük a szobajelszóra',
   'connect.room_password_apply_pending': 'Az új jelszó a kapcsolat helyreállása után lép életbe',
@@ -417,9 +418,10 @@ const hu: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Add meg a meghívókódot',
   'setup.enter_host_code_alt': 'Olvasd be a QR-kódot, vagy add meg a kódot.',
   'setup.scan_qr': 'QR-kód beolvasása',
-  'setup.camera_permission_denied': 'A kameraengedély le van tiltva',
-  'setup.camera_not_found': 'Nem található használható kamera',
-  'setup.camera_unavailable': 'Nem sikerült elindítani a kamerát',
+  'setup.camera_permission_denied':
+    'A kameraengedély le van tiltva\nEngedélyezd a böngésző beállításaiban, vagy add meg a kódot',
+  'setup.camera_not_found': 'Nem található használható kamera\nAdd meg a kódot',
+  'setup.camera_unavailable': 'Nem sikerült elindítani a kamerát\nAdd meg a kódot',
   'setup.camera_stream_stalled':
     'A kamera előnézete nem indult el\nNyisd meg böngészőben, vagy add meg a kódot',
   'setup.connect_devices': 'A kezdéshez csatlakoztasd a többi eszközödet.',

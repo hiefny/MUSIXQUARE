@@ -339,6 +339,7 @@ const ms: Record<I18nKey, string> = {
   'connect.room_password_on': 'Kata laluan digunakan',
   'connect.room_password_show': 'Tunjukkan kata laluan',
   'connect.room_password_hide': 'Sembunyikan kata laluan',
+  'connect.room_password_copied': 'Kata laluan bilik disalin',
   'connect.room_password_invalid': 'Masukkan 8 digit',
   'connect.room_password_disabled': 'Peserta tidak lagi memerlukan kata laluan bilik',
   'connect.room_password_apply_pending':
@@ -421,9 +422,10 @@ const ms: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Masukkan kod jemputan',
   'setup.enter_host_code_alt': 'Imbas kod QR atau masukkan kod.',
   'setup.scan_qr': 'Imbas kod QR',
-  'setup.camera_permission_denied': 'Kebenaran kamera ditolak',
-  'setup.camera_not_found': 'Tiada kamera yang boleh digunakan ditemui',
-  'setup.camera_unavailable': 'Tidak dapat memulakan kamera',
+  'setup.camera_permission_denied':
+    'Kebenaran kamera ditolak\nBenarkan dalam tetapan pelayar atau masukkan kod',
+  'setup.camera_not_found': 'Tiada kamera yang boleh digunakan ditemui\nMasukkan kod',
+  'setup.camera_unavailable': 'Tidak dapat memulakan kamera\nMasukkan kod',
   'setup.camera_stream_stalled':
     'Pratonton kamera tidak bermula\nBuka dalam pelayar atau masukkan kod',
   'setup.connect_devices': 'Sambungkan peranti anda yang lain untuk bermula.',

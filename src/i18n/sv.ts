@@ -339,6 +339,7 @@ const sv: Record<I18nKey, string> = {
   'connect.room_password_on': 'Lösenordet har aktiverats',
   'connect.room_password_show': 'Visa lösenord',
   'connect.room_password_hide': 'Dölj lösenord',
+  'connect.room_password_copied': 'Rumslösenordet har kopierats',
   'connect.room_password_invalid': 'Ange 8 siffror',
   'connect.room_password_disabled': 'Deltagare behöver inte längre rumslösenordet',
   'connect.room_password_apply_pending': 'Det nya lösenordet gäller när anslutningen är återställd',
@@ -418,9 +419,10 @@ const sv: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Ange inbjudningskoden',
   'setup.enter_host_code_alt': 'Skanna QR-koden eller ange koden.',
   'setup.scan_qr': 'Skanna QR-kod',
-  'setup.camera_permission_denied': 'Kameraåtkomst har nekats',
-  'setup.camera_not_found': 'Ingen användbar kamera hittades',
-  'setup.camera_unavailable': 'Det gick inte att starta kameran',
+  'setup.camera_permission_denied':
+    'Kameraåtkomst har nekats\nTillåt den i webbläsarens inställningar eller ange koden',
+  'setup.camera_not_found': 'Ingen användbar kamera hittades\nAnge koden',
+  'setup.camera_unavailable': 'Det gick inte att starta kameran\nAnge koden',
   'setup.camera_stream_stalled':
     'Kameraförhandsvisningen startade inte\nÖppna i webbläsaren eller ange koden',
   'setup.connect_devices': 'Anslut dina andra enheter för att börja.',

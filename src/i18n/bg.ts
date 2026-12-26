@@ -338,6 +338,7 @@ const bg: Record<I18nKey, string> = {
   'connect.room_password_on': 'Паролата е приложена',
   'connect.room_password_show': 'Показване на паролата',
   'connect.room_password_hide': 'Скриване на паролата',
+  'connect.room_password_copied': 'Паролата за стаята е копирана',
   'connect.room_password_invalid': 'Въведи 8 цифри',
   'connect.room_password_disabled': 'Участниците вече не се нуждаят от паролата за стаята',
   'connect.room_password_apply_pending': 'Новата парола ще се приложи, щом връзката се възстанови',
@@ -420,9 +421,10 @@ const bg: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Въведи кода за покана',
   'setup.enter_host_code_alt': 'Сканирай QR кода или въведи кода.',
   'setup.scan_qr': 'Сканиране на QR код',
-  'setup.camera_permission_denied': 'Достъпът до камерата е отказан',
-  'setup.camera_not_found': 'Не е открита подходяща камера',
-  'setup.camera_unavailable': 'Камерата не може да се стартира',
+  'setup.camera_permission_denied':
+    'Достъпът до камерата е отказан\nРазреши го в настройките на браузъра или въведи кода',
+  'setup.camera_not_found': 'Не е открита подходяща камера\nВъведи кода',
+  'setup.camera_unavailable': 'Камерата не може да се стартира\nВъведи кода',
   'setup.camera_stream_stalled':
     'Визуализацията от камерата не се стартира\nОтвори в браузър или въведи кода',
   'setup.connect_devices': 'Свържи останалите си устройства, за да започнеш.',

@@ -58,9 +58,10 @@ vi.mock('../dom.ts', () => ({
   animateTransition: mocks.animateTransition,
 }));
 
+vi.mock('../../core/invite-qr.ts', () => ({ preloadInviteQrEncoder: mocks.preloadQrEncoder }));
+
 vi.mock('../setup-host-invite.ts', () => ({
   finishHostInviteLoading: vi.fn(),
-  preloadHostInviteQrEncoder: mocks.preloadQrEncoder,
   resetHostInviteVisual: mocks.resetVisual,
   revealHostInviteQr: mocks.revealQr,
 }));

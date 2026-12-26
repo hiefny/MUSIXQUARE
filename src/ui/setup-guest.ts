@@ -397,7 +397,8 @@ function proceedToGuestCode(mode: number): void {
               : reason === 'network-unavailable'
                 ? 'error.network_issue'
                 : 'setup.camera_unavailable';
-      showToast(t(messageKey), reason === 'camera-start-stalled' ? { durationMs: 6000 } : {});
+      // Every camera message has a second line with what to do instead.
+      showToast(t(messageKey), reason === 'network-unavailable' ? {} : { durationMs: 6000 });
     },
   });
 

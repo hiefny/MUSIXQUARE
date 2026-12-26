@@ -5,12 +5,13 @@
  * rendering (mobile + desktop sub-panel).
  */
 
+import { drawInviteQr } from '../core/invite-qr.ts';
 import { log } from '../core/log.ts';
 import { bus, createBusScope } from '../core/events.ts';
 import { clearManagedTimer, getManagedTimer, setManagedTimer } from '../core/timers.ts';
 import { getState, setState } from '../core/state.ts';
 import { playUiTouchSoundForPress } from '../audio/ui-sounds.ts';
-import { t } from '../i18n/index.ts';
+import { t, type I18nKey } from '../i18n/index.ts';
 import { renderLocalizedPlaceholder } from '../i18n/placeholder.ts';
 import { showDialog } from './dialog.ts';
 import { confirmLeaveSession } from './leave-session-confirmation.ts';
@@ -156,109 +157,86 @@ const INVITE_LINK_ICON_PATH =
 const SIGNALING_RECOVERY_ICON_PATH =
   'M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h8V3l-3.35 3.35z';
 
-async function generateQR(containerId: string): Promise<void> {
-  const gen = (_qrGeneration.get(containerId) ?? 0) + 1;
-  _qrGeneration.set(containerId, gen);
+/** The code each area shows its QR for. Without a drawn QR there is none, so reopening retries. */
+const _qrDrawnCode = new Map<string, string>();
 
+function createCopyInviteButton(): HTMLButtonElement {
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'btn-copy-invite-link';
+  copyBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${INVITE_LINK_ICON_PATH}"/></svg><span class="material-elastic-spinner signaling-recovery-spinner" aria-hidden="true">${MATERIAL_ELASTIC_SPINNER_PARTS}</span><span data-i18n="connect.copy_invite_link">${t('connect.copy_invite_link')}</span>`;
+  const copyInviteLink = async (): Promise<void> => {
+    const healthStatus = getState('network.signalingHealth').status;
+    if (healthStatus === 'expired') {
+      setSignalingRecoveryDialogState('expired');
+      return;
+    }
+    if (_manualSignalingRecovery || healthStatus === 'reconnecting') return;
+    if (healthStatus === 'exhausted') {
+      await beginManualSignalingRecovery();
+      return;
+    }
+    // Clipboard: normal readable URL. Invite OG cards use English copy, so the
+    // URL needs no per-host-language query suffix.
+    const shareUrl = `${location.origin}/${getState('network.sessionCode')}`;
+    // Route through copyTextToClipboard so the textarea+execCommand fallback
+    // kicks in on insecure contexts (HTTP LAN) and restricted webviews
+    // (Toss in-app) where navigator.clipboard may reject or be absent.
+    const ok = await copyTextToClipboard(shareUrl);
+    showToast(ok ? t('connect.link_copied') : t('toast.copy_failed'));
+  };
+  copyBtn.addEventListener('click', () => {
+    copyInviteLink().catch((error) => {
+      log.warn('[Connect] Invite-link copy failed', error);
+      showToast(t('toast.copy_failed'));
+    });
+  });
+  return copyBtn;
+}
+
+/** The link works without its QR, so its button stands under the text too. */
+function showQrText(container: HTMLElement, key: I18nKey): void {
+  const button =
+    container.querySelector<HTMLButtonElement>('.btn-copy-invite-link') ?? createCopyInviteButton();
+  const wasFocused = document.activeElement === button;
+  renderLocalizedPlaceholder(container, key, 'qr-placeholder');
+  container.appendChild(button);
+  if (wasFocused) button.focus({ preventScroll: true });
+  renderSignalingRecoveryControls();
+}
+
+async function generateQR(containerId: string): Promise<void> {
   const container = getUiElement(containerId);
   if (!container) return;
 
   const sessionCode = getState('network.sessionCode') || '';
-  const sessionStarted = getState('setup.sessionStarted');
-  const shouldRestoreInviteFocus = container.contains(document.activeElement);
+  const hasSession = getState('setup.sessionStarted') && /^\d{6}$/.test(sessionCode);
+  if (hasSession && _qrDrawnCode.get(containerId) === sessionCode) {
+    if (container.querySelector('.qr-svg')) return;
+  }
 
-  if (!sessionStarted || !sessionCode || !/^\d{6}$/.test(sessionCode)) {
+  const gen = (_qrGeneration.get(containerId) ?? 0) + 1;
+  _qrGeneration.set(containerId, gen);
+  _qrDrawnCode.delete(containerId);
+
+  if (!hasSession) {
     renderLocalizedPlaceholder(container, 'connect.no_session', 'qr-placeholder');
     renderSignalingRecoveryControls();
     return;
   }
 
-  renderLocalizedPlaceholder(container, 'connect.generating_qr', 'qr-placeholder');
-  renderSignalingRecoveryControls();
+  showQrText(container, 'connect.generating_qr');
 
   try {
-    // QR generation happens only after a session exists. Keep its sizeable
-    // encoder out of the first-load graph while preserving the existing
-    // loading placeholder and stale-generation guard around the await.
-    const { default: QRCode } = await import('qrcode');
-    // QR: uppercase alphanumeric mode for smallest QR
-    const qrUrl = `MUSIXQUARE.COM/${sessionCode}`;
-    // Clipboard: normal readable URL. Invite OG cards use English copy, so the
-    // URL needs no per-host-language query suffix.
-    const shareUrl = `${location.origin}/${sessionCode}`;
-
-    // Generate SVG string — transparent background, currentColor-friendly
-    const svgString = await QRCode.toString(qrUrl, {
-      type: 'svg',
-      margin: 2,
-      errorCorrectionLevel: 'L',
-      color: {
-        dark: '#000000',
-        light: '#00000000', // Fully transparent background
-      },
-    });
-
+    const svg = await drawInviteQr(sessionCode);
     // Discard stale result if another generateQR call started for this container
     if (_qrGeneration.get(containerId) !== gen) return;
-
-    container.innerHTML = svgString;
-
-    // Apply CSS class for theme-aware coloring
-    const svg = container.querySelector('svg');
-    if (svg) {
-      svg.classList.add('qr-svg');
-      svg.removeAttribute('width');
-      svg.removeAttribute('height');
-    }
-
-    // Copy invite link button
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.className = 'btn-copy-invite-link';
-    copyBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${INVITE_LINK_ICON_PATH}"/></svg><span class="material-elastic-spinner signaling-recovery-spinner" aria-hidden="true">${MATERIAL_ELASTIC_SPINNER_PARTS}</span><span data-i18n="connect.copy_invite_link">${t('connect.copy_invite_link')}</span>`;
-    const copyInviteLink = async (): Promise<void> => {
-      const healthStatus = getState('network.signalingHealth').status;
-      if (healthStatus === 'expired') {
-        setSignalingRecoveryDialogState('expired');
-        return;
-      }
-      if (_manualSignalingRecovery || healthStatus === 'reconnecting') return;
-      if (healthStatus === 'exhausted') {
-        await beginManualSignalingRecovery();
-        return;
-      }
-      // Route through copyTextToClipboard so the textarea+execCommand fallback
-      // kicks in on insecure contexts (HTTP LAN) and restricted webviews
-      // (Toss in-app) where navigator.clipboard may reject or be absent.
-      const ok = await copyTextToClipboard(shareUrl);
-      showToast(ok ? t('connect.link_copied') : t('toast.copy_failed'));
-    };
-    copyBtn.addEventListener('click', () => {
-      copyInviteLink().catch((error) => {
-        log.warn('[Connect] Invite-link copy failed', error);
-        showToast(t('toast.copy_failed'));
-      });
-    });
-    container.appendChild(copyBtn);
-    syncSignalingInviteButtons();
-    renderSignalingRecoveryControls();
-    if (
-      shouldRestoreInviteFocus &&
-      _signalingRecoveryDialogState === 'closed' &&
-      (document.activeElement === document.body ||
-        document.activeElement === document.documentElement)
-    ) {
-      try {
-        copyBtn.focus({ preventScroll: true });
-      } catch {
-        copyBtn.focus();
-      }
-    }
+    container.querySelector('.qr-placeholder')?.replaceWith(svg);
+    _qrDrawnCode.set(containerId, sessionCode);
   } catch (e) {
     if (_qrGeneration.get(containerId) !== gen) return;
     log.warn('[Connect] QR generation failed', e);
-    renderLocalizedPlaceholder(container, 'connect.qr_load_failed', 'qr-placeholder');
-    renderSignalingRecoveryControls();
+    showQrText(container, 'connect.qr_load_failed');
   }
 }
 
@@ -314,6 +292,13 @@ function syncSignalingInviteButtons(): void {
           ? 'connect.signaling_recover_action'
           : 'connect.copy_invite_link';
   const label = t(labelKey);
+
+  // Without the host's server link nobody new can join, so its QR and code fade
+  // with the button. Another device's link says nothing about the room.
+  document.documentElement.classList.toggle(
+    'room-invites-paused',
+    mode !== 'copy' && getState('setup.sessionStarted') && isStandardRoomRole('host'),
+  );
 
   document.querySelectorAll<HTMLButtonElement>('.btn-copy-invite-link').forEach((button) => {
     button.dataset.mode = mode;
@@ -776,6 +761,7 @@ function syncRoomPasswordControls(): void {
     // Bullets and dashes are decoration; the status text beside them is what
     // a screen reader announces. A revealed PIN is read out itself.
     code.setAttribute('aria-hidden', shownPin ? 'false' : 'true');
+    if (code instanceof HTMLButtonElement) code.disabled = !shownPin;
   });
 
   ROOM_PASSWORD_STATUS_IDS.forEach((id) => {
@@ -1079,6 +1065,14 @@ function changeRoomPinFromConnect(disable: boolean): void {
   });
 }
 
+/** Copies only the PIN the eye shows, as the eight digits a participant types. */
+async function copyShownRoomPin(): Promise<void> {
+  const pin = _standardRoomPinShown ? _knownStandardRoomPin() : null;
+  if (!pin) return;
+  const ok = await copyTextToClipboard(pin);
+  showToast(ok ? t('connect.room_password_copied') : t('toast.copy_failed'));
+}
+
 function initRoomPasswordControls(): void {
   ROOM_PASSWORD_TOGGLE_IDS.forEach((id) => {
     getUiElement(id)?.addEventListener('click', () => {
@@ -1094,6 +1088,15 @@ function initRoomPasswordControls(): void {
       }
       _standardRoomPinShown = !_standardRoomPinShown;
       syncRoomPasswordControls();
+    });
+  });
+
+  ROOM_PASSWORD_CODE_IDS.forEach((id) => {
+    getUiElement(id)?.addEventListener('click', () => {
+      copyShownRoomPin().catch((error) => {
+        log.warn('[Connect] Room password copy failed', error);
+        showToast(t('toast.copy_failed'));
+      });
     });
   });
 

@@ -46,12 +46,12 @@ import {
   setupRenderActionsInTransition,
   hideSetupOverlay,
 } from './setup-shared.ts';
+import { preloadInviteQrEncoder } from '../core/invite-qr.ts';
 import { animateTransition } from './dom.ts';
 import { precreateYouTubePlayer } from '../youtube/player.ts';
 import { prepareSetupStartFromGesture } from './setup-start.ts';
 import {
   finishHostInviteLoading,
-  preloadHostInviteQrEncoder,
   resetHostInviteVisual,
   revealHostInviteQr,
 } from './setup-host-invite.ts';
@@ -154,7 +154,7 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
   setupSetHostError(null);
   // Fetch the QR encoder alongside the code, not after it: a late encoder
   // splits the code and QR reveals into two steps.
-  preloadHostInviteQrEncoder();
+  preloadInviteQrEncoder();
 
   try {
     selectStandardChannelButton(mode);

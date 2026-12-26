@@ -1,4 +1,5 @@
 import { bus, createBusScope } from '../core/events.ts';
+import { drawInviteQr } from '../core/invite-qr.ts';
 import { log } from '../core/log.ts';
 import { NOT_DESKTOP_LAYOUT_QUERY } from '../core/layout-breakpoints.ts';
 import { getState, setState } from '../core/state.ts';
@@ -1282,25 +1283,10 @@ async function renderDemoQRCode(code: string): Promise<void> {
   }
 
   try {
-    const { default: QRCode } = await import('qrcode');
-    const svgString = await QRCode.toString(`MUSIXQUARE.COM/${code}`, {
-      type: 'svg',
-      margin: 2,
-      errorCorrectionLevel: 'L',
-      color: {
-        dark: '#000000',
-        light: '#00000000',
-      },
-    });
+    const svg = await drawInviteQr(code);
     if (gen !== _demoQrGeneration) return;
-    container.innerHTML = svgString;
+    container.replaceChildren(svg);
     _lastQrRenderedCode = code;
-    const svg = container.querySelector('svg');
-    if (svg) {
-      svg.classList.add('qr-svg');
-      svg.removeAttribute('width');
-      svg.removeAttribute('height');
-    }
   } catch (error) {
     if (gen !== _demoQrGeneration) return;
     log.warn('[Demo] QR generation failed', error);

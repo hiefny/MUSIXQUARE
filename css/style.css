@@ -4582,6 +4582,12 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .room-password-code {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: transparent;
     color: var(--text-main);
     font-size: 22px;
     font-weight: var(--font-weight-title);
@@ -4590,6 +4596,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: 36px;
     min-width: 136px;
     text-align: center;
+  }
+
+  /* Only the digits the eye shows can be copied. */
+  .room-password-code:not(:disabled) {
+    cursor: pointer;
   }
 
   .room-password-code.is-placeholder {
@@ -5676,6 +5687,14 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .qr-svg path {
     stroke: var(--text-main);
     fill: var(--text-main);
+  }
+
+  /* While the host's server link is down nobody new can join, so what invites
+     people fades wherever it shows. The button below the QR says why. */
+  .room-invites-paused .qr-container .qr-svg,
+  .room-invites-paused .demo-session-qr .qr-svg,
+  .room-invites-paused .invite-code-value {
+    opacity: 0.38;
   }
 
   .qr-placeholder {
@@ -8941,6 +8960,21 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       visibility 0s linear 0.48s;
   }
 
+  /* Takes the QR's place and none of its own, so nothing around it moves. */
+  .setup-host-qr-failure {
+    display: none;
+    grid-area: 1 / 1;
+    width: 0;
+    min-width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .setup-host-invite-stage.is-room-qr-failed > .setup-host-qr-failure {
+    display: block;
+  }
+
+  .setup-host-invite-stage.is-room-qr-failed > .setup-host-qr-placeholder,
   .setup-host-invite-stage.is-room-qr-visible > .setup-host-qr-placeholder {
     opacity: 0;
     visibility: hidden;
@@ -13182,6 +13216,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-radius: var(--radius-pill);
   }
 
+  :where(html:not([data-keyboard-navigation='off'])) .room-password-code:focus-visible,
   :where(html:not([data-keyboard-navigation='off'])) .invite-meta-cluster:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 3px;

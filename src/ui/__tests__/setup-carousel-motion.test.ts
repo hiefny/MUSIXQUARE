@@ -59,6 +59,8 @@ import {
 } from '../setup-shared.ts';
 import { t } from '../../i18n/index.ts';
 import { bus } from '../../core/events.ts';
+import { setState } from '../../core/state.ts';
+import type { ConnectedPeer } from '../../types/index.ts';
 
 const OB_CAROUSEL_AUTOPLAY_DELAY_MS = 6000;
 const OB_CAROUSEL_FIRST_DWELL_MS = 3000;
@@ -970,6 +972,44 @@ describe('setup recovery accessibility', () => {
     bus.emit('i18n:changed', 'ja');
 
     expect(line?.textContent).toBe('ja setup.join_session_subtitle 123456');
+  });
+
+  it('counts the devices that joined before Start and says each change once', () => {
+    document.body.innerHTML = `
+      <p id="setup-host-devices" data-i18n="setup.connect_devices"></p>
+      <p id="setup-host-code-status" role="status"></p>`;
+    const controller = new AbortController();
+    onTestFinished(() => {
+      controller.abort();
+      setState('network.connectedPeers', []);
+      vi.mocked(t).mockImplementation((key: string) => key);
+    });
+    vi.mocked(t).mockImplementation(
+      (key: string, params?: Record<string, unknown>) =>
+        `${key} ${String(params?.['count'] ?? '')}`,
+    );
+    const peer = (id: string, status: string) => ({ id, status }) as unknown as ConnectedPeer;
+    initObCarousel(controller.signal);
+    const line = document.getElementById('setup-host-devices')!;
+    const status = document.getElementById('setup-host-code-status')!;
+
+    // A device still on its way in is not in the room yet.
+    setState('network.connectedPeers', [peer('a', 'connecting')]);
+    expect(line.textContent).toBe('setup.connect_devices ');
+    expect(status.textContent).toBe('');
+
+    setState('network.connectedPeers', [peer('a', 'connected')]);
+    expect(line.textContent).toBe('connect.device_list 2');
+    expect(line.hasAttribute('data-i18n')).toBe(false);
+    expect(status.textContent).toBe('connect.device_list 2');
+
+    status.textContent = '';
+    setState('network.connectedPeers', [peer('a', 'connected')]);
+    expect(status.textContent).toBe('');
+
+    setState('network.connectedPeers', []);
+    expect(line.getAttribute('data-i18n')).toBe('setup.connect_devices');
+    expect(line.textContent).toBe('setup.connect_devices ');
   });
 
   it('centers the invite-link failure panel in the desktop setup layout', async () => {

@@ -1364,9 +1364,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
 
   /* Native <button> reset for bare-SVG icon buttons. Strips the browser
        default background/border/padding/font so the button is visually
-       indistinguishable from the SVG it wraps. No :hover or :active rules
-       — clicking stays silent (tap-highlight-color: transparent is already
-       set globally), :focus-visible handles keyboard focus ring naturally. */
+       indistinguishable from the SVG it wraps. The logo has no :hover or
+       :active rule of its own; the speaker shrinks under a press (below).
+       Keyboard focus draws the app's ring. */
   .volume-icon-button,
   #app-logo {
     background: transparent;
@@ -1738,13 +1738,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     line-height: var(--status-line-height);
   }
 
-  /* Header progress is deliberately text + determinate background only. Keep
-     accidental or pre-JS spinner markup out of every responsive header. */
-  #main-header .material-elastic-spinner,
-  #main-header .header-loading-spinner {
-    display: none;
-  }
-
   /* Apply ellipsis to a real flex child. Direct text becomes an anonymous
      flex item in Chromium, where text-overflow does not paint the ellipsis.
      A status that does not fit one line wraps between words to a second,
@@ -1886,28 +1879,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     white-space: nowrap;
   }
 
-  /* PRO has no browser host/coordinator rank. Keep every endpoint equally blue. */
-  .role-badge.pro-equal {
-    background: var(--primary-filled);
-    color: white;
-  }
-
   .role-badge.account-authenticated {
     background: var(--primary-filled);
     color: white;
   }
 
-  /* The header badge hovers and presses on --surface-3 while it is grey
-     (signed out); blue, it keeps its fill. Either way a press shrinks it
-     like the other small pills. */
+  /* The header badge hovers and presses on its own fill's hover color, grey
+     (signed out) or blue. Either way a press shrinks it like the other small
+     pills. */
   :where(html[data-hover-pointer])
-    #role-badge:not(.account-authenticated):not(.pro-equal):not(:disabled):not(
+    #role-badge:not(.account-authenticated):not(:disabled):not(
       [aria-disabled='true']
     ):not([aria-busy='true']):hover {
     background: var(--surface-2-hover);
   }
 
-  #role-badge:not(.account-authenticated):not(.pro-equal):not(:disabled):not(
+  #role-badge:not(.account-authenticated):not(:disabled):not(
       [aria-disabled='true']
     ):not([aria-busy='true']):active {
     background: var(--surface-2-press);
@@ -1920,16 +1907,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   :where(html[data-hover-pointer])
     #role-badge.account-authenticated:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
-    ):hover,
-  :where(html[data-hover-pointer])
-    #role-badge.pro-equal:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):hover {
+    ):hover {
     background: var(--primary-filled-hover);
   }
 
   #role-badge.account-authenticated:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
-    ):active,
-  #role-badge.pro-equal:not(:disabled):not([aria-disabled='true']):not([aria-busy='true']):active {
+    ):active {
     background: var(--primary-filled-press);
   }
 
@@ -2297,8 +2281,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     background: transparent;
   }
 
-  /* An off circle hovers and presses on --surface-3. An on circle keeps
-     its blue, and one a guest cannot use (aria-disabled) keeps its grey. */
+  /* An off circle hovers and presses on --surface-2-hover. An on circle
+     takes the blue's own hover color (the states layer), and one a guest
+     cannot use (aria-disabled) keeps its color. */
   :where(html[data-hover-pointer])
     .tab-action-btn:not(.active):not(.active-one):not([aria-disabled='true']):not(:disabled):not(
       [aria-busy='true']
@@ -4447,7 +4432,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--text-main);
   }
 
-  /* The grey Cancel circle hovers and presses on --surface-3. */
+  /* The grey Cancel circle hovers and presses on --surface-2-hover. */
   :where(html[data-hover-pointer])
     .playlist-selection-cancel:not(:disabled):not([aria-disabled='true']):not(
       [aria-busy='true']
@@ -4541,8 +4526,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .room-password-toggle[aria-checked='true'] {
     background: var(--switch-on);
   }
-
-  /* The checked state remains authoritative over the imperative toggle renderer until that renderer is removed; this is a state/inline ownership guard, not a radius or color override. */
 
   .room-password-toggle[aria-checked='true'] .room-password-toggle-knob {
     background: var(--primary);
@@ -4685,7 +4668,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
   }
 
-  /* Target only the very first section (Language) directly inside .tab-body */
+  /* Only the first section of each settings tab and of the connect tab */
   #tab-settings>.tab-body>.section-group:first-of-type .section-header-row,
     #tab-settings .settings-subtab-panel>.section-group:first-of-type .section-header-row,
     #tab-connect>.tab-body>.section-group:first-of-type .section-header-row,
@@ -4977,9 +4960,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     gap: 8px;
     transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
     border: 2px solid transparent;
-    /* Native-button resets — .ch-opt is <button> for Tab-focus a11y.
-           Keep browser default :focus-visible outline so keyboard users
-           get the OS-consistent focus ring. */
+    /* Native-button resets — .ch-opt is <button> for Tab-focus a11y. */
     appearance: none;
     -webkit-appearance: none;
   }
@@ -5756,11 +5737,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: scale(var(--press-scale));
   }
 
-  /* While the room reconnects (aria-disabled) the button keeps its size. */
-  .btn-copy-invite-link[aria-disabled='true']:active {
-    transform: none;
-  }
-
   .btn-copy-invite-link[data-mode='recover'],
   .btn-copy-invite-link[data-mode='recovering'] {
     border: none;
@@ -5925,11 +5901,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     display: none;
   }
 
-  /* The shared player header is used on every layout. */
-  .play-header-desktop {
-    display: none;
-  }
-
   /* =============================================
    Bottom Navigation
    ============================================= */
@@ -5964,20 +5935,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     transform: translateY(100%) !important;
     pointer-events: none;
     transition: none !important;
-  }
-
-  /* Light Mode */
-  [data-theme='light'] .bottom-nav {
-    background: var(--surface-1);
-    box-shadow: none;
-    border: none;
-  }
-
-  /* Dark Mode */
-  [data-theme='dark'] .bottom-nav {
-    background: var(--surface-1);
-    box-shadow: none;
-    border: none;
   }
 
   /* --- Navigation items --- */
@@ -8367,11 +8324,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     border-color: transparent;
   }
 
-  /* Dark theme toast */
-  [data-theme='dark'] .toast > span {
-    color: var(--text-main);
-  }
-
   .onboarding-overlay {
     position: fixed;
     inset: 0;
@@ -8541,12 +8493,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        5px above and 4.5px below. */
     padding: 0;
     height: auto;
-  }
-
-  .ob-slide .setup-header-text {
-    width: 100%;
-    text-align: center;
-    /* Center titles */
   }
 
   .ob-slide .ob-title,
@@ -8745,8 +8691,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
       transition: none !important;
     }
   }
-
-  /* ob-actions handled in onboarding-card footer rule */
 
   .ob-actions.vertical {
     flex-direction: column;
@@ -9635,8 +9579,9 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* BOT replies keep one request-owned bubble mounted while its typing
      indicator becomes the final response. */
   .chat-bubble.bot {
-    /* Keep the BOT identity distinctly green while retaining AA contrast
-       for normal-size white response text. */
+    /* Keep the BOT identity distinctly green. White text on it is 3.2:1 in
+       the default themes, which keep the brand palette, and 6.6:1 in high
+       contrast. */
     background: var(--success-filled);
     color: #fff;
   }
@@ -10250,12 +10195,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .chat-preview-left {
     position: relative;
     z-index: 1;
-  }
-
-  /* Role badge inside chat preview — compact fit */
-  .chat-preview-btn .role-badge {
-    font-size: 11px;
-    padding: 4px 10px;
   }
 
   :where(html[data-hover-pointer])
@@ -12667,20 +12606,6 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  /* Media Source Button Enhancements */
-  #media-source-overlay .file-select-btn-large {
-    border-radius: var(--radius-pill);
-    background: var(--surface-2);
-    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  /* Large File Select Button */
-  .file-select-btn-large {
-    width: 100%;
-    height: 56px;
-    padding: 0 20px;
-  }
-
   /* Media source choices */
   .file-select-btn {
     display: flex;
@@ -12894,13 +12819,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     }
   }
 
-  /* Sync/Media colors. Their labels take the CTA role from
-     .file-select-btn; the play-action component owns layout. */
+  /* Sync and Media have no border. Their labels take the CTA role from
+     .file-select-btn; css/playback-actions.css owns their layout and colors. */
   #btn-sync,
   #btn-media-source {
     border: none;
-    /* currentColor keeps icon and label colors synchronized across themes. */
-    color: var(--text-sub);
   }
 
   /* Light Mode — hover/active for surface-2 buttons */
@@ -13383,8 +13306,10 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   /* ─── CSP-safe utility classes ─────────────────────────────────
-   Named classes keep static presentation out of style attributes so the
-   production CSP does not need `style-src 'unsafe-inline'`. */
+   Named classes keep static presentation out of style attributes. The
+   production CSP still allows inline styles: the boot splash is drawn by a
+   style block in index.html, and the Help and Terms text styles its links
+   with style attributes. */
 
   /* Stereo / top-of-tab "invite code mini display" cluster (#tab-play, etc) */
   .invite-meta-cluster {

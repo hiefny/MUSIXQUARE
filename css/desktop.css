@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Wide desktop dashboard, active from 1280px wide and 540px tall.
+   Wide desktop dashboard, active from 1280px wide and 720px tall.
    Layout: [ Play ] | [ Playlist / Chat ] | [ Settings ]
    Shorter wide viewports use the compact sidebar layout instead. Media
    query strings match src/core/layout-breakpoints.ts.
@@ -791,13 +791,6 @@
       overflow-y: auto;
     }
 
-    /* Chat scroll wrapper: relative container for custom scrollbar overlay */
-    .chat-scroll-wrapper {
-      position: relative;
-      flex: 1;
-      min-height: 0;
-    }
-
     /* Desktop: custom scrollbar inside each panel (not viewport edge) */
     .cscroll-track {
       position: absolute;
@@ -813,12 +806,6 @@
       height: 100%;
     }
 
-    /* System messages: full-bleed override to reach both padding edges */
-    .chat-group.system .chat-row {
-      width: calc(100% + 32px);
-      margin: 0 -16px;
-    }
-
     .track-item {
       border-bottom: none;
     }
@@ -828,7 +815,7 @@
     }
   }
 
-  /* Short desktop, 540–719px tall: the header covers only the Play column.
+  /* Short desktop, 720–899px tall: the header covers only the Play column.
      Playlist/Chat and Settings start at the top edge, keep the equal
      Playlist/Chat split, and pad for the top safe area themselves. Their
      titles share the header's 60px content row. */

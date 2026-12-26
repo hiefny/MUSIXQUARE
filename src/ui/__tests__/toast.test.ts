@@ -1469,13 +1469,13 @@ describe('header swap that turns back', () => {
 describe('header loader layout contract', () => {
   it('forbids loading spinners throughout the app header', async () => {
     const stylesheet = await readFile('css/style.css', 'utf8');
-    const headerSpinnerRules =
-      stylesheet.match(
-        /#main-header \.material-elastic-spinner,\s*#main-header \.header-loading-spinner\s*\{([^}]*)\}/,
-      )?.[1] ?? '';
+    const markup = new DOMParser().parseFromString(
+      await readFile('index.html', 'utf8'),
+      'text/html',
+    );
 
-    expect(headerSpinnerRules).toMatch(/display:\s*none\s*;/);
-    expect(stylesheet).not.toMatch(/header\.loading \.header-loading-spinner/);
+    expect(markup.querySelector('#main-header [class*="spinner"]')).toBeNull();
+    expect(stylesheet).not.toContain('header-loading-spinner');
   });
 
   it('keeps the portrait loading text on the logo rail below the iOS safe area', async () => {

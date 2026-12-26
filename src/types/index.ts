@@ -1352,8 +1352,12 @@ interface BaseEventMap {
   'pro-playback:ui-control-pending': [event: Readonly<ProPlaybackUiControlPendingEvent>];
   /** Exact terminal result for the matching local PRO UI control token. */
   'pro-playback:ui-control-settled': [event: Readonly<ProPlaybackUiControlSettledEvent>];
-  /** All-participant feedback while the PRO server rendezvous is preparing media. */
-  'pro-playback:transition-loading': [loading: boolean];
+  /**
+   * All-participant feedback while the PRO server rendezvous is preparing media.
+   * `realigning`: only this device goes back to what the room already plays, so
+   * Play and Pause keep their meaning.
+   */
+  'pro-playback:transition-loading': [loading: boolean, realigning?: boolean];
 
   // ── Playlist ──────────────────────────────────────────────────────
   'playlist:prev-track': [];

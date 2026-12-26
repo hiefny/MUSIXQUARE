@@ -85,6 +85,8 @@ const LOCAL_YOUTUBE_REJOIN_MIN_RELEASE_MS = 400;
 // cannot prepare in time and joins at a later participant-local instant.
 const LATE_YOUTUBE_COMMIT_THRESHOLD_MS = 1_500;
 const LATE_YOUTUBE_COMMIT_LEAD_MS = 3_000;
+/** Names the waits in which only this device goes back to what the room plays. */
+const LOCAL_REALIGNMENT_UI_PREFIX = 'local_';
 const MEDIA_DURATION_REPORT_TIMEOUT_MS = 6_000;
 const MEDIA_DURATION_REPORT_RETRY_MS = 30_000;
 const MEDIA_DURATION_REPORT_CACHE_SIZE = 128;
@@ -357,6 +359,7 @@ function createImplementation(
   // planned rejoin lead; media timing itself is never learned from them.
   const localYouTubePreparationSamples: number[] = [];
   let localRejoinUiSequence = 0;
+  let publishedTransitionUi: 'idle' | 'shared' | 'realigning' = 'idle';
 
   function localYouTubeRejoinLeadMs(minimumMs = LOCAL_YOUTUBE_REJOIN_MIN_LEAD_MS): number {
     const observedMs =
@@ -803,28 +806,36 @@ function createImplementation(
     );
   }
 
+  /** Tell the screen only when what it has to show changes. */
+  function publishPlaybackTransitionUi(): void {
+    const ids = [...state.transitionUiIds];
+    const loading = ids.length > 0;
+    // Every other wait is for a start that the room itself is making.
+    const realigning = loading && ids.every((id) => id.startsWith(LOCAL_REALIGNMENT_UI_PREFIX));
+    const next = loading ? (realigning ? 'realigning' : 'shared') : 'idle';
+    if (next === publishedTransitionUi) return;
+    publishedTransitionUi = next;
+    bus.emit('pro-playback:transition-loading', loading, realigning);
+  }
+
   function beginPlaybackTransitionUi(transitionId: string): void {
-    const wasLoading = state.transitionUiIds.size > 0;
     state.transitionUiIds.add(transitionId);
-    if (!wasLoading) bus.emit('pro-playback:transition-loading', true);
+    publishPlaybackTransitionUi();
   }
 
   function replacePlaybackTransitionUi(previousTransitionId: string, transitionId: string): void {
-    const wasLoading = state.transitionUiIds.size > 0;
     state.transitionUiIds.delete(previousTransitionId);
     state.transitionUiIds.add(transitionId);
-    if (!wasLoading) bus.emit('pro-playback:transition-loading', true);
+    publishPlaybackTransitionUi();
   }
 
   function settlePlaybackTransitionUi(transitionId: string): void {
-    if (!state.transitionUiIds.delete(transitionId)) return;
-    if (state.transitionUiIds.size === 0) bus.emit('pro-playback:transition-loading', false);
+    if (state.transitionUiIds.delete(transitionId)) publishPlaybackTransitionUi();
   }
 
   function resetPlaybackTransitionUi(): void {
-    if (state.transitionUiIds.size === 0) return;
     state.transitionUiIds.clear();
-    bus.emit('pro-playback:transition-loading', false);
+    publishPlaybackTransitionUi();
   }
 
   function trackLocalPlaybackUiControl(
@@ -2984,7 +2995,9 @@ function createImplementation(
       // The arm pauses this iframe while it prepares. Show the shared loading
       // state meanwhile, so the transport is a spinner rather than a Play button
       // over a silent endpoint (foreground recovery, Sync, a rejoining Play).
-      const rejoinUiId = planYouTubeRelease ? `local_rejoin_${++localRejoinUiSequence}` : null;
+      const rejoinUiId = planYouTubeRelease
+        ? `${LOCAL_REALIGNMENT_UI_PREFIX}rejoin_${++localRejoinUiSequence}`
+        : null;
       if (rejoinUiId) beginPlaybackTransitionUi(rejoinUiId);
       try {
         let attemptAuthority = authority;
@@ -3158,7 +3171,7 @@ function createImplementation(
     showLoading: boolean,
   ): Promise<boolean> {
     if (!showLoading) return promise;
-    const transitionUiId = `local_reconcile_${++state.reconciliationSequence}`;
+    const transitionUiId = `${LOCAL_REALIGNMENT_UI_PREFIX}reconcile_${++state.reconciliationSequence}`;
     beginPlaybackTransitionUi(transitionUiId);
     return promise.finally(() => settlePlaybackTransitionUi(transitionUiId));
   }

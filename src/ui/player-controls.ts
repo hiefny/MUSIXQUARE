@@ -151,6 +151,11 @@ let _scheduledFileStartLoading = false;
 let _fileStartLoadingController: ReturnType<typeof createFileStartLoadingController> | null = null;
 let _proPlaybackControlLoading = false;
 let _proPlaybackTransitionLoading = false;
+// Only this device is going back to what its PRO room already plays (Sync, or a
+// return to the page). The room does not wait, so a press still counts.
+let _proPlaybackRealigning = false;
+// The button showed Pause as that began. The silence in between keeps it.
+let _realignmentKeepsPause = false;
 let _proPlaybackControlToken: number | null = null;
 let _proPlaybackControlKind: ProPlaybackUiControlKind | null = null;
 // What the transport button currently shows (true = Pause icon). A press acts
@@ -242,6 +247,7 @@ function syncPlayButtonLoadingClass(): void {
     iframeOwnedLoading || _filePlayButtonLoading || systemAudioPendingLoading || youtubeLoading;
   if (btn) {
     btn.classList.toggle('is-loading', loading);
+    btn.toggleAttribute('data-takes-press', _proPlaybackRealigning && !_proPlaybackControlLoading);
     btn.setAttribute('aria-busy', String(loading));
   }
   bus.emit('ui:play-loading-state', loading);
@@ -287,9 +293,9 @@ function isPauseControlReady(): boolean {
     !isPlaybackModeSystemAudio() &&
     hasTransportMedia() &&
     !_proPlaybackControlLoading &&
-    !_proPlaybackTransitionLoading &&
+    (!_proPlaybackTransitionLoading || _proPlaybackRealigning) &&
     !isProRoomTrackChangeIntentPending() &&
-    (!isPlaybackModeFile() || !isFilePipelineBusyForPlay()) &&
+    (_proPlaybackRealigning || !isPlaybackModeFile() || !isFilePipelineBusyForPlay()) &&
     hasRoomCapability('playback.control')
   );
 }
@@ -320,6 +326,13 @@ function getUnansweredHostTarget(): boolean | null {
   return asked.playing;
 }
 
+/** The room's next Play or Pause replaces the Sync, which then has nothing to report. */
+function endRealignmentForPress(): void {
+  if (!_proPlaybackRealigning || !hasRoomCapability('playback.control')) return;
+  _realignmentKeepsPause = false;
+  if (_mainSyncPending) closeManualSyncOverlay();
+}
+
 export function requestControlledPlayback(
   playing: boolean,
 ): 'pending' | 'unchanged' | 'unavailable' {
@@ -331,7 +344,8 @@ export function requestControlledPlayback(
     return 'pending';
   }
   const roomPlaying =
-    getState('playback.activity') === 'playing' && !isStandardHostYouTubePausing();
+    _realignmentKeepsPause ||
+    (getState('playback.activity') === 'playing' && !isStandardHostYouTubePausing());
   const starting =
     isFilePlayStarting() ||
     (isPlaybackModeYouTube() && (isYouTubeStartUnderWay() || isYouTubeAutoSyncPending()));
@@ -352,6 +366,7 @@ export function requestControlledPlayback(
     return 'unavailable';
   }
   noteAskedOfHost(playing);
+  endRealignmentForPress();
   // A PRO room sends the opposite of what was shown, not the target.
   togglePlay({ displayedPlaying: !playing, desiredPlaying: playing });
   return 'pending';
@@ -1520,6 +1535,8 @@ export function initPlayerControls(): void {
   _scheduledFileStartLoading = false;
   _proPlaybackControlLoading = false;
   _proPlaybackTransitionLoading = false;
+  _proPlaybackRealigning = false;
+  _realignmentKeepsPause = false;
   _proPlaybackControlToken = null;
   _proPlaybackControlKind = null;
   _playIconShowsPlaying = false;
@@ -2241,6 +2258,8 @@ export function initPlayerControls(): void {
   function updatePlayIcon(playing: boolean): void {
     if (_proPlaybackControlKind === 'pause') {
       playing = false;
+    } else if (_realignmentKeepsPause) {
+      playing = true;
     }
     _playIconShowsPlaying = playing;
     const btn = getUiElement('play-btn');
@@ -2257,6 +2276,13 @@ export function initPlayerControls(): void {
           : 'M8 5v14l11-7z',
       ); // play icon
     }
+  }
+
+  function isPlayingHere(): boolean {
+    const mode = getState('playback.mode');
+    return mode === 'youtube'
+      ? getYouTubePlayer()?.getPlayerState?.() === 1
+      : mode !== null && getState('playback.activity') === 'playing';
   }
 
   scopePlaybackModeActivity(
@@ -2325,8 +2351,12 @@ export function initPlayerControls(): void {
   // than the legacy YouTube rendezvous. Reflect that shared wait on every
   // participant, including file transitions and devices that did not initiate
   // the selection themselves.
-  _busScope.on('pro-playback:transition-loading', (loading) => {
+  _busScope.on('pro-playback:transition-loading', (loading, realigning = false) => {
+    const keptPause = _realignmentKeepsPause;
+    _realignmentKeepsPause = realigning && (keptPause || _playIconShowsPlaying);
     _proPlaybackTransitionLoading = !!loading;
+    _proPlaybackRealigning = realigning;
+    if (keptPause && !_realignmentKeepsPause) updatePlayIcon(isPlayingHere());
     syncPlayButtonLoadingClass();
   });
 
@@ -2346,15 +2376,7 @@ export function initPlayerControls(): void {
     _proPlaybackControlLoading = false;
     syncPlayButtonLoadingClass();
 
-    if (event.status !== 'applied') {
-      const mode = getState('playback.mode');
-      const activity = getState('playback.activity');
-      const playing =
-        mode === 'youtube'
-          ? getYouTubePlayer()?.getPlayerState?.() === 1
-          : mode !== null && activity === 'playing';
-      updatePlayIcon(playing);
-    }
+    if (event.status !== 'applied') updatePlayIcon(isPlayingHere());
   });
 
   _fileStartLoadingController = createFileStartLoadingController((pending) => {
@@ -2445,7 +2467,8 @@ export function initPlayerControls(): void {
   _busScope.on('player:toggle-play', (trusted) => {
     // A PRO endpoint that is still preparing shows a spinner the pointer cannot
     // press; keep the keyboard path equally inert until media is ready.
-    if (_proPlaybackTransitionLoading && getRoomContext().kind === 'pro') return;
+    if (_proPlaybackTransitionLoading && !_proPlaybackRealigning && getRoomContext().kind === 'pro')
+      return;
     if (
       trusted &&
       IS_IOS &&
@@ -2461,9 +2484,11 @@ export function initPlayerControls(): void {
     }
     // The keyboard reaches the button behind its spinner. A press while a shared
     // YouTube start is under way always cancels it.
-    const startUnderWay = isPlaybackModeYouTube() && isYouTubeStartUnderWay();
+    const startUnderWay =
+      !_proPlaybackRealigning && isPlaybackModeYouTube() && isYouTubeStartUnderWay();
     const displayedPlaying = _playIconShowsPlaying || startUnderWay;
     if (isPlaybackControlReady()) noteAskedOfHost(!displayedPlaying);
+    endRealignmentForPress();
     togglePlay({ displayedPlaying });
   });
 

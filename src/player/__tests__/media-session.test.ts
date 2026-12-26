@@ -24,6 +24,12 @@ vi.mock('../transport.ts', () => ({
   pause: vi.fn(),
 }));
 
+const reapplying = vi.hoisted(() => ({ on: false }));
+vi.mock('../../pro-room/playback-authority-hooks.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../pro-room/playback-authority-hooks.ts')>()),
+  isReapplyingProPlaybackCheckpoint: () => reapplying.on,
+}));
+
 // Mock video.ts
 vi.mock('../video.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../video.ts')>();
@@ -1146,6 +1152,20 @@ describe('initMediaSession', () => {
       dispose();
       vi.useRealTimers();
     }
+  });
+
+  it('pause handler pauses a PRO room while this device goes back to what it plays', () => {
+    setPlaybackFilePaused();
+    reapplying.on = true;
+    try {
+      _handlers.pause!();
+    } finally {
+      reapplying.on = false;
+    }
+    expect(togglePlay).toHaveBeenCalledExactlyOnceWith({
+      displayedPlaying: true,
+      desiredPlaying: false,
+    });
   });
 
   it('pause handler calls togglePlay when playing', () => {

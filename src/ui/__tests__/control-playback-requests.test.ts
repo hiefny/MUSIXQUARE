@@ -334,6 +334,16 @@ describe('Play and Pause in a PRO room', () => {
     expect(intents.map(({ kind }) => kind)).toEqual(['pause']);
   });
 
+  it('pauses the room while this device goes back to what it plays', async () => {
+    const { intents } = proRoom();
+    setPlaybackFilePlaying();
+    bus.emit('pro-playback:transition-loading', true, true);
+    setPlaybackFilePaused();
+    expect(await run('playback.play')).toMatchObject(unchanged);
+    expect(await run('playback.pause')).toMatchObject(accepted);
+    expect(intents.map(({ kind }) => kind)).toEqual(['pause']);
+  });
+
   it.each(['playing', 'paused'])('keeps a chosen track from starting (%s room)', async (state) => {
     const { intents } = proRoom();
     if (state === 'playing') setPlaybackFilePlaying();

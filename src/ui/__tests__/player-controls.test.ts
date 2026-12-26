@@ -3481,6 +3481,54 @@ describe('initPlayerControls playback mode rendering', () => {
     expect(toggle).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps Pause while this device goes back to what its PRO room plays', async () => {
+    renderPlaybackControls();
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['playback.control'],
+    });
+    setState('playlist.items', [LISTED_TRACK]);
+    setState('playlist.currentQueueItemId', PLAY_QUEUE_ITEM_ID);
+    setState('playback.mode', 'file');
+    setState('playback.activity', 'playing');
+    initPlayerControls();
+    const toggle = vi.spyOn(fileTransport, 'togglePlay').mockImplementation(() => undefined);
+    const button = document.getElementById('play-btn')!;
+    const showsPause = () => button.getAttribute('data-i18n-aria-label') === 'common.pause';
+
+    bus.emit('pro-playback:transition-loading', true, true);
+    // The file stops here while the room plays on.
+    setState('playback.activity', 'pending');
+    expect(button.classList).toContain('is-loading');
+    expect(button.hasAttribute('data-takes-press')).toBe(true);
+    expect(showsPause()).toBe(true);
+    button.click();
+    expect(toggle).toHaveBeenLastCalledWith({ displayedPlaying: true });
+    bus.emit('pro-playback:transition-loading', false, false);
+    expect(button.hasAttribute('data-takes-press')).toBe(false);
+
+    // It could not go back: the button says that this device is silent.
+    setState('playback.activity', 'playing');
+    bus.emit('pro-playback:transition-loading', true, true);
+    setState('playback.activity', 'paused');
+    expect(showsPause()).toBe(true);
+    bus.emit('pro-playback:transition-loading', false, false);
+    expect(showsPause()).toBe(false);
+
+    // A start that the whole room waits for takes over.
+    toggle.mockClear();
+    bus.emit('pro-playback:transition-loading', true, true);
+    bus.emit('pro-playback:transition-loading', true, false);
+    expect(button.hasAttribute('data-takes-press')).toBe(false);
+    button.click();
+    expect(toggle).not.toHaveBeenCalled();
+  });
+
   it.each([false, true])(
     'blocks transport activation during system audio (pending: %s)',
     (pending) => {
@@ -6046,6 +6094,43 @@ describe('initPlayerControls sync button', () => {
     });
     expect(broadcastYouTubeSync).not.toHaveBeenCalled();
     expect(guestRendezvousSync).not.toHaveBeenCalled();
+  });
+
+  it('lets a Pause replace a running PRO synchronization without a word about it', async () => {
+    renderSyncControls();
+    setState('room.context', {
+      kind: 'pro',
+      roomId: '000001',
+      role: 'member',
+      coordinatorId: null,
+      epoch: 1,
+      snapshotRevision: 1,
+      capabilities: ['playback.control'],
+    });
+    setState('playback.mode', 'youtube');
+    setState('playback.activity', 'playing');
+    let resolveReconciliation!: (value: boolean) => void;
+    proPlaybackRuntime.reconcile.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        resolveReconciliation = resolve;
+      }),
+    );
+    initPlayerControls();
+    const toggle = vi.spyOn(fileTransport, 'togglePlay').mockImplementation(() => undefined);
+    bus.emit('ui:update-play-state', true);
+    const button = document.getElementById('btn-sync')!;
+    button.click();
+    await vi.waitFor(() => expect(proPlaybackRuntime.reconcile).toHaveBeenCalledOnce());
+    bus.emit('pro-playback:transition-loading', true, true);
+    bus.emit('ui:update-play-state', false);
+
+    bus.emit('player:toggle-play');
+    expect(toggle).toHaveBeenCalledExactlyOnceWith({ displayedPlaying: true });
+    bus.emit('pro-playback:transition-loading', false, false);
+    resolveReconciliation(false);
+    await vi.waitFor(() => expect(button.getAttribute('aria-busy')).toBe('false'));
+    expect(showToast).not.toHaveBeenCalled();
+    expect(document.getElementById('manual-sync-overlay')?.classList.contains('show')).toBe(false);
   });
 
   it('shows one PRO synchronization request as pending until reconciliation settles', async () => {

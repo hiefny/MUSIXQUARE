@@ -4590,8 +4590,7 @@ describe('YouTube Player', () => {
 
       const { initYouTube } = await import('../player.ts');
       initYouTube();
-      // Mirror the production stop chain so the first non-YouTube -> YouTube
-      // load cancels work that started on the wrong side of that boundary.
+      // Mirror the production stop chain of the first non-YouTube -> YouTube load.
       bus.on('player:stop-all-media', () => {
         bus.emit('youtube:stop-mode', { silent: false });
       });
@@ -4615,9 +4614,7 @@ describe('YouTube Player', () => {
         'AAAAAAAAAAA',
         'BBBBBBBBBBB',
       ]);
-      expect(vi.mocked(search.cancelSubTitleFetch).mock.invocationCallOrder.at(-1)!).toBeLessThan(
-        vi.mocked(search.fetchPlaylistSubTitles).mock.invocationCallOrder.at(-1)!,
-      );
+      expect(search.cancelSubTitleFetch).not.toHaveBeenCalled();
     });
 
     it('uses the requested video from a prefetched playlist without changing manifest order', async () => {
@@ -4693,6 +4690,7 @@ describe('YouTube Player', () => {
         playlistId: 'PL_GESTURE_STANDARD',
         videoId: 'AAAAAAAAAAA',
         videoIds: ['AAAAAAAAAAA', 'BBBBBBBBBBB', 'CCCCCCCCCCC'],
+        titles: ['First', 'Second', 'Third'],
         title: 'Selected standard playlist',
       });
       const { broadcast } = await import('../../network/peer.ts');
@@ -4706,7 +4704,7 @@ describe('YouTube Player', () => {
         type: MSG.YOUTUBE_PLAYLIST_INFO,
         playlistId: 'PL_GESTURE_STANDARD',
         ids: ['AAAAAAAAAAA', 'BBBBBBBBBBB', 'CCCCCCCCCCC'],
-        titles: ['', '', ''],
+        titles: ['First', 'Second', 'Third'],
       });
       expect(broadcast).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -5774,6 +5772,43 @@ describe('YouTube Player', () => {
     });
   });
 
+  describe('titles of an opened playlist', () => {
+    const PL = 'PL_OPENED_LIST';
+    beforeEach(() => {
+      setState('playlist.items', [
+        {
+          queueItemId: QUEUE_ITEM_ID,
+          type: 'youtube',
+          name: 'Opened list',
+          videoId: 'AAAAAAAAAAA',
+          playlistId: PL,
+        },
+      ]);
+      setState('youtube.subItemsMap', {});
+    });
+
+    it('marks a list that could not be loaded at once', async () => {
+      const search = await import('../search.ts');
+      vi.mocked(search.resolveYouTubePlaylistManifest).mockRejectedValueOnce(new Error('offline'));
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      bus.emit('youtube:populate-sub-items', PL, QUEUE_ITEM_ID, true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getState('youtube.subItemsMap')[PL]?.loadError).toBe(true);
+    });
+
+    it('ends the title requests only when the room is left', async () => {
+      const search = await import('../search.ts');
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      setState('network.sessionCode', '123456');
+      bus.emit('youtube:stop-mode', { silent: true });
+      expect(search.cancelSubTitleFetch).not.toHaveBeenCalled();
+      setState('network.sessionCode', '');
+      expect(search.cancelSubTitleFetch).toHaveBeenCalledOnce();
+    });
+  });
+
   describe('PRO iframe title persistence', () => {
     it('persists a coordinator placeholder with bounded retries', async () => {
       const updateTrackMetadata = vi.fn(() => true);
@@ -5856,6 +5891,41 @@ describe('YouTube Player', () => {
         persistResolvedProYouTubeTitleForTests(QUEUE_ITEM_ID, 'VIDEO_ID_01', 'Resolved title'),
       ).toBe(true);
       expect(updateTrackMetadata).toHaveBeenCalledTimes(5);
+    });
+
+    it('tries again after the connection is back when the tries ran out while it was down', async () => {
+      const updateTrackMetadata = vi.fn(() => true);
+      registerProRoomMediaHooks(proMediaHooks({ updateTrackMetadata }));
+      setState('room.context', {
+        kind: 'pro',
+        roomId: '000001',
+        role: 'coordinator',
+        coordinatorId: 'coordinator-1',
+        epoch: 1,
+        snapshotRevision: 1,
+        capabilities: ['queue.mutate', 'room.configure'],
+      });
+      setState('playlist.items', [
+        {
+          queueItemId: QUEUE_ITEM_ID,
+          type: 'youtube',
+          name: 'VIDEO_ID_01',
+          videoId: 'VIDEO_ID_01',
+          playlistId: null,
+        },
+      ]);
+      const { persistResolvedProYouTubeTitleForTests } = await import('../iframe.ts');
+      const { initYouTube } = await import('../player.ts');
+      initYouTube();
+      const persist = () => {
+        vi.advanceTimersByTime(5_001);
+        return persistResolvedProYouTubeTitleForTests(QUEUE_ITEM_ID, 'VIDEO_ID_01', 'Title');
+      };
+      setState('network.signalingHealth', { status: 'reconnecting', attempt: 1, maxAttempts: 5 });
+      expect([persist(), persist(), persist(), persist()]).toEqual([true, true, true, false]);
+
+      setState('network.signalingHealth', { status: 'recovered', attempt: 0, maxAttempts: 5 });
+      expect(persist()).toBe(true);
     });
 
     it('names a track still shown by its link after the title it plays with', async () => {

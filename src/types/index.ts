@@ -771,7 +771,10 @@ export interface ProtocolMap {
     positionSec: number;
     playerState: number;
   };
-  'youtube-sub-title-update': { playlistId: string; subIdx: number; title: string };
+  'youtube-sub-title-update': {
+    playlistId: string;
+    updates: { index: number; title: string }[];
+  };
   'youtube-playlist-info': { playlistId: string; ids: string[]; titles: string[] };
 
   // ── Shared Clock ────────────────────────────────────────────────
@@ -1563,7 +1566,12 @@ interface BaseEventMap {
   'youtube:refresh-display': [];
   'youtube:set-volume': [volumePercent: number];
   'youtube:sub-seek': [queueItemId: QueueItemId, subIdx: number, isCurrent: boolean];
-  'youtube:populate-sub-items': [playlistId: string | null, queueItemId: QueueItemId];
+  /** `opened`: a person opened the list, so its titles are worth a server request. */
+  'youtube:populate-sub-items': [
+    playlistId: string | null,
+    queueItemId: QueueItemId,
+    opened?: boolean,
+  ];
 
   // ── Network ───────────────────────────────────────────────────────
   'network:peer-ready': [peerId: string];

@@ -4682,9 +4682,9 @@ describe('Cloudflare app worker YouTube playlist entry route', () => {
 });
 
 describe('Cloudflare app worker YouTube playlist manifest proxy', () => {
-  const manifestRequest = (playlistId = 'PL_MANIFEST_01') =>
+  const manifestRequest = (playlistId = 'PL_MANIFEST_01', extraQuery = '') =>
     new Request(
-      `https://musixquare.com/api/youtube-playlist-manifest?playlistId=${encodeURIComponent(playlistId)}`,
+      `https://musixquare.com/api/youtube-playlist-manifest?playlistId=${encodeURIComponent(playlistId)}${extraQuery}`,
       {
         headers: {
           Origin: 'https://musixquare.com',
@@ -4788,6 +4788,40 @@ describe('Cloudflare app worker YouTube playlist manifest proxy', () => {
       title: 'First & playable',
     });
     expect(upstreamFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends the title of every video to an app that asks for them', async () => {
+    const item = (videoId: string, title: string, privacyStatus = 'public') => ({
+      contentDetails: { videoId },
+      snippet: { title },
+      status: { privacyStatus },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          pageInfo: { totalResults: 3 },
+          items: [
+            item('AAAAAAAAAAA', 'How to write &amp;lt;b&amp;gt;'),
+            item('PRIVATE0001', 'Private video', 'private'),
+            item('BBBBBBBBBBB', 'B'.repeat(250)),
+          ],
+        }),
+      ),
+    );
+
+    const response = await appWorker.fetch(manifestRequest('PL_MANIFEST_01', '&titles=1'), env);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      playlistId: 'PL_MANIFEST_01',
+      videoId: 'AAAAAAAAAAA',
+      videoIds: ['AAAAAAAAAAA', 'BBBBBBBBBBB'],
+      title: 'How to write &lt;b&gt;',
+      titles: ['How to write &lt;b&gt;', 'B'.repeat(200)],
+    });
+
+    const unknown = await appWorker.fetch(manifestRequest('PL_MANIFEST_01', '&titles=yes'), env);
+    expect(unknown.status).toBe(400);
   });
 
   it('bounds an upstream manifest body that stalls after its headers', async () => {

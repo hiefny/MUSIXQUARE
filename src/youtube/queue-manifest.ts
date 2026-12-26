@@ -1,5 +1,6 @@
 import { getState } from '../core/state.ts';
-import type { PlaylistItem, QueueItemId } from '../types/index.ts';
+import { MSG } from '../core/constants.ts';
+import type { AnyProtocolMsg, PlaylistItem, QueueItemId } from '../types/index.ts';
 
 export function proYouTubeSubItemsKey(queueItemId: QueueItemId): string {
   return `pro-queue:${queueItemId}`;
@@ -33,4 +34,46 @@ export function getPlaylistSubItems(item: PlaylistItem | null | undefined):
   const source = subMap[item.playlistId];
   const titlesById = new Map(source?.ids.map((id, index) => [id, source.titles[index] || '']));
   return { ids, titles: ids.map((id) => titlesById.get(id) || ''), manifestComplete: true };
+}
+
+/** Chromium sends no data-channel message above 256 KB, and the IDs of the
+ *  longest list (5,000) already take 70 KB of the first one. */
+const PLAYLIST_TITLES_MESSAGE_MAX_BYTES = 128 * 1024;
+/** JSON around one title in a title update. */
+const TITLE_ENTRY_OVERHEAD_BYTES = 32;
+
+/**
+ * What a guest shows of a playlist: its IDs with the titles one message
+ * carries, then the titles that did not fit. A guest keeps the titles it has,
+ * so a sender that only repeats the list needs the first message alone.
+ */
+export function playlistInfoMessages(
+  playlistId: string,
+  ids: readonly string[],
+  titles: readonly string[],
+): [AnyProtocolMsg, ...AnyProtocolMsg[]] {
+  const parts: { index: number; title: string }[][] = [[]];
+  let bytes = 0;
+  titles.slice(0, ids.length).forEach((title, index) => {
+    if (!title) return;
+    // A UTF-16 unit takes at most three bytes.
+    const size = title.length * 3 + TITLE_ENTRY_OVERHEAD_BYTES;
+    if (bytes + size > PLAYLIST_TITLES_MESSAGE_MAX_BYTES) {
+      parts.push([]);
+      bytes = 0;
+    }
+    bytes += size;
+    parts.at(-1)!.push({ index, title });
+  });
+  const [first, ...rest] = parts;
+  const firstEnd = (first!.at(-1)?.index ?? -1) + 1;
+  return [
+    {
+      type: MSG.YOUTUBE_PLAYLIST_INFO,
+      playlistId,
+      ids: [...ids],
+      titles: titles.slice(0, firstEnd).map((title) => title || ''),
+    },
+    ...rest.map((updates) => ({ type: MSG.YOUTUBE_SUB_TITLE_UPDATE, playlistId, updates })),
+  ];
 }

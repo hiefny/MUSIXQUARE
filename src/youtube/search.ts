@@ -27,6 +27,7 @@ import {
   OEMBED_FETCH_TIMEOUT_MS,
   OEMBED_INITIAL_BATCH_SIZE,
   OEMBED_BACKGROUND_THROTTLE_MS,
+  OEMBED_MAX_RATE_REFUSALS,
   OEMBED_PREVIEW_DEBOUNCE_MS,
   YOUTUBE_PLAYLIST_MANIFEST_TIMEOUT_MS,
 } from './constants.ts';
@@ -52,6 +53,8 @@ const YOUTUBE_PLAYLIST_MANIFEST_ENDPOINT = '/api/youtube-playlist-manifest';
 // cloudflare/app-worker.ts, 10 s), so an answer it still gets is not dropped.
 const YOUTUBE_SEARCH_TIMEOUT_MS = 12_000;
 const YOUTUBE_CONTROL_RESPONSE_MAX_BYTES = 256 * 1024;
+// 5,000 IDs with their titles; 100 characters is the longest YouTube allows.
+const YOUTUBE_PLAYLIST_MANIFEST_RESPONSE_MAX_BYTES = 2 * 1024 * 1024;
 const YOUTUBE_OEMBED_RESPONSE_MAX_BYTES = 64 * 1024;
 const YOUTUBE_PLAYLIST_MANIFEST_MAX_ITEMS = 5_000;
 const YOUTUBE_PLAYLIST_PREVIEW_BUDGET_MS = 8_000;
@@ -94,6 +97,8 @@ interface YouTubePlaylistEntry {
 
 export interface YouTubePlaylistManifest extends YouTubePlaylistEntry {
   videoIds: string[];
+  /** One for each ID, empty where unknown. Absent when the list came from this device's cache. */
+  titles?: readonly string[];
 }
 
 interface YouTubePlaylistManifestCacheEntry {
@@ -181,6 +186,12 @@ function searchCacheSet(query: string, results: YouTubeSearchResult[]): void {
   _searchResultCache.set(key, { ts: Date.now(), results });
 }
 
+/** Text from our own server, which has already decoded what YouTube escaped.
+ *  Decoding it again would change a title that spells out an entity. */
+function serverText(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 function normalizeSearchResults(value: unknown): YouTubeSearchResult[] {
   const payload = value as { results?: unknown };
   if (!Array.isArray(payload?.results)) return [];
@@ -193,8 +204,8 @@ function normalizeSearchResults(value: unknown): YouTubeSearchResult[] {
       if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return null;
       return {
         videoId,
-        title: normalizeExternalTitle(row.title),
-        channelTitle: normalizeExternalTitle(row.channelTitle),
+        title: serverText(row.title),
+        channelTitle: serverText(row.channelTitle),
         // https:// whitelist: own /api/youtube-search returns i.ytimg.com URLs,
         // but defense-in-depth blocks data:/javascript: if backend ever drifts.
         // Empty string falls back to canonical mqdefault.jpg in the renderer.
@@ -286,7 +297,7 @@ export async function resolveYouTubePlaylistManifest(
     throw new Error('Invalid YouTube playlist ID');
   }
 
-  const endpoint = `${YOUTUBE_PLAYLIST_MANIFEST_ENDPOINT}?playlistId=${encodeURIComponent(playlistId)}`;
+  const endpoint = `${YOUTUBE_PLAYLIST_MANIFEST_ENDPOINT}?playlistId=${encodeURIComponent(playlistId)}&titles=1`;
   const response = await fetchWithTimeout(
     endpoint,
     YOUTUBE_PLAYLIST_MANIFEST_TIMEOUT_MS,
@@ -310,21 +321,18 @@ export async function resolveYouTubePlaylistManifest(
 
   const value: unknown = await readBoundedJsonResponse(
     response,
-    YOUTUBE_CONTROL_RESPONSE_MAX_BYTES,
+    YOUTUBE_PLAYLIST_MANIFEST_RESPONSE_MAX_BYTES,
   );
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('Invalid YouTube playlist manifest response');
   }
   const payload = value as Record<string, unknown>;
-  const keys = Object.keys(payload).sort();
-  const title = typeof payload.title === 'string' ? normalizeExternalTitle(payload.title) : '';
-  const videoIds = payload.videoIds;
+  const title = serverText(payload.title);
+  const { videoIds, titles } = payload;
   if (
-    keys.length !== 4 ||
-    keys[0] !== 'playlistId' ||
-    keys[1] !== 'title' ||
-    keys[2] !== 'videoId' ||
-    keys[3] !== 'videoIds' ||
+    Object.keys(payload).some(
+      (key) => !['playlistId', 'title', 'titles', 'videoId', 'videoIds'].includes(key),
+    ) ||
     payload.playlistId !== playlistId ||
     typeof payload.videoId !== 'string' ||
     !/^[A-Za-z0-9_-]{11}$/.test(payload.videoId) ||
@@ -335,13 +343,20 @@ export async function resolveYouTubePlaylistManifest(
       (videoId) => typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(videoId),
     ) ||
     videoIds[0] !== payload.videoId ||
+    (titles !== undefined && (!Array.isArray(titles) || titles.length !== videoIds.length)) ||
     !title ||
     title.length > 300
   ) {
     throw new Error('Invalid YouTube playlist manifest response');
   }
 
-  return { playlistId, videoId: payload.videoId, videoIds: [...videoIds], title };
+  return {
+    playlistId,
+    videoId: payload.videoId,
+    videoIds: [...videoIds],
+    title,
+    ...(titles === undefined ? {} : { titles: titles.map(serverText) }),
+  };
 }
 
 const _playlistPreviewManifestCache = new Map<string, YouTubePlaylistManifestCacheEntry>();
@@ -1121,7 +1136,27 @@ export function fetchYouTubePreview(url: string): void {
 
 // ─── Background Playlist Sub-Title Fetcher ─────────────────────────
 
-let _subTitleAbort: AbortController | null = null;
+interface SubTitleCrawl {
+  readonly abort: AbortController;
+  readonly cacheKey: string;
+  readonly resume: () => void;
+}
+
+/** One list is crawled at a time, which is what keeps the requests slow. */
+let _subTitleCrawl: SubTitleCrawl | null = null;
+
+/** The lists a newer crawl interrupted. They go on, the latest first, when the
+ *  running crawl ends. */
+const _waitingSubTitleCrawls = new Map<string, SubTitleCrawl['resume']>();
+
+function resumeWaitingSubTitleCrawls(): void {
+  // A list that has nothing left to fetch starts no crawl, so take the next.
+  while (!_subTitleCrawl && _waitingSubTitleCrawls.size > 0) {
+    const [cacheKey, resume] = [..._waitingSubTitleCrawls].pop()!;
+    _waitingSubTitleCrawls.delete(cacheKey);
+    resume();
+  }
+}
 
 /** A guest's title crawl starts only once host titles have stopped arriving
  *  for this long, then fetches just the titles still missing. Past its first
@@ -1133,20 +1168,47 @@ const OEMBED_GUEST_QUIET_MS = 15_000;
 /** Re-check interval while a hidden page's title crawl is paused. */
 const OEMBED_HIDDEN_RECHECK_MS = 1_000;
 
-/**
- * Cancel any in-flight background title fetch loop. Called by stopYouTubeMode
- * so a 100+ item playlist doesn't keep firing oEmbed requests + broadcasts
- * for ~80s after the user has left YouTube mode.
- */
+/** Cancel every background title fetch. Called when the room is left. */
 export function cancelSubTitleFetch(): void {
-  if (_subTitleAbort) {
-    _subTitleAbort.abort();
-    _subTitleAbort = null;
+  _waitingSubTitleCrawls.clear();
+  _subTitleCrawl?.abort.abort();
+  _subTitleCrawl = null;
+}
+
+/**
+ * A PRO room keeps the IDs of a list without its titles. The server has them
+ * all in one answer, so an opened list need not ask for them one by one.
+ */
+async function fillSubTitlesFromManifest(
+  playlistId: string,
+  cacheKey: string,
+  ids: readonly string[],
+  signal: AbortSignal,
+): Promise<void> {
+  try {
+    const manifest =
+      getPrefetchedYouTubePlaylistManifest(playlistId) ??
+      (await resolveYouTubePlaylistManifest(playlistId, signal));
+    const entry = getState('youtube.subItemsMap')[cacheKey];
+    if (signal.aborted || !entry) return;
+    const titlesById = new Map(
+      manifest.videoIds.map((id, index) => [id, manifest.titles?.[index] ?? '']),
+    );
+    const updates = ids.flatMap((id, index) => {
+      const title = titlesById.get(id);
+      return title && entry.ids[index] === id && !entry.titles[index] ? [{ index, title }] : [];
+    });
+    updateSubItemTitlesBulk(cacheKey, updates);
+  } catch (error) {
+    if (!signal.aborted) {
+      log.warn(`[YouTube Feed] No titles for ${playlistId} from the server:`, error);
+    }
   }
 }
 
 /**
- * Background oEmbed fetcher for YouTube playlist sub-item titles.
+ * Background oEmbed fetcher for the YouTube playlist sub-item titles that did
+ * not come with the list.
  *
  * The host crawls for the whole room and shares every title it finds, so a
  * guest waits until those stop arriving and then fetches only what is still
@@ -1156,7 +1218,7 @@ export function cancelSubTitleFetch(): void {
 export async function fetchPlaylistSubTitles(
   playlistId: string,
   ids: string[],
-  options?: { queueItemId?: QueueItemId },
+  options?: { queueItemId?: QueueItemId; askServer?: boolean },
 ): Promise<void> {
   if (!ids || ids.length === 0) return;
 
@@ -1168,26 +1230,49 @@ export async function fetchPlaylistSubTitles(
   let data = subMap[cacheKey];
   if (!data) return;
 
-  // Abort any previous fetch loop
-  if (_subTitleAbort) {
-    _subTitleAbort.abort();
-    _subTitleAbort = null;
+  const expectedIds = [...ids];
+  const missingCount = (titles: readonly string[]): number =>
+    expectedIds.reduce((count, _, index) => (titles[index] ? count : count + 1), 0);
+  _waitingSubTitleCrawls.delete(cacheKey);
+  if (missingCount(data.titles) === 0) return;
+
+  // The list asked for last goes first; the one it interrupts waits.
+  const previous = _subTitleCrawl;
+  if (previous) {
+    previous.abort.abort();
+    if (previous.cacheKey !== cacheKey) {
+      _waitingSubTitleCrawls.set(previous.cacheKey, previous.resume);
+    }
   }
   const abort = new AbortController();
-  _subTitleAbort = abort;
-  const expectedIds = [...ids];
+  const crawl: SubTitleCrawl = {
+    abort,
+    cacheKey,
+    resume: () => {
+      fetchPlaylistSubTitles(playlistId, expectedIds, options).catch((error) => {
+        log.warn(`[YouTube Feed] Title fetch for ${playlistId} did not go on:`, error);
+      });
+    },
+  };
+  _subTitleCrawl = crawl;
 
   try {
     // Guest: the host is crawling this same list in the same order. Every
     // title update replaces the entry's titles array, so an unchanged array
     // across a whole quiet window means the host has stopped supplying them.
-    while (getState('network.hostConn')) {
+    while (getState('network.hostConn') && missingCount(data.titles) > 0) {
       const hostTitles = data.titles;
       await delay(OEMBED_GUEST_QUIET_MS);
       if (abort.signal.aborted) return;
       data = getState('youtube.subItemsMap')[cacheKey];
       if (!data) return;
       if (data.titles === hostTitles) break;
+    }
+    if (options?.askServer && missingCount(data.titles) > OEMBED_INITIAL_BATCH_SIZE) {
+      await fillSubTitlesFromManifest(playlistId, cacheKey, expectedIds, abort.signal);
+      if (abort.signal.aborted) return;
+      data = getState('youtube.subItemsMap')[cacheKey];
+      if (!data) return;
     }
     const { titles } = data;
     const currentSubIndex = getState('youtube.currentSubIndex') ?? 0;
@@ -1206,10 +1291,11 @@ export async function fetchPlaylistSubTitles(
     );
 
     let processedCount = 0;
+    let rateRefusals = 0;
     let batchBuffer: { index: number; title: string }[] = [];
     const lastPendingIdx = pendingIndices[pendingIndices.length - 1];
     const flushBatch = (): void => {
-      if (abort.signal.aborted || _subTitleAbort !== abort) return;
+      if (abort.signal.aborted || _subTitleCrawl !== crawl) return;
       const currentEntry = getState('youtube.subItemsMap')?.[cacheKey];
       if (!currentEntry) return;
       // A manifest may be replaced while oEmbed is pending. Titles describe
@@ -1228,14 +1314,7 @@ export async function fetchPlaylistSubTitles(
       updateSubItemTitlesBulk(cacheKey, updates);
 
       if (!hostConn && cacheKey === playlistId) {
-        for (const update of updates) {
-          broadcast({
-            type: MSG.YOUTUBE_SUB_TITLE_UPDATE,
-            playlistId,
-            subIdx: update.index,
-            title: update.title,
-          });
-        }
+        broadcast({ type: MSG.YOUTUBE_SUB_TITLE_UPDATE, playlistId, updates });
       }
     };
 
@@ -1267,18 +1346,27 @@ export async function fetchPlaylistSubTitles(
           abort.signal,
         );
         if (abort.signal.aborted) return;
-        if (!response.ok) {
+        let title = '';
+        if (response.ok) {
+          rateRefusals = 0;
+          const json = (await readBoundedJsonResponse(
+            response,
+            YOUTUBE_OEMBED_RESPONSE_MAX_BYTES,
+          )) as Record<string, unknown>;
+          title = normalizeExternalTitle(json?.title);
+        } else {
+          rateRefusals = response.status === 429 ? rateRefusals + 1 : 0;
           await cancelResponseBody(response);
-          continue;
         }
-        const json = (await readBoundedJsonResponse(
-          response,
-          YOUTUBE_OEMBED_RESPONSE_MAX_BYTES,
-        )) as Record<string, unknown>;
 
         if (abort.signal.aborted) return;
-
-        const title = normalizeExternalTitle(json?.title);
+        if (rateRefusals >= OEMBED_MAX_RATE_REFUSALS) {
+          // The waiting lists would only be refused as well. Opening a list or
+          // playing it asks again.
+          log.warn(`[YouTube Feed] Too many title requests; stopped at ${playlistId}`);
+          _waitingSubTitleCrawls.clear();
+          break;
+        }
         if (title) {
           batchBuffer.push({ index: i, title });
           log.debug(`[YouTube Feed] Buffered Title [${i}]: ${title}`);
@@ -1311,6 +1399,9 @@ export async function fetchPlaylistSubTitles(
     // path) must not discard earlier successful results in a partial batch.
     flushBatch();
   } finally {
-    if (_subTitleAbort === abort) _subTitleAbort = null;
+    if (_subTitleCrawl === crawl) {
+      _subTitleCrawl = null;
+      resumeWaitingSubTitleCrawls();
+    }
   }
 }

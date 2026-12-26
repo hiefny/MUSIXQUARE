@@ -766,14 +766,19 @@ const PROTOCOL_VALIDATORS: Partial<Record<MsgType, (data: Record<string, unknown
     isNonNegFiniteSafeNumber(d.hostTime) &&
     isYouTubePosition(d.positionSec) &&
     isYouTubePlayerState(d.playerState),
-  // subIdx is capped at 5000 (YouTube playlist max, matches YOUTUBE_PLAYLIST_INFO
-  // ids cap) — the handler pads youtube.subItemsMap[pid].titles up to subIdx, so
+  // Each index is capped at 5000 (YouTube playlist max, matches YOUTUBE_PLAYLIST_INFO
+  // ids cap) — the handler pads youtube.subItemsMap[pid].titles up to it, so
   // an uncapped index would grow that array to billions of empty slots (OOM).
   [MSG.YOUTUBE_SUB_TITLE_UPDATE]: (d) =>
     typeof d.playlistId === 'string' &&
-    isNonNegInt(d.subIdx) &&
-    (d.subIdx as number) < 5000 &&
-    typeof d.title === 'string',
+    Array.isArray(d.updates) &&
+    d.updates.length <= 5000 &&
+    d.updates.every(
+      (update: { index?: unknown; title?: unknown } | null) =>
+        isNonNegInt(update?.index) &&
+        (update?.index as number) < 5000 &&
+        typeof update?.title === 'string',
+    ),
   // Without per-element validation a compromised host or a caller that
   // bypasses the host trust boundary could populate ids[]
   // with attacker-controlled strings; youtube/handlers.ts then calls

@@ -818,6 +818,12 @@ const persistedResolvedTitleByQueueItem = new Map<
 >();
 const PERSISTED_TITLE_ATTEMPT_MAX_ITEMS = 256;
 
+/** A save handed to the room tells nothing of its failure. Tries that ran out
+ *  while the connection was down count again once it is back. */
+export function resetPersistedTitleAttempts(): void {
+  persistedResolvedTitleByQueueItem.clear();
+}
+
 function rememberPersistedTitleAttempt(
   queueItemId: QueueItemId,
   attempt: {

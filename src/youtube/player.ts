@@ -14,7 +14,11 @@ import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { t, type I18nKey } from '../i18n/index.ts';
 import { getState, setState } from '../core/state.ts';
-import { getPlaylistSubItems, getPlaylistSubItemsKey } from './queue-manifest.ts';
+import {
+  getPlaylistSubItems,
+  getPlaylistSubItemsKey,
+  playlistInfoMessages,
+} from './queue-manifest.ts';
 import { MSG } from '../core/constants.ts';
 import { OrderedCommitLane } from '../core/ordered-commit-lane.ts';
 import { SessionScope } from '../core/session-scope.ts';
@@ -430,6 +434,7 @@ import {
   setLocalYouTubePaused,
   setYtAutoplayIntent,
   setYouTubeSubIndex,
+  setSubItemsLoadError,
   updateSubItemIds,
   isYtIndexing,
   clearYtIndexingSession,
@@ -443,6 +448,7 @@ import {
 import {
   loadYouTubeVideo,
   prepareYouTubeZeroStartSelection,
+  resetPersistedTitleAttempts,
   refreshYouTubeDisplay,
   markYtStateBroadcast,
   clearSnapshotRetries,
@@ -1914,11 +1920,6 @@ export function stopYouTubeMode(opts?: { silent?: boolean }): void {
   setYtPriming(false);
   setYtPrimeBouncePending(false);
   setYtAutoplayIntent(false);
-  // Stop the background oEmbed fetch loop. Without this, leaving YouTube
-  // mode mid-playlist with 100+ items keeps firing oEmbed requests for
-  // ~80s and broadcasting YOUTUBE_SUB_TITLE_UPDATE messages — wasted
-  // network/CPU/battery and cross-mode peer noise.
-  cancelSubTitleFetch();
   // Scope disposal at the top owns the namespaced indexing poll. Clear the
   // page-global scrape timers separately.
   clearManagedTimer('yt-scrape-poll');
@@ -2111,8 +2112,9 @@ function populateSubItemsForQueueItem(queueItemId: QueueItemId): void {
   const item = getQueueItemById(queueItemId);
   const playlistId = item?.playlistId;
   if (!playlistId) return;
-  // This helper repairs a cancelled title fetch; it must not ask the current
-  // iframe to invent an ID snapshot for a stale or not-yet-indexed row.
+  // This helper puts the titles still missing from this list first; it must not
+  // ask the current iframe to invent an ID snapshot for a stale or
+  // not-yet-indexed row.
   const entry = getPlaylistSubItems(item);
   if (entry?.ids.some((_, index) => !entry.titles?.[index])) {
     bus.emit('youtube:populate-sub-items', playlistId, queueItemId);
@@ -2739,6 +2741,7 @@ export function initYouTube(): void {
         playlistId: string | null;
         title: string;
         videoIds?: string[];
+        titles?: readonly string[];
         playlistRefused?: true;
       }
     | {
@@ -2826,6 +2829,7 @@ export function initYouTube(): void {
           playlistId,
           title: data.title === data.sourceUrl ? entry.title : data.title,
           videoIds: [...entry.videoIds],
+          ...(entry.titles ? { titles: entry.titles } : {}),
         }))
         .catch(async (error): Promise<PreparedStandardOperatorYouTubeAdd> => {
           if (signal.aborted) return { ok: false, code: 'cancelled' };
@@ -2887,7 +2891,10 @@ export function initYouTube(): void {
         return;
       }
       if (resolved.playlistId && resolved.videoIds) {
-        updateSubItemIds(resolved.playlistId, resolved.videoIds, { manifestComplete: true });
+        updateSubItemIds(resolved.playlistId, resolved.videoIds, {
+          manifestComplete: true,
+          titles: resolved.titles,
+        });
       }
       _addYouTubeToPlaylist(
         resolved.videoId,
@@ -3030,12 +3037,16 @@ export function initYouTube(): void {
   });
   bus.on('state:network.hostConn', reconcileZeroStartAuthority);
   bus.on('state:network.sessionCode', (roomCode) => {
+    if (!roomCode) cancelSubTitleFetch();
     if (
       standardOperatorYouTubeMutationRoomCode !== null &&
       roomCode !== standardOperatorYouTubeMutationRoomCode
     ) {
       disposeStandardOperatorYouTubeMutationLane();
     }
+  });
+  bus.on('state:network.signalingHealth', () => {
+    if (getState('network.signalingHealth').status === 'recovered') resetPersistedTitleAttempts();
   });
   bus.on('youtube:player-ready', advertiseZeroStartRuntimeReadiness);
   bus.on('youtube:zero-start-readiness-changed', advertiseZeroStartRuntimeReadiness);
@@ -3145,12 +3156,7 @@ export function initYouTube(): void {
     });
 
     if (playlistId && hostIds && hostIds.length > 0) {
-      broadcast({
-        type: MSG.YOUTUBE_PLAYLIST_INFO,
-        playlistId,
-        ids: hostIds,
-        titles,
-      });
+      broadcast(playlistInfoMessages(playlistId, hostIds, titles)[0]);
     }
 
     if (getState('player.isFirstTrackLoad')) setState('player.isFirstTrackLoad', false);
@@ -4101,11 +4107,7 @@ export function initYouTube(): void {
     if (operatorName === undefined) warnAboutLiveStream(url);
     if (addedNotice) showToast(t(addedNotice), { afterWindow: () => true });
 
-    // Start title population only after the media transition above. A fresh
-    // YouTube load synchronously runs stopYouTubeMode, which cancels any
-    // in-flight sub-title request. Starting this before loadYouTubeVideo left
-    // an auto-expanded manifest at "loading..." until it was toggled closed
-    // and open again.
+    // The titles that did not come with the list.
     populateSubItemsForQueueItem(queueItemId);
 
     // Broadcast playlist update + YouTube command to peers (Host only)
@@ -4116,12 +4118,13 @@ export function initYouTube(): void {
 
       if (playlistId && completeManifestVideoIds?.length) {
         const manifestEntry = getState('youtube.subItemsMap')[playlistId];
-        broadcast({
-          type: MSG.YOUTUBE_PLAYLIST_INFO,
+        for (const message of playlistInfoMessages(
           playlistId,
-          ids: [...completeManifestVideoIds],
-          titles: manifestEntry?.titles || [],
-        });
+          completeManifestVideoIds,
+          manifestEntry?.titles || [],
+        )) {
+          broadcast(message);
+        }
       }
 
       if (isIdle) {
@@ -4325,7 +4328,10 @@ export function initYouTube(): void {
           requestedVideoId && manifest.videoIds.includes(requestedVideoId)
             ? requestedVideoId
             : manifest.videoId;
-        updateSubItemIds(playlistId, videoIds, { manifestComplete: true });
+        updateSubItemIds(playlistId, videoIds, {
+          manifestComplete: true,
+          titles: manifest.titles,
+        });
         if (!attemptStillCurrent()) return;
         const resolvedTitle = title && title !== sourceUrl ? title : manifest.title;
         _addYouTubeToPlaylist(
@@ -4384,7 +4390,7 @@ export function initYouTube(): void {
       requestedVideoId && videoIds.includes(requestedVideoId) ? requestedVideoId : manifest.videoId;
     if (!concreteVideoId || !videoIds.includes(concreteVideoId)) return false;
 
-    updateSubItemIds(playlistId, videoIds, { manifestComplete: true });
+    updateSubItemIds(playlistId, videoIds, { manifestComplete: true, titles: manifest.titles });
     if (!isCurrent()) return false;
     const resolvedTitle = title && title !== sourceUrl ? title : manifest.title;
     _addYouTubeToPlaylist(
@@ -4606,7 +4612,7 @@ export function initYouTube(): void {
 
   const resolvingStandardSubItems = new Map<QueueItemId, SessionScope>();
   // Populate sub-items when expanding a YouTube playlist entry
-  bus.on('youtube:populate-sub-items', (playlistId, queueItemId) => {
+  bus.on('youtube:populate-sub-items', (playlistId, queueItemId, opened) => {
     if (!playlistId) return;
 
     const currentItem = getQueueItemById(queueItemId);
@@ -4624,6 +4630,7 @@ export function initYouTube(): void {
       }
       fetchPlaylistSubTitles(playlistId, currentItem.youtubeVideoIds, {
         queueItemId,
+        ...(opened ? { askServer: true } : {}),
       }).catch((error) => {
         log.warn(`[YouTube] Background title fetch failed for ${playlistId}`, error);
       });
@@ -4652,18 +4659,24 @@ export function initYouTube(): void {
       void resolveCompleteStandardPlaylist(playlistId, scope.signal)
         .then((manifest) => {
           if (scope.aborted || getQueueItemById(queueItemId)?.playlistId !== playlistId) return;
-          updateSubItemIds(playlistId, manifest.videoIds, { manifestComplete: true });
-          broadcast({
-            type: MSG.YOUTUBE_PLAYLIST_INFO,
-            playlistId,
-            ids: manifest.videoIds,
-            titles: getState('youtube.subItemsMap')[playlistId]?.titles || [],
+          updateSubItemIds(playlistId, manifest.videoIds, {
+            manifestComplete: true,
+            titles: manifest.titles,
           });
+          for (const message of playlistInfoMessages(
+            playlistId,
+            manifest.videoIds,
+            getState('youtube.subItemsMap')[playlistId]?.titles || [],
+          )) {
+            broadcast(message);
+          }
           bus.emit('youtube:populate-sub-items', playlistId, queueItemId);
         })
         .catch((error) => {
           if (scope.aborted) return;
           log.warn('[YouTube] Complete sub-item acquisition failed:', error);
+          // The open list says so too, and offers another try.
+          if (!getPlaylistSubItems(currentItem)?.ids.length) setSubItemsLoadError(playlistId, true);
           showToast(t(getPlaylistLookupFailureKey(error)));
         })
         .finally(() => scope.dispose());
@@ -4833,15 +4846,11 @@ export function initYouTube(): void {
 
       // Also send YOUTUBE_PLAYLIST_INFO so the guest has the sub-items map
       // for navigation (next/prev/sub-seek) and title display.
-      if (hostIds && hostIds.length > 0) {
-        const titles = subMap[item.playlistId as string]?.titles || [];
-        safeSend(conn, {
-          type: MSG.YOUTUBE_PLAYLIST_INFO,
-          playlistId: item.playlistId as string,
-          ids: hostIds,
-          titles,
-        });
-      }
+      const [playlistInfo, ...restOfTitles] =
+        item.playlistId && hostIds?.length
+          ? playlistInfoMessages(item.playlistId, hostIds, subMap[item.playlistId]?.titles || [])
+          : [];
+      if (playlistInfo) safeSend(conn, playlistInfo);
 
       // Send sync frame immediately. Single-video mode means the guest does
       // a quick loadVideoById (no async playlist engine load), so there's no
@@ -4875,6 +4884,9 @@ export function initYouTube(): void {
           hostClock: getHostNow(),
         });
       }
+
+      // After what starts the playback: a very long list has many.
+      for (const message of restOfTitles) safeSend(conn, message);
 
       log.debug('[YouTube] Bootstrap: sent YouTube state to new peer');
     } catch (e) {

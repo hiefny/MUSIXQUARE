@@ -9,7 +9,7 @@ import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { t } from '../i18n/index.ts';
 import { batchSetState as publishPreloadPromotion, getState, setState } from '../core/state.ts';
-import { getPlaylistSubItems } from '../youtube/queue-manifest.ts';
+import { getPlaylistSubItems, playlistInfoMessages } from '../youtube/queue-manifest.ts';
 import {
   cancelStandardPlaylistSelection,
   prepareStandardPlaylistSelection,
@@ -1266,13 +1266,9 @@ export async function playTrack(
       // Also send YOUTUBE_PLAYLIST_INFO so guests have the sub-items map
       // for navigation (next/prev/sub-seek) and title display.
       if (hostIds && hostIds.length > 0) {
-        const titles = hostEntry?.titles || [];
-        broadcast({
-          type: MSG.YOUTUBE_PLAYLIST_INFO,
-          playlistId: item.playlistId as string,
-          ids: hostIds,
-          titles,
-        });
+        broadcast(
+          playlistInfoMessages(item.playlistId as string, hostIds, hostEntry?.titles || [])[0],
+        );
       }
 
       // Every iframe load remains paused. The ordinary first-load + first-time

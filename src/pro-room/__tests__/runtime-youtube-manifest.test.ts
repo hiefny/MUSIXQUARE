@@ -5,7 +5,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getState, resetState, setState } from '../../core/state.ts';
 import type { QueueItemId } from '../../types/index.ts';
 import type { ProRoomSnapshot } from '../contracts.ts';
-import { proYouTubeSubItemsKey } from '../../youtube/queue-manifest.ts';
+import { updateSubItemIds, updateSubItemTitle } from '../../youtube/_state.ts';
+import { getPlaylistSubItems, proYouTubeSubItemsKey } from '../../youtube/queue-manifest.ts';
+import { ProRoomPlaylistProjection } from '../playlist-projection.ts';
 import {
   claimLegacyYouTubeManifestCandidates,
   hydrateProRoomYouTubeManifests,
@@ -120,6 +122,45 @@ describe('PRO YouTube manifest runtime projection', () => {
       ]);
     },
   );
+
+  it('keeps the titles of an opened list when a room has more lists than the cache holds', () => {
+    const authoritative = snapshot(['VIDEO000000']);
+    authoritative.playlist = Array.from({ length: 60 }, (_, index) => ({
+      queueItemId: `10000000-0000-4000-8000-${String(index).padStart(12, '0')}` as QueueItemId,
+      name: `Playlist ${index}`,
+      source: {
+        kind: 'youtube' as const,
+        playlistId: `PL_${index}`,
+        videoId: `VIDEO${String(index).padStart(6, '0')}`,
+        videoIds: [`VIDEO${String(index).padStart(6, '0')}`],
+      },
+    }));
+    const items = new ProRoomPlaylistProjection().project(authoritative.playlist);
+    setState('playlist.items', items);
+    hydrateProRoomYouTubeManifests(authoritative);
+
+    // One opened list was cached with the room, the other only when it was opened.
+    const opened = [items[3]!, items[58]!];
+    for (const item of opened) {
+      const key = proYouTubeSubItemsKey(item.queueItemId);
+      updateSubItemIds(key, item.youtubeVideoIds!, { manifestComplete: true });
+      updateSubItemTitle(key, 0, `Title of ${item.name}`);
+    }
+    // The room moves on to a list that is not cached.
+    authoritative.currentQueueItemId = items[59]!.queueItemId;
+    for (let update = 0; update < 3; update++) hydrateProRoomYouTubeManifests(authoritative);
+
+    expect(opened.map((item) => getPlaylistSubItems(item)?.titles)).toEqual([
+      ['Title of Playlist 3'],
+      ['Title of Playlist 58'],
+    ]);
+    const cache = getState('youtube.subItemsMap');
+    expect(Object.keys(cache)).toHaveLength(50);
+    expect(cache[proYouTubeSubItemsKey(items[59]!.queueItemId)]?.manifestComplete).toBe(true);
+    expect(items.map((item) => getPlaylistSubItems(item)?.ids)).toEqual(
+      items.map((item) => item.youtubeVideoIds),
+    );
+  });
 
   it('promotes an identical one-item placeholder to a complete server manifest', () => {
     setState('youtube.subItemsMap', {

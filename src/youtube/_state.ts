@@ -399,6 +399,11 @@ function _pruneSubMap(subMap: SubItemsMap): SubItemsMap {
   return pruned;
 }
 
+/** Whether one more list fits without evicting another list and its titles. */
+export function hasRoomForSubItems(): boolean {
+  return Object.keys(_getSubMap()).length < MAX_SUB_ITEMS_ENTRIES;
+}
+
 /** The titles already known for a list, by the video they name. */
 function _knownTitles(entry: SubItemsMap[string] | undefined): Map<string, string> {
   const titlesById = new Map<string, string>();

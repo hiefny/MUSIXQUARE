@@ -225,7 +225,7 @@ const de: Record<I18nKey, string> = {
 
   // Player
   'player.no_media': 'Keine Medienwiedergabe',
-  'player.select_file_hint': 'Wähle eine Datei oder sieh in der Playlist nach',
+  'player.select_file_hint': 'Wähle eine Datei oder öffne die Playlist',
   'player.wait_for_media_hint': 'Gestartete Medien laufen hier synchron',
   'player.visualizer': 'Audio-Visualisierung',
   'player.seek': 'Wiedergabeposition',
@@ -257,7 +257,7 @@ const de: Record<I18nKey, string> = {
   'player.play_media_compact': 'Medien',
   'player.play_media_action': 'Medien abspielen',
   'player.add_media': 'Medien hinzufügen',
-  'player.play_start': 'Zur Wiedergabeliste',
+  'player.play_start': 'Zur Playlist hinzufügen',
   'player.select_media': 'Medium zum Abspielen auswählen',
   'player.play_together': 'Synchrone Wiedergabe',
   'player.play_speakers': 'Als Lautsprecher nutzen',
@@ -937,7 +937,7 @@ const de: Record<I18nKey, string> = {
   'chat.placeholder': 'Nachricht oder / für Befehle...',
   'chat.input_label': 'Chatnachricht',
   'chat.send': 'Nachricht senden',
-  'chat.start': 'Schreibe etwas, um anzufangen!',
+  'chat.start': 'Schreibe eine Nachricht!',
   'chat.muted_placeholder': 'Du kannst in diesem Chat keine Nachrichten senden',
   'chat.cmd_frozen': 'Chat wurde gesperrt',
   'chat.cmd_unfrozen': 'Chat wurde entsperrt',

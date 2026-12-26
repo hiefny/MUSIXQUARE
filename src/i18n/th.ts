@@ -154,7 +154,7 @@ const th: Record<I18nKey, string> = {
   'player.play_media_compact': 'สื่อ',
   'player.play_media_action': 'เล่นสื่อ',
   'player.add_media': 'เพิ่มสื่อ',
-  'player.play_start': 'เพิ่มลงคิว',
+  'player.play_start': 'เพิ่มลงเพลย์ลิสต์',
   'player.select_media': 'เลือกสื่อที่จะเล่น',
   'player.play_together': 'เล่นแบบซิงก์กัน',
   'player.play_speakers': 'ใช้เป็นลำโพง',
@@ -434,7 +434,7 @@ const th: Record<I18nKey, string> = {
   'chat.placeholder': 'ข้อความ หรือ / สำหรับคำสั่ง...',
   'chat.input_label': 'ข้อความแชต',
   'chat.send': 'ส่งข้อความ',
-  'chat.start': 'ส่งข้อความทักทายเพื่อเริ่มการพูดคุยกันเลย!',
+  'chat.start': 'ส่งข้อความเพื่อเริ่มแชตเลย!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'ส่งข้อความในแชตไม่ได้',

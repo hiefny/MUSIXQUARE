@@ -161,7 +161,7 @@ const hu: Record<I18nKey, string> = {
   'player.play_media_compact': 'Média',
   'player.play_media_action': 'Média lejátszása',
   'player.add_media': 'Média hozzáadása',
-  'player.play_start': 'Hozzáadás a sorhoz',
+  'player.play_start': 'Hozzáadás a listához',
   'player.select_media': 'Válaszd ki a lejátszandó médiát',
   'player.play_together': 'Szinkronizált lejátszás',
   'player.play_speakers': 'Használat hangszóróként',
@@ -464,7 +464,7 @@ const hu: Record<I18nKey, string> = {
   'chat.placeholder': "Üzenet vagy '/' a parancsokhoz...",
   'chat.input_label': 'Csevegőüzenet',
   'chat.send': 'Üzenet küldése',
-  'chat.start': 'Küldj egy üzenetet a kezdéshez!',
+  'chat.start': 'Küldd el az első üzenetet!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'A csevegési jogosultságod korlátozott',

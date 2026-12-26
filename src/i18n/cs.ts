@@ -129,7 +129,7 @@ const cs: Record<I18nKey, string> = {
 
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Nepřehrávají se žádná média',
-  'player.select_file_hint': 'Vyberte soubor nebo zkontrolujte seznam skladeb',
+  'player.select_file_hint': 'Vyberte soubor nebo zkontrolujte seznam',
   'player.wait_for_media_hint': 'Spuštěná média se přehrají synchronně',
   'player.visualizer': 'Vizualizér zvuku',
   'player.seek': 'Pozice přehrávání',
@@ -160,7 +160,7 @@ const cs: Record<I18nKey, string> = {
   'player.play_media_compact': 'Média',
   'player.play_media_action': 'Přehrát média',
   'player.add_media': 'Přidat média',
-  'player.play_start': 'Přidat do fronty',
+  'player.play_start': 'Přidat do seznamu',
   'player.select_media': 'Vyberte média k přehrání',
   'player.play_together': 'Přehrávat synchronizovaně',
   'player.play_speakers': 'Použít jako reproduktor',

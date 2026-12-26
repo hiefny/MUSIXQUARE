@@ -462,7 +462,7 @@ const nb: Record<I18nKey, string> = {
   'chat.placeholder': 'Melding eller «/» for kommandoer…',
   'chat.input_label': 'Chatmelding',
   'chat.send': 'Send melding',
-  'chat.start': 'Send en melding for å begynne!',
+  'chat.start': 'Send den første meldingen!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Chatten din er begrenset',

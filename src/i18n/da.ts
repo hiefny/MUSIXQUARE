@@ -464,7 +464,7 @@ const da: Record<I18nKey, string> = {
   'chat.placeholder': "Besked eller '/' for kommandoer…",
   'chat.input_label': 'Chatbesked',
   'chat.send': 'Send besked',
-  'chat.start': 'Send en besked for at begynde!',
+  'chat.start': 'Send den første besked!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Din chat er begrænset',

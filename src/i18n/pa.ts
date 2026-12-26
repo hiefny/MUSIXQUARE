@@ -159,7 +159,7 @@ const pa: Record<I18nKey, string> = {
   'player.play_media_compact': 'ਮੀਡੀਆ',
   'player.play_media_action': 'ਮੀਡੀਆ ਚਲਾਓ',
   'player.add_media': 'ਮੀਡੀਆ ਜੋੜੋ',
-  'player.play_start': 'ਕਤਾਰ ਵਿੱਚ ਜੋੜੋ',
+  'player.play_start': 'ਪਲੇਲਿਸਟ ਵਿੱਚ ਜੋੜੋ',
   'player.select_media': 'ਚਲਾਉਣ ਲਈ ਮੀਡੀਆ ਚੁਣੋ',
   'player.play_together': 'ਸਿੰਕ ਵਿੱਚ ਚਲਾਓ',
   'player.play_speakers': 'ਸਪੀਕਰ ਵਜੋਂ ਵਰਤੋ',

@@ -160,7 +160,7 @@ const hi: Record<I18nKey, string> = {
   'player.play_media_compact': 'मीडिया',
   'player.play_media_action': 'मीडिया चलाएँ',
   'player.add_media': 'मीडिया जोड़ें',
-  'player.play_start': 'कतार में जोड़ें',
+  'player.play_start': 'प्लेलिस्ट में जोड़ें',
   'player.select_media': 'चलाने के लिए मीडिया चुनें',
   'player.play_together': 'सिंक में चलाएँ',
   'player.play_speakers': 'स्पीकर के रूप में इस्तेमाल करें',

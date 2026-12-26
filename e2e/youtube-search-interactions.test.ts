@@ -38,13 +38,17 @@ async function readRows(page: Page) {
       return ['.yt-search-thumb', '.yt-search-title', '.yt-search-channel'].map((selector) => {
         const element = row.querySelector(selector)!;
         const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        // The text's own box: its margin takes the padding back.
+        const above = Number.parseFloat(style.paddingTop);
+        const below = Number.parseFloat(style.paddingBottom);
         return {
           rowHeight: bounds.height,
           x: rect.x - bounds.x,
-          y: rect.y - bounds.y,
+          y: rect.y - bounds.y + above,
           width: rect.width,
-          height: rect.height,
-          lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
+          height: rect.height - above - below,
+          lineHeight: Number.parseFloat(style.lineHeight),
         };
       });
     }),

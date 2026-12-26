@@ -463,10 +463,10 @@ const pl: Record<I18nKey, string> = {
   'chat.title': 'Czat',
   'chat.open': 'Otwórz czat',
   'chat.open_unread': 'Otwórz czat, nieprzeczytane wiadomości: {{count}}',
-  'chat.placeholder': 'Wiadomość lub /, aby wyświetlić polecenia…',
+  'chat.placeholder': 'Wiadomość lub / i polecenie…',
   'chat.input_label': 'Wiadomość na czacie',
   'chat.send': 'Wyślij',
-  'chat.start': 'Napisz coś, aby rozpocząć czat!',
+  'chat.start': 'Napisz coś na czacie!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Nie możesz wysyłać wiadomości na tym czacie',

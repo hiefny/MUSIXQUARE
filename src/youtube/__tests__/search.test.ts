@@ -969,7 +969,7 @@ describe('YouTube primary button and status line states', () => {
   it('breaks a long label inside the pill, or gives each action its own row', () => {
     const css = readFileSync(resolve('css/style.css'), 'utf8');
     expect(css).toMatch(
-      /\.setup-card-mt-8-row > :is\(\.btn-ob-primary, \.btn-ob-secondary\)\s*\{[^}]*padding-inline: 10px;/u,
+      /\n {2}\.btn-ob-primary,\s*\.btn-ob-secondary\s*\{[^}]*padding-inline: 10px;/u,
     );
     expect(css).toMatch(/\.setup-card-mt-8-row\s*\{[^}]*flex-wrap: wrap;/u);
   });

@@ -283,11 +283,11 @@ const ur: Record<I18nKey, string> = {
   'settings.exciter_title': 'ورچوئل ٹریبل',
   'settings.subwoofer_adjust': 'سب ووفر کٹ آف',
   'settings.subwoofer_cutoff': 'سب ووفر کٹ آف فریکوئنسی',
-  'settings.default_0pct': 'ڈیفالٹ 0%',
+  'settings.default_0pct': 'ڈیفالٹ ‎0%',
   'settings.default_01s': 'ڈیفالٹ 0.1 سیکنڈ',
-  'settings.default_20khz': 'ڈیفالٹ 20.0 kHz',
-  'settings.default_20hz': 'ڈیفالٹ 20 Hz',
-  'settings.default_120hz': 'ڈیفالٹ 120 Hz',
+  'settings.default_20khz': 'ڈیفالٹ ‎20.0 kHz',
+  'settings.default_20hz': 'ڈیفالٹ ‎20 Hz',
+  'settings.default_120hz': 'ڈیفالٹ ‎120 Hz',
   'settings.default_5s': 'ڈیفالٹ 5.0 سیکنڈ',
   'settings.invite_code': 'دعوتی کوڈ',
   'settings.leave_session': 'سیشن چھوڑیں',
@@ -322,7 +322,7 @@ const ur: Record<I18nKey, string> = {
   'connect.permission_inherited': 'شامل',
   'connect.kick_member_message': '{{name}} کے نام سے منسلک تمام آلات ہٹا دیں؟',
   'connect.device_toggle': '{{name}} کے منسلک آلات',
-  'connect.device_label': '{{platform}} آلہ ({{code}})',
+  'connect.device_label': '‏{{platform}} آلہ ({{code}})',
   'connect.device_label_other': 'دیگر آلہ ({{code}})',
   'connect.current_device': 'موجودہ آلہ',
   'connect.no_session': 'پہلے سیشن شروع کریں',
@@ -451,7 +451,7 @@ const ur: Record<I18nKey, string> = {
   'chat.placeholder': 'پیغام یا کمانڈ کے لیے "/"...',
   'chat.input_label': 'چیٹ پیغام',
   'chat.send': 'پیغام بھیجیں',
-  'chat.start': 'چیٹ شروع کرنے کے لیے پہلا پیغام بھیجیں!',
+  'chat.start': 'پہلا پیغام بھیجیں!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'آپ کی چیٹ محدود ہے',
@@ -472,11 +472,11 @@ const ur: Record<I18nKey, string> = {
   'chat.bot_unavailable': 'BOT صرف PRO کمروں میں دستیاب ہے',
   'chat.bot_processing': 'BOT درخواست پر کام کر رہا ہے...',
   'chat.bot_completed': 'BOT نے درخواست مکمل کر دی',
-  'chat.bot_failed': 'BOT درخواست مکمل نہیں کر سکا',
-  'chat.bot_added_tracks': 'BOT کے شامل کردہ ٹریک: {{count}}',
-  'chat.bot_added_and_playing': 'BOT کے شامل کردہ ٹریک: {{count}}۔ پلے بیک شروع ہو گیا',
+  'chat.bot_failed': '‏BOT درخواست مکمل نہیں کر سکا',
+  'chat.bot_added_tracks': '‏BOT کے شامل کردہ ٹریک: {{count}}',
+  'chat.bot_added_and_playing': '‏BOT کے شامل کردہ ٹریک: {{count}}۔ پلے بیک شروع ہو گیا',
   'chat.bot_rate_limited':
-    'BOT کی درخواستوں کی حد پوری ہو گئی۔ {{duration}} انتظار کر کے دوبارہ کوشش کریں',
+    '‏BOT کی درخواستوں کی حد پوری ہو گئی۔ {{duration}} انتظار کر کے دوبارہ کوشش کریں',
   'chat.decode_skip_system_message':
     'ٹریک چھوڑا جا رہا ہے: کچھ آلات پر یہ فارمیٹ تعاون یافتہ نہیں۔',
   'chat.large_track_playback_system_message':
@@ -495,7 +495,7 @@ const ur: Record<I18nKey, string> = {
   'chat.remote_upload_failed_system_message':
     'دور سے شیئر کرنے کے لیے فائل اپ لوڈ ناکام ہوا\nمیزبان کے اسے دوبارہ چلانے پر دور کے شرکا سن سکیں گے',
   'chat.remote_file_too_large_system_message':
-    'یہ فائل 200 MB سے بڑی ہے، اس لیے موصول نہیں ہو سکتی',
+    'یہ فائل ‎200 MB سے بڑی ہے، اس لیے موصول نہیں ہو سکتی',
   'chat.host_background_system_message': 'میزبان پس منظر میں ہیں۔ کمرہ غیر مستحکم ہو سکتا ہے',
   'chat.host_unresponsive_system_message':
     'میزبان کا آلہ جواب نہیں دے رہا۔ کمرہ غیر مستحکم ہو سکتا ہے',
@@ -519,30 +519,30 @@ const ur: Record<I18nKey, string> = {
   'chat.cmd_op_pro': 'PRO کمروں میں کمرے کا مالک کنیکٹ والے ٹیب سے منتظم مقرر کرتا ہے',
   'chat.cmd_help_title': 'دستیاب کمانڈز',
   'chat.cmd_help_target_hint':
-    '* [participant] کی جگہ /users میں دکھایا گیا نمبر یا عرفی نام لکھیں (مثلاً #1)',
-  'chat.cmd_unknown': 'نامعلوم کمانڈ: ‎/{{cmd}}',
-  'chat.cmd_usage': 'استعمال: ‎{{usage}}',
+    '* [شریک] کی جگہ ⁨/users⁩ میں دکھایا گیا نمبر یا عرفی نام لکھیں (مثلاً ⁨#1⁩)',
+  'chat.cmd_unknown': 'نامعلوم کمانڈ: ⁨/{{cmd}}⁩',
+  'chat.cmd_usage': 'استعمال: ⁨{{usage}}⁩',
   'chat.cmd_users_title': 'منسلک شرکا',
   'chat.cmd_users_me': 'میں',
 
   // ─── Command usage & description (i18n) ────────────────────────
   'chat.cmd_u_help': '/help',
   'chat.cmd_u_users': '/users',
-  'chat.cmd_u_bot': '/bot [request]',
+  'chat.cmd_u_bot': '/bot [درخواست]',
   'chat.cmd_u_clear': '/clear',
   'chat.cmd_u_screensaver': '/screensaver',
   'chat.cmd_u_filter': '/filter [on | off]',
   'chat.cmd_u_freeze': '/freeze [on | off]',
-  'chat.cmd_u_slowmode': '/slowmode [0-60 seconds]',
-  'chat.cmd_u_w': '/w [participant] [message]',
-  'chat.cmd_u_whisper': '/whisper [participant] [message]',
-  'chat.cmd_u_notice': '/notice [message | off]',
-  'chat.cmd_u_nick': '/nick [new nickname]',
-  'chat.cmd_u_kick': '/kick [participant]',
-  'chat.cmd_u_op': '/op [participant]',
-  'chat.cmd_u_deop': '/deop [participant]',
-  'chat.cmd_u_mute': '/mute [participant]',
-  'chat.cmd_u_unmute': '/unmute [participant]',
+  'chat.cmd_u_slowmode': '/slowmode [0-60 سیکنڈ]',
+  'chat.cmd_u_w': '/w [شریک] [پیغام]',
+  'chat.cmd_u_whisper': '/whisper [شریک] [پیغام]',
+  'chat.cmd_u_notice': '/notice [پیغام | off]',
+  'chat.cmd_u_nick': '/nick [نیا عرفی نام]',
+  'chat.cmd_u_kick': '/kick [شریک]',
+  'chat.cmd_u_op': '/op [شریک]',
+  'chat.cmd_u_deop': '/deop [شریک]',
+  'chat.cmd_u_mute': '/mute [شریک]',
+  'chat.cmd_u_unmute': '/unmute [شریک]',
   'chat.cmd_d_help': 'کمانڈز کی فہرست',
   'chat.cmd_list_aria': 'کمانڈز کی فہرست',
   'chat.cmd_d_users': 'منسلک شرکا دیکھیں',
@@ -691,14 +691,14 @@ const ur: Record<I18nKey, string> = {
   'toast.no_supported_audio_files': 'شامل کرنے کے لیے کوئی تعاون یافتہ آڈیو فائل نہیں',
   'dialog.large_room_file.title': 'بڑے کمرے میں فائل شیئرنگ',
   'dialog.large_room_file.message':
-    'ایک ہی نیٹ ورک پر شرکا کے 8 سے زیادہ آلات ہیں، اس لیے فائلیں انٹرنیٹ سرور کے ذریعے بھیجی جاتی ہیں۔ اس میں زیادہ وقت لگ سکتا ہے اور 200 MB سے بڑی فائلیں نہیں بھیجی جا سکتیں۔\n\nجاری رکھیں؟',
+    'ایک ہی نیٹ ورک پر شرکا کے 8 سے زیادہ آلات ہیں، اس لیے فائلیں انٹرنیٹ سرور کے ذریعے بھیجی جاتی ہیں۔ اس میں زیادہ وقت لگ سکتا ہے اور ‎200 MB سے بڑی فائلیں نہیں بھیجی جا سکتیں۔\n\nجاری رکھیں؟',
   'dialog.continue': 'جاری رکھیں',
   'toast.sync_reset': 'سنک آفسیٹ ری سیٹ ہو گیا',
   'toast.stop_sent': 'روکنے کی درخواست بھیج دی گئی',
   'toast.hprecision_sync': 'آڈیو تیار ہو رہی ہے…',
   'toast.file_ready': 'آپ کی فائل تیار ہے!\nچلانے کا بٹن دبائیں',
   'toast.file_ready_too_large_for_some':
-    'آپ کی فائل تیار ہے!\n200 MB سے بڑی ہونے کی وجہ سے کچھ شرکا اسے وصول نہیں کر سکتے',
+    'آپ کی فائل تیار ہے!\n‎200 MB سے بڑی ہونے کی وجہ سے کچھ شرکا اسے وصول نہیں کر سکتے',
   'toast.sync_not_in_system_audio': 'سسٹم آڈیو شیئرنگ موڈ میں سنک دستیاب نہیں',
   'toast.sync_not_ready': 'ابھی تیار نہیں\nکچھ دیر بعد دوبارہ کوشش کریں',
   'toast.sync_no_media': 'سنک کرنے کے لیے کوئی میڈیا نہیں\nپہلے چلانے کے لیے کچھ منتخب کریں',
@@ -734,7 +734,7 @@ const ur: Record<I18nKey, string> = {
   'share.remote.retry_message': 'دور کے شرکا یہ ٹریک نہیں سن سکتے۔ دوبارہ کوشش کریں؟',
   'share.remote.download_failed': 'دور کی فائل ڈاؤن لوڈ نہیں ہو سکی: {{msg}}',
   'share.remote.timeout': 'دور سے فائل شیئر کرنے کا وقت ختم ہو گیا',
-  'share.remote.too_large': 'فائل بہت بڑی ہے (زیادہ سے زیادہ 200 MB)',
+  'share.remote.too_large': 'فائل بہت بڑی ہے (زیادہ سے زیادہ ‎200 MB)',
   'share.remote.network_error': 'دور سے شیئر کرتے وقت نیٹ ورک کی خرابی',
   'share.remote.rate_limited':
     'دور سے شیئر کرنے کے بہت زیادہ اپ لوڈ ہوئے ہیں\nکچھ دیر بعد دوبارہ کوشش کریں',
@@ -944,8 +944,8 @@ const ur: Record<I18nKey, string> = {
   'pro.upload.retry_unavailable': 'یہ اپ لوڈ اب مکمل نہیں کیا جا سکتا۔ فائل دوبارہ منتخب کریں۔',
   'pro.upload.failed_retryable': 'اپ لوڈ مکمل نہیں ہو سکا۔ براہِ کرم دوبارہ کوشش کریں۔',
   'pro.upload.empty_file': 'خالی فائل اپ لوڈ نہیں کی جا سکتی۔',
-  'pro.upload.file_too_large': 'یہ فائل فی فائل 200 MB کی حد سے بڑی ہے۔',
-  'pro.upload.quota_exceeded': 'اس PRO کمرے کی 1 GB اسٹوریج حد پوری ہو گئی ہے۔',
+  'pro.upload.file_too_large': 'یہ فائل فی فائل ‎200 MB کی حد سے بڑی ہے۔',
+  'pro.upload.quota_exceeded': 'اس PRO کمرے کی ‎1 GB اسٹوریج حد پوری ہو گئی ہے۔',
   'pro.upload.playlist_full': 'پلے لسٹ بھر گئی ہے۔',
   'pro.upload.room_capacity': 'اس PRO کمرے میں مزید ٹریک شامل نہیں کیے جا سکتے۔',
   'pro.upload.room_state_limit':
@@ -965,8 +965,8 @@ const ur: Record<I18nKey, string> = {
   'pro.upload.confirming_file': '{{name}} کا اپ لوڈ مکمل ہو رہا ہے',
   'pro.downloading': 'فائل لوڈ ہو رہی ہے...',
   'pro.playlist_changing': 'پلے لسٹ اپ ڈیٹ ہو رہی ہے...',
-  'pro.quota_exceeded': 'اس PRO کمرے کی 1 GB اسٹوریج حد پوری ہو گئی ہے',
-  'pro.file_too_large': 'یہ فائل فی فائل 200 MB کی حد سے بڑی ہے',
+  'pro.quota_exceeded': 'اس PRO کمرے کی ‎1 GB اسٹوریج حد پوری ہو گئی ہے',
+  'pro.file_too_large': 'یہ فائل فی فائل ‎200 MB کی حد سے بڑی ہے',
   'pro.room_state_limit':
     'اس PRO کمرے میں ابھی مزید تبدیلیاں نہیں کی جا سکتیں\nتھوڑی دیر بعد دوبارہ کوشش کریں',
 
@@ -974,7 +974,7 @@ const ur: Record<I18nKey, string> = {
   'help.install_app_html':
     'MUSIXQUARE پسند آیا؟ آپ اسے ایپ کے طور پر انسٹال کر سکتے ہیں۔<ul class="help-list"><li><strong>iOS:</strong> شیئر ← ہوم اسکرین میں شامل کریں</li><li><strong>Android:</strong> مینیو ← ایپ انسٹال کریں</li><li><strong>Windows / macOS (Chrome, Edge):</strong> ایڈریس بار میں انسٹال آئیکن</li><li><strong>macOS (Safari):</strong> شیئر ← Dock میں شامل کریں</li></ul>',
   'help.local_recommended_html':
-    'ایک ہی نیٹ ورک پر آڈیو شیئرنگ سب سے زیادہ مستحکم ہوتی ہے۔<ul class="help-list"><li>دور کے شرکا بھی یہی خصوصیات استعمال کر سکتے ہیں، لیکن ہر فائل زیادہ سے زیادہ 200 MB کی ہو سکتی ہے اور سسٹم آڈیو شیئرنگ 2 گھنٹے بعد خودکار طور پر ختم ہو جاتی ہے۔</li><li>دور کے شرکا انٹرنیٹ کے ذریعے منسلک ہوتے ہیں، اس لیے نیٹ ورک کے حالات کے مطابق آواز دیر سے آ سکتی ہے یا نہیں بھی آ سکتی۔</li><li>VPN یا محدود نیٹ ورک کنکشن کو غیر مستحکم بنا سکتا ہے۔</li></ul>',
+    'ایک ہی نیٹ ورک پر آڈیو شیئرنگ سب سے زیادہ مستحکم ہوتی ہے۔<ul class="help-list"><li>دور کے شرکا بھی یہی خصوصیات استعمال کر سکتے ہیں، لیکن ہر فائل زیادہ سے زیادہ ‎200 MB کی ہو سکتی ہے اور سسٹم آڈیو شیئرنگ 2 گھنٹے بعد خودکار طور پر ختم ہو جاتی ہے۔</li><li>دور کے شرکا انٹرنیٹ کے ذریعے منسلک ہوتے ہیں، اس لیے نیٹ ورک کے حالات کے مطابق آواز دیر سے آ سکتی ہے یا نہیں بھی آ سکتی۔</li><li>VPN یا محدود نیٹ ورک کنکشن کو غیر مستحکم بنا سکتا ہے۔</li></ul>',
   'setup.how_to_connect_html':
     'منسلک ہونے کے لیے میزبان کا <strong>6 ہندسوں کا کوڈ</strong> درج کریں۔<ul class="help-list"><li><strong>میزبان:</strong> ”کمرہ بنائیں“ ← کوڈ دیکھیں</li><li><strong>شریک:</strong> ”کمرے میں شامل ہوں“ ← کوڈ درج کریں</li><li><strong>میزبان سمیت 100 آلات</strong> تک منسلک ہو سکتے ہیں۔</li></ul>',
   'player.play_speakers_html':

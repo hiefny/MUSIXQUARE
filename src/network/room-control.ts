@@ -8,6 +8,7 @@
 
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
+import { isolateBidi } from '../i18n/bidi.ts';
 import { t } from '../i18n/index.ts';
 import { getState, setState } from '../core/state.ts';
 import { MSG, MAX_MSG_LENGTH, MAX_SENDER_LABEL_LENGTH } from '../core/constants.ts';
@@ -178,7 +179,7 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
       const current = getState('network.mutedPeers');
       setState('network.mutedPeers', new Set([...current, target.peerId]));
       broadcast({ type: MSG.CHAT_MUTE, targetId: target.peerId, targetLabel: target.label });
-      bus.emit('chat:system-message', t('chat.cmd_muted', { name: target.label }));
+      bus.emit('chat:system-message', t('chat.cmd_muted', { name: isolateBidi(target.label) }));
       break;
     }
     case 'unmute': {
@@ -191,7 +192,7 @@ function handleRequestChatCommand(data: Record<string, unknown>, conn: DataConne
       next.delete(target.peerId);
       setState('network.mutedPeers', next);
       broadcast({ type: MSG.CHAT_UNMUTE, targetId: target.peerId, targetLabel: target.label });
-      bus.emit('chat:system-message', t('chat.cmd_unmuted', { name: target.label }));
+      bus.emit('chat:system-message', t('chat.cmd_unmuted', { name: isolateBidi(target.label) }));
       break;
     }
     case 'clear':

@@ -145,6 +145,16 @@ describe('welcome carousel spacing', () => {
     });
   });
 
+  it('gives a slide text the whole step on every phone and no word a line of its own', async () => {
+    const rules = parseCss(await readFile('css/style.css', 'utf8'));
+    for (const area of ['#setup-welcome-area', '#setup-auto-join-area']) {
+      expect(
+        declarations(rules, `${area} .ob-slide .ob-desc`, '@media (max-width: 719.98px)'),
+      ).toEqual({ 'padding-inline': '0' });
+    }
+    expect(declarations(rules, '.ob-slide .ob-desc', null)['text-wrap']).toBe('pretty');
+  });
+
   it('sizes the dots as 9.0.850 did, with no tier sizes of their own', async () => {
     const css = await readFile('css/style.css', 'utf8');
     const desktop = await readFile('css/desktop.css', 'utf8');

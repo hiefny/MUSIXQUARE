@@ -225,7 +225,7 @@ const fr: Record<I18nKey, string> = {
 
   // Player
   'player.no_media': 'Aucun média en cours de lecture',
-  'player.select_file_hint': 'Sélectionnez un fichier ou consultez la playlist',
+  'player.select_file_hint': 'Sélectionnez un fichier ou ouvrez la playlist',
   'player.wait_for_media_hint': 'Tout média lancé sera lu en synchro',
   'player.visualizer': 'Visualiseur audio',
   'player.seek': 'Position de lecture',
@@ -924,10 +924,10 @@ const fr: Record<I18nKey, string> = {
   'chat.title': 'Chat',
   'chat.open': 'Ouvrir le chat',
   'chat.open_unread': 'Ouvrir le chat, messages non lus : {{count}}',
-  'chat.placeholder': 'Message ou / pour afficher les commandes…',
+  'chat.placeholder': 'Message ou / pour les commandes…',
   'chat.input_label': 'Message du chat',
   'chat.send': 'Envoyer le message',
-  'chat.start': 'Écrivez quelque chose pour commencer !',
+  'chat.start': 'Envoyez un message !',
   'chat.muted_placeholder': 'Vous ne pouvez pas écrire dans le chat',
   'chat.cmd_frozen': 'Le chat a été verrouillé',
   'chat.cmd_unfrozen': 'Le chat a été déverrouillé',

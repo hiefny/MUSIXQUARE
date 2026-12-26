@@ -130,7 +130,7 @@ const ta: Record<I18nKey, string> = {
 
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'எந்த மீடியாவும் இயங்கவில்லை',
-  'player.select_file_hint': 'ஒரு கோப்பைத் தேர்வுசெய்யுங்கள் அல்லது பிளேலிஸ்ட்டைப் பாருங்கள்',
+  'player.select_file_hint': 'கோப்பு அல்லது பட்டியலைத் திறக்கவும்',
   'player.wait_for_media_hint': 'தொடங்கியதும் ஒத்திசைந்து இயங்கும்',
   'player.visualizer': 'ஆடியோ காட்சியாக்கி',
   'player.seek': 'இயக்க நேரம்',
@@ -160,7 +160,7 @@ const ta: Record<I18nKey, string> = {
   'player.play_media_compact': 'மீடியா',
   'player.play_media_action': 'மீடியாவை இயக்கு',
   'player.add_media': 'மீடியாவைச் சேர்',
-  'player.play_start': 'வரிசையில் சேர்',
+  'player.play_start': 'பட்டியலில் சேர்',
   'player.select_media': 'இயக்க வேண்டிய மீடியாவைத் தேர்ந்தெடுக்கவும்',
   'player.play_together': 'ஒத்திசைத்து இயக்கு',
   'player.play_speakers': 'ஸ்பீக்கராகப் பயன்படுத்து',
@@ -448,10 +448,10 @@ const ta: Record<I18nKey, string> = {
   'chat.title': 'அரட்டை',
   'chat.open': 'அரட்டையைத் திற',
   'chat.open_unread': 'அரட்டையைத் திற, படிக்காத செய்திகள்: {{count}}',
-  'chat.placeholder': "செய்தி அல்லது கட்டளைகளுக்கு '/'...",
+  'chat.placeholder': "செய்தி அல்லது '/' கட்டளை...",
   'chat.input_label': 'அரட்டைச் செய்தி',
   'chat.send': 'செய்தியை அனுப்பு',
-  'chat.start': 'தொடங்க ஒரு செய்தியை அனுப்புங்கள்!',
+  'chat.start': 'செய்தி அனுப்புங்கள்!',
 
   // ─── Chat Commands ───────────────────────────────────────────────
   'chat.muted_placeholder': 'உங்கள் அரட்டை கட்டுப்படுத்தப்பட்டுள்ளது',

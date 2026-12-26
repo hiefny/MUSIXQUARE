@@ -1942,10 +1942,12 @@ describe('header loader layout contract', () => {
     const lineHeight = statusRules(stylesheet, '.header-loading-text').find(
       ({ media }) => media.length === 0,
     )!.decls['line-height']!;
+    // Languages with a taller line set it here too (line-ink.test.ts).
+    const line = `var(--status-line-height, ${lineHeight})`;
     expect(rules(stylesheet, '.header-loading-text-content[data-status-count]')).toEqual([
       {
         media: [],
-        decls: { position: 'relative', 'min-height': `${2 * Number.parseFloat(lineHeight)}px` },
+        decls: { position: 'relative', 'min-height': `calc(2 * ${line})` },
       },
     ]);
     // The words show from data-words, cut with their own ellipsis where the
@@ -1958,7 +1960,7 @@ describe('header loader layout contract', () => {
       { media: [], decls: { display: 'block', 'overflow-wrap': 'break-word' } },
     ]);
     expect(rules(stylesheet, '.header-loading-text-words::before')).toEqual([
-      { media: [], decls: { content: "''", float: 'right', width: '0', height: lineHeight } },
+      { media: [], decls: { content: "''", float: 'right', width: '0', height: line } },
     ]);
     expect(rules(stylesheet, '.header-loading-text-words::after')).toEqual([
       { media: [], decls: { content: 'attr(data-words)' } },

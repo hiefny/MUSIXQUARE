@@ -241,7 +241,7 @@ const zhHant: Record<I18nKey, string> = {
   'player.play_media_compact': '媒體',
   'player.play_media_action': '播放媒體',
   'player.add_media': '新增媒體',
-  'player.play_start': '加入佇列',
+  'player.play_start': '加入播放清單',
   'player.select_media': '選擇要播放的媒體',
   'player.play_together': '同步播放',
   'player.play_speakers': '作為喇叭使用',
@@ -463,7 +463,7 @@ const zhHant: Record<I18nKey, string> = {
   'youtube.search_no_results': '找不到影片',
   'youtube.search_failed': '無法搜尋 YouTube\n請稍後再試',
   'youtube.search_limited': '目前無法搜尋\n貼上 YouTube 連結即可加入',
-  'youtube.search_selected': '所選影片可加入佇列',
+  'youtube.search_selected': '所選影片可加入播放清單',
   'youtube.search_results': 'YouTube 搜尋結果',
   'youtube.live_sync_warning': '直播難以精確同步',
 

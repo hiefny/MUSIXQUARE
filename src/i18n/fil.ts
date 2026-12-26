@@ -164,7 +164,7 @@ const fil: Record<I18nKey, string> = {
   'player.play_media_compact': 'Media',
   'player.play_media_action': 'Mag-play ng media',
   'player.add_media': 'Magdagdag ng media',
-  'player.play_start': 'Idagdag sa Queue',
+  'player.play_start': 'Idagdag sa playlist',
   'player.select_media': 'Pumili ng media na ipe-play',
   'player.play_together': 'Sabay-sabay na I-play',
   'player.play_speakers': 'Gamitin bilang Speaker',
@@ -470,7 +470,7 @@ const fil: Record<I18nKey, string> = {
   'chat.placeholder': "Mensahe o '/' para sa mga command...",
   'chat.input_label': 'Mensahe sa chat',
   'chat.send': 'Ipadala ang mensahe',
-  'chat.start': 'Magpadala ng mensahe para magsimula!',
+  'chat.start': 'Magpadala ng mensahe!',
 
   // ─── Mga Command sa Chat ─────────────────────────────────────────
   'chat.muted_placeholder': 'Pinaghihigpitan ang chat mo',

@@ -235,10 +235,14 @@ describe('app UX markup contract', () => {
     expect(appStylesheet).not.toContain('.help-question-icon-mark');
   });
 
-  it('puts the Beta badge under the preparing label where both do not fit on one line', () => {
-    expect(appStylesheet).toMatch(
-      /#btn-system-audio\[aria-busy='true'\] \.media-source-label-row\s*\{[^}]*flex-wrap:\s*wrap;/u,
-    );
+  it('puts the Beta badge under the System audio label where both do not fit on one line', () => {
+    const row = declarationsForSelector('.file-select-btn .media-source-label-row').join('\n');
+    expect(row).toContain('flex-wrap: wrap;');
+    expect(row).toContain('gap: 4px 16px;');
+    // Under the words the badge starts where they do.
+    expect(
+      declarationsForSelector('.file-select-btn .media-source-beta-badge').join('\n'),
+    ).not.toContain('margin-inline-start: auto');
     expect(appStylesheet).not.toMatch(
       /\[aria-busy='true'\] \.media-source-beta-badge\s*\{[^}]*display:\s*none/u,
     );
@@ -766,10 +770,38 @@ describe('app UX markup contract', () => {
     );
   });
 
-  it('breaks a YouTube card title inside a word only when the word is longer than the line', () => {
-    const title = declarationsForSelector('.chat-yt-title').join('\n');
-    expect(title).toContain('overflow-wrap: anywhere');
-    expect(title).not.toContain('break-all');
+  it('breaks chat text inside a word only when the word is longer than the line', () => {
+    for (const selector of [
+      '.chat-yt-title',
+      '.chat-input',
+      '.chat-bubble',
+      '.chat-pinned-notice-text',
+    ]) {
+      const text = declarationsForSelector(selector).join('\n');
+      expect(text, selector).toContain('overflow-wrap: anywhere');
+      expect(text, selector).not.toContain('break-all');
+      // Safari before 15.4 and Chromium 79 do not know `anywhere`.
+      expect(text, selector).toContain('word-break: break-word');
+    }
+    // The Korean rule takes word-break for itself, so its fallback is here.
+    expect(declarationsForSelector('html:lang(ko) .chat-bubble').join('\n')).toMatch(
+      /overflow-wrap: break-word;\s*overflow-wrap: anywhere;/u,
+    );
+  });
+
+  it('keeps Korean words whole in Help, the chat, a full notice and the sync hint', () => {
+    for (const selector of [
+      '.help-desc',
+      '.chat-bubble',
+      '.chat-input',
+      '.chat-pinned-notice-text',
+      '#dialog-overlay.dialog-reading .dialog-message',
+      '.sync-direction-hint',
+    ]) {
+      expect(declarationsForSelector(`html:lang(ko) ${selector}`).join('\n'), selector).toContain(
+        'word-break: keep-all;',
+      );
+    }
   });
 
   it('draws the edge of the open chat sheet over its messages in contrast themes', () => {
@@ -803,6 +835,7 @@ describe('app UX markup contract', () => {
     const row = declarationsForSelector('.chat-cmd-item').join('\n');
     const description = declarationsForSelector('.chat-cmd-desc').join('\n');
     expect(row).toContain('flex-wrap: wrap');
+    expect(declarationsForSelector('.chat-cmd-usage').join('\n')).toContain('white-space: nowrap');
     // The zero basis leaves the longest word as the width that decides.
     expect(description).toContain('flex: 1 1 0');
     expect(description).toContain('overflow-wrap: break-word');
@@ -1432,6 +1465,21 @@ describe('app UX markup contract', () => {
         expect(rules, `${lang} ${line}`).toMatch(/word-break:\s*normal\s*;/);
         expect(rules, `${lang} ${line}`).toMatch(/overflow-wrap:\s*anywhere\s*;/);
         expect(rules, `${lang} ${line}`).toMatch(/line-break:\s*strict\s*;/);
+      }
+    }
+  });
+
+  it('lets Japanese and Chinese setup, slide and tour copy wrap inside unbroken runs', () => {
+    for (const lang of ['ja', 'zh-Hans', 'zh-Hant']) {
+      for (const copy of [
+        '.setup-header-text p',
+        '.ob-slide .ob-desc',
+        '.demo-step-copy p',
+        '.demo-step-body',
+      ]) {
+        const rules = declarationsForSelector(`html:lang(${lang}) ${copy}`).join('\n');
+        expect(rules, `${lang} ${copy}`).toMatch(/word-break:\s*normal\s*;/);
+        expect(rules, `${lang} ${copy}`).toMatch(/line-break:\s*strict\s*;/);
       }
     }
   });

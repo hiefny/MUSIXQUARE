@@ -160,7 +160,7 @@ const uk: Record<I18nKey, string> = {
   'player.play_media_compact': 'Медіа',
   'player.play_media_action': 'Відтворити медіа',
   'player.add_media': 'Додати медіа',
-  'player.play_start': 'Додати до черги',
+  'player.play_start': 'Додати до плейліста',
   'player.select_media': 'Виберіть медіа для відтворення',
   'player.play_together': 'Синхронне відтворення',
   'player.play_speakers': 'Використовувати як динамік',
@@ -462,7 +462,7 @@ const uk: Record<I18nKey, string> = {
   'chat.placeholder': 'Повідомлення або «/» для команд...',
   'chat.input_label': 'Повідомлення в чаті',
   'chat.send': 'Надіслати повідомлення',
-  'chat.start': 'Надішліть перше повідомлення!',
+  'chat.start': 'Надішліть повідомлення!',
 
   // ─── Команди чату ────────────────────────────────────────────────
   'chat.muted_placeholder': 'Вам обмежено доступ до чату',

@@ -317,8 +317,9 @@ export function stackOrderProblems(stack: readonly string[]): string[] {
 
 /**
  * App rules that test the document language to style the UI's own translated
- * copy, never user content, so they may apply in only one of the Korean and
- * English UIs. Each needs a reason; scripts/check-app-font.mts fails on any
+ * copy, so they may apply in only one of the Korean and English UIs. Where
+ * people's own words share the element (a toast, the chat), the rule may only
+ * choose between line breaks. Each needs a reason; scripts/check-app-font.mts fails on any
  * other rule that tells the two UIs apart, and on a recorded rule that is gone.
  */
 export const KOREAN_ENGLISH_COPY_RULES: Readonly<Record<string, string>> = {
@@ -332,6 +333,17 @@ export const KOREAN_ENGLISH_COPY_RULES: Readonly<Record<string, string>> = {
     'the header status, which wraps to two lines in every layout: only the Korean UI breaks between any two syllables there, so its words are kept whole (owner decision 2026-12-06 and owner request 2026-12-08, after the 2026-10-29 rule for wrapping Korean)',
   'html:lang(ko) .toast > span':
     "the app's own short notices, which wrap on phones: only the Korean UI breaks between any two syllables there, so its words are kept whole like the header status; a file or person's name longer than the line still wraps anywhere",
+  'html:lang(ko) .help-desc':
+    "the help and service texts, the app's longest translated copy: Korean words are kept whole like the settings descriptions",
+  'html:lang(ko) .sync-direction-hint':
+    'the translated hint under the manual sync value: Korean words are kept whole like the settings descriptions',
+  'html:lang(ko) #dialog-overlay.dialog-reading .dialog-message':
+    "the upload failure list and a full notice: Korean words are kept whole like every other dialog's copy",
+  'html:lang(ko) .chat-bubble':
+    "the app's own chat notices and the messages: only line breaks change, so Korean words are kept whole; a longer word or link still wraps anywhere",
+  'html:lang(ko) .chat-input': 'the text being typed breaks its lines like the message it becomes',
+  'html:lang(ko) .chat-pinned-notice-text':
+    'the pinned notice breaks its lines like the full notice and its message',
 };
 
 /** A :lang() range matches its tag and every tag that extends it; '*' matches every tag. */

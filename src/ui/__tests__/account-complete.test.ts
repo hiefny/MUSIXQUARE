@@ -480,6 +480,15 @@ describe('account completion theme', () => {
     // --font-weight-label in css/style.css, which this page does not load.
     expect(declarations(ruleWithSelectors(stylesheet, ['button']))['font-weight']).toBe('600');
   });
+
+  it('keeps a closing 。 beside its letter in Japanese', async () => {
+    const stylesheet = await readFile(COMPLETION_CSS, 'utf8');
+    expect(declarations(ruleWithSelectors(stylesheet, [':root:lang(ja) p']))).toEqual({
+      'word-break': 'normal',
+      'line-break': 'strict',
+      'text-wrap': 'pretty',
+    });
+  });
 });
 
 describe('account completion fonts', () => {

@@ -50,6 +50,7 @@ describe('/debug contrast', () => {
     expect(mocks.setContrastPreference).not.toHaveBeenCalled();
     expect(mocks.addSystemChatMessage).toHaveBeenCalledWith(
       'Contrast: auto | authored:more | OS:more | forced-colors:inactive',
+      { dir: 'ltr' },
     );
     expect(mocks.clipboardWriteText).not.toHaveBeenCalled();
   });
@@ -73,6 +74,7 @@ describe('/debug contrast', () => {
     expect(mocks.addSystemChatMessage).toHaveBeenCalledOnce();
     expect(mocks.addSystemChatMessage).toHaveBeenCalledWith(
       'Usage: /debug contrast [on | off | auto]',
+      { dir: 'ltr' },
     );
     expect(mocks.addSystemChatMessage).not.toHaveBeenCalledWith(
       expect.stringContaining('SYSTEM DEBUG INFO'),

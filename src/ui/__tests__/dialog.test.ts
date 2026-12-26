@@ -1964,8 +1964,9 @@ describe('Dialog System', () => {
       expect(radio).not.toMatch(/display:\s*none|visibility:\s*hidden|pointer-events:\s*none/);
       expect(radio).toMatch(/top: 0;\s*left: 0;\s*width: 100%;\s*height: 100%;/);
       expect(radio).not.toMatch(/\b(?:inline|block)-size:\s*1px/);
-      // A wrapped step-2 question uses the row labels' line height.
-      expect(block('#dialog-overlay.dialog-stepped .dialog-title')).toContain('line-height: 1.3');
+      // A wrapped title, the step-2 question too, uses the row labels' line height.
+      expect(block('.dialog-title')).toContain('line-height: 1.3');
+      expect(block('#dialog-overlay.dialog-stepped .dialog-title')).not.toContain('line-height');
       // The panel keeps its top edge across page swaps through a relative offset.
       expect(block('#dialog-overlay.dialog-stepped .dialog')).toMatch(
         /position: relative;\s*top: var\(--dialog-step-offset, 0px\);/,

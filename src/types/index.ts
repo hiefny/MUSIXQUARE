@@ -1259,6 +1259,8 @@ export interface PresenceNotice {
 export interface SystemChatMessageOptions {
   /** The first line heads command output (/help, /users, /debug). */
   heading?: boolean;
+  /** For text that is not translated. Other rows read in the app language's direction. */
+  dir?: 'ltr';
   /** A join or leave notice: a crowd shares one row, and the row cap removes it first. */
   presence?: PresenceNotice;
   /**

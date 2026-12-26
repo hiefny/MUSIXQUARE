@@ -131,7 +131,7 @@ const el: Record<I18nKey, string> = {
 
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'Δεν αναπαράγονται πολυμέσα',
-  'player.select_file_hint': 'Επιλέξτε αρχείο ή ελέγξτε τη λίστα αναπαραγωγής',
+  'player.select_file_hint': 'Επιλέξτε αρχείο ή ελέγξτε τη λίστα',
   'player.wait_for_media_hint': 'Ό,τι ξεκινήσει θα παίζει συγχρονισμένα',
   'player.visualizer': 'Απεικόνιση ήχου',
   'player.seek': 'Θέση αναπαραγωγής',
@@ -163,7 +163,7 @@ const el: Record<I18nKey, string> = {
   'player.play_media_compact': 'Μέσα',
   'player.play_media_action': 'Αναπαραγωγή πολυμέσων',
   'player.add_media': 'Προσθήκη πολυμέσων',
-  'player.play_start': 'Προσθήκη στην ουρά',
+  'player.play_start': 'Προσθήκη στη λίστα',
   'player.select_media': 'Επιλέξτε πολυμέσα για αναπαραγωγή',
   'player.play_together': 'Συγχρονισμένη αναπαραγωγή',
   'player.play_speakers': 'Χρήση ως ηχείο',
@@ -468,7 +468,7 @@ const el: Record<I18nKey, string> = {
   'chat.placeholder': "Μήνυμα ή '/' για εντολές...",
   'chat.input_label': 'Μήνυμα συνομιλίας',
   'chat.send': 'Αποστολή μηνύματος',
-  'chat.start': 'Στείλτε ένα μήνυμα για να ξεκινήσετε!',
+  'chat.start': 'Στείλτε το πρώτο μήνυμα!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Η πρόσβασή σας στη συνομιλία είναι περιορισμένη',

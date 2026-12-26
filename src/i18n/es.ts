@@ -226,7 +226,7 @@ const es: Record<I18nKey, string> = {
 
   // Player
   'player.no_media': 'No hay contenido en reproducción',
-  'player.select_file_hint': 'Selecciona un archivo o revisa la lista de reproducción',
+  'player.select_file_hint': 'Selecciona un archivo o revisa la lista',
   'player.wait_for_media_hint': 'Lo que se reproduzca sonará sincronizado',
   'player.visualizer': 'Visualizador de audio',
   'player.seek': 'Posición de reproducción',
@@ -258,7 +258,7 @@ const es: Record<I18nKey, string> = {
   'player.play_media_compact': 'Medios',
   'player.play_media_action': 'Reproducir contenido',
   'player.add_media': 'Añadir contenido',
-  'player.play_start': 'Añadir a la cola',
+  'player.play_start': 'Añadir a la lista',
   'player.select_media': 'Selecciona el contenido que quieres reproducir',
   'player.play_together': 'Sincronizar reproducción',
   'player.play_speakers': 'Usar como altavoz',

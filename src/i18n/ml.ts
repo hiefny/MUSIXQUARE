@@ -129,7 +129,7 @@ const ml: Record<I18nKey, string> = {
 
   // ─── Player ──────────────────────────────────────────────────────
   'player.no_media': 'മീഡിയ ഒന്നും പ്ലേ ചെയ്യുന്നില്ല',
-  'player.select_file_hint': 'ഒരു ഫയൽ തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ പ്ലേലിസ്റ്റ് പരിശോധിക്കുക',
+  'player.select_file_hint': 'ഫയലോ പ്ലേലിസ്റ്റോ തുറക്കുക',
   'player.wait_for_media_hint': 'തുടങ്ങിയാൽ മീഡിയ സിങ്കിൽ പ്ലേ ചെയ്യും',
   'player.visualizer': 'ഓഡിയോ ദൃശ്യാവിഷ്കാരം',
   'player.seek': 'പ്ലേബാക്ക് സ്ഥാനം',
@@ -159,7 +159,7 @@ const ml: Record<I18nKey, string> = {
   'player.play_media_compact': 'ഉറവിടം',
   'player.play_media_action': 'മീഡിയ പ്ലേ ചെയ്യുക',
   'player.add_media': 'മീഡിയ ചേർക്കുക',
-  'player.play_start': 'ക്യൂവിൽ ചേർക്കുക',
+  'player.play_start': 'പ്ലേലിസ്റ്റിൽ ചേർക്കുക',
   'player.select_media': 'പ്ലേ ചെയ്യാനുള്ള മീഡിയ തിരഞ്ഞെടുക്കുക',
   'player.play_together': 'സിങ്കിൽ പ്ലേ ചെയ്യുക',
   'player.play_speakers': 'സ്പീക്കറായി ഉപയോഗിക്കുക',
@@ -445,10 +445,10 @@ const ml: Record<I18nKey, string> = {
   'chat.title': 'ചാറ്റ്',
   'chat.open': 'ചാറ്റ് തുറക്കുക',
   'chat.open_unread': 'ചാറ്റ് തുറക്കുക, വായിക്കാത്ത സന്ദേശങ്ങൾ: {{count}}',
-  'chat.placeholder': "സന്ദേശം അല്ലെങ്കിൽ കമാൻഡുകൾക്ക് '/'...",
+  'chat.placeholder': "സന്ദേശം അല്ലെങ്കിൽ '/' കമാൻഡ്...",
   'chat.input_label': 'ചാറ്റ് സന്ദേശം',
   'chat.send': 'സന്ദേശം അയയ്ക്കുക',
-  'chat.start': 'തുടങ്ങാൻ ഒരു സന്ദേശം അയയ്ക്കൂ!',
+  'chat.start': 'സന്ദേശം അയയ്ക്കൂ!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'നിങ്ങളുടെ ചാറ്റ് പരിമിതപ്പെടുത്തിയിരിക്കുന്നു',

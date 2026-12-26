@@ -160,7 +160,7 @@ const gu: Record<I18nKey, string> = {
   'player.play_media_compact': 'મીડિયા',
   'player.play_media_action': 'મીડિયા ચલાવો',
   'player.add_media': 'મીડિયા ઉમેરો',
-  'player.play_start': 'કતારમાં ઉમેરો',
+  'player.play_start': 'પ્લેલિસ્ટમાં ઉમેરો',
   'player.select_media': 'ચલાવવા માટે મીડિયા પસંદ કરો',
   'player.play_together': 'સિંકમાં ચલાવો',
   'player.play_speakers': 'સ્પીકર તરીકે વાપરો',

@@ -464,7 +464,7 @@ const ru: Record<I18nKey, string> = {
   'chat.placeholder': 'Сообщение или / для команд...',
   'chat.input_label': 'Сообщение в чат',
   'chat.send': 'Отправить',
-  'chat.start': 'Напишите что-нибудь для начала!',
+  'chat.start': 'Напишите что-нибудь!',
 
   // ─── Chat Commands ──────────────────────────────────────────────
   'chat.muted_placeholder': 'Вы не можете отправлять сообщения',

@@ -258,6 +258,8 @@ it('keeps a value whole at the edge while the name and its default wrap from one
     'white-space': 'nowrap',
   });
   expect(rules['.slider-header']).toHaveProperty('gap');
+  // A script with a taller line (Arabic) leaves the value 6px above its name otherwise.
+  expect(rules['.slider-header']).toHaveProperty('align-items', 'baseline');
   // A margin on the default itself would indent it when it wraps.
   expect(rules['.role-hint-label']).not.toHaveProperty('margin-inline-start');
   expect(rules['.slider-default-btn']).not.toHaveProperty('margin-inline-start');

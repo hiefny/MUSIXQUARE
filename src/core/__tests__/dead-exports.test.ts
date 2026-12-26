@@ -38,7 +38,7 @@ describe('Dead-export ratchet', () => {
       expect(summary).toContain('fully-dead: 0 ');
       // Taking a custom scrollbar down is a declared test seam
       // (destroyCustomScrollbarForTests), so it is not part of this count.
-      expect(summary).toContain('test-only: 20 ');
+      expect(summary).toContain('test-only: 19 ');
       // Typed namespace destructuring now resolves actual imports through
       // async wrappers and Promise callbacks; private decoder error branding
       // no longer exposes a class used externally only by test fixtures. The
@@ -47,8 +47,8 @@ describe('Dead-export ratchet', () => {
       // The background-stop return e2e spec reads the resume guard's threshold.
       // The PRO runtime reads the room's share view from the system-audio service.
       // Browser controls read getInviteCode and call setTheme across modules.
-      expect(summary).toContain('baseline 20), self-only: 72 ');
-      expect(summary).toMatch(/self-only: 72 .*baseline 72\)$/u);
+      expect(summary).toContain('baseline 19), self-only: 71 ');
+      expect(summary).toMatch(/self-only: 71 .*baseline 71\)$/u);
       expect(output).toContain('OK');
     },
     DEAD_EXPORT_TEST_TIMEOUT_MS,

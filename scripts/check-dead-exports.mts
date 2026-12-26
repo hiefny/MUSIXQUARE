@@ -6,7 +6,7 @@
  * unrelated exports that happen to share a name no longer keep each other
  * alive. Value/type space and prod/test/self evidence are reported separately.
  *
- * The binding-aware 20/72 count baselines record the reviewed runtime and
+ * The binding-aware 19/71 count baselines record the reviewed runtime and
  * server-authority surfaces. Fully-dead exports remain forbidden, and both
  * counts are shrink-only.
  * Module reachability is report-only and includes static value imports,
@@ -170,8 +170,8 @@ const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 // of this device's own share, so that service export is no longer self-only.
 // 2026-12-21: browser controls now consume getInviteCode and setTheme from
 // their UI owners, so neither export is self-only.
-const TEST_ONLY_BASELINE_COUNT = 20;
-const SELF_ONLY_BASELINE_COUNT = 72;
+const TEST_ONLY_BASELINE_COUNT = 19;
+const SELF_ONLY_BASELINE_COUNT = 71;
 
 function kindCounts(entries: readonly ExportEntry[]): Record<ExportKind, number> {
   return entries.reduce(

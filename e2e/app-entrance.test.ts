@@ -75,9 +75,8 @@ test.describe('app entrance choreography', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.route(/\/(?:src\/app\.ts|assets\/main-[^/?]+\.js)(?:\?.*)?$/u, async (route) =>
-      route.abort('failed'),
-    );
+    const entryModule = /\/(?:src\/app\.ts|assets\/main-[^/?]+\.js)(?:\?.*)?$/u;
+    await page.route(entryModule, async (route) => route.abort('failed'));
 
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
@@ -112,6 +111,13 @@ test.describe('app entrance choreography', () => {
     await expect(retry).toHaveCSS('background-color', idle);
     await retry.dispatchEvent('pointerover', { pointerType: 'pen' });
     await expect(retry).not.toHaveCSS('background-color', idle);
+
+    // Retry asks for the page again, and the app that now arrives starts.
+    await page.unroute(entryModule);
+    await retry.click();
+    await expect(page.locator('html')).not.toHaveClass(/\bsetup-boot-(?:failed|block)\b/u);
+    await expect(page.locator('#setup-overlay')).toHaveClass(/\bactive\b/u);
+    await expect(page.locator('#bootstrap-failure')).toBeHidden();
   });
 
   test('keeps the no-script recovery message visible without the cleanup runtime', async ({
@@ -142,6 +148,11 @@ test.describe('app entrance choreography', () => {
       }
       await expect(page.locator('body')).toHaveCSS('opacity', '1');
       await expect(page.locator('.bottom-nav')).toHaveCSS('visibility', 'hidden');
+
+      const again = page.waitForRequest((request) => request.isNavigationRequest());
+      await page.locator('.noscript-fallback button').click();
+      expect(new URL((await again).url()).pathname).toBe('/');
+      await expect(page.locator('.noscript-fallback')).toBeVisible();
     } finally {
       await context.close();
     }

@@ -10042,16 +10042,22 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        dialogs. */
     z-index: 21;
     /* 234px ends in the middle of the seventh 36px row, so the list shows that
-       it goes on. */
-    max-height: min(234px, var(--chat-cmd-room));
+       it goes on. fitSuggestHeight (src/ui/chat.ts) measures the rows and
+       takes the nearest such height below it. */
+    max-height: min(var(--chat-cmd-fit, 234px), var(--chat-cmd-room));
     overflow-y: auto;
+    /* The arrow keys keep half of the next row in view too. */
+    scroll-padding-bottom: 18px;
   }
 
   .chat-cmd-item {
     padding: 10px 14px;
     cursor: pointer;
     display: flex;
-    gap: 8px;
+    /* A description whose longest word does not fit beside the usage goes
+       below it. */
+    flex-wrap: wrap;
+    gap: 2px 8px;
     align-items: baseline;
     transition: background 0.1s;
   }
@@ -10076,6 +10082,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .chat-cmd-desc {
+    flex: 1 1 0;
+    overflow-wrap: break-word;
     color: var(--text-muted);
     font-size: 13px;
     font-weight: var(--font-weight-body);
@@ -14128,11 +14136,8 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
        viewport rather than below a long, scrolling text snapshot. */
     display: flex;
     flex-direction: column;
-    /* Reserve room for the absolute-positioned bottom hint so the graphs
-       don't render under it. */
     padding: max(env(safe-area-inset-top, 20px), 20px) max(env(safe-area-inset-right, 12px), 12px)
-      calc(max(env(safe-area-inset-bottom, 20px), 20px) + 22px)
-      max(env(safe-area-inset-left, 12px), 12px);
+      max(env(safe-area-inset-bottom, 16px), 16px) max(env(safe-area-inset-left, 12px), 12px);
     overflow: hidden;
     cursor: pointer;
     user-select: text;
@@ -14161,6 +14166,7 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   /* Hidden onboarding support surface. It reuses the debug overlay shell but is
  * intentionally static: diagnostics refresh only after an explicit tap. */
   .onboarding-diagnostics-overlay {
+    padding-bottom: calc(max(env(safe-area-inset-bottom, 20px), 20px) + 22px);
     cursor: default;
   }
 
@@ -14264,11 +14270,11 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   }
 
   .debug-memory-hint {
-    position: absolute;
-    bottom: max(env(safe-area-inset-bottom, 16px), 16px);
-    left: max(env(safe-area-inset-left, 12px), 12px);
-    right: max(env(safe-area-inset-right, 12px), 12px);
+    /* The last row of the column, so one line and two both keep clear of COPY. */
+    flex: 0 0 auto;
+    margin-top: 12px;
     text-align: center;
+    text-wrap: balance;
     font-size: 11px;
     line-height: 1.2;
     font-family: -apple-system, BlinkMacSystemFont, sans-serif;

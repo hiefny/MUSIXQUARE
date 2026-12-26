@@ -243,8 +243,13 @@ describe('/debug overlay COPY', () => {
       const button = copyButton(id);
       const row = button.parentElement!;
       expect(values(element, 'padding'), id).toEqual([
-        'max(env(safe-area-inset-top, 20px), 20px) max(env(safe-area-inset-right, 12px), 12px) calc(max(env(safe-area-inset-bottom, 20px), 20px) + 22px) max(env(safe-area-inset-left, 12px), 12px)',
+        'max(env(safe-area-inset-top, 20px), 20px) max(env(safe-area-inset-right, 12px), 12px) max(env(safe-area-inset-bottom, 16px), 16px) max(env(safe-area-inset-left, 12px), 12px)',
       ]);
+      // The hint is the column's last row, so two lines of it get their own room.
+      const hintRow = element.querySelector('.debug-memory-hint')!;
+      expect(element.lastElementChild, id).toBe(hintRow);
+      expect(values(hintRow, 'position'), id).toEqual([]);
+      expect(values(hintRow, 'flex'), id).toEqual(['0 0 auto']);
       expect(values(row, 'display'), id).toEqual(['flex']);
       expect(values(row, 'padding'), id).toEqual(['0 8px']);
       expect(values(button, 'flex'), id).toEqual(['1 1 0']);

@@ -2856,6 +2856,80 @@ describe('Chat Module', () => {
       expect(input.getAttribute('aria-expanded')).toBe('false');
     });
 
+    it.each(['/kick', '/'])(
+      'closes the command list when the send button leaves %s in the composer',
+      async (draft) => {
+        renderChatShell();
+        setState('network.appRole', 'host');
+        const { initChat, sendChatMessage } = await import('../chat.ts');
+        initChat();
+        const input = document.getElementById('chat-input')!;
+        const list = document.getElementById('chat-command-suggestions')!;
+        input.textContent = draft;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(list.hidden).toBe(false);
+
+        sendChatMessage();
+        expect(document.querySelector('.chat-group.system')).not.toBeNull();
+        expect(input.textContent).toBe(draft);
+        expect(list.hidden).toBe(true);
+        expect(input.getAttribute('aria-expanded')).toBe('false');
+
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(list.hidden).toBe(false);
+      },
+    );
+
+    it.each([
+      // Room for 234px: the stylesheet's own height cuts the seventh 36px row.
+      { name: '36px rows', limit: 234, twoLines: -1, fit: '234px' },
+      // 186px would end 6px into the sixth row, above its text.
+      { name: '36px rows on a short phone', limit: 186, twoLines: -1, fit: '162px' },
+      // The sixth row has two lines and would end with the list.
+      { name: 'a two-line row at the edge', limit: 234, twoLines: 5, fit: '214px' },
+      { name: 'no overflow', limit: 5000, twoLines: -1, fit: '' },
+    ])('ends the command list inside a line of text: $name', async ({ limit, twoLines, fit }) => {
+      renderChatShell();
+      setState('network.appRole', 'host');
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      const input = document.getElementById('chat-input')!;
+      const list = document.getElementById('chat-command-suggestions')!;
+      // Rows of 10px padding around 16px lines, one below the other.
+      const rowTop = (index: number) => index * 36 + (twoLines >= 0 && index > twoLines ? 16 : 0);
+      const indexOf = (element: Element) =>
+        Array.from(list.children).indexOf(element.closest('.chat-cmd-item')!);
+      const linesOf = (element: Element) =>
+        element.matches('.chat-cmd-desc') && indexOf(element) === twoLines ? 2 : 1;
+      vi.spyOn(list, 'clientHeight', 'get').mockReturnValue(limit);
+      vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(576);
+      vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return rowTop(indexOf(this)) + 10;
+      });
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return linesOf(this) * 16;
+      });
+      Object.defineProperty(Range.prototype, 'getClientRects', {
+        configurable: true,
+        value(this: Range) {
+          const lines = linesOf(this.startContainer as Element);
+          return Array.from({ length: lines }, (_, line) => ({ top: line * 16 }));
+        },
+      });
+      onTestFinished(() => {
+        vi.restoreAllMocks();
+        Reflect.deleteProperty(Range.prototype, 'getClientRects');
+      });
+
+      input.textContent = '/';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(list.style.getPropertyValue('--chat-cmd-fit')).toBe(fit);
+    });
+
     it('removes no node while a command is typed, so Ctrl+Z takes back the whole text', async () => {
       renderChatShell();
       const { t } = await import('../../i18n/index.ts');

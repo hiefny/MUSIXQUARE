@@ -1412,6 +1412,9 @@ let _chatSheetVisibility: ((visible: boolean) => void) | null = null;
  */
 let _clearComposerAsEdit: (input: HTMLElement) => boolean = () => false;
 
+/** Closes the command list until the next input; wired by initChat. */
+let _closeCommandList: () => void = () => undefined;
+
 /**
  * The composer's text as a send reads it. Dictation and writing extensions can
  * insert lines as elements without an event that could be stopped. A break
@@ -1483,6 +1486,9 @@ export function sendChatMessage(): void {
   let text = normalizeCommandHead(readComposerText(input).trim());
   // Invisible characters alone would show everyone an empty bubble.
   if (!hasVisibleTextContent(text)) return;
+  // A command that does not run keeps the draft, and an open list would cover
+  // the answer in the chat.
+  _closeCommandList();
   const submissionText = text;
 
   // Dedup: block identical message within 500ms (guards against double-fire from
@@ -1981,6 +1987,8 @@ export function initChat(): void {
     // app.ts gives it its scroll bar with the other marked lists.
     suggest.setAttribute('data-custom-scroll', '');
     suggest.setAttribute('data-custom-scroll-contained', '');
+    // The bar stays between the list's 12px round corners.
+    suggest.setAttribute('data-custom-scroll-inset', '10');
     suggest.setAttribute('aria-label', t('chat.cmd_list_aria'));
     suggest.setAttribute('data-i18n-aria-label', 'chat.cmd_list_aria');
     suggest.hidden = true;
@@ -2476,6 +2484,7 @@ export function initChat(): void {
         clearManagedTimer(CHAT_LIMIT_FLASH_TIMER);
         _takeUnspokenLimitCut = () => false;
         if (_clearComposerAsEdit === clearAsEdit) _clearComposerAsEdit = () => false;
+        if (_closeCommandList === hideSuggest) _closeCommandList = () => undefined;
         if (_chatSheetVisibility === onChatSheetVisibility) _chatSheetVisibility = null;
         _isLimitShaking = false;
         _limitEpisodeLength = -1;
@@ -2559,6 +2568,54 @@ export function initChat(): void {
       return item;
     }
 
+    /**
+     * Ends a list that goes on below in the middle of a line of text, so that
+     * it never looks complete. Rows differ in height between languages, and
+     * the room differs between screens, so both are measured; the stylesheet's
+     * own height is the upper limit.
+     */
+    function fitSuggestHeight(): void {
+      const { scrollTop } = suggest;
+      suggest.style.removeProperty('--chat-cmd-fit');
+      const limit = suggest.clientHeight;
+      if (suggest.scrollHeight <= limit) return;
+      let fit = 0;
+      const text = document.createRange();
+      for (const row of suggest.querySelectorAll<HTMLElement>('.chat-cmd-item:not([hidden])')) {
+        const usage = row.querySelector<HTMLElement>('.chat-cmd-usage')!;
+        const desc = row.querySelector<HTMLElement>('.chat-cmd-desc')!;
+        const line = usage.offsetHeight;
+        // Some scripts have much taller lines, so the lines are counted.
+        text.selectNodeContents(desc);
+        const lineTops = Array.from(text.getClientRects(), ({ top }) => Math.round(top));
+        const descLine = desc.offsetHeight / Math.max(1, new Set(lineTops).size);
+        // The middle of the row's first line and of its last one.
+        for (const middle of [
+          usage.offsetTop + line / 2,
+          desc.offsetTop + desc.offsetHeight - descLine / 2,
+        ]) {
+          if (middle - line / 4 <= limit) fit = Math.max(fit, Math.min(middle, limit));
+        }
+      }
+      if (fit > 0) suggest.style.setProperty('--chat-cmd-fit', `${fit}px`);
+      suggest.scrollTop = scrollTop;
+    }
+
+    const refitSuggest = (): void => {
+      if (suggest.hidden) return;
+      fitSuggestHeight();
+      syncSuggestSelection(_suggestChosen);
+    };
+    // The room above the composer changes with the chat sheet (a drag, a
+    // rotation, a window resize), and a font that arrives late changes the rows.
+    const suggestDrawer = suggest.closest('.chat-drawer');
+    if (suggestDrawer && typeof ResizeObserver === 'function') {
+      const drawerResize = new ResizeObserver(refitSuggest);
+      drawerResize.observe(suggestDrawer);
+      uiSignal.addEventListener('abort', () => drawerResize.disconnect(), { once: true });
+    }
+    document.fonts?.addEventListener?.('loadingdone', refitSuggest, { signal: uiSignal });
+
     function showSuggest(items: { name: string; usage: string; description: string }[]): void {
       _suggestItems = items;
       _suggestIdx = 0;
@@ -2576,6 +2633,7 @@ export function initChat(): void {
       });
       Array.from(suggest.children, (row, i) => row.toggleAttribute('hidden', i >= items.length));
       suggest.hidden = false;
+      fitSuggestHeight();
       suggest.scrollTop = 0;
       chatInput!.setAttribute('aria-expanded', 'true');
       syncSuggestSelection();
@@ -2589,6 +2647,7 @@ export function initChat(): void {
       chatInput!.setAttribute('aria-expanded', 'false');
       chatInput!.removeAttribute('aria-activedescendant');
     }
+    _closeCommandList = hideSuggest;
 
     function syncComposerState(): void {
       const val = getInputValue();

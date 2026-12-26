@@ -629,7 +629,7 @@ const uk: Record<I18nKey, string> = {
   'network.op_revoked': 'Права адміністратора відкликано',
 
   // ─── Динамічні сповіщення ────────────────────────────────────────
-  'toast.screensaver_youtube': 'Заставка недоступна під час відтворення YouTube',
+  'toast.screensaver_youtube': 'Заставка недоступна, поки грає YouTube',
   'toast.device_disconnected': 'Відключено: {{name}}',
   'toast.devices_disconnected': 'Відключено пристроїв: {{count}}',
   'toast.device_conn_error': 'Помилка підключення: {{name}}',

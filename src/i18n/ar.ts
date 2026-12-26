@@ -602,7 +602,7 @@ const ar: Record<I18nKey, string> = {
   'network.op_revoked': 'تم سحب صلاحية المسؤول',
 
   // ─── Toast (dynamic) ────────────────────────────────────────────
-  'toast.screensaver_youtube': 'لا يمكن استخدام شاشة التوقف أثناء تشغيل YouTube',
+  'toast.screensaver_youtube': 'شاشة التوقف غير متاحة أثناء تشغيل YouTube',
   'toast.device_disconnected': 'انقطع اتصال {{name}}',
   'toast.devices_disconnected': 'الأجهزة التي انقطع اتصالها: {{count}}',
   'toast.device_conn_error': 'خطأ في اتصال {{name}}',

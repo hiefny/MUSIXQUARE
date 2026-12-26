@@ -610,7 +610,7 @@ const bn: Record<I18nKey, string> = {
   'network.op_revoked': 'অ্যাডমিন অনুমতি প্রত্যাহার করা হয়েছে',
 
   // ─── Toast (dynamic) ─────────────────────────────────────────────
-  'toast.screensaver_youtube': 'YouTube চলার সময় স্ক্রিনসেভার ব্যবহার করা যায় না',
+  'toast.screensaver_youtube': 'YouTube চলার সময় স্ক্রিনসেভার চালু হয় না',
   'toast.device_disconnected': '{{name}}-এর সংযোগ বিচ্ছিন্ন হয়েছে',
   'toast.devices_disconnected': '{{count}}টি ডিভাইসের সংযোগ বিচ্ছিন্ন হয়েছে',
   'toast.device_conn_error': '{{name}}-এর সংযোগে সমস্যা',

@@ -611,7 +611,7 @@ const ta: Record<I18nKey, string> = {
   'network.op_revoked': 'நிர்வாகி அனுமதி திரும்பப் பெறப்பட்டது',
 
   // ─── Toast (dynamic) ─────────────────────────────────────────────
-  'toast.screensaver_youtube': 'YouTube இயங்கும்போது திரைக்காப்பானைப் பயன்படுத்த முடியாது',
+  'toast.screensaver_youtube': 'YouTube இயங்கும்போது திரைக்காப்பான் இயங்காது',
   'toast.device_disconnected': '{{name}}-இன் இணைப்பு துண்டிக்கப்பட்டது',
   'toast.devices_disconnected': '{{count}} சாதனங்களின் இணைப்பு துண்டிக்கப்பட்டது',
   'toast.device_conn_error': '{{name}} இணைப்பில் பிழை',

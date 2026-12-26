@@ -478,9 +478,9 @@ const gu: Record<I18nKey, string> = {
     'આ ટ્રૅકની ફાઇલ બહુ મોટી છે અને કેટલાક ડિવાઇસ પર કદાચ નહીં ચાલે.',
   'chat.device_track_unavailable_system_message': 'આ ડિવાઇસ હાલનો ટ્રૅક ચલાવી શકતું નથી.',
   'chat.system_audio_started_system_message':
-    'સિસ્ટમ ઑડિયો શેરિંગ શરૂ થયું છે. હોસ્ટ અને સહભાગીઓના ડિવાઇસ વચ્ચે થોડો વિલંબ સામાન્ય છે. પડઘો ટાળવા હોસ્ટ ડિવાઇસનો અવાજ શક્ય એટલો ઘટાડવાની ભલામણ છે.',
+    'સિસ્ટમ ઑડિયો શેરિંગ શરૂ થયું છે. અન્ય ડિવાઇસ પર અવાજ થોડા વિલંબથી સંભળાય છે. પડઘો ટાળવા શેર કરતા કમ્પ્યુટરનો અવાજ શક્ય એટલો ઘટાડો.',
   'chat.system_audio_stopped_system_message':
-    'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું છે. હોસ્ટ, તમારું ડિવાઇસ ફરી સ્પીકર બની શકે તે માટે તેનો અવાજ ફરી વધારો.',
+    'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું છે. શેર કરતું કમ્પ્યુટર ફરી સ્પીકર બની શકે તે માટે તેનો અવાજ ફરી વધારો.',
   'chat.remote_upload_limited_system_message':
     'ફાઇલ અપલોડની મર્યાદા આવી ગઈ છે\nદૂરસ્થ સહભાગીઓએ પછી ફરી પ્રયાસ કરવો',
   'chat.remote_storage_quota_system_message':
@@ -656,7 +656,7 @@ const gu: Record<I18nKey, string> = {
   'toast.admin_permission_checking': 'સંચાલક પરવાનગી તપાસી રહ્યાં છીએ\nથોડી વારમાં ફરી પ્રયાસ કરો',
   'toast.room_owner_checking': 'રૂમના માલિકની પરવાનગી તપાસી રહ્યાં છીએ\nથોડી વારમાં ફરી પ્રયાસ કરો',
   'toast.host_checking': 'હોસ્ટની પરવાનગી તપાસી રહ્યાં છીએ\nથોડી વારમાં ફરી પ્રયાસ કરો',
-  'toast.system_audio_owner_required': 'તમે ફક્ત રૂમ ખોલનાર ટૅબમાંથી જ ઑડિયો શેર કરી શકો છો',
+  'toast.system_audio_owner_required': 'ફક્ત હોસ્ટ સિસ્ટમ ઑડિયો શેર કરી શકે છે\nરૂમ ખોલનાર ટૅબનો ઉપયોગ કરો',
   'toast.host_setting_required': 'આ સેટિંગ ફક્ત હોસ્ટ બદલી શકે છે',
   'toast.no_tracks': 'ચલાવવા કોઈ ટ્રૅક નથી',
   'toast.add_media_to_play': 'કૃપા કરીને મીડિયા ઉમેરો',
@@ -973,21 +973,26 @@ const gu: Record<I18nKey, string> = {
   'system_audio.sharing': 'સિસ્ટમ ઑડિયો શેર થઈ રહ્યો છે',
   'system_audio.receiving': 'સિસ્ટમ ઑડિયો મળી રહ્યો છે',
   'system_audio.owner_active': '{{name}} સિસ્ટમ ઑડિયો શેર કરી રહ્યા છે',
+  'system_audio.host_active': 'હોસ્ટ સિસ્ટમ ઑડિયો શેર કરી રહ્યા છે',
   'system_audio.owner_preparing': '{{name}} સિસ્ટમ ઑડિયો શેર કરવાની તૈયારી કરી રહ્યા છે',
   'system_audio.pro_preparing': 'સિસ્ટમ ઑડિયો શેર કરવાની તૈયારી થઈ રહી છે',
+  'system_audio.pro_releasing': 'તમારું અગાઉનું શેરિંગ હજી પૂરું થઈ રહ્યું છે\nથોડી વારમાં ફરી પ્રયાસ કરો',
   'system_audio.pro_publish_failed': 'સિસ્ટમ ઑડિયો શેરિંગ શરૂ થઈ શક્યું નથી',
-  'system_audio.coordinator_update_required': 'સિસ્ટમ ઑડિયો શેર કરવા આ રૂમ સંભાળતું ડિવાઇસ અપડેટ કરો',
   'system_audio.connection_unstable':
     '{{name}} નું સિસ્ટમ ઑડિયો જોડાણ અસ્થિર છે\nફરી જોડવાનો પ્રયાસ થઈ રહ્યો છે',
   'system_audio.capture_denied': 'ઑડિયો શેરિંગ રદ થયું',
   'system_audio.no_audio_track': 'શેર કરવાની વિન્ડોમાં ઑડિયો ચાલુ ન હતો\nતેને ચાલુ કરીને ફરી પ્રયાસ કરો',
+  'system_audio.no_audio_window':
+    'તે વિન્ડોમાંથી ઑડિયો મળી શક્યો નહીં\nબ્રાઉઝર ટૅબ અથવા આખી સ્ક્રીન પસંદ કરો',
   'system_audio.stop': 'શેરિંગ બંધ કરો',
   'system_audio.stop_compact': 'રોકો',
-  'system_audio.started': 'સિસ્ટમ ઑડિયોમાં થોડો વિલંબ થઈ શકે છે\nઆ ડિવાઇસનો અવાજ શક્ય એટલો ઘટાડો',
+  'system_audio.started': 'સિસ્ટમ ઑડિયોમાં થોડો વિલંબ થઈ શકે છે\nઆ કમ્પ્યુટરનો અવાજ શક્ય એટલો ઘટાડો',
   'system_audio.stopped': 'સિસ્ટમ ઑડિયો શેરિંગ પૂરું થયું\nપ્લેલિસ્ટ ફરી શરૂ થઈ રહી છે',
   'system_audio.host_channel_locked': 'સિસ્ટમ ઑડિયો શેર થતો હોય ત્યારે ભૂમિકાઓ બદલી શકાતી નથી',
   'system_audio.effects_guest_only':
     'સિસ્ટમ ઑડિયો સક્રિય છે\nઑડિયો ઇફેક્ટ ફક્ત સહભાગીઓના ડિવાઇસ પર લાગુ થાય છે',
+  'system_audio.volume_guest_only':
+    'સિસ્ટમ ઑડિયો સક્રિય છે\nઍપનું વૉલ્યૂમ ફક્ત સહભાગીઓના ડિવાઇસ પર લાગુ થાય છે',
   'system_audio.desktop_only':
     'ફક્ત Chromium-આધારિત બ્રાઉઝર (Chrome, Edge વગેરે) વાપરતા કમ્પ્યુટર પર ઉપલબ્ધ',
   'system_audio.desktop_only_tip': 'ફક્ત Chromium-આધારિત બ્રાઉઝર વાપરતા કમ્પ્યુટર પર ઉપલબ્ધ',
@@ -995,7 +1000,7 @@ const gu: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'સિસ્ટમ ઑડિયોનો પ્રવાહ 2 કલાક પછી બંધ થયો\nસાંભળવાનું ચાલુ રાખવા રૂમમાં ફરી જોડાઓ',
   'system_audio.device_limit':
-    'સિસ્ટમ ઑડિયો વધુમાં વધુ {{count}} ડિવાઇસને સમર્થન આપે છે\nતેમાં હોસ્ટ પણ સામેલ છે',
+    'સિસ્ટમ ઑડિયો વધુમાં વધુ {{count}} ડિવાઇસને સમર્થન આપે છે\nતેમાં આ ડિવાઇસ પણ સામેલ છે',
   'system_audio.device_limit_stopped': 'સિસ્ટમ ઑડિયો શેરિંગ બંધ થયું\n{{count}} કરતાં વધુ ડિવાઇસ જોડાયેલા છે',
   'system_audio.duration_limit_stopped': '2 કલાક પછી સિસ્ટમ ઑડિયો શેરિંગ\nઆપમેળે પૂરું થયું',
 

@@ -498,9 +498,9 @@ const hu: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Ez az eszköz nem tudja lejátszani az aktuális számot.',
   'chat.system_audio_started_system_message':
-    'Elindult a rendszerhang megosztása. A házigazda és a résztvevők eszközei közötti kis késés normális. A visszhang elkerüléséhez csökkentsd minél jobban a házigazda eszközének hangerejét.',
+    'Elindult a rendszerhang megosztása. A többi eszköz kis késéssel játssza le. A visszhang elkerüléséhez vedd a lehető leghalkabbra a megosztó számítógépet.',
   'chat.system_audio_stopped_system_message':
-    'A rendszerhang megosztása véget ért. A házigazda ismét felhangosíthatja az eszközét, hogy az újból hangszóróként működjön.',
+    'A rendszerhang megosztása véget ért. Hangosítsd fel újra a megosztó számítógépet, hogy ismét hangszóróként működjön.',
   'chat.remote_upload_limited_system_message':
     'Elérted a fájlfeltöltési korlátot\nA távoli résztvevők próbálják újra később',
   'chat.remote_storage_quota_system_message':
@@ -699,7 +699,7 @@ const hu: Record<I18nKey, string> = {
   'toast.host_checking':
     'Házigazdai jogosultság ellenőrzése folyamatban\nPróbáld újra egy pillanat múlva',
   'toast.system_audio_owner_required':
-    'Csak arról a lapról oszthatsz meg hangot, amelyik megnyitotta a szobát',
+    'Csak a házigazda oszthat meg rendszerhangot\nHasználd azt a lapot, amelyik megnyitotta a szobát',
   'toast.host_setting_required': 'Ezt a beállítást csak a házigazda módosíthatja',
   'toast.no_tracks': 'Nincs lejátszható szám',
   'toast.add_media_to_play': 'Adj hozzá médiát',
@@ -1035,24 +1035,29 @@ const hu: Record<I18nKey, string> = {
   'system_audio.sharing': 'Rendszerhang megosztása',
   'system_audio.receiving': 'Rendszerhang fogadása',
   'system_audio.owner_active': '{{name}} rendszerhangot oszt meg',
+  'system_audio.host_active': 'A házigazda rendszerhangot oszt meg',
   'system_audio.owner_preparing': '{{name}} előkészíti a rendszerhang megosztását',
   'system_audio.pro_preparing': 'Rendszerhang megosztásának előkészítése',
+  'system_audio.pro_releasing':
+    'Az előző megosztásod még lezárás alatt áll\nPróbáld újra egy pillanat múlva',
   'system_audio.pro_publish_failed': 'Nem sikerült elindítani a rendszerhang megosztását',
-  'system_audio.coordinator_update_required':
-    'A rendszerhang megosztásához frissítsd a szobát kezelő eszközt',
   'system_audio.connection_unstable':
     '{{name}} rendszerhang-kapcsolata instabil\nÚjracsatlakozás folyamatban',
   'system_audio.capture_denied': 'Hangmegosztás megszakítva',
   'system_audio.no_audio_track':
     'A megosztási ablakban nem volt bekapcsolva a hang\nKapcsold be, és próbáld újra',
+  'system_audio.no_audio_window':
+    'Ebből az ablakból nem érhető el hang\nVálassz egy böngészőlapot vagy a teljes képernyőt',
   'system_audio.stop': 'Megosztás leállítása',
   'system_audio.stop_compact': 'Leállítás',
   'system_audio.started':
-    'A rendszerhang kis késéssel érkezhet\nVedd a lehető leghalkabbra ezt az eszközt',
+    'A rendszerhang kis késéssel érkezhet\nVedd a lehető leghalkabbra ezt a számítógépet',
   'system_audio.stopped': 'A rendszerhang megosztása véget ért\nA lejátszási lista folytatódik',
   'system_audio.host_channel_locked': 'Rendszerhang megosztása közben nem módosíthatók a szerepek',
   'system_audio.effects_guest_only':
     'A rendszerhang aktív\nA hangeffektusok csak a résztvevők eszközeire érvényesek',
+  'system_audio.volume_guest_only':
+    'A rendszerhang aktív\nAz alkalmazás hangereje csak a résztvevők eszközeire érvényes',
   'system_audio.desktop_only':
     'Csak Chromium-alapú böngészőt (Chrome, Edge stb.) futtató számítógépeken érhető el',
   'system_audio.desktop_only_tip': 'Csak Chromium-alapú böngészőt futtató számítógépeken érhető el',
@@ -1061,7 +1066,7 @@ const hu: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'A rendszerhang fogadása 2 óra után véget ért\nA folytatáshoz csatlakozz újra a szobához',
   'system_audio.device_limit':
-    'A rendszerhang legfeljebb {{count}} eszközt támogat\nA házigazda is beleszámít',
+    'A rendszerhang legfeljebb {{count}} eszközt támogat\nEz az eszköz is beleszámít',
   'system_audio.device_limit_stopped':
     'A rendszerhang megosztása leállt\n{{count}} eszköznél több csatlakozik',
   'system_audio.duration_limit_stopped':

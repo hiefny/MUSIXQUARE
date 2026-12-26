@@ -2512,7 +2512,7 @@ describe('PRO room media-source capabilities', () => {
     document.getElementById('btn-system-audio')?.click();
 
     expect(startSpy).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(t('system_audio.coordinator_update_required'));
+    expect(showToast).toHaveBeenCalledWith(t('system_audio.pro_publish_failed'));
   });
 
   it('keeps standard-room live capture coordinator-only', () => {
@@ -2929,16 +2929,59 @@ describe('system audio option while a share prepares', () => {
     expect(forceStopSpy).not.toHaveBeenCalled();
   });
 
-  it('closes the picker without restarting when this device already shares', () => {
-    disposeActivityProbe = configureSystemAudioCaptureActivityProbe(() => true);
-    const elements = setup();
-    openPicker(elements, elements.addMedia);
+  it.each(['standard', 'pro'] as const)(
+    'closes the picker without restarting when this device already shares (%s)',
+    (room) => {
+      disposeActivityProbe = configureSystemAudioCaptureActivityProbe(() => true);
+      const elements = setup(room);
+      if (room === 'pro') {
+        Object.assign(proSystemAudio.view, { phase: 'live', isLocalOwner: true, canStart: false });
+        proSystemAudio.ownerName = 'Peer 1';
+      }
+      openPicker(elements, elements.addMedia);
+
+      pressOption(elements);
+
+      expect(elements.startSpy).not.toHaveBeenCalled();
+      expect(showToast).not.toHaveBeenCalled();
+      expect(elements.overlay.classList.contains('active')).toBe(false);
+      expectReady(elements.option);
+    },
+  );
+
+  it.each(['preparing', 'live'] as const)(
+    "asks to wait while the room still holds this device's own ended %s share",
+    (phase) => {
+      const elements = setup('pro');
+      Object.assign(proSystemAudio.view, { phase, isLocalOwner: true, canStart: false });
+      proSystemAudio.ownerName = 'Peer 1';
+      openPicker(elements);
+
+      pressOption(elements);
+
+      expect(elements.startSpy).not.toHaveBeenCalled();
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(t('system_audio.pro_releasing'));
+    },
+  );
+
+  it('names the device limit before the share window opens in a PRO room too', () => {
+    const elements = setup('pro');
+    setState(
+      'network.lastKnownDeviceList',
+      Array.from({ length: 5 }, (_, index) => ({
+        id: `participant-${index + 1}`,
+        label: `Peer ${index + 1}`,
+        status: 'connected',
+        isHost: false,
+        isOp: false,
+      })),
+    );
+    openPicker(elements);
 
     pressOption(elements);
 
     expect(elements.startSpy).not.toHaveBeenCalled();
-    expect(elements.overlay.classList.contains('active')).toBe(false);
-    expectReady(elements.option);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('system_audio.device_limit', { count: 4 }));
   });
 });
 
@@ -3131,6 +3174,48 @@ describe('initPlayerControls playback mode rendering', () => {
       media.click();
     }
     expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('tells a guest what blocks each media button while the host shares', () => {
+    renderPlaybackControls();
+    document.body.insertAdjacentHTML('beforeend', '<button id="btn-add-media"></button>');
+    setState('network.appRole', 'guest');
+    setState('network.hostConn', makeConnection('host-1'));
+    setPlaybackSystemAudioPlaying();
+    initPlayerControls();
+
+    // The share blocks Media for everybody; Add media waits for a permission.
+    expect(document.getElementById('btn-media-source')!.title).toBe(t('system_audio.sharing'));
+    expect(document.getElementById('btn-add-media')!.title).toBe(
+      roomCapabilityFeedbackTip('media.add'),
+    );
+
+    document.getElementById('btn-media-source')!.click();
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(t('system_audio.host_active'));
+  });
+
+  it('names the side of the share this device is on in the playlist note', () => {
+    document.body.innerHTML = `
+      <div id="system-audio-playlist-note"><span data-i18n="system_audio.sharing"></span></div>`;
+    const label = document.querySelector('#system-audio-playlist-note span')!;
+    const meta = (name: string): TrackMeta => ({
+      type: 'file',
+      name,
+      title: name,
+      videoId: null,
+      playlistId: null,
+    });
+    initPlayerControls();
+
+    for (const [name, key] of [
+      ['system-audio-receiving', 'system_audio.receiving'],
+      ['system-audio', 'system_audio.sharing'],
+      ['system-audio-receiving', 'system_audio.receiving'],
+    ] as const) {
+      setState('player.currentTrackMeta', meta(name));
+      expect(label.textContent).toBe(t(key));
+      expect(label.getAttribute('data-i18n')).toBe(key);
+    }
   });
 
   function setSharingSender(roomKind: 'standard' | 'pro'): void {
@@ -4834,6 +4919,41 @@ describe('initPlayerControls volume icon', () => {
       expect(setVolume).toHaveBeenCalledExactlyOnceWith(0);
       expect(showToast).toHaveBeenCalledExactlyOnceWith(t('common.muted'));
       expect(publish).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { sync: true, sharing: true, notice: true },
+    { sync: false, sharing: true, notice: false },
+    { sync: true, sharing: false, notice: false },
+  ])(
+    'tells the sharing host who hears the volume (settings sync $sync, sharing $sharing)',
+    ({ sync, sharing, notice }) => {
+      const button = renderVolumeControls() as HTMLButtonElement;
+      setActiveStandardHost();
+      setState('audio.settingsSyncEnabled', sync);
+      setState('playback.mode', 'system-audio');
+      setState('playback.activity', 'playing');
+      const restoreProbe = configureSystemAudioCaptureActivityProbe(() => sharing);
+      bus.on('audio:set-volume', (volume) => setState('audio.masterVolume', volume));
+      try {
+        initPlayerControls();
+        const guestOnly = t('system_audio.volume_guest_only');
+
+        commitControlVolume(30);
+        expect(showToast).toHaveBeenLastCalledWith(
+          notice ? guestOnly : t('common.volume_percent', { val: 30 }),
+        );
+        button.click();
+        expect(showToast).toHaveBeenLastCalledWith(notice ? guestOnly : t('common.muted'));
+        button.click();
+        expect(showToast).toHaveBeenLastCalledWith(
+          notice ? guestOnly : t('common.volume_percent', { val: 30 }),
+        );
+        expect(showToast).toHaveBeenCalledTimes(3);
+      } finally {
+        restoreProbe();
+      }
     },
   );
 

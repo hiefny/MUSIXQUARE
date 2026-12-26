@@ -481,9 +481,9 @@ const ko = {
     '현재 트랙의 용량이 매우 커 일부 기기에서는 재생되지 않을 수 있어요.',
   'chat.device_track_unavailable_system_message': '이 기기에서는 현재 트랙을 재생할 수 없어요.',
   'chat.system_audio_started_system_message':
-    '시스템 오디오 공유가 시작됐어요. 방장과 참여자 사이 지연은 필연적으로 발생하기 때문에 소리가 겹쳐 울리지 않도록 방장 기기의 볼륨은 최대한 낮춰 주세요.',
+    '시스템 오디오 공유가 시작됐어요. 다른 기기에서는 소리가 조금 늦게 들려요. 소리가 겹쳐 울리지 않도록 공유하는 컴퓨터의 볼륨을 최대한 낮춰 주세요.',
   'chat.system_audio_stopped_system_message':
-    '시스템 오디오 공유가 종료됐어요. 방장은 다시 소리를 키워서 스피커 역할을 해 주세요.',
+    '시스템 오디오 공유가 종료됐어요. 공유하던 컴퓨터의 볼륨을 다시 키워서 스피커로 써 주세요.',
   'chat.remote_upload_limited_system_message':
     '파일 업로드 제한에 걸렸어요\n원격 참여자는 나중에 다시 시도해 주세요',
   'chat.remote_storage_quota_system_message':
@@ -662,7 +662,8 @@ const ko = {
   'toast.admin_permission_checking': '관리자 권한을 확인 중이에요\n잠시 후 다시 시도해 주세요',
   'toast.room_owner_checking': '방 소유자 권한을 확인 중이에요\n잠시 후 다시 시도해 주세요',
   'toast.host_checking': '방장 권한을 확인 중이에요\n잠시 후 다시 시도해 주세요',
-  'toast.system_audio_owner_required': '방을 직접 연 탭에서만 공유할 수 있어요',
+  'toast.system_audio_owner_required':
+    '방장만 시스템 오디오를 공유할 수 있어요\n방을 연 탭에서 시도해 주세요',
   'toast.host_setting_required': '방장만 이 설정을 변경할 수 있어요',
   'toast.no_tracks': '재생할 트랙이 없어요',
   'toast.add_media_to_play': '미디어를 추가해 주세요',
@@ -985,34 +986,37 @@ const ko = {
   'system_audio.sharing': '시스템 오디오 공유 중',
   'system_audio.receiving': '시스템 오디오 수신 중',
   'system_audio.owner_active': '{{name}} 님이 시스템 오디오를 공유 중이에요',
+  'system_audio.host_active': '방장이 시스템 오디오를 공유 중이에요',
   'system_audio.owner_preparing': '{{name}} 님이 시스템 오디오 공유를 준비 중이에요',
   'system_audio.pro_preparing': '시스템 오디오 공유를 준비하고 있어요',
+  'system_audio.pro_releasing': '이전 공유를 정리하고 있어요\n잠시 후 다시 시도해 주세요',
   'system_audio.pro_publish_failed': '시스템 오디오 공유를 시작하지 못했어요',
-  'system_audio.coordinator_update_required':
-    '시스템 오디오를 공유하려면 방을 관리 중인 기기를 업데이트해 주세요',
   'system_audio.connection_unstable':
     '{{name}} 님의 시스템 오디오 연결이 불안정해요\n복구를 시도 중이에요',
   'system_audio.capture_denied': '오디오 공유가 취소됐어요',
   'system_audio.no_audio_track':
     '공유 창에서 오디오가 켜지지 않았어요\n오디오를 켜고 다시 시도해 주세요',
+  'system_audio.no_audio_window':
+    '선택한 창에서는 소리를 가져올 수 없어요\n브라우저 탭이나 전체 화면을 선택해 주세요',
   'system_audio.stop': '공유 중지',
   'system_audio.stop_compact': '중지',
   'system_audio.started':
-    '시스템 오디오 공유는 약간 지연될 수 있어요\n방장은 원본 기기 볼륨을 최대한 낮춰 주세요',
+    '시스템 오디오 공유는 약간 지연될 수 있어요\n이 컴퓨터의 볼륨을 최대한 낮춰 주세요',
   'system_audio.stopped': '시스템 오디오 공유가 중단됐어요\n재생목록 항목이 재생돼요',
   'system_audio.host_channel_locked': '시스템 오디오 공유 중에는 역할을 변경할 수 없어요',
   'system_audio.effects_guest_only': '시스템 오디오 공유 중\n음향 효과는 참여자에게만 적용돼요',
+  'system_audio.volume_guest_only': '시스템 오디오 공유 중\n앱 볼륨은 참여자에게만 적용돼요',
   'system_audio.desktop_only':
     '컴퓨터의 Chrome 계열 브라우저(Chrome, Edge 등)에서만 사용할 수 있어요',
   'system_audio.desktop_only_tip': '컴퓨터의 Chrome 계열 브라우저 전용',
   'system_audio.receive_failed':
     '시스템 오디오를 수신하지 못했어요\n방장에게 공유를 다시 시작해 달라고 요청해 주세요',
   'system_audio.remote_receive_limit':
-    '시스템 오디오 수신이 2시간 후 자동 종료됐어요\n계속 들으려면 방에 다시 입장해 주세요',
-  'system_audio.device_limit': '시스템 오디오는 방장 포함 최대 {{count}}대까지\n공유할 수 있어요',
+    '2시간이 지나 시스템 오디오 수신이 자동으로 종료됐어요\n계속 들으려면 방에 다시 입장해 주세요',
+  'system_audio.device_limit': '시스템 오디오는 이 기기를 포함해 {{count}}대까지 공유할 수 있어요',
   'system_audio.device_limit_stopped':
-    '연결된 기기가 {{count}}대를 초과해\n시스템 오디오 공유를 종료했어요',
-  'system_audio.duration_limit_stopped': '시스템 오디오 공유가 2시간 후\n자동 종료됐어요',
+    '기기가 {{count}}대를 넘어서 시스템 오디오 공유를 종료했어요',
+  'system_audio.duration_limit_stopped': '2시간이 지나 시스템 오디오 공유가 자동으로 종료됐어요',
 
   // ─── Legal ────────────────────────────────────────────────────────
   'legal.title': '서비스 이용 안내',

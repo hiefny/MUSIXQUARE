@@ -503,9 +503,9 @@ const it: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Questo dispositivo non riesce a riprodurre la traccia corrente.',
   'chat.system_audio_started_system_message':
-    'La condivisione dell’audio di sistema è iniziata. Un leggero ritardo tra il dispositivo dell’host e quelli dei partecipanti è normale. Per evitare l’eco, consigliamo all’host di abbassare il più possibile il volume del proprio dispositivo.',
+    'La condivisione dell’audio di sistema è iniziata. Gli altri dispositivi lo riproducono con un leggero ritardo. Per evitare l’eco, abbassa il più possibile il volume del computer che condivide.',
   'chat.system_audio_stopped_system_message':
-    'La condivisione dell’audio di sistema è terminata. Host, rialza il volume affinché il tuo dispositivo torni a funzionare come altoparlante.',
+    'La condivisione dell’audio di sistema è terminata. Rialza il volume del computer che condivideva, così torna a funzionare come altoparlante.',
   'chat.remote_upload_limited_system_message':
     'Limite di caricamento raggiunto\nI partecipanti remoti possono riprovare più tardi',
   'chat.remote_storage_quota_system_message':
@@ -706,7 +706,7 @@ const it: Record<I18nKey, string> = {
     'Stiamo verificando i permessi del proprietario della stanza\nRiprova tra qualche istante',
   'toast.host_checking': 'Stiamo verificando i permessi dell’host\nRiprova tra qualche istante',
   'toast.system_audio_owner_required':
-    'Puoi condividere l’audio solo dalla scheda che ha aperto la stanza',
+    'Solo l’host può condividere l’audio di sistema\nUsa la scheda che ha aperto la stanza',
   'toast.host_setting_required': 'Solo l’host può modificare questa impostazione',
   'toast.no_tracks': 'Nessuna traccia da riprodurre',
   'toast.add_media_to_play': 'Aggiungi contenuti da riprodurre',
@@ -1046,26 +1046,31 @@ const it: Record<I18nKey, string> = {
   'system_audio.sharing': 'Condivisione dell’audio di sistema',
   'system_audio.receiving': 'Ricezione dell’audio di sistema',
   'system_audio.owner_active': '{{name}} sta condividendo l’audio di sistema',
+  'system_audio.host_active': 'L’host sta condividendo l’audio di sistema',
   'system_audio.owner_preparing': '{{name}} si sta preparando a condividere l’audio di sistema',
   'system_audio.pro_preparing': 'Preparazione della condivisione dell’audio di sistema',
+  'system_audio.pro_releasing':
+    'La tua ultima condivisione è ancora in chiusura\nRiprova tra qualche istante',
   'system_audio.pro_publish_failed': 'Impossibile avviare la condivisione dell’audio di sistema',
-  'system_audio.coordinator_update_required':
-    'Aggiorna il dispositivo che gestisce questa stanza per condividere l’audio di sistema',
   'system_audio.connection_unstable':
     'La connessione all’audio di sistema di {{name}} è instabile\nTentativo di riconnessione',
   'system_audio.capture_denied': 'La condivisione dell’audio è stata annullata',
   'system_audio.no_audio_track':
     'L’audio non era attivo nella finestra di condivisione\nAttivalo e riprova',
+  'system_audio.no_audio_window':
+    'Impossibile acquisire l’audio da questa finestra\nScegli una scheda del browser o lo schermo intero',
   'system_audio.stop': 'Interrompi condivisione',
   'system_audio.stop_compact': 'Ferma',
   'system_audio.started':
-    'L’audio di sistema potrebbe presentare una leggera latenza\nRiduci al minimo il volume di questo dispositivo',
+    'L’audio di sistema potrebbe presentare una leggera latenza\nRiduci al minimo il volume di questo computer',
   'system_audio.stopped':
     'La condivisione dell’audio di sistema è terminata\nRipresa della playlist',
   'system_audio.host_channel_locked':
     'Ruoli bloccati durante la condivisione dell’audio di sistema',
   'system_audio.effects_guest_only':
     'Audio di sistema attivo\nGli effetti valgono solo per i partecipanti',
+  'system_audio.volume_guest_only':
+    'Audio di sistema attivo\nIl volume dell’app vale solo per i dispositivi dei partecipanti',
   'system_audio.desktop_only':
     'Disponibile solo su computer con browser basati su Chromium (Chrome, Edge, ecc.)',
   'system_audio.desktop_only_tip': 'Disponibile solo su computer con browser basati su Chromium',
@@ -1074,7 +1079,7 @@ const it: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'La ricezione dell’audio di sistema si è interrotta dopo 2 ore\nRientra nella stanza per continuare l’ascolto',
   'system_audio.device_limit':
-    'L’audio di sistema supporta fino a {{count}} dispositivi\nL’host è incluso',
+    'L’audio di sistema supporta fino a {{count}} dispositivi\nQuesto dispositivo è incluso',
   'system_audio.device_limit_stopped':
     'Condivisione dell’audio di sistema interrotta\nSono connessi più di {{count}} dispositivi',
   'system_audio.duration_limit_stopped':

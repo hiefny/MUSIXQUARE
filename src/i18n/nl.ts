@@ -498,9 +498,9 @@ const nl: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Dit apparaat kan de huidige track niet afspelen.',
   'chat.system_audio_started_system_message':
-    'Het delen van systeemaudio is gestart. Een kleine vertraging tussen de host en deelnemers is normaal. Zet het volume van het hostapparaat zo laag mogelijk om echo te voorkomen.',
+    'Het delen van systeemaudio is gestart. Andere apparaten spelen het met een kleine vertraging af. Zet het volume van de computer die deelt zo laag mogelijk om echo te voorkomen.',
   'chat.system_audio_stopped_system_message':
-    'Het delen van systeemaudio is gestopt. Host, zet het volume gerust weer hoger zodat je apparaat opnieuw als luidspreker kan dienen.',
+    'Het delen van systeemaudio is gestopt. Zet het volume van de computer die deelde weer hoger zodat die opnieuw als luidspreker kan dienen.',
   'chat.remote_upload_limited_system_message':
     'Uploadlimiet voor bestanden bereikt\nDeelnemers op afstand moeten het later opnieuw proberen',
   'chat.remote_storage_quota_system_message':
@@ -710,7 +710,7 @@ const nl: Record<I18nKey, string> = {
     'Rechten van de kamereigenaar worden gecontroleerd\nProbeer het zo opnieuw',
   'toast.host_checking': 'Rechten van de host worden gecontroleerd\nProbeer het zo opnieuw',
   'toast.system_audio_owner_required':
-    'Je kunt alleen audio delen vanuit het tabblad dat de kamer heeft geopend',
+    'Alleen de host kan systeemaudio delen\nGebruik het tabblad dat de kamer heeft geopend',
   'toast.host_setting_required': 'Alleen de host kan deze instelling wijzigen',
   'toast.no_tracks': 'Geen tracks om af te spelen',
   'toast.add_media_to_play': 'Voeg media toe om af te spelen',
@@ -1034,24 +1034,28 @@ const nl: Record<I18nKey, string> = {
   'system_audio.sharing': 'Systeemaudio wordt gedeeld',
   'system_audio.receiving': 'Systeemaudio wordt ontvangen',
   'system_audio.owner_active': '{{name}} deelt systeemaudio',
+  'system_audio.host_active': 'De host deelt systeemaudio',
   'system_audio.owner_preparing': '{{name}} bereidt het delen van systeemaudio voor',
   'system_audio.pro_preparing': 'Het delen van systeemaudio wordt voorbereid',
+  'system_audio.pro_releasing': 'Je vorige deelsessie wordt nog beëindigd\nProbeer het zo opnieuw',
   'system_audio.pro_publish_failed': 'Het delen van systeemaudio kon niet worden gestart',
-  'system_audio.coordinator_update_required':
-    'Werk het apparaat bij dat deze kamer beheert om systeemaudio te delen',
   'system_audio.connection_unstable':
     'De systeemaudioverbinding van {{name}} is instabiel\nWe proberen deze te herstellen',
   'system_audio.capture_denied': 'Het delen van systeemaudio is geannuleerd',
   'system_audio.no_audio_track':
     'Audio stond niet aan in het deelvenster\nZet het aan en probeer opnieuw',
+  'system_audio.no_audio_window':
+    'Er komt geen audio uit dat venster\nKies een browsertabblad of het hele scherm',
   'system_audio.stop': 'Delen stoppen',
   'system_audio.stop_compact': 'Stoppen',
   'system_audio.started':
-    'Systeemaudio kan een kleine vertraging hebben\nZet het volume van dit apparaat zo laag mogelijk',
+    'Systeemaudio kan een kleine vertraging hebben\nZet het volume van deze computer zo laag mogelijk',
   'system_audio.stopped': 'Het delen van systeemaudio is gestopt\nDe afspeellijst wordt hervat',
   'system_audio.host_channel_locked': 'Rollen wijzigen kan niet tijdens het delen van systeemaudio',
   'system_audio.effects_guest_only':
     'Systeemaudio is actief\nAudio-effecten gelden alleen voor deelnemersapparaten',
+  'system_audio.volume_guest_only':
+    'Systeemaudio is actief\nHet volume van de app geldt alleen voor deelnemersapparaten',
   'system_audio.desktop_only':
     'Alleen beschikbaar op computers met een Chromium-browser (Chrome, Edge enz.)',
   'system_audio.desktop_only_tip': 'Alleen beschikbaar op computers met een Chromium-browser',
@@ -1060,7 +1064,7 @@ const nl: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'De ontvangst van systeemaudio is na 2 uur beëindigd\nNeem opnieuw deel aan de kamer om verder te luisteren',
   'system_audio.device_limit':
-    'Systeemaudio ondersteunt maximaal {{count}} apparaten\nDe host telt mee',
+    'Systeemaudio ondersteunt maximaal {{count}} apparaten\nDit apparaat telt mee',
   'system_audio.device_limit_stopped':
     'Het delen van systeemaudio is gestopt\nEr zijn meer dan {{count}} apparaten verbonden',
   'system_audio.duration_limit_stopped':

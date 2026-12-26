@@ -485,9 +485,9 @@ const ur: Record<I18nKey, string> = {
     'اس ٹریک کی فائل بہت بڑی ہے اور شاید کچھ آلات پر نہ چلے۔',
   'chat.device_track_unavailable_system_message': 'یہ آلہ موجودہ ٹریک نہیں چلا سکتا۔',
   'chat.system_audio_started_system_message':
-    'سسٹم آڈیو شیئر ہونا شروع ہو گیا ہے۔ میزبان اور شرکا کے آلات کے درمیان معمولی تاخیر عام ہے۔ بازگشت سے بچنے کے لیے میزبان آلے کی آواز جتنا ممکن ہو کم رکھنے کا مشورہ ہے۔',
+    'سسٹم آڈیو شیئر ہونا شروع ہو گیا ہے۔ دوسرے آلات پر آواز معمولی تاخیر سے سنائی دیتی ہے۔ بازگشت سے بچنے کے لیے شیئر کرنے والے کمپیوٹر کی آواز جتنا ممکن ہو کم کریں۔',
   'chat.system_audio_stopped_system_message':
-    'سسٹم آڈیو شیئر ہونا بند ہو گیا ہے۔ میزبان اپنے آلے کی آواز دوبارہ بڑھا سکتا ہے تاکہ وہ پھر اسپیکر بن سکے۔',
+    'سسٹم آڈیو شیئر ہونا بند ہو گیا ہے۔ شیئر کرنے والے کمپیوٹر کی آواز دوبارہ بڑھائیں تاکہ وہ پھر اسپیکر بن سکے۔',
   'chat.remote_upload_limited_system_message':
     'فائل اپ لوڈ کی حد پوری ہو گئی\nدور کے شرکا کچھ دیر بعد دوبارہ کوشش کریں',
   'chat.remote_storage_quota_system_message':
@@ -678,7 +678,7 @@ const ur: Record<I18nKey, string> = {
     'کمرے کے مالک کی اجازت کی جانچ ہو رہی ہے\nکچھ دیر بعد دوبارہ کوشش کریں',
   'toast.host_checking': 'میزبان کی اجازت کی جانچ ہو رہی ہے\nکچھ دیر بعد دوبارہ کوشش کریں',
   'toast.system_audio_owner_required':
-    'آپ صرف اسی ٹیب سے آڈیو شیئر کر سکتے ہیں جس نے کمرہ کھولا تھا',
+    'صرف میزبان سسٹم آڈیو شیئر کر سکتا ہے\nوہ ٹیب استعمال کریں جس نے کمرہ کھولا تھا',
   'toast.host_setting_required': 'صرف میزبان یہ ترتیب بدل سکتا ہے',
   'toast.no_tracks': 'چلانے کے لیے کوئی ٹریک نہیں',
   'toast.add_media_to_play': 'میڈیا شامل کریں',
@@ -1011,23 +1011,28 @@ const ur: Record<I18nKey, string> = {
   'system_audio.sharing': 'سسٹم آڈیو شیئر ہو رہی ہے',
   'system_audio.receiving': 'سسٹم آڈیو موصول ہو رہی ہے',
   'system_audio.owner_active': '{{name}} سسٹم آڈیو شیئر کر رہے ہیں',
+  'system_audio.host_active': 'میزبان سسٹم آڈیو شیئر کر رہا ہے',
   'system_audio.owner_preparing': '{{name}} سسٹم آڈیو شیئر کرنے کی تیاری کر رہے ہیں',
   'system_audio.pro_preparing': 'سسٹم آڈیو شیئر کرنے کی تیاری ہو رہی ہے',
+  'system_audio.pro_releasing':
+    'آپ کی پچھلی شیئرنگ ابھی ختم ہو رہی ہے\nکچھ دیر بعد دوبارہ کوشش کریں',
   'system_audio.pro_publish_failed': 'سسٹم آڈیو شیئرنگ شروع نہیں ہو سکی',
-  'system_audio.coordinator_update_required':
-    'سسٹم آڈیو شیئر کرنے کے لیے کمرے کو چلانے والا آلہ اپ ڈیٹ کریں',
   'system_audio.connection_unstable':
     '{{name}} کا سسٹم آڈیو کنکشن غیر مستحکم ہے\nدوبارہ منسلک ہونے کی کوشش ہو رہی ہے',
   'system_audio.capture_denied': 'آڈیو شیئرنگ منسوخ کر دی گئی',
   'system_audio.no_audio_track': 'شیئرنگ ونڈو میں آڈیو آن نہیں تھی\nاسے آن کر کے دوبارہ کوشش کریں',
+  'system_audio.no_audio_window':
+    'اس ونڈو سے آڈیو حاصل نہیں ہو سکی\nبراؤزر ٹیب یا پوری اسکرین منتخب کریں',
   'system_audio.stop': 'شیئرنگ روکیں',
   'system_audio.stop_compact': 'روکیں',
   'system_audio.started':
-    'سسٹم آڈیو میں معمولی تاخیر ہو سکتی ہے\nاس آلے کی آواز جتنا ممکن ہو کم کریں',
+    'سسٹم آڈیو میں معمولی تاخیر ہو سکتی ہے\nاس کمپیوٹر کی آواز جتنا ممکن ہو کم کریں',
   'system_audio.stopped': 'سسٹم آڈیو شیئرنگ ختم ہو گئی\nپلے لسٹ دوبارہ چل رہی ہے',
   'system_audio.host_channel_locked': 'سسٹم آڈیو شیئر ہوتے وقت کردار نہیں بدلے جا سکتے',
   'system_audio.effects_guest_only':
     'سسٹم آڈیو فعال ہے\nآڈیو ایفیکٹس صرف شرکا کے آلات پر لاگو ہوتے ہیں',
+  'system_audio.volume_guest_only':
+    'سسٹم آڈیو فعال ہے\nایپ کی آواز صرف شرکا کے آلات پر لاگو ہوتی ہے',
   'system_audio.desktop_only':
     'صرف Chromium پر مبنی براؤزر (Chrome، Edge وغیرہ) استعمال کرنے والے کمپیوٹرز پر دستیاب ہے',
   'system_audio.desktop_only_tip':
@@ -1037,7 +1042,7 @@ const ur: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'سسٹم آڈیو کی وصولی 2 گھنٹے بعد ختم ہو گئی\nسننا جاری رکھنے کے لیے کمرے میں دوبارہ شامل ہوں',
   'system_audio.device_limit':
-    'سسٹم آڈیو زیادہ سے زیادہ {{count}} آلات کے ساتھ استعمال ہو سکتی ہے\nاس تعداد میں میزبان بھی شامل ہے',
+    'سسٹم آڈیو زیادہ سے زیادہ {{count}} آلات کے ساتھ استعمال ہو سکتی ہے\nاس تعداد میں یہ آلہ بھی شامل ہے',
   'system_audio.device_limit_stopped': 'سسٹم آڈیو شیئرنگ رک گئی\n{{count}} سے زیادہ آلات منسلک ہیں',
   'system_audio.duration_limit_stopped': 'سسٹم آڈیو شیئرنگ 2 گھنٹے بعد\nخودکار طور پر ختم ہو گئی',
 

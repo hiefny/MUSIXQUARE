@@ -428,6 +428,16 @@ function updateTrackSubtitle(item: TrackMeta | null): void {
   );
 }
 
+/** The playlist's note says which side of the share this device is on, like the title. */
+function syncSystemAudioPlaylistNote(): void {
+  const label = getUiElement('system-audio-playlist-note')?.querySelector('[data-i18n]');
+  if (!label) return;
+  const receiving = getState('player.currentTrackMeta')?.name === 'system-audio-receiving';
+  const key: I18nKey = receiving ? 'system_audio.receiving' : 'system_audio.sharing';
+  label.setAttribute('data-i18n', key);
+  label.textContent = t(key);
+}
+
 /** Refresh the track title and its source metadata row. */
 function refreshTrackTitle(): void {
   // From the moment this device's share holds live audio until it is on, the
@@ -511,6 +521,18 @@ function onVolInput(val: number): void {
   bus.emit('audio:set-volume', val / 100);
 }
 
+/**
+ * While this device shares system audio, its own output is cut and the volume
+ * reaches the participants alone, through settings sync. The host is told so
+ * instead of reading a volume that nothing here follows. With sync off the
+ * volume stays this device's own and applies once the share ends.
+ */
+function volumeChangeMessage(message: string): string {
+  return isPlaybackModeSystemAudio() && isSystemAudioCaptureActive() && isSettingsSyncEnabled()
+    ? t('system_audio.volume_guest_only')
+    : message;
+}
+
 function onVolChange(val: number): void {
   if (isSynchronizedVolumeLocked()) {
     syncVolumeSlider();
@@ -523,7 +545,7 @@ function onVolChange(val: number): void {
     // there the slider can only turn YouTube off.
     IS_IPHONE && percent > 0 && isPlaybackModeYouTube()
       ? t('common.youtube_device_volume')
-      : t('common.volume_percent', { val: percent }),
+      : volumeChangeMessage(t('common.volume_percent', { val: percent })),
   );
   if (isSettingsSyncEnabled() && canPublishSynchronizedSettings()) {
     bus.emit('settings-sync:publish-local');
@@ -541,11 +563,11 @@ function toggleMute(): void {
   if (masterVolume > 0) {
     _preMuteVolume = masterVolume;
     bus.emit('audio:set-volume', 0);
-    showToast(t('common.muted'));
+    showToast(volumeChangeMessage(t('common.muted')));
   } else {
     bus.emit('audio:set-volume', _preMuteVolume || 0.5);
     const newVol = _preMuteVolume || 0.5;
-    showToast(t('common.volume_percent', { val: Math.round(newVol * 100) }));
+    showToast(volumeChangeMessage(t('common.volume_percent', { val: Math.round(newVol * 100) })));
   }
   if (isSettingsSyncEnabled() && canPublishSynchronizedSettings()) {
     bus.emit('settings-sync:publish-local');
@@ -756,8 +778,12 @@ function openMediaSourcePopup(focusFirstAction = true): void {
 function showProSystemAudioOwnerToast(): void {
   const view = getProSystemAudioViewState();
   const name = getProSystemAudioOwnerDisplayName();
-  if (view.localRequestPending || (view.isLocalOwner && view.phase === 'preparing')) {
+  if (view.localRequestPending) {
     showToast(t('system_audio.pro_preparing'));
+  } else if (view.isLocalOwner && view.phase !== 'idle') {
+    // This device shares nothing, so the lease is one it ended and the room
+    // has not heard the end of yet.
+    showToast(t('system_audio.pro_releasing'));
   } else if (name && view.phase === 'preparing') {
     showToast(t('system_audio.owner_preparing', { name }));
   } else if (name && view.phase === 'live') {
@@ -844,7 +870,7 @@ function syncMediaSourceButtonAuthority(): void {
       mediaBtn,
       enabled
         ? null
-        : isPlaybackModeSystemAudio()
+        : id === 'btn-media-source' && isPlaybackModeSystemAudio()
           ? t('system_audio.sharing')
           : roomCapabilityFeedbackTip('media.add'),
     );
@@ -1695,7 +1721,8 @@ export function initPlayerControls(): void {
           return;
         }
       } else if (!canStopLocalSystemAudio()) {
-        showRoomCapabilityRequired('system-audio.publish');
+        // The press asked for media, not to share, so name what blocks it.
+        showToast(t('system_audio.host_active'));
         return;
       }
       bus.emit('system-audio:stop');
@@ -1742,6 +1769,13 @@ export function initPlayerControls(): void {
       showRoomCapabilityRequired('system-audio.publish');
       return;
     }
+    if (isSystemAudioCaptureActive()) {
+      // This device already shares (the picker opened from the playlist's
+      // add button). The capture refuses a second start without a word, so
+      // close the picker, as a press here always has.
+      closeMediaSourcePopup();
+      return;
+    }
     if (isProRoom) {
       const view = getProSystemAudioViewState();
       if (view.localRequestPending || (view.initialized && view.phase !== 'idle')) {
@@ -1749,20 +1783,13 @@ export function initPlayerControls(): void {
         return;
       }
       if (!canPublishProSystemAudioWithCurrentCoordinator()) {
-        showToast(t('system_audio.coordinator_update_required'));
+        showToast(t('system_audio.pro_publish_failed'));
         return;
       }
     }
     if (canCaptureSystemAudio()) {
-      if (!isProRoom && !hasSystemAudioDeviceCapacity()) {
+      if (!hasSystemAudioDeviceCapacity()) {
         showToast(t('system_audio.device_limit', { count: MAX_SYSTEM_AUDIO_DEVICES }));
-        return;
-      }
-      if (!isProRoom && isSystemAudioCaptureActive()) {
-        // This device already shares (the picker opened from the playlist's
-        // add button). The capture refuses a second start without a word, so
-        // close the picker, as a press here always has.
-        closeMediaSourcePopup();
         return;
       }
       // The capture calls getDisplayMedia, and in a PRO room begins the
@@ -2403,7 +2430,9 @@ export function initPlayerControls(): void {
   // Metadata update (track title in player UI)
   _busScope.on('state:player.currentTrackMeta', () => {
     refreshTrackTitle();
+    syncSystemAudioPlaylistNote();
   });
+  syncSystemAudioPlaylistNote();
   _busScope.on('state:files.current', refreshTrackTitle);
 
   // Sync display update. Automatic clock correction continues internally;

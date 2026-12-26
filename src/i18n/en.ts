@@ -486,9 +486,9 @@ const en: Record<I18nKey, string> = {
     'This track has a very large file size and may not play on some devices.',
   'chat.device_track_unavailable_system_message': "This device can't play the current track.",
   'chat.system_audio_started_system_message':
-    "System audio sharing has started. A slight latency between host and participant devices is normal. Lower the host device's volume as far as possible to avoid echoes.",
+    'System audio sharing has started. Other devices play it with a slight delay. To avoid echoes, lower the volume of the computer that is sharing as far as possible.',
   'chat.system_audio_stopped_system_message':
-    'System audio sharing has ended. Host, please turn your volume back up so your device can act as a speaker again.',
+    'System audio sharing has ended. Turn the volume of the computer that was sharing back up so it can act as a speaker again.',
   'chat.remote_upload_limited_system_message':
     'File upload limit reached\nRemote participants should try again later',
   'chat.remote_storage_quota_system_message':
@@ -675,7 +675,8 @@ const en: Record<I18nKey, string> = {
     'Checking administrator permissions\nPlease try again in a moment',
   'toast.room_owner_checking': 'Checking room owner permission\nPlease try again in a moment',
   'toast.host_checking': 'Checking host permission\nPlease try again in a moment',
-  'toast.system_audio_owner_required': 'You can only share audio from the tab that opened the room',
+  'toast.system_audio_owner_required':
+    'Only the host can share system audio\nUse the tab that opened the room',
   'toast.host_setting_required': 'Only the host can change this setting',
   'toast.no_tracks': 'No tracks to play',
   'toast.add_media_to_play': 'Please add media',
@@ -1002,23 +1003,27 @@ const en: Record<I18nKey, string> = {
   'system_audio.sharing': 'Sharing system audio',
   'system_audio.receiving': 'Receiving system audio',
   'system_audio.owner_active': '{{name}} is sharing system audio',
+  'system_audio.host_active': 'The host is sharing system audio',
   'system_audio.owner_preparing': '{{name}} is preparing to share system audio',
   'system_audio.pro_preparing': 'Preparing to share system audio',
+  'system_audio.pro_releasing': 'Your last share is still ending\nPlease try again in a moment',
   'system_audio.pro_publish_failed': "Couldn't start system audio sharing",
-  'system_audio.coordinator_update_required':
-    'Update the device managing this room to share system audio',
   'system_audio.connection_unstable':
     "{{name}}'s system audio connection is unstable\nTrying to reconnect",
   'system_audio.capture_denied': 'Audio sharing was cancelled',
   'system_audio.no_audio_track': 'Audio was off in the sharing window\nTurn it on and try again',
+  'system_audio.no_audio_window':
+    "Couldn't get audio from that window\nChoose a browser tab or the entire screen",
   'system_audio.stop': 'Stop sharing',
   'system_audio.stop_compact': 'Stop',
   'system_audio.started':
-    'System audio may have slight latency\nLower the source volume as much as possible',
+    "System audio may have slight latency\nLower this computer's volume as much as possible",
   'system_audio.stopped': 'System audio sharing ended\nResuming playlist',
   'system_audio.host_channel_locked': 'Cannot change roles during system audio sharing',
   'system_audio.effects_guest_only':
     'System audio active\nAudio effects apply to participant devices only',
+  'system_audio.volume_guest_only':
+    "System audio active\nThe app's volume applies to participant devices only",
   'system_audio.desktop_only':
     'Only available on computers using a Chromium-based browser (Chrome, Edge, etc.)',
   'system_audio.desktop_only_tip': 'Only available on computers using a Chromium-based browser',
@@ -1027,7 +1032,7 @@ const en: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'System audio reception ended after 2 hours\nRejoin the room to continue listening',
   'system_audio.device_limit':
-    'System audio supports up to {{count}} devices\nThis includes the host',
+    'System audio supports up to {{count}} devices\nThis device counts as one',
   'system_audio.device_limit_stopped':
     'System audio sharing stopped\nMore than {{count}} devices are connected',
   'system_audio.duration_limit_stopped': 'System audio sharing ended automatically\nafter 2 hours',

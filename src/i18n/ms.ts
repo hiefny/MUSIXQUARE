@@ -499,9 +499,9 @@ const ms: Record<I18nKey, string> = {
     'Saiz fail trek ini sangat besar dan mungkin tidak dapat dimainkan pada sesetengah peranti.',
   'chat.device_track_unavailable_system_message': 'Peranti ini tidak dapat memainkan trek semasa.',
   'chat.system_audio_started_system_message':
-    'Perkongsian audio sistem telah bermula. Sedikit kependaman antara peranti hos dan peserta adalah perkara biasa. Kami mengesyorkan agar kelantangan peranti hos dikecilkan seboleh mungkin untuk mengelakkan gema.',
+    'Perkongsian audio sistem telah bermula. Peranti lain memainkannya dengan sedikit kependaman. Untuk mengelakkan gema, kecilkan kelantangan komputer yang berkongsi seboleh mungkin.',
   'chat.system_audio_stopped_system_message':
-    'Perkongsian audio sistem telah tamat. Hos boleh menaikkan semula kelantangan supaya peranti hos berfungsi sebagai pembesar suara semula.',
+    'Perkongsian audio sistem telah tamat. Naikkan semula kelantangan komputer yang berkongsi tadi supaya berfungsi sebagai pembesar suara semula.',
   'chat.remote_upload_limited_system_message':
     'Had muat naik fail dicapai\nPeserta jarak jauh perlu cuba lagi kemudian',
   'chat.remote_storage_quota_system_message':
@@ -697,7 +697,7 @@ const ms: Record<I18nKey, string> = {
   'toast.room_owner_checking': 'Menyemak kebenaran pemilik bilik\nSila cuba lagi sebentar nanti',
   'toast.host_checking': 'Menyemak kebenaran hos\nSila cuba lagi sebentar nanti',
   'toast.system_audio_owner_required':
-    'Anda hanya boleh berkongsi audio daripada tab yang membuka bilik',
+    'Hanya hos boleh berkongsi audio sistem\nGunakan tab yang membuka bilik',
   'toast.host_setting_required': 'Hanya hos boleh mengubah tetapan ini',
   'toast.no_tracks': 'Tiada trek untuk dimainkan',
   'toast.add_media_to_play': 'Sila tambah media',
@@ -1037,24 +1037,29 @@ const ms: Record<I18nKey, string> = {
   'system_audio.sharing': 'Berkongsi Audio Sistem',
   'system_audio.receiving': 'Menerima Audio Sistem',
   'system_audio.owner_active': '{{name}} sedang berkongsi audio sistem',
+  'system_audio.host_active': 'Hos sedang berkongsi audio sistem',
   'system_audio.owner_preparing': '{{name}} sedang menyediakan perkongsian audio sistem',
   'system_audio.pro_preparing': 'Menyediakan perkongsian audio sistem',
+  'system_audio.pro_releasing':
+    'Perkongsian anda yang lalu masih ditamatkan\nSila cuba lagi sebentar nanti',
   'system_audio.pro_publish_failed': 'Tidak dapat memulakan perkongsian audio sistem',
-  'system_audio.coordinator_update_required':
-    'Kemas kini peranti yang menguruskan bilik ini untuk berkongsi audio sistem',
   'system_audio.connection_unstable':
     'Sambungan audio sistem {{name}} tidak stabil\nSedang cuba menyambung semula',
   'system_audio.capture_denied': 'Perkongsian audio dibatalkan',
   'system_audio.no_audio_track':
     'Audio tidak dihidupkan dalam tetingkap perkongsian\nHidupkannya dan cuba lagi',
+  'system_audio.no_audio_window':
+    'Audio tidak dapat diambil daripada tetingkap itu\nPilih tab pelayar atau seluruh skrin',
   'system_audio.stop': 'Hentikan Perkongsian',
   'system_audio.stop_compact': 'Henti',
   'system_audio.started':
-    'Audio sistem mungkin mengalami sedikit kependaman\nKecilkan kelantangan peranti ini seboleh mungkin',
+    'Audio sistem mungkin mengalami sedikit kependaman\nKecilkan kelantangan komputer ini seboleh mungkin',
   'system_audio.stopped': 'Perkongsian audio sistem telah tamat\nMenyambung semula senarai main',
   'system_audio.host_channel_locked': 'Peranan tidak boleh ditukar semasa audio sistem dikongsi',
   'system_audio.effects_guest_only':
     'Audio sistem aktif\nKesan audio hanya digunakan pada peranti peserta',
+  'system_audio.volume_guest_only':
+    'Audio sistem aktif\nKelantangan aplikasi hanya digunakan pada peranti peserta',
   'system_audio.desktop_only':
     'Hanya tersedia pada komputer yang menggunakan pelayar berasaskan Chromium (Chrome, Edge dan sebagainya)',
   'system_audio.desktop_only_tip':
@@ -1064,7 +1069,7 @@ const ms: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'Penerimaan audio sistem tamat selepas 2 jam\nSertai semula bilik untuk terus mendengar',
   'system_audio.device_limit':
-    'Audio sistem menyokong sehingga {{count}} peranti\nIni termasuk hos',
+    'Audio sistem menyokong sehingga {{count}} peranti\nIni termasuk peranti ini',
   'system_audio.device_limit_stopped':
     'Perkongsian audio sistem dihentikan\nLebih daripada {{count}} peranti disambungkan',
   'system_audio.duration_limit_stopped':

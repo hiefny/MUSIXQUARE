@@ -559,25 +559,30 @@ const de: Record<I18nKey, string> = {
   'system_audio.sharing': 'Systemaudio wird geteilt',
   'system_audio.receiving': 'Systemaudio wird empfangen',
   'system_audio.owner_active': '{{name}} teilt Systemaudio',
+  'system_audio.host_active': 'Der Host teilt Systemaudio',
   'system_audio.owner_preparing': '{{name}} bereitet die Systemaudio-Freigabe vor',
   'system_audio.pro_preparing': 'Systemaudio-Freigabe wird vorbereitet',
+  'system_audio.pro_releasing':
+    'Deine letzte Freigabe wird noch beendet\nBitte versuche es gleich noch einmal',
   'system_audio.pro_publish_failed': 'Systemaudio-Freigabe konnte nicht gestartet werden',
-  'system_audio.coordinator_update_required':
-    'Aktualisiere das Gerät, das diesen Raum verwaltet, um Systemaudio zu teilen',
   'system_audio.connection_unstable':
     'Die Systemaudio-Verbindung zu {{name}} ist instabil\nVerbindung wird wiederhergestellt',
   'system_audio.capture_denied': 'Audiofreigabe wurde abgebrochen',
   'system_audio.no_audio_track':
     'Audio war im Freigabefenster nicht aktiviert\nBitte aktivieren und erneut versuchen',
+  'system_audio.no_audio_window':
+    'Aus diesem Fenster kommt kein Ton\nWähle einen Browser-Tab oder den ganzen Bildschirm',
   'system_audio.stop': 'Freigabe stoppen',
   'system_audio.stop_compact': 'Stoppen',
   'system_audio.started':
-    'Systemaudio kann eine leichte Verzögerung haben\nStelle dieses Gerät so leise wie möglich',
+    'Systemaudio kann eine leichte Verzögerung haben\nStelle diesen Computer so leise wie möglich',
   'system_audio.stopped': 'Systemaudio-Freigabe beendet\nPlaylist wird fortgesetzt',
   'system_audio.host_channel_locked':
     'Rollen können während der Systemaudio-Freigabe nicht geändert werden',
   'system_audio.effects_guest_only':
     'Systemaudio wird geteilt\nEffekte werden nur auf den Geräten der Teilnehmer angewendet',
+  'system_audio.volume_guest_only':
+    'Systemaudio wird geteilt\nDie App-Lautstärke gilt nur für die Geräte der Teilnehmer',
   'system_audio.desktop_only':
     'Nur auf Computern mit Chromium-basiertem Browser verfügbar (Chrome, Edge usw.)',
   'system_audio.desktop_only_tip': 'Nur auf Computern mit Chromium-basiertem Browser verfügbar',
@@ -586,7 +591,7 @@ const de: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'Der Empfang von Systemaudio wurde nach 2 Stunden beendet\nTritt dem Raum erneut bei, um weiterzuhören',
   'system_audio.device_limit':
-    'Systemaudio unterstützt bis zu {{count}} Geräte\nDer Host zählt mit',
+    'Systemaudio unterstützt bis zu {{count}} Geräte\nDieses Gerät zählt mit',
   'system_audio.device_limit_stopped':
     'Systemaudio-Freigabe beendet\nMehr als {{count}} Geräte sind verbunden',
   'system_audio.duration_limit_stopped':
@@ -659,7 +664,7 @@ const de: Record<I18nKey, string> = {
     'Rechte des Raumbesitzers werden geprüft\nBitte versuche es gleich noch einmal',
   'toast.host_checking': 'Rechte des Hosts werden geprüft\nBitte versuche es gleich noch einmal',
   'toast.system_audio_owner_required':
-    'Audio kann nur über den Tab freigegeben werden, der den Raum geöffnet hat',
+    'Nur der Host kann Systemaudio teilen\nNutze den Tab, der den Raum geöffnet hat',
   'toast.host_setting_required': 'Nur der Host kann diese Einstellung ändern',
   'toast.no_tracks': 'Keine Titel zum Abspielen',
   'toast.add_media_to_play': 'Bitte Medien hinzufügen',
@@ -959,9 +964,9 @@ const de: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Dieses Gerät kann den aktuellen Titel nicht abspielen.',
   'chat.system_audio_started_system_message':
-    'Systemaudio-Freigabe gestartet. Eine leichte Verzögerung zwischen dem Host-Gerät und den Geräten der Teilnehmer ist normal. Um Echos zu vermeiden, sollte der Host die Lautstärke seines Geräts möglichst weit senken.',
+    'Systemaudio-Freigabe gestartet. Andere Geräte geben den Ton leicht verzögert wieder. Um Echos zu vermeiden, stelle den Computer, der freigibt, möglichst leise.',
   'chat.system_audio_stopped_system_message':
-    'Systemaudio-Freigabe beendet. Host, du kannst die Lautstärke wieder erhöhen, damit dein Gerät erneut als Lautsprecher dient.',
+    'Systemaudio-Freigabe beendet. Stelle den Computer, der freigegeben hat, wieder lauter, damit er erneut als Lautsprecher dient.',
   'chat.remote_upload_limited_system_message':
     'Upload-Limit für Dateien erreicht\nTeilnehmer aus anderen Netzwerken sollten es später erneut versuchen',
   'chat.remote_storage_quota_system_message':

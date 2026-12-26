@@ -556,26 +556,31 @@ const ptBr: Record<I18nKey, string> = {
   'system_audio.sharing': 'Compartilhando áudio do sistema',
   'system_audio.receiving': 'Recebendo áudio do sistema',
   'system_audio.owner_active': '{{name}} está compartilhando o áudio do sistema',
+  'system_audio.host_active': 'O anfitrião está compartilhando o áudio do sistema',
   'system_audio.owner_preparing':
     '{{name}} está se preparando para compartilhar o áudio do sistema',
   'system_audio.pro_preparing': 'Preparando o compartilhamento do áudio do sistema',
+  'system_audio.pro_releasing':
+    'Seu último compartilhamento ainda está sendo encerrado\nTente novamente em instantes',
   'system_audio.pro_publish_failed': 'Falha ao compartilhar o áudio do sistema',
-  'system_audio.coordinator_update_required':
-    'Atualize o dispositivo que gerencia esta sala para compartilhar o áudio do sistema',
   'system_audio.connection_unstable':
     'A conexão de áudio do sistema de {{name}} está instável\nTentando reconectar',
   'system_audio.capture_denied': 'Compartilhamento de áudio cancelado',
   'system_audio.no_audio_track':
     'O áudio não estava ativado na janela de compartilhamento\nAtive e tente novamente',
+  'system_audio.no_audio_window':
+    'Não foi possível obter áudio dessa janela\nEscolha uma aba do navegador ou a tela inteira',
   'system_audio.stop': 'Parar compartilhamento',
   'system_audio.stop_compact': 'Parar',
   'system_audio.started':
-    'O áudio do sistema pode ter um pouco de latência\nReduza ao máximo o volume deste dispositivo',
+    'O áudio do sistema pode ter um pouco de latência\nReduza ao máximo o volume deste computador',
   'system_audio.stopped': 'Compartilhamento de áudio do sistema encerrado\nRetomando a playlist',
   'system_audio.host_channel_locked':
     'Funções bloqueadas durante o compartilhamento do áudio do sistema',
   'system_audio.effects_guest_only':
     'Áudio do sistema ativo\nOs efeitos valem só para os participantes',
+  'system_audio.volume_guest_only':
+    'Áudio do sistema ativo\nO volume do app vale só para os dispositivos dos participantes',
   'system_audio.desktop_only':
     'Disponível apenas em computadores com navegador baseado no Chromium (Chrome, Edge etc.)',
   'system_audio.desktop_only_tip':
@@ -585,7 +590,7 @@ const ptBr: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'A recepção do áudio do sistema terminou após 2 horas\nEntre novamente na sala para continuar ouvindo',
   'system_audio.device_limit':
-    'O áudio do sistema funciona em até {{count}} dispositivos\nO anfitrião está incluído',
+    'O áudio do sistema funciona em até {{count}} dispositivos\nEste dispositivo está incluído',
   'system_audio.device_limit_stopped':
     'O compartilhamento de áudio do sistema foi encerrado\nHá mais de {{count}} dispositivos conectados',
   'system_audio.duration_limit_stopped':
@@ -655,7 +660,8 @@ const ptBr: Record<I18nKey, string> = {
   'toast.room_owner_checking':
     'Verificando a permissão do proprietário da sala\nTente novamente em instantes',
   'toast.host_checking': 'Verificando a permissão do anfitrião\nTente novamente em instantes',
-  'toast.system_audio_owner_required': 'Você só pode compartilhar áudio da aba que abriu a sala',
+  'toast.system_audio_owner_required':
+    'Só o anfitrião pode compartilhar o áudio do sistema\nUse a aba que abriu a sala',
   'toast.host_setting_required': 'Só o anfitrião pode alterar esta configuração',
   'toast.no_tracks': 'Não há faixas para reproduzir',
   'toast.add_media_to_play': 'Adicione mídia para reproduzir',
@@ -952,9 +958,9 @@ const ptBr: Record<I18nKey, string> = {
   'chat.device_track_unavailable_system_message':
     'Este dispositivo não consegue reproduzir a faixa atual.',
   'chat.system_audio_started_system_message':
-    'Compartilhamento de áudio do sistema iniciado. Um pequeno atraso entre o dispositivo do anfitrião e os dos participantes é normal. Para evitar eco, recomendamos diminuir ao máximo o volume do dispositivo do anfitrião.',
+    'Compartilhamento de áudio do sistema iniciado. Os outros dispositivos o reproduzem com um pequeno atraso. Para evitar eco, diminua ao máximo o volume do computador que está compartilhando.',
   'chat.system_audio_stopped_system_message':
-    'Compartilhamento de áudio do sistema encerrado. Anfitrião, aumente o volume novamente para que seu dispositivo volte a funcionar como alto-falante.',
+    'Compartilhamento de áudio do sistema encerrado. Aumente novamente o volume do computador que estava compartilhando para que ele volte a funcionar como alto-falante.',
   'chat.remote_upload_limited_system_message':
     'Limite de envio de arquivos atingido\nOs participantes remotos devem tentar novamente depois',
   'chat.remote_storage_quota_system_message':

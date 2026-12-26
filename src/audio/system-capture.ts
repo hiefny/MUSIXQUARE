@@ -265,9 +265,30 @@ function releaseProLeaseAttempt(attempt: ProLeaseAttempt | null): void {
   );
 }
 
+/**
+ * The browser rejects with NotAllowedError both when the person closes the
+ * share window and when the operating system blocks screen capture; Chromium
+ * tells the second one apart only in its message. Every other rejection is a
+ * failure, never a choice.
+ */
+function isShareWindowCancelled(error: unknown): boolean {
+  return (
+    error instanceof DOMException &&
+    error.name === 'NotAllowedError' &&
+    !/\bby system\b/i.test(error.message)
+  );
+}
+
+function showSystemAudioStartFailed(): void {
+  bus.emit('ui:show-toast', t('system_audio.pro_publish_failed'));
+}
+
+/** Without an error, the lease the room already holds refused the start. */
 function showProLeaseFailure(error?: unknown): void {
   const view = getProSystemAudioViewState();
-  const ownerName = getProSystemAudioOwnerDisplayName();
+  // This device can hold the lease itself: a start that just failed, or a share
+  // the room has not heard the end of yet. Never name this person as the sharer.
+  const ownerName = view.isLocalOwner ? null : getProSystemAudioOwnerDisplayName();
   if (view.phase === 'live' && ownerName) {
     bus.emit('ui:show-toast', t('system_audio.owner_active', { name: ownerName }));
     return;
@@ -276,20 +297,16 @@ function showProLeaseFailure(error?: unknown): void {
     bus.emit('ui:show-toast', t('system_audio.owner_preparing', { name: ownerName }));
     return;
   }
-  const code = error instanceof Error ? error.message : String(error ?? '');
-  if (code.includes('COORDINATOR_UPDATE_REQUIRED')) {
-    showProCoordinatorUpdateRequired();
+  if (error === undefined && view.isLocalOwner) {
+    bus.emit('ui:show-toast', t('system_audio.pro_releasing'));
     return;
   }
+  const code = error instanceof Error ? error.message : String(error ?? '');
   if (code.includes('DEVICE_LIMIT')) {
     showSystemAudioDeviceLimit();
     return;
   }
-  bus.emit('ui:show-toast', t('system_audio.pro_publish_failed'));
-}
-
-function showProCoordinatorUpdateRequired(): void {
-  bus.emit('ui:show-toast', t('system_audio.coordinator_update_required'));
+  showSystemAudioStartFailed();
 }
 
 function startSystemAudioShareLimitTimer(
@@ -438,14 +455,15 @@ export async function startSystemAudioCapture(): Promise<void> {
       return;
     }
     if (!canPublishProSystemAudioWithCurrentCoordinator()) {
-      showProCoordinatorUpdateRequired();
+      showSystemAudioStartFailed();
       return;
     }
   }
 
-  // The host counts as one device. Refuse before opening the native picker
-  // when four guests (five total devices) are already connected.
-  if (!isProRoom && !hasSystemAudioDeviceCapacity()) {
+  // The sharing device counts as one. Refuse before opening the native picker
+  // when five devices are already in the room. A PRO room's own lease answer
+  // still decides for a list this device believes to be small enough.
+  if (!hasSystemAudioDeviceCapacity()) {
     showSystemAudioDeviceLimit();
     return;
   }
@@ -476,6 +494,12 @@ export async function startSystemAudioCapture(): Promise<void> {
   let started = false;
   try {
     started = await attempt;
+  } catch (error) {
+    // The share window already closed on a chosen surface, so a setup that
+    // throws needs a word. The stop its caller emits says nothing once the
+    // capture is gone; a stop or a newer start owns the message instead.
+    if (startEpoch === _captureStartEpoch && !_capturedStream) showSystemAudioStartFailed();
+    throw error;
   } finally {
     // A PRO start that did not go live released the lease it asked for, and
     // the room holds that lease as preparing until it answers. A press before
@@ -574,7 +598,8 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
       return false;
     }
     log.warn('[SystemAudio] getDisplayMedia denied or failed:', e);
-    bus.emit('ui:show-toast', t('system_audio.capture_denied'));
+    if (isShareWindowCancelled(e)) bus.emit('ui:show-toast', t('system_audio.capture_denied'));
+    else showSystemAudioStartFailed();
     return false;
   }
 
@@ -623,7 +648,16 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
     releaseProLeaseAttempt(proLeaseAttempt);
     discardPendingCapture(stream);
     log.warn('[SystemAudio] No audio track');
-    bus.emit('ui:show-toast', t('system_audio.no_audio_track'));
+    // A window may offer no audio switch at all, so asking for it would only
+    // repeat the same failure.
+    bus.emit(
+      'ui:show-toast',
+      t(
+        selectedSurface === 'window'
+          ? 'system_audio.no_audio_window'
+          : 'system_audio.no_audio_track',
+      ),
+    );
     return false;
   }
 
@@ -720,7 +754,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
     if (!canPublishProSystemAudioWithCurrentCoordinator()) {
       discardSelectedCapture();
       releaseProLeaseAttempt(proLeaseAttempt);
-      showProCoordinatorUpdateRequired();
+      showSystemAudioStartFailed();
       return false;
     }
   }
@@ -787,7 +821,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
   if (isProRoom && !canPublishProSystemAudioWithCurrentCoordinator()) {
     discardSelectedCapture();
     releaseProLeaseAttempt(proLeaseAttempt);
-    showProCoordinatorUpdateRequired();
+    showSystemAudioStartFailed();
     return false;
   }
 
@@ -898,7 +932,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
       if (!isProRoom && !hasSystemAudioDeviceCapacity()) {
         showSystemAudioDeviceLimit();
       } else if (isProRoom && !proStillAuthorized) {
-        showProCoordinatorUpdateRequired();
+        showSystemAudioStartFailed();
       }
     }
     return false;
@@ -937,6 +971,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
       log.error('[SystemAudio] No analyser found');
       abortPreparedStart();
       if (isProRoom) releaseProLeaseAttempt(proLeaseAttempt);
+      showSystemAudioStartFailed();
       return false;
     }
     stereoUpmix.connect(analyser);
@@ -1035,14 +1070,7 @@ async function performSystemAudioCaptureStartWithSuspendedBroadcast(
       log.warn('[SystemAudio] PRO publication failed:', error);
       abortPreparedStart();
       releaseProLeaseAttempt(proLeaseAttempt);
-      if (
-        error instanceof Error &&
-        error.message === 'PRO_SYSTEM_AUDIO_COORDINATOR_UPDATE_REQUIRED'
-      ) {
-        showProCoordinatorUpdateRequired();
-      } else {
-        showProLeaseFailure(error);
-      }
+      showProLeaseFailure(error);
       return false;
     }
   } else {

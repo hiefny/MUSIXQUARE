@@ -474,9 +474,9 @@ const pa: Record<I18nKey, string> = {
   'chat.large_local_track_system_message': 'ਇਸ ਟਰੈਕ ਦੀ ਫ਼ਾਈਲ ਬਹੁਤ ਵੱਡੀ ਹੈ ਅਤੇ ਕੁਝ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਸ਼ਾਇਦ ਨਾ ਚੱਲੇ।',
   'chat.device_track_unavailable_system_message': 'ਇਹ ਡਿਵਾਈਸ ਮੌਜੂਦਾ ਟਰੈਕ ਨਹੀਂ ਚਲਾ ਸਕਦੀ।',
   'chat.system_audio_started_system_message':
-    'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਸ਼ੁਰੂ ਹੋ ਗਿਆ ਹੈ। ਹੋਸਟ ਅਤੇ ਭਾਗੀਦਾਰਾਂ ਦੀਆਂ ਡਿਵਾਈਸਾਂ ਵਿਚਕਾਰ ਥੋੜ੍ਹੀ ਦੇਰੀ ਆਮ ਗੱਲ ਹੈ। ਗੂੰਜ ਤੋਂ ਬਚਣ ਲਈ ਹੋਸਟ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਜਿੰਨੀ ਹੋ ਸਕੇ ਘਟਾਉਣ ਦੀ ਸਿਫ਼ਾਰਸ਼ ਕੀਤੀ ਜਾਂਦੀ ਹੈ।',
+    'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਸ਼ੁਰੂ ਹੋ ਗਿਆ ਹੈ। ਹੋਰ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਆਵਾਜ਼ ਥੋੜ੍ਹੀ ਦੇਰੀ ਨਾਲ ਸੁਣਾਈ ਦਿੰਦੀ ਹੈ। ਗੂੰਜ ਤੋਂ ਬਚਣ ਲਈ ਸਾਂਝਾ ਕਰ ਰਹੇ ਕੰਪਿਊਟਰ ਦੀ ਆਵਾਜ਼ ਜਿੰਨੀ ਹੋ ਸਕੇ ਘਟਾਓ।',
   'chat.system_audio_stopped_system_message':
-    'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਖ਼ਤਮ ਹੋ ਗਿਆ ਹੈ। ਹੋਸਟ ਹੁਣ ਆਪਣੀ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਮੁੜ ਵਧਾ ਸਕਦਾ ਹੈ, ਤਾਂ ਜੋ ਉਹ ਡਿਵਾਈਸ ਫਿਰ ਸਪੀਕਰ ਵਜੋਂ ਕੰਮ ਕਰੇ।',
+    'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਖ਼ਤਮ ਹੋ ਗਿਆ ਹੈ। ਸਾਂਝਾ ਕਰਨ ਵਾਲੇ ਕੰਪਿਊਟਰ ਦੀ ਆਵਾਜ਼ ਮੁੜ ਵਧਾਓ, ਤਾਂ ਜੋ ਉਹ ਫਿਰ ਸਪੀਕਰ ਵਜੋਂ ਕੰਮ ਕਰੇ।',
   'chat.remote_upload_limited_system_message':
     'ਫ਼ਾਈਲ ਅੱਪਲੋਡ ਦੀ ਹੱਦ ਪੂਰੀ ਹੋ ਗਈ ਹੈ\nਦੂਰੋਂ ਜੁੜੇ ਭਾਗੀਦਾਰ ਬਾਅਦ ਵਿੱਚ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਨ',
   'chat.remote_storage_quota_system_message':
@@ -652,7 +652,8 @@ const pa: Record<I18nKey, string> = {
   'toast.admin_permission_checking': 'ਪ੍ਰਬੰਧਕ ਇਜਾਜ਼ਤ ਦੀ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'toast.room_owner_checking': 'ਰੂਮ ਦੇ ਮਾਲਕ ਦੀ ਇਜਾਜ਼ਤ ਦੀ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'toast.host_checking': 'ਹੋਸਟ ਦੀ ਇਜਾਜ਼ਤ ਦੀ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
-  'toast.system_audio_owner_required': 'ਤੁਸੀਂ ਸਿਰਫ਼ ਉਸੇ ਟੈਬ ਤੋਂ ਆਡੀਓ ਸਾਂਝਾ ਕਰ ਸਕਦੇ ਹੋ ਜਿਸ ਨੇ ਰੂਮ ਖੋਲ੍ਹਿਆ ਸੀ',
+  'toast.system_audio_owner_required':
+    'ਸਿਰਫ਼ ਹੋਸਟ ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰ ਸਕਦਾ ਹੈ\nਉਹ ਟੈਬ ਵਰਤੋ ਜਿਸ ਨੇ ਰੂਮ ਖੋਲ੍ਹਿਆ ਸੀ',
   'toast.host_setting_required': 'ਇਹ ਸੈਟਿੰਗ ਸਿਰਫ਼ ਹੋਸਟ ਬਦਲ ਸਕਦਾ ਹੈ',
   'toast.no_tracks': 'ਚਲਾਉਣ ਲਈ ਕੋਈ ਟਰੈਕ ਨਹੀਂ ਹੈ',
   'toast.add_media_to_play': 'ਕਿਰਪਾ ਕਰਕੇ ਮੀਡੀਆ ਜੋੜੋ',
@@ -971,22 +972,25 @@ const pa: Record<I18nKey, string> = {
   'system_audio.sharing': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਹੋ ਰਿਹਾ ਹੈ',
   'system_audio.receiving': 'ਸਿਸਟਮ ਆਡੀਓ ਮਿਲ ਰਿਹਾ ਹੈ',
   'system_audio.owner_active': '{{name}} ਵੱਲੋਂ ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ',
+  'system_audio.host_active': 'ਹੋਸਟ ਵੱਲੋਂ ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ',
   'system_audio.owner_preparing': '{{name}} ਵੱਲੋਂ ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨ ਦੀ ਤਿਆਰੀ ਹੋ ਰਹੀ ਹੈ',
   'system_audio.pro_preparing': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨ ਦੀ ਤਿਆਰੀ ਹੋ ਰਹੀ ਹੈ',
+  'system_audio.pro_releasing': 'ਤੁਹਾਡਾ ਪਿਛਲਾ ਸਾਂਝਾਕਰਨ ਹਾਲੇ ਖ਼ਤਮ ਹੋ ਰਿਹਾ ਹੈ\nਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
   'system_audio.pro_publish_failed': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋ ਸਕਿਆ',
-  'system_audio.coordinator_update_required':
-    'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨ ਲਈ ਇਸ ਰੂਮ ਨੂੰ ਸੰਭਾਲ ਰਹੀ ਡਿਵਾਈਸ ਅੱਪਡੇਟ ਕਰੋ',
   'system_audio.connection_unstable':
     '{{name}} ਦਾ ਸਿਸਟਮ ਆਡੀਓ ਕਨੈਕਸ਼ਨ ਅਸਥਿਰ ਹੈ\nਮੁੜ ਕਨੈਕਟ ਕਰਨ ਦੀ ਕੋਸ਼ਿਸ਼ ਹੋ ਰਹੀ ਹੈ',
   'system_audio.capture_denied': 'ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਰੱਦ ਹੋ ਗਿਆ',
   'system_audio.no_audio_track': 'ਸਾਂਝਾ ਕਰਨ ਵਾਲੀ ਵਿੰਡੋ ਵਿੱਚ ਆਡੀਓ ਚਾਲੂ ਨਹੀਂ ਸੀ\nਇਸਨੂੰ ਚਾਲੂ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ',
+  'system_audio.no_audio_window': 'ਉਸ ਵਿੰਡੋ ਤੋਂ ਆਡੀਓ ਨਹੀਂ ਮਿਲ ਸਕਿਆ\nਬ੍ਰਾਊਜ਼ਰ ਟੈਬ ਜਾਂ ਪੂਰੀ ਸਕ੍ਰੀਨ ਚੁਣੋ',
   'system_audio.stop': 'ਸਾਂਝਾ ਕਰਨਾ ਰੋਕੋ',
   'system_audio.stop_compact': 'ਰੋਕੋ',
-  'system_audio.started': 'ਸਿਸਟਮ ਆਡੀਓ ਵਿੱਚ ਥੋੜ੍ਹੀ ਦੇਰੀ ਹੋ ਸਕਦੀ ਹੈ\nਇਸ ਡਿਵਾਈਸ ਦੀ ਆਵਾਜ਼ ਜਿੰਨੀ ਹੋ ਸਕੇ ਘਟਾਓ',
+  'system_audio.started': 'ਸਿਸਟਮ ਆਡੀਓ ਵਿੱਚ ਥੋੜ੍ਹੀ ਦੇਰੀ ਹੋ ਸਕਦੀ ਹੈ\nਇਸ ਕੰਪਿਊਟਰ ਦੀ ਆਵਾਜ਼ ਜਿੰਨੀ ਹੋ ਸਕੇ ਘਟਾਓ',
   'system_audio.stopped': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਮੁੱਕ ਗਿਆ\nਪਲੇਲਿਸਟ ਮੁੜ ਸ਼ੁਰੂ ਹੋ ਰਹੀ ਹੈ',
   'system_audio.host_channel_locked': 'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਹੋਣ ਵੇਲੇ ਭੂਮਿਕਾਵਾਂ ਨਹੀਂ ਬਦਲੀਆਂ ਜਾ ਸਕਦੀਆਂ',
   'system_audio.effects_guest_only':
     'ਸਿਸਟਮ ਆਡੀਓ ਚਾਲੂ ਹੈ\nਆਡੀਓ ਪ੍ਰਭਾਵ ਸਿਰਫ਼ ਭਾਗੀਦਾਰਾਂ ਦੀਆਂ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਲਾਗੂ ਹੁੰਦੇ ਹਨ',
+  'system_audio.volume_guest_only':
+    'ਸਿਸਟਮ ਆਡੀਓ ਚਾਲੂ ਹੈ\nਐਪ ਦੀ ਆਵਾਜ਼ ਸਿਰਫ਼ ਭਾਗੀਦਾਰਾਂ ਦੀਆਂ ਡਿਵਾਈਸਾਂ ਉੱਤੇ ਲਾਗੂ ਹੁੰਦੀ ਹੈ',
   'system_audio.desktop_only':
     'ਸਿਰਫ਼ Chromium-ਆਧਾਰਿਤ ਬ੍ਰਾਊਜ਼ਰ (Chrome, Edge ਆਦਿ) ਵਰਤਣ ਵਾਲੇ ਕੰਪਿਊਟਰਾਂ ਉੱਤੇ ਉਪਲਬਧ',
   'system_audio.desktop_only_tip': 'ਸਿਰਫ਼ Chromium-ਆਧਾਰਿਤ ਬ੍ਰਾਊਜ਼ਰ ਵਰਤਣ ਵਾਲੇ ਕੰਪਿਊਟਰਾਂ ਉੱਤੇ ਉਪਲਬਧ',
@@ -994,7 +998,7 @@ const pa: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     '2 ਘੰਟਿਆਂ ਬਾਅਦ ਸਿਸਟਮ ਆਡੀਓ ਮਿਲਣਾ ਬੰਦ ਹੋ ਗਿਆ\nਸੁਣਨਾ ਜਾਰੀ ਰੱਖਣ ਲਈ ਰੂਮ ਵਿੱਚ ਦੁਬਾਰਾ ਸ਼ਾਮਲ ਹੋਵੋ',
   'system_audio.device_limit':
-    'ਸਿਸਟਮ ਆਡੀਓ ਵੱਧ ਤੋਂ ਵੱਧ {{count}} ਡਿਵਾਈਸਾਂ ਨੂੰ ਸਮਰਥਨ ਦਿੰਦਾ ਹੈ\nਇਸ ਵਿੱਚ ਹੋਸਟ ਡਿਵਾਈਸ ਵੀ ਸ਼ਾਮਲ ਹੈ',
+    'ਸਿਸਟਮ ਆਡੀਓ ਵੱਧ ਤੋਂ ਵੱਧ {{count}} ਡਿਵਾਈਸਾਂ ਨੂੰ ਸਮਰਥਨ ਦਿੰਦਾ ਹੈ\nਇਸ ਵਿੱਚ ਇਹ ਡਿਵਾਈਸ ਵੀ ਸ਼ਾਮਲ ਹੈ',
   'system_audio.device_limit_stopped':
     'ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ ਰੁਕ ਗਿਆ\n{{count}} ਤੋਂ ਵੱਧ ਡਿਵਾਈਸਾਂ ਜੁੜੀਆਂ ਹੋਈਆਂ ਹਨ',
   'system_audio.duration_limit_stopped': '2 ਘੰਟਿਆਂ ਬਾਅਦ ਸਿਸਟਮ ਆਡੀਓ ਸਾਂਝਾ ਕਰਨਾ\nਆਪਣੇ ਆਪ ਮੁੱਕ ਗਿਆ',

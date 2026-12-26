@@ -495,9 +495,9 @@ const fi: Record<I18nKey, string> = {
     'Tiedosto on erittäin suuri, eikä kappale välttämättä toistu kaikilla laitteilla.',
   'chat.device_track_unavailable_system_message': 'Tämä laite ei voi toistaa nykyistä kappaletta.',
   'chat.system_audio_started_system_message':
-    'Järjestelmän äänen jakaminen aloitettiin. Pieni viive isäntälaitteen ja osallistujien laitteiden välillä on normaalia. Kaikumisen välttämiseksi isäntälaitteen äänenvoimakkuus kannattaa säätää mahdollisimman pieneksi.',
+    'Järjestelmän äänen jakaminen aloitettiin. Muut laitteet toistavat äänen pienellä viiveellä. Kaikumisen välttämiseksi säädä jakavan tietokoneen äänenvoimakkuus mahdollisimman pieneksi.',
   'chat.system_audio_stopped_system_message':
-    'Järjestelmän äänen jakaminen päättyi. Isäntä voi taas lisätä äänenvoimakkuutta, jotta isäntälaite voi toimia kaiuttimena.',
+    'Järjestelmän äänen jakaminen päättyi. Lisää jakaneen tietokoneen äänenvoimakkuutta, jotta se voi taas toimia kaiuttimena.',
   'chat.remote_upload_limited_system_message':
     'Tiedostojen lähetysraja täyttyi\nEtäosallistujien kannattaa yrittää myöhemmin uudelleen',
   'chat.remote_storage_quota_system_message':
@@ -686,7 +686,8 @@ const fi: Record<I18nKey, string> = {
   'toast.room_owner_checking':
     'Tarkistetaan huoneen omistajan oikeuksia\nYritä hetken kuluttua uudelleen',
   'toast.host_checking': 'Tarkistetaan isännän oikeuksia\nYritä hetken kuluttua uudelleen',
-  'toast.system_audio_owner_required': 'Voit jakaa ääntä vain välilehdeltä, joka avasi huoneen',
+  'toast.system_audio_owner_required':
+    'Vain isäntä voi jakaa järjestelmän ääntä\nKäytä välilehteä, joka avasi huoneen',
   'toast.host_setting_required': 'Vain isäntä voi muuttaa tätä asetusta',
   'toast.no_tracks': 'Ei toistettavia kappaleita',
   'toast.add_media_to_play': 'Lisää mediaa',
@@ -1021,24 +1022,29 @@ const fi: Record<I18nKey, string> = {
   'system_audio.sharing': 'Järjestelmän ääntä jaetaan',
   'system_audio.receiving': 'Järjestelmän ääntä vastaanotetaan',
   'system_audio.owner_active': '{{name}} jakaa järjestelmän ääntä',
+  'system_audio.host_active': 'Isäntä jakaa järjestelmän ääntä',
   'system_audio.owner_preparing': '{{name}} valmistelee järjestelmän äänen jakamista',
   'system_audio.pro_preparing': 'Valmistellaan järjestelmän äänen jakamista',
+  'system_audio.pro_releasing':
+    'Edellinen jakosi on vielä päättymässä\nYritä hetken kuluttua uudelleen',
   'system_audio.pro_publish_failed': 'Järjestelmän äänen jakamista ei voitu aloittaa',
-  'system_audio.coordinator_update_required':
-    'Päivitä tätä huonetta hallitseva laite, jotta voit jakaa järjestelmän ääntä',
   'system_audio.connection_unstable':
     'Käyttäjän {{name}} yhteys järjestelmän äänen jakamiseen on epävakaa\nYhdistetään uudelleen',
   'system_audio.capture_denied': 'Äänen jakaminen peruutettiin',
   'system_audio.no_audio_track':
     'Ääni ei ollut käytössä jakoikkunassa\nOta se käyttöön ja yritä uudelleen',
+  'system_audio.no_audio_window':
+    'Tästä ikkunasta ei saatu ääntä\nValitse selaimen välilehti tai koko näyttö',
   'system_audio.stop': 'Lopeta jakaminen',
   'system_audio.stop_compact': 'Lopeta',
   'system_audio.started':
-    'Järjestelmän äänessä voi olla pieni viive\nSäädä tämä laite mahdollisimman hiljaiselle',
+    'Järjestelmän äänessä voi olla pieni viive\nSäädä tämä tietokone mahdollisimman hiljaiselle',
   'system_audio.stopped': 'Järjestelmän äänen jakaminen päättyi\nJatketaan soittolistaa',
   'system_audio.host_channel_locked': 'Rooleja ei voi vaihtaa järjestelmän äänen jakamisen aikana',
   'system_audio.effects_guest_only':
     'Järjestelmän ääni on käytössä\nÄänitehosteet vaikuttavat vain osallistujien laitteisiin',
+  'system_audio.volume_guest_only':
+    'Järjestelmän ääni on käytössä\nSovelluksen äänenvoimakkuus vaikuttaa vain osallistujien laitteisiin',
   'system_audio.desktop_only':
     'Käytettävissä vain tietokoneilla, joissa on Chromium-pohjainen selain (Chrome, Edge jne.)',
   'system_audio.desktop_only_tip':
@@ -1048,7 +1054,7 @@ const fi: Record<I18nKey, string> = {
   'system_audio.remote_receive_limit':
     'Järjestelmän äänen vastaanotto päättyi 2 tunnin kuluttua\nJatka kuuntelua liittymällä huoneeseen uudelleen',
   'system_audio.device_limit':
-    'Järjestelmän ääni tukee enintään {{count}} laitetta\nMäärä sisältää isännän',
+    'Järjestelmän ääni tukee enintään {{count}} laitetta\nMäärä sisältää tämän laitteen',
   'system_audio.device_limit_stopped':
     'Järjestelmän äänen jakaminen lopetettiin\nYhdistettyjä laitteita on yli {{count}}',
   'system_audio.duration_limit_stopped':

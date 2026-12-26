@@ -446,6 +446,82 @@ describe('Dialog System', () => {
       await expect(promise).resolves.toEqual({ action: 'ok', inputValue: '87654321' });
     });
 
+    it('puts a pasted part of the PIN at the caret and ignores text without digits', async () => {
+      const { showDialog } = await import('../dialog.ts');
+      const promise = showDialog({
+        title: 'Room password',
+        inputField: { maxLength: 8, inputMode: 'numeric', splitEvery: 4 },
+      });
+      vi.advanceTimersByTime(10);
+      const [first, second] = document.querySelectorAll<HTMLInputElement>('.dialog-input-segment');
+      const values = () => [first!.value, second!.value];
+      const pasteInto = (input: HTMLInputElement, text: string, start: number, end = start) => {
+        input.focus();
+        input.setSelectionRange(start, end);
+        const paste = new Event('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(paste, 'clipboardData', { value: { getData: () => text } });
+        input.dispatchEvent(paste);
+        expect(paste.defaultPrevented).toBe(true);
+      };
+
+      first!.value = '1234';
+      pasteInto(second!, '5678', 0);
+      expect(values()).toEqual(['1234', '5678']);
+      pasteInto(second!, 'musixquare', 4);
+      expect(values()).toEqual(['1234', '5678']);
+      // Over selected digits it replaces them, and a full PIN fills both.
+      pasteInto(second!, '99', 0, 2);
+      expect(values()).toEqual(['1234', '9978']);
+      pasteInto(second!, '8765-4321', 4);
+      expect(values()).toEqual(['8765', '4321']);
+      // What one segment cannot hold runs on into the next.
+      first!.value = '12';
+      second!.value = '';
+      pasteInto(first!, '3456', 2);
+      expect(values()).toEqual(['1234', '56']);
+      expect(document.activeElement).toBe(second);
+
+      document.getElementById('btn-dialog-ok')?.click();
+      vi.advanceTimersByTime(10);
+      await expect(promise).resolves.toEqual({ action: 'ok', inputValue: '123456' });
+    });
+
+    it('takes the digits of any script into the split PIN', async () => {
+      const { showDialog } = await import('../dialog.ts');
+      const promise = showDialog({
+        title: 'Room password',
+        inputField: { maxLength: 8, inputMode: 'numeric', splitEvery: 4 },
+      });
+      vi.advanceTimersByTime(10);
+      const [first, second] = document.querySelectorAll<HTMLInputElement>('.dialog-input-segment');
+
+      const key = new InputEvent('beforeinput', { data: '\u0967', cancelable: true });
+      first!.dispatchEvent(key);
+      expect(key.defaultPrevented).toBe(false);
+      const letter = new InputEvent('beforeinput', { data: 'a', cancelable: true });
+      first!.dispatchEvent(letter);
+      expect(letter.defaultPrevented).toBe(true);
+      first!.value = '\u0967\u0968\u0969\u096a';
+      first!.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+      expect(first!.value).toBe('1234');
+
+      // Text an IME still composes stays as it is until the composition ends.
+      second!.value = '\uff15\uff16\uff17\uff18';
+      second!.dispatchEvent(new InputEvent('input', { isComposing: true, bubbles: true }));
+      expect(second!.value).toBe('\uff15\uff16\uff17\uff18');
+      second!.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+      expect(second!.value).toBe('5678');
+
+      const paste = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(paste, 'clipboardData', {
+        value: { getData: () => '\u06f8\u06f7\u06f6\u06f5-\u06f4\u06f3\u06f2\u06f1' },
+      });
+      first!.dispatchEvent(paste);
+      document.getElementById('btn-dialog-ok')?.click();
+      vi.advanceTimersByTime(10);
+      await expect(promise).resolves.toEqual({ action: 'ok', inputValue: '87654321' });
+    });
+
     it('preserves significant whitespace when an input policy asks for it', async () => {
       const { showDialog } = await import('../dialog.ts');
       const validator = vi.fn(() => null);

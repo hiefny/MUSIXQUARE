@@ -465,7 +465,7 @@ export function animateTransition(callback: () => void, options: TransitionOptio
       return;
     }
     // After the caller's code, as a batched change: applied at once here, a
-    // join area shown first would let its caller's focus() open the iOS
+    // field shown first would let its caller's focus() open the iOS
     // keyboard only when a fade happens to run.
     if (running.inPlace.push(callback) === 1) {
       Promise.resolve()

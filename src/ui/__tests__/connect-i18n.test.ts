@@ -185,7 +185,7 @@ beforeEach(() => {
       <button type="button" class="room-password-toggle" id="room-password-toggle">
         <span class="room-password-toggle-knob"></span>
       </button>
-      <span id="room-password-code"></span>
+      <button type="button" id="room-password-code" aria-hidden="true" disabled></button>
       <span class="sr-only" id="room-password-status"></span>
       <button type="button" class="room-password-refresh" id="room-password-refresh">
         <svg><path d="refresh"></path></svg>
@@ -253,7 +253,7 @@ async function startHostSessionWithQR(): Promise<HTMLButtonElement> {
   setState('network.sessionCode', '123456');
   setState('setup.sessionStarted', true);
   await vi.waitFor(() => {
-    expect(document.querySelectorAll('.btn-copy-invite-link')).toHaveLength(2);
+    expect(document.querySelectorAll('.qr-svg + .btn-copy-invite-link')).toHaveLength(2);
   });
   return document.querySelector<HTMLButtonElement>('.btn-copy-invite-link')!;
 }
@@ -811,7 +811,7 @@ describe('connect signaling health status', () => {
     expect(getState('network.sessionCode')).toBe('123456');
   });
 
-  it('restores focus when QR refresh replaces an in-flight recovery trigger', async () => {
+  it('keeps a focused in-flight recovery trigger while its QR is drawn again', async () => {
     const originalButton = await startHostSessionWithQR();
     setState('network.signalingHealth', {
       status: 'exhausted',
@@ -831,13 +831,32 @@ describe('connect signaling health status', () => {
     originalButton.click();
     await vi.waitFor(() => expect(mockedRetryPeerSignalingConnection).toHaveBeenCalledOnce());
 
+    const area = originalButton.parentElement!;
+    area.querySelector('.qr-svg')!.remove();
     bus.emit('ui:connect-tab-opened');
-    await vi.waitFor(() => {
-      const replacement = document.querySelector<HTMLButtonElement>('.btn-copy-invite-link');
-      expect(replacement).not.toBe(originalButton);
-      expect(document.activeElement).toBe(replacement);
-      expect(replacement?.getAttribute('aria-disabled')).toBe('true');
-    });
+    expect(document.activeElement).toBe(originalButton);
+    await vi.waitFor(() => expect(area.querySelector('.qr-svg')).not.toBeNull());
+    expect(area.querySelectorAll('.btn-copy-invite-link')).toHaveLength(1);
+    expect(document.activeElement).toBe(originalButton);
+    expect(originalButton.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('fades the QR and code only on the host whose room nobody new can join', async () => {
+    await startHostSessionWithQR();
+    const paused = () => document.documentElement.classList.contains('room-invites-paused');
+    expect(paused()).toBe(false);
+
+    setState('network.signalingHealth', { status: 'exhausted', attempt: 0, maxAttempts: 5 });
+    expect(paused()).toBe(true);
+
+    // A guest's own lost link says nothing about the room.
+    setState('network.appRole', 'guest');
+    expect(paused()).toBe(false);
+
+    setState('network.appRole', 'host');
+    expect(paused()).toBe(true);
+    setState('network.signalingHealth', { status: 'recovered', attempt: 0, maxAttempts: 5 });
+    expect(paused()).toBe(false);
   });
 
   it('keeps the same recovery action available to a PRO room member', async () => {
@@ -892,6 +911,10 @@ describe('connect signaling health status', () => {
     });
     expect(document.getElementById('signaling-recovery-overlay')?.classList.contains('show')).toBe(
       true,
+    );
+    // Not the host's words: this member's own device lost its way.
+    expect(document.getElementById('signaling-recovery-message')?.textContent).toBe(
+      '이 기기가 연결 서버에 연결되지 않아요.\n인터넷 연결을 확인해 주세요.',
     );
   });
 
@@ -1091,6 +1114,11 @@ describe('connect i18n refresh', () => {
       expect(messages()).toEqual(Array(2).fill('QR 코드 생성 중...'));
       await vi.dynamicImportSettled();
       expect(messages()).toEqual(Array(2).fill('QR 코드를 불러올 수 없어요'));
+      // The link needs no QR.
+      const copy = document.querySelectorAll<HTMLButtonElement>('.btn-copy-invite-link');
+      expect(copy).toHaveLength(2);
+      copy[0]!.click();
+      expect(mockedCopyTextToClipboard).toHaveBeenCalledWith(`${location.origin}/123456`);
       setLanguageMode('en');
       expect(messages()).toEqual(Array(2).fill("Couldn't load the QR code"));
     } finally {
@@ -1104,6 +1132,44 @@ describe('connect i18n refresh', () => {
       Array(2).fill('Invite QR code'),
     );
     expect(messages()).toEqual([]);
+
+    // A drawn QR stays when its tab opens again, and gives way to a new code.
+    const drawn = document.querySelector('.qr-svg');
+    bus.emit('ui:connect-tab-opened');
+    expect(document.querySelector('.qr-svg')).toBe(drawn);
+    setState('network.sessionCode', '654321');
+    await vi.dynamicImportSettled();
+    expect(document.querySelectorAll('.qr-svg')).toHaveLength(2);
+    expect(document.querySelector('.qr-svg')).not.toBe(drawn);
+  });
+
+  it('draws both invite QRs when only the first encoder load fails', async () => {
+    // Fresh modules: an earlier test may have loaded the encoder.
+    vi.resetModules();
+    let attempts = 0;
+    vi.doMock('qrcode', () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('chunk unavailable');
+      return { default: { toString: async () => '<svg><path d="M0 0h1v1z"/></svg>' } };
+    });
+    try {
+      const state = await import('../../core/state.ts');
+      const connect = await import('../connect.ts');
+      state.setState('network.appRole', 'host');
+      state.setState('network.sessionCode', '123456');
+      state.setState('setup.sessionStarted', true);
+      connect.initConnect();
+
+      await vi.waitFor(() =>
+        expect(document.querySelector('#desktop-qr-container .qr-svg')).not.toBeNull(),
+      );
+      expect(document.querySelector('#qr-container .qr-svg')).not.toBeNull();
+      expect(document.querySelectorAll('.qr-placeholder')).toHaveLength(0);
+      expect(attempts).toBe(2);
+    } finally {
+      vi.doUnmock('qrcode');
+      vi.resetModules();
+    }
   });
 
   it('keeps generated QR placeholders translatable', () => {
@@ -4842,8 +4908,9 @@ describe('Standard-room owner PIN controls', () => {
     );
     await vi.waitFor(() => expect(showToast).toHaveBeenCalledWith(t('pro.pin_enabled')));
 
-    const code = () => document.getElementById('room-password-code')!;
+    const code = () => document.getElementById('room-password-code') as HTMLButtonElement;
     expect(code().textContent).toBe('••••-••••');
+    expect(code().disabled).toBe(true);
     expect(pencil().hidden).toBe(false);
     expect(pencil().getAttribute('aria-label')).toBe(t('connect.room_password_show'));
     expect(pencil().hasAttribute('aria-pressed')).toBe(false);
@@ -4852,6 +4919,11 @@ describe('Standard-room owner PIN controls', () => {
     pencil().click();
     expect(code().textContent).toBe('5566-7788');
     expect(code().getAttribute('aria-hidden')).toBe('false');
+    code().click();
+    expect(mockedCopyTextToClipboard).toHaveBeenCalledExactlyOnceWith('55667788');
+    await vi.waitFor(() =>
+      expect(showToast).toHaveBeenLastCalledWith(t('connect.room_password_copied')),
+    );
     expect(pencil().getAttribute('aria-label')).toBe(t('connect.room_password_hide'));
     expect(pencil().hasAttribute('aria-pressed')).toBe(false);
     expect(mockedShowDialog).toHaveBeenCalledOnce();
@@ -4859,6 +4931,7 @@ describe('Standard-room owner PIN controls', () => {
     pencil().click();
     expect(code().textContent).toBe('••••-••••');
     expect(code().getAttribute('aria-hidden')).toBe('true');
+    expect(code().disabled).toBe(true);
 
     // Another room never shows this PIN.
     setState('network.sessionCode', '654321');

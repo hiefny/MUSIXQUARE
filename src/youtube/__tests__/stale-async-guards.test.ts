@@ -4515,7 +4515,7 @@ describe('setup prime readiness observation', () => {
     );
   });
 
-  it('releases a failed API preparation at the deadline without claiming readiness or retrying it', async () => {
+  it('releases a failed API preparation at once without claiming readiness or retrying it', async () => {
     const { precreateYouTubePlayer, isYouTubePrimeReadyForGesture, waitForYouTubePrimeReady } =
       await import('../iframe.ts');
     const { isYtPriming, getYouTubePlayer } = await import('../_state.ts');
@@ -4525,7 +4525,9 @@ describe('setup prime readiness observation', () => {
     );
     expect(script).not.toBeNull();
     const settled = vi.fn();
-    const wait = waitForYouTubePrimeReady(undefined, 100).then(settled);
+    const wait = waitForYouTubePrimeReady().then(settled);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(settled).not.toHaveBeenCalled();
     script!.dispatchEvent(new Event('error'));
     expect(isYtPriming()).toBe(false);
     // The quoted line the device check reads (pinned 2026-10-31).
@@ -4533,15 +4535,61 @@ describe('setup prime readiness observation', () => {
       ['[YouTube Prime] API load failed; tap-to-play fallback remains available'],
     ]);
 
-    await vi.advanceTimersByTimeAsync(99);
-    expect(settled).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(25);
+    expect(settled).toHaveBeenCalledOnce();
     await wait;
     expect(isYouTubePrimeReadyForGesture()).toBe(false);
     expect(getYouTubePlayer()).toBeNull();
     expect(document.querySelector('script[src*="youtube.com/iframe_api"]')).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
+
+    // A later setup prepares again, and its wait does not end on the old failure.
+    precreateYouTubePlayer();
+    const again = vi.fn();
+    const retry = new AbortController();
+    const rewait = waitForYouTubePrimeReady(retry.signal).then(again, () => undefined);
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(again).not.toHaveBeenCalled();
+    retry.abort();
+    await rewait;
   });
+
+  it('gives a preparation without an answer the whole deadline', async () => {
+    const { precreateYouTubePlayer, isYouTubePrimeReadyForGesture, waitForYouTubePrimeReady } =
+      await import('../iframe.ts');
+    precreateYouTubePlayer();
+    const settled = vi.fn();
+    const wait = waitForYouTubePrimeReady().then(settled);
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await wait;
+    expect(isYouTubePrimeReadyForGesture()).toBe(false);
+  });
+
+  it.each(['constructor', 'player error'] as const)(
+    'releases the wait at once when the silent player fails (%s)',
+    async (failure) => {
+      const { precreateYouTubePlayer, isYouTubePrimeReadyForGesture, waitForYouTubePrimeReady } =
+        await import('../iframe.ts');
+      const handle = installYtNamespace(createMockYtPlayer());
+      if (failure === 'constructor') {
+        vi.mocked(window.YT!.Player as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+          function () {
+            throw new Error('blocked');
+          },
+        );
+      }
+      precreateYouTubePlayer();
+      const settled = vi.fn();
+      const wait = waitForYouTubePrimeReady().then(settled);
+      if (failure === 'player error') handle.fireError(150);
+      await vi.advanceTimersByTimeAsync(25);
+      expect(settled).toHaveBeenCalledOnce();
+      await wait;
+      expect(isYouTubePrimeReadyForGesture()).toBe(false);
+    },
+  );
 
   it('cancels one setup waiter without cancelling another or modifying prime preparation', async () => {
     const { waitForYouTubePrimeReady } = await import('../iframe.ts');

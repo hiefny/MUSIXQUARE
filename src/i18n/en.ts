@@ -339,10 +339,12 @@ const en: Record<I18nKey, string> = {
   'connect.kicked_message': 'The host or an administrator removed you from this room.',
   'connect.copy_invite_link': 'Copy invite link',
   'connect.link_copied': 'Invite link copied',
+  'connect.code_copied': 'Invite code copied',
   'connect.room_password_title': 'Room password',
   'connect.room_password_on': 'Password applied',
   'connect.room_password_show': 'Show password',
   'connect.room_password_hide': 'Hide password',
+  'connect.room_password_copied': 'Room password copied',
   'connect.room_password_invalid': 'Enter 8 digits',
   'connect.room_password_disabled': 'Participants no longer need the room password',
   'connect.room_password_apply_pending': 'The new password will apply once the connection recovers',
@@ -362,8 +364,8 @@ const en: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Room server connection restored.',
   'connect.signaling_exhausted':
     "The room server isn't responding.\nNew participants can't connect.",
-  'connect.signaling_exhausted_pro':
-    "The room server isn't responding. New joins and live updates are limited.",
+  'connect.signaling_exhausted_device':
+    "This device can't reach the room server.\nPlease check your internet connection.",
   'connect.signaling_retry': 'Retry',
   'connect.signaling_restart': 'Restart session',
   'connect.signaling_new_room': 'Start a new room',
@@ -420,9 +422,10 @@ const en: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Enter invite code',
   'setup.enter_host_code_alt': 'Scan the QR code or enter the code.',
   'setup.scan_qr': 'Scan QR code',
-  'setup.camera_permission_denied': 'Camera permission is denied',
-  'setup.camera_not_found': 'No usable camera found',
-  'setup.camera_unavailable': "Couldn't start the camera",
+  'setup.camera_permission_denied':
+    'Camera permission is denied\nAllow it in your browser settings or enter the code',
+  'setup.camera_not_found': 'No usable camera found\nEnter the code instead',
+  'setup.camera_unavailable': "Couldn't start the camera\nEnter the code instead",
   'setup.camera_stream_stalled':
     'Camera preview did not start\nOpen in the browser or enter the code',
   'setup.connect_devices': 'Connect your other devices to begin.',
@@ -497,6 +500,9 @@ const en: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     "The host device isn't responding. The room may be unstable",
   'chat.host_back_system_message': 'The host is back',
+  'chat.network_lost_system_message':
+    'This device is offline. Please check your internet connection',
+  'chat.network_back_system_message': 'Connected to the host again',
   'chat.missed_while_disconnected': "Messages sent while you were disconnected can't be shown",
   'chat.pinned_close': 'Close notice',
   'chat.cmd_whisper_from': 'Whisper from {{name}}',
@@ -620,7 +626,6 @@ const en: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Administrator permissions were already revoked',
   'toast.remote_decode_device_wait':
     'A device failed to decode this track\nPlayback is continuing for everyone else',
-  'toast.invite_code_info': '{{count}} connected | Code {{code}}',
   'toast.added_tracks': '{{count}} tracks added',
   'toast.deleted_tracks': 'Deleted {{count}} tracks',
   'toast.copied_tracks': 'Copied {{count}} tracks',
@@ -635,6 +640,8 @@ const en: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'The host is running the tour\nPlease try again after it ends',
   'toast.host_unresponsive_chat': "Couldn't send the message\nThe host device isn't responding",
   'toast.host_unresponsive_blocked': "Couldn't send the request\nThe host device isn't responding",
+  'toast.offline_chat': "Couldn't send the message\nPlease check your internet connection",
+  'toast.offline_blocked': "Couldn't send the request\nPlease check your internet connection",
   'toast.announcement_available': 'New notice posted\nCheck the chat panel',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -752,7 +759,8 @@ const en: Record<I18nKey, string> = {
   'error.network_generic': 'A network error occurred',
   'error.session_handshake_failed':
     "Couldn't complete the session connection. Refresh both devices and try again.",
-  'error.host_unreachable': 'The host appears to have left the session',
+  'error.host_unreachable':
+    "Couldn't connect to the host device\nTry another network, or ask the host to open the app",
   'error.host_disconnected': 'Disconnected from the host',
   'error.host_conn_error': 'An error occurred while connecting to the host',
   'error.connect_failed': 'Connection failed',
@@ -760,9 +768,12 @@ const en: Record<I18nKey, string> = {
   'error.network_init_failed': 'Network initialization failed',
   'error.no_host_id': 'No host ID found',
   'error.peer_unavailable': "Couldn't find the session\nPlease check the code again",
-  'error.host_left': 'The host appears to have left the session',
+  'error.host_left':
+    'The host appears to have left the session\nIf the host opens a new room, join with its new code',
+  'error.host_away': "The host isn't connected right now\nPlease try again shortly",
   'error.network_issue': 'There is a network issue\nPlease check your internet connection',
   'error.signal_server_fail': "Can't reach the room server\nPlease try again shortly",
+  'error.service_maintenance': 'The service is under maintenance\nPlease try again shortly',
   'error.server_disconnected': 'Disconnected from the server',
   'error.session_id_unavailable': 'Session ID is unavailable\nPlease try again',
   'error.webrtc_failed': "Couldn't connect the devices\nTry another network or browser",
@@ -771,7 +782,6 @@ const en: Record<I18nKey, string> = {
   'error.ssl_required': 'A secure connection (HTTPS) is required',
   'error.room_password_required': 'This room requires a password.',
   'error.room_password_invalid': 'Room password does not match.',
-  'error.room_password_auth_timeout': 'Network is unstable\nTry entering the password again',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Add local files',
@@ -801,6 +811,8 @@ const en: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'No response from the host device',
   'dialog.host_unresponsive_message':
     'Check that MUSIXQUARE is open on the host device.\nYou can keep waiting or leave the session.',
+  'dialog.offline_message':
+    'Please check your internet connection.\nYou can keep waiting or leave the session.',
   'dialog.keep_waiting': 'Keep waiting',
   'dialog.keep_open_title': 'Please keep the app open',
   'dialog.keep_open_message':
@@ -818,6 +830,7 @@ const en: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'Refresh needed',
   'dialog.feature_refresh_msg': 'MUSIXQUARE has been updated.\nRefresh to keep using it normally.',
   'dialog.reconnect_ask': 'Would you like to reconnect?',
+  'dialog.host_lost_msg': 'The host left the room, or an internet connection dropped.',
   'dialog.last_message_unconfirmed': 'Your last message may not have been delivered',
   'dialog.reconnect': 'Reconnect',
   'dialog.go_back': 'Go back',

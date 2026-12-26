@@ -1734,9 +1734,15 @@
             </button>
           </div>
           <div class="room-password-code-row" id="room-password-code-row">
-            <span class="room-password-code" id="room-password-code" aria-hidden="true"
-              >- - - - - - - -</span
+            <button
+              type="button"
+              class="room-password-code"
+              id="room-password-code"
+              aria-hidden="true"
+              disabled
             >
+              - - - - - - - -
+            </button>
             <span class="sr-only" id="room-password-status"></span>
             <button
               type="button"
@@ -2869,12 +2875,15 @@
                 </button>
               </div>
               <div class="room-password-code-row" id="desktop-room-password-code-row">
-                <span
+                <button
+                  type="button"
                   class="room-password-code"
                   id="desktop-room-password-code"
                   aria-hidden="true"
-                  >- - - - - - - -</span
+                  disabled
                 >
+                  - - - - - - - -
+                </button>
                 <span class="sr-only" id="desktop-room-password-status"></span>
                 <button
                   type="button"
@@ -3466,7 +3475,7 @@
           >
             <div class="setup-header-text">
               <h2 data-i18n="setup.last_step">Let's get started!</h2>
-              <p data-i18n="setup.connect_devices">Connect your other devices to begin.</p>
+              <p id="setup-host-devices" data-i18n="setup.connect_devices">Connect your other devices to begin.</p>
             </div>
             <div id="setup-host-invite-stage" class="setup-host-invite-stage" aria-busy="false">
               <div
@@ -3494,6 +3503,9 @@
                 data-i18n-aria-label="connect.invite_qr_aria"
                 aria-label="Invite QR code"
               ></div>
+              <p class="qr-placeholder setup-host-qr-failure" data-i18n="connect.qr_load_failed">
+                Couldn't load the QR code
+              </p>
               <span
                 class="material-elastic-spinner setup-qr-indicator setup-host-qr-loading-spinner is-paused"
                 aria-hidden="true"
@@ -3592,13 +3604,35 @@
                     d="M30 12H12V30M70 12H88V30M88 70V88H70M30 88H12V70"
                   />
                 </svg>
+                <span
+                  class="material-elastic-spinner setup-qr-indicator setup-qr-camera-spinner"
+                  aria-hidden="true"
+                >
+                  <span class="material-elastic-turn">
+                    <span class="material-elastic-arc">
+                      <span class="material-elastic-tail">
+                        <span class="material-elastic-ring"><svg viewBox="0 0 44 44" focusable="false"><path d="M22 22L55 22A33 33 0 0 1 -6.5789 38.5Z"></path></svg></span>
+                      </span>
+                      <span class="material-elastic-head">
+                        <span class="material-elastic-ring"><svg viewBox="0 0 44 44" focusable="false"><path d="M22 22L50.5789 38.5A33 33 0 0 1 -11 22Z"></path></svg></span>
+                      </span>
+                    </span>
+                  </span>
+                </span>
                 <button
                   id="btn-setup-qr-close"
                   class="setup-qr-close"
                   type="button"
                   data-i18n-aria-label="common.close"
                   aria-label="Close"
-                ></button>
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <circle class="setup-qr-close-backing" cx="12" cy="12" r="12" />
+                    <path
+                      d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12Z"
+                    />
+                  </svg>
+                </button>
               </div>
             </div>
             <div class="setup-code-area-bottom">
@@ -3640,7 +3674,29 @@
             hidden
           >
             <div class="setup-header-text">
-              <h2 data-i18n="setup.welcome_title">Welcome</h2>
+              <div class="setup-brand-greeting-stage is-greeting-visible">
+                <div class="setup-greeting-row is-visible">
+                  <h2 class="setup-greeting-heading can-wrap">
+                    <button
+                      type="button"
+                      class="setup-language-button"
+                      data-setup-language-trigger
+                      aria-haspopup="dialog"
+                      aria-controls="language-dialog-overlay"
+                      data-i18n-aria-label="settings.language_select_aria"
+                      aria-label="Open language list"
+                    >
+                      <span class="setup-greeting-text" data-i18n="setup.welcome_title">Welcome</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path
+                          d="M3.5 12h17M12 3c2.4 2.47 3.6 5.47 3.6 9s-1.2 6.53-3.6 9M12 3C9.6 5.47 8.4 8.47 8.4 12s1.2 6.53 3.6 9"
+                        ></path>
+                      </svg>
+                    </button>
+                  </h2>
+                </div>
+              </div>
               <p id="setup-auto-join-subtitle"></p>
             </div>
             <p

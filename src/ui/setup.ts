@@ -15,7 +15,10 @@ import {
   isLazyFeatureLoadError,
   wasOfflineLazyFeatureFailure,
 } from '../core/lazy-feature-failure.ts';
-import { isOfflineSignalingSetupFailure } from '../network/setup-offline-failure.ts';
+import {
+  isOfflineSignalingSetupFailure,
+  isServiceMaintenanceFailure,
+} from '../network/setup-offline-failure.ts';
 import { isHandledByForcedAppUpdate } from '../core/app-build.ts';
 import { synchronizeCurrentLocalizedAppHead, t } from '../i18n/index.ts';
 import { updateRoomUrlMetadata } from '../i18n/localized-app-document.ts';
@@ -41,7 +44,13 @@ import {
   clearPendingRoomPasswordJoin,
   restoreGuestJoinControlsAfterFailure,
 } from './setup-guest.ts';
-import { animateTransition, runWithoutViewTransitions } from './dom.ts';
+import {
+  keepDigitsInField,
+  roomCodeFromText,
+  partialRoomCodeFromText,
+  toAsciiDigits,
+} from './code-digits.ts';
+import { animateTransition, isInputOutsideComposition, runWithoutViewTransitions } from './dom.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
 import {
   forgetJoinedRoom,
@@ -59,6 +68,7 @@ import {
   hideSetupOverlay,
   setupShowCodeArea,
   setupShowJoinArea,
+  setupPlaceCarousel,
   setupShowAutoJoinArea,
   setupShowRoleArea,
   setupShowWelcome,
@@ -76,6 +86,7 @@ import {
   getSetupOverlayAbort,
   setSetupOverlayAbort,
   getPendingGuestRoleMode,
+  getPendingAutoJoinCode,
   setPendingAutoJoinCode,
 } from './setup-shared.ts';
 import { isProRoomCode } from '../pro-room/room-code.ts';
@@ -272,6 +283,36 @@ function runSetupEntry(callback: () => void): void {
   else runWithoutViewTransitions(callback);
 }
 
+/** Abort previous setup overlay listeners to prevent accumulation. */
+function renewSetupOverlaySignal(): AbortSignal {
+  getSetupOverlayAbort()?.abort();
+  const abort = new AbortController();
+  setSetupOverlayAbort(abort);
+  return abort.signal;
+}
+
+/** The intro slides and the language button, on the first screen and an invite link's. */
+function bindSetupIntro(signal: AbortSignal): void {
+  initObCarousel(signal);
+  bindOnboardingDebugGesture({
+    // Keep the hidden support gesture on the passive slide viewport so rapid
+    // use of Prev/Next/dots can never count as a developer unlock sequence.
+    target: setupEl('ob-slider-viewport'),
+    signal,
+    onOpen: openOnboardingDiagnostics,
+  });
+
+  setupEl('setup-overlay')?.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof Element) || !target.closest('[data-setup-language-trigger]')) return;
+      openLanguageDialog();
+    },
+    { signal },
+  );
+}
+
 function initSetupOverlay(): void {
   // This callback is wired only to pre-session setup controls. Refuse to
   // downgrade a live room to `idle` if a future caller invokes it by mistake;
@@ -291,20 +332,10 @@ function initSetupOverlay(): void {
   cancelPendingSessionSetup();
   setState('setup.sessionStarted', false);
 
-  // Abort previous setup overlay listeners to prevent accumulation
-  const prevAbort = getSetupOverlayAbort();
-  if (prevAbort) prevAbort.abort();
-  const abort = new AbortController();
-  setSetupOverlayAbort(abort);
-  const signal = abort.signal;
+  const signal = renewSetupOverlaySignal();
 
   incrementHostCodeFlowId();
   setPendingAutoJoinCode(null); // Clear auto-join code when returning to onboarding
-  const sliderArea = setupEl('ob-slider-area');
-  // Visibility belongs to the setup flow; CSS chooses block on mobile and
-  // flex after this same carousel is moved into the desktop diagram panel.
-  if (sliderArea) sliderArea.hidden = false;
-
   // Single transition for the role/code/join→welcome swap so the
   // four DOM flips snapshot together instead of aborting each other.
   animateTransition(() => {
@@ -312,6 +343,9 @@ function initSetupOverlay(): void {
     setupShowJoinArea(false);
     setupShowAutoJoinArea(false);
     setupShowRoleArea(false);
+    // Visibility belongs to the setup flow; CSS chooses block on mobile and
+    // flex after this same carousel is moved into the desktop diagram panel.
+    setupPlaceCarousel('welcome');
     setupShowWelcome(true);
   });
   setupSetGuestJoinBusy(false);
@@ -348,24 +382,7 @@ function initSetupOverlay(): void {
   // the wordmark draws on the boot splash instead (owner decision 2026-11-15).
   showSetupOverlay();
   scheduleStandardRoomPrerequisiteWarmup();
-  initObCarousel(signal);
-  bindOnboardingDebugGesture({
-    // Keep the hidden support gesture on the passive slide viewport so rapid
-    // use of Prev/Next/dots can never count as a developer unlock sequence.
-    target: setupEl('ob-slider-viewport'),
-    signal,
-    onOpen: openOnboardingDiagnostics,
-  });
-
-  setupEl('setup-overlay')?.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target;
-      if (!(target instanceof Element) || !target.closest('[data-setup-language-trigger]')) return;
-      openLanguageDialog();
-    },
-    { signal },
-  );
+  bindSetupIntro(signal);
 }
 
 // ─── Wire goBack callbacks ───────────────────────────────────────
@@ -429,11 +446,53 @@ export function initSetup(): void {
   // Setup join code input
   const joinInput = document.getElementById('setup-join-code') as HTMLInputElement | null;
   if (joinInput) {
-    joinInput.addEventListener('input', () => {
+    let keptDigits = 0;
+    const keepSixDigits = () => {
+      const count = keepDigitsInField(joinInput, 6).length;
+      const completed = count === 6 && keptDigits < 6 && joinInput.selectionEnd === 6;
+      keptDigits = count;
+      // The phone's number pad covers the Start button and may have no key
+      // that closes it. A digit put back inside the code keeps it open: that
+      // person is still correcting.
+      if (completed && document.documentElement.classList.contains('keyboard-open')) {
+        joinInput.blur();
+      }
+    };
+    // The step empties or refills the field without an input event.
+    joinInput.addEventListener('focus', () => {
+      keptDigits = joinInput.value.length;
+    });
+    joinInput.addEventListener('beforeinput', (e) => {
+      if (e.inputType === 'insertText' && e.data && !/\d/.test(toAsciiDigits(e.data))) {
+        e.preventDefault();
+      }
+    });
+    joinInput.addEventListener('input', (e) => {
       setupSetGuestJoinError(null);
-      const raw = joinInput.value || '';
-      const digits = raw.replace(/\D+/g, '').slice(0, 6);
-      if (raw !== digits) joinInput.value = digits;
+      // Rewriting text an IME still composes breaks it off; compositionend
+      // converts it.
+      if (isInputOutsideComposition(e)) keepSixDigits();
+    });
+    joinInput.addEventListener('compositionend', keepSixDigits);
+    // maxlength cuts a paste before any input event, so a link or a grouped
+    // code is read here first.
+    joinInput.addEventListener('paste', (e) => {
+      const text = e.clipboardData?.getData('text/plain') || '';
+      if (!text) return;
+      e.preventDefault();
+      const code = roomCodeFromText(text);
+      const partial = code ? null : partialRoomCodeFromText(text);
+      if (code) {
+        joinInput.value = code;
+      } else if (partial) {
+        const start = joinInput.selectionStart ?? joinInput.value.length;
+        const end = joinInput.selectionEnd ?? start;
+        joinInput.setRangeText(partial, start, end, 'end');
+      } else {
+        setupSetGuestJoinError(t('setup.six_digit_enter'), false, true);
+        return;
+      }
+      joinInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
     joinInput.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
@@ -602,9 +661,6 @@ export function initSetup(): void {
       setState('network.isConnecting', false);
       updateRoleBadge();
       showLoader(false);
-      if (isRoomPasswordAuthTimeout) {
-        showToast(t('error.room_password_auth_timeout'));
-      }
       const reason: 'required' | 'invalid' | 'timeout' = isRoomPasswordInvalid
         ? 'invalid'
         : isRoomPasswordAuthTimeout
@@ -625,24 +681,31 @@ export function initSetup(): void {
     else if (msg === 'PEER_NOT_READY') userMsg = t('error.peer_not_ready');
     else if (msg === 'NETWORK_INIT_FAILED') userMsg = t('error.network_init_failed');
     else if (msg === 'NO_HOST_ID') userMsg = t('error.no_host_id');
+    else if (isServiceMaintenanceFailure(error)) userMsg = t('error.service_maintenance');
+    // The room is still held for a host that is briefly away, so keep the way
+    // back to it: neither the code nor the room is gone.
+    else if (peerType === 'peer-unavailable' && msg === 'HOST_AWAY') userMsg = t('error.host_away');
     // Provider-compatible connection error types.
     else if (peerType === 'peer-unavailable') {
-      // Context-aware: if this is a post-reconnect attempt (flag set by the
-      // dialog handler before the hard-reset reload), the user clicked
-      // Reconnect — not "I typed a code". Telling them to "double-check the
-      // code" misleads. Show "host left" instead. The same goes for the room
-      // a reload returned to, which has ended: forget it.
-      const joinedRoom = getState('setup.sessionStarted') ? '' : readJoinedRoom();
-      let isReconnectAttempt = joinedRoom !== '' && joinedRoom === getState('network.lastJoinCode');
-      if (isReconnectAttempt) forgetJoinedRoom();
+      // "Double-check the code" is only for a code typed here. The invite
+      // screen has no code field, on the first try or on Retry, and a room
+      // that Reconnect or a reload returned to was not typed either: say that
+      // the host seems to have left. A room a reload returned to has ended, so
+      // forget it. Another code typed after backing out is a typed code.
+      const joinCode = getState('setup.sessionStarted') ? '' : getState('network.lastJoinCode');
+      const isJoinedRoom = !!joinCode && joinCode === readJoinedRoom();
+      if (isJoinedRoom) forgetJoinedRoom();
+      let isKnownRoom = isJoinedRoom || (!!joinCode && joinCode === getPendingAutoJoinCode());
       try {
-        isReconnectAttempt ||= !!sessionStorage.getItem(RECONNECT_TARGET_KEY);
-        sessionStorage.removeItem(RECONNECT_TARGET_KEY);
+        // The mark stays while its own room is tried, so every retry says the same.
+        if (joinCode && joinCode === sessionStorage.getItem(RECONNECT_TARGET_KEY)) {
+          isKnownRoom = true;
+        } else sessionStorage.removeItem(RECONNECT_TARGET_KEY);
       } catch {
         /* noop */
       }
-      userMsg = isReconnectAttempt ? t('error.host_left') : t('error.peer_unavailable');
-      invalidCode = !isReconnectAttempt;
+      userMsg = isKnownRoom ? t('error.host_left') : t('error.peer_unavailable');
+      invalidCode = !isKnownRoom;
     } else if (peerType === 'network') userMsg = t('error.network_issue');
     else if (peerType === 'server-error') userMsg = t('error.signal_server_fail');
     else if (peerType === 'socket-error' || peerType === 'socket-closed')
@@ -654,6 +717,15 @@ export function initSetup(): void {
     else if (peerType === 'disconnected') userMsg = t('error.server_disconnected');
     else if (peerType === 'invalid-id') userMsg = t('error.session_id_unavailable');
     else if (peerType === 'invalid-key') userMsg = t('error.signal_server_fail');
+    // The server refused for a reason of its own: trying again later is the
+    // way on, not checking this device's network.
+    else if (
+      peerType === 'service-unavailable' ||
+      peerType === 'rate-limited' ||
+      peerType === 'room-state-invalid' ||
+      peerType === 'guest-reconnect-denied'
+    )
+      userMsg = t('error.signal_server_fail');
 
     // A refusal below the App build floor that the forced update took over,
     // or any failure while its dialog is up: no join-field text and no toast.
@@ -677,7 +749,8 @@ export function initSetup(): void {
       // Post-connection disconnect: show dialog + re-enable join
       showDialog({
         title: t('network.disconnected'),
-        message: `${userMsg}\n${lostChat}${t('dialog.reconnect_ask')}`,
+        // The title already says that the connection is lost, so say why.
+        message: `${msg === 'HOST_DISCONNECTED' ? t('dialog.host_lost_msg') : userMsg}\n${lostChat}${t('dialog.reconnect_ask')}`,
         buttonText: t('dialog.reconnect'),
         secondaryText: t('dialog.go_back'),
       })
@@ -786,19 +859,24 @@ export function initSetup(): void {
       setPendingAutoJoinCode(startCode);
 
       // A room's Start screen bypasses initSetupOverlay(), so hide the app surface
-      // immediately instead of letting the 200ms auto-join delay flash it.
+      // immediately instead of letting it flash before that screen opens.
       _applyEntranceClasses();
 
-      // Prepare the complete invite surface in one synchronous first-paint scope.
+      // Prepare the complete invite surface in one synchronous first-paint scope,
+      // in the next task: the rest of the start-up (app.ts) runs first.
       setManagedTimer(
         'auto-join-start',
         () => {
           runSetupEntry(() => {
             showSetupOverlay();
+            // As on the first screen; a PRO room uses none of it.
+            if (!isProRoomCode(startCode)) scheduleStandardRoomPrerequisiteWarmup();
+            const signal = renewSetupOverlaySignal();
             startGuestFlow();
+            bindSetupIntro(signal);
           });
         },
-        200,
+        0,
       );
     } else {
       // Normal flow: show setup overlay

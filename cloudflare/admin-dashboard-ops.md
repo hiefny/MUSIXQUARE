@@ -161,7 +161,7 @@ not a confirmed network failure or an intentional room exit. They start only
 with the deploying version; historical totals have no inferred breakdown.
 Only the admission check counts. A guest that passed admission and is still
 authenticating (its reconnect secret, and the room password when one is set) is
-also rejected with `HOST_NOT_AVAILABLE` if the host leaves before that finishes,
+also rejected with `HOST_AWAY` if the host leaves before that finishes,
 but that rejection adds to neither the total nor a detail.
 The existing room lifecycle records `standard_room_expired` only after its
 durable epoch reset succeeds, so another cleanup pass does not count it again.

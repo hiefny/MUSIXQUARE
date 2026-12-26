@@ -4569,6 +4569,33 @@ describe('Chat Module', () => {
       expect(preview?.dataset.userTextFonts).toBeUndefined();
     });
 
+    it('shows a join and a leave in the preview line, without counting or covering unread', async () => {
+      renderChatShell();
+      const { initChat } = await import('../chat.ts');
+      initChat();
+      setState('network.myDeviceLabel', 'HOST');
+      const preview = document.querySelector<HTMLElement>('.chat-preview-text')!;
+      const badge = document.getElementById('chat-preview-badge')!;
+      preview.textContent = 'starter';
+      preview.setAttribute('data-i18n', 'chat.start');
+
+      bus.emit('chat:presence-changed', 'chat.peer_connected', 'HOST');
+      expect(preview.textContent).toBe('starter');
+
+      bus.emit('chat:presence-changed', 'chat.peer_connected', 'Peer 1');
+      expect(preview.textContent).toContain('chat.peer_connected');
+      expect(preview.hasAttribute('data-i18n')).toBe(false);
+      bus.emit('chat:presence-changed', 'chat.peer_disconnected', 'Peer 1');
+      expect(preview.textContent).toContain('chat.peer_disconnected');
+      expect(badge.classList.contains('show')).toBe(false);
+
+      // The next message takes the line, and stays while it is unread.
+      bus.emit('chat:message-rendered', 'Peer 2', 'hello', false);
+      bus.emit('chat:presence-changed', 'chat.peer_connected', 'Peer 3');
+      expect(preview.textContent).toBe('\u2068Peer 2\u2069: \u2068hello\u2069');
+      expect(badge.textContent).toBe('1');
+    });
+
     it('updates the Han order while composing in the chat input', async () => {
       renderChatShell();
       const input = document.getElementById('chat-input') as HTMLDivElement;

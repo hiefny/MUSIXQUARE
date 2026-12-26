@@ -631,8 +631,7 @@ async function copyInviteCode(): Promise<void> {
 
   const ok = await copyTextToClipboard(code);
   if (ok) {
-    const cnt = getConnectedDeviceCount();
-    showToast(t('toast.invite_code_info', { count: cnt, code }));
+    showToast(t('connect.code_copied'));
     document.querySelectorAll('.invite-code-value').forEach((el) => {
       el.classList.add('copied');
       setManagedTimer(

@@ -2933,10 +2933,7 @@ function setProRoomDestroyBusy(isBusy: boolean): void {
 function updateProRoomDestroyConfirmation(): void {
   if (!proRoomDestroyDialogElements) return;
   const { input, confirmButton, error } = proRoomDestroyDialogElements;
-  const digits = String(input.value || '')
-    .replace(/\D/g, '')
-    .slice(0, 6);
-  if (input.value !== digits) input.value = digits;
+  const digits = normalizeProRoomConfirmationInput(input);
   error.textContent = '';
   confirmButton.disabled =
     Boolean(proRoomDestroyTarget?.busy) || digits !== proRoomDestroyTarget?.roomCode;
@@ -3201,10 +3198,14 @@ function closeProRoomLegacyOwnerDetachDialog({
 }
 
 function normalizeProRoomConfirmationInput(input: HTMLInputElement): string {
-  const digits = String(input?.value || '')
-    .replace(/\D/g, '')
-    .slice(0, 6);
-  if (input && input.value !== digits) input.value = digits;
+  const keepDigits = (text: string) => text.replace(/\D/g, '').slice(0, 6);
+  const digits = keepDigits(String(input?.value || ''));
+  if (input && input.value !== digits) {
+    // The caret stays where the person was editing instead of going to the end.
+    const caret = keepDigits(input.value.slice(0, input.selectionStart ?? undefined)).length;
+    input.value = digits;
+    if (document.activeElement === input) input.setSelectionRange(caret, caret);
+  }
   return digits;
 }
 
@@ -7423,10 +7424,7 @@ function bindProGrantCampaignEvents(): void {
 bindProGrantCampaignEvents();
 
 proRoomCodeEl?.addEventListener('input', () => {
-  const digits = String(proRoomCodeEl.value || '')
-    .replace(/\D/g, '')
-    .slice(0, 6);
-  if (proRoomCodeEl.value !== digits) proRoomCodeEl.value = digits;
+  const digits = normalizeProRoomConfirmationInput(proRoomCodeEl);
   proRoomCodeEl.setCustomValidity(
     digits.length === 0 || /^0\d{5}$/.test(digits) ? '' : 'Use six digits beginning with 0.',
   );

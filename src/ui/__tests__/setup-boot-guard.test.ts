@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { compileClassicRuntimeForBrowserTest } from '../../core/__tests__/classic-runtime-test-asset.ts';
 import en from '../../i18n/en.ts';
 import ja from '../../i18n/ja.ts';
@@ -11,7 +11,14 @@ import { failOpenSetupBootGuard } from '../setup-boot-guard.ts';
 // Keep the setup orchestrator, its DOM updates, and the transition adapter real.
 // The only deferred UI boundary below is the browser's native update callback.
 vi.mock('../../core/capability.ts', () => ({ cancelCapabilityChallenge: vi.fn() }));
+const platform = vi.hoisted(() => ({ ios: false, android: false }));
 vi.mock('../../core/platform.ts', () => ({
+  get IS_IOS() {
+    return platform.ios;
+  },
+  get IS_ANDROID() {
+    return platform.android;
+  },
   onCompactLandscapeChange: vi.fn(),
   isCompactLandscape: vi.fn(() => false),
 }));
@@ -259,13 +266,13 @@ describe('first setup paint with a deferred native View Transition', () => {
     expect(startViewTransition).not.toHaveBeenCalled();
   });
 
-  it('reveals the actual invite guest screen together after its existing 200ms route delay', async () => {
+  it('reveals the actual invite guest screen together, right after the rest of the start-up', async () => {
     window.history.replaceState({}, '', '/123456');
     setup.initSetup();
     expect(document.getElementById('setup-overlay')?.classList.contains('active')).toBe(false);
-    vi.advanceTimersByTime(199);
+    await Promise.resolve();
     expect(document.getElementById('setup-overlay')?.classList.contains('active')).toBe(false);
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(0);
 
     expect(document.getElementById('setup-overlay')?.classList.contains('active')).toBe(true);
     expect(document.documentElement.classList.contains('setup-boot-block')).toBe(false);
@@ -299,6 +306,44 @@ describe('first setup paint with a deferred native View Transition', () => {
     expect(line.textContent).toBe(inLanguage(ja));
   });
 
+  it('gives an invite link the language button and the running intro slides', async () => {
+    const { openLanguageDialog } = await import('../settings.ts');
+    vi.mocked(openLanguageDialog).mockClear();
+    window.history.replaceState({}, '', '/123456');
+    setup.initSetup();
+    vi.advanceTimersByTime(0);
+
+    const area = document.getElementById('setup-auto-join-area')!;
+    const slider = area.querySelector<HTMLElement>('#ob-slider-area')!;
+    expect(slider.hidden).toBe(false);
+    expect(slider.querySelectorAll('.ob-slide')).toHaveLength(4);
+    expect(area.querySelector('h2')?.textContent?.trim()).toBe(en['setup.welcome_title']);
+
+    area.querySelector<HTMLElement>('[data-setup-language-trigger]')!.click();
+    expect(openLanguageDialog).toHaveBeenCalledOnce();
+
+    const current = () =>
+      [...slider.querySelectorAll('.ob-dot')].findIndex((dot) => dot.hasAttribute('aria-current'));
+    expect(current()).toBe(0);
+    vi.advanceTimersByTime(3_000);
+    expect(current()).toBe(1);
+    slider.querySelector<HTMLElement>('#ob-next')!.click();
+    expect(current()).toBe(2);
+  });
+
+  it.each([
+    ['/123456', 1],
+    ['/000001', 0],
+  ])('prepares the Standard room connection on the Start screen of %s', async (path, times) => {
+    const { scheduleStandardRoomPrerequisiteWarmup } =
+      await import('../../network/standard-room-prerequisites.ts');
+    vi.mocked(scheduleStandardRoomPrerequisiteWarmup).mockClear();
+    window.history.replaceState({}, '', path);
+    setup.initSetup();
+    vi.advanceTimersByTime(0);
+    expect(scheduleStandardRoomPrerequisiteWarmup).toHaveBeenCalledTimes(times);
+  });
+
   it('retains native transitions when an existing onboarding flow returns to welcome', async () => {
     setup.initSetup();
     await Promise.resolve();
@@ -321,6 +366,194 @@ describe('first setup paint with a deferred native View Transition', () => {
     expect(document.getElementById('setup-code-area')?.style.display).toBe('none');
     expect(document.getElementById('setup-welcome-area')?.style.display).toBe('flex');
     expect(document.getElementById('setup-overlay')?.classList.contains('active')).toBe(true);
+  });
+
+  function pasteCode(text: string): Event {
+    const paste = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', { value: { getData: () => text } });
+    document.getElementById('setup-join-code')!.dispatchEvent(paste);
+    return paste;
+  }
+
+  it.each([
+    ['123456', '123456'],
+    ['123 456', '123456'],
+    [' 123456', '123456'],
+    ['123-456\n', '123456'],
+    ['\u2068123456\u2069', '123456'],
+    ['Room code: 123 456.', '123456'],
+    ['musixquare.com/123456', '123456'],
+    ['Join us at 7:30! https://musixquare.com/123456/ bye', '123456'],
+    ['https://www.musixquare.com/123456?from=chat', '123456'],
+    [`${window.location.origin}/123456`, '123456'],
+    ['\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6', '123456'],
+    ['\uff11\uff12\uff13\uff14\uff15\uff16', '123456'],
+  ])('takes the room code out of the pasted text %j', (text, code) => {
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    input.value = '99';
+    shared.setupSetGuestJoinError('old error');
+    const typed = vi.fn();
+    input.addEventListener('input', typed);
+
+    pasteCode(text);
+
+    expect(input.value).toBe(code);
+    expect(typed).toHaveBeenCalledOnce();
+    expect(document.getElementById('setup-guest-error')?.hidden).toBe(true);
+  });
+
+  it.each(['010-1234-5678', '1234567', 'https://example.com/123456', 'hello', '10:30 1225'])(
+    'says why the pasted text %j is no room code and keeps what was typed',
+    (text) => {
+      setup.initSetup();
+      const input = document.getElementById('setup-join-code') as HTMLInputElement;
+      input.value = '99';
+
+      expect(pasteCode(text).defaultPrevented).toBe(true);
+
+      expect(input.value).toBe('99');
+      expect(document.getElementById('setup-guest-error')?.textContent).toBe(
+        en['setup.six_digit_enter'],
+      );
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+    },
+  );
+
+  it('adds a pasted half of the code to the half already there', () => {
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    input.value = '123';
+    input.setSelectionRange(3, 3);
+    pasteCode(' 456 ');
+    expect(input.value).toBe('123456');
+  });
+
+  it('drops a stray letter and keeps the caret between the digits it was typed between', () => {
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    // The step is hidden here, and a hidden field takes no focus.
+    document.documentElement.append(input);
+    onTestFinished(() => input.remove());
+    input.focus();
+    const typing = (data: string) => {
+      const init = { inputType: 'insertText', data, bubbles: true, cancelable: true };
+      const event = new InputEvent('beforeinput', init);
+      input.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(typing('a')).toBe(true);
+    expect(typing('9')).toBe(false);
+    expect(typing('\u06f9')).toBe(false);
+
+    // A composed letter cannot be refused up front.
+    input.value = '12\u3141345';
+    input.setSelectionRange(3, 3);
+    input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    expect(input.value).toBe('12345');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
+  });
+
+  it("closes the phone's keyboard once the last digit fills the code", () => {
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    // The step is hidden here, and a hidden field takes no focus.
+    document.documentElement.append(input);
+    onTestFinished(() => input.remove());
+    const type = (value: string, caret = value.length) => {
+      input.focus();
+      input.value = value;
+      input.setSelectionRange(caret, caret);
+      input.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+      return document.activeElement === input;
+    };
+
+    // A computer has no keyboard on the screen: Enter still starts from the field.
+    type('12345');
+    expect(type('123456')).toBe(true);
+
+    document.documentElement.classList.add('keyboard-open');
+    expect(type('12345')).toBe(true);
+    expect(type('123456')).toBe(false);
+    // Opened again to correct the code: a digit put back inside it, and one
+    // written over another, keep the keyboard.
+    expect(type('12456', 2)).toBe(true);
+    expect(type('129456', 3)).toBe(true);
+    expect(type('129457')).toBe(true);
+    // A pasted code is complete too.
+    expect(type('')).toBe(true);
+    pasteCode('123456');
+    expect(document.activeElement).not.toBe(input);
+    // Going back and joining again empties the field without an input event.
+    input.value = '';
+    input.focus();
+    pasteCode('123456');
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it('puts the cursor in the code field on a computer only', async () => {
+    const { startGuestFlow } = await import('../setup-guest.ts');
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    const settle = async () => {
+      await Promise.resolve();
+      for (const update of pendingUpdates.splice(0)) update();
+      await Promise.resolve();
+    };
+    // jsdom has no layout, so the visible step alone stands for it here.
+    document.getElementById('setup-join-area')!.removeAttribute('hidden');
+    const focus = vi.spyOn(input, 'focus');
+
+    startGuestFlow();
+    await settle();
+    expect(document.getElementById('setup-join-area')?.style.display).toBe('flex');
+    expect(focus).not.toHaveBeenCalled();
+
+    document.documentElement.toggleAttribute('data-hover-pointer', true);
+    onTestFinished(() => document.documentElement.removeAttribute('data-hover-pointer'));
+    // A pen or a mouse on a phone or tablet hovers too, and the keyboard on
+    // its screen would still open.
+    onTestFinished(() => void Object.assign(platform, { ios: false, android: false }));
+    for (const device of ['ios', 'android'] as const) {
+      Object.assign(platform, { ios: false, android: false, [device]: true });
+      shared.setupShowJoinArea(false);
+      startGuestFlow();
+      await settle();
+      expect(document.getElementById('setup-join-area')?.style.display).toBe('flex');
+      expect(focus, device).not.toHaveBeenCalled();
+    }
+    platform.android = false;
+
+    focus.mockImplementation(() => {
+      // The browser ignores a focus on a step that is still hidden.
+      expect(document.getElementById('setup-join-area')?.style.display).toBe('flex');
+    });
+    shared.setupShowJoinArea(false);
+    startGuestFlow();
+    expect(focus).not.toHaveBeenCalled();
+    await settle();
+    expect(focus).toHaveBeenCalledOnce();
+
+    // A step left before it showed takes nothing.
+    focus.mockClear();
+    startGuestFlow();
+    shared.setupRenderActions([], 'row');
+    await settle();
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it('reads the digits of any script once they are composed', () => {
+    setup.initSetup();
+    const input = document.getElementById('setup-join-code') as HTMLInputElement;
+    input.value = '\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6';
+    input.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }));
+    expect(input.value).toBe('123456');
+
+    input.value = '\uff11\uff12';
+    input.dispatchEvent(new InputEvent('input', { isComposing: true, bubbles: true }));
+    expect(input.value).toBe('\uff11\uff12');
+    input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    expect(input.value).toBe('12');
   });
 
   it('does not replace an existing terminal failure with the first setup overlay', async () => {

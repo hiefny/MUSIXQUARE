@@ -155,7 +155,7 @@ export function syncDesktopLeftPanel(): void {
       id: 'setup-join-area',
       diagram: (el) => el.querySelector('.setup-guest-qr-stage') as HTMLElement | null,
     },
-    { id: 'setup-auto-join-area', diagram: () => null },
+    { id: 'setup-auto-join-area', diagram: () => document.getElementById('ob-slider-area') },
     {
       id: 'setup-code-area',
       diagram: (el) => el.querySelector('.setup-host-invite-stage') as HTMLElement | null,
@@ -378,7 +378,21 @@ export function setupShowAutoJoinArea(show: boolean): void {
   const becameVisible = !!el && show && el.style.display !== 'flex';
   if (el) el.style.display = show ? 'flex' : 'none';
   syncDesktopLeftPanel();
+  if (show) scheduleObCarouselAutoplay();
   if (becameVisible) scheduleSetupScrollbarReveal();
+}
+
+/**
+ * The first screen and an invite link's Start screen show one set of intro
+ * slides, which moves to the one that opens. Call it while no step shows: the
+ * wide layout has given the slides back from its left panel then.
+ */
+export function setupPlaceCarousel(screen: 'welcome' | 'invite'): void {
+  const slider = setupEl('ob-slider-area');
+  if (!slider) return;
+  const above = setupEl(screen === 'invite' ? 'setup-auto-join-error' : 'setup-welcome-header');
+  if (above && above.nextElementSibling !== slider) above.after(slider);
+  slider.hidden = false;
 }
 
 let _autoJoinCode = '';
@@ -386,18 +400,45 @@ let _unsubscribeAutoJoinLanguage: (() => void) | null = null;
 
 export function setupSetAutoJoinCode(code: string): void {
   _autoJoinCode = code;
-  // An invite link's screen never starts the slides, so the line follows a
-  // late language file by itself until the screen goes (hideSetupOverlay).
+  // The line follows a late language file until the screen goes (hideSetupOverlay).
   _unsubscribeAutoJoinLanguage ??= bus.on('i18n:changed', refreshAutoJoinSubtitle);
   refreshAutoJoinSubtitle();
 }
 
 // The line carries the code, which a data-i18n key cannot.
 function refreshAutoJoinSubtitle(): void {
-  const el = setupEl('setup-auto-join-subtitle');
-  if (el && _autoJoinCode) {
+  if (!_autoJoinCode) return;
+  // The wide layout's left panel shows a copy of the line.
+  document.querySelectorAll('[id="setup-auto-join-subtitle"]').forEach((el) => {
     el.textContent = t('setup.join_session_subtitle', { code: _autoJoinCode });
-  }
+  });
+}
+
+/** Devices join before Start. The line that asked for them then counts them, as the Connect tab does. */
+let _hostDeviceCount = 1;
+
+function refreshHostDevices(): void {
+  const count =
+    1 + getState('network.connectedPeers').filter((peer) => peer.status === 'connected').length;
+  const askingText = t('setup.connect_devices');
+  const text = count > 1 ? t('connect.device_list', { count }) : askingText;
+  // The wide layout's left panel shows a copy of the line.
+  document.querySelectorAll<HTMLElement>('[id="setup-host-devices"]').forEach((el) => {
+    el.style.minHeight = '';
+    el.setAttribute('data-i18n', 'setup.connect_devices');
+    el.textContent = askingText;
+    if (count <= 1) return;
+    // The count is often a line shorter. Keep the height of the asking line,
+    // so the QR below does not move while someone scans it.
+    const askingHeight = el.offsetHeight;
+    if (askingHeight > 0) el.style.minHeight = `${askingHeight}px`;
+    el.removeAttribute('data-i18n');
+    el.textContent = text;
+  });
+  if (count === _hostDeviceCount) return;
+  _hostDeviceCount = count;
+  const status = setupEl('setup-host-code-status');
+  if (status && count > 1) status.textContent = text;
 }
 
 export function setupShowRoleArea(show: boolean): void {
@@ -477,6 +518,8 @@ export function setupSetGuestJoinError(
 ): void {
   setupSetInlineError('setup-guest-error', inviteLink ? null : message);
   setupSetInlineError('setup-auto-join-error', inviteLink ? message : null);
+  // The line takes its height from the slides below it.
+  fitObSlides();
 
   const input = setupEl('setup-join-code');
   if (input) {
@@ -634,15 +677,11 @@ function clearObCarouselAutoplayTimer(): void {
   clearManagedTimer(OB_CAROUSEL_AUTOPLAY_TIMER);
 }
 
-function isObCarouselWelcomeVisible(): boolean {
-  const overlay = setupEl('setup-overlay');
+function isObCarouselScreenVisible(): boolean {
+  if (!setupEl('setup-overlay')?.classList.contains('active')) return false;
   const welcome = setupEl('setup-welcome-area');
-  return (
-    !!overlay?.classList.contains('active') &&
-    !!welcome &&
-    !welcome.hidden &&
-    welcome.style.display !== 'none'
-  );
+  if (welcome && !welcome.hidden && welcome.style.display !== 'none') return true;
+  return setupEl('setup-auto-join-area')?.style.display === 'flex';
 }
 
 function canScheduleObCarouselAutoplay(): boolean {
@@ -652,7 +691,7 @@ function canScheduleObCarouselAutoplay(): boolean {
     !_obCarouselReducedMotion &&
     !_obCarouselHoverPaused &&
     !document.hidden &&
-    isObCarouselWelcomeVisible()
+    isObCarouselScreenVisible()
   );
 }
 
@@ -697,6 +736,13 @@ function stopObCarouselForUser(): void {
   clearObCarouselAutoplayTimer();
 }
 
+/** The screens that show the slides: the first one, and an invite link's. */
+function obSlideAreas(): HTMLElement[] {
+  return [setupEl('setup-welcome-area'), setupEl('setup-auto-join-area')].filter(
+    (area) => area !== null,
+  );
+}
+
 /**
  * On a small phone a long translation would end the slides' text, or push the
  * dots below it, under the actions. The text then takes the space at its
@@ -706,13 +752,13 @@ function stopObCarouselForUser(): void {
  * away: a swipe turns the slides, and the area scrolls.
  */
 function fitObSlides(): void {
-  const area = setupEl('setup-welcome-area');
   const slides = setupEl('ob-slider-viewport');
   const dots = setupEl('ob-dots');
-  if (!area || !slides || !dots) return;
-  area.classList.remove(...OB_FIT_CLASSES, OB_NO_TEXT_ROOM_CLASS);
-  // The two-column layout shows the slides in the panel beside this area.
-  if (!area.clientHeight || !area.contains(dots)) return;
+  const areas = obSlideAreas();
+  for (const area of areas) area.classList.remove(...OB_FIT_CLASSES, OB_NO_TEXT_ROOM_CLASS);
+  // The two-column layout shows the slides in the panel beside these areas.
+  const area = areas.find((candidate) => candidate.contains(dots));
+  if (!area?.clientHeight || !slides || !dots) return;
   const past = (element: Element): number =>
     element.getBoundingClientRect().bottom -
     area.getBoundingClientRect().top +
@@ -888,12 +934,10 @@ export function initObCarousel(signal: AbortSignal): void {
     attributeFilter: ['dir'],
   });
 
-  // The area takes its size from the window, never from its content. Its first
+  // An area takes its size from the window, never from its content. Its first
   // size arrives before the first paint, and so does each later one.
-  const welcome = setupEl('setup-welcome-area');
-  const welcomeResize =
-    welcome && typeof ResizeObserver === 'function' ? new ResizeObserver(fitObSlides) : null;
-  if (welcome) welcomeResize?.observe(welcome);
+  const areaResize = typeof ResizeObserver === 'function' ? new ResizeObserver(fitObSlides) : null;
+  for (const slideArea of obSlideAreas()) areaResize?.observe(slideArea);
   // A script's own fonts can arrive later and change the height of the text.
   document.fonts?.addEventListener('loadingdone', fitObSlides, { signal });
 
@@ -903,12 +947,15 @@ export function initObCarousel(signal: AbortSignal): void {
     placeObSliderWithoutMotion();
     fitObSlides();
     updateObCarouselA11y();
+    refreshHostDevices();
   });
+  const unsubscribeHostDevices = bus.on('state:network.connectedPeers', refreshHostDevices);
 
   const dispose = () => {
     directionObserver?.disconnect();
-    welcomeResize?.disconnect();
+    areaResize?.disconnect();
     unsubscribeLanguageChange();
+    unsubscribeHostDevices();
     removeReducedMotionListener();
     clearObCarouselAutoplayTimer();
     _obCarouselInitialized = false;
@@ -923,6 +970,7 @@ export function initObCarousel(signal: AbortSignal): void {
 
   updateObCarouselA11y();
   scheduleObCarouselAutoplay();
+  refreshHostDevices();
 }
 
 // The slides follow the document's direction: in a right-to-left page they

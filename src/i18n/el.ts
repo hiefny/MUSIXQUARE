@@ -346,10 +346,12 @@ const el: Record<I18nKey, string> = {
   'connect.kicked_message': 'Ο οικοδεσπότης ή ένας διαχειριστής σάς αφαίρεσε από αυτό το δωμάτιο.',
   'connect.copy_invite_link': 'Αντιγραφή πρόσκλησης',
   'connect.link_copied': 'Ο σύνδεσμος πρόσκλησης αντιγράφηκε',
+  'connect.code_copied': 'Ο κωδικός πρόσκλησης αντιγράφηκε',
   'connect.room_password_title': 'Κωδικός πρόσβασης δωματίου',
   'connect.room_password_on': 'Ο κωδικός εφαρμόστηκε',
   'connect.room_password_show': 'Εμφάνιση κωδικού πρόσβασης',
   'connect.room_password_hide': 'Απόκρυψη κωδικού πρόσβασης',
+  'connect.room_password_copied': 'Ο κωδικός πρόσβασης δωματίου αντιγράφηκε',
   'connect.room_password_invalid': 'Εισαγάγετε 8 ψηφία',
   'connect.room_password_disabled': 'Τα μέλη δεν χρειάζονται πλέον τον κωδικό πρόσβασης δωματίου',
   'connect.room_password_apply_pending':
@@ -371,8 +373,8 @@ const el: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Η σύνδεση με τον διακομιστή δωματίου αποκαταστάθηκε.',
   'connect.signaling_exhausted':
     'Ο διακομιστής δωματίου δεν αποκρίνεται.\nΔεν είναι δυνατή η σύνδεση νέων μελών.',
-  'connect.signaling_exhausted_pro':
-    'Ο διακομιστής δωματίου δεν αποκρίνεται. Οι νέες συνδέσεις και οι ζωντανές ενημερώσεις είναι περιορισμένες.',
+  'connect.signaling_exhausted_device':
+    'Αυτή η συσκευή δεν μπορεί να συνδεθεί με τον διακομιστή δωματίου.\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο.',
   'connect.signaling_retry': 'Επανάληψη',
   'connect.signaling_restart': 'Επανεκκίνηση δωματίου',
   'connect.signaling_new_room': 'Έναρξη νέου δωματίου',
@@ -432,9 +434,10 @@ const el: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Εισαγάγετε τον κωδικό πρόσκλησης',
   'setup.enter_host_code_alt': 'Σαρώστε τον κωδικό QR ή εισαγάγετε τον κωδικό.',
   'setup.scan_qr': 'Σάρωση κωδικού QR',
-  'setup.camera_permission_denied': 'Η άδεια κάμερας απορρίφθηκε',
-  'setup.camera_not_found': 'Δεν βρέθηκε διαθέσιμη κάμερα',
-  'setup.camera_unavailable': 'Δεν ήταν δυνατή η εκκίνηση της κάμερας',
+  'setup.camera_permission_denied':
+    'Η άδεια κάμερας απορρίφθηκε\nΕπιτρέψτε την στις ρυθμίσεις του φυλλομετρητή ή εισαγάγετε τον κωδικό',
+  'setup.camera_not_found': 'Δεν βρέθηκε διαθέσιμη κάμερα\nΕισαγάγετε τον κωδικό',
+  'setup.camera_unavailable': 'Δεν ήταν δυνατή η εκκίνηση της κάμερας\nΕισαγάγετε τον κωδικό',
   'setup.camera_stream_stalled':
     'Η προεπισκόπηση κάμερας δεν ξεκίνησε\nΑνοίξτε στον φυλλομετρητή ή εισαγάγετε τον κωδικό',
   'setup.connect_devices': 'Συνδέστε τις άλλες συσκευές σας για να ξεκινήσετε.',
@@ -516,6 +519,9 @@ const el: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Η συσκευή του οικοδεσπότη δεν αποκρίνεται. Το δωμάτιο μπορεί να είναι ασταθές',
   'chat.host_back_system_message': 'Ο οικοδεσπότης επέστρεψε',
+  'chat.network_lost_system_message':
+    'Αυτή η συσκευή είναι εκτός σύνδεσης. Ελέγξτε τη σύνδεσή σας στο διαδίκτυο',
+  'chat.network_back_system_message': 'Η σύνδεση με τον οικοδεσπότη αποκαταστάθηκε',
   'chat.missed_while_disconnected':
     'Τα μηνύματα που στάλθηκαν όσο ήσασταν εκτός σύνδεσης δεν μπορούν να εμφανιστούν',
   'chat.pinned_close': 'Κλείσιμο ανακοίνωσης',
@@ -651,7 +657,6 @@ const el: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Τα δικαιώματα διαχειριστή έχουν ήδη ανακληθεί',
   'toast.remote_decode_device_wait':
     'Μια συσκευή δεν μπόρεσε να αποκωδικοποιήσει αυτό το κομμάτι\nΗ αναπαραγωγή συνεχίζεται στις υπόλοιπες',
-  'toast.invite_code_info': 'Συνδεδεμένες συσκευές: {{count}} | Κωδικός {{code}}',
   'toast.added_tracks': 'Κομμάτια που προστέθηκαν: {{count}}',
   'toast.deleted_tracks': 'Κομμάτια που διαγράφηκαν: {{count}}',
   'toast.copied_tracks': 'Κομμάτια που αντιγράφηκαν: {{count}}',
@@ -668,6 +673,10 @@ const el: Record<I18nKey, string> = {
     'Δεν ήταν δυνατή η αποστολή του μηνύματος\nΗ συσκευή του οικοδεσπότη δεν αποκρίνεται',
   'toast.host_unresponsive_blocked':
     'Δεν ήταν δυνατή η αποστολή του αιτήματος\nΗ συσκευή του οικοδεσπότη δεν αποκρίνεται',
+  'toast.offline_chat':
+    'Δεν ήταν δυνατή η αποστολή του μηνύματος\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
+  'toast.offline_blocked':
+    'Δεν ήταν δυνατή η αποστολή του αιτήματος\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
   'toast.announcement_available': 'Νέα ανακοίνωση\nΕλέγξτε το πλαίσιο συνομιλίας',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -796,7 +805,8 @@ const el: Record<I18nKey, string> = {
 
   'error.session_handshake_failed':
     'Δεν ήταν δυνατή η ολοκλήρωση της σύνδεσης στο δωμάτιο. Ανανεώστε και τις δύο συσκευές και δοκιμάστε ξανά.',
-  'error.host_unreachable': 'Ο οικοδεσπότης φαίνεται να αποχώρησε από το δωμάτιο',
+  'error.host_unreachable':
+    'Δεν ήταν δυνατή η σύνδεση με τη συσκευή του οικοδεσπότη\nΔοκιμάστε άλλο δίκτυο ή ζητήστε από τον οικοδεσπότη να ανοίξει την εφαρμογή',
   'error.host_disconnected': 'Η σύνδεση με τον οικοδεσπότη διακόπηκε',
   'error.host_conn_error': 'Παρουσιάστηκε σφάλμα κατά τη σύνδεση με τον οικοδεσπότη',
   'error.connect_failed': 'Η σύνδεση απέτυχε',
@@ -804,10 +814,13 @@ const el: Record<I18nKey, string> = {
   'error.network_init_failed': 'Η αρχικοποίηση δικτύου απέτυχε',
   'error.no_host_id': 'Δεν βρέθηκε ID οικοδεσπότη',
   'error.peer_unavailable': 'Δεν βρέθηκε το δωμάτιο\nΕλέγξτε ξανά τον κωδικό',
-  'error.host_left': 'Ο οικοδεσπότης φαίνεται να αποχώρησε από το δωμάτιο',
+  'error.host_left':
+    'Ο οικοδεσπότης φαίνεται να αποχώρησε από το δωμάτιο\nΑν ο οικοδεσπότης ανοίξει νέο δωμάτιο, συμμετάσχετε με τον νέο κωδικό',
+  'error.host_away': 'Ο οικοδεσπότης δεν είναι συνδεδεμένος αυτή τη στιγμή\nΔοκιμάστε ξανά σε λίγο',
   'error.network_issue': 'Υπάρχει πρόβλημα δικτύου\nΕλέγξτε τη σύνδεσή σας στο διαδίκτυο',
   'error.signal_server_fail':
     'Δεν υπάρχει σύνδεση με τον διακομιστή δωματίου\nΔοκιμάστε ξανά σε λίγο',
+  'error.service_maintenance': 'Η υπηρεσία βρίσκεται σε συντήρηση\nΔοκιμάστε ξανά σε λίγο',
   'error.server_disconnected': 'Η σύνδεση με τον διακομιστή διακόπηκε',
   'error.session_id_unavailable': 'Το ID δωματίου δεν είναι διαθέσιμο\nΔοκιμάστε ξανά',
   'error.webrtc_failed':
@@ -817,8 +830,6 @@ const el: Record<I18nKey, string> = {
   'error.ssl_required': 'Απαιτείται ασφαλής σύνδεση (HTTPS)',
   'error.room_password_required': 'Αυτό το δωμάτιο απαιτεί κωδικό πρόσβασης.',
   'error.room_password_invalid': 'Ο κωδικός πρόσβασης δωματίου δεν ταιριάζει.',
-  'error.room_password_auth_timeout':
-    'Το δίκτυο είναι ασταθές\nΔοκιμάστε να εισαγάγετε ξανά τον κωδικό πρόσβασης',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Προσθήκη τοπικών αρχείων',
@@ -850,6 +861,8 @@ const el: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Καμία απόκριση από τη συσκευή του οικοδεσπότη',
   'dialog.host_unresponsive_message':
     'Ελέγξτε αν το MUSIXQUARE είναι ανοιχτό στη συσκευή του οικοδεσπότη.\nΜπορείτε να συνεχίσετε να περιμένετε ή να αποχωρήσετε από το δωμάτιο.',
+  'dialog.offline_message':
+    'Ελέγξτε τη σύνδεσή σας στο διαδίκτυο.\nΜπορείτε να συνεχίσετε να περιμένετε ή να αποχωρήσετε από το δωμάτιο.',
   'dialog.keep_waiting': 'Συνέχιση αναμονής',
   'dialog.keep_open_title': 'Κρατήστε την εφαρμογή ανοιχτή',
   'dialog.keep_open_message':
@@ -868,6 +881,8 @@ const el: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'Το MUSIXQUARE ενημερώθηκε.\nΑνανεώστε τη σελίδα για να συνεχίσετε να το χρησιμοποιείτε κανονικά.',
   'dialog.reconnect_ask': 'Θέλετε να συνδεθείτε ξανά;',
+  'dialog.host_lost_msg':
+    'Ο οικοδεσπότης αποχώρησε από το δωμάτιο ή διακόπηκε η σύνδεση στο διαδίκτυο.',
   'dialog.last_message_unconfirmed': 'Το τελευταίο σας μήνυμα ίσως δεν παραδόθηκε',
   'dialog.reconnect': 'Επανασύνδεση',
   'dialog.go_back': 'Επιστροφή',

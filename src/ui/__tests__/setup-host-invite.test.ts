@@ -135,7 +135,7 @@ describe('host setup invitation QR', () => {
     ).toBe(true);
   });
 
-  it('keeps the placeholder visible when encoding fails', async () => {
+  it('says that the QR could not load instead of leaving one that looks real', async () => {
     mocks.toString.mockRejectedValueOnce(new Error('encoder unavailable'));
 
     await expect(revealHostInviteQr('123456', () => true)).resolves.toBe(false);
@@ -151,6 +151,20 @@ describe('host setup invitation QR', () => {
       'false',
     );
     expect(mocks.warn).toHaveBeenCalledOnce();
+
+    const stage = document.getElementById('setup-host-invite-stage')!;
+    const css = readFileSync(`${process.cwd()}/css/style.css`, 'utf8');
+    const rule = (selector: string) =>
+      css.slice(css.indexOf(`${selector} {`)).match(/\{([^}]*)\}/u)?.[1];
+    expect(stage.classList.contains('is-room-qr-failed')).toBe(true);
+    expect(rule('.is-room-qr-failed > .setup-host-qr-failure')).toContain('display: block');
+    expect(css).toMatch(
+      /\.is-room-qr-failed > \.setup-host-qr-placeholder,[^{]*\{\s*opacity: 0;\s*visibility: hidden;/u,
+    );
+
+    // A new room starts over with the placeholder.
+    resetHostInviteVisual();
+    expect(stage.classList.contains('is-room-qr-failed')).toBe(false);
   });
 
   it('stops loading when the encoder returns no SVG root', async () => {
@@ -405,7 +419,7 @@ describe('host setup invitation QR', () => {
       const invite = await import('../setup-host-invite.ts');
       invite.resetHostInviteVisual();
 
-      invite.preloadHostInviteQrEncoder();
+      (await import('../../core/invite-qr.ts')).preloadInviteQrEncoder();
       await vi.waitFor(() => expect(attempts).toBe(1));
       mocks.toString.mockResolvedValueOnce('<svg><path d="M0 0h1v1z"/></svg>');
 
@@ -437,7 +451,7 @@ describe('host setup invitation QR', () => {
       invite.resetHostInviteVisual();
       mocks.toString.mockResolvedValueOnce('<svg><path d="M0 0h1v1z"/></svg>');
 
-      invite.preloadHostInviteQrEncoder();
+      (await import('../../core/invite-qr.ts')).preloadInviteQrEncoder();
       await vi.waitFor(() => expect(attempts).toBe(1));
       // The code arrives while the preload is still in flight.
       const reveal = invite.revealHostInviteQr('123456', () => true);

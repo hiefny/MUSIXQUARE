@@ -346,10 +346,12 @@ const ms: Record<I18nKey, string> = {
   'connect.kicked_message': 'Hos atau pentadbir telah mengeluarkan anda daripada bilik ini.',
   'connect.copy_invite_link': 'Salin pautan jemputan',
   'connect.link_copied': 'Pautan jemputan disalin',
+  'connect.code_copied': 'Kod jemputan disalin',
   'connect.room_password_title': 'Kata laluan bilik',
   'connect.room_password_on': 'Kata laluan digunakan',
   'connect.room_password_show': 'Tunjukkan kata laluan',
   'connect.room_password_hide': 'Sembunyikan kata laluan',
+  'connect.room_password_copied': 'Kata laluan bilik disalin',
   'connect.room_password_invalid': 'Masukkan 8 digit',
   'connect.room_password_disabled': 'Peserta tidak lagi memerlukan kata laluan bilik',
   'connect.room_password_apply_pending':
@@ -371,8 +373,8 @@ const ms: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Sambungan pelayan bilik dipulihkan.',
   'connect.signaling_exhausted':
     'Pelayan bilik tidak memberikan respons.\nPeserta baharu tidak dapat menyambung.',
-  'connect.signaling_exhausted_pro':
-    'Pelayan bilik tidak memberikan respons. Penyertaan baharu dan kemas kini langsung adalah terhad.',
+  'connect.signaling_exhausted_device':
+    'Peranti ini tidak dapat mencapai pelayan bilik.\nSila periksa sambungan internet anda.',
   'connect.signaling_retry': 'Cuba lagi',
   'connect.signaling_restart': 'Mulakan semula sesi',
   'connect.signaling_new_room': 'Mulakan bilik baharu',
@@ -432,9 +434,10 @@ const ms: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Masukkan kod jemputan',
   'setup.enter_host_code_alt': 'Imbas kod QR atau masukkan kod.',
   'setup.scan_qr': 'Imbas kod QR',
-  'setup.camera_permission_denied': 'Kebenaran kamera ditolak',
-  'setup.camera_not_found': 'Tiada kamera yang boleh digunakan ditemui',
-  'setup.camera_unavailable': 'Tidak dapat memulakan kamera',
+  'setup.camera_permission_denied':
+    'Kebenaran kamera ditolak\nBenarkan dalam tetapan pelayar atau masukkan kod',
+  'setup.camera_not_found': 'Tiada kamera yang boleh digunakan ditemui\nMasukkan kod',
+  'setup.camera_unavailable': 'Tidak dapat memulakan kamera\nMasukkan kod',
   'setup.camera_stream_stalled':
     'Pratonton kamera tidak bermula\nBuka dalam pelayar atau masukkan kod',
   'setup.connect_devices': 'Sambungkan peranti anda yang lain untuk bermula.',
@@ -511,6 +514,9 @@ const ms: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Peranti hos tidak memberikan respons. Bilik mungkin tidak stabil',
   'chat.host_back_system_message': 'Hos telah kembali',
+  'chat.network_lost_system_message':
+    'Peranti ini di luar talian. Sila periksa sambungan internet anda',
+  'chat.network_back_system_message': 'Disambungkan semula ke hos',
   'chat.missed_while_disconnected':
     'Mesej yang dihantar semasa sambungan anda terputus tidak dapat ditunjukkan',
   'chat.pinned_close': 'Tutup notis',
@@ -639,7 +645,6 @@ const ms: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Kebenaran pentadbir sudah ditarik balik',
   'toast.remote_decode_device_wait':
     'Sebuah peranti gagal menyahkod trek ini\nMain balik diteruskan untuk peranti lain',
-  'toast.invite_code_info': '{{count}} disambungkan | Kod {{code}}',
   'toast.added_tracks': '{{count}} trek ditambah',
   'toast.deleted_tracks': '{{count}} trek dipadam',
   'toast.copied_tracks': '{{count}} trek disalin',
@@ -656,6 +661,9 @@ const ms: Record<I18nKey, string> = {
     'Tidak dapat menghantar mesej\nPeranti hos tidak memberikan respons',
   'toast.host_unresponsive_blocked':
     'Tidak dapat menghantar permintaan\nPeranti hos tidak memberikan respons',
+  'toast.offline_chat': 'Tidak dapat menghantar mesej\nSila periksa sambungan internet anda',
+  'toast.offline_blocked':
+    'Tidak dapat menghantar permintaan\nSila periksa sambungan internet anda',
   'toast.announcement_available': 'Notis baharu\nSemak panel sembang',
 
   // ─── Pemberitahuan statik ────────────────────────────────────────
@@ -778,7 +786,8 @@ const ms: Record<I18nKey, string> = {
   'error.session_handshake_failed':
     'Tidak dapat melengkapkan sambungan sesi. Muat semula kedua-dua peranti dan cuba lagi.',
 
-  'error.host_unreachable': 'Hos nampaknya telah meninggalkan sesi',
+  'error.host_unreachable':
+    'Tidak dapat menyambung ke peranti hos\nCuba rangkaian lain atau minta hos membuka aplikasi',
   'error.host_disconnected': 'Terputus daripada hos',
   'error.host_conn_error': 'Ralat berlaku semasa menyambung kepada hos',
   'error.connect_failed': 'Sambungan gagal',
@@ -786,9 +795,12 @@ const ms: Record<I18nKey, string> = {
   'error.network_init_failed': 'Rangkaian gagal dimulakan',
   'error.no_host_id': 'ID hos tidak ditemui',
   'error.peer_unavailable': 'Tidak dapat menemui sesi\nSila semak kod sekali lagi',
-  'error.host_left': 'Hos nampaknya telah meninggalkan sesi',
+  'error.host_left':
+    'Hos nampaknya telah meninggalkan sesi\nJika hos membuka bilik baharu, sertai dengan kod baharu',
+  'error.host_away': 'Hos tidak bersambung sekarang\nSila cuba lagi sebentar nanti',
   'error.network_issue': 'Terdapat masalah rangkaian\nSila periksa sambungan internet anda',
   'error.signal_server_fail': 'Tidak dapat mencapai pelayan bilik\nSila cuba lagi sebentar nanti',
+  'error.service_maintenance': 'Perkhidmatan sedang diselenggara\nSila cuba lagi sebentar nanti',
   'error.server_disconnected': 'Terputus daripada pelayan',
   'error.session_id_unavailable': 'ID sesi tidak tersedia\nSila cuba lagi',
   'error.webrtc_failed': 'Peranti tidak dapat disambungkan\nCuba rangkaian atau pelayar lain',
@@ -797,8 +809,6 @@ const ms: Record<I18nKey, string> = {
   'error.ssl_required': 'Sambungan selamat (HTTPS) diperlukan',
   'error.room_password_required': 'Bilik ini memerlukan kata laluan.',
   'error.room_password_invalid': 'Kata laluan bilik tidak sepadan.',
-  'error.room_password_auth_timeout':
-    'Rangkaian tidak stabil\nCuba masukkan kata laluan sekali lagi',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Tambah fail setempat',
@@ -829,6 +839,8 @@ const ms: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Tiada respons daripada peranti hos',
   'dialog.host_unresponsive_message':
     'Pastikan MUSIXQUARE terbuka pada peranti hos.\nAnda boleh terus menunggu atau keluar daripada sesi.',
+  'dialog.offline_message':
+    'Sila periksa sambungan internet anda.\nAnda boleh terus menunggu atau keluar daripada sesi.',
   'dialog.keep_waiting': 'Terus menunggu',
   'dialog.keep_open_title': 'Biarkan aplikasi kekal terbuka',
   'dialog.keep_open_message':
@@ -848,6 +860,7 @@ const ms: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE telah dikemas kini.\nMuat semula untuk terus menggunakannya seperti biasa.',
   'dialog.reconnect_ask': 'Adakah anda mahu menyambung semula?',
+  'dialog.host_lost_msg': 'Hos telah meninggalkan bilik atau sambungan internet terputus.',
   'dialog.last_message_unconfirmed': 'Mesej terakhir anda mungkin tidak sampai',
   'dialog.reconnect': 'Sambung semula',
   'dialog.go_back': 'Kembali',

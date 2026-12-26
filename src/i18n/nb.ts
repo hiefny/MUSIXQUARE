@@ -345,10 +345,12 @@ const nb: Record<I18nKey, string> = {
   'connect.kicked_message': 'Verten eller en administrator har fjernet deg fra rommet.',
   'connect.copy_invite_link': 'Kopier invitasjon',
   'connect.link_copied': 'Invitasjonslenken er kopiert',
+  'connect.code_copied': 'Invitasjonskoden er kopiert',
   'connect.room_password_title': 'Rompassord',
   'connect.room_password_on': 'Passordet er tatt i bruk',
   'connect.room_password_show': 'Vis passord',
   'connect.room_password_hide': 'Skjul passord',
+  'connect.room_password_copied': 'Rompassordet er kopiert',
   'connect.room_password_invalid': 'Skriv inn 8 sifre',
   'connect.room_password_disabled': 'Deltakere trenger ikke lenger rompassordet',
   'connect.room_password_apply_pending':
@@ -369,8 +371,8 @@ const nb: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'Kobler til romserveren på nytt · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'Tilkoblingen til romserveren er gjenopprettet.',
   'connect.signaling_exhausted': 'Romserveren svarer ikke.\nNye deltakere kan ikke koble til.',
-  'connect.signaling_exhausted_pro':
-    'Romserveren svarer ikke. Nye deltakere og sanntidsoppdateringer er begrenset.',
+  'connect.signaling_exhausted_device':
+    'Denne enheten kan ikke nå romserveren.\nSjekk internettilkoblingen.',
   'connect.signaling_retry': 'Prøv igjen',
   'connect.signaling_restart': 'Start økten på nytt',
   'connect.signaling_new_room': 'Start et nytt rom',
@@ -429,9 +431,10 @@ const nb: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Skriv inn invitasjonskoden',
   'setup.enter_host_code_alt': 'Skann QR-koden, eller skriv inn koden.',
   'setup.scan_qr': 'Skann QR-kode',
-  'setup.camera_permission_denied': 'Kameratilgang er avslått',
-  'setup.camera_not_found': 'Fant ikke noe kamera som kan brukes',
-  'setup.camera_unavailable': 'Kunne ikke starte kameraet',
+  'setup.camera_permission_denied':
+    'Kameratilgang er avslått\nTillat det i nettleserinnstillingene, eller skriv inn koden',
+  'setup.camera_not_found': 'Fant ikke noe kamera som kan brukes\nSkriv inn koden',
+  'setup.camera_unavailable': 'Kunne ikke starte kameraet\nSkriv inn koden',
   'setup.camera_stream_stalled':
     'Forhåndsvisningen fra kameraet startet ikke\nÅpne siden i nettleseren, eller skriv inn koden',
   'setup.connect_devices': 'Koble til de andre enhetene dine for å begynne.',
@@ -506,6 +509,8 @@ const nb: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Verten har appen i bakgrunnen. Rommet kan være ustabilt',
   'chat.host_unresponsive_system_message': 'Vertsenheten svarer ikke. Rommet kan være ustabilt',
   'chat.host_back_system_message': 'Verten er tilbake',
+  'chat.network_lost_system_message': 'Denne enheten er offline. Sjekk internettilkoblingen',
+  'chat.network_back_system_message': 'Tilkoblingen til verten er gjenopprettet',
   'chat.missed_while_disconnected': 'Meldinger som ble sendt mens du var frakoblet, kan ikke vises',
   'chat.pinned_close': 'Lukk varselet',
   'chat.cmd_whisper_from': 'Privat melding fra {{name}}',
@@ -632,7 +637,6 @@ const nb: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Administratorrettigheter er allerede trukket tilbake',
   'toast.remote_decode_device_wait':
     'En enhet kunne ikke dekode dette sporet\nAvspillingen fortsetter for alle andre',
-  'toast.invite_code_info': '{{count}} tilkoblet | Kode {{code}}',
   'toast.added_tracks': '{{count}} spor ble lagt til',
   'toast.deleted_tracks': '{{count}} spor ble slettet',
   'toast.copied_tracks': '{{count}} spor ble kopiert',
@@ -647,6 +651,8 @@ const nb: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Verten kjører omvisningen\nPrøv igjen når den er ferdig',
   'toast.host_unresponsive_chat': 'Kunne ikke sende meldingen\nVertsenheten svarer ikke',
   'toast.host_unresponsive_blocked': 'Kunne ikke sende forespørselen\nVertsenheten svarer ikke',
+  'toast.offline_chat': 'Kunne ikke sende meldingen\nSjekk internettilkoblingen',
+  'toast.offline_blocked': 'Kunne ikke sende forespørselen\nSjekk internettilkoblingen',
   'toast.announcement_available': 'Nytt varsel\nSe chatpanelet',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -765,7 +771,8 @@ const nb: Record<I18nKey, string> = {
   'error.network_generic': 'Det oppstod en nettverksfeil',
   'error.session_handshake_failed':
     'Kunne ikke fullføre tilkoblingen til økten. Oppdater appen på begge enhetene, og prøv igjen.',
-  'error.host_unreachable': 'Verten ser ut til å ha forlatt økten',
+  'error.host_unreachable':
+    'Kunne ikke koble til vertsenheten\nPrøv et annet nettverk, eller be verten åpne appen',
   'error.host_disconnected': 'Tilkoblingen til verten ble brutt',
   'error.host_conn_error': 'Det oppstod en feil under tilkoblingen til verten',
   'error.connect_failed': 'Tilkoblingen mislyktes',
@@ -773,9 +780,12 @@ const nb: Record<I18nKey, string> = {
   'error.network_init_failed': 'Kunne ikke initialisere nettverket',
   'error.no_host_id': 'Fant ingen verts-ID',
   'error.peer_unavailable': 'Kunne ikke finne økten\nSjekk koden på nytt',
-  'error.host_left': 'Verten ser ut til å ha forlatt økten',
+  'error.host_left':
+    'Verten ser ut til å ha forlatt økten\nHvis verten åpner et nytt rom, kan du delta med den nye koden',
+  'error.host_away': 'Verten er ikke tilkoblet akkurat nå\nPrøv igjen om litt',
   'error.network_issue': 'Det er et nettverksproblem\nSjekk internettilkoblingen',
   'error.signal_server_fail': 'Kan ikke nå romserveren\nPrøv igjen om litt',
+  'error.service_maintenance': 'Tjenesten er under vedlikehold\nPrøv igjen om litt',
   'error.server_disconnected': 'Tilkoblingen til serveren ble brutt',
   'error.session_id_unavailable': 'Økt-ID-en er utilgjengelig\nPrøv igjen',
   'error.webrtc_failed':
@@ -785,7 +795,6 @@ const nb: Record<I18nKey, string> = {
   'error.ssl_required': 'En sikker tilkobling (HTTPS) kreves',
   'error.room_password_required': 'Dette rommet krever et passord.',
   'error.room_password_invalid': 'Feil rompassord.',
-  'error.room_password_auth_timeout': 'Nettverket er ustabilt\nPrøv å skrive inn passordet igjen',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Legg til lokale filer',
@@ -815,6 +824,8 @@ const nb: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Ingen svar fra vertsenheten',
   'dialog.host_unresponsive_message':
     'Sjekk at MUSIXQUARE er åpent på vertsenheten.\nDu kan fortsette å vente eller forlate økten.',
+  'dialog.offline_message':
+    'Sjekk internettilkoblingen.\nDu kan fortsette å vente eller forlate økten.',
   'dialog.keep_waiting': 'Fortsett å vente',
   'dialog.keep_open_title': 'Hold appen åpen',
   'dialog.keep_open_message':
@@ -834,6 +845,7 @@ const nb: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE er oppdatert.\nOppdater siden for å fortsette å bruke det som vanlig.',
   'dialog.reconnect_ask': 'Vil du koble til på nytt?',
+  'dialog.host_lost_msg': 'Verten har forlatt rommet, eller internettilkoblingen ble brutt.',
   'dialog.last_message_unconfirmed': 'Den siste meldingen din ble kanskje ikke levert',
   'dialog.reconnect': 'Koble til igjen',
   'dialog.go_back': 'Gå tilbake',

@@ -14,6 +14,7 @@ import {
   bindPlainTextDrop,
   finishOverlayExit,
   holdKeyboardPlacement,
+  isInputOutsideComposition,
   normalizeEmptyContentEditable,
   refuseTextFormatting,
   onWindowBack,
@@ -23,6 +24,7 @@ import {
   toSingleLineText,
   trackOverlayExit,
 } from './dom.ts';
+import { keepDigitsInField, toAsciiDigits } from './code-digits.ts';
 import { applyUserTextFontFallback } from './user-text-font.ts';
 import { isKeyboardNavigation } from './hover-pointer.ts';
 import { trackScrollEdges, updateScrollEdges } from './scroll-edges.ts';
@@ -482,17 +484,17 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
       const inputs: HTMLInputElement[] = [];
       const separator = inputCfg.separator ?? '-';
       const initialDigits = (inputCfg.defaultValue || '').replace(/\D+/g, '').slice(0, maxLen);
-      const distributeDigits = (digits: string) => {
+      const distributeDigits = (digits: string, from = 0) => {
         let offset = 0;
-        inputs.forEach((input) => {
+        inputs.slice(from).forEach((input) => {
           input.value = digits.slice(offset, offset + splitEvery);
           offset += splitEvery;
         });
       };
-      const focusByLength = (digits: string) => {
+      const focusByLength = (digits: string, from = 0) => {
         const index = Math.min(
           inputs.length - 1,
-          Math.floor(Math.max(0, digits.length - 1) / splitEvery),
+          from + Math.floor(Math.max(0, digits.length - 1) / splitEvery),
         );
         inputs[index]?.focus();
       };
@@ -515,13 +517,19 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
 
         input.addEventListener('beforeinput', (e) => {
           if (e.inputType === 'insertCompositionText') return;
-          if (inputCfg.inputMode === 'numeric' && e.data && /\D/.test(e.data)) e.preventDefault();
+          if (inputCfg.inputMode === 'numeric' && e.data && /\D/.test(toAsciiDigits(e.data))) {
+            e.preventDefault();
+          }
         });
-        input.addEventListener('input', () => {
-          const digits = input.value.replace(/\D+/g, '').slice(0, size);
-          if (input.value !== digits) input.value = digits;
+        const keepDigits = () => {
+          const digits = keepDigitsInField(input, size);
           if (digits.length >= size) inputs[index + 1]?.focus();
+        };
+        input.addEventListener('input', (e) => {
+          // Rewriting text an IME still composes breaks it off.
+          if (isInputOutsideComposition(e)) keepDigits();
         });
+        input.addEventListener('compositionend', keepDigits);
         input.addEventListener('keydown', (e) => {
           if (e.key === 'Backspace' && input.value.length === 0 && index > 0) {
             e.preventDefault();
@@ -530,11 +538,30 @@ function _openDialog(opts: DialogOptions | string, resolve: (result: DialogResul
         });
         input.addEventListener('paste', (e) => {
           e.preventDefault();
-          const digits = (e.clipboardData?.getData('text/plain') || '')
+          const digits = toAsciiDigits(e.clipboardData?.getData('text/plain') || '')
             .replace(/\D+/g, '')
             .slice(0, maxLen);
-          distributeDigits(digits);
-          focusByLength(digits);
+          if (!digits) return;
+          if (digits.length === maxLen) {
+            distributeDigits(digits);
+            focusByLength(digits);
+          } else {
+            // A part goes in at the caret. What this segment cannot hold runs
+            // on into the next ones, and digits it does not replace stay.
+            const start = input.selectionStart ?? input.value.length;
+            const end = input.selectionEnd ?? start;
+            const before = input.value.slice(0, start);
+            if (input.value.length - (end - start) + digits.length <= size) {
+              input.setRangeText(digits, start, end, 'end');
+            } else {
+              const later = inputs.slice(index + 1).map((segment) => segment.value);
+              const after = input.value.slice(end) + later.join('');
+              const room = maxLen - index * splitEvery - before.length - after.length;
+              const head = before + digits.slice(0, room);
+              distributeDigits(head + after, index);
+              focusByLength(head, index);
+            }
+          }
           input.dispatchEvent(new Event('input', { bubbles: true }));
         });
 

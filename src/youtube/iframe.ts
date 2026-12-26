@@ -1456,6 +1456,9 @@ function isVideoDataForCurrentSelection(
 
 // ─── Load YouTube Video ────────────────────────────────────────────
 
+/** The last eager pre-create ended without a player to wait for. */
+let primePreparationFailed = false;
+
 /**
  * Phase 1 — eager pre-create (async, NOT gesture-bound).
  *
@@ -1474,6 +1477,7 @@ export function precreateYouTubePlayer(): void {
   // so there is nothing worth pre-creating for it.
   if (YOUTUBE_PRIME_MODE !== 'B' || !YOUTUBE_PRIME_VIDEO_ID) return;
   if (isYtPrimed() || isYtPriming() || isYtPrimeReady()) return;
+  primePreparationFailed = false;
 
   const residentPlayer = getYouTubePlayer();
   if (residentPlayer) {
@@ -1515,6 +1519,7 @@ export function precreateYouTubePlayer(): void {
     },
     () => {
       setYtPriming(false);
+      primePreparationFailed = true;
       log.warn('[YouTube Prime] API load failed; tap-to-play fallback remains available');
     },
   );
@@ -1534,9 +1539,10 @@ export function isYouTubePrimeReadyForGesture(): boolean {
 
 /**
  * Observe eager preparation before offering the final setup gesture. This wait
- * never starts playback or creates a player. Timeout resolves without claiming
- * readiness so failed API loads retain the ordinary tap-to-play fallback; an
- * aborted setup rejects and promptly releases its timer and abort listener.
+ * never starts playback or creates a player. A failed preparation ends it at
+ * once and one without an answer at the timeout, both without claiming
+ * readiness, so the ordinary tap-to-play fallback stays; an aborted setup
+ * rejects and promptly releases its timer and abort listener.
  */
 export function waitForYouTubePrimeReady(signal?: AbortSignal, timeoutMs = 5000): Promise<void> {
   const abortReason = (): unknown => signal?.reason ?? new DOMException('Aborted', 'AbortError');
@@ -1556,7 +1562,8 @@ export function waitForYouTubePrimeReady(signal?: AbortSignal, timeoutMs = 5000)
     const poll = (): void => {
       if (signal?.aborted) return finish(true);
       const remaining = deadline - performance.now();
-      if (isYouTubePrimeReadyForGesture() || remaining <= 0) return finish();
+      const failed = primePreparationFailed && !isYtPriming();
+      if (isYouTubePrimeReadyForGesture() || failed || remaining <= 0) return finish();
       timer = window.setTimeout(poll, Math.min(25, remaining));
     };
     signal?.addEventListener('abort', onAbort, { once: true });
@@ -2742,6 +2749,7 @@ function createYouTubePlayer(
     log.warn('[YouTube] Player construction failed:', error);
     if (prime) {
       setYtPriming(false);
+      primePreparationFailed = true;
       setYtLoadInProgress(false);
     } else {
       abandonUnreadyYouTubeLoad('youtube.load_fail');
@@ -3060,6 +3068,7 @@ function onYouTubePlayerError(event: { data: number; target: YouTubePlayerInstan
       // hard-mute/PRIME boundary before readiness is published again.
       recoverPrimeBounceForRetry(primePlayer);
     } else {
+      primePreparationFailed = true;
       setYtPrimeBouncePending(false);
       setYtPrimeReady(false);
       bus.emit('youtube:zero-start-readiness-changed');

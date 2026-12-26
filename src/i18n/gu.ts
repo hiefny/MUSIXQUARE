@@ -335,10 +335,12 @@ const gu: Record<I18nKey, string> = {
   'connect.kicked_message': 'હોસ્ટ અથવા કોઈ સંચાલકે તમને આ રૂમમાંથી દૂર કર્યા છે.',
   'connect.copy_invite_link': 'આમંત્રણ લિંક કૉપિ કરો',
   'connect.link_copied': 'આમંત્રણ લિંક કૉપિ થઈ',
+  'connect.code_copied': 'આમંત્રણ કોડ કૉપિ થયો',
   'connect.room_password_title': 'રૂમનો પાસવર્ડ',
   'connect.room_password_on': 'પાસવર્ડ લાગુ કર્યો',
   'connect.room_password_show': 'પાસવર્ડ બતાવો',
   'connect.room_password_hide': 'પાસવર્ડ છુપાવો',
+  'connect.room_password_copied': 'રૂમનો પાસવર્ડ કૉપિ થયો',
   'connect.room_password_invalid': '8 અંકો દાખલ કરો',
   'connect.room_password_disabled': 'સહભાગીઓને હવે રૂમના પાસવર્ડની જરૂર નથી',
   'connect.room_password_apply_pending': 'જોડાણ પાછું આવે ત્યારે નવો પાસવર્ડ લાગુ થશે',
@@ -357,7 +359,8 @@ const gu: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'રૂમ સર્વર સાથે ફરી જોડાઈ રહ્યું છે · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'રૂમ સર્વરનું જોડાણ પુનઃસ્થાપિત થયું.',
   'connect.signaling_exhausted': 'રૂમ સર્વર પ્રતિસાદ આપતું નથી.\nનવા સહભાગીઓ જોડાઈ શકતા નથી.',
-  'connect.signaling_exhausted_pro': 'રૂમ સર્વર પ્રતિસાદ આપતું નથી. નવા જોડાણ અને જીવંત અપડેટ મર્યાદિત છે.',
+  'connect.signaling_exhausted_device':
+    'આ ડિવાઇસ રૂમ સર્વર સુધી પહોંચી શકતું નથી.\nતમારું ઇન્ટરનેટ જોડાણ તપાસો.',
   'connect.signaling_retry': 'ફરી પ્રયાસ કરો',
   'connect.signaling_restart': 'સત્ર ફરી શરૂ કરો',
   'connect.signaling_new_room': 'નવો રૂમ શરૂ કરો',
@@ -413,9 +416,10 @@ const gu: Record<I18nKey, string> = {
   'setup.enter_host_code': 'આમંત્રણ કોડ દાખલ કરો',
   'setup.enter_host_code_alt': 'QR કોડ સ્કૅન કરો અથવા કોડ દાખલ કરો.',
   'setup.scan_qr': 'QR કોડ સ્કૅન કરો',
-  'setup.camera_permission_denied': 'કૅમેરાની પરવાનગી નકારવામાં આવી છે',
-  'setup.camera_not_found': 'વાપરી શકાય એવો કૅમેરો મળ્યો નથી',
-  'setup.camera_unavailable': 'કૅમેરો શરૂ થઈ શક્યો નથી',
+  'setup.camera_permission_denied':
+    'કૅમેરાની પરવાનગી નકારવામાં આવી છે\nબ્રાઉઝર સેટિંગ્સમાં મંજૂરી આપો અથવા કોડ દાખલ કરો',
+  'setup.camera_not_found': 'વાપરી શકાય એવો કૅમેરો મળ્યો નથી\nકોડ દાખલ કરો',
+  'setup.camera_unavailable': 'કૅમેરો શરૂ થઈ શક્યો નથી\nકોડ દાખલ કરો',
   'setup.camera_stream_stalled': 'કૅમેરાનું પૂર્વદર્શન શરૂ થયું નથી\nબ્રાઉઝરમાં ખોલો અથવા કોડ દાખલ કરો',
   'setup.connect_devices': 'શરૂ કરવા તમારા અન્ય ડિવાઇસ જોડો.',
   'setup.enter_code_connect': 'આમંત્રણ કોડ',
@@ -487,6 +491,8 @@ const gu: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'હોસ્ટ પૃષ્ઠભૂમિમાં છે. રૂમ અસ્થિર હોઈ શકે છે',
   'chat.host_unresponsive_system_message': 'હોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી. રૂમ અસ્થિર હોઈ શકે છે',
   'chat.host_back_system_message': 'હોસ્ટ પાછા આવી ગયા છે',
+  'chat.network_lost_system_message': 'આ ડિવાઇસ ઑફલાઇન છે. તમારું ઇન્ટરનેટ જોડાણ તપાસો',
+  'chat.network_back_system_message': 'હોસ્ટ સાથે ફરી જોડાણ થઈ ગયું',
   'chat.missed_while_disconnected': 'જોડાણ તૂટેલું હતું ત્યારે મોકલાયેલા સંદેશ બતાવી શકાતા નથી',
   'chat.pinned_close': 'સૂચના બંધ કરો',
   'chat.cmd_whisper_from': '{{name}} તરફથી ખાનગી સંદેશ',
@@ -606,7 +612,6 @@ const gu: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'સંચાલક પરવાનગી પહેલેથી રદ કરવામાં આવી છે',
   'toast.remote_decode_device_wait':
     'એક ડિવાઇસ આ ટ્રૅકને ડિકોડ કરી શક્યું નથી\nબાકીના બધા માટે પ્લેબૅક ચાલુ છે',
-  'toast.invite_code_info': 'જોડાયેલા ડિવાઇસ: {{count}} | કોડ {{code}}',
   'toast.added_tracks': '{{count}} ટ્રૅક ઉમેર્યા',
   'toast.deleted_tracks': '{{count}} ટ્રૅક કાઢી નાખ્યા',
   'toast.copied_tracks': '{{count}} ટ્રૅક કૉપિ કર્યા',
@@ -620,6 +625,8 @@ const gu: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'હોસ્ટ હાલ ઝલક બતાવી રહ્યા છે\nતે પૂરી થાય પછી ફરી પ્રયાસ કરો',
   'toast.host_unresponsive_chat': 'સંદેશ મોકલી શકાયો નથી\nહોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી',
   'toast.host_unresponsive_blocked': 'વિનંતી મોકલી શકાઈ નથી\nહોસ્ટ ડિવાઇસ પ્રતિસાદ આપતું નથી',
+  'toast.offline_chat': 'સંદેશ મોકલી શકાયો નથી\nતમારું ઇન્ટરનેટ જોડાણ તપાસો',
+  'toast.offline_blocked': 'વિનંતી મોકલી શકાઈ નથી\nતમારું ઇન્ટરનેટ જોડાણ તપાસો',
   'toast.announcement_available': 'નવી સૂચના છે\nચૅટ પૅનલ તપાસો',
   'toast.copy_failed': 'કૉપિ થઈ શક્યું નથી',
   'toast.email_copied': 'ઈમેલ સરનામું કૉપિ થયું!',
@@ -732,7 +739,8 @@ const gu: Record<I18nKey, string> = {
   'error.session_create_fail': 'સત્ર બનાવી શકાયું નથી',
   'error.network_generic': 'નેટવર્ક ભૂલ થઈ',
   'error.session_handshake_failed': 'સત્રનું જોડાણ પૂર્ણ થઈ શક્યું નથી. બંને ડિવાઇસ રિફ્રેશ કરી ફરી પ્રયાસ કરો.',
-  'error.host_unreachable': 'લાગે છે કે હોસ્ટે સત્ર છોડી દીધું છે',
+  'error.host_unreachable':
+    'હોસ્ટ ડિવાઇસ સાથે જોડાઈ શકાયું નથી\nબીજું નેટવર્ક અજમાવો અથવા હોસ્ટને ઍપ ખોલવા કહો',
   'error.host_disconnected': 'હોસ્ટ સાથેનું જોડાણ તૂટ્યું',
   'error.host_conn_error': 'હોસ્ટ સાથે જોડાતાં ભૂલ થઈ',
   'error.connect_failed': 'જોડાણ નિષ્ફળ',
@@ -740,9 +748,11 @@ const gu: Record<I18nKey, string> = {
   'error.network_init_failed': 'નેટવર્ક શરૂ કરવામાં નિષ્ફળતા',
   'error.no_host_id': 'હોસ્ટ ID મળ્યું નથી',
   'error.peer_unavailable': 'સત્ર મળ્યું નથી\nકોડ ફરી તપાસો',
-  'error.host_left': 'લાગે છે કે હોસ્ટે સત્ર છોડી દીધું છે',
+  'error.host_left': 'લાગે છે કે હોસ્ટે સત્ર છોડી દીધું છે\nહોસ્ટ નવો રૂમ ખોલે તો નવા કોડથી જોડાઓ',
+  'error.host_away': 'હોસ્ટ હમણાં જોડાયેલા નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',
   'error.network_issue': 'નેટવર્કમાં સમસ્યા છે\nતમારું ઇન્ટરનેટ જોડાણ તપાસો',
   'error.signal_server_fail': 'રૂમ સર્વર સુધી પહોંચી શકાતું નથી\nથોડી વારમાં ફરી પ્રયાસ કરો',
+  'error.service_maintenance': 'અત્યારે સેવાની જાળવણી ચાલી રહી છે\nથોડી વારમાં ફરી પ્રયાસ કરો',
   'error.server_disconnected': 'સર્વર સાથેનું જોડાણ તૂટ્યું',
   'error.session_id_unavailable': 'સત્ર ID ઉપલબ્ધ નથી\nફરી પ્રયાસ કરો',
   'error.webrtc_failed': 'ડિવાઇસ જોડી શકાયા નહીં\nબીજા નેટવર્ક અથવા બ્રાઉઝરમાં પ્રયાસ કરો',
@@ -751,7 +761,6 @@ const gu: Record<I18nKey, string> = {
   'error.ssl_required': 'સુરક્ષિત જોડાણ (HTTPS) જરૂરી છે',
   'error.room_password_required': 'આ રૂમ માટે પાસવર્ડ જરૂરી છે.',
   'error.room_password_invalid': 'રૂમનો પાસવર્ડ મેળ ખાતો નથી.',
-  'error.room_password_auth_timeout': 'નેટવર્ક અસ્થિર છે\nપાસવર્ડ ફરી દાખલ કરી જુઓ',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'સ્થાનિક ફાઇલો ઉમેરો',
@@ -781,6 +790,8 @@ const gu: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'હોસ્ટ ડિવાઇસ તરફથી કોઈ પ્રતિસાદ નથી',
   'dialog.host_unresponsive_message':
     'હોસ્ટ ડિવાઇસ પર MUSIXQUARE ખુલ્લું છે કે નહીં તે તપાસો.\nતમે રાહ જોતા રહી શકો છો અથવા સત્રમાંથી બહાર નીકળી શકો છો.',
+  'dialog.offline_message':
+    'તમારું ઇન્ટરનેટ જોડાણ તપાસો.\nતમે રાહ જોતા રહી શકો છો અથવા સત્રમાંથી બહાર નીકળી શકો છો.',
   'dialog.keep_waiting': 'રાહ જોતા રહો',
   'dialog.keep_open_title': 'ઍપ ખુલ્લી રાખો',
   'dialog.keep_open_message':
@@ -796,6 +807,7 @@ const gu: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'રિફ્રેશ કરવું જરૂરી છે',
   'dialog.feature_refresh_msg': 'MUSIXQUARE અપડેટ થયું છે.\nસામાન્ય રીતે વાપરવાનું ચાલુ રાખવા રિફ્રેશ કરો.',
   'dialog.reconnect_ask': 'ફરી જોડાવું છે?',
+  'dialog.host_lost_msg': 'હોસ્ટે રૂમ છોડી દીધો છે અથવા ઇન્ટરનેટ જોડાણ તૂટ્યું છે.',
   'dialog.last_message_unconfirmed': 'તમારો છેલ્લો સંદેશ કદાચ પહોંચ્યો ન હોય',
   'dialog.reconnect': 'ફરી જોડાઓ',
   'dialog.go_back': 'પાછા જાઓ',
@@ -811,9 +823,9 @@ const gu: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'તમે ઘણી વાર ખોટો પાસવર્ડ દાખલ કર્યો છે\nથોડી વાર પછી ફરી પ્રયાસ કરો',
   'dialog.session_lost_msg':
-    'ઍપ સ્લીપ મોડમાં ગઈ અથવા જોડાણ તૂટ્યું, તેથી અન્ય ડિવાઇસ પહેલેથી છૂટા પડી ગયા છે. નવું સત્ર શરૂ કરવા ફરી શરૂ કરો.',
+    'ઍપ સ્લીપ મોડમાં ગઈ અથવા જોડાણ તૂટ્યું, તેથી આ ડિવાઇસ અન્ય ડિવાઇસથી છૂટું પડી ગયું. નવું સત્ર શરૂ કરવા ફરી શરૂ કરો.',
   'dialog.session_lost_guest_msg':
-    'ઍપ સ્લીપ મોડમાં ગઈ અથવા જોડાણ તૂટ્યું, તેથી અન્ય ડિવાઇસ પહેલેથી છૂટા પડી ગયા છે. આ રૂમમાં ફરી જોડાવા ફરી શરૂ કરો.',
+    'ઍપ સ્લીપ મોડમાં ગઈ અથવા જોડાણ તૂટ્યું, તેથી આ ડિવાઇસ અન્ય ડિવાઇસથી છૂટું પડી ગયું. આ રૂમમાં ફરી જોડાવા ફરી શરૂ કરો.',
   'dialog.session_lost_btn': 'ફરી શરૂ કરો',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────

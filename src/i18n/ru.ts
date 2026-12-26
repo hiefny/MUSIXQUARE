@@ -343,10 +343,12 @@ const ru: Record<I18nKey, string> = {
   'connect.kicked_message': 'Хост или администратор удалил вас из этой комнаты.',
   'connect.copy_invite_link': 'Скопировать ссылку',
   'connect.link_copied': 'Ссылка для приглашения скопирована',
+  'connect.code_copied': 'Код приглашения скопирован',
   'connect.room_password_title': 'Пароль комнаты',
   'connect.room_password_on': 'Пароль установлен',
   'connect.room_password_show': 'Показать пароль',
   'connect.room_password_hide': 'Скрыть пароль',
+  'connect.room_password_copied': 'Пароль комнаты скопирован',
   'connect.room_password_invalid': 'Введите 8-значный пароль',
   'connect.room_password_disabled': 'Для входа в эту комнату больше не требуется пароль',
   'connect.room_password_apply_pending':
@@ -368,8 +370,8 @@ const ru: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Подключение к серверу комнаты восстановлено.',
   'connect.signaling_exhausted':
     'Сервер комнаты не отвечает.\nНовые участники не могут подключиться.',
-  'connect.signaling_exhausted_pro':
-    'Сервер комнаты не отвечает. Новые подключения и обновления в реальном времени ограничены.',
+  'connect.signaling_exhausted_device':
+    'Это устройство не может связаться с сервером комнаты.\nПроверьте подключение к интернету.',
   'connect.signaling_retry': 'Повторить',
   'connect.signaling_restart': 'Перезапустить комнату',
   'connect.signaling_new_room': 'Создать новую комнату',
@@ -428,9 +430,10 @@ const ru: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Введите код приглашения',
   'setup.enter_host_code_alt': 'Отсканируйте QR-код или введите код.',
   'setup.scan_qr': 'Сканировать QR-код',
-  'setup.camera_permission_denied': 'Нет разрешения на доступ к камере',
-  'setup.camera_not_found': 'Подходящая камера не найдена',
-  'setup.camera_unavailable': 'Не удалось запустить камеру',
+  'setup.camera_permission_denied':
+    'Нет разрешения на доступ к камере\nРазрешите его в настройках браузера или введите код',
+  'setup.camera_not_found': 'Подходящая камера не найдена\nВведите код',
+  'setup.camera_unavailable': 'Не удалось запустить камеру\nВведите код',
   'setup.camera_stream_stalled':
     'Предпросмотр камеры не запустился\nОткройте в браузере или введите код',
   'setup.connect_devices': 'Теперь подключите другие устройства.',
@@ -510,6 +513,8 @@ const ru: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Устройство хоста не отвечает. Комната может работать нестабильно',
   'chat.host_back_system_message': 'Хост снова на связи',
+  'chat.network_lost_system_message': 'Это устройство не в сети. Проверьте подключение к интернету',
+  'chat.network_back_system_message': 'Соединение с хостом восстановлено',
   'chat.missed_while_disconnected':
     'Сообщения, отправленные во время разрыва соединения, показать нельзя',
   'chat.pinned_close': 'Закрыть объявление',
@@ -637,7 +642,6 @@ const ru: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Права администратора уже отозваны',
   'toast.remote_decode_device_wait':
     'Не удалось декодировать материал на одном из устройств\nВоспроизведение на остальных продолжается',
-  'toast.invite_code_info': 'Устройств: {{count}} | Код: {{code}}',
   'toast.added_tracks': 'Добавлено материалов: {{count}}',
   'toast.deleted_tracks': 'Удалено материалов: {{count}}',
   'toast.copied_tracks': 'Скопировано материалов: {{count}}',
@@ -652,6 +656,8 @@ const ru: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Хост сейчас проводит тур\nПовторите попытку, когда он закончится',
   'toast.host_unresponsive_chat': 'Не удалось отправить сообщение\nУстройство хоста не отвечает',
   'toast.host_unresponsive_blocked': 'Не удалось отправить запрос\nУстройство хоста не отвечает',
+  'toast.offline_chat': 'Не удалось отправить сообщение\nПроверьте подключение к интернету',
+  'toast.offline_blocked': 'Не удалось отправить запрос\nПроверьте подключение к интернету',
   'toast.announcement_available': 'Есть новое объявление\nПроверьте чат',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -775,7 +781,8 @@ const ru: Record<I18nKey, string> = {
   'error.network_generic': 'Произошла ошибка сети',
   'error.session_handshake_failed':
     'Не удалось завершить подключение к комнате. Обновите страницу на обоих устройствах и повторите попытку.',
-  'error.host_unreachable': 'Похоже, хост вышел из комнаты',
+  'error.host_unreachable':
+    'Не удалось подключиться к устройству хоста\nПопробуйте другую сеть или попросите хоста открыть приложение',
   'error.host_disconnected': 'Соединение с хостом комнаты прервано',
   'error.host_conn_error': 'Ошибка соединения с хостом комнаты',
   'error.connect_failed': 'Не удалось подключиться',
@@ -783,10 +790,13 @@ const ru: Record<I18nKey, string> = {
   'error.network_init_failed': 'Инициализация сети не удалась',
   'error.no_host_id': 'Идентификатор хоста комнаты не найден',
   'error.peer_unavailable': 'Комната не найдена\nПроверьте введённый код',
-  'error.host_left': 'Похоже, хост вышел из комнаты',
+  'error.host_left':
+    'Похоже, хост вышел из комнаты\nЕсли хост откроет новую комнату, войдите по новому коду',
+  'error.host_away': 'Хост сейчас не в сети\nПопробуйте ещё раз чуть позже',
   'error.network_issue': 'Проблема с сетью\nПроверьте подключение к интернету',
   'error.signal_server_fail':
     'Не удалось связаться с сервером комнаты\nПопробуйте ещё раз чуть позже',
+  'error.service_maintenance': 'Сейчас идёт техобслуживание сервиса\nПопробуйте ещё раз чуть позже',
   'error.server_disconnected': 'Соединение с сервером разорвано',
   'error.session_id_unavailable': 'Идентификатор комнаты недоступен\nПопробуйте ещё раз',
   'error.webrtc_failed':
@@ -796,7 +806,6 @@ const ru: Record<I18nKey, string> = {
   'error.ssl_required': 'Требуется безопасное соединение (HTTPS)',
   'error.room_password_required': 'Для входа в эту комнату требуется пароль.',
   'error.room_password_invalid': 'Неверный пароль.',
-  'error.room_password_auth_timeout': 'Нестабильная сеть\nПопробуйте ввести пароль ещё раз',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Добавить локальные файлы',
@@ -826,6 +835,8 @@ const ru: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Устройство хоста не отвечает',
   'dialog.host_unresponsive_message':
     'Проверьте, открыт ли MUSIXQUARE на устройстве хоста.\nМожно ждать дальше или выйти из комнаты.',
+  'dialog.offline_message':
+    'Проверьте подключение к интернету.\nМожно ждать дальше или выйти из комнаты.',
   'dialog.keep_waiting': 'Ждать дальше',
   'dialog.keep_open_title': 'Держите приложение открытым',
   'dialog.keep_open_message':
@@ -844,6 +855,7 @@ const ru: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'Приложение MUSIXQUARE обновлено.\nЧтобы оно и дальше работало как обычно, обновите страницу.',
   'dialog.reconnect_ask': 'Хотите подключиться заново?',
+  'dialog.host_lost_msg': 'Хост вышел из комнаты или прервалось подключение к интернету.',
   'dialog.last_message_unconfirmed': 'Возможно, ваше последнее сообщение не доставлено',
   'dialog.reconnect': 'Переподключить',
   'dialog.go_back': 'Назад',

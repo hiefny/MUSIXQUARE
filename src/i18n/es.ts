@@ -346,10 +346,12 @@ const es: Record<I18nKey, string> = {
   'connect.kicked_message': 'El anfitrión o un administrador te expulsó de esta sala.',
   'connect.copy_invite_link': 'Copiar enlace',
   'connect.link_copied': 'Enlace de invitación copiado',
+  'connect.code_copied': 'Código de invitación copiado',
   'connect.room_password_title': 'Contraseña de la sala',
   'connect.room_password_on': 'Contraseña aplicada',
   'connect.room_password_show': 'Mostrar contraseña',
   'connect.room_password_hide': 'Ocultar contraseña',
+  'connect.room_password_copied': 'Contraseña de la sala copiada',
   'connect.room_password_invalid': 'Ingresa 8 dígitos',
   'connect.room_password_disabled': 'Los participantes ya no necesitan la contraseña de la sala',
   'connect.room_password_apply_pending':
@@ -371,8 +373,8 @@ const es: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Se restableció la conexión con el servidor de la sala.',
   'connect.signaling_exhausted':
     'El servidor de la sala no responde.\nNo se pueden conectar nuevos participantes.',
-  'connect.signaling_exhausted_pro':
-    'El servidor de la sala no responde. Las nuevas incorporaciones y las actualizaciones en tiempo real están limitadas.',
+  'connect.signaling_exhausted_device':
+    'Este dispositivo no puede acceder al servidor de la sala.\nRevisa tu conexión a internet.',
   'connect.signaling_retry': 'Reintentar',
   'connect.signaling_restart': 'Reiniciar la sala',
   'connect.signaling_new_room': 'Crear una sala nueva',
@@ -433,9 +435,10 @@ const es: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Ingresa el código de invitación',
   'setup.enter_host_code_alt': 'Escanea el código QR o ingresa el código.',
   'setup.scan_qr': 'Escanear código QR',
-  'setup.camera_permission_denied': 'Permiso de cámara denegado',
-  'setup.camera_not_found': 'No se encontró una cámara disponible',
-  'setup.camera_unavailable': 'No se pudo iniciar la cámara',
+  'setup.camera_permission_denied':
+    'Permiso de cámara denegado\nActívalo en los ajustes del navegador o ingresa el código',
+  'setup.camera_not_found': 'No se encontró una cámara disponible\nIngresa el código',
+  'setup.camera_unavailable': 'No se pudo iniciar la cámara\nIngresa el código',
   'setup.camera_stream_stalled':
     'La vista de la cámara no se inició\nAbre la app en el navegador o ingresa el código',
   'setup.connect_devices': 'Conecta tus otros dispositivos para comenzar.',
@@ -604,7 +607,6 @@ const es: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'El permiso de administrador ya estaba revocado',
   'toast.remote_decode_device_wait':
     'Un dispositivo no pudo decodificar esta pista\nLa reproducción continúa para los demás',
-  'toast.invite_code_info': 'Dispositivos conectados: {{count}} | Código {{code}}',
   'toast.added_tracks': '{{count}} pistas añadidas',
   'toast.deleted_tracks': '{{count}} pistas eliminadas',
   'toast.copied_tracks': '{{count}} pistas copiadas',
@@ -622,6 +624,8 @@ const es: Record<I18nKey, string> = {
     'No se pudo enviar el mensaje\nEl dispositivo del anfitrión no responde',
   'toast.host_unresponsive_blocked':
     'No se pudo enviar la solicitud\nEl dispositivo del anfitrión no responde',
+  'toast.offline_chat': 'No se pudo enviar el mensaje\nRevisa tu conexión a internet',
+  'toast.offline_blocked': 'No se pudo enviar la solicitud\nRevisa tu conexión a internet',
   'toast.announcement_available': 'Hay un nuevo aviso\nRevisa el chat',
   'toast.copy_failed': 'No se pudo copiar',
   'toast.email_copied': '¡Dirección de correo copiada!',
@@ -702,7 +706,8 @@ const es: Record<I18nKey, string> = {
   'error.network_generic': 'Ocurrió un error de red',
   'error.session_handshake_failed':
     'No se pudo completar la conexión a la sala. Recarga la página en ambos dispositivos e inténtalo de nuevo.',
-  'error.host_unreachable': 'Parece que el anfitrión salió de la sala',
+  'error.host_unreachable':
+    'No se pudo conectar con el dispositivo del anfitrión\nPrueba con otra red o pide al anfitrión que abra la app',
   'error.host_disconnected': 'Desconectado del anfitrión',
   'error.host_conn_error': 'Ocurrió un error al conectar con el anfitrión',
   'error.connect_failed': 'Conexión fallida',
@@ -710,10 +715,15 @@ const es: Record<I18nKey, string> = {
   'error.network_init_failed': 'Falló la inicialización de red',
   'error.no_host_id': 'No se encontró el ID del anfitrión',
   'error.peer_unavailable': 'No se encontró la sala\nRevisa el código de nuevo',
-  'error.host_left': 'Parece que el anfitrión salió de la sala',
+  'error.host_left':
+    'Parece que el anfitrión salió de la sala\nSi el anfitrión abre una sala nueva, únete con el código nuevo',
+  'error.host_away':
+    'El anfitrión no está conectado en este momento\nInténtalo de nuevo dentro de poco',
   'error.network_issue': 'Hay un problema de red\nRevisa tu conexión a internet',
   'error.signal_server_fail':
     'No se puede acceder al servidor de la sala\nInténtalo de nuevo dentro de poco',
+  'error.service_maintenance':
+    'El servicio está en mantenimiento\nInténtalo de nuevo dentro de poco',
   'error.server_disconnected': 'Desconectado del servidor',
   'error.session_id_unavailable': 'El ID de sala no está disponible\nInténtalo de nuevo',
   'error.webrtc_failed':
@@ -723,7 +733,6 @@ const es: Record<I18nKey, string> = {
   'error.ssl_required': 'Se requiere una conexión segura (HTTPS)',
   'error.room_password_required': 'Esta sala requiere contraseña.',
   'error.room_password_invalid': 'La contraseña de la sala no coincide.',
-  'error.room_password_auth_timeout': 'La red es inestable\nVuelve a ingresar la contraseña',
 
   // Dialog
   'dialog.large_room_file.title': 'Compartir archivos en una sala grande',
@@ -757,6 +766,8 @@ const es: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'El dispositivo del anfitrión no responde',
   'dialog.host_unresponsive_message':
     'Revisa que MUSIXQUARE esté abierto en el dispositivo del anfitrión.\nPuedes seguir esperando o salir de la sala.',
+  'dialog.offline_message':
+    'Revisa tu conexión a internet.\nPuedes seguir esperando o salir de la sala.',
   'dialog.keep_waiting': 'Seguir esperando',
   'dialog.keep_open_title': 'Mantén la app abierta',
   'dialog.keep_open_message':
@@ -776,6 +787,7 @@ const es: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE se actualizó.\nActualiza la página para seguir usándolo con normalidad.',
   'dialog.reconnect_ask': '¿Quieres reconectar?',
+  'dialog.host_lost_msg': 'El anfitrión salió de la sala o se perdió la conexión a internet.',
   'dialog.last_message_unconfirmed': 'Es posible que tu último mensaje no se haya entregado',
   'dialog.reconnect': 'Reconectar',
   'dialog.go_back': 'Volver',
@@ -962,6 +974,9 @@ const es: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'El dispositivo del anfitrión no responde. La sala puede estar inestable',
   'chat.host_back_system_message': 'El anfitrión volvió',
+  'chat.network_lost_system_message':
+    'Este dispositivo no tiene conexión. Revisa tu conexión a internet',
+  'chat.network_back_system_message': 'Se recuperó la conexión con el anfitrión',
   'chat.missed_while_disconnected':
     'No se pueden mostrar los mensajes enviados mientras no tenías conexión',
   'chat.pinned_close': 'Descartar aviso',

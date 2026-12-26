@@ -11,6 +11,11 @@ const VIDEO_ID = 'setup-qr-video';
 const CLOSE_BUTTON_ID = 'btn-setup-qr-close';
 const INVITE_QR_RE = /^(?:https?:\/\/)?(?:www\.)?musixquare\.com\/(\d{6})\/?$/i;
 const CAMERA_ACQUIRE_TIMEOUT_MS = 12_000;
+/**
+ * The limit while the browser asks the person to allow the camera. Not none:
+ * an installed iOS app can wait for a camera that never answers.
+ */
+const CAMERA_PERMISSION_TIMEOUT_MS = 60_000;
 const CAMERA_FIRST_FRAME_TIMEOUT_MS = 3_000;
 const CAMERA_FRAME_POLL_MS = 50;
 const CAMERA_LAYOUT_FALLBACK_MS = 100;
@@ -22,7 +27,8 @@ type GuestQrScannerError =
   | 'camera-not-found'
   | 'camera-unavailable'
   | 'camera-start-stalled'
-  | 'network-unavailable';
+  | 'network-unavailable'
+  | 'decoder-reload-required';
 
 interface GuestQrScannerCallbacks {
   isCurrent: () => boolean;
@@ -67,6 +73,8 @@ let scannerFrame = 0;
 let scannerSuccessTimer = 0;
 let controlsBound = false;
 let lifecycleBound = false;
+/** Decoder downloads that failed in this page since the last one that arrived. */
+let decoderLoadFailures = 0;
 const stoppedStreams = new WeakSet<MediaStream>();
 
 function scannerElements(): ScannerElements | null {
@@ -236,7 +244,14 @@ export function stopGuestQrScanner(): void {
   elements.video.pause();
   elements.video.srcObject = null;
   elements.camera.hidden = true;
-  elements.camera.classList.remove('is-qr-recognized');
+  elements.camera.classList.remove('is-camera-starting', 'is-qr-recognized');
+  if (elements.button.disabled) {
+    // A join, or the wait before one, disabled the button and ends its spinner
+    // itself. Shown first, since a hidden button keeps the spinner still.
+    elements.button.hidden = false;
+    setGuestQrScanBusy(elements.button, true);
+    return;
+  }
   setGuestQrScanBusy(elements.button, false, { removeAttribute: true });
   elements.button.hidden = false;
 }
@@ -250,6 +265,15 @@ function bindScannerLifecycle(): void {
   lifecycleBound = true;
   document.addEventListener('visibilitychange', stopScannerWhenDocumentIsHidden);
   window.addEventListener('pagehide', stopGuestQrScanner);
+}
+
+/** The camera permission, or null where the browser does not tell. */
+async function queryCameraPermission(): Promise<PermissionStatus | null> {
+  try {
+    return await navigator.permissions.query({ name: 'camera' });
+  } catch {
+    return null;
+  }
 }
 
 function acquireCameraStream(constraints: MediaStreamConstraints): Promise<CameraAcquisition> {
@@ -268,12 +292,30 @@ function acquireCameraStream(constraints: MediaStreamConstraints): Promise<Camer
       if (settled) return;
       settled = true;
       window.clearTimeout(timeout);
+      permission?.removeEventListener('change', onPermissionAnswer);
       if (scannerAttemptCancel === cancel) scannerAttemptCancel = null;
       resolve(result);
     };
     const cancel = (): void => finish({ kind: 'cancelled' });
-    const timeout = window.setTimeout(() => finish({ kind: 'timeout' }), CAMERA_ACQUIRE_TIMEOUT_MS);
+    let timeout = 0;
+    const allow = (ms: number): void => {
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => finish({ kind: 'timeout' }), ms);
+    };
+    let permission: PermissionStatus | null = null;
+    const onPermissionAnswer = (): void => {
+      if (permission?.state !== 'prompt') allow(CAMERA_ACQUIRE_TIMEOUT_MS);
+    };
+    allow(CAMERA_ACQUIRE_TIMEOUT_MS);
     scannerAttemptCancel = cancel;
+    // The time a person takes to answer is not the camera's: its own limit
+    // starts again with the answer.
+    void queryCameraPermission().then((status) => {
+      if (settled || status?.state !== 'prompt') return;
+      permission = status;
+      status.addEventListener('change', onPermissionAnswer);
+      allow(CAMERA_PERMISSION_TIMEOUT_MS);
+    }, cancel);
 
     void request.then(
       (stream) => {
@@ -651,6 +693,7 @@ async function startGuestQrScanner(): Promise<void> {
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   elements.button.hidden = true;
   elements.camera.hidden = false;
+  elements.camera.classList.add('is-camera-starting');
   setGuestQrScanBusy(elements.button, true);
 
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -669,6 +712,7 @@ async function startGuestQrScanner(): Promise<void> {
     return;
   }
   if (!readyCamera) return;
+  elements.camera.classList.remove('is-camera-starting');
 
   installActiveCameraGuard(readyCamera, generation, currentCallbacks, elements);
   let decoderLoaded = false;
@@ -676,6 +720,7 @@ async function startGuestQrScanner(): Promise<void> {
     elements.closeButton.focus({ preventScroll: true });
     const { default: decodeQr } = await decoderPromise;
     decoderLoaded = true;
+    decoderLoadFailures = 0;
     if (!isAttemptCurrent(generation, readyCamera.attemptToken, currentCallbacks)) {
       readyCamera.cleanupActive?.();
       releaseAttemptStream(readyCamera.stream, elements);
@@ -685,12 +730,19 @@ async function startGuestQrScanner(): Promise<void> {
   } catch (error) {
     readyCamera.cleanupActive?.();
     releaseAttemptStream(readyCamera.stream, elements);
-    // Offline room guidance: the decoder is not in the install precache, so
-    // offline its import can fail although the camera works. That failure
-    // names the network; anything that fails after the decoder loaded stays a
-    // camera failure.
-    const reason =
-      !decoderLoaded && isBrowserReportedOffline() ? 'network-unavailable' : 'camera-unavailable';
+    // The decoder is not in the install precache, so its import can fail
+    // although the camera works. That failure names the network; anything
+    // that fails after the decoder loaded stays a camera failure.
+    let reason: GuestQrScannerError = 'camera-unavailable';
+    if (!decoderLoaded) {
+      decoderLoadFailures += 1;
+      // Some browsers keep a failed import for the whole page, so from the
+      // second failure on a refresh is the way out. Offline it is not.
+      reason =
+        decoderLoadFailures > 1 && !isBrowserReportedOffline()
+          ? 'decoder-reload-required'
+          : 'network-unavailable';
+    }
     log.warn('[Setup QR] Scan did not start', { reason, error: errorName(error) });
     reportScannerError(generation, currentCallbacks, reason);
   }
@@ -712,5 +764,16 @@ export function initGuestQrScanner(nextCallbacks: GuestQrScannerCallbacks): void
   elements.closeButton.addEventListener('click', () => {
     stopGuestQrScanner();
     elements.button.focus({ preventScroll: true });
+  });
+  // The setup screen is no window, so dom.ts's Escape does not reach it. A
+  // window over it makes it inert and keeps its own Escape.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    if (elements.camera.hidden || elements.camera.closest('[inert]')) return;
+    event.preventDefault();
+    const returnFocus = isFocusLost() || document.activeElement === elements.closeButton;
+    stopGuestQrScanner();
+    // Someone typing the code instead stays in its field.
+    if (returnFocus) elements.button.focus({ preventScroll: true });
   });
 }

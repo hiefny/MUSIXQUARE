@@ -8,10 +8,10 @@
  */
 
 import { log } from '../core/log.ts';
+import { IS_ANDROID, IS_IOS } from '../core/platform.ts';
 import { getState, setState } from '../core/state.ts';
 import { PEER_NAME_PREFIX } from '../core/constants.ts';
-import { clearManagedTimer } from '../core/timers.ts';
-import { joinSession } from '../network/peer.ts';
+import { cancelPendingSessionSetup, joinSession } from '../network/peer.ts';
 import {
   t,
   bus,
@@ -27,6 +27,7 @@ import {
   setOnInviteLinkRoleSelected,
   setupEl,
   setupShowCodeArea,
+  setupPlaceCarousel,
   setupShowAutoJoinArea,
   setupShowJoinArea,
   setupShowWelcome,
@@ -39,6 +40,7 @@ import {
   getSetupOverlayAbort,
 } from './setup-shared.ts';
 import { animateTransition } from './dom.ts';
+import { hasHoverPointer } from './hover-pointer.ts';
 import { scheduleDocumentReload } from '../core/session-reset.ts';
 import { navigateHome } from '../core/navigation.ts';
 import { showDialog } from './dialog.ts';
@@ -51,6 +53,7 @@ import { describeProRoomJoinFailure, enterProRoomFromSetup } from '../pro-room/s
 import { initGuestQrScanner, stopGuestQrScanner } from './setup-qr-scanner.ts';
 import { isStandardRoomRole } from '../rooms/authority.ts';
 import { restoreReturningDeviceSettings } from './returning-device-settings.ts';
+import { createLazyFeatureLoadError } from '../core/lazy-feature-failure.ts';
 
 // ─── Guest Flow ──────────────────────────────────────────────────
 
@@ -88,6 +91,38 @@ function prepareGuestStartControls(): void {
 function goBackFromGuest(): void {
   cancelGuestPreparation();
   _goBack();
+}
+
+/**
+ * Back while a join runs. A Standard join ends at its owner, so one that opens
+ * late cannot enter the room behind the next screen; _goBack does the same. A
+ * PRO entry has no cancel of its own, and leaving the page ends it.
+ */
+function goBackWhileJoining(code: string, inviteLink: boolean): void {
+  const pro = isProRoomCode(code);
+  if (!inviteLink && !pro) {
+    goBackFromGuest();
+    return;
+  }
+  cancelGuestPreparation();
+  if (!pro) cancelPendingSessionSetup();
+  navigateHome(t('dialog.leaving_session'), { history: 'push' });
+}
+
+function renderJoiningActions(code: string, inviteLink: boolean): void {
+  setupRenderActions(
+    [
+      {
+        id: 'btn-setup-back',
+        html: BACK_SVG,
+        ariaLabelKey: 'dialog.go_back',
+        kind: 'icon-only',
+        onClick: () => goBackWhileJoining(code, inviteLink),
+      },
+      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
+    ],
+    'horizontal-with-back',
+  );
 }
 
 async function finishGuestActivation(activation: Promise<boolean>): Promise<boolean> {
@@ -131,22 +166,8 @@ export function startGuestFlow(): void {
   _roomPasswordPromptOpen = false;
   setupSetGuestJoinError(null);
 
-  // Cancel any in-flight join attempt (back button pressed during connecting)
-  if (getState('network.isConnecting')) {
-    clearManagedTimer('join-timeout');
-    clearManagedTimer('join-retry');
-    setState('network.isConnecting', false);
-    setState('network.isIntentionalDisconnect', true);
-    const hostConn = getState('network.hostConn');
-    if (hostConn) {
-      try {
-        hostConn.close();
-      } catch {
-        /* noop */
-      }
-      setState('network.hostConn', null);
-    }
-  }
+  // A join still running belongs to the screen this one replaces.
+  if (getState('network.isConnecting')) cancelPendingSessionSetup();
 
   restoreGuestSetupRole();
   setState('setup.sessionStarted', false);
@@ -168,8 +189,11 @@ export function startGuestFlow(): void {
     log.warn('[Setup] set default guest role failed', e);
   }
 
+  const autoCode = getPendingAutoJoinCode();
+
   // Hide the carousel inside the transition: hidden before the snapshot, its
-  // area would flash empty before the join screen fades in.
+  // area would flash empty before the join screen fades in. An invite link's
+  // screen is the first one a person sees, so it shows the carousel itself.
   animateTransition(() => {
     setupShowCodeArea(false);
     setupShowJoinArea(false);
@@ -177,7 +201,8 @@ export function startGuestFlow(): void {
     setupShowWelcome(false);
     setupShowRoleArea(false);
     const sliderArea = setupEl('ob-slider-area');
-    if (sliderArea) sliderArea.hidden = true;
+    if (autoCode) setupPlaceCarousel('invite');
+    else if (sliderArea) sliderArea.hidden = true;
   });
 
   setupSetGuestJoinBusy(false);
@@ -185,7 +210,6 @@ export function startGuestFlow(): void {
   setState('network.myDeviceLabel', t('common.guest'));
   updateRoleBadge();
 
-  const autoCode = getPendingAutoJoinCode();
   if (autoCode) {
     setupSetAutoJoinCode(autoCode);
     animateTransition(() => {
@@ -265,22 +289,7 @@ async function _handleInviteLinkJoin(defaultMode: number): Promise<void> {
 
   setupSetGuestJoinBusy(true);
 
-  setupRenderActions(
-    [
-      {
-        id: 'btn-setup-back',
-        html: BACK_SVG,
-        ariaLabelKey: 'dialog.go_back',
-        kind: 'icon-only',
-        onClick: () => {
-          navigateHome(t('dialog.leaving_session'), { history: 'push' });
-        },
-        disabled: true,
-      },
-      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
-    ],
-    'horizontal-with-back',
-  );
+  renderJoiningActions(autoCode, true);
 
   _pendingPasswordJoin = { code: autoCode, mode, inviteLink: true };
   if (activation && !(await finishGuestActivation(activation))) return;
@@ -334,6 +343,7 @@ async function _handleProRoomJoin(code: string): Promise<void> {
 
 function proceedToGuestCode(mode: number): void {
   setPendingGuestRoleMode(mode);
+  const input = setupEl('setup-join-code') as HTMLInputElement | null;
 
   animateTransition(() => {
     setupShowRoleArea(false);
@@ -358,10 +368,15 @@ function proceedToGuestCode(mode: number): void {
       },
     ],
     'horizontal-with-back',
-    prepareGuestStartControls,
+    () => {
+      prepareGuestStartControls();
+      // Not before: the field takes no focus until its step shows. On a
+      // computer the code can be typed at once; on a phone or tablet, with a
+      // pen or mouse too, the keyboard would cover the QR button.
+      if (hasHoverPointer() && !IS_IOS && !IS_ANDROID) input?.focus({ preventScroll: true });
+    },
   );
 
-  const input = setupEl('setup-join-code') as HTMLInputElement | null;
   initGuestQrScanner({
     isCurrent: () =>
       isStandardRoomRole('guest') &&
@@ -381,6 +396,11 @@ function proceedToGuestCode(mode: number): void {
     },
     onError: (reason) => {
       setupSetGuestJoinError(null);
+      if (reason === 'decoder-reload-required') {
+        const error = createLazyFeatureLoadError('qr-scanner', reason);
+        bus.emit('app:lazy-feature-load-failed', 'qr-scanner', error);
+        return;
+      }
       const messageKey =
         reason === 'permission-denied'
           ? 'setup.camera_permission_denied'
@@ -391,7 +411,8 @@ function proceedToGuestCode(mode: number): void {
               : reason === 'network-unavailable'
                 ? 'error.network_issue'
                 : 'setup.camera_unavailable';
-      showToast(t(messageKey), reason === 'camera-start-stalled' ? { durationMs: 6000 } : {});
+      // Every camera message has a second line with what to do instead.
+      showToast(t(messageKey), reason === 'network-unavailable' ? {} : { durationMs: 6000 });
     },
   });
 
@@ -403,7 +424,6 @@ function proceedToGuestCode(mode: number): void {
     } else {
       input.value = '';
     }
-    input.focus();
   }
 }
 
@@ -518,20 +538,7 @@ export async function handleSetupJoinWithRole(
   // (pre-setting would block joinSession's own guard)
   updateRoleBadge();
 
-  setupRenderActions(
-    [
-      {
-        id: 'btn-setup-back',
-        html: BACK_SVG,
-        ariaLabelKey: 'dialog.go_back',
-        kind: 'icon-only',
-        onClick: () => _goBack(),
-        disabled: true,
-      },
-      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
-    ],
-    'horizontal-with-back',
-  );
+  renderJoiningActions(code, false);
 
   _pendingPasswordJoin = { code, mode, inviteLink: false };
   if (activation && !(await finishGuestActivation(activation))) return;
@@ -631,27 +638,10 @@ export function restoreGuestJoinControlsAfterFailure(
   if (!reloadRequired) prepareGuestStartControls();
 }
 
-function renderPasswordRetryBusy(inviteLink: boolean): void {
+function renderPasswordRetryBusy(code: string, inviteLink: boolean): void {
   setupSetGuestJoinError(null);
   setupSetGuestJoinBusy(true);
-  setupRenderActions(
-    [
-      {
-        id: 'btn-setup-back',
-        html: BACK_SVG,
-        ariaLabelKey: 'dialog.go_back',
-        kind: 'icon-only',
-        onClick: inviteLink
-          ? () => {
-              navigateHome(t('dialog.leaving_session'), { history: 'push' });
-            }
-          : () => _goBack(),
-        disabled: true,
-      },
-      { id: 'btn-setup-confirm', textKey: 'setup.joining', kind: 'primary', disabled: true },
-    ],
-    'horizontal-with-back',
-  );
+  renderJoiningActions(code, inviteLink);
 }
 
 export async function promptForRoomPassword(
@@ -709,7 +699,7 @@ export async function promptForRoomPassword(
   setPendingGuestRoleMode(pending.mode);
   setState('network.lastJoinCode', pending.code);
   updateInviteCodeUI();
-  renderPasswordRetryBusy(pending.inviteLink);
+  renderPasswordRetryBusy(pending.code, pending.inviteLink);
   if (activation && !(await finishGuestActivation(activation))) return;
   joinSession(pending.code, password);
 }

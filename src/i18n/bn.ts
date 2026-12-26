@@ -337,10 +337,12 @@ const bn: Record<I18nKey, string> = {
   'connect.kicked_message': 'হোস্ট বা কোনো অ্যাডমিন আপনাকে এই রুম থেকে সরিয়ে দিয়েছেন।',
   'connect.copy_invite_link': 'আমন্ত্রণ লিংক কপি করুন',
   'connect.link_copied': 'আমন্ত্রণ লিংক কপি হয়েছে',
+  'connect.code_copied': 'আমন্ত্রণ কোড কপি হয়েছে',
   'connect.room_password_title': 'রুমের পাসওয়ার্ড',
   'connect.room_password_on': 'পাসওয়ার্ড প্রয়োগ করা হয়েছে',
   'connect.room_password_show': 'পাসওয়ার্ড দেখান',
   'connect.room_password_hide': 'পাসওয়ার্ড লুকান',
+  'connect.room_password_copied': 'রুমের পাসওয়ার্ড কপি হয়েছে',
   'connect.room_password_invalid': '8টি সংখ্যা লিখুন',
   'connect.room_password_disabled': 'অংশগ্রহণকারীদের আর রুমের পাসওয়ার্ড দিতে হবে না',
   'connect.room_password_apply_pending': 'সংযোগ ফিরে এলে নতুন পাসওয়ার্ড কার্যকর হবে',
@@ -360,8 +362,8 @@ const bn: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'রুম সার্ভারে আবার সংযুক্ত হচ্ছে · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'রুম সার্ভারের সংযোগ ফিরে এসেছে।',
   'connect.signaling_exhausted': 'রুম সার্ভার সাড়া দিচ্ছে না।\nনতুন অংশগ্রহণকারীরা সংযুক্ত হতে পারবেন না।',
-  'connect.signaling_exhausted_pro':
-    'রুম সার্ভার সাড়া দিচ্ছে না। নতুন করে যোগ দেওয়া ও লাইভ আপডেট সীমিত রয়েছে।',
+  'connect.signaling_exhausted_device':
+    'এই ডিভাইস রুম সার্ভারে পৌঁছাতে পারছে না।\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন।',
   'connect.signaling_retry': 'আবার চেষ্টা করুন',
   'connect.signaling_restart': 'সেশন আবার শুরু করুন',
   'connect.signaling_new_room': 'নতুন রুম শুরু করুন',
@@ -419,9 +421,10 @@ const bn: Record<I18nKey, string> = {
   'setup.enter_host_code': 'আমন্ত্রণ কোড লিখুন',
   'setup.enter_host_code_alt': 'QR কোড স্ক্যান করুন অথবা কোড লিখুন।',
   'setup.scan_qr': 'QR কোড স্ক্যান করুন',
-  'setup.camera_permission_denied': 'ক্যামেরার অনুমতি দেওয়া হয়নি',
-  'setup.camera_not_found': 'ব্যবহারযোগ্য কোনো ক্যামেরা পাওয়া যায়নি',
-  'setup.camera_unavailable': 'ক্যামেরা চালু করা যায়নি',
+  'setup.camera_permission_denied':
+    'ক্যামেরার অনুমতি দেওয়া হয়নি\nব্রাউজারের সেটিংসে অনুমতি দিন অথবা কোড লিখুন',
+  'setup.camera_not_found': 'ব্যবহারযোগ্য কোনো ক্যামেরা পাওয়া যায়নি\nকোড লিখুন',
+  'setup.camera_unavailable': 'ক্যামেরা চালু করা যায়নি\nকোড লিখুন',
   'setup.camera_stream_stalled': 'ক্যামেরার প্রিভিউ চালু হয়নি\nব্রাউজারে খুলুন অথবা কোড লিখুন',
   'setup.connect_devices': 'শুরু করতে আপনার অন্য ডিভাইসগুলো সংযুক্ত করুন।',
   'setup.enter_code_connect': 'আমন্ত্রণ কোড',
@@ -492,6 +495,9 @@ const bn: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'হোস্ট ব্যাকগ্রাউন্ডে আছেন। রুম অস্থিতিশীল হতে পারে',
   'chat.host_unresponsive_system_message': 'হোস্ট ডিভাইস সাড়া দিচ্ছে না। রুম অস্থিতিশীল হতে পারে',
   'chat.host_back_system_message': 'হোস্ট আবার ফিরে এসেছেন',
+  'chat.network_lost_system_message':
+    'এই ডিভাইসে ইন্টারনেট সংযোগ নেই। আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
+  'chat.network_back_system_message': 'হোস্টের সঙ্গে আবার সংযোগ হয়েছে',
   'chat.missed_while_disconnected': 'সংযোগ বিচ্ছিন্ন থাকার সময় পাঠানো বার্তাগুলো দেখানো যাবে না',
   'chat.pinned_close': 'নোটিশ সরান',
   'chat.cmd_whisper_from': '{{name}} থেকে ব্যক্তিগত বার্তা',
@@ -614,7 +620,6 @@ const bn: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'অ্যাডমিন অনুমতি ইতিমধ্যে প্রত্যাহার করা হয়েছে',
   'toast.remote_decode_device_wait':
     'একটি ডিভাইস এই ট্র্যাকটি ডিকোড করতে পারেনি\nঅন্য সবার জন্য প্লেব্যাক চলতে থাকবে',
-  'toast.invite_code_info': '{{count}}টি সংযুক্ত | কোড {{code}}',
   'toast.added_tracks': '{{count}}টি ট্র্যাক যোগ করা হয়েছে',
   'toast.deleted_tracks': '{{count}}টি ট্র্যাক মুছে ফেলা হয়েছে',
   'toast.copied_tracks': '{{count}}টি ট্র্যাক কপি করা হয়েছে',
@@ -629,6 +634,8 @@ const bn: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'হোস্ট এখন ট্যুর চালাচ্ছেন\nট্যুর শেষ হলে আবার চেষ্টা করুন',
   'toast.host_unresponsive_chat': 'বার্তা পাঠানো যায়নি\nহোস্ট ডিভাইস সাড়া দিচ্ছে না',
   'toast.host_unresponsive_blocked': 'অনুরোধ পাঠানো যায়নি\nহোস্ট ডিভাইস সাড়া দিচ্ছে না',
+  'toast.offline_chat': 'বার্তা পাঠানো যায়নি\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
+  'toast.offline_blocked': 'অনুরোধ পাঠানো যায়নি\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
   'toast.announcement_available': 'নতুন নোটিশ এসেছে\nচ্যাট প্যানেল দেখুন',
 
   // ─── Toast (static) ──────────────────────────────────────────────
@@ -743,7 +750,8 @@ const bn: Record<I18nKey, string> = {
   'error.network_generic': 'নেটওয়ার্কে একটি সমস্যা হয়েছে',
   'error.session_handshake_failed':
     'সেশন সংযোগ সম্পন্ন করা যায়নি। দুটি ডিভাইসই রিফ্রেশ করে আবার চেষ্টা করুন।',
-  'error.host_unreachable': 'মনে হচ্ছে হোস্ট সেশন ছেড়ে গেছেন',
+  'error.host_unreachable':
+    'হোস্ট ডিভাইসের সঙ্গে সংযোগ করা যায়নি\nঅন্য নেটওয়ার্ক ব্যবহার করুন বা হোস্টকে অ্যাপটি খুলতে বলুন',
   'error.host_disconnected': 'হোস্টের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে',
   'error.host_conn_error': 'হোস্টের সঙ্গে সংযোগ করার সময় সমস্যা হয়েছে',
   'error.connect_failed': 'সংযোগ ব্যর্থ হয়েছে',
@@ -751,9 +759,11 @@ const bn: Record<I18nKey, string> = {
   'error.network_init_failed': 'নেটওয়ার্ক চালু করা যায়নি',
   'error.no_host_id': 'হোস্ট ID পাওয়া যায়নি',
   'error.peer_unavailable': 'সেশনটি পাওয়া যায়নি\nকোডটি আবার পরীক্ষা করুন',
-  'error.host_left': 'মনে হচ্ছে হোস্ট সেশন ছেড়ে গেছেন',
+  'error.host_left': 'মনে হচ্ছে হোস্ট সেশন ছেড়ে গেছেন\nহোস্ট নতুন রুম খুললে নতুন কোড দিয়ে যোগ দিন',
+  'error.host_away': 'হোস্ট এখন সংযুক্ত নেই\nএকটু পর আবার চেষ্টা করুন',
   'error.network_issue': 'নেটওয়ার্কে সমস্যা আছে\nআপনার ইন্টারনেট সংযোগ পরীক্ষা করুন',
   'error.signal_server_fail': 'রুম সার্ভারে পৌঁছানো যাচ্ছে না\nএকটু পর আবার চেষ্টা করুন',
+  'error.service_maintenance': 'এখন পরিষেবার রক্ষণাবেক্ষণ চলছে\nএকটু পর আবার চেষ্টা করুন',
   'error.server_disconnected': 'সার্ভারের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে',
   'error.session_id_unavailable': 'সেশন ID পাওয়া যাচ্ছে না\nআবার চেষ্টা করুন',
   'error.webrtc_failed': 'ডিভাইসগুলো সংযুক্ত করা যায়নি\nঅন্য নেটওয়ার্ক বা ব্রাউজারে চেষ্টা করুন',
@@ -762,7 +772,6 @@ const bn: Record<I18nKey, string> = {
   'error.ssl_required': 'নিরাপদ সংযোগ (HTTPS) প্রয়োজন',
   'error.room_password_required': 'এই রুমে পাসওয়ার্ড প্রয়োজন।',
   'error.room_password_invalid': 'রুমের পাসওয়ার্ড মিলছে না।',
-  'error.room_password_auth_timeout': 'নেটওয়ার্ক অস্থিতিশীল\nপাসওয়ার্ডটি আবার লিখুন',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'লোকাল ফাইল যোগ করুন',
@@ -792,6 +801,8 @@ const bn: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'হোস্ট ডিভাইস থেকে কোনো সাড়া নেই',
   'dialog.host_unresponsive_message':
     'হোস্ট ডিভাইসে MUSIXQUARE খোলা আছে কি না পরীক্ষা করুন।\nআপনি অপেক্ষা চালিয়ে যেতে পারেন বা সেশন ছেড়ে যেতে পারেন।',
+  'dialog.offline_message':
+    'আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন।\nআপনি অপেক্ষা চালিয়ে যেতে পারেন বা সেশন ছেড়ে যেতে পারেন।',
   'dialog.keep_waiting': 'অপেক্ষা চালিয়ে যান',
   'dialog.keep_open_title': 'অ্যাপটি খোলা রাখুন',
   'dialog.keep_open_message':
@@ -808,6 +819,7 @@ const bn: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE আপডেট হয়েছে।\nস্বাভাবিকভাবে ব্যবহার চালিয়ে যেতে রিফ্রেশ করুন।',
   'dialog.reconnect_ask': 'আবার সংযোগ করতে চান?',
+  'dialog.host_lost_msg': 'হোস্ট রুম ছেড়ে গেছেন অথবা ইন্টারনেট সংযোগ বিচ্ছিন্ন হয়েছে।',
   'dialog.last_message_unconfirmed': 'আপনার শেষ বার্তাটি হয়তো পৌঁছায়নি',
   'dialog.reconnect': 'আবার সংযোগ করুন',
   'dialog.go_back': 'ফিরে যান',
@@ -824,9 +836,9 @@ const bn: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'আপনি অনেকবার ভুল পাসওয়ার্ড লিখেছেন\nকিছুক্ষণ পরে আবার চেষ্টা করুন',
   'dialog.session_lost_msg':
-    'অ্যাপটি স্লিপ মোডে চলে গিয়েছিল বা সংযোগ হারিয়েছিল, তাই অন্য ডিভাইসগুলো ইতিমধ্যে বিচ্ছিন্ন হয়ে গেছে। নতুন সেশন শুরু করতে আবার চালু করুন।',
+    'অ্যাপটি স্লিপ মোডে চলে গিয়েছিল বা সংযোগ হারিয়েছিল, তাই এই ডিভাইসটি অন্য ডিভাইসগুলো থেকে বিচ্ছিন্ন হয়ে গেছে। নতুন সেশন শুরু করতে আবার চালু করুন।',
   'dialog.session_lost_guest_msg':
-    'অ্যাপটি স্লিপ মোডে চলে গিয়েছিল বা সংযোগ হারিয়েছিল, তাই অন্য ডিভাইসগুলো ইতিমধ্যে বিচ্ছিন্ন হয়ে গেছে। এই রুমে আবার যোগ দিতে আবার চালু করুন।',
+    'অ্যাপটি স্লিপ মোডে চলে গিয়েছিল বা সংযোগ হারিয়েছিল, তাই এই ডিভাইসটি অন্য ডিভাইসগুলো থেকে বিচ্ছিন্ন হয়ে গেছে। এই রুমে আবার যোগ দিতে আবার চালু করুন।',
   'dialog.session_lost_btn': 'আবার চালু করুন',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────

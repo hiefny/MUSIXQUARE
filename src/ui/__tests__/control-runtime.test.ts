@@ -14,8 +14,8 @@ import { hasPendingProRoomClaim } from '../../pro-room/claim-fragment.ts';
 import { setPendingAutoJoinCode, setupSetGuestJoinError } from '../setup-shared.ts';
 import { joinControlledRoom } from '../setup-guest.ts';
 
+vi.mock('../../core/invite-qr.ts', () => ({ preloadInviteQrEncoder: vi.fn() }));
 vi.mock('../setup-host-invite.ts', () => ({
-  preloadHostInviteQrEncoder: vi.fn(),
   resetHostInviteVisual: vi.fn(),
   finishHostInviteLoading: vi.fn(),
   revealHostInviteQr: vi.fn(async () => true),

@@ -333,10 +333,12 @@ const te: Record<I18nKey, string> = {
   'connect.kicked_message': 'హోస్ట్ లేదా ఒక అడ్మిన్ మిమ్మల్ని ఈ గది నుండి తొలగించారు.',
   'connect.copy_invite_link': 'ఆహ్వాన లింక్‌ను కాపీ చేయి',
   'connect.link_copied': 'ఆహ్వాన లింక్ కాపీ అయింది',
+  'connect.code_copied': 'ఆహ్వాన కోడ్ కాపీ అయింది',
   'connect.room_password_title': 'గది పాస్‌వర్డ్',
   'connect.room_password_on': 'పాస్‌వర్డ్ వర్తింపజేయబడింది',
   'connect.room_password_show': 'పాస్‌వర్డ్‌ను చూపు',
   'connect.room_password_hide': 'పాస్‌వర్డ్‌ను దాచు',
+  'connect.room_password_copied': 'గది పాస్‌వర్డ్ కాపీ అయింది',
   'connect.room_password_invalid': '8 అంకెలను నమోదు చేయండి',
   'connect.room_password_disabled': 'చేరేవారికి ఇక గది పాస్‌వర్డ్ అవసరం లేదు',
   'connect.room_password_apply_pending': 'కనెక్షన్ తిరిగి వచ్చాక కొత్త పాస్‌వర్డ్ వర్తిస్తుంది',
@@ -355,7 +357,8 @@ const te: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'గది సర్వర్‌కు మళ్లీ కనెక్ట్ అవుతోంది · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'గది సర్వర్ కనెక్షన్ పునరుద్ధరించబడింది.',
   'connect.signaling_exhausted': 'గది సర్వర్ స్పందించడం లేదు.\nకొత్తగా ఎవరూ కనెక్ట్ కాలేరు.',
-  'connect.signaling_exhausted_pro': 'గది సర్వర్ స్పందించడం లేదు. కొత్తగా చేరడం, లైవ్ అప్‌డేట్‌లు పరిమితం చేయబడ్డాయి.',
+  'connect.signaling_exhausted_device':
+    'ఈ పరికరం గది సర్వర్‌ను చేరుకోలేకపోతోంది.\nమీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి.',
   'connect.signaling_retry': 'మళ్లీ ప్రయత్నించు',
   'connect.signaling_restart': 'సెషన్‌ను మళ్లీ ప్రారంభించు',
   'connect.signaling_new_room': 'కొత్త గదిని ప్రారంభించు',
@@ -412,9 +415,10 @@ const te: Record<I18nKey, string> = {
   'setup.enter_host_code': 'ఆహ్వాన కోడ్‌ను నమోదు చేయండి',
   'setup.enter_host_code_alt': 'QR కోడ్‌ను స్కాన్ చేయండి లేదా కోడ్‌ను నమోదు చేయండి.',
   'setup.scan_qr': 'QR కోడ్ స్కాన్ చేయి',
-  'setup.camera_permission_denied': 'కెమెరా అనుమతి నిరాకరించబడింది',
-  'setup.camera_not_found': 'ఉపయోగించగల కెమెరా కనిపించలేదు',
-  'setup.camera_unavailable': 'కెమెరాను ప్రారంభించలేకపోయాం',
+  'setup.camera_permission_denied':
+    'కెమెరా అనుమతి నిరాకరించబడింది\nబ్రౌజర్ సెట్టింగ్‌లలో అనుమతించండి లేదా కోడ్‌ను నమోదు చేయండి',
+  'setup.camera_not_found': 'ఉపయోగించగల కెమెరా కనిపించలేదు\nకోడ్‌ను నమోదు చేయండి',
+  'setup.camera_unavailable': 'కెమెరాను ప్రారంభించలేకపోయాం\nకోడ్‌ను నమోదు చేయండి',
   'setup.camera_stream_stalled': 'కెమెరా ప్రివ్యూ ప్రారంభం కాలేదు\nబ్రౌజర్‌లో తెరవండి లేదా కోడ్‌ను నమోదు చేయండి',
   'setup.connect_devices': 'ప్రారంభించడానికి మీ ఇతర పరికరాలను కనెక్ట్ చేయండి.',
   'setup.enter_code_connect': 'ఆహ్వాన కోడ్',
@@ -484,6 +488,8 @@ const te: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'హోస్ట్ బ్యాక్‌గ్రౌండ్‌లో ఉన్నారు. గది అస్థిరంగా ఉండవచ్చు',
   'chat.host_unresponsive_system_message': 'హోస్ట్ పరికరం స్పందించడం లేదు. గది అస్థిరంగా ఉండవచ్చు',
   'chat.host_back_system_message': 'హోస్ట్ తిరిగి వచ్చారు',
+  'chat.network_lost_system_message': 'ఈ పరికరం ఆఫ్‌లైన్‌లో ఉంది. మీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి',
+  'chat.network_back_system_message': 'హోస్ట్‌కు మళ్లీ కనెక్ట్ అయింది',
   'chat.missed_while_disconnected': 'మీరు డిస్‌కనెక్ట్ అయి ఉన్నప్పుడు పంపిన సందేశాలను చూపించడం సాధ్యం కాదు',
   'chat.pinned_close': 'నోటీస్‌ను మూసివేయి',
   'chat.cmd_whisper_from': '{{name}} నుండి ప్రైవేట్ సందేశం',
@@ -604,7 +610,6 @@ const te: Record<I18nKey, string> = {
   'toast.already_left_room': 'ఇప్పటికే గది నుండి వెళ్లిపోయారు',
   'toast.administrator_already_revoked': 'అడ్మిన్ అనుమతి ఇప్పటికే ఉపసంహరించబడింది',
   'toast.remote_decode_device_wait': 'ఒక పరికరం ఈ ట్రాక్‌ను డీకోడ్ చేయలేకపోయింది\nమిగతావారికి ప్లేబ్యాక్ కొనసాగుతోంది',
-  'toast.invite_code_info': 'కనెక్ట్ అయిన పరికరాలు: {{count}} | కోడ్ {{code}}',
   'toast.added_tracks': '{{count}} ట్రాక్‌లు జోడించబడ్డాయి',
   'toast.deleted_tracks': '{{count}} ట్రాక్‌లు తొలగించబడ్డాయి',
   'toast.copied_tracks': '{{count}} ట్రాక్‌లు కాపీ చేయబడ్డాయి',
@@ -618,6 +623,8 @@ const te: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'హోస్ట్ ప్రస్తుతం టూర్ నడుపుతున్నారు\nఅది ముగిశాక మళ్లీ ప్రయత్నించండి',
   'toast.host_unresponsive_chat': 'సందేశాన్ని పంపడం సాధ్యపడలేదు\nహోస్ట్ పరికరం స్పందించడం లేదు',
   'toast.host_unresponsive_blocked': 'అభ్యర్థనను పంపడం సాధ్యపడలేదు\nహోస్ట్ పరికరం స్పందించడం లేదు',
+  'toast.offline_chat': 'సందేశాన్ని పంపడం సాధ్యపడలేదు\nమీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి',
+  'toast.offline_blocked': 'అభ్యర్థనను పంపడం సాధ్యపడలేదు\nమీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి',
   'toast.announcement_available': 'కొత్త నోటీస్\nచాట్ ప్యానెల్‌ను చూడండి',
 
   // ─── Toast (static) ──────────────────────────────────────────────
@@ -728,7 +735,8 @@ const te: Record<I18nKey, string> = {
   'error.network_generic': 'నెట్‌వర్క్ లోపం సంభవించింది',
   'error.session_handshake_failed':
     'సెషన్ కనెక్షన్‌ను పూర్తి చేయలేకపోయాం. రెండు పరికరాలను రిఫ్రెష్ చేసి మళ్లీ ప్రయత్నించండి.',
-  'error.host_unreachable': 'హోస్ట్ సెషన్ నుండి వెళ్లిపోయినట్లు అనిపిస్తోంది',
+  'error.host_unreachable':
+    'హోస్ట్ పరికరానికి కనెక్ట్ కాలేకపోయాం\nవేరే నెట్‌వర్క్‌ను ప్రయత్నించండి లేదా యాప్ తెరవమని హోస్ట్‌ను అడగండి',
   'error.host_disconnected': 'హోస్ట్ నుండి డిస్‌కనెక్ట్ అయ్యారు',
   'error.host_conn_error': 'హోస్ట్‌కు కనెక్ట్ అవుతున్నప్పుడు లోపం సంభవించింది',
   'error.connect_failed': 'కనెక్షన్ విఫలమైంది',
@@ -736,9 +744,11 @@ const te: Record<I18nKey, string> = {
   'error.network_init_failed': 'నెట్‌వర్క్‌ను ప్రారంభించలేకపోయాం',
   'error.no_host_id': 'హోస్ట్ ID కనిపించలేదు',
   'error.peer_unavailable': 'సెషన్ కనిపించలేదు\nకోడ్‌ను మళ్లీ తనిఖీ చేయండి',
-  'error.host_left': 'హోస్ట్ సెషన్ నుండి వెళ్లిపోయినట్లు అనిపిస్తోంది',
+  'error.host_left': 'హోస్ట్ సెషన్ నుండి వెళ్లిపోయినట్లు అనిపిస్తోంది\nహోస్ట్ కొత్త గదిని తెరిస్తే, కొత్త కోడ్‌తో చేరండి',
+  'error.host_away': 'హోస్ట్ ప్రస్తుతం కనెక్ట్ అయి లేరు\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
   'error.network_issue': 'నెట్‌వర్క్ సమస్య ఉంది\nమీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి',
   'error.signal_server_fail': 'గది సర్వర్‌ను చేరుకోలేకపోయాం\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
+  'error.service_maintenance': 'ప్రస్తుతం సేవా నిర్వహణ జరుగుతోంది\nకాసేపట్లో మళ్లీ ప్రయత్నించండి',
   'error.server_disconnected': 'సర్వర్ నుండి డిస్‌కనెక్ట్ అయ్యారు',
   'error.session_id_unavailable': 'సెషన్ ID అందుబాటులో లేదు\nమళ్లీ ప్రయత్నించండి',
   'error.webrtc_failed': 'పరికరాలను కనెక్ట్ చేయలేకపోయాం\nవేరే నెట్‌వర్క్ లేదా బ్రౌజర్‌లో ప్రయత్నించండి',
@@ -747,7 +757,6 @@ const te: Record<I18nKey, string> = {
   'error.ssl_required': 'సురక్షిత కనెక్షన్ (HTTPS) అవసరం',
   'error.room_password_required': 'ఈ గదికి పాస్‌వర్డ్ అవసరం.',
   'error.room_password_invalid': 'గది పాస్‌వర్డ్ సరిపోలలేదు.',
-  'error.room_password_auth_timeout': 'నెట్‌వర్క్ అస్థిరంగా ఉంది\nపాస్‌వర్డ్‌ను మళ్లీ నమోదు చేయండి',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'లోకల్ ఫైల్‌లను జోడించు',
@@ -776,6 +785,8 @@ const te: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'హోస్ట్ పరికరం నుండి స్పందన లేదు',
   'dialog.host_unresponsive_message':
     'హోస్ట్ పరికరంలో MUSIXQUARE తెరిచి ఉందో లేదో తనిఖీ చేయండి.\nమీరు ఇంకా వేచి ఉండవచ్చు లేదా సెషన్ నుండి బయటకు వెళ్లవచ్చు.',
+  'dialog.offline_message':
+    'మీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి.\nమీరు ఇంకా వేచి ఉండవచ్చు లేదా సెషన్ నుండి బయటకు వెళ్లవచ్చు.',
   'dialog.keep_waiting': 'ఇంకా వేచి ఉండు',
   'dialog.keep_open_title': 'యాప్‌ను తెరిచే ఉంచండి',
   'dialog.keep_open_message':
@@ -791,6 +802,7 @@ const te: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'రిఫ్రెష్ చేయాలి',
   'dialog.feature_refresh_msg': 'MUSIXQUARE అప్‌డేట్ అయింది.\nఎప్పటిలాగే ఉపయోగించడం కొనసాగించడానికి రిఫ్రెష్ చేయండి.',
   'dialog.reconnect_ask': 'మళ్లీ కనెక్ట్ కావాలా?',
+  'dialog.host_lost_msg': 'హోస్ట్ గది నుండి వెళ్లిపోయారు లేదా ఇంటర్నెట్ కనెక్షన్ పోయింది.',
   'dialog.last_message_unconfirmed': 'మీ చివరి సందేశం చేరి ఉండకపోవచ్చు',
   'dialog.reconnect': 'మళ్లీ కనెక్ట్ చేయి',
   'dialog.go_back': 'వెనక్కి వెళ్లు',

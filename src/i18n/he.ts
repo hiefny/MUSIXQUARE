@@ -333,10 +333,12 @@ const he: Record<I18nKey, string> = {
   'connect.kicked_message': 'המארח או מנהל הסירו אותך מהחדר הזה.',
   'connect.copy_invite_link': 'העתקת קישור ההזמנה',
   'connect.link_copied': 'קישור ההזמנה הועתק',
+  'connect.code_copied': 'קוד ההזמנה הועתק',
   'connect.room_password_title': 'סיסמת החדר',
   'connect.room_password_on': 'הסיסמה הוחלה',
   'connect.room_password_show': 'הצגת הסיסמה',
   'connect.room_password_hide': 'הסתרת הסיסמה',
+  'connect.room_password_copied': 'סיסמת החדר הועתקה',
   'connect.room_password_invalid': 'יש להזין 8 ספרות',
   'connect.room_password_disabled': 'משתתפים אינם צריכים עוד את סיסמת החדר',
   'connect.room_password_apply_pending': 'הסיסמה החדשה תיכנס לתוקף כשהחיבור יחזור',
@@ -355,8 +357,8 @@ const he: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'מתבצע חיבור מחדש לשרת החדר · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'החיבור לשרת החדר שוחזר.',
   'connect.signaling_exhausted': 'שרת החדר אינו מגיב.\nמשתתפים חדשים לא יכולים להתחבר.',
-  'connect.signaling_exhausted_pro':
-    'שרת החדר אינו מגיב. הצטרפויות חדשות ועדכונים בזמן אמת מוגבלים.',
+  'connect.signaling_exhausted_device':
+    'המכשיר הזה לא מצליח להגיע לשרת החדר.\nיש לבדוק את החיבור לאינטרנט.',
   'connect.signaling_retry': 'ניסיון חוזר',
   'connect.signaling_restart': 'הפעלה מחדש של החדר',
   'connect.signaling_new_room': 'פתיחת חדר חדש',
@@ -412,9 +414,10 @@ const he: Record<I18nKey, string> = {
   'setup.enter_host_code': 'הזנת קוד הזמנה',
   'setup.enter_host_code_alt': 'יש לסרוק את קוד ה-QR או להזין את הקוד.',
   'setup.scan_qr': 'סריקת קוד QR',
-  'setup.camera_permission_denied': 'הגישה למצלמה נדחתה',
-  'setup.camera_not_found': 'לא נמצאה מצלמה זמינה',
-  'setup.camera_unavailable': 'לא הצלחנו להפעיל את המצלמה',
+  'setup.camera_permission_denied':
+    'הגישה למצלמה נדחתה\nיש לאשר אותה בהגדרות הדפדפן או להזין את הקוד',
+  'setup.camera_not_found': 'לא נמצאה מצלמה זמינה\nיש להזין את הקוד',
+  'setup.camera_unavailable': 'לא הצלחנו להפעיל את המצלמה\nיש להזין את הקוד',
   'setup.camera_stream_stalled':
     'התצוגה המקדימה של המצלמה לא התחילה\nיש לפתוח בדפדפן או להזין את הקוד',
   'setup.connect_devices': 'כדי להתחיל, חברו את המכשירים הנוספים.',
@@ -487,6 +490,8 @@ const he: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'המארח נמצא ברקע. החדר עלול להיות לא יציב',
   'chat.host_unresponsive_system_message': 'מכשיר המארח אינו מגיב. החדר עלול להיות לא יציב',
   'chat.host_back_system_message': 'המארח חזר',
+  'chat.network_lost_system_message': 'המכשיר הזה לא מחובר לאינטרנט. יש לבדוק את החיבור לאינטרנט',
+  'chat.network_back_system_message': 'החיבור למארח חזר',
   'chat.missed_while_disconnected': 'אי אפשר להציג הודעות שנשלחו בזמן שהחיבור היה מנותק',
   'chat.pinned_close': 'סגירת ההכרזה',
   'chat.cmd_whisper_from': 'הודעה פרטית מאת {{name}}',
@@ -608,7 +613,6 @@ const he: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'הרשאת המנהל כבר בוטלה',
   'toast.remote_decode_device_wait':
     'אחד המכשירים לא הצליח לפענח את הרצועה\nההפעלה נמשכת בשאר המכשירים',
-  'toast.invite_code_info': 'מחוברים: {{count}} | קוד {{code}}',
   'toast.added_tracks': 'נוספו {{count}} רצועות',
   'toast.deleted_tracks': 'נמחקו {{count}} רצועות',
   'toast.copied_tracks': 'הועתקו {{count}} רצועות',
@@ -623,6 +627,8 @@ const he: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'המארח מציג עכשיו את הסיור\nכדאי לנסות שוב אחרי שהוא יסתיים',
   'toast.host_unresponsive_chat': 'שליחת ההודעה נכשלה\nמכשיר המארח אינו מגיב',
   'toast.host_unresponsive_blocked': 'שליחת הבקשה נכשלה\nמכשיר המארח אינו מגיב',
+  'toast.offline_chat': 'שליחת ההודעה נכשלה\nיש לבדוק את החיבור לאינטרנט',
+  'toast.offline_blocked': 'שליחת הבקשה נכשלה\nיש לבדוק את החיבור לאינטרנט',
   'toast.announcement_available': 'יש הכרזה חדשה\nאפשר לצפות בה בחלונית הצ׳אט',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -734,7 +740,8 @@ const he: Record<I18nKey, string> = {
   'error.network_generic': 'אירעה שגיאת רשת',
   'error.session_handshake_failed':
     'לא הצלחנו להשלים את החיבור לחדר. יש לרענן בשני המכשירים ולנסות שוב.',
-  'error.host_unreachable': 'נראה שהמארח יצא מהחדר',
+  'error.host_unreachable':
+    'לא הצלחנו להתחבר למכשיר המארח\nכדאי לנסות רשת אחרת או לבקש מהמארח לפתוח את האפליקציה',
   'error.host_disconnected': 'החיבור למארח נותק',
   'error.host_conn_error': 'אירעה שגיאה בחיבור למארח',
   'error.connect_failed': 'החיבור נכשל',
@@ -742,9 +749,11 @@ const he: Record<I18nKey, string> = {
   'error.network_init_failed': 'אתחול הרשת נכשל',
   'error.no_host_id': 'מזהה המארח לא נמצא',
   'error.peer_unavailable': 'לא הצלחנו למצוא את החדר\nיש לבדוק שוב את הקוד',
-  'error.host_left': 'נראה שהמארח יצא מהחדר',
+  'error.host_left': 'נראה שהמארח יצא מהחדר\nאם המארח יפתח חדר חדש, אפשר להצטרף עם הקוד החדש',
+  'error.host_away': 'המארח לא מחובר כרגע\nכדאי לנסות שוב בקרוב',
   'error.network_issue': 'יש בעיה ברשת\nיש לבדוק את החיבור לאינטרנט',
   'error.signal_server_fail': 'לא הצלחנו להגיע לשרת החדר\nכדאי לנסות שוב בקרוב',
+  'error.service_maintenance': 'השירות נמצא כרגע בתחזוקה\nכדאי לנסות שוב בקרוב',
   'error.server_disconnected': 'החיבור לשרת נותק',
   'error.session_id_unavailable': 'מזהה החדר אינו זמין\nכדאי לנסות שוב',
   'error.webrtc_failed': 'לא ניתן לחבר בין המכשירים\nכדאי לנסות רשת או דפדפן אחרים',
@@ -753,7 +762,6 @@ const he: Record<I18nKey, string> = {
   'error.ssl_required': 'נדרש חיבור מאובטח (HTTPS)',
   'error.room_password_required': 'נדרשת סיסמה לחדר הזה.',
   'error.room_password_invalid': 'סיסמת החדר אינה תואמת.',
-  'error.room_password_auth_timeout': 'הרשת אינה יציבה\nיש להזין שוב את הסיסמה',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'הוספת קבצים מקומיים',
@@ -783,6 +791,7 @@ const he: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'אין תגובה ממכשיר המארח',
   'dialog.host_unresponsive_message':
     'יש לבדוק ש-MUSIXQUARE פתוח במכשיר המארח.\nאפשר להמשיך להמתין או לצאת מהחדר.',
+  'dialog.offline_message': 'יש לבדוק את החיבור לאינטרנט.\nאפשר להמשיך להמתין או לצאת מהחדר.',
   'dialog.keep_waiting': 'המשך המתנה',
   'dialog.keep_open_title': 'כדאי להשאיר את האפליקציה פתוחה',
   'dialog.keep_open_message':
@@ -799,6 +808,7 @@ const he: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'בוצע עדכון ל-MUSIXQUARE.\nכדי להמשיך להשתמש בו כרגיל, יש לרענן את הדף.',
   'dialog.reconnect_ask': 'להתחבר מחדש?',
+  'dialog.host_lost_msg': 'המארח יצא מהחדר או שהחיבור לאינטרנט נותק.',
   'dialog.last_message_unconfirmed': 'ייתכן שההודעה האחרונה שלך לא נמסרה',
   'dialog.reconnect': 'חיבור מחדש',
   'dialog.go_back': 'חזרה',

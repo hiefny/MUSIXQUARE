@@ -1809,6 +1809,12 @@ describe('PRO join failure copy', () => {
     expect(describeProRoomJoinFailure(error)).toBe('pro.connect_failed');
   });
 
+  it('says that the service is under maintenance', () => {
+    expect(describeProRoomJoinFailure(new ProRoomApiError('SERVICE_MAINTENANCE', 503))).toBe(
+      'error.service_maintenance',
+    );
+  });
+
   it('keeps the generic connection message for other refused admissions', async () => {
     mocks.bootstrap.mockResolvedValue({ roomCode: ROOM_CODE, status: 'open' });
     mocks.resume.mockRejectedValue(new ProRoomApiError('SESSION_REQUIRED', 401));

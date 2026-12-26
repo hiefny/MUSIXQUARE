@@ -341,10 +341,12 @@ const cs: Record<I18nKey, string> = {
   'connect.kicked_message': 'Hostitel nebo správce vás odebral z této místnosti.',
   'connect.copy_invite_link': 'Kopírovat zvací odkaz',
   'connect.link_copied': 'Zvací odkaz byl zkopírován',
+  'connect.code_copied': 'Zvací kód byl zkopírován',
   'connect.room_password_title': 'Heslo místnosti',
   'connect.room_password_on': 'Heslo je nastaveno',
   'connect.room_password_show': 'Zobrazit heslo',
   'connect.room_password_hide': 'Skrýt heslo',
+  'connect.room_password_copied': 'Heslo místnosti bylo zkopírováno',
   'connect.room_password_invalid': 'Zadejte 8 číslic',
   'connect.room_password_disabled': 'Účastníci už heslo místnosti nepotřebují',
   'connect.room_password_apply_pending': 'Nové heslo začne platit, jakmile se obnoví připojení',
@@ -366,8 +368,8 @@ const cs: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Připojení k serveru místnosti bylo obnoveno.',
   'connect.signaling_exhausted':
     'Server místnosti neodpovídá.\nNoví účastníci se nemohou připojit.',
-  'connect.signaling_exhausted_pro':
-    'Server místnosti neodpovídá. Nová připojení a živé aktualizace jsou omezené.',
+  'connect.signaling_exhausted_device':
+    'Toto zařízení se nemůže připojit k serveru místnosti.\nZkontrolujte připojení k internetu.',
   'connect.signaling_retry': 'Zkusit znovu',
   'connect.signaling_restart': 'Restartovat místnost',
   'connect.signaling_new_room': 'Vytvořit novou místnost',
@@ -425,9 +427,10 @@ const cs: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Zadejte zvací kód',
   'setup.enter_host_code_alt': 'Naskenujte QR kód nebo zadejte kód.',
   'setup.scan_qr': 'Naskenovat QR kód',
-  'setup.camera_permission_denied': 'Přístup ke kameře byl zamítnut',
-  'setup.camera_not_found': 'Nebyla nalezena použitelná kamera',
-  'setup.camera_unavailable': 'Kameru se nepodařilo spustit',
+  'setup.camera_permission_denied':
+    'Přístup ke kameře byl zamítnut\nPovolte ho v nastavení prohlížeče nebo zadejte kód',
+  'setup.camera_not_found': 'Nebyla nalezena použitelná kamera\nZadejte kód',
+  'setup.camera_unavailable': 'Kameru se nepodařilo spustit\nZadejte kód',
   'setup.camera_stream_stalled':
     'Náhled kamery se nespustil\nOtevřete aplikaci v prohlížeči nebo zadejte kód',
   'setup.connect_devices': 'Začněte připojením ostatních zařízení.',
@@ -506,6 +509,9 @@ const cs: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Zařízení hostitele neodpovídá. Místnost může být nestabilní',
   'chat.host_back_system_message': 'Hostitel je zpět',
+  'chat.network_lost_system_message':
+    'Toto zařízení je offline. Zkontrolujte připojení k internetu',
+  'chat.network_back_system_message': 'Spojení s hostitelem je obnoveno',
   'chat.missed_while_disconnected': 'Zprávy odeslané během výpadku připojení nelze zobrazit',
   'chat.pinned_close': 'Zavřít oznámení',
   'chat.cmd_whisper_from': 'Soukromá zpráva od {{name}}',
@@ -632,7 +638,6 @@ const cs: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Oprávnění správce už bylo odebráno',
   'toast.remote_decode_device_wait':
     'Jednomu zařízení se nepodařilo tuto skladbu dekódovat\nNa ostatních zařízeních přehrávání pokračuje',
-  'toast.invite_code_info': 'Připojeno: {{count}} | Kód {{code}}',
   'toast.added_tracks': 'Přidáno skladeb: {{count}}',
   'toast.deleted_tracks': 'Smazáno skladeb: {{count}}',
   'toast.copied_tracks': 'Zkopírováno skladeb: {{count}}',
@@ -648,6 +653,8 @@ const cs: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Zprávu se nepodařilo odeslat\nZařízení hostitele neodpovídá',
   'toast.host_unresponsive_blocked':
     'Požadavek se nepodařilo odeslat\nZařízení hostitele neodpovídá',
+  'toast.offline_chat': 'Zprávu se nepodařilo odeslat\nZkontrolujte připojení k internetu',
+  'toast.offline_blocked': 'Požadavek se nepodařilo odeslat\nZkontrolujte připojení k internetu',
   'toast.announcement_available': 'Nové oznámení\nPodívejte se do panelu chatu',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -770,7 +777,8 @@ const cs: Record<I18nKey, string> = {
 
   'error.session_handshake_failed':
     'Připojení k místnosti se nepodařilo dokončit. Obnovte aplikaci na obou zařízeních a zkuste to znovu.',
-  'error.host_unreachable': 'Hostitel pravděpodobně opustil místnost',
+  'error.host_unreachable':
+    'K zařízení hostitele se nepodařilo připojit\nZkuste jinou síť nebo požádejte hostitele, aby otevřel aplikaci',
   'error.host_disconnected': 'Spojení s hostitelem bylo přerušeno',
   'error.host_conn_error': 'Při připojování k hostiteli došlo k chybě',
   'error.connect_failed': 'Připojení se nezdařilo',
@@ -778,9 +786,12 @@ const cs: Record<I18nKey, string> = {
   'error.network_init_failed': 'Inicializace sítě se nezdařila',
   'error.no_host_id': 'ID hostitele nebylo nalezeno',
   'error.peer_unavailable': 'Místnost se nepodařilo najít\nZnovu zkontrolujte kód',
-  'error.host_left': 'Hostitel pravděpodobně opustil místnost',
+  'error.host_left':
+    'Hostitel pravděpodobně opustil místnost\nPokud hostitel otevře novou místnost, připojte se pomocí nového kódu',
+  'error.host_away': 'Hostitel teď není připojený\nZkuste to za chvíli znovu',
   'error.network_issue': 'Došlo k problému se sítí\nZkontrolujte připojení k internetu',
   'error.signal_server_fail': 'Server místnosti není dostupný\nZkuste to za chvíli znovu',
+  'error.service_maintenance': 'Právě probíhá údržba služby\nZkuste to za chvíli znovu',
   'error.server_disconnected': 'Připojení k serveru bylo přerušeno',
   'error.session_id_unavailable': 'ID místnosti není dostupné\nZkuste to znovu',
   'error.webrtc_failed': 'Zařízení se nepodařilo propojit\nZkuste jinou síť nebo prohlížeč',
@@ -789,7 +800,6 @@ const cs: Record<I18nKey, string> = {
   'error.ssl_required': 'Je vyžadováno zabezpečené připojení (HTTPS)',
   'error.room_password_required': 'Tato místnost vyžaduje heslo.',
   'error.room_password_invalid': 'Heslo místnosti nesouhlasí.',
-  'error.room_password_auth_timeout': 'Síť je nestabilní\nZkuste heslo zadat znovu',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Přidat místní soubory',
@@ -819,6 +829,8 @@ const cs: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Zařízení hostitele neodpovídá',
   'dialog.host_unresponsive_message':
     'Zkontrolujte, zda je na zařízení hostitele otevřená aplikace MUSIXQUARE.\nMůžete čekat dál nebo místnost opustit.',
+  'dialog.offline_message':
+    'Zkontrolujte připojení k internetu.\nMůžete čekat dál nebo místnost opustit.',
   'dialog.keep_waiting': 'Čekat dál',
   'dialog.keep_open_title': 'Nechte aplikaci otevřenou',
   'dialog.keep_open_message':
@@ -837,6 +849,7 @@ const cs: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE byl aktualizován.\nChcete-li ho dál normálně používat, načtěte stránku znovu.',
   'dialog.reconnect_ask': 'Chcete se znovu připojit?',
+  'dialog.host_lost_msg': 'Hostitel opustil místnost, nebo vypadlo připojení k internetu.',
   'dialog.last_message_unconfirmed': 'Vaše poslední zpráva možná nebyla doručena',
   'dialog.reconnect': 'Připojit znovu',
   'dialog.go_back': 'Zpět',

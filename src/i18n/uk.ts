@@ -343,10 +343,12 @@ const uk: Record<I18nKey, string> = {
   'connect.kicked_message': 'Хост або адміністратор вилучив вас із цієї кімнати.',
   'connect.copy_invite_link': 'Копіювати запрошення',
   'connect.link_copied': 'Посилання-запрошення скопійовано',
+  'connect.code_copied': 'Код запрошення скопійовано',
   'connect.room_password_title': 'Пароль кімнати',
   'connect.room_password_on': 'Пароль застосовано',
   'connect.room_password_show': 'Показати пароль',
   'connect.room_password_hide': 'Приховати пароль',
+  'connect.room_password_copied': 'Пароль кімнати скопійовано',
   'connect.room_password_invalid': 'Введіть 8 цифр',
   'connect.room_password_disabled': 'Учасникам більше не потрібен пароль кімнати',
   'connect.room_password_apply_pending': 'Новий пароль почне діяти, щойно з’єднання відновиться',
@@ -367,8 +369,8 @@ const uk: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Підключення до сервера кімнати відновлено.',
   'connect.signaling_exhausted':
     'Сервер кімнати не відповідає.\nНові учасники не можуть підключитися.',
-  'connect.signaling_exhausted_pro':
-    'Сервер кімнати не відповідає. Нові приєднання й оновлення в реальному часі обмежено.',
+  'connect.signaling_exhausted_device':
+    'Цей пристрій не може зв’язатися із сервером кімнати.\nПеревірте інтернет-з’єднання.',
   'connect.signaling_retry': 'Повторити',
   'connect.signaling_restart': 'Перезапустити кімнату',
   'connect.signaling_new_room': 'Створити нову кімнату',
@@ -427,9 +429,10 @@ const uk: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Введіть код запрошення',
   'setup.enter_host_code_alt': 'Відскануйте QR-код або введіть код.',
   'setup.scan_qr': 'Сканувати QR-код',
-  'setup.camera_permission_denied': 'Доступ до камери заборонено',
-  'setup.camera_not_found': 'Не знайдено придатної камери',
-  'setup.camera_unavailable': 'Не вдалося ввімкнути камеру',
+  'setup.camera_permission_denied':
+    'Доступ до камери заборонено\nДозвольте його в налаштуваннях браузера або введіть код',
+  'setup.camera_not_found': 'Не знайдено придатної камери\nВведіть код',
+  'setup.camera_unavailable': 'Не вдалося ввімкнути камеру\nВведіть код',
   'setup.camera_stream_stalled':
     'Попередній перегляд із камери не запустився\nВідкрийте сторінку в браузері або введіть код',
   'setup.connect_devices': 'Підключіть інші пристрої, щоб почати.',
@@ -507,6 +510,8 @@ const uk: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Пристрій хоста не відповідає. Кімната може працювати нестабільно',
   'chat.host_back_system_message': 'Хост повернувся',
+  'chat.network_lost_system_message': 'Цей пристрій не в мережі. Перевірте інтернет-з’єднання',
+  'chat.network_back_system_message': 'З’єднання з хостом відновлено',
   'chat.missed_while_disconnected':
     'Повідомлення, надіслані під час розриву з’єднання, показати не можна',
   'chat.pinned_close': 'Закрити оголошення',
@@ -634,7 +639,6 @@ const uk: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Права адміністратора вже відкликано',
   'toast.remote_decode_device_wait':
     'Один із пристроїв не зміг декодувати цей трек\nНа інших пристроях відтворення триває',
-  'toast.invite_code_info': 'Підключено: {{count}} | Код {{code}}',
   'toast.added_tracks': 'Додано треків: {{count}}',
   'toast.deleted_tracks': 'Видалено треків: {{count}}',
   'toast.copied_tracks': 'Скопійовано треків: {{count}}',
@@ -649,6 +653,8 @@ const uk: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Хост зараз показує огляд\nСпробуйте ще раз, коли він закінчиться',
   'toast.host_unresponsive_chat': 'Не вдалося надіслати повідомлення\nПристрій хоста не відповідає',
   'toast.host_unresponsive_blocked': 'Не вдалося надіслати запит\nПристрій хоста не відповідає',
+  'toast.offline_chat': 'Не вдалося надіслати повідомлення\nПеревірте інтернет-з’єднання',
+  'toast.offline_blocked': 'Не вдалося надіслати запит\nПеревірте інтернет-з’єднання',
   'toast.announcement_available': 'Нове оголошення\nПерегляньте панель чату',
 
   // ─── Статичні сповіщення ─────────────────────────────────────────
@@ -769,7 +775,8 @@ const uk: Record<I18nKey, string> = {
   'error.session_handshake_failed':
     'Не вдалося встановити з’єднання з кімнатою. Оновіть сторінку на обох пристроях і повторіть спробу.',
 
-  'error.host_unreachable': 'Схоже, хост вийшов із кімнати',
+  'error.host_unreachable':
+    'Не вдалося підключитися до пристрою хоста\nСпробуйте іншу мережу або попросіть хоста відкрити застосунок',
   'error.host_disconnected': 'З’єднання з хостом втрачено',
   'error.host_conn_error': 'Під час підключення до хоста сталася помилка',
   'error.connect_failed': 'Не вдалося підключитися',
@@ -777,9 +784,13 @@ const uk: Record<I18nKey, string> = {
   'error.network_init_failed': 'Не вдалося ініціалізувати мережу',
   'error.no_host_id': 'Ідентифікатор хоста не знайдено',
   'error.peer_unavailable': 'Не вдалося знайти кімнату\nПеревірте код ще раз',
-  'error.host_left': 'Схоже, хост вийшов із кімнати',
+  'error.host_left':
+    'Схоже, хост вийшов із кімнати\nЯкщо хост відкриє нову кімнату, приєднайтеся за новим кодом',
+  'error.host_away': 'Хост зараз не на зв’язку\nСпробуйте трохи пізніше',
   'error.network_issue': 'Виникла проблема з мережею\nПеревірте інтернет-з’єднання',
   'error.signal_server_fail': 'Немає зв’язку із сервером кімнати\nСпробуйте трохи пізніше',
+  'error.service_maintenance':
+    'Зараз триває технічне обслуговування сервісу\nСпробуйте трохи пізніше',
   'error.server_disconnected': 'З’єднання із сервером втрачено',
   'error.session_id_unavailable': 'Ідентифікатор кімнати недоступний\nСпробуйте ще раз',
   'error.webrtc_failed': 'Не вдалося з’єднати пристрої\nСпробуйте іншу мережу або браузер',
@@ -788,7 +799,6 @@ const uk: Record<I18nKey, string> = {
   'error.ssl_required': 'Потрібне безпечне з’єднання (HTTPS)',
   'error.room_password_required': 'Для цієї кімнати потрібен пароль.',
   'error.room_password_invalid': 'Пароль кімнати не збігається.',
-  'error.room_password_auth_timeout': 'Мережа нестабільна\nСпробуйте ввести пароль ще раз',
 
   // ─── Діалогові вікна ─────────────────────────────────────────────
   'dialog.file_drop.title': 'Додати локальні файли',
@@ -818,6 +828,7 @@ const uk: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Пристрій хоста не відповідає',
   'dialog.host_unresponsive_message':
     'Перевірте, чи відкрито MUSIXQUARE на пристрої хоста.\nМожна чекати далі або вийти з кімнати.',
+  'dialog.offline_message': 'Перевірте інтернет-з’єднання.\nМожна чекати далі або вийти з кімнати.',
   'dialog.keep_waiting': 'Чекати далі',
   'dialog.keep_open_title': 'Тримайте застосунок відкритим',
   'dialog.keep_open_message':
@@ -837,6 +848,7 @@ const uk: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE оновлено.\nЩоб і далі нормально ним користуватися, оновіть сторінку.',
   'dialog.reconnect_ask': 'Підключитися знову?',
+  'dialog.host_lost_msg': 'Хост вийшов із кімнати або перервалося інтернет-з’єднання.',
   'dialog.last_message_unconfirmed': 'Можливо, ваше останнє повідомлення не доставлено',
   'dialog.reconnect': 'Перепідключити',
   'dialog.go_back': 'Назад',

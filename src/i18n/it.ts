@@ -345,10 +345,12 @@ const it: Record<I18nKey, string> = {
   'connect.kicked_message': 'L’host o un amministratore ti ha rimosso da questa stanza.',
   'connect.copy_invite_link': 'Copia il link d’invito',
   'connect.link_copied': 'Link d’invito copiato',
+  'connect.code_copied': 'Codice d’invito copiato',
   'connect.room_password_title': 'Password della stanza',
   'connect.room_password_on': 'Password attiva',
   'connect.room_password_show': 'Mostra password',
   'connect.room_password_hide': 'Nascondi password',
+  'connect.room_password_copied': 'Password della stanza copiata',
   'connect.room_password_invalid': 'Inserisci una password di 8 cifre',
   'connect.room_password_disabled':
     'Ora non è più richiesta la password per accedere a questa stanza',
@@ -371,8 +373,8 @@ const it: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Connessione al server della stanza ripristinata.',
   'connect.signaling_exhausted':
     'Il server della stanza non risponde.\nI nuovi partecipanti non possono connettersi.',
-  'connect.signaling_exhausted_pro':
-    'Il server della stanza non risponde. I nuovi accessi e gli aggiornamenti in tempo reale sono limitati.',
+  'connect.signaling_exhausted_device':
+    'Questo dispositivo non riesce a raggiungere il server della stanza.\nVerifica la connessione internet.',
   'connect.signaling_retry': 'Riprova',
   'connect.signaling_restart': 'Riavvia la stanza',
   'connect.signaling_new_room': 'Avvia una nuova stanza',
@@ -432,9 +434,10 @@ const it: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Inserisci il codice d’invito',
   'setup.enter_host_code_alt': 'Scansiona il codice QR o inserisci il codice.',
   'setup.scan_qr': 'Scansiona il codice QR',
-  'setup.camera_permission_denied': 'L’accesso alla fotocamera non è consentito',
-  'setup.camera_not_found': 'Non è stata trovata una fotocamera utilizzabile',
-  'setup.camera_unavailable': 'Impossibile avviare la fotocamera',
+  'setup.camera_permission_denied':
+    'L’accesso alla fotocamera non è consentito\nConsentilo nelle impostazioni del browser o inserisci il codice',
+  'setup.camera_not_found': 'Non è stata trovata una fotocamera utilizzabile\nInserisci il codice',
+  'setup.camera_unavailable': 'Impossibile avviare la fotocamera\nInserisci il codice',
   'setup.camera_stream_stalled':
     'La fotocamera non si è avviata\nApri nel browser o inserisci il codice',
   'setup.connect_devices': 'Ora connetti altri dispositivi.',
@@ -516,6 +519,9 @@ const it: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Il dispositivo dell’host non risponde. La stanza potrebbe essere instabile',
   'chat.host_back_system_message': 'L’host è tornato',
+  'chat.network_lost_system_message':
+    'Questo dispositivo è offline. Verifica la connessione internet',
+  'chat.network_back_system_message': 'Connessione con l’host ripristinata',
   'chat.missed_while_disconnected':
     'I messaggi inviati mentre eri disconnesso non possono essere mostrati',
   'chat.pinned_close': 'Chiudi avviso',
@@ -647,7 +653,6 @@ const it: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'I permessi di amministratore erano già stati revocati',
   'toast.remote_decode_device_wait':
     'Un dispositivo non è riuscito a decodificare questa traccia\nLa riproduzione continua sugli altri',
-  'toast.invite_code_info': 'Dispositivi connessi: {{count}} | Codice {{code}}',
   'toast.added_tracks': '{{count}} tracce aggiunte',
   'toast.deleted_tracks': '{{count}} tracce eliminate',
   'toast.copied_tracks': '{{count}} tracce copiate',
@@ -664,6 +669,8 @@ const it: Record<I18nKey, string> = {
     'Impossibile inviare il messaggio\nIl dispositivo dell’host non risponde',
   'toast.host_unresponsive_blocked':
     'Impossibile inviare la richiesta\nIl dispositivo dell’host non risponde',
+  'toast.offline_chat': 'Impossibile inviare il messaggio\nVerifica la connessione internet',
+  'toast.offline_blocked': 'Impossibile inviare la richiesta\nVerifica la connessione internet',
   'toast.announcement_available': 'Nuovo avviso\nControlla la chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -788,7 +795,8 @@ const it: Record<I18nKey, string> = {
   'error.network_generic': 'Errore di rete rilevato',
   'error.session_handshake_failed':
     'Impossibile completare la connessione alla stanza. Ricarica la pagina su entrambi i dispositivi e riprova.',
-  'error.host_unreachable': 'L’host sembra aver lasciato la stanza',
+  'error.host_unreachable':
+    'Impossibile connettersi al dispositivo dell’host\nProva un’altra rete o chiedi all’host di aprire l’app',
   'error.host_disconnected': 'Connessione con l’host interrotta',
   'error.host_conn_error': 'Errore di connessione con l’host',
   'error.connect_failed': 'Connessione non riuscita',
@@ -796,10 +804,13 @@ const it: Record<I18nKey, string> = {
   'error.network_init_failed': 'Inizializzazione della rete non riuscita',
   'error.no_host_id': 'Identificativo dell’host non trovato',
   'error.peer_unavailable': 'Stanza non trovata\nVerifica il codice inserito',
-  'error.host_left': 'L’host sembra aver lasciato la stanza',
+  'error.host_left':
+    'L’host sembra aver lasciato la stanza\nSe l’host apre una nuova stanza, entra con il nuovo codice',
+  'error.host_away': 'L’host non è connesso in questo momento\nRiprova tra qualche istante',
   'error.network_issue': 'Problema di rete rilevato\nVerifica la connessione internet',
   'error.signal_server_fail':
     'Impossibile raggiungere il server della stanza\nRiprova tra qualche istante',
+  'error.service_maintenance': 'Il servizio è in manutenzione\nRiprova tra qualche istante',
   'error.server_disconnected': 'Connessione al server interrotta',
   'error.session_id_unavailable': 'Identificativo della stanza non disponibile\nRiprova',
   'error.webrtc_failed':
@@ -809,7 +820,6 @@ const it: Record<I18nKey, string> = {
   'error.ssl_required': 'È richiesta una connessione sicura (HTTPS)',
   'error.room_password_required': 'Questa stanza richiede una password per accedere.',
   'error.room_password_invalid': 'Password errata.',
-  'error.room_password_auth_timeout': 'Rete instabile\nRiprova a inserire la password',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Aggiungi file locali',
@@ -839,6 +849,8 @@ const it: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Nessuna risposta dal dispositivo dell’host',
   'dialog.host_unresponsive_message':
     'Verifica che MUSIXQUARE sia aperto sul dispositivo dell’host.\nPuoi continuare ad aspettare o uscire dalla stanza.',
+  'dialog.offline_message':
+    'Verifica la connessione internet.\nPuoi continuare ad aspettare o uscire dalla stanza.',
   'dialog.keep_waiting': 'Continua ad aspettare',
   'dialog.keep_open_title': 'Tieni l’app aperta',
   'dialog.keep_open_message':
@@ -858,6 +870,7 @@ const it: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE è stato aggiornato.\nAggiorna la pagina per continuare a usarlo normalmente.',
   'dialog.reconnect_ask': 'Vuoi provare a riconnetterti?',
+  'dialog.host_lost_msg': 'L’host ha lasciato la stanza o la connessione internet si è interrotta.',
   'dialog.last_message_unconfirmed': 'Il tuo ultimo messaggio potrebbe non essere stato recapitato',
   'dialog.reconnect': 'Riconnetti',
   'dialog.go_back': 'Indietro',

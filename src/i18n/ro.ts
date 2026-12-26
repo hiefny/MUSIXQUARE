@@ -348,10 +348,12 @@ const ro: Record<I18nKey, string> = {
   'connect.kicked_message': 'Gazda sau un administrator te-a eliminat din această cameră.',
   'connect.copy_invite_link': 'Copiază invitația',
   'connect.link_copied': 'Linkul de invitație a fost copiat',
+  'connect.code_copied': 'Codul de invitație a fost copiat',
   'connect.room_password_title': 'Parola camerei',
   'connect.room_password_on': 'Parolă aplicată',
   'connect.room_password_show': 'Afișează parola',
   'connect.room_password_hide': 'Ascunde parola',
+  'connect.room_password_copied': 'Parola camerei a fost copiată',
   'connect.room_password_invalid': 'Introdu 8 cifre',
   'connect.room_password_disabled': 'Participanții nu mai au nevoie de parola camerei',
   'connect.room_password_apply_pending': 'Parola nouă se va aplica după ce conexiunea revine',
@@ -372,8 +374,8 @@ const ro: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Conexiunea la serverul camerei a fost restabilită.',
   'connect.signaling_exhausted':
     'Serverul camerei nu răspunde.\nParticipanții noi nu se pot conecta.',
-  'connect.signaling_exhausted_pro':
-    'Serverul camerei nu răspunde. Intrările noi și actualizările în timp real sunt limitate.',
+  'connect.signaling_exhausted_device':
+    'Acest dispozitiv nu poate contacta serverul camerei.\nVerifică conexiunea la internet.',
   'connect.signaling_retry': 'Reîncearcă',
   'connect.signaling_restart': 'Redeschide camera',
   'connect.signaling_new_room': 'Deschide o cameră nouă',
@@ -433,9 +435,10 @@ const ro: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Introdu codul de invitație',
   'setup.enter_host_code_alt': 'Scanează codul QR sau introdu codul.',
   'setup.scan_qr': 'Scanează codul QR',
-  'setup.camera_permission_denied': 'Accesul la camera foto este refuzat',
-  'setup.camera_not_found': 'Nu s-a găsit nicio cameră foto utilizabilă',
-  'setup.camera_unavailable': 'Camera foto nu a putut fi pornită',
+  'setup.camera_permission_denied':
+    'Accesul la camera foto este refuzat\nPermite accesul în setările browserului sau introdu codul',
+  'setup.camera_not_found': 'Nu s-a găsit nicio cameră foto utilizabilă\nIntrodu codul',
+  'setup.camera_unavailable': 'Camera foto nu a putut fi pornită\nIntrodu codul',
   'setup.camera_stream_stalled':
     'Previzualizarea camerei foto nu a pornit\nDeschide în browser sau introdu codul',
   'setup.connect_devices': 'Conectează celelalte dispozitive pentru a începe.',
@@ -513,6 +516,9 @@ const ro: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Dispozitivul gazdă nu răspunde. Camera poate fi instabilă',
   'chat.host_back_system_message': 'Gazda a revenit',
+  'chat.network_lost_system_message':
+    'Acest dispozitiv este offline. Verifică conexiunea la internet',
+  'chat.network_back_system_message': 'Conexiunea la gazdă a fost restabilită',
   'chat.missed_while_disconnected': 'Mesajele trimise cât timp erai deconectat nu pot fi afișate',
   'chat.pinned_close': 'Închide anunțul',
   'chat.cmd_whisper_from': 'Șoaptă de la {{name}}',
@@ -644,7 +650,6 @@ const ro: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Drepturile de administrator au fost deja retrase',
   'toast.remote_decode_device_wait':
     'Un dispozitiv nu a putut decoda această pistă\nRedarea continuă pe celelalte dispozitive',
-  'toast.invite_code_info': 'Dispozitive conectate: {{count}} | Cod {{code}}',
   'toast.added_tracks': '{{count}} piste adăugate',
   'toast.deleted_tracks': '{{count}} piste șterse',
   'toast.copied_tracks': '{{count}} piste copiate',
@@ -660,6 +665,8 @@ const ro: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Mesajul nu a putut fi trimis\nDispozitivul gazdă nu răspunde',
   'toast.host_unresponsive_blocked':
     'Cererea nu a putut fi trimisă\nDispozitivul gazdă nu răspunde',
+  'toast.offline_chat': 'Mesajul nu a putut fi trimis\nVerifică conexiunea la internet',
+  'toast.offline_blocked': 'Cererea nu a putut fi trimisă\nVerifică conexiunea la internet',
   'toast.announcement_available': 'Anunț nou\nVerifică panoul de chat',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -788,7 +795,8 @@ const ro: Record<I18nKey, string> = {
 
   'error.session_handshake_failed':
     'Conectarea la cameră nu a putut fi finalizată. Reîncarcă pagina pe ambele dispozitive și încearcă din nou.',
-  'error.host_unreachable': 'Se pare că gazda a părăsit camera',
+  'error.host_unreachable':
+    'Nu s-a putut face conectarea la dispozitivul gazdă\nÎncearcă altă rețea sau roagă gazda să deschidă aplicația',
   'error.host_disconnected': 'Conexiunea la gazdă s-a întrerupt',
   'error.host_conn_error': 'A apărut o eroare la conectarea cu gazda',
   'error.connect_failed': 'Conectarea a eșuat',
@@ -796,9 +804,12 @@ const ro: Record<I18nKey, string> = {
   'error.network_init_failed': 'Inițializarea rețelei a eșuat',
   'error.no_host_id': 'ID-ul gazdei nu a fost găsit',
   'error.peer_unavailable': 'Camera nu a fost găsită\nVerifică din nou codul',
-  'error.host_left': 'Se pare că gazda a părăsit camera',
+  'error.host_left':
+    'Se pare că gazda a părăsit camera\nDacă gazda deschide o cameră nouă, intră cu noul cod',
+  'error.host_away': 'Gazda nu este conectată acum\nÎncearcă din nou în curând',
   'error.network_issue': 'Există o problemă de rețea\nVerifică conexiunea la internet',
   'error.signal_server_fail': 'Serverul camerei nu poate fi contactat\nÎncearcă din nou în curând',
+  'error.service_maintenance': 'Serviciul este în mentenanță\nÎncearcă din nou în curând',
   'error.server_disconnected': 'Conexiunea la server s-a întrerupt',
   'error.session_id_unavailable': 'ID-ul camerei nu este disponibil\nÎncearcă din nou',
   'error.webrtc_failed': 'Dispozitivele nu s-au putut conecta\nÎncearcă altă rețea sau alt browser',
@@ -807,8 +818,6 @@ const ro: Record<I18nKey, string> = {
   'error.ssl_required': 'Este necesară o conexiune securizată (HTTPS)',
   'error.room_password_required': 'Această cameră necesită o parolă.',
   'error.room_password_invalid': 'Parola camerei nu corespunde.',
-  'error.room_password_auth_timeout':
-    'Rețeaua este instabilă\nÎncearcă să introduci din nou parola',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Adaugă fișiere locale',
@@ -838,6 +847,8 @@ const ro: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Niciun răspuns de la dispozitivul gazdă',
   'dialog.host_unresponsive_message':
     'Verifică dacă MUSIXQUARE este deschis pe dispozitivul gazdă.\nPoți să aștepți în continuare sau să părăsești camera.',
+  'dialog.offline_message':
+    'Verifică conexiunea la internet.\nPoți să aștepți în continuare sau să părăsești camera.',
   'dialog.keep_waiting': 'Așteaptă în continuare',
   'dialog.keep_open_title': 'Ține aplicația deschisă',
   'dialog.keep_open_message':
@@ -856,6 +867,7 @@ const ro: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE a fost actualizat.\nReîncarcă pagina pentru a-l folosi în continuare normal.',
   'dialog.reconnect_ask': 'Vrei să te reconectezi?',
+  'dialog.host_lost_msg': 'Gazda a părăsit camera sau conexiunea la internet s-a întrerupt.',
   'dialog.last_message_unconfirmed': 'Este posibil ca ultimul tău mesaj să nu fi fost livrat',
   'dialog.reconnect': 'Reconectează',
   'dialog.go_back': 'Înapoi',

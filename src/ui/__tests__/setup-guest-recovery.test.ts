@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   restoreReturningDeviceSettings: vi.fn<(code: string) => number | null>(() => null),
   scheduleDocumentReload: vi.fn(),
   scheduleSessionReset: vi.fn(),
+  cancelPendingSessionSetup: vi.fn(),
   setupRenderActions: vi.fn((buttons: Array<Record<string, unknown>>) => {
     mocks.actions = buttons;
     const area = document.getElementById('setup-actions');
@@ -39,6 +40,7 @@ const mocks = vi.hoisted(() => ({
       }
     }
   }),
+  setupPlaceCarousel: vi.fn((_screen: string) => {}),
   setupSetGuestJoinError: vi.fn((message: string | null, inviteLink = false, invalid = false) => {
     const renderError = (id: string, value: string | null): void => {
       const error = document.getElementById(id);
@@ -71,6 +73,7 @@ vi.mock('../../core/timers.ts', () => ({
 
 vi.mock('../../network/peer.ts', () => ({
   joinSession: mocks.joinSession,
+  cancelPendingSessionSetup: mocks.cancelPendingSessionSetup,
 }));
 
 vi.mock('../dom.ts', () => ({
@@ -136,6 +139,7 @@ vi.mock('../setup-shared.ts', () => ({
   setOnInviteLinkRoleSelected: vi.fn(),
   setupEl: (id: string) => document.getElementById(id),
   setupShowCodeArea: vi.fn(),
+  setupPlaceCarousel: mocks.setupPlaceCarousel,
   setupShowAutoJoinArea: vi.fn(),
   setupShowJoinArea: vi.fn(),
   setupShowWelcome: vi.fn(),
@@ -245,7 +249,9 @@ describe('guest setup recovery', () => {
       mocks.pendingAutoCode = invite ? '123456' : null;
       startGuestFlow();
       const carousel = document.getElementById('ob-slider-area')!;
-      expect(carousel.hidden).toBe(true);
+      // A typed code hides the intro slides; an invite link's screen shows them.
+      expect(carousel.hidden).toBe(!invite);
+      expect(mocks.setupPlaceCarousel.mock.calls).toEqual(invite ? [['invite']] : []);
       expect(carousel.style.display).toBe('');
       const input = document.getElementById('setup-join-code') as HTMLInputElement;
       input.value = '123456';
@@ -318,6 +324,19 @@ describe('guest setup recovery', () => {
     expect(mocks.showToast.mock.calls[0]?.[0]).toBe('error.network_issue');
   });
 
+  it('offers the refresh of the other late features when the decoder keeps failing', () => {
+    startGuestFlow();
+
+    mocks.scannerCallbacks?.onError?.('decoder-reload-required');
+
+    expect(mocks.showToast).not.toHaveBeenCalled();
+    expect(mocks.busEmit).toHaveBeenCalledWith(
+      'app:lazy-feature-load-failed',
+      'qr-scanner',
+      expect.objectContaining({ name: 'LazyFeatureLoadError', feature: 'qr-scanner' }),
+    );
+  });
+
   it.each([
     ['permission-denied', 'setup.camera_permission_denied'],
     ['camera-not-found', 'setup.camera_not_found'],
@@ -330,6 +349,8 @@ describe('guest setup recovery', () => {
 
     expect(mocks.showToast).toHaveBeenCalledOnce();
     expect(mocks.showToast.mock.calls[0]?.[0]).toBe(message);
+    // Two lines, the second with what to do instead, need the time to be read.
+    expect(mocks.showToast.mock.calls[0]?.[1]).toEqual({ durationMs: 6000 });
   });
 
   it('does not admit a canceled attempt after its late activation proof', async () => {
@@ -380,7 +401,86 @@ describe('guest setup recovery', () => {
 
     expect(mocks.joinSession).toHaveBeenCalledOnce();
     expect(mocks.joinSession).toHaveBeenCalledWith('123456');
-    expect(mocks.actions[0]).toMatchObject({ id: 'btn-setup-back', disabled: true });
+    expect(mocks.actions[1]).toMatchObject({ textKey: 'setup.joining', disabled: true });
+  });
+
+  describe('Back while a join runs', () => {
+    const goBack = vi.fn();
+    const back = () => {
+      const button = document.getElementById('btn-setup-back') as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
+      button.click();
+    };
+
+    beforeEach(() => setGuestGoBack(goBack));
+
+    it('steps back from a typed code, whose orchestrator cancels the join', async () => {
+      await handleSetupJoinWithRole(0);
+      back();
+      expect(goBack).toHaveBeenCalledOnce();
+      expect(mocks.scheduleSessionReset).not.toHaveBeenCalled();
+    });
+
+    it('never joins once the pending activation of a left screen completes', async () => {
+      let complete!: (accepted: boolean) => void;
+      mocks.prepareFromGesture.mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          complete = resolve;
+        }),
+      );
+      const joining = handleSetupJoinWithRole(0);
+      back();
+      complete(true);
+      await joining;
+      expect(mocks.joinSession).not.toHaveBeenCalled();
+    });
+
+    it.each([false, true])(
+      'cancels the join of an invite link and leaves for home (after a password: %s)',
+      async (password) => {
+        mocks.pendingAutoCode = '123456';
+        startGuestFlow();
+        (document.getElementById('btn-setup-confirm') as HTMLButtonElement).click();
+        expect(mocks.joinSession).toHaveBeenCalledWith('123456');
+        if (password) {
+          vi.mocked(showDialog).mockResolvedValueOnce({ action: 'ok', inputValue: '12345678' });
+          await promptForRoomPassword();
+          expect(mocks.joinSession).toHaveBeenLastCalledWith('123456', '12345678');
+        }
+        expect(mocks.cancelPendingSessionSetup).not.toHaveBeenCalled();
+        back();
+        expect(mocks.cancelPendingSessionSetup).toHaveBeenCalledOnce();
+        expect(mocks.scheduleSessionReset).toHaveBeenCalledExactlyOnceWith(
+          'dialog.leaving_session',
+          expect.any(Function),
+        );
+        expect(goBack).not.toHaveBeenCalled();
+      },
+    );
+
+    it('leaves the page for a typed PRO code, whose entry has no cancel', async () => {
+      mocks.isProRoomCode.mockReturnValue(true);
+      let finish!: (joined: boolean) => void;
+      mocks.enterProRoomFromSetup.mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const joining = handleSetupJoinWithRole(0);
+      back();
+      expect(mocks.scheduleSessionReset).toHaveBeenCalledOnce();
+      expect(goBack).not.toHaveBeenCalled();
+      mocks.busEmit.mockClear();
+      finish(true);
+      await joining;
+      expect(mocks.busEmit).not.toHaveBeenCalled();
+    });
+
+    it('ends a running join when the guest flow starts over', () => {
+      mocks.state.set('network.isConnecting', true);
+      startGuestFlow();
+      expect(mocks.cancelPendingSessionSetup).toHaveBeenCalledOnce();
+    });
   });
 
   it('preserves the entered code and exposes inline Retry and Back actions', async () => {

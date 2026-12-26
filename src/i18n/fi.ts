@@ -345,10 +345,12 @@ const fi: Record<I18nKey, string> = {
   'connect.kicked_message': 'Isäntä tai ylläpitäjä poisti sinut tästä huoneesta.',
   'connect.copy_invite_link': 'Kopioi kutsulinkki',
   'connect.link_copied': 'Kutsulinkki kopioitu',
+  'connect.code_copied': 'Kutsukoodi kopioitu',
   'connect.room_password_title': 'Huoneen salasana',
   'connect.room_password_on': 'Salasana käytössä',
   'connect.room_password_show': 'Näytä salasana',
   'connect.room_password_hide': 'Piilota salasana',
+  'connect.room_password_copied': 'Huoneen salasana kopioitu',
   'connect.room_password_invalid': 'Anna 8 numeroa',
   'connect.room_password_disabled': 'Osallistujat eivät enää tarvitse huoneen salasanaa',
   'connect.room_password_apply_pending': 'Uusi salasana tulee voimaan, kun yhteys palautuu',
@@ -369,8 +371,8 @@ const fi: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Yhteys huonepalvelimeen palautui.',
   'connect.signaling_exhausted':
     'Huonepalvelin ei vastaa.\nUudet osallistujat eivät voi muodostaa yhteyttä.',
-  'connect.signaling_exhausted_pro':
-    'Huonepalvelin ei vastaa. Uusien osallistujien liittyminen ja reaaliaikaiset päivitykset ovat rajoitettuja.',
+  'connect.signaling_exhausted_device':
+    'Tämä laite ei saa yhteyttä huonepalvelimeen.\nTarkista internetyhteys.',
   'connect.signaling_retry': 'Yritä taas',
   'connect.signaling_restart': 'Käynnistä istunto uudelleen',
   'connect.signaling_new_room': 'Luo uusi huone',
@@ -427,9 +429,10 @@ const fi: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Anna kutsukoodi',
   'setup.enter_host_code_alt': 'Skannaa QR-koodi tai anna koodi.',
   'setup.scan_qr': 'Skannaa QR-koodi',
-  'setup.camera_permission_denied': 'Kameran käyttöoikeus on evätty',
-  'setup.camera_not_found': 'Käytettävissä olevaa kameraa ei löytynyt',
-  'setup.camera_unavailable': 'Kameraa ei voitu käynnistää',
+  'setup.camera_permission_denied':
+    'Kameran käyttöoikeus on evätty\nSalli se selaimen asetuksissa tai anna koodi',
+  'setup.camera_not_found': 'Käytettävissä olevaa kameraa ei löytynyt\nAnna koodi',
+  'setup.camera_unavailable': 'Kameraa ei voitu käynnistää\nAnna koodi',
   'setup.camera_stream_stalled':
     'Kameran esikatselu ei käynnistynyt\nAvaa palvelu selaimessa tai anna koodi',
   'setup.connect_devices': 'Aloita yhdistämällä muut laitteesi.',
@@ -506,6 +509,8 @@ const fi: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'Isäntä on taustalla. Huone voi toimia epävakaasti',
   'chat.host_unresponsive_system_message': 'Isäntälaite ei vastaa. Huone voi toimia epävakaasti',
   'chat.host_back_system_message': 'Isäntä palasi',
+  'chat.network_lost_system_message': 'Tämä laite on offline-tilassa. Tarkista internetyhteys',
+  'chat.network_back_system_message': 'Yhteys isäntään on palautunut',
   'chat.missed_while_disconnected': 'Yhteyskatkon aikana lähetettyjä viestejä ei voi näyttää',
   'chat.pinned_close': 'Sulje ilmoitus',
   'chat.cmd_whisper_from': 'Yksityisviesti käyttäjältä {{name}}',
@@ -630,7 +635,6 @@ const fi: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Ylläpitäjäoikeudet on jo peruttu',
   'toast.remote_decode_device_wait':
     'Yksi laite ei pystynyt purkamaan kappaletta\nToisto jatkuu muilla laitteilla',
-  'toast.invite_code_info': 'Yhdistettyjä: {{count}} | Koodi {{code}}',
   'toast.added_tracks': 'Lisättiin {{count}} kappaletta',
   'toast.deleted_tracks': 'Poistettiin {{count}} kappaletta',
   'toast.copied_tracks': 'Kopioitiin {{count}} kappaletta',
@@ -646,6 +650,8 @@ const fi: Record<I18nKey, string> = {
     'Isäntä näyttää parhaillaan esittelyä\nYritä uudelleen, kun se päättyy',
   'toast.host_unresponsive_chat': 'Viestiä ei voitu lähettää\nIsäntälaite ei vastaa',
   'toast.host_unresponsive_blocked': 'Pyyntöä ei voitu lähettää\nIsäntälaite ei vastaa',
+  'toast.offline_chat': 'Viestiä ei voitu lähettää\nTarkista internetyhteys',
+  'toast.offline_blocked': 'Pyyntöä ei voitu lähettää\nTarkista internetyhteys',
   'toast.announcement_available': 'Uusi ilmoitus\nTarkista chat-paneeli',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -768,7 +774,8 @@ const fi: Record<I18nKey, string> = {
   'error.network_generic': 'Tapahtui verkkovirhe',
   'error.session_handshake_failed':
     'Istuntoyhteyttä ei voitu muodostaa loppuun. Päivitä sivu molemmilla laitteilla ja yritä uudelleen.',
-  'error.host_unreachable': 'Isäntä näyttää poistuneen istunnosta',
+  'error.host_unreachable':
+    'Isäntälaitteeseen ei saatu yhteyttä\nKokeile toista verkkoa tai pyydä isäntää avaamaan sovellus',
   'error.host_disconnected': 'Yhteys isäntään katkaistiin',
   'error.host_conn_error': 'Isäntään yhdistettäessä tapahtui virhe',
   'error.connect_failed': 'Yhteyden muodostaminen epäonnistui',
@@ -776,9 +783,12 @@ const fi: Record<I18nKey, string> = {
   'error.network_init_failed': 'Verkon alustaminen epäonnistui',
   'error.no_host_id': 'Isännän tunnusta ei löytynyt',
   'error.peer_unavailable': 'Istuntoa ei löytynyt\nTarkista koodi uudelleen',
-  'error.host_left': 'Isäntä näyttää poistuneen istunnosta',
+  'error.host_left':
+    'Isäntä näyttää poistuneen istunnosta\nJos isäntä avaa uuden huoneen, liity uudella koodilla',
+  'error.host_away': 'Isäntä ei ole juuri nyt yhteydessä\nYritä pian uudelleen',
   'error.network_issue': 'Verkkoyhteydessä on ongelma\nTarkista internetyhteys',
   'error.signal_server_fail': 'Huonepalvelimeen ei saada yhteyttä\nYritä pian uudelleen',
+  'error.service_maintenance': 'Palvelua huolletaan parhaillaan\nYritä pian uudelleen',
   'error.server_disconnected': 'Yhteys palvelimeen katkaistiin',
   'error.session_id_unavailable': 'Istuntotunnus ei ole käytettävissä\nYritä uudelleen',
   'error.webrtc_failed': 'Laitteita ei voitu yhdistää\nKokeile toista verkkoa tai selainta',
@@ -787,7 +797,6 @@ const fi: Record<I18nKey, string> = {
   'error.ssl_required': 'Suojattu yhteys (HTTPS) vaaditaan',
   'error.room_password_required': 'Tämä huone vaatii salasanan.',
   'error.room_password_invalid': 'Huoneen salasana ei täsmää.',
-  'error.room_password_auth_timeout': 'Verkkoyhteys on epävakaa\nYritä antaa salasana uudelleen',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Lisää paikallisia tiedostoja',
@@ -818,6 +827,7 @@ const fi: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Isäntälaite ei vastaa',
   'dialog.host_unresponsive_message':
     'Tarkista, että MUSIXQUARE on auki isäntälaitteella.\nVoit odottaa vielä tai poistua istunnosta.',
+  'dialog.offline_message': 'Tarkista internetyhteys.\nVoit odottaa vielä tai poistua istunnosta.',
   'dialog.keep_waiting': 'Odota vielä',
   'dialog.keep_open_title': 'Pidä sovellus auki',
   'dialog.keep_open_message':
@@ -836,6 +846,7 @@ const fi: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE on päivittynyt.\nPäivitä sivu, jotta voit jatkaa sen käyttöä normaalisti.',
   'dialog.reconnect_ask': 'Haluatko muodostaa yhteyden uudelleen?',
+  'dialog.host_lost_msg': 'Isäntä poistui huoneesta tai internetyhteys katkesi.',
   'dialog.last_message_unconfirmed': 'Viimeisin viestisi ei ehkä mennyt perille',
   'dialog.reconnect': 'Yhdistä taas',
   'dialog.go_back': 'Palaa takaisin',

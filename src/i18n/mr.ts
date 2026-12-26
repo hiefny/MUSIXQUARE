@@ -334,10 +334,12 @@ const mr: Record<I18nKey, string> = {
   'connect.kicked_message': 'होस्टने किंवा एखाद्या प्रशासकाने तुम्हाला या रूममधून काढले आहे.',
   'connect.copy_invite_link': 'आमंत्रण लिंक कॉपी करा',
   'connect.link_copied': 'आमंत्रण लिंक कॉपी केली',
+  'connect.code_copied': 'आमंत्रण कोड कॉपी केला',
   'connect.room_password_title': 'रूमचा पासवर्ड',
   'connect.room_password_on': 'पासवर्ड लागू केला',
   'connect.room_password_show': 'पासवर्ड दाखवा',
   'connect.room_password_hide': 'पासवर्ड लपवा',
+  'connect.room_password_copied': 'रूमचा पासवर्ड कॉपी केला',
   'connect.room_password_invalid': '8 अंक प्रविष्ट करा',
   'connect.room_password_disabled': 'सहभागींना यापुढे रूमचा पासवर्ड लागणार नाही',
   'connect.room_password_apply_pending': 'कनेक्शन परत आल्यावर नवीन पासवर्ड लागू होईल',
@@ -357,8 +359,8 @@ const mr: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'रूम सर्व्हरशी पुन्हा कनेक्ट होत आहे · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'रूम सर्व्हरचे कनेक्शन पूर्ववत झाले.',
   'connect.signaling_exhausted': 'रूम सर्व्हर प्रतिसाद देत नाही.\nनवीन सहभागी कनेक्ट होऊ शकत नाहीत.',
-  'connect.signaling_exhausted_pro':
-    'रूम सर्व्हर प्रतिसाद देत नाही. नवीन सहभाग आणि थेट अद्यतने मर्यादित आहेत.',
+  'connect.signaling_exhausted_device':
+    'हे डिव्हाइस रूम सर्व्हरशी संपर्क करू शकत नाही.\nतुमचे इंटरनेट कनेक्शन तपासा.',
   'connect.signaling_retry': 'पुन्हा प्रयत्न करा',
   'connect.signaling_restart': 'सत्र पुन्हा सुरू करा',
   'connect.signaling_new_room': 'नवीन रूम सुरू करा',
@@ -414,9 +416,10 @@ const mr: Record<I18nKey, string> = {
   'setup.enter_host_code': 'आमंत्रण कोड प्रविष्ट करा',
   'setup.enter_host_code_alt': 'QR कोड स्कॅन करा किंवा कोड प्रविष्ट करा.',
   'setup.scan_qr': 'QR कोड स्कॅन करा',
-  'setup.camera_permission_denied': 'कॅमेऱ्याची परवानगी नाकारली आहे',
-  'setup.camera_not_found': 'वापरता येईल असा कॅमेरा सापडला नाही',
-  'setup.camera_unavailable': 'कॅमेरा सुरू करता आला नाही',
+  'setup.camera_permission_denied':
+    'कॅमेऱ्याची परवानगी नाकारली आहे\nब्राउझर सेटिंग्जमध्ये परवानगी द्या किंवा कोड प्रविष्ट करा',
+  'setup.camera_not_found': 'वापरता येईल असा कॅमेरा सापडला नाही\nकोड प्रविष्ट करा',
+  'setup.camera_unavailable': 'कॅमेरा सुरू करता आला नाही\nकोड प्रविष्ट करा',
   'setup.camera_stream_stalled': 'कॅमेऱ्याचे पूर्वदृश्य सुरू झाले नाही\nब्राउझरमध्ये उघडा किंवा कोड प्रविष्ट करा',
   'setup.connect_devices': 'सुरू करण्यासाठी तुमची इतर डिव्हाइस कनेक्ट करा.',
   'setup.enter_code_connect': 'आमंत्रण कोड',
@@ -487,6 +490,8 @@ const mr: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'होस्ट पार्श्वभूमीत आहेत. रूम अस्थिर असू शकते',
   'chat.host_unresponsive_system_message': 'होस्ट डिव्हाइस प्रतिसाद देत नाही. रूम अस्थिर असू शकते',
   'chat.host_back_system_message': 'होस्ट परत आले',
+  'chat.network_lost_system_message': 'हे डिव्हाइस ऑफलाइन आहे. तुमचे इंटरनेट कनेक्शन तपासा',
+  'chat.network_back_system_message': 'होस्टशी पुन्हा कनेक्शन झाले',
   'chat.missed_while_disconnected': 'कनेक्शन तुटलेले असताना पाठवलेले संदेश दाखवता येत नाहीत',
   'chat.pinned_close': 'सूचना बंद करा',
   'chat.cmd_whisper_from': '{{name}} यांच्याकडून खासगी संदेश',
@@ -607,7 +612,6 @@ const mr: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'प्रशासकीय परवानगी आधीच रद्द केली आहे',
   'toast.remote_decode_device_wait':
     'एका डिव्हाइसवर हा ट्रॅक डीकोड झाला नाही\nइतर सर्वांसाठी प्लेबॅक सुरू आहे',
-  'toast.invite_code_info': '{{count}} कनेक्ट | कोड {{code}}',
   'toast.added_tracks': '{{count}} ट्रॅक जोडले',
   'toast.deleted_tracks': '{{count}} ट्रॅक हटवले',
   'toast.copied_tracks': '{{count}} ट्रॅक कॉपी केले',
@@ -622,6 +626,8 @@ const mr: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'होस्ट सध्या फेरफटका चालवत आहे\nफेरफटका संपल्यावर पुन्हा प्रयत्न करा',
   'toast.host_unresponsive_chat': 'संदेश पाठवता आला नाही\nहोस्ट डिव्हाइस प्रतिसाद देत नाही',
   'toast.host_unresponsive_blocked': 'विनंती पाठवता आली नाही\nहोस्ट डिव्हाइस प्रतिसाद देत नाही',
+  'toast.offline_chat': 'संदेश पाठवता आला नाही\nतुमचे इंटरनेट कनेक्शन तपासा',
+  'toast.offline_blocked': 'विनंती पाठवता आली नाही\nतुमचे इंटरनेट कनेक्शन तपासा',
   'toast.announcement_available': 'नवीन सूचना आहे\nचॅट पॅनेल तपासा',
   'toast.copy_failed': 'कॉपी करता आले नाही',
   'toast.email_copied': 'ईमेल पत्ता कॉपी केला!',
@@ -735,7 +741,8 @@ const mr: Record<I18nKey, string> = {
   'error.network_generic': 'नेटवर्क त्रुटी आली',
   'error.session_handshake_failed':
     'सत्राचे कनेक्शन पूर्ण करता आले नाही. दोन्ही डिव्हाइस रीफ्रेश करून पुन्हा प्रयत्न करा.',
-  'error.host_unreachable': 'होस्टने सत्र सोडले असावे',
+  'error.host_unreachable':
+    'होस्ट डिव्हाइसशी कनेक्ट होता आले नाही\nदुसरे नेटवर्क वापरून पाहा किंवा होस्टला अ‍ॅप उघडायला सांगा',
   'error.host_disconnected': 'होस्टशी कनेक्शन तुटले',
   'error.host_conn_error': 'होस्टशी कनेक्ट करताना त्रुटी आली',
   'error.connect_failed': 'कनेक्शन अयशस्वी',
@@ -743,9 +750,11 @@ const mr: Record<I18nKey, string> = {
   'error.network_init_failed': 'नेटवर्क सुरू करता आले नाही',
   'error.no_host_id': 'होस्ट ID सापडला नाही',
   'error.peer_unavailable': 'सत्र सापडले नाही\nकोड पुन्हा तपासा',
-  'error.host_left': 'होस्टने सत्र सोडले असावे',
+  'error.host_left': 'होस्टने सत्र सोडले असावे\nहोस्टने नवीन रूम उघडल्यास नवीन कोडने सामील व्हा',
+  'error.host_away': 'होस्ट सध्या कनेक्ट नाहीत\nथोड्या वेळाने पुन्हा प्रयत्न करा',
   'error.network_issue': 'नेटवर्कमध्ये समस्या आहे\nतुमचे इंटरनेट कनेक्शन तपासा',
   'error.signal_server_fail': 'रूम सर्व्हरशी संपर्क होऊ शकत नाही\nथोड्या वेळाने पुन्हा प्रयत्न करा',
+  'error.service_maintenance': 'सध्या सेवेची देखभाल सुरू आहे\nथोड्या वेळाने पुन्हा प्रयत्न करा',
   'error.server_disconnected': 'सर्व्हरशी कनेक्शन तुटले',
   'error.session_id_unavailable': 'सत्र ID उपलब्ध नाही\nपुन्हा प्रयत्न करा',
   'error.webrtc_failed': 'डिव्हाइस एकमेकांशी कनेक्ट होऊ शकली नाहीत\nदुसरे नेटवर्क किंवा ब्राउझर वापरून पाहा',
@@ -754,7 +763,6 @@ const mr: Record<I18nKey, string> = {
   'error.ssl_required': 'सुरक्षित कनेक्शन (HTTPS) आवश्यक आहे',
   'error.room_password_required': 'या रूमसाठी पासवर्ड आवश्यक आहे.',
   'error.room_password_invalid': 'रूमचा पासवर्ड जुळत नाही.',
-  'error.room_password_auth_timeout': 'नेटवर्क अस्थिर आहे\nपासवर्ड पुन्हा प्रविष्ट करून पाहा',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'स्थानिक फाइल जोडा',
@@ -784,6 +792,8 @@ const mr: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'होस्ट डिव्हाइसकडून प्रतिसाद मिळत नाही',
   'dialog.host_unresponsive_message':
     'होस्ट डिव्हाइसवर MUSIXQUARE उघडे आहे का ते तपासा.\nतुम्ही प्रतीक्षा करत राहू शकता किंवा सत्रातून बाहेर पडू शकता.',
+  'dialog.offline_message':
+    'तुमचे इंटरनेट कनेक्शन तपासा.\nतुम्ही प्रतीक्षा करत राहू शकता किंवा सत्रातून बाहेर पडू शकता.',
   'dialog.keep_waiting': 'प्रतीक्षा करत राहा',
   'dialog.keep_open_title': 'अ‍ॅप उघडे ठेवा',
   'dialog.keep_open_message':
@@ -801,6 +811,7 @@ const mr: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE अद्ययावत झाले आहे.\nनेहमीप्रमाणे वापरणे सुरू ठेवण्यासाठी पुन्हा लोड करा.',
   'dialog.reconnect_ask': 'पुन्हा कनेक्ट करायचे?',
+  'dialog.host_lost_msg': 'होस्टने रूम सोडली आहे किंवा इंटरनेट कनेक्शन तुटले आहे.',
   'dialog.last_message_unconfirmed': 'तुमचा शेवटचा संदेश कदाचित पोहोचला नसेल',
   'dialog.reconnect': 'पुन्हा कनेक्ट करा',
   'dialog.go_back': 'मागे जा',
@@ -817,9 +828,9 @@ const mr: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'तुम्ही अनेक वेळा चुकीचा पासवर्ड प्रविष्ट केला आहे\nथोड्या वेळाने पुन्हा प्रयत्न करा',
   'dialog.session_lost_msg':
-    'अ‍ॅप स्लीप मोडमध्ये गेले किंवा त्याचे कनेक्शन तुटले, त्यामुळे इतर डिव्हाइस आधीच डिस्कनेक्ट झाली आहेत. नवीन सत्र सुरू करण्यासाठी पुन्हा सुरू करा.',
+    'अ‍ॅप स्लीप मोडमध्ये गेले किंवा त्याचे कनेक्शन तुटले, त्यामुळे हे डिव्हाइस इतर डिव्हाइसपासून डिस्कनेक्ट झाले. नवीन सत्र सुरू करण्यासाठी पुन्हा सुरू करा.',
   'dialog.session_lost_guest_msg':
-    'अ‍ॅप स्लीप मोडमध्ये गेले किंवा त्याचे कनेक्शन तुटले, त्यामुळे इतर डिव्हाइस आधीच डिस्कनेक्ट झाली आहेत. या रूममध्ये पुन्हा सामील होण्यासाठी पुन्हा सुरू करा.',
+    'अ‍ॅप स्लीप मोडमध्ये गेले किंवा त्याचे कनेक्शन तुटले, त्यामुळे हे डिव्हाइस इतर डिव्हाइसपासून डिस्कनेक्ट झाले. या रूममध्ये पुन्हा सामील होण्यासाठी पुन्हा सुरू करा.',
   'dialog.session_lost_btn': 'पुन्हा सुरू करा',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────

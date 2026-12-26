@@ -337,10 +337,12 @@ const ur: Record<I18nKey, string> = {
   'connect.kicked_message': 'میزبان یا کسی منتظم نے آپ کو اس کمرے سے نکال دیا ہے۔',
   'connect.copy_invite_link': 'دعوتی لنک کاپی کریں',
   'connect.link_copied': 'دعوتی لنک کاپی ہو گیا',
+  'connect.code_copied': 'دعوتی کوڈ کاپی ہو گیا',
   'connect.room_password_title': 'کمرے کا پاس ورڈ',
   'connect.room_password_on': 'پاس ورڈ لاگو ہے',
   'connect.room_password_show': 'پاس ورڈ دکھائیں',
   'connect.room_password_hide': 'پاس ورڈ چھپائیں',
+  'connect.room_password_copied': 'کمرے کا پاس ورڈ کاپی ہو گیا',
   'connect.room_password_invalid': '8 ہندسے درج کریں',
   'connect.room_password_disabled': 'شرکا کو اب کمرے کا پاس ورڈ درکار نہیں',
   'connect.room_password_apply_pending': 'کنکشن بحال ہونے پر نیا پاس ورڈ لاگو ہو جائے گا',
@@ -360,8 +362,8 @@ const ur: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'کمرے کے سرور سے دوبارہ کنکشن ہو رہا ہے · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'کمرے کے سرور سے کنکشن بحال ہو گیا۔',
   'connect.signaling_exhausted': 'کمرے کا سرور جواب نہیں دے رہا۔\nنئے شرکا منسلک نہیں ہو سکتے۔',
-  'connect.signaling_exhausted_pro':
-    'کمرے کا سرور جواب نہیں دے رہا۔ نئے شرکا اور براہ راست اپ ڈیٹس محدود ہیں۔',
+  'connect.signaling_exhausted_device':
+    'یہ آلہ کمرے کے سرور تک نہیں پہنچ پا رہا۔\nاپنا انٹرنیٹ کنکشن چیک کریں۔',
   'connect.signaling_retry': 'دوبارہ کوشش کریں',
   'connect.signaling_restart': 'سیشن دوبارہ شروع کریں',
   'connect.signaling_new_room': 'نیا کمرہ شروع کریں',
@@ -418,9 +420,10 @@ const ur: Record<I18nKey, string> = {
   'setup.enter_host_code': 'دعوتی کوڈ درج کریں',
   'setup.enter_host_code_alt': 'QR کوڈ اسکین کریں یا کوڈ درج کریں۔',
   'setup.scan_qr': 'QR کوڈ اسکین کریں',
-  'setup.camera_permission_denied': 'کیمرے کی اجازت مسترد ہے',
-  'setup.camera_not_found': 'کوئی قابل استعمال کیمرا نہیں ملا',
-  'setup.camera_unavailable': 'کیمرا شروع نہیں ہو سکا',
+  'setup.camera_permission_denied':
+    'کیمرے کی اجازت مسترد ہے\nبراؤزر کی ترتیبات میں اجازت دیں یا کوڈ درج کریں',
+  'setup.camera_not_found': 'کوئی قابل استعمال کیمرا نہیں ملا\nکوڈ درج کریں',
+  'setup.camera_unavailable': 'کیمرا شروع نہیں ہو سکا\nکوڈ درج کریں',
   'setup.camera_stream_stalled':
     'کیمرے کا پیش منظر شروع نہیں ہوا\nبراؤزر میں کھولیں یا کوڈ درج کریں',
   'setup.connect_devices': 'شروع کرنے کے لیے اپنے دوسرے آلات منسلک کریں۔',
@@ -497,6 +500,8 @@ const ur: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'میزبان کا آلہ جواب نہیں دے رہا۔ کمرہ غیر مستحکم ہو سکتا ہے',
   'chat.host_back_system_message': 'میزبان واپس آ گئے',
+  'chat.network_lost_system_message': 'یہ آلہ آف لائن ہے۔ اپنا انٹرنیٹ کنکشن چیک کریں',
+  'chat.network_back_system_message': 'میزبان سے دوبارہ کنکشن ہو گیا',
   'chat.missed_while_disconnected':
     'کنکشن منقطع ہونے کے دوران بھیجے گئے پیغامات نہیں دکھائے جا سکتے',
   'chat.pinned_close': 'اطلاع ہٹائیں',
@@ -622,7 +627,6 @@ const ur: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'منتظم کی اجازت پہلے ہی واپس لے لی گئی ہے',
   'toast.remote_decode_device_wait':
     'ایک آلہ یہ ٹریک ڈی کوڈ نہیں کر سکا\nباقی سب کے لیے پلے بیک جاری ہے',
-  'toast.invite_code_info': '{{count}} منسلک | کوڈ {{code}}',
   'toast.added_tracks': '{{count}} ٹریک شامل ہوئے',
   'toast.deleted_tracks': '{{count}} ٹریک حذف ہوئے',
   'toast.copied_tracks': '{{count}} ٹریک کاپی ہوئے',
@@ -637,6 +641,8 @@ const ur: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'میزبان ابھی جائزہ چلا رہا ہے\nجائزہ ختم ہونے کے بعد دوبارہ کوشش کریں',
   'toast.host_unresponsive_chat': 'پیغام نہیں بھیجا جا سکا\nمیزبان کا آلہ جواب نہیں دے رہا',
   'toast.host_unresponsive_blocked': 'درخواست نہیں بھیجی جا سکی\nمیزبان کا آلہ جواب نہیں دے رہا',
+  'toast.offline_chat': 'پیغام نہیں بھیجا جا سکا\nاپنا انٹرنیٹ کنکشن چیک کریں',
+  'toast.offline_blocked': 'درخواست نہیں بھیجی جا سکی\nاپنا انٹرنیٹ کنکشن چیک کریں',
   'toast.announcement_available': 'نئی اطلاع موجود ہے\nچیٹ پینل دیکھیں',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -757,7 +763,8 @@ const ur: Record<I18nKey, string> = {
   'error.network_generic': 'نیٹ ورک میں خرابی ہوئی',
   'error.session_handshake_failed':
     'سیشن کا کنکشن مکمل نہیں ہو سکا۔ دونوں آلات پر ایپ ریفریش کر کے دوبارہ کوشش کریں۔',
-  'error.host_unreachable': 'لگتا ہے میزبان سیشن چھوڑ چکا ہے',
+  'error.host_unreachable':
+    'میزبان کے آلے سے کنکشن نہیں ہو سکا\nکوئی دوسرا نیٹ ورک آزمائیں یا میزبان سے ایپ کھولنے کو کہیں',
   'error.host_disconnected': 'میزبان سے کنکشن منقطع ہو گیا',
   'error.host_conn_error': 'میزبان سے منسلک ہوتے وقت خرابی ہوئی',
   'error.connect_failed': 'کنکشن ناکام ہوا',
@@ -765,9 +772,12 @@ const ur: Record<I18nKey, string> = {
   'error.network_init_failed': 'نیٹ ورک شروع نہیں ہو سکا',
   'error.no_host_id': 'میزبان کی ID نہیں ملی',
   'error.peer_unavailable': 'سیشن نہیں ملا\nکوڈ دوبارہ چیک کریں',
-  'error.host_left': 'لگتا ہے میزبان سیشن چھوڑ چکا ہے',
+  'error.host_left':
+    'لگتا ہے میزبان سیشن چھوڑ چکا ہے\nاگر میزبان نیا کمرہ کھولے تو نئے کوڈ سے شامل ہوں',
+  'error.host_away': 'میزبان اس وقت منسلک نہیں ہیں\nکچھ دیر بعد دوبارہ کوشش کریں',
   'error.network_issue': 'نیٹ ورک میں مسئلہ ہے\nاپنا انٹرنیٹ کنکشن چیک کریں',
   'error.signal_server_fail': 'کمرے کے سرور تک رسائی نہیں ہو سکی\nکچھ دیر بعد دوبارہ کوشش کریں',
+  'error.service_maintenance': 'سروس کی دیکھ بھال جاری ہے\nکچھ دیر بعد دوبارہ کوشش کریں',
   'error.server_disconnected': 'سرور سے کنکشن منقطع ہو گیا',
   'error.session_id_unavailable': 'سیشن ID دستیاب نہیں\nدوبارہ کوشش کریں',
   'error.webrtc_failed': 'آلات آپس میں منسلک نہیں ہو سکے\nکوئی دوسرا نیٹ ورک یا براؤزر آزمائیں',
@@ -776,7 +786,6 @@ const ur: Record<I18nKey, string> = {
   'error.ssl_required': 'محفوظ کنکشن (HTTPS) درکار ہے',
   'error.room_password_required': 'اس کمرے کے لیے پاس ورڈ درکار ہے۔',
   'error.room_password_invalid': 'کمرے کا پاس ورڈ درست نہیں۔',
-  'error.room_password_auth_timeout': 'نیٹ ورک غیر مستحکم ہے\nپاس ورڈ دوبارہ درج کریں',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'مقامی فائلیں شامل کریں',
@@ -807,6 +816,8 @@ const ur: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'میزبان کے آلے سے کوئی جواب نہیں',
   'dialog.host_unresponsive_message':
     'چیک کریں کہ میزبان کے آلے پر MUSIXQUARE کھلا ہے۔\nآپ انتظار جاری رکھ سکتے ہیں یا سیشن چھوڑ سکتے ہیں۔',
+  'dialog.offline_message':
+    'اپنا انٹرنیٹ کنکشن چیک کریں۔\nآپ انتظار جاری رکھ سکتے ہیں یا سیشن چھوڑ سکتے ہیں۔',
   'dialog.keep_waiting': 'انتظار جاری رکھیں',
   'dialog.keep_open_title': 'ایپ کھلی رکھیں',
   'dialog.keep_open_message':
@@ -824,6 +835,7 @@ const ur: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'اب MUSIXQUARE اپ ڈیٹ ہو چکا ہے۔\nمعمول کے مطابق استعمال جاری رکھنے کے لیے ریفریش کریں۔',
   'dialog.reconnect_ask': 'دوبارہ منسلک ہونا چاہتے ہیں؟',
+  'dialog.host_lost_msg': 'میزبان کمرہ چھوڑ گئے یا انٹرنیٹ کنکشن منقطع ہو گیا۔',
   'dialog.last_message_unconfirmed': 'ممکن ہے آپ کا آخری پیغام نہ پہنچا ہو',
   'dialog.reconnect': 'دوبارہ جوڑیں',
   'dialog.go_back': 'واپس جائیں',

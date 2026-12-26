@@ -331,10 +331,12 @@ const ar: Record<I18nKey, string> = {
   'connect.kicked_message': 'أزالك المضيف أو أحد المسؤولين من هذه الغرفة.',
   'connect.copy_invite_link': 'نسخ رابط الدعوة',
   'connect.link_copied': 'تم نسخ رابط الدعوة',
+  'connect.code_copied': 'تم نسخ رمز الدعوة',
   'connect.room_password_title': 'كلمة مرور الغرفة',
   'connect.room_password_on': 'تم تطبيق كلمة المرور',
   'connect.room_password_show': 'إظهار كلمة المرور',
   'connect.room_password_hide': 'إخفاء كلمة المرور',
+  'connect.room_password_copied': 'تم نسخ كلمة مرور الغرفة',
   'connect.room_password_invalid': 'أدخل 8 أرقام',
   'connect.room_password_disabled': 'لم يعد المشاركون بحاجة إلى كلمة مرور الغرفة',
   'connect.room_password_apply_pending': 'ستُطبَّق كلمة المرور الجديدة بعد استعادة الاتصال',
@@ -353,8 +355,8 @@ const ar: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'جارٍ إعادة الاتصال بخادم الغرفة · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'استُعيد الاتصال بخادم الغرفة.',
   'connect.signaling_exhausted': 'خادم الغرفة لا يستجيب.\nلا يمكن للمشاركين الجدد الاتصال.',
-  'connect.signaling_exhausted_pro':
-    'خادم الغرفة لا يستجيب. ستكون عمليات الانضمام الجديدة والتحديثات المباشرة محدودة.',
+  'connect.signaling_exhausted_device':
+    'يتعذّر على هذا الجهاز الوصول إلى خادم الغرفة.\nيرجى التحقق من اتصالك بالإنترنت.',
   'connect.signaling_retry': 'إعادة المحاولة',
   'connect.signaling_restart': 'إعادة تشغيل الجلسة',
   'connect.signaling_new_room': 'بدء غرفة جديدة',
@@ -410,9 +412,9 @@ const ar: Record<I18nKey, string> = {
   'setup.enter_host_code': 'أدخل رمز الدعوة',
   'setup.enter_host_code_alt': 'امسح رمز QR أو أدخل الرمز.',
   'setup.scan_qr': 'مسح رمز QR',
-  'setup.camera_permission_denied': 'رُفض إذن الكاميرا',
-  'setup.camera_not_found': 'لم يُعثر على كاميرا قابلة للاستخدام',
-  'setup.camera_unavailable': 'تعذّر تشغيل الكاميرا',
+  'setup.camera_permission_denied': 'رُفض إذن الكاميرا\nاسمح به في إعدادات المتصفح أو أدخل الرمز',
+  'setup.camera_not_found': 'لم يُعثر على كاميرا قابلة للاستخدام\nأدخل الرمز',
+  'setup.camera_unavailable': 'تعذّر تشغيل الكاميرا\nأدخل الرمز',
   'setup.camera_stream_stalled': 'لم تبدأ معاينة الكاميرا\nافتح التطبيق في المتصفح أو أدخل الرمز',
   'setup.connect_devices': 'صِل أجهزتك الأخرى للبدء.',
   'setup.enter_code_connect': 'رمز الدعوة',
@@ -484,6 +486,9 @@ const ar: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'المضيف في الخلفية. قد تكون الغرفة غير مستقرة',
   'chat.host_unresponsive_system_message': 'جهاز المضيف لا يستجيب. قد تكون الغرفة غير مستقرة',
   'chat.host_back_system_message': 'عاد المضيف',
+  'chat.network_lost_system_message':
+    'هذا الجهاز غير متصل بالإنترنت. يرجى التحقق من اتصالك بالإنترنت',
+  'chat.network_back_system_message': 'عاد الاتصال بالمضيف',
   'chat.missed_while_disconnected': 'لا يمكن عرض الرسائل التي أُرسلت أثناء انقطاع اتصالك',
   'chat.pinned_close': 'إغلاق الإشعار',
   'chat.cmd_whisper_from': 'رسالة خاصة من {{name}}',
@@ -607,7 +612,6 @@ const ar: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'سبق سحب صلاحية المسؤول',
   'toast.remote_decode_device_wait':
     'تعذّر على أحد الأجهزة فك ترميز هذا المقطع\nيستمر التشغيل على بقية الأجهزة',
-  'toast.invite_code_info': 'متصل: {{count}} | الرمز {{code}}',
   'toast.added_tracks': 'تمت إضافة {{count}} من المقاطع',
   'toast.deleted_tracks': 'تم حذف {{count}} من المقاطع',
   'toast.copied_tracks': 'تم نسخ {{count}} من المقاطع',
@@ -622,6 +626,8 @@ const ar: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'المضيف يعرض الجولة الآن\nيرجى المحاولة مرة أخرى بعد انتهائها',
   'toast.host_unresponsive_chat': 'تعذّر إرسال الرسالة\nجهاز المضيف لا يستجيب',
   'toast.host_unresponsive_blocked': 'تعذّر إرسال الطلب\nجهاز المضيف لا يستجيب',
+  'toast.offline_chat': 'تعذّر إرسال الرسالة\nيرجى التحقق من اتصالك بالإنترنت',
+  'toast.offline_blocked': 'تعذّر إرسال الطلب\nيرجى التحقق من اتصالك بالإنترنت',
   'toast.announcement_available': 'هناك إشعار جديد\nراجعه في لوحة الدردشة',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -740,7 +746,8 @@ const ar: Record<I18nKey, string> = {
   'error.network_generic': 'حدث خطأ في الشبكة',
   'error.session_handshake_failed':
     'تعذّر إكمال اتصال الجلسة. حدّث الصفحة على الجهازين ثم حاول مجددًا.',
-  'error.host_unreachable': 'يبدو أن المضيف غادر الجلسة',
+  'error.host_unreachable':
+    'تعذّر الاتصال بجهاز المضيف\nجرّب شبكة أخرى أو اطلب من المضيف فتح التطبيق',
   'error.host_disconnected': 'انقطع الاتصال بالمضيف',
   'error.host_conn_error': 'حدث خطأ أثناء الاتصال بالمضيف',
   'error.connect_failed': 'فشل الاتصال',
@@ -748,9 +755,12 @@ const ar: Record<I18nKey, string> = {
   'error.network_init_failed': 'فشلت تهيئة الشبكة',
   'error.no_host_id': 'لم يُعثر على معرّف المضيف',
   'error.peer_unavailable': 'تعذّر العثور على الجلسة\nيرجى التحقق من الرمز مجددًا',
-  'error.host_left': 'يبدو أن المضيف غادر الجلسة',
+  'error.host_left':
+    'يبدو أن المضيف غادر الجلسة\nإذا فتح المضيف غرفة جديدة، فانضم باستخدام رمزها الجديد',
+  'error.host_away': 'المضيف غير متصل حاليًا\nيرجى المحاولة مجددًا بعد قليل',
   'error.network_issue': 'هناك مشكلة في الشبكة\nيرجى التحقق من اتصالك بالإنترنت',
   'error.signal_server_fail': 'تعذّر الوصول إلى خادم الغرفة\nيرجى المحاولة مجددًا بعد قليل',
+  'error.service_maintenance': 'الخدمة قيد الصيانة حاليًا\nيرجى المحاولة مجددًا بعد قليل',
   'error.server_disconnected': 'انقطع الاتصال بالخادم',
   'error.session_id_unavailable': 'معرّف الجلسة غير متاح\nيرجى المحاولة مرة أخرى',
   'error.webrtc_failed': 'تعذر توصيل الأجهزة ببعضها\nجرّب شبكة أو متصفحًا آخر',
@@ -759,7 +769,6 @@ const ar: Record<I18nKey, string> = {
   'error.ssl_required': 'يلزم اتصال آمن (HTTPS)',
   'error.room_password_required': 'تتطلب هذه الغرفة كلمة مرور.',
   'error.room_password_invalid': 'كلمة مرور الغرفة غير مطابقة.',
-  'error.room_password_auth_timeout': 'الشبكة غير مستقرة\nحاول إدخال كلمة المرور مجددًا',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'إضافة ملفات محلية',
@@ -789,6 +798,8 @@ const ar: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'جهاز المضيف لا يستجيب',
   'dialog.host_unresponsive_message':
     'تحقق من أن MUSIXQUARE مفتوح على جهاز المضيف.\nيمكنك مواصلة الانتظار أو مغادرة الجلسة.',
+  'dialog.offline_message':
+    'يرجى التحقق من اتصالك بالإنترنت.\nيمكنك مواصلة الانتظار أو مغادرة الجلسة.',
   'dialog.keep_waiting': 'مواصلة الانتظار',
   'dialog.keep_open_title': 'أبقِ التطبيق مفتوحًا',
   'dialog.keep_open_message':
@@ -805,6 +816,7 @@ const ar: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'يلزم تحديث الصفحة',
   'dialog.feature_refresh_msg': 'تم تحديث MUSIXQUARE.\nحدّث الصفحة لمواصلة استخدامه بشكل طبيعي.',
   'dialog.reconnect_ask': 'هل تريد إعادة الاتصال؟',
+  'dialog.host_lost_msg': 'غادر المضيف الغرفة أو انقطع الاتصال بالإنترنت.',
   'dialog.last_message_unconfirmed': 'ربما لم تصل رسالتك الأخيرة',
   'dialog.reconnect': 'إعادة الاتصال',
   'dialog.go_back': 'رجوع',

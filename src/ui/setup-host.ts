@@ -16,7 +16,10 @@ import {
   isLazyFeatureLoadError,
   wasOfflineLazyFeatureFailure,
 } from '../core/lazy-feature-failure.ts';
-import { isOfflineSignalingSetupFailure } from '../network/setup-offline-failure.ts';
+import {
+  isOfflineSignalingSetupFailure,
+  isServiceMaintenanceFailure,
+} from '../network/setup-offline-failure.ts';
 import { isHandledByForcedAppUpdate } from '../core/app-build.ts';
 import { clearLatestPinnedNotice } from '../chat/protocol.ts';
 import { isDemoPromptDue } from '../demo/storage.ts';
@@ -43,12 +46,12 @@ import {
   setupRenderActionsInTransition,
   hideSetupOverlay,
 } from './setup-shared.ts';
+import { preloadInviteQrEncoder } from '../core/invite-qr.ts';
 import { animateTransition } from './dom.ts';
 import { precreateYouTubePlayer } from '../youtube/player.ts';
 import { prepareSetupStartFromGesture } from './setup-start.ts';
 import {
   finishHostInviteLoading,
-  preloadHostInviteQrEncoder,
   resetHostInviteVisual,
   revealHostInviteQr,
 } from './setup-host-invite.ts';
@@ -154,7 +157,7 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
   setupSetHostError(null);
   // Fetch the QR encoder alongside the code, not after it: a late encoder
   // splits the code and QR reveals into two steps.
-  preloadHostInviteQrEncoder();
+  preloadInviteQrEncoder();
 
   try {
     selectStandardChannelButton(mode);
@@ -259,7 +262,9 @@ async function proceedToHostCode(mode: number, start = false): Promise<string | 
               ? 'error.network_issue'
               : reloadRequired
                 ? 'dialog.sw_update_msg'
-                : 'error.session_create_fail',
+                : isServiceMaintenanceFailure(e)
+                  ? 'error.service_maintenance'
+                  : 'error.session_create_fail',
           ),
     );
     setupRenderActions(

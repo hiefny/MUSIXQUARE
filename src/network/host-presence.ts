@@ -17,6 +17,7 @@
  * unaffected.
  */
 
+import { isBrowserReportedOffline } from '../core/browser-offline.ts';
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
 import { getState } from '../core/state.ts';
@@ -235,12 +236,19 @@ export function refuseHostCommand(
   if (!conn || conn !== watchedConn || presence !== 'unresponsive') return false;
   if (!GUEST_COMMAND_TYPES.has(msg.type)) return false;
   log.info(`[HostPresence] Held ${msg.type}: the host is not responding`);
+  // Only the words depend on this device's network: an offline report can be
+  // stale, so it never decides whether the command is held.
+  const offline = isBrowserReportedOffline();
   bus.emit(
     'ui:show-toast',
     t(
       CHAT_COMMAND_TYPES.has(msg.type)
-        ? 'toast.host_unresponsive_chat'
-        : 'toast.host_unresponsive_blocked',
+        ? offline
+          ? 'toast.offline_chat'
+          : 'toast.host_unresponsive_chat'
+        : offline
+          ? 'toast.offline_blocked'
+          : 'toast.host_unresponsive_blocked',
     ),
   );
   return true;

@@ -65,7 +65,7 @@ describe('phone portrait setup centering', () => {
     // it: the actions' 16px top padding, the nav row's 8px margin, and ~17.5px
     // under the 32px code digits. Change them together.
     const css = await readFile('css/style.css', 'utf8');
-    const invite = await readFile('src/ui/setup-host-invite.ts', 'utf8');
+    const invite = await readFile('src/core/invite-qr.ts', 'utf8');
 
     expect(css).toMatch(/\.setup-header-text \{\s*width: 100%;\s*margin-bottom: 56px;/);
     expect(css).toMatch(/\.setup-header-text p \{\s*font-size: 16px;[^}]*line-height: 1\.5;/);
@@ -86,7 +86,7 @@ describe('phone portrait setup centering', () => {
       /\.setup-qr-camera > video \{\s*position: absolute;\s*top: -1px;\s*left: -1px;\s*width: calc\(100% \+ 2px\);\s*height: calc\(100% \+ 2px\);/,
     );
     expect(css).toMatch(/\.setup-join-input \{[^}]*padding: 8px 0;\s*font-size: 32px;/);
-    expect(invite).toContain("const HOST_INVITE_ROOT = 'MUSIXQUARE.COM';");
+    expect(invite).toContain('`MUSIXQUARE.COM/${code}`');
     expect(invite).toMatch(/type: 'svg',\s*margin: 2,\s*errorCorrectionLevel: 'L'/);
   });
 });

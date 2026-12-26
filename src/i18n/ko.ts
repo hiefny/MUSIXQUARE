@@ -335,10 +335,12 @@ const ko = {
   'connect.kicked_message': '방장이나 관리자가 이 방에서 내보냈어요.',
   'connect.copy_invite_link': '초대 링크 복사하기',
   'connect.link_copied': '초대 링크가 복사됐어요',
+  'connect.code_copied': '초대 코드가 복사됐어요',
   'connect.room_password_title': '방 암호 설정',
   'connect.room_password_on': '암호 적용됨',
   'connect.room_password_show': '암호 보기',
   'connect.room_password_hide': '암호 숨기기',
+  'connect.room_password_copied': '방 암호를 복사했어요',
   'connect.room_password_invalid': '8자리 숫자를 입력해 주세요',
   'connect.room_password_disabled': '이제 이 방에 참여할 때 암호를 입력하지 않아도 돼요',
   'connect.room_password_apply_pending': '연결이 회복되면 새 암호가 적용돼요',
@@ -358,8 +360,8 @@ const ko = {
   'connect.signaling_reconnecting': '연결 서버 복구 중 · {{attempt}}/{{max}}',
   'connect.signaling_recovered': '연결 서버가 복구됐어요.',
   'connect.signaling_exhausted': '연결 서버가 응답하지 않아요.\n새 참여자를 초대할 수 없어요.',
-  'connect.signaling_exhausted_pro':
-    '연결 서버가 응답하지 않아 새 참여와 실시간 업데이트가 제한돼요.',
+  'connect.signaling_exhausted_device':
+    '이 기기가 연결 서버에 연결되지 않아요.\n인터넷 연결을 확인해 주세요.',
   'connect.signaling_retry': '다시 시도',
   'connect.signaling_restart': '세션 다시 시작',
   'connect.signaling_new_room': '새 방 시작',
@@ -416,9 +418,10 @@ const ko = {
   'setup.enter_host_code': '초대 코드 입력',
   'setup.enter_host_code_alt': 'QR을 스캔하거나 코드를 입력해 주세요.',
   'setup.scan_qr': 'QR 코드 스캔',
-  'setup.camera_permission_denied': '카메라 권한이 없어요',
-  'setup.camera_not_found': '사용 가능한 카메라가 없어요',
-  'setup.camera_unavailable': '카메라를 시작할 수 없어요',
+  'setup.camera_permission_denied':
+    '카메라 권한이 없어요\n브라우저 설정에서 허용하거나 코드를 입력해 주세요',
+  'setup.camera_not_found': '사용 가능한 카메라가 없어요\n코드를 입력해 주세요',
+  'setup.camera_unavailable': '카메라를 시작할 수 없어요\n코드를 입력해 주세요',
   'setup.camera_stream_stalled':
     '카메라 화면을 불러오지 못했어요\n브라우저에서 열거나 코드를 입력해 주세요',
   'setup.connect_devices': '이제 다른 기기들과 연결해 주세요.',
@@ -491,6 +494,8 @@ const ko = {
   'chat.host_background_system_message': '방장이 백그라운드에 있어요. 방이 불안정할 수 있어요',
   'chat.host_unresponsive_system_message': '방장 기기가 응답하지 않아요. 방이 불안정할 수 있어요',
   'chat.host_back_system_message': '방장이 다시 돌아왔어요',
+  'chat.network_lost_system_message': '이 기기의 인터넷이 끊겼어요. 인터넷 연결을 확인해 주세요',
+  'chat.network_back_system_message': '방장과 다시 연결됐어요',
   'chat.missed_while_disconnected': '연결이 끊긴 동안 온 메시지는 볼 수 없어요',
   'chat.pinned_close': '공지 닫기',
   'chat.cmd_whisper_from': '{{name}} 님의 귓속말',
@@ -612,7 +617,6 @@ const ko = {
   'toast.administrator_already_revoked': '관리자 권한이 이미 해제됐어요',
   'toast.remote_decode_device_wait':
     '현재 디코딩에 실패한 기기가 있어요\n해당 기기를 제외하고 재생 중이에요',
-  'toast.invite_code_info': '연결된 기기 {{count}}대 | 초대 코드 {{code}}',
   'toast.added_tracks': '트랙 {{count}}개를 추가했어요',
   'toast.deleted_tracks': '트랙 {{count}}개를 삭제했어요',
   'toast.copied_tracks': '트랙 {{count}}개를 복사했어요',
@@ -627,6 +631,8 @@ const ko = {
   'toast.host_demo_blocked': '방장이 앱 체험을 진행하고 있어요\n체험이 끝난 뒤 다시 시도해 주세요',
   'toast.host_unresponsive_chat': '메시지를 보내지 못했어요\n방장 기기가 응답하지 않아요',
   'toast.host_unresponsive_blocked': '요청을 보내지 못했어요\n방장 기기가 응답하지 않아요',
+  'toast.offline_chat': '메시지를 보내지 못했어요\n인터넷 연결을 확인해 주세요',
+  'toast.offline_blocked': '요청을 보내지 못했어요\n인터넷 연결을 확인해 주세요',
   'toast.announcement_available': '새로운 공지가 있어요\n채팅창을 확인해 주세요',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -740,7 +746,8 @@ const ko = {
   'error.network_generic': '네트워크 오류가 발생했어요',
   'error.session_handshake_failed':
     '세션 연결을 완료하지 못했어요. 두 기기를 새로고침한 뒤 다시 시도해 주세요.',
-  'error.host_unreachable': '방장이 세션을 종료한 것 같아요',
+  'error.host_unreachable':
+    '방장 기기에 연결하지 못했어요\n다른 네트워크를 쓰거나 방장에게 앱을 열어 달라고 해 보세요',
   'error.host_disconnected': '방장과 연결이 끊어졌어요',
   'error.host_conn_error': '방장과 연결 중 오류가 발생했어요',
   'error.connect_failed': '연결에 실패했어요',
@@ -748,9 +755,12 @@ const ko = {
   'error.network_init_failed': '네트워크 초기화에 실패했어요',
   'error.no_host_id': '방장 ID가 없어요',
   'error.peer_unavailable': '세션을 찾을 수 없어요\n코드를 다시 확인해 주세요',
-  'error.host_left': '방장이 세션을 종료한 것 같아요',
+  'error.host_left':
+    '방장이 세션을 종료한 것 같아요\n방장이 방을 다시 만들면 새 코드로 들어와 주세요',
+  'error.host_away': '지금 방장이 연결되어 있지 않아요\n잠시 후 다시 시도해 주세요',
   'error.network_issue': '네트워크 연결에 문제가 있어요\n인터넷 연결을 확인해 주세요',
   'error.signal_server_fail': '연결 서버에 접속할 수 없어요\n잠시 후 다시 시도해 주세요',
+  'error.service_maintenance': '지금 서비스 점검 중이에요\n잠시 후 다시 시도해 주세요',
   'error.server_disconnected': '서버와의 연결이 끊어졌어요',
   'error.session_id_unavailable': '세션 ID를 사용할 수 없어요\n다시 시도해 주세요',
   'error.webrtc_failed':
@@ -760,7 +770,6 @@ const ko = {
   'error.ssl_required': 'HTTPS 보안 연결이 필요해요',
   'error.room_password_required': '이 방은 암호가 필요해요.',
   'error.room_password_invalid': '방 암호가 맞지 않아요.',
-  'error.room_password_auth_timeout': '네트워크가 불안정해요\n암호를 다시 입력해 주세요',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': '로컬 파일 추가',
@@ -790,6 +799,8 @@ const ko = {
   'dialog.host_unresponsive_title': '방장 기기의 응답이 없어요',
   'dialog.host_unresponsive_message':
     '방장 기기에서 MUSIXQUARE가 켜져 있는지 확인해 주세요.\n계속 기다리거나 세션에서 나갈 수 있어요.',
+  'dialog.offline_message':
+    '인터넷 연결을 확인해 주세요.\n계속 기다리거나 세션에서 나갈 수 있어요.',
   'dialog.keep_waiting': '계속 기다리기',
   'dialog.keep_open_title': '앱을 켜 둔 채로 사용해 주세요',
   'dialog.keep_open_message':
@@ -806,6 +817,7 @@ const ko = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE가 업데이트됐어요.\n정상적으로 사용하려면 새로고침이 필요해요.',
   'dialog.reconnect_ask': '다시 연결할까요?',
+  'dialog.host_lost_msg': '방장 기기가 방을 나갔거나 인터넷이 끊겼어요.',
   'dialog.last_message_unconfirmed': '마지막에 쓴 메시지가 전달되지 않았을 수 있어요',
   'dialog.reconnect': '다시 연결',
   'dialog.go_back': '돌아가기',
@@ -820,9 +832,9 @@ const ko = {
     '암호를 여러 번 틀렸어요\n{{count}}분 후에 다시 시도해 주세요',
   'dialog.room_password_rate_limited_later': '암호를 여러 번 틀렸어요\n잠시 후 다시 시도해 주세요',
   'dialog.session_lost_msg':
-    '앱이 잠시 꺼지거나 절전 상태로 들어가서 다른 기기들과 연결이 끊어졌어요. 다시 시작하면 새 세션을 열 수 있어요.',
+    '앱이 잠시 꺼지거나 절전 상태로 들어갔거나 인터넷이 끊겨서 다른 기기들과 연결이 끊어졌어요. 다시 시작하면 새 세션을 열 수 있어요.',
   'dialog.session_lost_guest_msg':
-    '앱이 잠시 꺼지거나 절전 상태로 들어가서 다른 기기들과 연결이 끊어졌어요. 다시 시작하면 이 방에 다시 들어갈 수 있어요.',
+    '앱이 잠시 꺼지거나 절전 상태로 들어갔거나 인터넷이 끊겨서 다른 기기들과 연결이 끊어졌어요. 다시 시작하면 이 방에 다시 들어갈 수 있어요.',
   'dialog.session_lost_btn': '다시 시작',
 
   // ─── PRO Rooms ──────────────────────────────────────────────

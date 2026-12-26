@@ -344,10 +344,12 @@ const bg: Record<I18nKey, string> = {
   'connect.kicked_message': 'Хостът или администратор те премахна от тази стая.',
   'connect.copy_invite_link': 'Копирай поканата',
   'connect.link_copied': 'Връзката за покана е копирана',
+  'connect.code_copied': 'Кодът за покана е копиран',
   'connect.room_password_title': 'Парола за стаята',
   'connect.room_password_on': 'Паролата е приложена',
   'connect.room_password_show': 'Показване на паролата',
   'connect.room_password_hide': 'Скриване на паролата',
+  'connect.room_password_copied': 'Паролата за стаята е копирана',
   'connect.room_password_invalid': 'Въведи 8 цифри',
   'connect.room_password_disabled': 'Участниците вече не се нуждаят от паролата за стаята',
   'connect.room_password_apply_pending': 'Новата парола ще се приложи, щом връзката се възстанови',
@@ -369,8 +371,8 @@ const bg: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Връзката със сървъра на стаята е възстановена.',
   'connect.signaling_exhausted':
     'Сървърът на стаята не отговаря.\nНови участници не могат да се свържат.',
-  'connect.signaling_exhausted_pro':
-    'Сървърът на стаята не отговаря. Новите присъединявания и актуализациите на живо са ограничени.',
+  'connect.signaling_exhausted_device':
+    'Това устройство няма връзка със сървъра на стаята.\nПровери интернет връзката си.',
   'connect.signaling_retry': 'Нов опит',
   'connect.signaling_restart': 'Рестартиране на стаята',
   'connect.signaling_new_room': 'Създаване на нова стая',
@@ -430,9 +432,10 @@ const bg: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Въведи кода за покана',
   'setup.enter_host_code_alt': 'Сканирай QR кода или въведи кода.',
   'setup.scan_qr': 'Сканиране на QR код',
-  'setup.camera_permission_denied': 'Достъпът до камерата е отказан',
-  'setup.camera_not_found': 'Не е открита подходяща камера',
-  'setup.camera_unavailable': 'Камерата не може да се стартира',
+  'setup.camera_permission_denied':
+    'Достъпът до камерата е отказан\nРазреши го в настройките на браузъра или въведи кода',
+  'setup.camera_not_found': 'Не е открита подходяща камера\nВъведи кода',
+  'setup.camera_unavailable': 'Камерата не може да се стартира\nВъведи кода',
   'setup.camera_stream_stalled':
     'Визуализацията от камерата не се стартира\nОтвори в браузър или въведи кода',
   'setup.connect_devices': 'Свържи останалите си устройства, за да започнеш.',
@@ -511,6 +514,9 @@ const bg: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Устройството на хоста не отговаря. Стаята може да е нестабилна',
   'chat.host_back_system_message': 'Хостът се върна',
+  'chat.network_lost_system_message':
+    'Това устройство е без интернет. Провери интернет връзката си',
+  'chat.network_back_system_message': 'Връзката с хоста е възстановена',
   'chat.missed_while_disconnected':
     'Съобщенията, изпратени докато връзката ти беше прекъсната, не могат да се покажат',
   'chat.pinned_close': 'Скриване на известието',
@@ -640,7 +646,6 @@ const bg: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Администраторските права вече са отнети',
   'toast.remote_decode_device_wait':
     'Едно устройство не успя да декодира песента\nВъзпроизвеждането продължава за останалите',
-  'toast.invite_code_info': 'Свързани: {{count}} | Код {{code}}',
   'toast.added_tracks': 'Добавени песни: {{count}}',
   'toast.deleted_tracks': 'Изтрити песни: {{count}}',
   'toast.copied_tracks': 'Копирани песни: {{count}}',
@@ -655,6 +660,8 @@ const bg: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'Хостът показва обиколката\nОпитай отново, след като приключи',
   'toast.host_unresponsive_chat': 'Съобщението не бе изпратено\nУстройството на хоста не отговаря',
   'toast.host_unresponsive_blocked': 'Заявката не бе изпратена\nУстройството на хоста не отговаря',
+  'toast.offline_chat': 'Съобщението не бе изпратено\nПровери интернет връзката си',
+  'toast.offline_blocked': 'Заявката не бе изпратена\nПровери интернет връзката си',
   'toast.announcement_available': 'Ново известие\nПровери панела за чат',
 
   // ─── Toast (static) ─────────────────────────────────────────────
@@ -778,7 +785,8 @@ const bg: Record<I18nKey, string> = {
   'error.network_generic': 'Възникна мрежова грешка',
   'error.session_handshake_failed':
     'Свързването към стаята не бе завършено. Опресни и двете устройства и опитай отново.',
-  'error.host_unreachable': 'Изглежда, че хостът е напуснал стаята',
+  'error.host_unreachable':
+    'Няма връзка с устройството на хоста\nОпитай с друга мрежа или помоли хоста да отвори приложението',
   'error.host_disconnected': 'Връзката с хоста е прекъсната',
   'error.host_conn_error': 'Възникна грешка при свързването с хоста',
   'error.connect_failed': 'Свързването е неуспешно',
@@ -786,9 +794,13 @@ const bg: Record<I18nKey, string> = {
   'error.network_init_failed': 'Инициализирането на мрежата е неуспешно',
   'error.no_host_id': 'Не е намерен идентификатор на хоста',
   'error.peer_unavailable': 'Стаята не бе намерена\nПровери кода отново',
-  'error.host_left': 'Изглежда, че хостът е напуснал стаята',
+  'error.host_left':
+    'Изглежда, че хостът е напуснал стаята\nАко хостът отвори нова стая, влез с новия ѝ код',
+  'error.host_away': 'Хостът не е свързан в момента\nОпитай отново след малко',
   'error.network_issue': 'Има проблем с мрежата\nПровери интернет връзката си',
   'error.signal_server_fail': 'Сървърът на стаята е недостъпен\nОпитай отново след малко',
+  'error.service_maintenance':
+    'В момента се извършва поддръжка на услугата\nОпитай отново след малко',
   'error.server_disconnected': 'Връзката със сървъра е прекъсната',
   'error.session_id_unavailable': 'Идентификаторът на стаята не е достъпен\nОпитай отново',
   'error.webrtc_failed': 'Устройствата не можаха да се свържат\nОпитай с друга мрежа или браузър',
@@ -797,7 +809,6 @@ const bg: Record<I18nKey, string> = {
   'error.ssl_required': 'Необходима е защитена връзка (HTTPS)',
   'error.room_password_required': 'Тази стая изисква парола.',
   'error.room_password_invalid': 'Паролата за стаята не съвпада.',
-  'error.room_password_auth_timeout': 'Мрежата е нестабилна\nВъведи паролата отново',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'Добавяне на локални файлове',
@@ -829,6 +840,8 @@ const bg: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Няма отговор от устройството на хоста',
   'dialog.host_unresponsive_message':
     'Провери дали приложението MUSIXQUARE е отворено на устройството на хоста.\nМожеш да продължиш да чакаш или да напуснеш стаята.',
+  'dialog.offline_message':
+    'Провери интернет връзката си.\nМожеш да продължиш да чакаш или да напуснеш стаята.',
   'dialog.keep_waiting': 'Изчакване',
   'dialog.keep_open_title': 'Дръж приложението отворено',
   'dialog.keep_open_message':
@@ -847,6 +860,7 @@ const bg: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE се обнови.\nОпресни страницата, за да продължиш да го използваш нормално.',
   'dialog.reconnect_ask': 'Искаш ли да се свържеш отново?',
+  'dialog.host_lost_msg': 'Хостът е напуснал стаята или интернет връзката е прекъснала.',
   'dialog.last_message_unconfirmed': 'Последното ти съобщение може да не е доставено',
   'dialog.reconnect': 'Свържи отново',
   'dialog.go_back': 'Назад',

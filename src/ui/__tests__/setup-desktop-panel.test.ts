@@ -45,7 +45,10 @@ vi.mock('../../i18n/index.ts', () => ({
 
 import { animateTransition } from '../dom.ts';
 import {
+  setupPlaceCarousel,
+  setupSetAutoJoinCode,
   setupSetCode,
+  setupShowAutoJoinArea,
   setupShowCodeArea,
   setupShowJoinArea,
   syncDesktopLeftPanel,
@@ -57,13 +60,18 @@ function renderSetup(): void {
       <div id="desktop-step-header"></div>
       <div id="desktop-diagram-area"></div>
       <div class="setup-mobile-view">
-        <div id="setup-welcome-area" style="display: none"><div id="ob-slider-area"></div></div>
+        <div id="setup-welcome-area" style="display: none">
+          <div id="setup-welcome-header"></div><div id="ob-slider-area"></div>
+        </div>
         <div id="setup-role-area" style="display: none"></div>
         <div id="setup-join-area" style="display: none">
           <div class="setup-header-text"><h2>Join</h2></div>
           <div id="guest-stage" class="setup-guest-qr-stage"></div>
         </div>
-        <div id="setup-auto-join-area" style="display: none"></div>
+        <div id="setup-auto-join-area" style="display: none">
+          <div class="setup-header-text"><p id="setup-auto-join-subtitle"></p></div>
+          <p id="setup-auto-join-error"></p>
+        </div>
         <div id="setup-code-area" style="display: none">
           <div class="setup-header-text"><h2>Start</h2></div>
           <div id="setup-host-invite-stage" class="setup-host-invite-stage"></div>
@@ -99,6 +107,21 @@ beforeEach(() => {
 });
 
 describe('desktop setup left panel', () => {
+  it('shows the intro slides of an invite link and gives them back to the first screen', () => {
+    setupPlaceCarousel('invite');
+    setupShowAutoJoinArea(true);
+    expect(el('ob-slider-area').parentElement).toBe(el('desktop-diagram-area'));
+
+    // The panel's copy of the line follows a language change with the original.
+    setupSetAutoJoinCode('123456');
+    expect(el('desktop-step-header').textContent).toContain('setup.join_session_subtitle');
+
+    setupShowAutoJoinArea(false);
+    expect(el('ob-slider-area').parentElement).toBe(el('setup-auto-join-area'));
+    setupPlaceCarousel('welcome');
+    expect(el('ob-slider-area').previousElementSibling).toBe(el('setup-welcome-header'));
+  });
+
   it('keeps the host QR stage mounted while its code arrives', () => {
     setupShowCodeArea(true);
     const stage = el('setup-host-invite-stage');

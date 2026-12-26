@@ -335,10 +335,12 @@ const kn: Record<I18nKey, string> = {
   'connect.kicked_message': 'ಹೋಸ್ಟ್ ಅಥವಾ ನಿರ್ವಾಹಕರು ನಿಮ್ಮನ್ನು ಈ ರೂಮ್‌ನಿಂದ ತೆಗೆದುಹಾಕಿದ್ದಾರೆ.',
   'connect.copy_invite_link': 'ಆಮಂತ್ರಣ ಲಿಂಕ್ ನಕಲಿಸಿ',
   'connect.link_copied': 'ಆಮಂತ್ರಣ ಲಿಂಕ್ ನಕಲಿಸಲಾಗಿದೆ',
+  'connect.code_copied': 'ಆಮಂತ್ರಣ ಕೋಡ್ ನಕಲಿಸಲಾಗಿದೆ',
   'connect.room_password_title': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್',
   'connect.room_password_on': 'ಪಾಸ್‌ವರ್ಡ್ ಅನ್ವಯಿಸಲಾಗಿದೆ',
   'connect.room_password_show': 'ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ',
   'connect.room_password_hide': 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ',
+  'connect.room_password_copied': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ನಕಲಿಸಲಾಗಿದೆ',
   'connect.room_password_invalid': '8 ಅಂಕಿಗಳನ್ನು ನಮೂದಿಸಿ',
   'connect.room_password_disabled': 'ಭಾಗವಹಿಸುವವರಿಗೆ ಇನ್ನು ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಅಗತ್ಯವಿಲ್ಲ',
   'connect.room_password_apply_pending': 'ಸಂಪರ್ಕ ಮರಳಿದಾಗ ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಅನ್ವಯವಾಗುತ್ತದೆ',
@@ -357,8 +359,8 @@ const kn: Record<I18nKey, string> = {
   'connect.signaling_reconnecting': 'ರೂಮ್ ಸರ್ವರ್‌ಗೆ ಮರುಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ · {{attempt}}/{{max}}',
   'connect.signaling_recovered': 'ರೂಮ್ ಸರ್ವರ್ ಸಂಪರ್ಕ ಮರುಸ್ಥಾಪನೆಯಾಗಿದೆ.',
   'connect.signaling_exhausted': 'ರೂಮ್ ಸರ್ವರ್ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ.\nಹೊಸ ಭಾಗವಹಿಸುವವರಿಗೆ ಸೇರಲು ಸಾಧ್ಯವಿಲ್ಲ.',
-  'connect.signaling_exhausted_pro':
-    'ರೂಮ್ ಸರ್ವರ್ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ. ಹೊಸದಾಗಿ ಸೇರುವುದು ಮತ್ತು ನೇರ ಅಪ್‌ಡೇಟ್‌ಗಳು ಸೀಮಿತವಾಗಿವೆ.',
+  'connect.signaling_exhausted_device':
+    'ಈ ಸಾಧನಕ್ಕೆ ರೂಮ್ ಸರ್ವರ್ ತಲುಪಲು ಆಗುತ್ತಿಲ್ಲ.\nನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.',
   'connect.signaling_retry': 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'connect.signaling_restart': 'ಸೆಷನ್ ಮರುಪ್ರಾರಂಭಿಸಿ',
   'connect.signaling_new_room': 'ಹೊಸ ರೂಮ್ ಪ್ರಾರಂಭಿಸಿ',
@@ -415,9 +417,10 @@ const kn: Record<I18nKey, string> = {
   'setup.enter_host_code': 'ಆಮಂತ್ರಣ ಕೋಡ್ ನಮೂದಿಸಿ',
   'setup.enter_host_code_alt': 'QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ಕೋಡ್ ನಮೂದಿಸಿ.',
   'setup.scan_qr': 'QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
-  'setup.camera_permission_denied': 'ಕ್ಯಾಮೆರಾ ಅನುಮತಿಯನ್ನು ನಿರಾಕರಿಸಲಾಗಿದೆ',
-  'setup.camera_not_found': 'ಬಳಸಬಹುದಾದ ಕ್ಯಾಮೆರಾ ಕಂಡುಬಂದಿಲ್ಲ',
-  'setup.camera_unavailable': 'ಕ್ಯಾಮೆರಾ ಪ್ರಾರಂಭಿಸಲಾಗಲಿಲ್ಲ',
+  'setup.camera_permission_denied':
+    'ಕ್ಯಾಮೆರಾ ಅನುಮತಿಯನ್ನು ನಿರಾಕರಿಸಲಾಗಿದೆ\nಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅನುಮತಿಸಿ ಅಥವಾ ಕೋಡ್ ನಮೂದಿಸಿ',
+  'setup.camera_not_found': 'ಬಳಸಬಹುದಾದ ಕ್ಯಾಮೆರಾ ಕಂಡುಬಂದಿಲ್ಲ\nಕೋಡ್ ನಮೂದಿಸಿ',
+  'setup.camera_unavailable': 'ಕ್ಯಾಮೆರಾ ಪ್ರಾರಂಭಿಸಲಾಗಲಿಲ್ಲ\nಕೋಡ್ ನಮೂದಿಸಿ',
   'setup.camera_stream_stalled': 'ಕ್ಯಾಮೆರಾ ಮುನ್ನೋಟ ಪ್ರಾರಂಭವಾಗಲಿಲ್ಲ\nಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ ಅಥವಾ ಕೋಡ್ ನಮೂದಿಸಿ',
   'setup.connect_devices': 'ಪ್ರಾರಂಭಿಸಲು ನಿಮ್ಮ ಇತರ ಸಾಧನಗಳನ್ನು ಸಂಪರ್ಕಿಸಿ.',
   'setup.enter_code_connect': 'ಆಮಂತ್ರಣ ಕೋಡ್',
@@ -490,6 +493,8 @@ const kn: Record<I18nKey, string> = {
   'chat.host_background_system_message': 'ಹೋಸ್ಟ್ ಹಿನ್ನೆಲೆಯಲ್ಲಿದ್ದಾರೆ. ರೂಮ್ ಅಸ್ಥಿರವಾಗಿರಬಹುದು',
   'chat.host_unresponsive_system_message': 'ಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ. ರೂಮ್ ಅಸ್ಥಿರವಾಗಿರಬಹುದು',
   'chat.host_back_system_message': 'ಹೋಸ್ಟ್ ಮರಳಿ ಬಂದಿದ್ದಾರೆ',
+  'chat.network_lost_system_message': 'ಈ ಸಾಧನ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದೆ. ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ',
+  'chat.network_back_system_message': 'ಹೋಸ್ಟ್‌ಗೆ ಮತ್ತೆ ಸಂಪರ್ಕಗೊಂಡಿದೆ',
   'chat.missed_while_disconnected': 'ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದ್ದಾಗ ಕಳುಹಿಸಿದ ಸಂದೇಶಗಳನ್ನು ತೋರಿಸಲಾಗುವುದಿಲ್ಲ',
   'chat.pinned_close': 'ಸೂಚನೆಯನ್ನು ಮುಚ್ಚಿ',
   'chat.cmd_whisper_from': '{{name}} ಅವರಿಂದ ಖಾಸಗಿ ಸಂದೇಶ',
@@ -610,7 +615,6 @@ const kn: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'ನಿರ್ವಾಹಕ ಅನುಮತಿಯನ್ನು ಈಗಾಗಲೇ ಹಿಂಪಡೆಯಲಾಗಿದೆ',
   'toast.remote_decode_device_wait':
     'ಒಂದು ಸಾಧನವು ಈ ಟ್ರ್ಯಾಕ್ ಅನ್ನು ಡಿಕೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ\nಉಳಿದ ಎಲ್ಲರಿಗೂ ಪ್ಲೇಬ್ಯಾಕ್ ಮುಂದುವರಿಯುತ್ತಿದೆ',
-  'toast.invite_code_info': 'ಸಂಪರ್ಕಗೊಂಡ ಸಾಧನಗಳು: {{count}} | ಕೋಡ್ {{code}}',
   'toast.added_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಸೇರಿಸಲಾಗಿದೆ',
   'toast.deleted_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ',
   'toast.copied_tracks': '{{count}} ಟ್ರ್ಯಾಕ್‌ಗಳನ್ನು ನಕಲಿಸಲಾಗಿದೆ',
@@ -624,6 +628,8 @@ const kn: Record<I18nKey, string> = {
   'toast.host_demo_blocked': 'ಹೋಸ್ಟ್ ಈಗ ಪರಿಚಯ ನಡೆಸುತ್ತಿದ್ದಾರೆ\nಅದು ಮುಗಿದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'toast.host_unresponsive_chat': 'ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ\nಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ',
   'toast.host_unresponsive_blocked': 'ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ\nಹೋಸ್ಟ್ ಸಾಧನ ಪ್ರತಿಕ್ರಿಯಿಸುತ್ತಿಲ್ಲ',
+  'toast.offline_chat': 'ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ\nನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ',
+  'toast.offline_blocked': 'ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ\nನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ',
   'toast.announcement_available': 'ಹೊಸ ಸೂಚನೆ ಇದೆ\nಚಾಟ್ ಫಲಕ ಪರಿಶೀಲಿಸಿ',
   'toast.copy_failed': 'ನಕಲಿಸಲಾಗಲಿಲ್ಲ',
   'toast.email_copied': 'ಇಮೇಲ್ ವಿಳಾಸ ನಕಲಿಸಲಾಗಿದೆ!',
@@ -738,7 +744,8 @@ const kn: Record<I18nKey, string> = {
   'error.network_generic': 'ನೆಟ್‌ವರ್ಕ್ ದೋಷ ಸಂಭವಿಸಿದೆ',
   'error.session_handshake_failed':
     'ಸೆಷನ್ ಸಂಪರ್ಕವನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ಎರಡೂ ಸಾಧನಗಳನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-  'error.host_unreachable': 'ಹೋಸ್ಟ್ ಸೆಷನ್‌ನಿಂದ ಹೊರಟಿರುವಂತೆ ತೋರುತ್ತಿದೆ',
+  'error.host_unreachable':
+    'ಹೋಸ್ಟ್ ಸಾಧನಕ್ಕೆ ಸಂಪರ್ಕಿಸಲಾಗಲಿಲ್ಲ\nಬೇರೆ ನೆಟ್‌ವರ್ಕ್ ಬಳಸಿ ನೋಡಿ ಅಥವಾ ಆ್ಯಪ್ ತೆರೆಯುವಂತೆ ಹೋಸ್ಟ್‌ಗೆ ತಿಳಿಸಿ',
   'error.host_disconnected': 'ಹೋಸ್ಟ್‌ನಿಂದ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ',
   'error.host_conn_error': 'ಹೋಸ್ಟ್‌ಗೆ ಸಂಪರ್ಕಿಸುವಾಗ ದೋಷ ಸಂಭವಿಸಿದೆ',
   'error.connect_failed': 'ಸಂಪರ್ಕ ವಿಫಲವಾಗಿದೆ',
@@ -746,9 +753,11 @@ const kn: Record<I18nKey, string> = {
   'error.network_init_failed': 'ನೆಟ್‌ವರ್ಕ್ ಆರಂಭಿಸುವಿಕೆ ವಿಫಲವಾಗಿದೆ',
   'error.no_host_id': 'ಹೋಸ್ಟ್ ID ಕಂಡುಬಂದಿಲ್ಲ',
   'error.peer_unavailable': 'ಸೆಷನ್ ಕಂಡುಬಂದಿಲ್ಲ\nಕೋಡ್ ಅನ್ನು ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ',
-  'error.host_left': 'ಹೋಸ್ಟ್ ಸೆಷನ್‌ನಿಂದ ಹೊರಟಿರುವಂತೆ ತೋರುತ್ತಿದೆ',
+  'error.host_left': 'ಹೋಸ್ಟ್ ಸೆಷನ್‌ನಿಂದ ಹೊರಟಿರುವಂತೆ ತೋರುತ್ತಿದೆ\nಹೋಸ್ಟ್ ಹೊಸ ರೂಮ್ ತೆರೆದರೆ, ಹೊಸ ಕೋಡ್ ಬಳಸಿ ಸೇರಿ',
+  'error.host_away': 'ಹೋಸ್ಟ್ ಈಗ ಸಂಪರ್ಕದಲ್ಲಿಲ್ಲ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'error.network_issue': 'ನೆಟ್‌ವರ್ಕ್ ಸಮಸ್ಯೆ ಇದೆ\nನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ',
   'error.signal_server_fail': 'ರೂಮ್ ಸರ್ವರ್ ತಲುಪಲಾಗುತ್ತಿಲ್ಲ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+  'error.service_maintenance': 'ಈಗ ಸೇವೆಯ ನಿರ್ವಹಣೆ ನಡೆಯುತ್ತಿದೆ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'error.server_disconnected': 'ಸರ್ವರ್‌ನಿಂದ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ',
   'error.session_id_unavailable': 'ಸೆಷನ್ ID ಲಭ್ಯವಿಲ್ಲ\nಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'error.webrtc_failed': 'ಸಾಧನಗಳನ್ನು ಸಂಪರ್ಕಿಸಲು ಆಗಲಿಲ್ಲ\nಬೇರೆ ನೆಟ್‌ವರ್ಕ್ ಅಥವಾ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಪ್ರಯತ್ನಿಸಿ',
@@ -757,7 +766,6 @@ const kn: Record<I18nKey, string> = {
   'error.ssl_required': 'ಸುರಕ್ಷಿತ ಸಂಪರ್ಕ (HTTPS) ಅಗತ್ಯವಿದೆ',
   'error.room_password_required': 'ಈ ರೂಮ್‌ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಅಗತ್ಯವಿದೆ.',
   'error.room_password_invalid': 'ರೂಮ್ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.',
-  'error.room_password_auth_timeout': 'ನೆಟ್‌ವರ್ಕ್ ಅಸ್ಥಿರವಾಗಿದೆ\nಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಮತ್ತೆ ನಮೂದಿಸಿ',
 
   // ─── Dialog ──────────────────────────────────────────────────────
   'dialog.file_drop.title': 'ಸ್ಥಳೀಯ ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ',
@@ -787,6 +795,8 @@ const kn: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'ಹೋಸ್ಟ್ ಸಾಧನದಿಂದ ಪ್ರತಿಕ್ರಿಯೆ ಇಲ್ಲ',
   'dialog.host_unresponsive_message':
     'ಹೋಸ್ಟ್ ಸಾಧನದಲ್ಲಿ MUSIXQUARE ತೆರೆದಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ.\nನೀವು ಕಾಯುವುದನ್ನು ಮುಂದುವರಿಸಬಹುದು ಅಥವಾ ಸೆಷನ್‌ನಿಂದ ಹೊರಡಬಹುದು.',
+  'dialog.offline_message':
+    'ನಿಮ್ಮ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.\nನೀವು ಕಾಯುವುದನ್ನು ಮುಂದುವರಿಸಬಹುದು ಅಥವಾ ಸೆಷನ್‌ನಿಂದ ಹೊರಡಬಹುದು.',
   'dialog.keep_waiting': 'ಕಾಯುತ್ತಿರಿ',
   'dialog.keep_open_title': 'ಆ್ಯಪ್ ಅನ್ನು ತೆರೆದೇ ಇಡಿ',
   'dialog.keep_open_message':
@@ -802,6 +812,7 @@ const kn: Record<I18nKey, string> = {
   'dialog.feature_refresh_title': 'ರಿಫ್ರೆಶ್ ಮಾಡಬೇಕಾಗಿದೆ',
   'dialog.feature_refresh_msg': 'MUSIXQUARE ನವೀಕರಿಸಲಾಗಿದೆ.\nಎಂದಿನಂತೆ ಬಳಸುವುದನ್ನು ಮುಂದುವರಿಸಲು ರಿಫ್ರೆಶ್ ಮಾಡಿ.',
   'dialog.reconnect_ask': 'ಮರುಸಂಪರ್ಕಿಸಬೇಕೆ?',
+  'dialog.host_lost_msg': 'ಹೋಸ್ಟ್ ರೂಮ್‌ನಿಂದ ಹೊರಟಿದ್ದಾರೆ ಅಥವಾ ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ.',
   'dialog.last_message_unconfirmed': 'ನಿಮ್ಮ ಕೊನೆಯ ಸಂದೇಶ ತಲುಪದೇ ಇರಬಹುದು',
   'dialog.reconnect': 'ಮರುಸಂಪರ್ಕಿಸಿ',
   'dialog.go_back': 'ಹಿಂದೆ ಹೋಗಿ',
@@ -817,9 +828,9 @@ const kn: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'ನೀವು ಹಲವು ಬಾರಿ ತಪ್ಪು ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿದ್ದೀರಿ\nಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
   'dialog.session_lost_msg':
-    'ಆ್ಯಪ್ ಸ್ಲೀಪ್ ಮೋಡ್‌ಗೆ ಹೋಗಿದೆ ಅಥವಾ ಸಂಪರ್ಕ ಕಳೆದುಕೊಂಡಿದೆ, ಆದ್ದರಿಂದ ಇತರ ಸಾಧನಗಳು ಈಗಾಗಲೇ ಸಂಪರ್ಕ ಕಳೆದುಕೊಂಡಿವೆ. ಹೊಸ ಸೆಷನ್ ಪ್ರಾರಂಭಿಸಲು ಮರುಪ್ರಾರಂಭಿಸಿ.',
+    'ಆ್ಯಪ್ ಸ್ಲೀಪ್ ಮೋಡ್‌ಗೆ ಹೋಗಿದೆ ಅಥವಾ ಸಂಪರ್ಕ ಕಳೆದುಕೊಂಡಿದೆ, ಆದ್ದರಿಂದ ಈ ಸಾಧನವು ಇತರ ಸಾಧನಗಳಿಂದ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ. ಹೊಸ ಸೆಷನ್ ಪ್ರಾರಂಭಿಸಲು ಮರುಪ್ರಾರಂಭಿಸಿ.',
   'dialog.session_lost_guest_msg':
-    'ಆ್ಯಪ್ ಸ್ಲೀಪ್ ಮೋಡ್‌ಗೆ ಹೋಗಿದೆ ಅಥವಾ ಸಂಪರ್ಕ ಕಳೆದುಕೊಂಡಿದೆ, ಆದ್ದರಿಂದ ಇತರ ಸಾಧನಗಳು ಈಗಾಗಲೇ ಸಂಪರ್ಕ ಕಳೆದುಕೊಂಡಿವೆ. ಈ ರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಲು ಮರುಪ್ರಾರಂಭಿಸಿ.',
+    'ಆ್ಯಪ್ ಸ್ಲೀಪ್ ಮೋಡ್‌ಗೆ ಹೋಗಿದೆ ಅಥವಾ ಸಂಪರ್ಕ ಕಳೆದುಕೊಂಡಿದೆ, ಆದ್ದರಿಂದ ಈ ಸಾಧನವು ಇತರ ಸಾಧನಗಳಿಂದ ಸಂಪರ್ಕ ಕಡಿತಗೊಂಡಿದೆ. ಈ ರೂಮ್‌ಗೆ ಮತ್ತೆ ಸೇರಲು ಮರುಪ್ರಾರಂಭಿಸಿ.',
   'dialog.session_lost_btn': 'ಮರುಪ್ರಾರಂಭಿಸಿ',
 
   // ─── PRO Rooms ───────────────────────────────────────────────────

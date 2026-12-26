@@ -400,6 +400,7 @@ export function receiveProRoomRealtimeChat(frame: ProRealtimeRelayEnvelope): voi
     if (text) {
       addSystemChatMessage(text, systemNoticeOptions(i18nKey, i18nParams));
       playChatSystemEventSound(i18nKey || undefined, i18nParams);
+      reportPresenceChange(i18nKey, i18nParams);
     }
     return;
   }
@@ -1042,6 +1043,7 @@ function handleChatSystem(data: Record<string, unknown>, conn?: DataConnection):
   if (text) {
     addSystemChatMessage(text, systemNoticeOptions(i18nKey, i18nParams));
     playChatSystemEventSound(i18nKey, i18nParams);
+    reportPresenceChange(i18nKey, i18nParams);
   }
 }
 
@@ -1085,6 +1087,16 @@ export function announceSystemMessageLocally(
   const fallbackText = t(i18nKey, params);
   bus.emit('chat:system-message', fallbackText, systemNoticeOptions(i18nKey, params));
   playChatSystemEventSound(i18nKey, params);
+  reportPresenceChange(i18nKey, params);
+}
+
+/** Joins and leaves also show outside the chat; every other system row stays in it. */
+function reportPresenceChange(
+  i18nKey: string | undefined,
+  params?: Record<string, string | number>,
+): void {
+  if (i18nKey !== 'chat.peer_connected' && i18nKey !== 'chat.peer_disconnected') return;
+  if (typeof params?.name === 'string') bus.emit('chat:presence-changed', i18nKey, params.name);
 }
 
 /**

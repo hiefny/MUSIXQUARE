@@ -6154,8 +6154,9 @@ get a record only if a change adds a second machine:
   whose seek permission is revoked mid-drag, then accepts a fresh accessibility seek" shows no
   seek, one denial and the authoritative position after every move, so the fix-lane candidate is
   closed.
-- Guest join attempt (`src/network/guest.ts`): an old inline cancel in `src/ui/setup-guest.ts`
-  skips `invalidateGuestJoinAttempt`; a fix-lane candidate only with a failing test.
+- Guest join attempt (`src/network/guest.ts`): one owner. Back on the setup screens cancels it
+  through `cancelPendingSessionSetup` (`src/network/peer.ts`), which calls
+  `invalidateGuestJoinAttempt`; a PRO entry ends with the page navigation its Back makes.
 - PRO Durable Object alarm (`scheduleAlarm`) and the signaling Durable Object alarms: single owners
   with side hints.
 - Page view transitions (`animateTransition()` in `src/ui/dom.ts`, checked 2026-11-28 for PR #650):

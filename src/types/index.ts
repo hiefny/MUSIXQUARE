@@ -1424,6 +1424,11 @@ interface BaseEventMap {
   'ui:ui-sounds-changed': [enabled: boolean];
   'i18n:changed': [lang: string];
   'chat:system-message': [text: string, options?: SystemChatMessageOptions];
+  /** Someone joined or left, for the chat line on the main tab. */
+  'chat:presence-changed': [
+    i18nKey: 'chat.peer_connected' | 'chat.peer_disconnected',
+    name: string,
+  ];
   'chat:notice-message': [
     sender: string,
     text: string,
@@ -1768,7 +1773,13 @@ interface BaseEventMap {
   'app:file-picker': [phase: 'open' | 'close'];
   'app:files-selected': [files: FileList | readonly File[] | null];
   'app:lazy-feature-load-failed': [
-    feature: 'announcement' | 'connect' | 'pro-room' | 'room-session' | 'visualizer-spectrum',
+    feature:
+      | 'announcement'
+      | 'connect'
+      | 'pro-room'
+      | 'qr-scanner'
+      | 'room-session'
+      | 'visualizer-spectrum',
     error: unknown,
   ];
 

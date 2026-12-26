@@ -580,7 +580,7 @@ const ROWS: readonly Row[] = [
     checks: [step(SURFACE_2, SURFACE_HOVER), SHRINK],
   },
   {
-    family: 'Go back circle while a join runs (disabled)',
+    family: 'Go back circle (disabled)',
     markup: `<div class="ob-actions"><button class="btn-ob-icon" id="btn-setup-back" disabled data-target>Back</button></div>`,
     checks: [{ property: 'background', states: steady(SURFACE_2) }, STILL],
   },
@@ -1381,6 +1381,19 @@ describe('controls that cannot be used', () => {
       expect(cascade(target, null, 'cursor', viewport)?.declared.value).toBe('progress');
     }
   });
+
+  it.each(['btn-ob-primary', 'btn-ob-secondary', 'btn-ob-icon'])(
+    'fades a setup button (%s) and asks to wait while it is disabled',
+    (className) => {
+      document.body.innerHTML = `<button class="${className}" disabled data-target></button>`;
+      const target = document.querySelector('[data-target]')!;
+      for (const viewport of [PHONE, COMPACT]) {
+        applyState(target, 'dark', 'hover');
+        expect(cascade(target, null, 'cursor', viewport)?.declared.value).toBe('progress');
+        expect(cascade(target, null, 'opacity', viewport)?.declared.value).toBe('0.72');
+      }
+    },
+  );
 
   it.each(['media-source-overlay', 'youtube-url-overlay'])(
     'dims the side menu and the account button that %s makes inert',

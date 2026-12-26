@@ -147,6 +147,33 @@ describe('demo playback sync bootstrap', () => {
     }
   });
 
+  it('draws the demo QR when only the first encoder load fails', async () => {
+    const container = document.createElement('div');
+    container.id = 'demo-session-qr';
+    document.body.append(container);
+    // Fresh modules: an earlier test may have loaded the encoder.
+    vi.resetModules();
+    let attempts = 0;
+    vi.doMock('qrcode', () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('chunk unavailable');
+      return { default: { toString: async () => '<svg><path d="M0 0h1v1z"/></svg>' } };
+    });
+    try {
+      const state = await import('../../core/state.ts');
+      (await import('../mode.ts')).initDemoMode();
+      state.setState('network.sessionCode', '123456');
+
+      await vi.waitFor(() => expect(container.childElementCount).toBe(1));
+      expect(container.querySelector('svg')).not.toBeNull();
+      expect(attempts).toBe(2);
+    } finally {
+      vi.doUnmock('qrcode');
+      vi.resetModules();
+      container.remove();
+    }
+  });
+
   it('compensates late demo play delivery by the time since the shared start', async () => {
     const hostConn = { open: true, peer: 'host-1' } as DataConnection;
     const immediateSync = vi.fn();

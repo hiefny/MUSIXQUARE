@@ -58,6 +58,8 @@ import {
 } from '../setup-shared.ts';
 import { t } from '../../i18n/index.ts';
 import { bus } from '../../core/events.ts';
+import { setState } from '../../core/state.ts';
+import type { ConnectedPeer } from '../../types/index.ts';
 
 const OB_CAROUSEL_AUTOPLAY_DELAY_MS = 6000;
 const OB_CAROUSEL_FIRST_DWELL_MS = 3000;
@@ -1027,6 +1029,108 @@ describe('setup recovery accessibility', () => {
     expect(inviteError?.hidden).toBe(false);
     expect(inviteError?.textContent).toBe('Could not reach the PRO room.');
     expect(inviteError?.getAttribute('role')).toBe('alert');
+  });
+
+  it('rewrites the invite line with its code when the language changes', () => {
+    document.body.innerHTML = '<p id="setup-auto-join-subtitle"></p>';
+    const controller = new AbortController();
+    onTestFinished(() => {
+      controller.abort();
+      vi.mocked(t).mockImplementation((key: string) => key);
+    });
+    let language = 'en';
+    vi.mocked(t).mockImplementation(
+      (key: string, params?: Record<string, unknown>) =>
+        `${language} ${key} ${String(params?.['code'] ?? '')}`,
+    );
+    initObCarousel(controller.signal);
+    setupSetAutoJoinCode('123456');
+    const line = document.getElementById('setup-auto-join-subtitle');
+    expect(line?.textContent).toBe('en setup.join_session_subtitle 123456');
+
+    language = 'ja';
+    bus.emit('i18n:changed', 'ja');
+
+    expect(line?.textContent).toBe('ja setup.join_session_subtitle 123456');
+  });
+
+  it('counts the devices that joined before Start and says each change once', () => {
+    document.body.innerHTML = `
+      <p id="setup-host-devices" data-i18n="setup.connect_devices"></p>
+      <p id="setup-host-code-status" role="status"></p>`;
+    const controller = new AbortController();
+    onTestFinished(() => {
+      controller.abort();
+      setState('network.connectedPeers', []);
+      vi.mocked(t).mockImplementation((key: string) => key);
+    });
+    vi.mocked(t).mockImplementation(
+      (key: string, params?: Record<string, unknown>) =>
+        `${key} ${String(params?.['count'] ?? '')}`,
+    );
+    const peer = (id: string, status: string) => ({ id, status }) as unknown as ConnectedPeer;
+    initObCarousel(controller.signal);
+    const line = document.getElementById('setup-host-devices')!;
+    const status = document.getElementById('setup-host-code-status')!;
+
+    // A device still on its way in is not in the room yet.
+    setState('network.connectedPeers', [peer('a', 'connecting')]);
+    expect(line.textContent).toBe('setup.connect_devices ');
+    expect(status.textContent).toBe('');
+
+    setState('network.connectedPeers', [peer('a', 'connected')]);
+    expect(line.textContent).toBe('connect.device_list 2');
+    expect(line.hasAttribute('data-i18n')).toBe(false);
+    expect(status.textContent).toBe('connect.device_list 2');
+
+    status.textContent = '';
+    setState('network.connectedPeers', [peer('a', 'connected')]);
+    expect(status.textContent).toBe('');
+
+    setState('network.connectedPeers', []);
+    expect(line.getAttribute('data-i18n')).toBe('setup.connect_devices');
+    expect(line.textContent).toBe('setup.connect_devices ');
+  });
+
+  it('keeps the height of the asking line, so the QR below stays when a device joins', () => {
+    document.body.innerHTML = `
+      <p id="setup-host-devices" data-i18n="setup.connect_devices"></p>
+      <p id="setup-host-code-status" role="status"></p>`;
+    const line = document.getElementById('setup-host-devices')!;
+    // The asking line wraps to two lines in English and to three in German.
+    let askingHeight = 48;
+    Object.defineProperty(line, 'offsetHeight', {
+      configurable: true,
+      get: () =>
+        Math.max(
+          parseFloat(line.style.minHeight) || 0,
+          line.textContent?.startsWith('setup.connect_devices') ? askingHeight : 24,
+        ),
+    });
+    const controller = new AbortController();
+    onTestFinished(() => {
+      controller.abort();
+      setState('network.connectedPeers', []);
+    });
+    const peer = (id: string) => ({ id, status: 'connected' }) as unknown as ConnectedPeer;
+    initObCarousel(controller.signal);
+    expect(line.style.minHeight).toBe('');
+
+    setState('network.connectedPeers', [peer('a')]);
+    expect(line.textContent).toBe('connect.device_list');
+    expect(line.offsetHeight).toBe(48);
+    setState('network.connectedPeers', [peer('a'), peer('b')]);
+    expect(line.offsetHeight).toBe(48);
+
+    askingHeight = 72;
+    bus.emit('i18n:changed', 'de');
+    expect(line.offsetHeight).toBe(72);
+    askingHeight = 24;
+    bus.emit('i18n:changed', 'ko');
+    expect(line.offsetHeight).toBe(24);
+
+    setState('network.connectedPeers', []);
+    expect(line.style.minHeight).toBe('');
   });
 
   it('centers the invite-link failure panel in the desktop setup layout', async () => {

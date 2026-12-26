@@ -344,10 +344,12 @@ const id: Record<I18nKey, string> = {
   'connect.kicked_message': 'Host atau admin telah mengeluarkan Anda dari ruang ini.',
   'connect.copy_invite_link': 'Salin tautan undangan',
   'connect.link_copied': 'Tautan undangan disalin',
+  'connect.code_copied': 'Kode undangan disalin',
   'connect.room_password_title': 'Sandi ruang',
   'connect.room_password_on': 'Sandi diterapkan',
   'connect.room_password_show': 'Tampilkan sandi',
   'connect.room_password_hide': 'Sembunyikan sandi',
+  'connect.room_password_copied': 'Sandi ruang disalin',
   'connect.room_password_invalid': 'Masukkan 8 digit',
   'connect.room_password_disabled': 'Peserta tidak lagi memerlukan sandi ruang',
   'connect.room_password_apply_pending': 'Sandi baru akan berlaku setelah koneksi pulih',
@@ -368,8 +370,8 @@ const id: Record<I18nKey, string> = {
   'connect.signaling_recovered': 'Koneksi server ruang telah pulih.',
   'connect.signaling_exhausted':
     'Server ruang tidak merespons.\nPeserta baru tidak dapat terhubung.',
-  'connect.signaling_exhausted_pro':
-    'Server ruang tidak merespons. Peserta baru dan pembaruan langsung dibatasi.',
+  'connect.signaling_exhausted_device':
+    'Perangkat ini tidak dapat menjangkau server ruang.\nPeriksa koneksi internet Anda.',
   'connect.signaling_retry': 'Coba lagi',
   'connect.signaling_restart': 'Mulai ulang ruang',
   'connect.signaling_new_room': 'Mulai ruang baru',
@@ -428,9 +430,10 @@ const id: Record<I18nKey, string> = {
   'setup.enter_host_code': 'Masukkan kode undangan',
   'setup.enter_host_code_alt': 'Pindai kode QR atau masukkan kode.',
   'setup.scan_qr': 'Pindai kode QR',
-  'setup.camera_permission_denied': 'Izin kamera tidak diberikan',
-  'setup.camera_not_found': 'Tidak ada kamera yang dapat digunakan',
-  'setup.camera_unavailable': 'Kamera tidak dapat dimulai',
+  'setup.camera_permission_denied':
+    'Izin kamera tidak diberikan\nIzinkan di setelan browser atau masukkan kode',
+  'setup.camera_not_found': 'Tidak ada kamera yang dapat digunakan\nMasukkan kode',
+  'setup.camera_unavailable': 'Kamera tidak dapat dimulai\nMasukkan kode',
   'setup.camera_stream_stalled':
     'Pratinjau kamera tidak dimulai\nBuka di browser atau masukkan kode',
   'setup.connect_devices': 'Sekarang hubungkan perangkat lain.',
@@ -586,7 +589,6 @@ const id: Record<I18nKey, string> = {
   'toast.administrator_already_revoked': 'Izin admin sudah dicabut',
   'toast.remote_decode_device_wait':
     'Sebuah perangkat gagal mendekode media ini\nPemutaran berlanjut untuk perangkat lain',
-  'toast.invite_code_info': '{{count}} perangkat tersambung | Kode {{code}}',
   'toast.added_tracks': '{{count}} media ditambahkan',
   'toast.deleted_tracks': '{{count}} media dihapus',
   'toast.copied_tracks': '{{count}} media disalin',
@@ -602,6 +604,8 @@ const id: Record<I18nKey, string> = {
   'toast.host_unresponsive_chat': 'Tidak dapat mengirim pesan\nPerangkat host tidak merespons',
   'toast.host_unresponsive_blocked':
     'Tidak dapat mengirim permintaan\nPerangkat host tidak merespons',
+  'toast.offline_chat': 'Tidak dapat mengirim pesan\nPeriksa koneksi internet Anda',
+  'toast.offline_blocked': 'Tidak dapat mengirim permintaan\nPeriksa koneksi internet Anda',
   'toast.announcement_available': 'Ada pengumuman baru\nPeriksa panel chat',
   'toast.copy_failed': 'Tidak dapat menyalin',
   'toast.email_copied': 'Alamat email disalin!',
@@ -675,7 +679,8 @@ const id: Record<I18nKey, string> = {
   'error.network_generic': 'Terjadi kesalahan jaringan',
   'error.session_handshake_failed':
     'Koneksi sesi tidak dapat diselesaikan. Muat ulang halaman di kedua perangkat lalu coba lagi.',
-  'error.host_unreachable': 'Host sepertinya telah meninggalkan ruang',
+  'error.host_unreachable':
+    'Tidak dapat terhubung ke perangkat host\nCoba jaringan lain atau minta host membuka aplikasi',
   'error.host_disconnected': 'Terputus dari host',
   'error.host_conn_error': 'Terjadi kesalahan saat terhubung ke host',
   'error.connect_failed': 'Koneksi gagal',
@@ -683,9 +688,12 @@ const id: Record<I18nKey, string> = {
   'error.network_init_failed': 'Inisialisasi jaringan gagal',
   'error.no_host_id': 'ID host tidak ditemukan',
   'error.peer_unavailable': 'Ruang tidak ditemukan\nPeriksa kode lagi',
-  'error.host_left': 'Host sepertinya telah meninggalkan ruang',
+  'error.host_left':
+    'Host sepertinya telah meninggalkan ruang\nJika host membuka ruang baru, bergabunglah dengan kode baru',
+  'error.host_away': 'Host sedang tidak terhubung\nCoba lagi sebentar lagi',
   'error.network_issue': 'Ada masalah jaringan\nPeriksa koneksi internet Anda',
   'error.signal_server_fail': 'Tidak dapat menjangkau server ruang\nCoba lagi sebentar lagi',
+  'error.service_maintenance': 'Layanan sedang dalam pemeliharaan\nCoba lagi sebentar lagi',
   'error.server_disconnected': 'Terputus dari server',
   'error.session_id_unavailable': 'ID ruang tidak tersedia\nCoba lagi',
   'error.webrtc_failed': 'Perangkat tidak dapat dihubungkan\nCoba jaringan atau browser lain',
@@ -694,7 +702,6 @@ const id: Record<I18nKey, string> = {
   'error.ssl_required': 'Koneksi aman (HTTPS) diperlukan',
   'error.room_password_required': 'Ruang ini memerlukan sandi.',
   'error.room_password_invalid': 'Sandi ruang tidak cocok.',
-  'error.room_password_auth_timeout': 'Jaringan tidak stabil\nMasukkan sandi lagi',
 
   // Dialog
   'dialog.large_room_file.title': 'Berbagi file di ruang besar',
@@ -730,6 +737,8 @@ const id: Record<I18nKey, string> = {
   'dialog.host_unresponsive_title': 'Tidak ada respons dari perangkat host',
   'dialog.host_unresponsive_message':
     'Pastikan MUSIXQUARE terbuka di perangkat host.\nAnda bisa tetap menunggu atau keluar dari ruang.',
+  'dialog.offline_message':
+    'Periksa koneksi internet Anda.\nAnda bisa tetap menunggu atau keluar dari ruang.',
   'dialog.keep_waiting': 'Tetap menunggu',
   'dialog.keep_open_title': 'Biarkan aplikasi tetap terbuka',
   'dialog.keep_open_message':
@@ -748,6 +757,7 @@ const id: Record<I18nKey, string> = {
   'dialog.feature_refresh_msg':
     'MUSIXQUARE telah diperbarui.\nMuat ulang agar tetap bisa digunakan dengan normal.',
   'dialog.reconnect_ask': 'Ingin menyambung ulang?',
+  'dialog.host_lost_msg': 'Host keluar dari ruang atau koneksi internet terputus.',
   'dialog.last_message_unconfirmed': 'Pesan terakhir Anda mungkin tidak terkirim',
   'dialog.reconnect': 'Sambung ulang',
   'dialog.go_back': 'Kembali',
@@ -763,9 +773,9 @@ const id: Record<I18nKey, string> = {
   'dialog.room_password_rate_limited_later':
     'Anda terlalu sering memasukkan sandi yang salah\nCoba lagi sebentar lagi',
   'dialog.session_lost_msg':
-    'Aplikasi tertidur atau kehilangan koneksi, jadi perangkat lain sudah terputus. Mulai ulang untuk membuat ruang baru.',
+    'Aplikasi tertidur atau kehilangan koneksi, jadi perangkat ini terputus dari perangkat lain. Mulai ulang untuk membuat ruang baru.',
   'dialog.session_lost_guest_msg':
-    'Aplikasi tertidur atau kehilangan koneksi, jadi perangkat lain sudah terputus. Mulai ulang untuk bergabung lagi ke ruang ini.',
+    'Aplikasi tertidur atau kehilangan koneksi, jadi perangkat ini terputus dari perangkat lain. Mulai ulang untuk bergabung lagi ke ruang ini.',
   'dialog.session_lost_btn': 'Mulai ulang',
 
   // ─── PRO Rooms ──────────────────────────────────────────────
@@ -931,6 +941,8 @@ const id: Record<I18nKey, string> = {
   'chat.host_unresponsive_system_message':
     'Perangkat host tidak merespons. Ruang mungkin tidak stabil',
   'chat.host_back_system_message': 'Host sudah kembali',
+  'chat.network_lost_system_message': 'Perangkat ini sedang offline. Periksa koneksi internet Anda',
+  'chat.network_back_system_message': 'Terhubung kembali ke host',
   'chat.missed_while_disconnected':
     'Pesan yang dikirim saat koneksi Anda terputus tidak dapat ditampilkan',
   'chat.pinned_close': 'Tutup pengumuman',

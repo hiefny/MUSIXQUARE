@@ -3351,6 +3351,20 @@ describe('YouTube Player', () => {
       expect(closeChat).not.toHaveBeenCalled();
     });
 
+    it('counts the first link as a pressed row, and no later one', async () => {
+      const { initYouTube } = await import('../player.ts');
+      const { takePressedRow } = await import('../_state.ts');
+      initYouTube();
+      bus.emit('youtube:queue-video', 'VIDEO_ID_01');
+      const [first] = getState('playlist.items');
+      expect(getState('playlist.currentQueueItemId')).toBe(first!.queueItemId);
+      expect(takePressedRow(first!.queueItemId)).toBe(true);
+
+      bus.emit('youtube:queue-video', 'VIDEO_ID_02');
+      const second = getState('playlist.items')[1]!;
+      expect(takePressedRow(second.queueItemId)).toBe(false);
+    });
+
     it.each([
       { showing: 'Play', displayedPlaying: false, type: MSG.REQUEST_YOUTUBE_PLAY },
       { showing: 'Pause', displayedPlaying: true, type: MSG.REQUEST_YOUTUBE_PAUSE },

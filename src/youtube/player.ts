@@ -438,6 +438,7 @@ import { forgetTrackLoadFailureNotice } from '../player/track-load-notice.ts';
 
 import {
   getYouTubePlayer,
+  notePressedRow,
   setYouTubePlayer,
   isYtPlayerReady,
   getCurrentSessionId,
@@ -4002,6 +4003,8 @@ export function initYouTube(): void {
     const playlistWasEmpty = playlist.length === 0;
     const isIdle = (isCompatIdle() && playlistWasEmpty) || isYtIndexing();
     const queueItemId = createQueueItemId();
+    // The first link starts by itself, like a pressed row.
+    if (isIdle && operatorName === undefined) notePressedRow(queueItemId);
     const newTrack: PlaylistItem = {
       queueItemId,
       type: 'youtube',

@@ -10,7 +10,7 @@ import { showToast } from '../../ui/toast.ts';
 import { isStandardHostManualOffsetTransactionPending } from '../../youtube/standard-host-manual-offset-gate.ts';
 import { initPlaylist, switchPlaylist, transferTracks } from '../playlist.ts';
 
-vi.mock('../../ui/toast.ts', () => ({ showToast: vi.fn() }));
+vi.mock('../../ui/toast.ts', () => ({ showLoader: vi.fn(), showToast: vi.fn() }));
 vi.mock('../../youtube/standard-host-manual-offset-gate.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../youtube/standard-host-manual-offset-gate.ts')>()),
   isStandardHostManualOffsetTransactionPending: vi.fn(() => false),

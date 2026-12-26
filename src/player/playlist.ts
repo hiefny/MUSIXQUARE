@@ -946,7 +946,9 @@ export async function playTrack(
     !hostConn &&
     _isSameTrack &&
     _isLocalFileTrack &&
-    _bufferMatchesTrack
+    _bufferMatchesTrack &&
+    // Only the normal path ends a system audio share.
+    !isSystemAudioOwner()
   ) {
     log.debug('[Host] Same-track re-click: fast replay path (no redecode/rebroadcast)');
 
@@ -1587,7 +1589,10 @@ export async function playTrack(
  */
 function handleEndOfPlaylist(reason: string): void {
   log.debug(`[Host] End of playlist: ${reason}. Resetting to deselected state.`);
-  stopAllMedia();
+  // The last track can still be loading or on its way to participants.
+  stopAllMedia({ cancelInFlight: true });
+  cancelOutgoingFileTransfers();
+  setState('transfer.meta', null);
   setCurrentAudioBuffer(null);
   setPlaybackTrackMeta(null);
   selectQueueItemById(null);
@@ -2869,10 +2874,6 @@ function removeQueueItems(queueItemIds: readonly QueueItemId[]): void {
       'load the successor after removal',
     );
   } else if (wasCurrent && nextItems.length > 0) {
-    // The removed track can still be loading or on its way to participants.
-    stopAllMedia({ cancelInFlight: true });
-    cancelOutgoingFileTransfers();
-    setState('transfer.meta', null);
     handleEndOfPlaylist('shuffle-end');
   } else if (preloadOwnsRemovedItem && nextItems.length > 0) {
     schedulePreload();

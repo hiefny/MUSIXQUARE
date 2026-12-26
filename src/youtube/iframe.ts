@@ -1939,6 +1939,10 @@ export function loadYouTubeVideo(
     // stopYouTubeMode() (triggered by player:stop-all-media) disposes the
     // new scope immediately, causing the first-ever IFrame API load to abort.
     // The decoded track is not used again: a return to its file decodes it anew.
+    // A second video that arrives while the player still loads finds the room in
+    // YouTube mode. Leave the mode first: that stop would otherwise tell the
+    // participants to close the video they have just been told to play.
+    if (isPlaybackModeYouTube()) setPlaybackIdle();
     bus.emit('player:stop-all-media', { clearBuffer: true });
   }
   setEngineMode('youtube');

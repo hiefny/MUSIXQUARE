@@ -756,7 +756,10 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
     // also redirects to playTrack(0) instead of resuming stale audio.
     selectQueueItemById(null);
     setState('player.pausedAt', 0);
-    stopAllMedia();
+    // The ended track can still be on its way to this device.
+    stopAllMedia({ cancelInFlight: true });
+    cancelIncomingFileTransfer('end-of-playlist');
+    cancelRemoteShareWait('end-of-playlist');
     showToast(t('toast.playlist_ended'));
     return;
   }

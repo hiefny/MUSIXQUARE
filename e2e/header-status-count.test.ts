@@ -327,7 +327,9 @@ async function wordsInkUnderCount(page: Page): Promise<number> {
   const content = page.locator('#header-loading-text > .header-loading-text-content');
   const drawn = content.locator(':scope > .header-loading-text-count');
   if ((await drawn.count()) === 0) return 0;
-  const box = (await drawn.boundingBox())!;
+  // The layout can decide again between the two calls; then no count is drawn.
+  const box = await drawn.boundingBox();
+  if (!box) return 0;
   const left = Math.ceil(box.x) + 1;
   const top = Math.floor(box.y);
   const clip = {

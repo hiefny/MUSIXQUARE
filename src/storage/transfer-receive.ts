@@ -297,6 +297,19 @@ function hasNewerPreparedFileOwner(queueItemId: QueueItemId, sessionId: number):
   );
 }
 
+/**
+ * The playlist ended while this file was on its way. The end comes on the
+ * control channel and can overtake frames on the bulk channel. They belong to
+ * a transfer this guest already dropped and must not select the track again.
+ */
+function endedWithPlaylist(sessionId: number): boolean {
+  return (
+    getState('playlist.currentQueueItemId') === null &&
+    getState('transfer.state') === TRANSFER_STATE.IDLE &&
+    sessionId <= getState('transfer.localSessionId')
+  );
+}
+
 function hasCompletedDirectReceive(
   data: Record<string, unknown>,
   queueItemId: QueueItemId,
@@ -1401,6 +1414,7 @@ export function handleFileStart(data: Record<string, unknown>, conn?: DataConnec
   // A newer bulk stream can overtake old control-channel frames. Retired
   // owners must not clear that stream's watchdogs or loading UI below.
   if (incomingSid < localSid || hasNewerPreparedFileOwner(queueItemId, incomingSid)) return;
+  if (endedWithPlaylist(incomingSid)) return;
   if (isTrackFailed(getTrackKeyFromItem(getQueueItemById(queueItemId)))) {
     completeAcceptedFileRequest(data, conn);
     bus.emit('player:unavailable-file-selected', queueItemId, incomingSid);
@@ -1612,6 +1626,7 @@ export function handleFileResume(data: Record<string, unknown>, conn?: DataConne
   if (!Number.isSafeInteger(incomingSid) || incomingSid <= 0) return;
   const localSid = getState('transfer.localSessionId');
   if (incomingSid < localSid || hasNewerPreparedFileOwner(queueItemId, incomingSid)) return;
+  if (endedWithPlaylist(incomingSid)) return;
   if (isTrackFailed(getTrackKeyFromItem(getQueueItemById(queueItemId)))) {
     completeAcceptedFileRequest(data, conn);
     bus.emit('player:unavailable-file-selected', queueItemId, incomingSid);
@@ -1760,6 +1775,7 @@ function applyFileChunk(data: Record<string, unknown>): void {
   ) {
     return;
   }
+  if (endedWithPlaylist(incomingSid)) return;
 
   const localSid = getState('transfer.localSessionId');
   if (incomingSid >= localSid && !tryAdmitMainReceive(data)) return;

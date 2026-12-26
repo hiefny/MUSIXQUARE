@@ -1420,7 +1420,7 @@ async function uploadBatch(batch: OutgoingBatch): Promise<void> {
   if (!next) return;
   await uploadBatch(next);
   // A host that stopped answering refused it, and would refuse the others too.
-  if (!outgoingBatch && waitingBatches.length > 0) {
+  if (!outgoingBatch) {
     waitingBatches.length = 0;
     publishUploadRows();
   }

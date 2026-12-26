@@ -99,8 +99,10 @@ export function noteGuestYouTubeState(player: YouTubePlayerInstance, state: numb
   const startMs = now - releasedAt;
   const holdMs = releasedAt - sentAt;
   const isAsLate = holdMs > 0 && startMs <= 1.5 * lateMs;
-  // Only a clearly longer hold that changed nothing proves that none helps.
-  if (isAsLate && holdMs > lateHoldMs + QUICK_LOAD_MS) holdsHelp = false;
+  // Only a clearly longer hold that changed nothing proves that none helps, or
+  // any other one after a hold as long as they get.
+  const wasLongest = lateHoldMs + QUICK_LOAD_MS > SLOW_LOAD_MARGIN_MAX_SEC * 1000;
+  if (isAsLate && (wasLongest || holdMs > lateHoldMs + QUICK_LOAD_MS)) holdsHelp = false;
   if (holdMs > 0) {
     lateHoldMs = holdMs;
     lateMs = startMs;

@@ -1301,9 +1301,11 @@ function handleOperatorFileUplinkProgress(progress: StandardOperatorFileUplinkPr
   // Explicit cancellation is user intent, not an error. Authority loss and
   // transport failures remain actionable and get one terminal toast. The end of
   // all administrator rights has its own notice and leaves no capability list;
-  // a permission edit leaves one, also when it is empty.
+  // a permission edit leaves one, also when it is empty. Someone who left the
+  // room or was removed from it lost no network, and a removal has its window.
   if (
     progress.code === 'cancelled' ||
+    (progress.code === 'connection-lost' && getState('network.isIntentionalDisconnect')) ||
     (progress.code === 'operator-revoked' && getState('network.standardRoomCapabilities') === null)
   ) {
     return;

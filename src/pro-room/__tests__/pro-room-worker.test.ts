@@ -38056,6 +38056,34 @@ describe('PRO room presence across a maintenance window', () => {
     expect(after.playback).toEqual(before.playback);
   });
 
+  it('keeps the roles when a second maintenance starts before the leases are renewed', async () => {
+    const { worker, control, heartbeat, heartbeatUntilAnswered, alarm, ownerCookie } =
+      await roomWithControl();
+    const people = () =>
+      Object.values(worker.room!.presence.participants).map(({ role, displayName }) => ({
+        role,
+        displayName,
+      }));
+    const before = people();
+    expect(before).toEqual([expect.objectContaining({ role: 'owner' })]);
+    const startedAtMs = Date.now();
+
+    control.set(true);
+    vi.setSystemTime(startedAtMs + 45_000);
+    await alarm();
+    vi.setSystemTime(startedAtMs + 600_000);
+    control.set(false);
+    vi.setSystemTime(startedAtMs + 615_000);
+    expect((await heartbeatUntilAnswered(ownerCookie)).status).toBe(200);
+
+    vi.setSystemTime(startedAtMs + 640_000);
+    control.set(true);
+    // The room still lets this one in by the state it knew, and learns the new one meanwhile.
+    vi.setSystemTime(startedAtMs + 645_000);
+    expect((await heartbeat(ownerCookie)).status).toBe(200);
+    expect(people()).toEqual(before);
+  });
+
   it('keeps the only device when every gate on its way refuses one more heartbeat', async () => {
     const { worker, control, heartbeat, alarm, ownerCookie, state } = await roomWithControl();
     const appEnv = { MUSIXQUARE_SERVICE_CONTROL: control.isolateBinding() };

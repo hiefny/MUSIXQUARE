@@ -20,6 +20,7 @@ import {
   confirmProRoomActivationAccount,
 } from './activation-account.ts';
 import { isProRoomCode, normalizeProRoomPin } from './room-code.ts';
+import { reloadMissedProRoomRuntime } from './runtime-prefetch.ts';
 import { announceProRoomTabTakeover } from './tab-handoff.ts';
 import {
   acknowledgeProRoomRemoval,
@@ -103,11 +104,16 @@ let proRoomRuntimeFlight: Promise<ProRoomRuntimeModule> | null = null;
 let proRoomRuntimeFailure: Error | null = null;
 let proRoomRuntimeFailed = false;
 
+async function importProRoomRuntime(): Promise<ProRoomRuntimeModule> {
+  await reloadMissedProRoomRuntime();
+  return import('./runtime.ts');
+}
+
 function loadProRoomRuntime(): Promise<ProRoomRuntimeModule> {
   if (proRoomRuntimeFailed) {
     bus.emit('app:lazy-feature-load-failed', 'pro-room', proRoomRuntimeFailure);
   }
-  proRoomRuntimeFlight ??= import('./runtime.ts').catch((error: unknown) => {
+  proRoomRuntimeFlight ??= importProRoomRuntime().catch((error: unknown) => {
     // A failed ESM evaluation may remain cached for this document. Latch the
     // real failure and let the app offer reload instead of treating a TypeError
     // as a retryable claim/network operation.

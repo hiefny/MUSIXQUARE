@@ -550,6 +550,25 @@ describe('standard operator file uplink feedback', () => {
     expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);
   });
 
+  it('names a lost network only when the link was not given up on purpose', () => {
+    const lose = (): void => {
+      const progress = uplinkProgress();
+      bus.emit('standard-room:operator-file-uplink-progress', progress);
+      bus.emit('standard-room:operator-file-uplink-progress', {
+        ...progress,
+        phase: 'aborted',
+        code: 'connection-lost',
+      });
+    };
+    setState('network.isIntentionalDisconnect', true);
+    lose();
+    expect(document.getElementById('toast')!.classList.contains('show')).toBe(false);
+
+    setState('network.isIntentionalDisconnect', false);
+    lose();
+    expect(document.getElementById('toast-msg')!.innerText).toBe('A network error occurred');
+  });
+
   it('closes quietly when the user cancels', () => {
     const progress = uplinkProgress();
     bus.emit('standard-room:operator-file-uplink-progress', progress);

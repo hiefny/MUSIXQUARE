@@ -790,6 +790,23 @@ function handlePauseMsg(data: Record<string, unknown>, conn?: DataConnection): v
     rememberGuestFilePause(incomingQueueItemId, time, data.reason === 'stop');
   }
 
+  // Stop makes the host drop a track that it was still loading, so nothing
+  // follows the announcement. The next Play announces the track again. A device
+  // on another network waits for a link instead, which says less: its own
+  // deadline ends that wait.
+  if (
+    data.reason === 'stop' &&
+    incomingQueueItemId &&
+    getState('playback.lifecycle') === PLAYBACK_STATE.DOWNLOADING &&
+    getState('transfer.state') === TRANSFER_STATE.IDLE &&
+    !isRemoteGuest() &&
+    !isGuestR2FileDelivery(incomingQueueItemId)
+  ) {
+    stopAllMedia({ cancelInFlight: true });
+    cancelIncomingFileTransfer('host-stopped');
+    return;
+  }
+
   const isUserPause = data.reason === 'pause';
   // Stop the concrete WebAudio node before moving semantic state to PAUSED.
   // pause() intentionally no-ops once file ownership is already paused, so

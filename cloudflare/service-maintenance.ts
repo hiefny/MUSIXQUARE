@@ -2006,13 +2006,15 @@ export function readSettledServiceMaintenance(
 
 /**
  * When the last maintenance ended, from the newest state this isolate knows;
- * null while maintenance is on, before the first one, or without a state. The
- * time is the stored one, so every object counts from the same moment.
+ * null before the first one or without a state. One that is still on has not
+ * ended before now. The time is the stored one, so every object counts from the
+ * same moment.
  */
 export function serviceMaintenanceEndedAtMs(env: ServiceMaintenanceEnvironment): number | null {
   const binding = serviceControlBinding(env);
   const state = binding ? serviceStatusCacheByBinding.get(binding)?.canonicalValue : null;
-  return state && !state.enabled ? state.updatedAt : null;
+  if (!state) return null;
+  return state.enabled ? Date.now() : state.updatedAt;
 }
 
 function updateCachedServiceStatus(

@@ -81,12 +81,12 @@ helpers already exist.
   actions protect durable authority or direct cost. Exact fail-closed decisions
   remain appropriate there even when they are slower.
 - A client can move freely inside its IPv6 /64. The PRO room admission limit,
-  the Standard room password limit, the admin login limit, and the TURN and
-  Realtime limits therefore count one IPv4 address or one IPv6 /64. The TURN and
-  Realtime limits already leave room for a whole venue behind one address. Every
-  other per-address limit counts the exact address: moving one to the /64 makes
-  all devices of one IPv6 network share it, and YouTube search with 30 requests
-  a minute, for example, does not fit a venue.
+  the wrong-password limits of Standard and PRO rooms, the admin login limit, and
+  the TURN and Realtime limits therefore count one IPv4 address or one IPv6 /64.
+  The TURN and Realtime limits already leave room for a whole venue behind one
+  address. Every other per-address limit counts the exact address: moving one to
+  the /64 makes all devices of one IPv6 network share it, and YouTube search with
+  30 requests a minute, for example, does not fit a venue.
 - Proof of work is friction, not human authentication. Its baseline and
   adaptive envelope must remain bounded and covered by automated compatibility
   tests. The production adaptive flag stays off until its higher difficulty is

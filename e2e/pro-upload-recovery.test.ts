@@ -265,10 +265,11 @@ test('PRO upload into a full room waits in its window for a deletion and then su
   releaseCompletion();
   await expect(page.locator('#dialog-overlay.show')).toBeVisible();
   await page.locator('#btn-dialog-ok').click();
+  // The row of the running upload already shows the name.
+  await expect.poll(() => calls.appends).toBe(1);
   await expect(page.locator('#playlist-ui')).toContainText('waiting');
   expect(calls.reservations).toBe(3);
   expect(calls.puts).toBe(1);
-  expect(calls.appends).toBe(1);
 });
 
 test('PRO empty upload shows its reason and cannot be retried', async ({ page }, testInfo) => {

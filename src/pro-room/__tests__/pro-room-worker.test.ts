@@ -11271,6 +11271,19 @@ describe('PRO room private Developer API projections', () => {
     },
   );
 
+  it('reserves no Developer API upload in an audio type that no browser plays', async () => {
+    const { worker } = await activatedRoom();
+    const reserve = (mime: string, sequence: number) =>
+      createInternalDeveloperUpload(worker, 'L'.repeat(16), `developer-type-reserve-0${sequence}`, {
+        name: 'Synthetic',
+        byteLength: 44,
+        mime,
+      });
+    expect((await reserve('audio/x-ms-wma', 1)).status).toBe(400);
+    expect((await reserve('Audio/X-MPEGURL', 2)).status).toBe(400);
+    expect((await reserve('audio/x-unfamiliar', 3)).status).toBe(201);
+  });
+
   it('broadcasts committed queue and upload invalidations to every active member', async () => {
     const { worker, state, bucket, ownerCookie } = await activatedRoom();
     const internal = worker as unknown as {

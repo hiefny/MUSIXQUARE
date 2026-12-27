@@ -135,6 +135,7 @@ import {
   proRoomMediaPrefix,
   proRoomObjectName,
 } from './pro-room-generation.ts';
+import { isUnplayableAudioType } from '../src/media/unplayable-audio.ts';
 import { cancelReadableBody, readBodyBytesLimited } from './pro-room-body.ts';
 import {
   checkDeveloperMutationCredential,
@@ -3317,6 +3318,7 @@ function botDestructiveResult(
 
 function isDeveloperAudioCandidate(name: string, mime: string) {
   if (typeof name !== 'string' || typeof mime !== 'string') return false;
+  if (isUnplayableAudioType(mime.toLowerCase())) return false;
   if (/^audio\//i.test(mime) || mime.toLowerCase() === 'application/ogg') return true;
   if (mime.toLowerCase() !== 'application/octet-stream') return false;
   const extension = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || '';

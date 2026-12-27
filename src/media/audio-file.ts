@@ -6,6 +6,7 @@
  * decodeAudioData at load time.
  */
 
+import { isUnplayableAudioType } from './unplayable-audio.ts';
 import { isAudioOnlyWebm } from './webm-tracks.ts';
 
 const AUDIO_MIME_BY_EXTENSION: Readonly<Record<string, string>> = Object.freeze({
@@ -74,7 +75,7 @@ export function meaningfulDeclaredMime(mime?: string): string {
 
 function isAudioFileCandidate(file: Pick<File, 'name' | 'type'>): boolean {
   const essence = mimeEssence(file.type);
-  if (essence.startsWith('audio/')) return true;
+  if (essence.startsWith('audio/')) return !isUnplayableAudioType(essence);
   if (essence && !GENERIC_BINARY_MIME_ESSENCES.has(essence)) return false;
   return inferAudioMimeFromFilename(file.name) !== '';
 }

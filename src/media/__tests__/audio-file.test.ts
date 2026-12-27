@@ -129,6 +129,18 @@ describe('local audio-file candidates', () => {
     expect(isCandidate('movie.webm', 'video/webm')).toBe(false);
   });
 
+  it.each([
+    ['list.m3u', 'audio/x-mpegurl'],
+    ['list.m3u', 'audio/mpegurl'],
+    ['list.pls', 'audio/x-scpls'],
+    ['track.wma', 'audio/x-ms-wma'],
+    ['score.mid', 'audio/mid'],
+    ['score.mid', 'Audio/MIDI; charset=binary'],
+    ['track.ra', 'audio/x-pn-realaudio'],
+  ])('rejects %s called %s, which no browser plays', (name, type) => {
+    expect(isCandidate(name, type)).toBe(false);
+  });
+
   it.each(['constructor', '__proto__'])(
     'does not recognize inherited .%s keys as audio extensions',
     (extension) => {

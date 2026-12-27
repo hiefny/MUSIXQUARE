@@ -494,10 +494,11 @@ Release 44647634158 the answers alternated between the previous and the new
 deployment for about a minute. The release and emergency tools wait within a
 fixed budget until their own deployment is visible. The automatic rollback of a
 failed release does the same for each Worker that the deploy steps recorded as
-deployed: it reads again for up to about a minute, shared by all Workers, while
-the list still answers the older deployment. If the list never catches up, that
-Worker is reported as `failed`, not as `already-restored`, so read its live
-version by hand. A manual read tells an old
+deployed, or deployed without ever seeing the new version in the list: it reads
+again for up to about a minute, shared by all Workers, while the list still
+answers the older deployment. If the list never catches up, that Worker is
+reported as `failed`, not as `already-restored`, so read its live version by
+hand. A manual read tells an old
 answer by comparing its 100% version with the `Current Version ID` that
 `wrangler deploy` printed. Where no such ID was printed (a secret change, or a
 read before deploying), read several times over a few minutes and order the

@@ -176,9 +176,9 @@ setting.
   no `environment` claim; a token minted inside a reusable workflow is refused.
 - Routes: a run first reads `GET /api/status` and opens no browser unless it
   answers 200 with `schemaVersion` 1, which production does from App 9.0.845.
-  When that read gets no answer or a server error, the run reads it once more
-  after 30 seconds. Planned maintenance and a Cloudflare challenge page do not
-  count as such an error.
+  When that read gets no answer, a 429 or a server error, the run reads it once
+  more after 30 seconds. Planned maintenance and a Cloudflare challenge page do
+  not count as such an error.
   `POST /api/ops/status-claim` claims the test room's code before the test
   host connects, and `POST /api/ops/status-report` records the website and
   connection results. Each of the two ops routes accepts 60 requests per 10

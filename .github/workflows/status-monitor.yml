@@ -20,11 +20,11 @@ name: Status monitor
 #   /api/status does not answer schema 1 and the job ends successfully without
 #   opening a browser. During maintenance it reports maintenance and opens
 #   nothing.
-# - When GET /api/status gets no answer or a server error, twice within a
-#   minute, production is down and /status with it. The first run that finds it
-#   so fails, which makes GitHub write to the owner; the later runs of the same
-#   outage end with a warning. The App Worker that is down also starts these
-#   runs, so the first one can come hours late, from the schedule.
+# - When GET /api/status gets no answer, a 429 or a server error, twice within
+#   a minute, production is down and /status with it. The first run that finds
+#   it so fails, which makes GitHub write to the owner; the later runs of the
+#   same outage end with a warning. The App Worker that is down also starts
+#   these runs, so the first one can come hours late, from the schedule.
 # - The test room's code is claimed before the host connects, so signaling
 #   records a status probe and the /about room count stays unchanged. Without a
 #   granted claim no room opens and the connection check is skipped.

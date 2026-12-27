@@ -291,6 +291,39 @@ describe('global local-file drop', () => {
     expect(mockedShowDialog).not.toHaveBeenCalled();
   });
 
+  it('takes files dropped on the open media window, which closes', async () => {
+    document.body.innerHTML = '<div id="media-source-overlay" class="active"></div>';
+    const mediaWindow = document.getElementById('media-source-overlay')!;
+    // The window closes inside a transition, after the dialog is shown.
+    const close = vi.fn(() => queueMicrotask(() => mediaWindow.classList.remove('active')));
+    bus.on('ui:close-media-source', close);
+    mockedShowDialog.mockResolvedValue({ action: 'ok' });
+    const selected = vi.fn();
+    bus.on('app:files-selected', selected);
+    const file = new File(['a'], 'one.flac', { type: 'audio/flac' });
+    const transfer = makeTransfer([file]);
+
+    dispatchDrag('dragover', transfer);
+    expect(transfer.dropEffect).toBe('copy');
+    expect(close).not.toHaveBeenCalled();
+    dispatchDrag('drop', transfer);
+
+    expect(close).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(selected).toHaveBeenCalledExactlyOnceWith([file]));
+  });
+
+  it('leaves the media window alone when a dialog lies over it', () => {
+    document.body.innerHTML =
+      '<div id="media-source-overlay" class="active"></div><div id="dialog-overlay" class="show"></div>';
+    const close = vi.fn();
+    bus.on('ui:close-media-source', close);
+
+    dispatchDrag('drop', makeTransfer([new File(['a'], 'one.flac', { type: 'audio/flac' })]));
+
+    expect(close).not.toHaveBeenCalled();
+    expect(mockedShowDialog).not.toHaveBeenCalled();
+  });
+
   it('rechecks host eligibility after the asynchronous confirmation', async () => {
     let resolveDialog: ((result: { action: string }) => void) | undefined;
     mockedShowDialog.mockReturnValue(

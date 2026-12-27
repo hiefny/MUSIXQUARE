@@ -1237,18 +1237,23 @@ function closeYouTubePopup(restoreFocus = true): void {
   );
 }
 
+/** Closes the media picker, unless it is closed or already closing. */
+function closeOpenMediaSourcePopup(restoreFocus = true): void {
+  if (
+    !_mediaSourceCloseQueued &&
+    getUiElement('media-source-overlay')?.classList.contains('active')
+  ) {
+    closeMediaSourcePopup(restoreFocus);
+  }
+}
+
 /**
  * The tour takes the whole screen, on every device of the room. On a desktop
  * the media windows would be painted over it, and they are inert under it.
  * A file picker that is already open still adds the file it returns.
  */
 function closeMediaWindowsForDemo(): void {
-  if (
-    !_mediaSourceCloseQueued &&
-    getUiElement('media-source-overlay')?.classList.contains('active')
-  ) {
-    closeMediaSourcePopup(false);
-  }
+  closeOpenMediaSourcePopup(false);
   if (getUiElement('youtube-url-overlay')?.classList.contains('active')) closeYouTubePopup(false);
 }
 
@@ -2519,6 +2524,7 @@ export function initPlayerControls(): void {
   _busScope.on('pro-system-audio:state-changed', () => {
     syncMediaSourceButtonAuthority();
   });
+  _busScope.on('ui:close-media-source', () => closeOpenMediaSourcePopup());
   // The capture's start attempt holds live audio and goes on (owner decision
   // 2026-11-17). The picker closes now, once per start, returning focus to
   // its opener (the media button, or the playlist's add button); the close
@@ -2526,12 +2532,7 @@ export function initPlayerControls(): void {
   // person already closed, or is closing, is left to that close. The play tab
   // shows the share preparing until the attempt settles.
   _busScope.on('system-audio:start-captured', () => {
-    if (
-      !_mediaSourceCloseQueued &&
-      getUiElement('media-source-overlay')?.classList.contains('active')
-    ) {
-      closeMediaSourcePopup();
-    }
+    closeOpenMediaSourcePopup();
     refreshTrackTitle();
   });
   // The capture's start attempt ended. An ending before the capture held live

@@ -778,10 +778,10 @@ function isClosing(o: OverlayDef): boolean {
  * diagnostic/sync layers are created outside that registry, so include them
  * here as well. This keeps global gestures such as file drop from acting
  * through a visible overlay while leaving ordinary drawers (for example,
- * chat) interactive.
+ * chat) interactive. `except` names one overlay that the gesture belongs to.
  */
-export function isAnyOverlayShown(): boolean {
-  if (OVERLAYS.some(isShown)) return true;
+export function isAnyOverlayShown(except?: OverlayId): boolean {
+  if (OVERLAYS.some((o) => o.id !== except && isShown(o))) return true;
   if (document.querySelector('#chat-drawer.open[aria-modal="true"]')) return true;
   if (getUiElement('youtube-ios-sync-overlay')) return true;
   return document.querySelector('.debug-memory-overlay') !== null;

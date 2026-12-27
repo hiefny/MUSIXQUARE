@@ -11337,8 +11337,9 @@ function buildAdminMetricBuckets(rows: Record<string, unknown>[], nowMs: number)
   return { last24, previous24, last7, hourly, daily, daily30 };
 }
 
+/** The change in percent; null when there was nothing before to compare with. */
 function metricDelta(current: number, previous: number) {
-  if (!previous) return current ? 100 : 0;
+  if (!previous) return current ? null : 0;
   return Math.round(((current - previous) / previous) * 100);
 }
 
@@ -11589,8 +11590,14 @@ async function readAdminMetrics(env: AppEnv) {
   ]);
   const roomCount = buckets.last24.room_opened || 0;
   const guestCount = buckets.last24.guest_joined || 0;
+  const guestsPerRoom = roomCount ? Number((guestCount / roomCount).toFixed(2)) : 0;
+  const previousGuestsPerRoom = buckets.previous24.room_opened
+    ? Number(((buckets.previous24.guest_joined || 0) / buckets.previous24.room_opened).toFixed(2))
+    : 0;
   const authFailures =
     (buckets.last24.guest_auth_failed || 0) + (buckets.last24.guest_auth_timeout || 0);
+  const previousAuthFailures =
+    (buckets.previous24.guest_auth_failed || 0) + (buckets.previous24.guest_auth_timeout || 0);
 
   return {
     generatedAt: new Date(nowMs).toISOString(),
@@ -11613,20 +11620,16 @@ async function readAdminMetrics(env: AppEnv) {
       {
         key: 'guest_per_room',
         label: 'Guests per room',
-        value: roomCount ? Number((guestCount / roomCount).toFixed(2)) : 0,
-        previous: buckets.previous24.room_opened
-          ? Number(
-              ((buckets.previous24.guest_joined || 0) / buckets.previous24.room_opened).toFixed(2),
-            )
-          : 0,
+        value: guestsPerRoom,
+        previous: previousGuestsPerRoom,
+        delta: metricDelta(guestsPerRoom, previousGuestsPerRoom),
       },
       {
         key: 'auth_issues',
         label: 'Password issues',
         value: authFailures,
-        previous:
-          (buckets.previous24.guest_auth_failed || 0) +
-          (buckets.previous24.guest_auth_timeout || 0),
+        previous: previousAuthFailures,
+        delta: metricDelta(authFailures, previousAuthFailures),
       },
     ],
     accounts,
@@ -12983,7 +12986,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
             </svg>
           </button>
         </div>
-        <p class="status" data-login-status></p>
+        <p class="status" role="status" data-login-status></p>
         <button class="login-logout-retry" type="button" data-logout-retry hidden>Log out again</button>
       </form>
     </section>
@@ -13122,8 +13125,15 @@ function renderAdminPage(request: Request, env: AppEnv) {
         </section>
         <section class="metric-grid" data-metric-cards></section>
         <section class="panel">
-          <div class="panel-head">
-            <h2>Last 24 hours</h2>
+          <div class="panel-head lifetime-panel-head">
+            <div>
+              <h2>Last 24 hours</h2>
+              <p>The number on the right is rooms opened plus guest joins.</p>
+            </div>
+            <div class="lifetime-legend" aria-label="Chart legend">
+              <span class="is-rooms">Rooms opened</span>
+              <span class="is-guests">Guest joins</span>
+            </div>
           </div>
           <div class="chart" data-hourly-chart></div>
         </section>
@@ -13135,15 +13145,22 @@ function renderAdminPage(request: Request, env: AppEnv) {
           <div class="trend-list" data-daily-list></div>
         </section>
         <section class="panel">
-          <div class="panel-head">
-            <h2>Thirty day trend</h2>
-            <span>Days start at 00:00 UTC (09:00 in Korea)</span>
+          <div class="panel-head lifetime-panel-head">
+            <div>
+              <h2>Thirty day trend</h2>
+              <p>Days start at 00:00 UTC (09:00 in Korea)<span data-monthly-day></span></p>
+            </div>
+            <div class="lifetime-legend" aria-label="Chart legend">
+              <span class="is-rooms">Rooms opened</span>
+              <span class="is-guests">Guest joins</span>
+            </div>
           </div>
           <div class="spectrum-chart" data-monthly-chart></div>
         </section>
         <section class="panel compact">
           <div class="panel-head">
             <h2>Signals</h2>
+            <span>Last 24 hours</span>
           </div>
           <div class="signal-grid" data-signal-grid></div>
         </section>
@@ -13196,7 +13213,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
             <div class="pro-room-claim-row">
               <input type="text" readonly aria-label="Owner activation link" data-pro-room-claim-url>
               <button type="button" data-pro-room-claim-copy>Copy link</button>
-              <button class="is-secondary" type="button" aria-label="Dismiss activation link" data-pro-room-claim-dismiss>Dismiss</button>
+              <button class="is-secondary" type="button" aria-label="Dismiss link" data-pro-room-claim-dismiss>Dismiss</button>
             </div>
             <p>This one-time ownership credential exists only in this page's memory. Copy it privately; dismissing or leaving this page clears it.</p>
           </section>
@@ -13248,7 +13265,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
       </section>
       <section class="admin-view" data-admin-view="articles" hidden>
         <section class="article-management">
-          <p class="article-status" data-article-status>Loading articles...</p>
+          <p class="article-status" role="status" data-article-status>Loading articles...</p>
           <div class="article-list" data-article-list></div>
         </section>
       </section>
@@ -13274,7 +13291,7 @@ function renderAdminPage(request: Request, env: AppEnv) {
               <button type="submit" data-announcement-save>Save</button>
               <button type="button" data-announcement-clear>Clear</button>
             </div>
-            <p class="announcement-status" data-announcement-status>Loading announcement...</p>
+            <p class="announcement-status" role="status" data-announcement-status>Loading announcement...</p>
           </form>
           <article class="announcement-preview" data-announcement-preview hidden></article>
           <section class="announcement-history" aria-label="Announcement history">

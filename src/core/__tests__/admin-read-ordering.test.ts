@@ -48,6 +48,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin reads crossing a mutation', () => {
@@ -99,7 +100,7 @@ describe('admin reads crossing a mutation', () => {
       message.value = 'An unsaved draft worth keeping';
       document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
       await vi.waitFor(() =>
-        expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/^Updated /),
+        expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/updated /i),
       );
       expect(confirm).toHaveBeenCalledOnce();
       expect(confirm).toHaveBeenCalledWith(
@@ -170,7 +171,7 @@ describe('admin reads crossing a mutation', () => {
               }
               if (body.expectedRevision !== status.revision) {
                 return Response.json(
-                  { error: 'SERVICE_STATUS_REVISION_MISMATCH', serviceStatus: status },
+                  { error: 'SERVICE_STATUS_CONFLICT', serviceStatus: status },
                   { status: 409 },
                 );
               }
@@ -247,6 +248,78 @@ describe('admin reads crossing a mutation', () => {
     },
   );
 
+  it('says which lists were not read again because maintenance started', async () => {
+    installDom();
+    document.querySelector('[data-dashboard]')!.insertAdjacentHTML(
+      'afterbegin',
+      `<button data-service-status-trigger>Service status</button>
+       <button data-service-status-change>Change</button>
+       <div data-service-status-confirmation hidden>
+         <button data-service-status-confirm>Change</button></div>
+       <button data-admin-tab="translations">Translations</button>
+       <section data-admin-view="translations" hidden>
+         <p data-translation-status></p><div data-translation-list></div></section>
+       <p data-article-status></p>`,
+    );
+    const slow = ['/api/admin/pro-rooms', '/api/admin/announcement', '/api/admin/translations'];
+    const held: Array<ReturnType<typeof heldJson>> = [];
+    let hold = false;
+    const updatedAt = '2026-01-02T03:04:05.000Z';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = new URL(String(input), location.origin).pathname;
+        if (path === '/api/admin/session') return Response.json({ authenticated: true });
+        if (path === '/api/admin/service-status') {
+          const enabled = init?.method === 'POST';
+          return Response.json({
+            serviceStatus: { enabled, revision: Number(enabled), updatedAt },
+          });
+        }
+        const payload = {
+          generatedAt: updatedAt,
+          revision: 0,
+          announcement: {},
+          cards: [],
+          summary: {},
+          rooms: [],
+          campaigns: [],
+          articles: [],
+          suggestions: [],
+          nextCursor: null,
+        };
+        if (!hold || !slow.includes(path)) return Response.json(payload);
+        const answer = heldJson(payload, init?.signal);
+        held.push(answer);
+        return answer.response;
+      }),
+    );
+    window.eval(adminScript);
+    const header = document.querySelector<HTMLElement>('[data-updated-at]')!;
+    const article = document.querySelector<HTMLElement>('[data-article-status]')!;
+    const lines = ['pro-room-list', 'announcement', 'translation'].map((name) =>
+      document.querySelector<HTMLElement>(`[data-${name}-status]`)!,
+    );
+    await vi.waitFor(() => expect(header.textContent).toMatch(/ updated /));
+    document.querySelector<HTMLButtonElement>('[data-admin-tab="translations"]')!.click();
+    await vi.waitFor(() => expect(lines[2]!.textContent).toBe('No suggestions.'));
+
+    hold = true;
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    await vi.waitFor(() => expect(held).toHaveLength(3));
+    await vi.waitFor(() => expect(article.textContent).toBe('0 visible · 0 hidden'));
+    document.querySelector<HTMLButtonElement>('[data-service-status-change]')!.click();
+    document.querySelector<HTMLButtonElement>('[data-service-status-confirm]')!.click();
+    await vi.waitFor(() => expect(header.textContent).toMatch(/^Maintenance active since /));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect.soft(header.textContent).toMatch(/^Maintenance active since /);
+    expect
+      .soft(lines.map((line) => line.textContent))
+      .toEqual(Array(3).fill('Not refreshed: maintenance started.'));
+    // A list that had already answered is up to date.
+    expect(article.textContent).toBe('0 visible · 0 hidden');
+  });
+
   it('preserves new edits made after discard consent while service status is still loading', async () => {
     installDom();
     document
@@ -295,7 +368,7 @@ describe('admin reads crossing a mutation', () => {
     message.value = 'New edits after that consent';
     held!.finish();
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/^Updated /),
+      expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/ updated /),
     );
     expect(announcementReads).toBe(1);
     expect(message.value).toBe('New edits after that consent');
@@ -344,7 +417,7 @@ describe('admin reads crossing a mutation', () => {
       expect(button.getAttribute('aria-pressed')).toBe('true');
       held!.finish();
       await vi.waitFor(() =>
-        expect(document.querySelector('[data-updated-at]')!.textContent).toMatch(/^Updated /),
+        expect(document.querySelector('[data-updated-at]')!.textContent).toMatch(/ updated /),
       );
       expect(button.getAttribute('aria-pressed')).toBe('true');
       expect(document.querySelector<HTMLElement>(`[data-admin-view="${target}"]`)!.hidden).toBe(
@@ -420,7 +493,7 @@ describe('admin reads crossing a mutation', () => {
       held!.finish();
       await vi.waitFor(() =>
         expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(
-          /^(Updated |Maintenance active|Service status unavailable)/,
+          /( updated |Maintenance active|Service status unavailable)/,
         ),
       );
       expect(selected.getAttribute('aria-pressed')).toBe('true');

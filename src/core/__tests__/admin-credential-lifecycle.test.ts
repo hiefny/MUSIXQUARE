@@ -10,6 +10,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin API credential publication ownership', () => {

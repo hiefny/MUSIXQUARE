@@ -64,6 +64,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin maintenance status UI', () => {
@@ -142,7 +143,7 @@ describe('admin maintenance status UI', () => {
       }
       await vi.waitFor(() => expect(metricReads).toBeGreaterThan(initialMetricReads));
       await vi.waitFor(() =>
-        expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/^Updated /),
+        expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/ updated /),
       );
       expect(message.value).toBe('Keep these unsaved edits');
       expect(enabled.checked).toBe(false);
@@ -251,6 +252,42 @@ describe('admin maintenance status UI', () => {
     },
   );
 
+  it('says that a notice of the history has expired only when it has', async () => {
+    installDom();
+    document
+      .querySelector('[data-dashboard]')!
+      .insertAdjacentHTML('beforeend', '<div data-announcement-history-list></div>');
+    const at = (offsetMs: number) => new Date(Date.now() + offsetMs).toISOString();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input), location.origin).pathname;
+        if (path === '/api/admin/session') return Response.json({ authenticated: true });
+        if (path === '/api/admin/service-status')
+          return Response.json({ serviceStatus: { enabled: false, revision: 0 } });
+        if (path === '/api/admin/announcement') {
+          const over = { message: 'Over', enabled: false, expiresAt: at(-3_600_000) };
+          return Response.json({
+            generatedAt: at(0),
+            revision: 1,
+            active: false,
+            announcement: over,
+            history: [over, { ...over, expiresAt: at(3_600_000) }],
+          });
+        }
+        return Response.json({ ok: true, cards: [], summary: {} });
+      }),
+    );
+    window.eval(adminScript);
+    const status = document.querySelector<HTMLElement>('[data-announcement-status]')!;
+    await vi.waitFor(() => expect(status.textContent).toMatch(/^Disabled - expired /));
+    expect(
+      [...document.querySelectorAll('.announcement-history-meta small')].map(
+        (entry) => entry.textContent!.split(' ')[0],
+      ),
+    ).toEqual(['expired', 'expires']);
+  });
+
   it.each([
     ['ahead', 3 * 3_600_000],
     ['behind', -3 * 3_600_000],
@@ -294,7 +331,7 @@ describe('admin maintenance status UI', () => {
       await vi.advanceTimersByTimeAsync(7_000_000);
       expect(status.textContent).toMatch(/^Active - expires /);
       await vi.advanceTimersByTimeAsync(201_000);
-      expect(status.textContent).toMatch(/^Expired - expires /);
+      expect(status.textContent).toMatch(/^Expired - expired /);
       expect(tab.classList.contains('has-active-announcement')).toBe(false);
     },
   );
@@ -511,6 +548,26 @@ describe('admin maintenance status UI', () => {
       holdStatus = null;
       requested = [];
     });
+
+    it.each([
+      { enabled: true, opens: 'maintenance' },
+      { enabled: false, opens: 'articles' },
+    ])(
+      'opens $opens with Articles open before, maintenance: $enabled',
+      async ({ enabled, opens }) => {
+        status.enabled = enabled;
+        sessionStorage.setItem('mxqr-admin-tab', 'articles');
+        open();
+        await vi.waitFor(() =>
+          expect(updatedAt()).toMatch(
+            enabled ? /^Maintenance active since / : /^Articles updated /,
+          ),
+        );
+        expect(view(opens).hidden).toBe(false);
+        expect(requested.includes('/api/admin/articles')).toBe(!enabled);
+        expect(requested.includes('/api/admin/service-status/history')).toBe(enabled);
+      },
+    );
 
     it('opens the Maintenance tab and says why the other tabs are empty', async () => {
       open();
@@ -1054,7 +1111,7 @@ describe('admin maintenance status UI', () => {
       Response.json({ generatedAt: new Date().toISOString(), cards: [], summary: {} }),
     );
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/^Updated /),
+      expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/ updated /),
     );
     try {
       expect(confirm.disabled).toBe(true);

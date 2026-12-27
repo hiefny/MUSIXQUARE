@@ -162,7 +162,8 @@ describe('PRO grant campaign operator CLI', () => {
         },
       ],
     });
-    expect(createProGrantRoomLabel('asamo-0', '000100')).toBe('ASAMO 0 · 000100');
+    expect(createProGrantRoomLabel('Summer event', '000100')).toBe('Summer event · 000100');
+    expect(createProGrantRoomLabel('a'.repeat(100), '000100')).toHaveLength(64);
   });
 
   it('persists plaintext exclusively before mutation and prints only a secret-free summary', async () => {
@@ -266,6 +267,8 @@ describe('PRO grant campaign operator CLI', () => {
     expect(artifactPath).not.toBe('');
     const artifactText = readFileSync(artifactPath, 'utf8');
     expect(artifactText).toContain(issuedCode);
+    expect(provisionedRooms.get('000100').label).toBe('MUSIXQUARE 아사모 이벤트 · 000100');
+    expect(JSON.parse(artifactText).roomLabelPrefix).toBe('MUSIXQUARE 아사모 이벤트');
     expect(output).not.toContain(issuedCode);
     expect(output).not.toMatch(/MXQ-/);
     expect(client.request).toHaveBeenCalledTimes(7);
@@ -384,6 +387,69 @@ describe('PRO grant campaign operator CLI', () => {
     });
     expect(summary).toMatchObject({ replaySafe: true, voucherCount: 1 });
     expect(output).not.toContain(code);
+  });
+
+  it('continues a file of the admin page with the room label written in it', async () => {
+    const root = temporaryRoot();
+    const requestId = `batch_${'A'.repeat(22)}`;
+    const file = {
+      format: 'mxqr-pro-grant-vouchers-v1',
+      warning: 'secret',
+      exportedAt: '2026-08-08T00:00:00.000Z',
+      requestId,
+      campaign: {
+        slug: 'summer-1',
+        title: 'Summer event',
+        startsAt: 1_786_147_200_000,
+        endsAt: null,
+        perAccountLimit: 1,
+      },
+      pool: { firstRoomCode: '000200', lastRoomCode: '000200', roomCount: 1 },
+      roomLabelPrefix: 'Summer rooms',
+      vouchers: [{ roomCode: '000200', code: 'MXQ-01234-56789-ABCDE-FGHJK' }],
+    };
+    const artifact = reserveProGrantArtifact(root, null, 'summer-1', requestId);
+    artifact.write(file);
+    const rooms: any[] = [];
+    const client = {
+      request: vi.fn(async (path: string, options?: any) => {
+        if (path === '/api/admin/pro-rooms') {
+          if (!options?.body) return { rooms: [...rooms] };
+          const room = {
+            ...options.body,
+            roomGeneration: 0,
+            status: 'registered',
+            activationState: 'unactivated',
+          };
+          rooms.push(room);
+          return { room };
+        }
+        if (!path.endsWith('/vouchers')) return { campaign: { slug: 'summer-1' } };
+        const voucherId = `voucher_${'A'.repeat(22)}`;
+        return {
+          requestId,
+          campaign: { slug: 'summer-1' },
+          count: 1,
+          mappings: [{ voucherId, roomCode: '000200', roomGeneration: 0, status: 'available' }],
+        };
+      }),
+    };
+    await runProGrantCampaignCli({
+      argv: ['apply', '--artifact', artifact.path],
+      root,
+      client,
+      stdout: { write: () => {} },
+    });
+    expect(rooms.map((room) => room.label)).toEqual(['Summer rooms · 000200']);
+
+    for (const [name, wrong] of [
+      ['label', { roomLabelPrefix: '' }],
+      ['limit', { campaign: { ...file.campaign, perAccountLimit: 11 } }],
+    ] as const) {
+      const path = `release-artifacts/pro-grants/${name}.json`;
+      reserveProGrantArtifact(root, path, 'summer-1', requestId).write({ ...file, ...wrong });
+      expect(() => readProGrantArtifact(root, path)).toThrow(/does not match the v1 contract/);
+    }
   });
 
   it('refuses overwrite and paths outside the ignored release artifact boundary', () => {

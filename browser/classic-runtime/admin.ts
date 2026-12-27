@@ -66,7 +66,7 @@ interface ProGrantVoucherBatch {
   applied?: boolean;
   readonly campaign: {
     readonly endsAt: number | null;
-    readonly perAccountLimit: 1;
+    readonly perAccountLimit: number;
     readonly slug: string;
     readonly startsAt: number;
     readonly title: string;
@@ -252,7 +252,7 @@ interface AdminTranslationSuggestion {
 }
 
 interface AdminMetricCard {
-  readonly delta?: number;
+  readonly delta?: number | null;
   readonly label?: string;
   readonly value?: number | string;
 }
@@ -362,6 +362,12 @@ interface ProRoomActionResult {
   readonly isError: boolean;
 }
 
+interface ProRoomApiKeyDraft {
+  readonly label: string;
+  readonly preset: string;
+  readonly days: string;
+}
+
 type ProRoomApiRefresh = (message?: string, isError?: boolean, reload?: boolean) => Promise<void>;
 
 const ADMIN_SCRIPT_VERSION = '9.0.887';
@@ -391,6 +397,7 @@ const accountMetricsEl = document.querySelector<HTMLElement>('[data-account-metr
 const hourlyEl = document.querySelector<HTMLElement>('[data-hourly-chart]');
 const dailyEl = document.querySelector<HTMLElement>('[data-daily-list]');
 const monthlyEl = document.querySelector<HTMLElement>('[data-monthly-chart]');
+const monthlyDayEl = document.querySelector<HTMLElement>('[data-monthly-day]');
 const signalEl = document.querySelector<HTMLElement>('[data-signal-grid]');
 const lifetimeSinceEl = document.querySelector<HTMLElement>('[data-lifetime-since]');
 const lifetimeMetricsEl = document.querySelector<HTMLElement>('[data-lifetime-metrics]');
@@ -540,6 +547,9 @@ const logoutBtn = document.querySelector<HTMLButtonElement>('[data-logout]');
 const logoutRetryBtn = document.querySelector<HTMLButtonElement>('[data-logout-retry]');
 
 const formatter = new Intl.NumberFormat();
+// "1 room", "2 rooms"
+const formatCount = (count: number, noun: string): string =>
+  `${formatter.format(count)} ${noun}${count === 1 ? '' : 's'}`;
 const ADMIN_REQUEST_TIMEOUT_MS = 20_000;
 const ADMIN_RESPONSE_MAX_BYTES = 1_048_576;
 let proRoomsLoaded = false;
@@ -579,6 +589,10 @@ let statusNoteStateText = '';
 let pendingStatusNoteMutation: PendingAnnouncementMutation | null = null;
 let statusNoteMutationBusy = false;
 let statusNoteExpiryTimer: number | null = null;
+let activeAdminTab = 'operations';
+// When each tab last got its data. The header shows the time of the open one.
+const adminTabUpdatedAt = new Map<string, AdminTimestamp>();
+let shownAdminTabTime: string | null = null;
 let adminSessionEpoch = 0;
 let adminLogoutInFlight: Promise<void> | null = null;
 const adminRequestControllers = new Set<AbortController>();
@@ -591,6 +605,9 @@ const proRoomApiCache = new Map<string, AdminApiPayload>();
 const proRoomApiSecrets = new Map<string, DeveloperApiSecret>();
 const proRoomApiIssuanceOwners = new Map<string, symbol>();
 const proRoomApiRequestGenerations = new Map<string, number>();
+// Typed but not saved, by room and generation. The list rebuilds its forms.
+const proRoomLabelDrafts = new Map<string, string>();
+const proRoomApiKeyDrafts = new Map<string, ProRoomApiKeyDraft>();
 // By room number. Most room actions rebuild the list, which drops the row.
 const proRoomActionResults = new Map<string, ProRoomActionResult>();
 let proRoomDestroyDialogElements: ProRoomDestroyDialogElements | null = null;
@@ -605,6 +622,9 @@ let proGrantCampaignState: NormalizedProGrantCampaignEntry | null = null;
 let proGrantCampaigns: NormalizedProGrantCampaignEntry[] = [];
 let selectedProGrantCampaignSlug: string | null = null;
 let proGrantCampaignDraft: NormalizedProGrantCampaignEntry | null = null;
+// What the form was opened for. Its fields are kept until it opens for something
+// else, or until this is null.
+let proGrantCampaignFormEvent: NormalizedProGrantCampaignEntry | 'new' | null = null;
 let verifiedProGrantPool: VerifiedProGrantPool | null = null;
 let proGrantCampaignBusy = false;
 let proGrantCampaignLoadErrorShown = false;
@@ -624,6 +644,7 @@ let proGrantCampaignImportInput: HTMLInputElement | null = null;
 let proGrantCampaignFormEl: HTMLFormElement | null = null;
 let proGrantCampaignFormStatusEl: HTMLElement | null = null;
 let proGrantCampaignFormCancelBtn: HTMLButtonElement | null = null;
+let proGrantCampaignEditBtn: HTMLButtonElement | null = null;
 let proGrantCampaignVerifyBtn: HTMLButtonElement | null = null;
 let proGrantCampaignCreateBtn: HTMLButtonElement | null = null;
 let proGrantCampaignApplyBtn: HTMLButtonElement | null = null;
@@ -665,6 +686,12 @@ const PRO_GRANT_BATCH_REQUEST_ID_RE = /^batch_[A-Za-z0-9_-]{22}$/;
 const PRO_GRANT_VOUCHER_FILE_FORMAT = 'mxqr-pro-grant-vouchers-v1';
 const PRO_GRANT_VOUCHER_FILE_MAX_BYTES = 256 * 1024;
 const PRO_GRANT_ROOM_PROVISION_CONCURRENCY = 4;
+// The rules for a saved code file are the ones of scripts/pro-grant-campaign.mts,
+// so that a file from either tool can be finished with the other. A classic
+// script cannot import them.
+const PRO_GRANT_VOUCHER_FILE_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/u;
+const PRO_GRANT_VOUCHER_FILE_MAX_PER_ACCOUNT = 10;
+const PRO_GRANT_RANGE_HINT = 'Enter a first room code and room count.';
 const developerApiScopeLabels: Readonly<Record<string, string>> = Object.freeze({
   'room:read': 'Room',
   'playback:read': 'Playback read',
@@ -921,7 +948,7 @@ function createProGrantVoucherExport(
       title: config.campaign.title,
       startsAt: config.campaign.startsAt,
       endsAt: config.campaign.endsAt,
-      perAccountLimit: 1,
+      perAccountLimit: config.campaign.perAccountLimit,
     },
     pool: {
       firstRoomCode,
@@ -976,8 +1003,7 @@ function parseProGrantVoucherExport(value: unknown): ProGrantVoucherBatch {
   if (
     !objectHasOnlyKeys(campaign, ['slug', 'title', 'startsAt', 'endsAt', 'perAccountLimit']) ||
     typeof campaign.slug !== 'string' ||
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(campaign.slug || '') ||
-    campaign.slug.length > 63 ||
+    !PRO_GRANT_VOUCHER_FILE_SLUG_RE.test(campaign.slug) ||
     typeof campaign.title !== 'string' ||
     campaign.title.trim() !== campaign.title ||
     campaign.title.length < 1 ||
@@ -989,7 +1015,10 @@ function parseProGrantVoucherExport(value: unknown): ProGrantVoucherBatch {
       (typeof campaign.endsAt !== 'number' ||
         !Number.isSafeInteger(campaign.endsAt) ||
         campaign.endsAt <= campaign.startsAt)) ||
-    campaign.perAccountLimit !== 1
+    typeof campaign.perAccountLimit !== 'number' ||
+    !Number.isSafeInteger(campaign.perAccountLimit) ||
+    campaign.perAccountLimit < 1 ||
+    campaign.perAccountLimit > PRO_GRANT_VOUCHER_FILE_MAX_PER_ACCOUNT
   ) {
     throw new Error('The event details in the code file are invalid.');
   }
@@ -1018,18 +1047,17 @@ function parseProGrantVoucherExport(value: unknown): ProGrantVoucherBatch {
     seenCodes.add(voucher.code);
     return { roomCode: voucher.roomCode, code: voucher.code };
   });
-  const firstVoucher = vouchers[0];
-  if (!firstVoucher) throw new Error('Voucher file contains no vouchers.');
-  const roomCodes = campaignRoomCodesFromRange(firstVoucher.roomCode, vouchers.length);
-  if (vouchers.some((voucher, index) => voucher.roomCode !== roomCodes[index])) {
-    throw new Error('Room codes in the file must form a contiguous ascending range.');
-  }
+  // The rooms may have gaps and may be in any order.
+  const roomCodes = vouchers.map((voucher) => voucher.roomCode).sort();
+  const firstRoomCode = roomCodes[0];
+  const lastRoomCode = roomCodes.at(-1);
+  if (!firstRoomCode || !lastRoomCode) throw new Error('Voucher file contains no vouchers.');
   if (value.pool !== undefined) {
     const pool = value.pool;
     if (
       !objectHasOnlyKeys(pool, ['firstRoomCode', 'lastRoomCode', 'roomCount']) ||
-      pool.firstRoomCode !== roomCodes[0] ||
-      pool.lastRoomCode !== roomCodes.at(-1) ||
+      pool.firstRoomCode !== firstRoomCode ||
+      pool.lastRoomCode !== lastRoomCode ||
       pool.roomCount !== roomCodes.length
     ) {
       throw new Error('The room ranges in the code file do not match.');
@@ -1057,8 +1085,8 @@ function parseProGrantVoucherExport(value: unknown): ProGrantVoucherBatch {
       perAccountLimit: campaign.perAccountLimit,
     },
     pool: {
-      firstRoomCode: firstVoucher.roomCode,
-      lastRoomCode: vouchers.at(-1)?.roomCode ?? firstVoucher.roomCode,
+      firstRoomCode,
+      lastRoomCode,
       roomCount: roomCodes.length,
     },
     roomLabelPrefix,
@@ -1121,14 +1149,21 @@ async function importProGrantVoucherExport(file: File | null | undefined): Promi
     if (existingCampaign?.status && ['ended', 'revoked'].includes(existingCampaign.status)) {
       throw new Error('A code file cannot be imported into an event that has ended.');
     }
+    // The server refuses such a new event, but only after step 3 added its rooms.
+    if (!existing && batch.campaign.perAccountLimit !== 1) {
+      throw new Error(
+        'This event is not on the server yet, and a new event allows only 1 room per account.',
+      );
+    }
     if (!sameImportedCampaign(existing, batch.campaign)) {
       throw new Error('The event details stored on the server do not match the code file.');
     }
+    const roomCodes = batch.vouchers.map((voucher) => voucher.roomCode).sort();
     const existingRoomCodes = proGrantCampaignRoomCodes(existing);
     if (
       existingRoomCodes.length > 0 &&
-      (existingRoomCodes.length !== batch.vouchers.length ||
-        existingRoomCodes.some((roomCode, index) => roomCode !== batch.vouchers[index]?.roomCode))
+      (existingRoomCodes.length !== roomCodes.length ||
+        existingRoomCodes.some((roomCode, index) => roomCode !== roomCodes[index]))
     ) {
       throw new Error('The room range stored on the server does not match the code file.');
     }
@@ -1142,7 +1177,7 @@ async function importProGrantVoucherExport(file: File | null | undefined): Promi
       },
       counts: existing?.counts || {},
       pool: { ...batch.pool },
-      roomCodes: batch.vouchers.map((voucher) => voucher.roomCode),
+      roomCodes,
       roomLabelPrefix: batch.roomLabelPrefix,
       isDraft: true,
     };
@@ -1152,7 +1187,7 @@ async function importProGrantVoucherExport(file: File | null | undefined): Promi
     closeProGrantCampaignForm();
     renderProGrantCampaignState(proGrantCampaignDraft);
     setProGrantCampaignMessage(
-      `Loaded ${formatter.format(batch.vouchers.length)} codes for “${proGrantCampaignDisplayTitle(batch.campaign)}” into memory. You can safely continue the same batch at step 3.`,
+      `Loaded ${formatCount(batch.vouchers.length, 'code')} for “${proGrantCampaignDisplayTitle(batch.campaign)}” into memory. You can safely continue the same batch at step 3.`,
     );
   } finally {
     setProGrantCampaignBusy(false);
@@ -1402,7 +1437,7 @@ function mountProGrantCampaignPanel(): void {
           <input name="endsAt" type="datetime-local">
         </label>
       </div>
-      <p class="pro-grant-range-preview" data-pro-grant-range-preview>Enter a first room code and room count.</p>
+      <p class="pro-grant-range-preview" data-pro-grant-range-preview>${PRO_GRANT_RANGE_HINT}</p>
       <p class="pro-room-status" role="status" aria-live="polite" data-pro-grant-form-status></p>
       <button type="submit">Review event</button>
     </form>
@@ -1430,6 +1465,7 @@ function mountProGrantCampaignPanel(): void {
           <button class="is-secondary" type="button" data-pro-grant-verify>1. Verify room codes</button>
           <button type="button" data-pro-grant-create disabled>2. Create code file</button>
           <button type="button" data-pro-grant-apply disabled>3. Start event</button>
+          <button class="is-secondary" type="button" data-pro-grant-edit hidden>Edit details</button>
         </div>
         <div class="pro-grant-campaign-export" data-pro-grant-export hidden>
           <strong>Plaintext codes are held in this browser's memory.</strong>
@@ -1476,6 +1512,7 @@ function mountProGrantCampaignPanel(): void {
   proGrantCampaignFormCancelBtn = panel.querySelector<HTMLButtonElement>(
     '[data-pro-grant-form-cancel]',
   );
+  proGrantCampaignEditBtn = panel.querySelector<HTMLButtonElement>('[data-pro-grant-edit]');
   proGrantCampaignVerifyBtn = panel.querySelector<HTMLButtonElement>('[data-pro-grant-verify]');
   proGrantCampaignCreateBtn = panel.querySelector<HTMLButtonElement>('[data-pro-grant-create]');
   proGrantCampaignApplyBtn = panel.querySelector<HTMLButtonElement>('[data-pro-grant-apply]');
@@ -1679,7 +1716,7 @@ async function fetchJson(url: string, options: AdminFetchOptions = {}): Promise<
     if (!response.ok) {
       if (response.status === 401 && url !== '/api/admin/login') {
         showLogin(
-          isAnnouncementDraftUnsaved() || isStatusNoteDraftUnsaved()
+          isAnnouncementDraftUnsaved() || isStatusNoteDraftUnsaved() || proRoomLabelDrafts.size > 0
             ? 'Admin session expired. Your unsaved text is kept.'
             : 'Admin session expired.',
         );
@@ -1744,6 +1781,10 @@ function showLogin(
   proRoomApiCache.clear();
   proRoomApiRequestGenerations.clear();
   proRoomActionResults.clear();
+  if (discardDrafts) {
+    proRoomLabelDrafts.clear();
+    proRoomApiKeyDrafts.clear();
+  }
   proRoomsLoaded = false;
   proRoomsSnapshot = [];
   if (proRoomSearchEl) proRoomSearchEl.value = '';
@@ -1754,6 +1795,10 @@ function showLogin(
   proGrantCampaignDraft = null;
   verifiedProGrantPool = null;
   pendingProGrantVoucherExport = null;
+  if (discardDrafts && proGrantCampaignFormEl) {
+    proGrantCampaignFormEvent = null;
+    proGrantCampaignFormEl.hidden = true;
+  }
   renderProGrantCampaignState(null);
   articlesLoaded = false;
   translationsRequested = false;
@@ -1769,6 +1814,7 @@ function showLogin(
   if (translationCopy) translationCopy.value = '';
   document.querySelector<HTMLElement>('[data-translation-export-copy]')?.setAttribute('hidden', '');
   announcementLoaded = false;
+  adminTabUpdatedAt.clear();
   // A draft outlives a session that ended by itself. It keeps its baseline and
   // write fence, so it still conflicts if another session changed the notice.
   if (discardDrafts || !isAnnouncementDraftUnsaved()) {
@@ -1883,7 +1929,7 @@ function scheduleServiceStatusSettlement(status: ServiceStatusState): void {
       }
     } else if (!dashboard?.hidden) {
       refreshAllDashboardData().catch((error) => {
-        showAdminLineError(updatedAtEl, error, 'Refresh failed.');
+        showAdminLineError(updatedAtEl, error, 'Analytics refresh failed.');
       });
     }
   };
@@ -2089,18 +2135,18 @@ async function loadServiceStatus(
     throwIfAdminLoadStale(load);
     const status = normalizeServiceStatusPayload(payload);
     renderServiceStatus(status);
-    if (options.updateTimestamp !== false && updatedAtEl) {
-      const statusTime = status.enabled ? status.activatedAt || status.updatedAt : status.updatedAt;
-      const state = serviceStatusStateName(status);
+    const state = serviceStatusStateName(status);
+    if (state === 'operational') {
+      recordAdminTabUpdate('maintenance', payload.generatedAt, options.updateTimestamp !== false);
+    } else if (options.updateTimestamp !== false) {
+      const statusTime = status.activatedAt || status.updatedAt;
       setAdminLine(
         updatedAtEl,
         state === 'activating'
           ? 'Activating maintenance - background refresh in progress'
           : state === 'resuming'
             ? 'Resuming service - background refresh in progress'
-            : status.enabled
-              ? `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`
-              : `Updated ${formatAdminDateTime(payload.generatedAt || Date.now())}`,
+            : `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`,
       );
     }
     return status;
@@ -2288,7 +2334,11 @@ function appBuildFloorReportAge(floor: AppBuildFloorAdminState): string {
   if (floor.reportedAt === null) return '';
   // Server times on both sides, so the browser clock does not matter.
   const seconds = Math.max(0, Math.round((floor.generatedAt - floor.reportedAt) / 1_000));
-  return seconds < 120 ? `${seconds} s ago` : `${Math.round(seconds / 60)} min ago`;
+  if (seconds < 120) return `${seconds} s ago`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 120) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  return hours < 48 ? `${hours} h ago` : formatAdminDateTime(floor.reportedAt);
 }
 
 function setAppBuildFloorError(message: string): void {
@@ -2475,8 +2525,21 @@ async function lowerAppBuildFloor(): Promise<void> {
 }
 
 function abortNonStatusDashboardLoads(): void {
-  for (const key of ['metrics', 'pro-rooms', 'articles', 'announcement', 'translations']) {
-    adminLatestLoads.get(key)?.abort();
+  // The refresh that started them must not report the lists as read.
+  for (const key of ['dashboard', 'metrics']) adminLatestLoads.get(key)?.abort();
+  // Refresh does not read these lists again until the maintenance ends.
+  const lists: ReadonlyArray<readonly [string, HTMLElement | null]> = [
+    ['pro-rooms', proRoomListStatusEl],
+    ['articles', articleStatusEl],
+    ['announcement', announcementStatusEl],
+    ['translations', translationStatusEl],
+  ];
+  for (const [key, line] of lists) {
+    const load = adminLatestLoads.get(key);
+    if (!load) continue;
+    load.abort();
+    setAdminLine(line, 'Not refreshed: maintenance started.');
+    if (key === 'translations' && line) line.dataset.state = 'ready';
   }
 }
 
@@ -2555,7 +2618,6 @@ async function saveServiceStatus(): Promise<ServiceStatusState | undefined> {
     }
     if (
       (isAdminRequestFailure(error) && error.code === 'ADMIN_MUTATION_OUTCOME_UNKNOWN') ||
-      (error instanceof Error && error.message === 'SERVICE_STATUS_REVISION_MISMATCH') ||
       (error instanceof Error && error.message === 'SERVICE_STATUS_CONFLICT')
     ) {
       try {
@@ -2585,6 +2647,7 @@ async function saveServiceStatus(): Promise<ServiceStatusState | undefined> {
 }
 
 function formatDelta(value: unknown): string {
+  if (value === null) return 'New, none in previous 24h';
   if (typeof value !== 'number' || !Number.isFinite(value)) return '';
   if (value === 0) return 'same as previous 24h';
   return `${value > 0 ? '+' : ''}${value}% vs previous 24h`;
@@ -2614,6 +2677,22 @@ function formatAdminDateTime(value: AdminTimestamp): string {
     second: '2-digit',
     hour12: false,
   }).format(date);
+}
+
+// For a time that is stored by the hour: "Dec 25, 2026, 12:00–13:00".
+function formatAdminHour(value: AdminTimestamp): string {
+  if (!value) return '';
+  const start = new Date(value);
+  if (Number.isNaN(start.getTime())) return '';
+  const time = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+  const from = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    ...time,
+  }).format(start);
+  const end = new Date(start.getTime() + 3_600_000);
+  return `${from}–${new Intl.DateTimeFormat('en-US', time).format(end)}`;
 }
 
 function toDatetimeLocalValue(value: AdminTimestamp): string {
@@ -2686,11 +2765,8 @@ function adminErrorMessage(error: unknown, fallback: string): string {
   const message = error instanceof Error ? error.message : '';
   if (message === 'EXPIRES_AT_IN_PAST') return 'Expires must be in the future.';
   if (message === 'INVALID_EXPIRES_AT') return 'Use YYYY-MM-DD HH:MM for Expires.';
-  if (message === 'SERVICE_STATUS_REVISION_MISMATCH' || message === 'SERVICE_STATUS_CONFLICT') {
+  if (message === 'SERVICE_STATUS_CONFLICT') {
     return 'Service status changed in another session. The latest state has been loaded.';
-  }
-  if (message === 'SERVICE_STATUS_AUDIT_UNAVAILABLE') {
-    return 'The change was withheld because the service-status audit is unavailable.';
   }
   if (
     message === 'APP_BUILD_FLOOR_REVISION_CONFLICT' ||
@@ -2707,7 +2783,7 @@ function adminErrorMessage(error: unknown, fallback: string): string {
   if (message === 'SERVICE_CONTROL_HISTORY_UNAVAILABLE') {
     return 'History is temporarily unavailable. Try again.';
   }
-  if (message === 'SERVICE_STATUS_UNAVAILABLE' || message === 'SERVICE_CONTROL_UNAVAILABLE') {
+  if (message === 'SERVICE_CONTROL_UNAVAILABLE') {
     return 'Service status is temporarily unavailable.';
   }
   if (message === 'SERVICE_MAINTENANCE') return MAINTENANCE_UNAVAILABLE_MESSAGE;
@@ -2721,7 +2797,47 @@ function adminErrorMessage(error: unknown, fallback: string): string {
   if (message === 'PRO_ROOM_ADMIN_NOT_CONFIGURED')
     return 'PRO room administration is not configured.';
   if (message === 'PRO_ROOM_ADMIN_UNAVAILABLE') return 'The PRO room service is unavailable.';
+  if (message === 'PRO_ROOM_ADMIN_INVALID_RESPONSE') {
+    return 'The PRO room service gave an unexpected answer. Refresh to check the room before trying again.';
+  }
+  if (message === 'PRO_ROOM_REGISTRY_UNAVAILABLE') {
+    return 'The PRO room list is temporarily unavailable. Refresh to check the room before trying again.';
+  }
+  if (
+    message === 'PRO_ROOM_REGISTRATION_CONFLICT' ||
+    message === 'PRO_ROOM_STATE_CONFLICT' ||
+    message === 'PRO_ROOM_LABEL_CONFLICT'
+  ) {
+    return 'This room changed at the same time. Refresh to check it before trying again.';
+  }
+  if (message === 'PRO_ROOM_DECOMMISSION_IN_PROGRESS') {
+    return 'This room is still being deleted. Register its number again after that is done.';
+  }
   if (message === 'PRO_GRANT_UNAVAILABLE') return 'PRO events are temporarily unavailable.';
+  if (message === 'PRO_GRANT_ALLOCATION_RESERVED') {
+    return 'This room is reserved for a PRO event. The person who redeems its code becomes the owner.';
+  }
+  if (message === 'PRO_GRANT_ROOM_UNAVAILABLE') {
+    return 'A room of this event is in use or not registered. Check the room codes in step 1 again.';
+  }
+  if (message === 'PRO_GRANT_BATCH_UNAVAILABLE') {
+    return 'The server could not confirm the codes. Retry with the same code file; retrying is safe.';
+  }
+  if (message === 'CAMPAIGN_CONFLICT') {
+    return 'Another event with different details already uses this URL slug. Refresh to see it.';
+  }
+  if (message === 'CAMPAIGN_NOT_FOUND') {
+    return 'This event was not found. Refresh to see the current events.';
+  }
+  if (message === 'CAMPAIGN_NOT_MUTABLE') {
+    return 'This event has ended, so no codes can be added to it.';
+  }
+  if (message === 'CAMPAIGN_STATUS_TRANSITION_INVALID' || message === 'CAMPAIGN_STATUS_RACE') {
+    return 'The event has already changed or ended. Refresh to see its current state.';
+  }
+  if (message === 'CAMPAIGN_VOUCHERS_REQUIRED') {
+    return 'This event has no codes yet. Apply its code file before starting it.';
+  }
   if (message === 'PRO_ROOM_AUDIT_UNAVAILABLE') {
     return 'The action was withheld because the audit log is unavailable.';
   }
@@ -2762,6 +2878,12 @@ function adminErrorMessage(error: unknown, fallback: string): string {
   if (message === 'OWNER_TRANSFER_TARGET_UNAVAILABLE') {
     return 'That account is missing, disabled, incomplete, or being deleted.';
   }
+  if (message === 'ACCOUNT_PRO_ROOM_LIMIT_REACHED') {
+    return 'That account already has a PRO room. An account can own only one, so choose another account.';
+  }
+  if (message === 'ACCOUNT_STORE_UNAVAILABLE') {
+    return 'Accounts are temporarily unavailable. Try again.';
+  }
   if (message === 'PRO_ROOM_OWNER_TRANSFER_RECONCILIATION_REQUIRED') {
     return 'A transfer is already pending. The recipient must retry the same link, or wait for it to expire before issuing another.';
   }
@@ -2771,11 +2893,20 @@ function adminErrorMessage(error: unknown, fallback: string): string {
   if (message === 'PRO_ROOM_OWNER_RECOVERY_UNAVAILABLE') {
     return 'Recovery requires the same linked owner account. Use ownership transfer to assign a different or previously unlinked account.';
   }
-  if (message === 'PRO_ROOM_OWNERSHIP_RECOVERY_REQUIRED') {
+  if (
+    message === 'PRO_ROOM_OWNERSHIP_RECOVERY_REQUIRED' ||
+    message === 'ROOM_OWNER_TRANSFER_REQUIRED'
+  ) {
     return 'This room requires ownership recovery and cannot be resumed manually.';
   }
   if (message === 'DEVELOPER_API_ADMIN_NOT_CONFIGURED') {
     return 'Developer API key management is not configured.';
+  }
+  if (message === 'DEVELOPER_API_ADMIN_UNAVAILABLE') {
+    return 'API key management is temporarily unavailable. Try again.';
+  }
+  if (message === 'DEVELOPER_API_AUTHORITY_CHANGED') {
+    return 'The room changed while the key was being issued. Refresh and try again.';
   }
   if (message === 'DEVELOPER_API_ACTIVE_KEY_LIMIT') {
     return 'This room already has three active API keys. Revoke one before issuing another.';
@@ -2790,8 +2921,8 @@ function adminErrorMessage(error: unknown, fallback: string): string {
   if (message === 'DEVELOPER_API_AUDIT_UNAVAILABLE') {
     return 'The action was withheld because the API audit log is unavailable.';
   }
-  if (message === 'PRO_ROOM_NOT_ACTIVE') return 'Only an active room can be suspended.';
-  if (message === 'PRO_ROOM_NOT_SUSPENDED') return 'This room is already active.';
+  if (message === 'ROOM_NOT_ACTIVE') return 'Only an active room can be suspended.';
+  if (message === 'ROOM_NOT_SUSPENDED') return 'Only a suspended room can be resumed.';
   if (message === 'PRO_ROOM_SUSPENDED') {
     return 'This room is suspended. Resume it before issuing an API key or a link.';
   }
@@ -2807,6 +2938,16 @@ function adminErrorMessage(error: unknown, fallback: string): string {
   }
   if (message === 'REVISION_CONFLICT') {
     return 'This suggestion changed in another session. Check it again before you review it.';
+  }
+  if (message === 'SOURCE_CHANGED') {
+    return 'The source text changed, so this suggestion cannot be approved.';
+  }
+  if (message === 'SUGGESTION_CLOSED') return 'The contributor withdrew this suggestion.';
+  if (message === 'STALE_APPROVED_SUGGESTIONS') {
+    return 'The source text of an approved suggestion changed. Reject that suggestion, then export again.';
+  }
+  if (message === 'TRANSLATIONS_UNAVAILABLE') {
+    return 'Translation suggestions are temporarily unavailable.';
   }
   // A code without a sentence of its own follows the one written for the action.
   if (/^[A-Z][A-Z0-9_]+$/.test(message)) return `${fallback} (${message})`;
@@ -2830,10 +2971,11 @@ async function didAdminReloadFail(reload: Promise<unknown>): Promise<boolean> {
   }
 }
 
-// A load that a newer request replaced did not fail.
+// A load that a newer request replaced did not fail, and the line is about the
+// newer one by then.
 function showAdminLineError(line: HTMLElement | null, error: unknown, fallback: string): void {
-  const cancelled = isAdminRequestFailure(error) && error.code === 'ADMIN_REQUEST_CANCELLED';
-  setAdminLine(line, adminErrorMessage(error, fallback), !cancelled);
+  if (isAdminRequestFailure(error) && error.code === 'ADMIN_REQUEST_CANCELLED') return;
+  setAdminLine(line, adminErrorMessage(error, fallback), true);
 }
 
 function formatAnnouncementAction(action: unknown): string {
@@ -2850,6 +2992,24 @@ function announcementTitle(tab: string): string {
   if (tab === 'translations') return 'Translations';
   if (tab === 'announcements') return 'Announcements';
   return 'Analytics';
+}
+
+function showAdminTabTime(tab = activeAdminTab): boolean {
+  const updatedAt = adminTabUpdatedAt.get(tab);
+  if (!updatedAt) return false;
+  shownAdminTabTime = `${announcementTitle(tab)} updated ${formatAdminDateTime(updatedAt)}`;
+  setAdminLine(updatedAtEl, shownAdminTabTime);
+  return true;
+}
+
+// The header also reports errors, maintenance and running refreshes. An error
+// stays until the next refresh, and only a load that owns the line (`show`)
+// replaces the others.
+function recordAdminTabUpdate(tab: string, updatedAt: AdminTimestamp, show: boolean): void {
+  adminTabUpdatedAt.set(tab, updatedAt || Date.now());
+  if (updatedAtEl?.classList.contains('is-error')) return;
+  if (!show && updatedAtEl?.textContent !== shownAdminTabTime) return;
+  if (!showAdminTabTime()) showAdminTabTime(tab);
 }
 
 function normalizeProRoomCode(value: unknown): string | null {
@@ -3252,7 +3412,7 @@ function ensureProRoomDestroyDialog(): ProRoomDestroyDialogElements {
   const description = document.createElement('p');
   description.id = 'pro-room-destroy-description';
   description.textContent =
-    'This room incarnation, playlist, uploaded media, active sessions, owner access, and API keys will be permanently removed. Connected participants will be signed out. This deletion cannot be undone; after cleanup completes, an administrator may register the room number as a new room.';
+    'This room, its playlist, uploaded media, active sessions, owner access, and API keys will be permanently removed. Connected participants will be signed out. This deletion cannot be undone; after cleanup completes, an administrator may register the room number as a new room.';
   copy.append(eyebrow, title, description);
 
   const field = document.createElement('label');
@@ -4023,7 +4183,7 @@ function renderProRoomApiKey(
       ? `Expires ${expiresAt}`
       : 'Expiry unavailable';
   const lastUsed = document.createElement('small');
-  const lastUsedAt = formatAdminDateTime(key?.lastUsedAt ?? key?.lastUsedHour);
+  const lastUsedAt = formatAdminHour(key?.lastUsedAt ?? key?.lastUsedHour);
   lastUsed.textContent = lastUsedAt ? `Last used ${lastUsedAt}` : 'Not used yet';
   metadata.append(state, expiry, lastUsed);
 
@@ -4144,6 +4304,20 @@ function renderProRoomApiShell(roomCode: string, panel: HTMLElement): void {
   panel.append(head, form, status, list);
 }
 
+// A hover title does not show on a phone, so the reason stands below the button.
+function renderButtonReason(
+  button: HTMLButtonElement,
+  id: string,
+  text: string,
+): HTMLParagraphElement {
+  const reason = document.createElement('p');
+  reason.className = 'admin-button-reason';
+  reason.id = id;
+  reason.textContent = text;
+  button.setAttribute('aria-describedby', id);
+  return reason;
+}
+
 function renderProRoomApiPanel(
   roomCode: string,
   roomGeneration: number | null,
@@ -4243,12 +4417,29 @@ function renderProRoomApiPanel(
   issue.type = 'submit';
   issue.textContent = 'Issue API key';
   issue.disabled = !validRoomGeneration || activeCount >= maxActiveKeys || roomStatus !== 'active';
-  if (!validRoomGeneration) {
-    issue.title = 'Refresh the room list before issuing a key.';
-  } else if (roomStatus !== 'active') {
-    issue.title = 'Activate or resume this room before issuing a key.';
-  }
+  const issueReason = !validRoomGeneration
+    ? 'Refresh the room list before issuing a key.'
+    : roomStatus !== 'active'
+      ? 'Activate or resume this room before issuing a key.'
+      : activeCount >= maxActiveKeys
+        ? `${activeCount} of ${maxActiveKeys} keys are active. Revoke one to issue another.`
+        : '';
   form.append(labelField, accessField, expiryField, issue);
+  const draftKey = validRoomGeneration ? proRoomIncarnationKey(roomCode, roomGeneration) : null;
+  const draft = draftKey ? proRoomApiKeyDrafts.get(draftKey) : undefined;
+  if (draft) {
+    labelInput.value = draft.label;
+    accessSelect.value = draft.preset;
+    expirySelect.value = draft.days;
+  }
+  form.addEventListener('input', () => {
+    if (!draftKey) return;
+    proRoomApiKeyDrafts.set(draftKey, {
+      label: labelInput.value,
+      preset: accessSelect.value,
+      days: expirySelect.value,
+    });
+  });
   addAsyncAdminEventListener(form, 'submit', async (event) => {
     event.preventDefault();
     if (!validRoomGeneration || issue.disabled) return;
@@ -4303,6 +4494,7 @@ function renderProRoomApiPanel(
         keyId: typeof issued?.key?.keyId === 'string' ? issued.key.keyId : '',
       });
       form.reset();
+      proRoomApiKeyDrafts.delete(incarnationKey);
       await loadProRoomApiKeys(
         roomCode,
         roomGeneration,
@@ -4379,7 +4571,11 @@ function renderProRoomApiPanel(
     list.append(empty);
   }
 
-  panel.append(head, renderProRoomApiSecret(roomCode, roomGeneration), form, status, list);
+  panel.append(head, renderProRoomApiSecret(roomCode, roomGeneration), form);
+  if (issueReason) {
+    panel.append(renderButtonReason(issue, `pro-room-${roomCode}-key-reason`, issueReason));
+  }
+  panel.append(status, list);
 }
 
 async function loadProRoomApiKeys(
@@ -4450,6 +4646,7 @@ function renderProRoomLabelEditor(
   roomCode: string,
   roomGeneration: number,
 ): HTMLElement {
+  const incarnationKey = proRoomIncarnationKey(roomCode, roomGeneration) ?? '';
   const form = document.createElement('form');
   form.className = 'pro-room-label-form';
   form.dataset.proRoomLabelForm = roomCode;
@@ -4460,7 +4657,7 @@ function renderProRoomLabelEditor(
   title.textContent = 'Room label';
   const input = document.createElement('input');
   input.name = 'label';
-  input.value = String(room?.label || '');
+  input.value = proRoomLabelDrafts.get(incarnationKey) ?? String(room?.label || '');
   input.maxLength = 64;
   input.autocomplete = 'off';
   input.required = true;
@@ -4482,7 +4679,12 @@ function renderProRoomLabelEditor(
     save.disabled =
       !nextLabel || nextLabel.length > 64 || nextLabel === String(room?.label || '').trim();
   };
-  input.addEventListener('input', syncSaveState);
+  syncSaveState();
+  input.addEventListener('input', () => {
+    if (input.value === String(room?.label || '')) proRoomLabelDrafts.delete(incarnationKey);
+    else proRoomLabelDrafts.set(incarnationKey, input.value);
+    syncSaveState();
+  });
   addAsyncAdminEventListener(form, 'submit', async (event) => {
     event.preventDefault();
     const nextLabel = input.value.trim();
@@ -4507,6 +4709,7 @@ function renderProRoomLabelEditor(
       }
       room.label = payload.label.trim();
       input.value = room.label;
+      proRoomLabelDrafts.delete(incarnationKey);
       const summaryLabel = form
         .closest('[data-pro-room-item]')
         ?.querySelector('[data-pro-room-label-value]');
@@ -4517,6 +4720,8 @@ function renderProRoomLabelEditor(
       status.textContent = adminErrorMessage(error, 'Room label could not be saved.');
       status.classList.add('is-error');
       if (isProRoomGenerationMismatchError(error)) {
+        // The reload replaces this form; the line of the room stays.
+        setProRoomActionFailure(roomCode, roomGeneration, error, 'Room label could not be saved.');
         loadProRooms({ updateTimestamp: false }).catch(() => {});
       }
     } finally {
@@ -4565,7 +4770,7 @@ function renderProRoomActions(
     message.textContent =
       rawStatus === 'decommissioning'
         ? 'The room is closed while the final storage sweep completes.'
-        : 'This room incarnation is permanently deleted. An administrator may register the room number as a new room.';
+        : 'This room is permanently deleted. An administrator may register the room number as a new room.';
     section.append(heading, message);
     return section;
   }
@@ -4584,6 +4789,7 @@ function renderProRoomActions(
 
   const activation = document.createElement('button');
   activation.type = 'button';
+  let activationReason = '';
   if (rawStatus === 'provisioning') {
     activation.textContent = 'Retry provisioning';
     addAsyncAdminEventListener(activation, 'click', async () => {
@@ -4609,7 +4815,7 @@ function renderProRoomActions(
     activation.textContent = issuedOwnerRecoveryLinks.has(incarnationKey)
       ? 'Issue another owner recovery link'
       : 'Issue owner recovery link';
-    activation.title =
+    activationReason =
       'Recovery works only for the same account already linked as owner. To assign a different or previously unlinked account, use ownership transfer.';
     addAsyncAdminEventListener(activation, 'click', async () => {
       activation.disabled = true;
@@ -4646,7 +4852,7 @@ function renderProRoomActions(
     );
   } else if (rawStatus === 'active') {
     activation.textContent = 'Owner status unavailable';
-    activation.title = 'Refresh the room list before issuing an owner-authority link.';
+    activationReason = 'Refresh the room list before issuing an owner-authority link.';
     activation.disabled = true;
   } else if (
     rawStatus === 'suspended' &&
@@ -4659,12 +4865,13 @@ function renderProRoomActions(
     activation.addEventListener('click', () =>
       openProRoomTransferDialog(roomCode, roomGeneration, activation),
     );
+  } else if (rawStatus === 'suspended') {
+    // Only an activated room can be suspended, so it needs no activation link.
+    activation.hidden = true;
   } else {
     activation.textContent = issuedActivationLinks.has(incarnationKey)
       ? 'Reissue activation link'
       : 'Issue activation link';
-    activation.disabled = rawStatus === 'suspended';
-    if (rawStatus === 'suspended') activation.title = 'Resume the room before issuing a link.';
     addAsyncAdminEventListener(activation, 'click', async () => {
       activation.disabled = true;
       activation.textContent = 'Issuing...';
@@ -4750,6 +4957,11 @@ function renderProRoomActions(
   section.append(heading);
   if (labelEditor) section.append(labelEditor);
   section.append(actions);
+  if (activationReason) {
+    section.append(
+      renderButtonReason(activation, `pro-room-${roomCode}-link-reason`, activationReason),
+    );
+  }
   return section;
 }
 
@@ -4768,7 +4980,7 @@ function renderProRoomDangerZone(
     rawStatus === 'decommissioning'
       ? 'Access is blocked. Uploaded media is being swept after old upload links expire.'
       : rawStatus === 'decommissioned'
-        ? 'This room incarnation and its API access were permanently removed. The room number may be registered as a new room.'
+        ? 'This room and its API access were permanently removed. The room number may be registered as a new room.'
         : 'Permanently remove this room, its uploaded media, access, and API keys.';
   copy.append(heading, description);
   if (rawStatus === 'decommissioning' || rawStatus === 'decommissioned') {
@@ -4923,6 +5135,7 @@ function renderProRoomRow(room: ProRoomRecord): HTMLDetailsElement | null {
   expanded.append(controls, ownerRepair, apiPanel, dangerZone);
   item.append(summary, expanded);
   showProRoomActionResult(item, roomCode);
+  // Also runs for a row that is created open, which is when its keys load.
   item.addEventListener('toggle', () => {
     if (item.open) {
       expandedProRooms.add(roomCode);
@@ -4971,6 +5184,8 @@ function renderProRooms(payload: AdminApiPayload): void {
     proRoomApiSecrets,
     proRoomApiIssuanceOwners,
     proRoomApiRequestGenerations,
+    proRoomLabelDrafts,
+    proRoomApiKeyDrafts,
   ]) {
     for (const incarnationKey of collection.keys()) {
       if (!currentIncarnations.has(incarnationKey)) collection.delete(incarnationKey);
@@ -4989,30 +5204,13 @@ function renderProRooms(payload: AdminApiPayload): void {
   setAdminLine(
     proRoomListStatusEl,
     query
-      ? `${formatter.format(rooms.length)} of ${formatter.format(allRooms.length)} rooms`
-      : `${formatter.format(allRooms.length)} rooms`,
+      ? `${formatter.format(rooms.length)} of ${formatCount(allRooms.length, 'room')}`
+      : formatCount(allRooms.length, 'room'),
   );
   if (!proRoomListEl) return;
   const rows = rooms.map(renderProRoomRow).filter((row): row is HTMLDetailsElement => row !== null);
   if (rows.length) {
     proRoomListEl.replaceChildren(...rows);
-    for (const row of rows) {
-      if (!row.open) continue;
-      const roomCode = row.dataset.proRoomItem;
-      const room = rooms.find((candidate) => candidate?.roomCode === roomCode);
-      const panel = row.querySelector<HTMLElement>('[data-pro-room-api-panel]');
-      const rawStatus = proRoomRawStatus(room);
-      const roomGeneration = normalizeProRoomGeneration(room?.roomGeneration);
-      if (
-        roomCode &&
-        roomGeneration !== null &&
-        panel &&
-        rawStatus !== 'decommissioning' &&
-        rawStatus !== 'decommissioned'
-      ) {
-        loadProRoomApiKeys(roomCode, roomGeneration, rawStatus, panel).catch(() => {});
-      }
-    }
     return;
   }
   const empty = document.createElement('p');
@@ -5044,6 +5242,13 @@ async function reloadProGrantCampaignsAfterChange(done: string): Promise<void> {
   );
   // The next load that works clears the message.
   proGrantCampaignLoadErrorShown = true;
+}
+
+// Starting an event before its start time only schedules it.
+function isProGrantCampaignStartAhead(
+  campaign: { readonly startsAt?: AdminTimestamp } | null | undefined,
+): boolean {
+  return (normalizeCampaignTimestamp(campaign?.startsAt) ?? 0) > Date.now();
 }
 
 // Events from an earlier answer stay in the list when a later load fails.
@@ -5183,6 +5388,7 @@ function setProGrantCampaignBusy(busy: boolean): void {
   for (const button of [
     proGrantCampaignNewBtn,
     proGrantCampaignImportBtn,
+    proGrantCampaignEditBtn,
     proGrantCampaignVerifyBtn,
     proGrantCampaignCreateBtn,
     proGrantCampaignApplyBtn,
@@ -5267,11 +5473,11 @@ function renderProGrantCampaignState(payload: NormalizedProGrantCampaignEntry | 
       const rooms = config?.roomCodes || [];
       const roomRange =
         rooms.length > 0
-          ? `${rooms[0]}–${rooms.at(-1)} · ${formatter.format(rooms.length)} rooms`
+          ? `${rooms[0]}–${rooms.at(-1)} · ${formatCount(rooms.length, 'room')}`
           : 'Room range unavailable';
       const starts = normalizeCampaignTimestamp(campaign.startsAt);
       const ends = normalizeCampaignTimestamp(campaign.endsAt);
-      proGrantCampaignMetaEl.textContent = `${campaign.slug} · ${roomRange} · 1 per account · ${
+      proGrantCampaignMetaEl.textContent = `${campaign.slug} · ${roomRange} · ${config?.campaign.perAccountLimit ?? 1} per account · ${
         starts ? formatAdminDateTime(starts) : 'Start time unset'
       }${ends ? `–${formatAdminDateTime(ends)}` : '–Manual end'}`;
     }
@@ -5315,7 +5521,11 @@ function renderProGrantCampaignState(payload: NormalizedProGrantCampaignEntry | 
   if (proGrantCampaignApplyBtn) {
     proGrantCampaignApplyBtn.disabled =
       proGrantCampaignBusy || !hasExactPendingBatch || pendingApplied;
-    proGrantCampaignApplyBtn.textContent = pendingApplied ? '3. Event started' : '3. Start event';
+    proGrantCampaignApplyBtn.textContent = !pendingApplied
+      ? '3. Start event'
+      : isProGrantCampaignStartAhead(campaign)
+        ? '3. Event scheduled'
+        : '3. Event started';
   }
   if (proGrantCampaignVerifyBtn) {
     proGrantCampaignVerifyBtn.disabled = proGrantCampaignBusy || !campaign || issuanceClosed;
@@ -5345,11 +5555,19 @@ function renderProGrantCampaignState(payload: NormalizedProGrantCampaignEntry | 
   if (proGrantCampaignExportEl) proGrantCampaignExportEl.hidden = !hasExactPendingBatch;
   if (proGrantCampaignDownloadBtn) proGrantCampaignDownloadBtn.disabled = proGrantCampaignBusy;
   if (proGrantCampaignCopyBtn) proGrantCampaignCopyBtn.disabled = proGrantCampaignBusy;
+  // Both stay on while a code file waits, and say so when pressed.
   if (proGrantCampaignNewBtn) {
-    proGrantCampaignNewBtn.disabled = proGrantCampaignBusy || hasUnappliedBatch || !campaignsKnown;
+    proGrantCampaignNewBtn.disabled = proGrantCampaignBusy || !campaignsKnown;
   }
-  if (proGrantCampaignImportBtn) {
-    proGrantCampaignImportBtn.disabled = proGrantCampaignBusy || hasUnappliedBatch;
+  if (proGrantCampaignImportBtn) proGrantCampaignImportBtn.disabled = proGrantCampaignBusy;
+  if (proGrantCampaignEditBtn) {
+    // A code file fixes the address, times, and rooms of its event.
+    proGrantCampaignEditBtn.hidden =
+      !entry ||
+      entry !== proGrantCampaignDraft ||
+      hasUnappliedBatch ||
+      proGrantCampaigns.some((saved) => (saved.campaign || saved).slug === campaign?.slug);
+    proGrantCampaignEditBtn.disabled = proGrantCampaignBusy;
   }
   renderProGrantCampaignList();
 }
@@ -5384,11 +5602,7 @@ async function loadProGrantCampaignStatus(): Promise<NormalizedProGrantCampaignE
         entries = legacy?.campaign ? normalizeProGrantCampaignEntries({ campaigns: [legacy] }) : [];
         if (entries === null) entries = [];
       } catch (error) {
-        if (
-          (isAdminRequestFailure(error) && error.status === 404) ||
-          (error instanceof Error && error.message === 'PRO_GRANT_CAMPAIGN_NOT_FOUND')
-        )
-          entries = [];
+        if (isAdminRequestFailure(error) && error.status === 404) entries = [];
         else throw error;
       }
     }
@@ -5445,7 +5659,7 @@ function campaignMutationBody(config: ProGrantConfig, dryRun: boolean) {
     title: config.campaign.title,
     startsAt: config.campaign.startsAt,
     endsAt: config.campaign.endsAt,
-    perAccountLimit: 1,
+    perAccountLimit: config.campaign.perAccountLimit,
     dryRun,
   };
 }
@@ -5460,6 +5674,12 @@ function findProGrantCampaignOverlap(config: ProGrantConfig | null) {
     if (overlap) return { roomCode: overlap, campaign };
   }
   return null;
+}
+
+function describeUnavailableProGrantRooms(inventory: ProGrantInventory): string {
+  const first = inventory.unavailable[0];
+  if (!first) throw new Error('PRO room inventory is invalid.');
+  return `${formatCount(inventory.unavailable.length, 'room')} ${inventory.unavailable.length === 1 ? 'is' : 'are'} unavailable. ${first.roomCode} state: ${first.status}/${first.activationState}.`;
 }
 
 async function verifyProGrantCampaignPool(): Promise<void> {
@@ -5490,12 +5710,8 @@ async function verifyProGrantCampaignPool(): Promise<void> {
     });
     const inventory = await loadProGrantRoomInventory(config.roomCodes);
     if (inventory.unavailable.length > 0) {
-      const first = inventory.unavailable[0];
-      if (!first) throw new Error('PRO room inventory is invalid.');
-      setProGrantCampaignMessage(
-        `${formatter.format(inventory.unavailable.length)} rooms are unavailable. ${first.roomCode} state: ${first.status}/${first.activationState}.`,
-        true,
-      );
+      verifiedProGrantPool = null;
+      setProGrantCampaignMessage(describeUnavailableProGrantRooms(inventory), true);
       return;
     }
     verifiedProGrantPool = {
@@ -5505,8 +5721,10 @@ async function verifyProGrantCampaignPool(): Promise<void> {
     };
     setProGrantCampaignMessage(
       inventory.needsProvisioning.length > 0
-        ? `${formatter.format(inventory.needsProvisioning.length)} rooms will be provisioned during the apply step. Save the code file first.`
-        : `All ${formatter.format(config.roomCodes.length)} rooms are prepared and inactive.`,
+        ? `${formatCount(inventory.needsProvisioning.length, 'room')} will be provisioned during the apply step. Save the code file first.`
+        : config.roomCodes.length === 1
+          ? 'The room is prepared and inactive.'
+          : `All ${formatter.format(config.roomCodes.length)} rooms are prepared and inactive.`,
     );
   } catch (error) {
     verifiedProGrantPool = null;
@@ -5594,10 +5812,14 @@ async function applyPendingProGrantVoucherBatch(): Promise<void> {
       );
     }
     const provisioning = await provisionProGrantRoomPool(config);
-    await fetchJson('/api/admin/pro-grants/campaigns', {
-      method: 'POST',
-      body: JSON.stringify(campaignMutationBody(config, false)),
-    });
+    // Rooms in use allow only the replay of a batch the server already has. Its
+    // event exists, so a missing one must not be created without codes.
+    if (!provisioning.replayOnly) {
+      await fetchJson('/api/admin/pro-grants/campaigns', {
+        method: 'POST',
+        body: JSON.stringify(campaignMutationBody(config, false)),
+      });
+    }
     const confirmation = await fetchJson(
       `/api/admin/pro-grants/campaigns/${encodeURIComponent(batch.campaign.slug)}/vouchers`,
       {
@@ -5608,7 +5830,16 @@ async function applyPendingProGrantVoucherBatch(): Promise<void> {
           vouchers: batch.vouchers,
         }),
       },
-    );
+    ).catch((error: unknown) => {
+      const code = error instanceof Error ? error.message : '';
+      if (
+        provisioning.replayOnly &&
+        ['CAMPAIGN_NOT_FOUND', 'PRO_GRANT_ROOM_UNAVAILABLE'].includes(code)
+      ) {
+        throw new Error(describeUnavailableProGrantRooms(provisioning.inventory), { cause: error });
+      }
+      throw error;
+    });
     assertSecretFreeProGrantConfirmation(confirmation, batch, provisioning.inventory);
     if (provisioning.replayOnly && confirmation.replayed !== true) {
       throw new Error('Unavailable rooms may only be accepted for an exact existing batch replay.');
@@ -5629,7 +5860,7 @@ async function applyPendingProGrantVoucherBatch(): Promise<void> {
     await reloadProGrantCampaignsAfterChange(
       confirmation.replayed
         ? 'The existing batch is an exact match. No new codes were created.'
-        : `${formatter.format(batch.vouchers.length)} codes were applied. Keep the downloaded file secure.`,
+        : `${formatCount(batch.vouchers.length, 'code')} ${batch.vouchers.length === 1 ? 'was' : 'were'} applied. Keep the downloaded file secure.`,
     );
   } catch (error) {
     setProGrantCampaignMessage(
@@ -5685,13 +5916,16 @@ async function setProGrantCampaignOperationalStatus(
     );
     if (!confirmed) return;
   }
+  const starting = campaign.status === 'draft';
   setProGrantCampaignBusy(true);
   setProGrantCampaignMessage(
     status === 'paused'
       ? 'Pausing the event...'
       : status === 'ended'
         ? 'Ending the event...'
-        : 'Resuming the event...',
+        : starting
+          ? 'Starting the event...'
+          : 'Resuming the event...',
   );
   try {
     await fetchJson(`/api/admin/pro-grants/campaigns/${encodeURIComponent(campaign.slug)}/status`, {
@@ -5703,7 +5937,11 @@ async function setProGrantCampaignOperationalStatus(
         ? 'The event is paused.'
         : status === 'ended'
           ? 'The event has ended. Unused codes are preserved.'
-          : 'The event has resumed.',
+          : !starting
+            ? 'The event has resumed.'
+            : isProGrantCampaignStartAhead(campaign)
+              ? 'The event is scheduled.'
+              : 'The event has started.',
     );
   } finally {
     setProGrantCampaignBusy(false);
@@ -5719,7 +5957,7 @@ async function revokeProGrantCampaign(): Promise<void> {
   // Revoking also ends an event that is still open.
   const endsEvent = campaign.status !== 'ended';
   const confirmed = window.confirm(
-    `Permanently revoke ${formatter.format(available)} unused codes for “${proGrantCampaignDisplayTitle(campaign)}”?\n\nThis cannot be undone. ${endsEvent ? 'The event also ends, and an ended event cannot be restarted. ' : ''}Redeemed codes and granted PRO rooms are unchanged.`,
+    `Permanently revoke ${formatCount(available, 'unused code')} for “${proGrantCampaignDisplayTitle(campaign)}”?\n\nThis cannot be undone. ${endsEvent ? 'The event also ends, and an ended event cannot be restarted. ' : ''}Redeemed codes and granted PRO rooms are unchanged.`,
   );
   if (!confirmed) return;
   setProGrantCampaignBusy(true);
@@ -5765,14 +6003,18 @@ function updateProGrantCampaignFormPreview(): void {
     setPreviewText(slugPreview, slug ? proGrantCampaignPublicPath(slug).slice(8, -1) : 'event');
   const rangePreview = proGrantCampaignFormEl.querySelector('[data-pro-grant-range-preview]');
   if (!rangePreview) return;
+  const startCode = formControlValue(proGrantCampaignFormEl, 'roomStartCode');
+  const roomCount = formControlValue(proGrantCampaignFormEl, 'roomCount');
+  if (startCode.replace(/\D/gu, '').length < 6 || !roomCount) {
+    setPreviewText(rangePreview, PRO_GRANT_RANGE_HINT);
+    rangePreview.classList.remove('is-error');
+    return;
+  }
   try {
-    const roomCodes = campaignRoomCodesFromRange(
-      formControlValue(proGrantCampaignFormEl, 'roomStartCode'),
-      Number(formControlValue(proGrantCampaignFormEl, 'roomCount')),
-    );
+    const roomCodes = campaignRoomCodesFromRange(startCode, Number(roomCount));
     setPreviewText(
       rangePreview,
-      `${roomCodes[0]}–${roomCodes.at(-1)} · ${formatter.format(roomCodes.length)} rooms · 1 per account`,
+      `${roomCodes[0]}–${roomCodes.at(-1)} · ${formatCount(roomCodes.length, 'room')} · 1 per account`,
     );
     rangePreview.classList.remove('is-error');
   } catch (error) {
@@ -5781,38 +6023,72 @@ function updateProGrantCampaignFormPreview(): void {
   }
 }
 
-function openProGrantCampaignForm(): void {
-  if (!proGrantCampaignFormEl) return;
-  if (pendingProGrantVoucherExport && pendingProGrantVoucherExport.applied !== true) {
-    selectedProGrantCampaignSlug = pendingProGrantVoucherExport.campaign.slug;
-    proGrantCampaignState = selectedProGrantCampaign();
-    renderProGrantCampaignState(proGrantCampaignState);
-    setProGrantCampaignMessage(
-      `A code file for “${proGrantCampaignDisplayTitle(pendingProGrantVoucherExport.campaign)}” is waiting to be applied. Start that event first, or leave the page to discard it.`,
-      true,
-    );
-    return;
+function waitingProGrantCodeFileMessage(batch: ProGrantVoucherBatch): string {
+  return `A code file for “${proGrantCampaignDisplayTitle(batch.campaign)}” is waiting to be applied. Start that event first, or leave the page to discard it.`;
+}
+
+/** Shows the event of a code file that waits, because no other may start before it. */
+function showWaitingProGrantCodeFile(): boolean {
+  const batch = pendingProGrantVoucherExport;
+  if (!batch || batch.applied === true) return false;
+  selectedProGrantCampaignSlug = batch.campaign.slug;
+  proGrantCampaignState = selectedProGrantCampaign();
+  renderProGrantCampaignState(proGrantCampaignState);
+  setProGrantCampaignMessage(waitingProGrantCodeFileMessage(batch), true);
+  proGrantCampaignStatusEl?.scrollIntoView?.({ block: 'nearest' });
+  return true;
+}
+
+function fillProGrantCampaignForm(
+  form: HTMLFormElement,
+  event: NormalizedProGrantCampaignEntry | 'new',
+): void {
+  form.reset();
+  const values: Record<string, string> =
+    event === 'new'
+      ? { startsAt: formatCampaignLocalDateTime(Date.now()) }
+      : {
+          title: event.campaign.title,
+          slug: event.campaign.slug,
+          roomStartCode: event.campaign.roomStartCode ?? '',
+          roomCount: String(event.campaign.roomCount ?? ''),
+          startsAt: formatCampaignLocalDateTime(event.campaign.startsAt),
+          endsAt: formatCampaignLocalDateTime(event.campaign.endsAt),
+        };
+  for (const [name, value] of Object.entries(values)) {
+    const control = form.elements.namedItem(name);
+    if (control && 'value' in control) control.value = value;
   }
+}
+
+function openProGrantCampaignForm(event: NormalizedProGrantCampaignEntry | 'new'): void {
+  if (!proGrantCampaignFormEl || showWaitingProGrantCodeFile()) return;
   if (pendingProGrantVoucherExport?.applied === true) {
     pendingProGrantVoucherExport = null;
     renderProGrantCampaignState(proGrantCampaignState);
   }
-  proGrantCampaignFormEl.reset();
+  if (event !== 'new') {
+    verifiedProGrantPool = null;
+    renderProGrantCampaignState(proGrantCampaignState);
+  }
+  if (proGrantCampaignFormEvent !== event) {
+    fillProGrantCampaignForm(proGrantCampaignFormEl, event);
+    proGrantCampaignFormEvent = event;
+  }
   setProGrantCampaignFormError('');
   proGrantCampaignFormEl.hidden = false;
-  const startsAt = proGrantCampaignFormEl.elements.namedItem('startsAt');
-  if (startsAt && 'value' in startsAt && !startsAt.value) {
-    startsAt.value = formatCampaignLocalDateTime(Date.now());
-  }
   updateProGrantCampaignFormPreview();
   focusFormControl(proGrantCampaignFormEl, 'input[name="title"]');
 }
 
+// The fields keep their values for the next opening.
 function closeProGrantCampaignForm(): void {
   if (!proGrantCampaignFormEl) return;
   proGrantCampaignFormEl.hidden = true;
   setProGrantCampaignFormError('');
-  proGrantCampaignNewBtn?.focus();
+  const isEdit = proGrantCampaignFormEvent !== null && proGrantCampaignFormEvent !== 'new';
+  const opener = isEdit && !proGrantCampaignEditBtn?.hidden ? proGrantCampaignEditBtn : null;
+  (opener ?? proGrantCampaignNewBtn)?.focus();
 }
 
 function stageProGrantCampaignFromForm(): void {
@@ -5826,14 +6102,8 @@ function stageProGrantCampaignFromForm(): void {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(slug) || slug.length > 48) {
     throw new Error('The URL slug may contain lowercase letters, numbers, and hyphens only.');
   }
-  if (
-    pendingProGrantVoucherExport &&
-    pendingProGrantVoucherExport.applied !== true &&
-    pendingProGrantVoucherExport?.campaign?.slug !== slug
-  ) {
-    throw new Error(
-      `A code file for “${proGrantCampaignDisplayTitle(pendingProGrantVoucherExport.campaign)}” is waiting to be applied. Start that event first, or leave the page to discard it.`,
-    );
+  if (pendingProGrantVoucherExport && pendingProGrantVoucherExport.applied !== true) {
+    throw new Error(waitingProGrantCodeFileMessage(pendingProGrantVoucherExport));
   }
   if (proGrantCampaigns.some((entry) => (entry.campaign || entry).slug === slug)) {
     throw new Error('Another event already uses this URL slug.');
@@ -5877,6 +6147,7 @@ function stageProGrantCampaignFromForm(): void {
   proGrantCampaignState = draft;
   verifiedProGrantPool = null;
   closeProGrantCampaignForm();
+  proGrantCampaignFormEvent = null;
   renderProGrantCampaignState(draft);
   setProGrantCampaignMessage('Event details reviewed. Verify the room codes in step 1.');
 }
@@ -5917,13 +6188,11 @@ async function loadProRooms(
     clearProRoomListStaleNotes();
     renderProRooms(payload);
     proRoomsLoaded = true;
-    if (options.updateTimestamp !== false && updatedAtEl) {
-      setAdminLine(
-        updatedAtEl,
-        `Updated ${formatAdminDateTime(payload.generatedAt || Date.now())}`,
-      );
-    }
+    recordAdminTabUpdate('pro-rooms', payload.generatedAt, options.updateTimestamp !== false);
     return payload;
+  } catch (error) {
+    showAdminLineError(proRoomListStatusEl, error, 'PRO rooms refresh failed.');
+    throw error;
   } finally {
     finishLatestAdminLoad(load);
   }
@@ -5970,7 +6239,29 @@ async function registerProRoom(): Promise<AdminApiPayload> {
   }
 }
 
+const ADMIN_TAB_STORAGE_KEY = 'mxqr-admin-tab';
+
+// The tab that was open before a reload or a new login.
+function rememberedAdminTab(): string {
+  let tab: string | null = null;
+  try {
+    tab = window.sessionStorage.getItem(ADMIN_TAB_STORAGE_KEY);
+  } catch {
+    // Storage can be unavailable in hardened browser profiles.
+  }
+  return tab && adminTabs.some((button) => button.dataset.adminTab === tab) ? tab : 'operations';
+}
+
+function rememberAdminTab(tab: string): void {
+  try {
+    window.sessionStorage.setItem(ADMIN_TAB_STORAGE_KEY, tab);
+  } catch {
+    // Storage can be unavailable in hardened browser profiles.
+  }
+}
+
 function setActiveTab(tab: string): void {
+  activeAdminTab = tab;
   if (tab !== 'maintenance') closeServiceStatusConfirmation({ restoreFocus: false });
   adminTabs.forEach((button) => {
     const active = button.dataset.adminTab === tab;
@@ -5983,6 +6274,7 @@ function setActiveTab(tab: string): void {
     view.classList.toggle('is-active', active);
   });
   if (dashboardTitle) dashboardTitle.textContent = announcementTitle(tab);
+  if (updatedAtEl?.textContent === shownAdminTabTime) showAdminTabTime();
 }
 
 // No metrics request is sent during maintenance. Metrics loaded before it stay.
@@ -6171,7 +6463,7 @@ function renderLifetimeMetrics(lifetime: AdminLifetimeMetrics | null | undefined
   lifetimeChartEl.setAttribute('role', 'img');
   lifetimeChartEl.setAttribute(
     'aria-label',
-    `Cumulative usage: ${formatter.format(totalRooms)} Standard rooms opened and ${formatter.format(totalGuests)} successful Standard-room guest joins, repeat connections included.`,
+    `Cumulative usage: ${formatCount(totalRooms, 'Standard room')} opened and ${formatCount(totalGuests, 'successful Standard-room guest join')}, repeat connections included.`,
   );
   lifetimeChartEl.replaceChildren(svg, axis);
 }
@@ -6257,8 +6549,8 @@ function renderDailyList(daily: readonly AdminMetricBucket[]): void {
       item.innerHTML = `
         <div>
           <span>${dayLabel(bucket.start)}</span>
-          <strong>${formatter.format(rooms)} rooms</strong>
-          <small>${formatter.format(guests)} guest joins</small>
+          <strong>${formatCount(rooms, 'room')}</strong>
+          <small>${formatCount(guests, 'guest join')}</small>
         </div>
         <div class="trend-bar" aria-hidden="true">
           <span style="width:${((rooms + guests) / max) * 100}%"></span>
@@ -6294,13 +6586,12 @@ function renderMonthlyChart(daily30: readonly AdminMetricBucket[]): void {
     const guests = bucket.events.guest_joined || 0;
     const total = rooms + guests;
     const label = compactDayLabel(bucket.start);
+    const parts = `${formatCount(rooms, 'room')}, ${formatCount(guests, 'guest join')}`;
     const bar = document.createElement('div');
     bar.className = 'spectrum-bar';
     bar.setAttribute('role', 'listitem');
-    bar.setAttribute(
-      'aria-label',
-      `${label}: ${formatter.format(total)} total activity, ${formatter.format(rooms)} rooms, ${formatter.format(guests)} guest joins`,
-    );
+    bar.setAttribute('aria-label', `${label}: ${formatter.format(total)} total activity, ${parts}`);
+    bar.dataset.day = `${label}: ${parts}`;
     bar.innerHTML = `
       <span class="spectrum-column" style="height:${Math.max(3, (total / max) * 100)}%">
         <span class="spectrum-fill rooms" style="height:${total ? (rooms / total) * 100 : 0}%"></span>
@@ -6312,7 +6603,15 @@ function renderMonthlyChart(daily30: readonly AdminMetricBucket[]): void {
   });
 
   monthlyEl.replaceChildren(axis, bars);
+  if (monthlyDayEl) monthlyDayEl.textContent = '';
 }
+
+// A mouse over a column or a tap on it.
+monthlyEl?.addEventListener('pointerover', (event) => {
+  const bar =
+    event.target instanceof Element ? event.target.closest<HTMLElement>('.spectrum-bar') : null;
+  if (bar && monthlyDayEl) monthlyDayEl.textContent = ` · ${bar.dataset.day}`;
+});
 
 function renderSignals(summary: AdminMetricsSummary): void {
   if (!signalEl) return;
@@ -6354,9 +6653,7 @@ async function loadMetrics(
     renderMonthlyChart(metrics.summary?.daily30 || []);
     renderSignals(metrics.summary || {});
     renderLifetimeMetrics(metrics.lifetime);
-    if (options.updateTimestamp !== false && updatedAtEl) {
-      setAdminLine(updatedAtEl, `Updated ${formatAdminDateTime(metrics.generatedAt)}`);
-    }
+    recordAdminTabUpdate('operations', metrics.generatedAt, options.updateTimestamp !== false);
     return metrics;
   } finally {
     finishLatestAdminLoad(load);
@@ -6467,10 +6764,11 @@ async function loadArticles(
     throwIfAdminLoadStale(load);
     renderArticles(payload);
     articlesLoaded = true;
-    if (options.updateTimestamp !== false && updatedAtEl) {
-      setAdminLine(updatedAtEl, `Updated ${formatAdminDateTime(payload.generatedAt)}`);
-    }
+    recordAdminTabUpdate('articles', payload.generatedAt, options.updateTimestamp !== false);
     return payload;
+  } catch (error) {
+    showAdminLineError(articleStatusEl, error, 'Articles refresh failed.');
+    throw error;
   } finally {
     finishLatestAdminLoad(load);
   }
@@ -6526,7 +6824,7 @@ function renderTranslationReview(item: AdminTranslationSuggestion): HTMLElement 
   const author = document.createElement('bdi');
   author.textContent = item.author;
   meta.append(
-    `${item.votes} recommendations · `,
+    `${formatCount(item.votes, 'recommendation')} · `,
     author,
     ` · ${formatAdminDateTime(item.createdAt)}`,
   );
@@ -6574,6 +6872,7 @@ function renderTranslationReview(item: AdminTranslationSuggestion): HTMLElement 
   }
   const actions = document.createElement('div');
   actions.className = 'translation-review-actions';
+  const approveReason: HTMLElement[] = [];
   for (const [status, label] of [
     ['approved', 'Approve'],
     ['rejected', 'Reject'],
@@ -6620,8 +6919,19 @@ function renderTranslationReview(item: AdminTranslationSuggestion): HTMLElement 
       }
     });
     actions.append(button);
+    if (button.disabled) {
+      const reason = renderButtonReason(
+        button,
+        `translation-${item.id}-approve-reason`,
+        item.status === 'pending'
+          ? 'The source text changed, so this suggestion can only be rejected.'
+          : 'The source text changed, so this suggestion cannot be approved.',
+      );
+      reason.classList.add('translation-review-meta');
+      approveReason.push(reason);
+    }
   }
-  row.append(head, meta, comparison, references, actions);
+  row.append(head, meta, comparison, references, actions, ...approveReason);
   return row;
 }
 
@@ -6692,6 +7002,7 @@ async function loadTranslations(append = false): Promise<void> {
     translationListLength = translationRows.length;
     translationNextCursor = cursor;
     translationsLoaded = true;
+    if (!append) recordAdminTabUpdate('translations', Date.now(), false);
     if (translationMoreBtn) translationMoreBtn.hidden = !translationNextCursor;
     if (translationStatusEl) {
       translationStatusEl.dataset.state = translationListEl.childElementCount ? 'ready' : 'empty';
@@ -6738,7 +7049,7 @@ async function exportApprovedTranslations(): Promise<void> {
     }
     if (translationStatusEl) {
       translationStatusEl.dataset.state = 'ready';
-      translationStatusEl.textContent = `${payload.drafts.length} approved suggestions exported. Review and apply the file in the repository before release.`;
+      translationStatusEl.textContent = `${formatCount(payload.drafts.length, 'approved suggestion')} exported. Review and apply the file in the repository before release.`;
     }
   } catch (error) {
     reportTranslationAdminError(error);
@@ -6766,6 +7077,16 @@ function announcementExpiryOnThisClock(
   if (!Number.isFinite(expiryMs)) return null;
   const serverNowMs = payload.generatedAt ? new Date(payload.generatedAt).getTime() : Number.NaN;
   return Number.isFinite(serverNowMs) ? expiryMs - serverNowMs + Date.now() : expiryMs;
+}
+
+// "expires" for a time ahead, "expired" for one that had passed when it was read.
+function formatNoticeExpiry(payload: AdminApiPayload, notice: AdminAnnouncement): string {
+  const expiryMs = announcementExpiryOnThisClock(payload, notice);
+  return formatExpiry(notice, expiryMs !== null && expiryMs <= Date.now());
+}
+
+function formatExpiry(notice: AdminAnnouncement, past: boolean): string {
+  return `${past ? 'expired' : 'expires'} ${formatAdminDateTime(notice.expiresAt)}`;
 }
 
 function setAnnouncementActiveIndicator(
@@ -6810,11 +7131,20 @@ function isAnnouncementActiveForAdmin(
   return expiryMs === null || expiryMs > Date.now();
 }
 
-function renderAnnouncementStatus(announcement: AdminAnnouncement, active: boolean): void {
+function renderAnnouncementStatus(
+  payload: AdminApiPayload,
+  announcement: AdminAnnouncement,
+  active: boolean,
+): void {
   const statusParts: string[] = [];
   statusParts.push(active ? 'Active' : announcement.enabled ? 'Expired' : 'Disabled');
-  if (announcement.expiresAt)
-    statusParts.push(`expires ${formatAdminDateTime(announcement.expiresAt)}`);
+  if (announcement.expiresAt) {
+    statusParts.push(
+      announcement.enabled
+        ? formatExpiry(announcement, !active)
+        : formatNoticeExpiry(payload, announcement),
+    );
+  }
   if (announcement.updatedAt)
     statusParts.push(`updated ${formatAdminDateTime(announcement.updatedAt)}`);
   setAdminLine(announcementStatusEl, statusParts.join(' - '));
@@ -6839,7 +7169,7 @@ function renderAnnouncement(payload: AdminApiPayload, preserveDraft = false): vo
   const message = announcement.message || '';
   const active = isAnnouncementActiveForAdmin(payload, announcement);
   announcementStoredMessage = message;
-  renderAnnouncementStatus(announcement, active);
+  renderAnnouncementStatus(payload, announcement, active);
   const renderedStatus = announcementStatusEl?.textContent;
   setAnnouncementActiveIndicator(
     active,
@@ -6848,7 +7178,7 @@ function renderAnnouncement(payload: AdminApiPayload, preserveDraft = false): vo
       // Only the persisted status expires; leave the administrator's draft intact.
       // A pending save or error owns its own feedback until the next response.
       if (announcementStatusEl?.textContent === renderedStatus)
-        renderAnnouncementStatus(announcement, false);
+        renderAnnouncementStatus(payload, announcement, false);
     },
   );
   if (!preserveDraft) {
@@ -6882,7 +7212,7 @@ function renderAnnouncementHistory(payload: AdminApiPayload): void {
   const history = Array.isArray(payload.history) ? payload.history : [];
   if (announcementHistoryStatusEl) {
     announcementHistoryStatusEl.textContent = history.length
-      ? `${formatter.format(history.length)} records`
+      ? formatCount(history.length, 'record')
       : 'No records';
   }
   if (!announcementHistoryListEl) return;
@@ -6913,7 +7243,7 @@ function renderAnnouncementHistory(payload: AdminApiPayload): void {
 
       if (entry.expiresAt) {
         const expiresEl = document.createElement('small');
-        expiresEl.textContent = `expires ${formatAdminDateTime(entry.expiresAt)}`;
+        expiresEl.textContent = formatNoticeExpiry(payload, entry);
         meta.appendChild(expiresEl);
       }
 
@@ -6980,10 +7310,11 @@ async function loadAnnouncement(
     renderAnnouncement(payload, preserveDraft);
     renderAnnouncementHistory(payload);
     announcementLoaded = true;
-    if (options.updateTimestamp !== false && updatedAtEl) {
-      setAdminLine(updatedAtEl, `Updated ${formatAdminDateTime(payload.generatedAt)}`);
-    }
+    recordAdminTabUpdate('announcements', payload.generatedAt, options.updateTimestamp !== false);
     return payload;
+  } catch (error) {
+    showAdminLineError(announcementStatusEl, error, 'Announcement refresh failed.');
+    throw error;
   } finally {
     finishLatestAdminLoad(load);
   }
@@ -7080,7 +7411,7 @@ async function saveAnnouncement({ clear = false }: { readonly clear?: boolean } 
     renderAnnouncement(payload);
     renderAnnouncementHistory(payload);
     announcementLoaded = true;
-    setAdminLine(updatedAtEl, `Updated ${formatAdminDateTime(Date.now())}`);
+    recordAdminTabUpdate('announcements', Date.now(), true);
   } catch (error) {
     const failure = isAdminRequestFailure(error) ? error : null;
     const conflictRevision = failure?.payload?.revision;
@@ -7235,7 +7566,7 @@ function renderStatusNoteHistory(payload: AdminApiPayload): void {
       meta.append(actionEl, timeEl);
       if (entry.expiresAt) {
         const expiresEl = document.createElement('small');
-        expiresEl.textContent = `expires ${formatAdminDateTime(entry.expiresAt)}`;
+        expiresEl.textContent = formatNoticeExpiry(payload, entry);
         meta.append(expiresEl);
       }
       const body = document.createElement('p');
@@ -7478,19 +7809,41 @@ function loadMaintenancePanels(options: Parameters<typeof loadStatusNote>[0] = {
   loadStatusNote(options).catch(reportUnexpectedAdminActionFailure);
 }
 
-async function loadAuthenticatedDashboard({
-  activateAnalytics = true,
-}: { readonly activateAnalytics?: boolean } = {}): Promise<ServiceStatusState | null> {
+// Loads what a tab shows when it has not been loaded yet. The analytics load
+// with every login.
+function loadAdminTabData(tab: string): void {
+  if (tab === 'maintenance') loadMaintenancePanels();
+  if (tab === 'pro-rooms' && !proRoomsLoaded) {
+    loadProRooms().catch(() => {});
+  }
+  if (tab === 'pro-rooms' && proGrantCampaignListState !== 'known') {
+    loadProGrantCampaignStatus().catch(reportProGrantCampaignLoadError);
+  }
+  if (tab === 'articles' && !articlesLoaded) {
+    loadArticles().catch(() => {});
+  }
+  if (tab === 'translations' && !translationsLoaded) {
+    loadTranslations().catch(reportTranslationAdminError);
+  }
+  if (tab === 'announcements' && !announcementLoaded) {
+    loadAnnouncement().catch(() => {});
+  }
+}
+
+async function loadAuthenticatedDashboard(): Promise<ServiceStatusState | null> {
   showDashboard();
-  if (activateAnalytics) setActiveTab('operations');
+  const startTab = rememberedAdminTab();
+  setActiveTab(startTab);
   // Keep a rolling admin asset update usable if an older server-rendered shell
   // is briefly paired with this script. Production shells expose the control.
   if (!serviceStatusTrigger) {
+    loadAdminTabData(startTab);
     await loadMetrics();
     return null;
   }
   setAdminLine(updatedAtEl, 'Checking service status...');
 
+  const sessionEpoch = adminSessionEpoch;
   let status = null;
   try {
     status = await loadServiceStatus({ updateTimestamp: false });
@@ -7498,8 +7851,11 @@ async function loadAuthenticatedDashboard({
     // Keep the dashboard usable if the control plane is temporarily
     // unavailable. Mutations remain disabled until a verified status loads.
   }
+  // A session that ended during the check has no tab to load.
+  if (sessionEpoch !== adminSessionEpoch || dashboard?.hidden) return null;
   if (!status) {
     setAdminLine(updatedAtEl, 'Service status unavailable', true);
+    if (activeAdminTab === startTab) loadAdminTabData(startTab);
     return null;
   }
   if (status && (status.enabled || isServiceStatusSettling(status))) {
@@ -7514,17 +7870,17 @@ async function loadAuthenticatedDashboard({
           : `Maintenance active${statusTime ? ` since ${formatAdminDateTime(statusTime)}` : ''}`,
     );
     // Start where maintenance can be ended, unless another tab was opened meanwhile.
-    if (
-      status.enabled &&
-      activateAnalytics &&
-      document.querySelector<HTMLElement>('[data-admin-view="operations"]')?.hidden === false
-    ) {
-      setActiveTab('maintenance');
-      loadMaintenancePanels();
+    // Until the service has resumed, only that tab and the notice in the analytics
+    // have something to show.
+    if (activeAdminTab === startTab) {
+      if (status.enabled) setActiveTab('maintenance');
+      else if (startTab !== 'maintenance') setActiveTab('operations');
+      if (activeAdminTab === 'maintenance') loadMaintenancePanels();
     }
     return status;
   }
 
+  if (activeAdminTab === startTab) loadAdminTabData(startTab);
   try {
     await loadMetrics();
   } catch (error) {
@@ -7532,10 +7888,7 @@ async function loadAuthenticatedDashboard({
   }
   if (dashboard?.hidden) return status;
   if (!announcementLoaded && !adminLatestLoads.has('announcement'))
-    await loadAnnouncement({ updateTimestamp: false }).catch((error) => {
-      if (isAdminRequestFailure(error) && error.code === 'ADMIN_REQUEST_CANCELLED') return;
-      showAdminLineError(announcementStatusEl, error, 'Announcement refresh failed.');
-    });
+    await loadAnnouncement({ updateTimestamp: false }).catch(() => {});
   return status;
 }
 
@@ -7547,6 +7900,8 @@ async function refreshAllDashboardData({
   readonly replaceStatusNoteDraft?: string | undefined;
 } = {}): Promise<void> {
   const refreshEpoch = adminSessionEpoch;
+  // Only the newest refresh writes its result into the header.
+  const refresh = beginLatestAdminLoad('dashboard');
   if (isMaintenanceViewVisible()) {
     // Like the announcement, consent covers only the draft shown at the click.
     loadMaintenancePanels({
@@ -7585,23 +7940,44 @@ async function refreshAllDashboardData({
     }
   }
   setAdminLine(updatedAtEl, 'Refreshing...');
-  await Promise.all([
+  // Each section reports its own failure. The analytics have no line of their
+  // own, so theirs is the header's.
+  const [, ...sectionsFailed] = await Promise.all([
     loadMetrics({ updateTimestamp: false }),
-    loadProRooms({ updateTimestamp: false }).catch((error) => {
-      showAdminLineError(proRoomListStatusEl, error, 'PRO rooms refresh failed.');
-    }),
-    loadProGrantCampaignStatus().catch(reportProGrantCampaignLoadError),
-    loadArticles({ updateTimestamp: false }),
-    loadAnnouncement({
-      updateTimestamp: false,
-      // Consent applies to the draft that was shown when Refresh was clicked.
-      // Edits made while service-status checks were pending remain untouched.
-      replaceDraft: replaceAnnouncementDraft === announcementDraftSignature(),
-    }),
-    ...(translationsRequested ? [loadTranslations().catch(reportTranslationAdminError)] : []),
+    didAdminReloadFail(loadProRooms({ updateTimestamp: false })),
+    didAdminReloadFail(
+      loadProGrantCampaignStatus().catch((error) => {
+        reportProGrantCampaignLoadError(error);
+        throw error;
+      }),
+    ),
+    didAdminReloadFail(loadArticles({ updateTimestamp: false })),
+    didAdminReloadFail(
+      loadAnnouncement({
+        updateTimestamp: false,
+        // Consent applies to the draft that was shown when Refresh was clicked.
+        // Edits made while service-status checks were pending remain untouched.
+        replaceDraft: replaceAnnouncementDraft === announcementDraftSignature(),
+      }),
+    ),
+    ...(translationsRequested
+      ? [
+          didAdminReloadFail(
+            loadTranslations().catch((error) => {
+              reportTranslationAdminError(error);
+              throw error;
+            }),
+          ),
+        ]
+      : []),
   ]);
-  if (refreshEpoch !== adminSessionEpoch || dashboard?.hidden) return;
-  setAdminLine(updatedAtEl, `Updated ${formatAdminDateTime(Date.now())}`);
+  if (!isLatestAdminLoad(refresh) || dashboard?.hidden) return;
+  if (!showAdminTabTime()) {
+    setAdminLine(updatedAtEl, `Updated ${formatAdminDateTime(Date.now())}`);
+  }
+  if (sectionsFailed.includes(true)) {
+    setAdminLine(updatedAtEl, `${updatedAtEl?.textContent}, some sections failed`, true);
+  }
 }
 
 async function init(): Promise<void> {
@@ -7705,45 +8081,23 @@ refreshBtn?.addEventListener('click', () => {
       ? statusNoteDraft
       : undefined;
   refreshAllDashboardData({ replaceAnnouncementDraft, replaceStatusNoteDraft }).catch((error) => {
-    showAdminLineError(updatedAtEl, error, 'Refresh failed.');
+    showAdminLineError(updatedAtEl, error, 'Analytics refresh failed.');
   });
 });
 
 adminTabs.forEach((button) => {
   button.addEventListener('click', () => {
     const tab = button.dataset.adminTab || 'operations';
+    rememberAdminTab(tab);
     setActiveTab(tab);
-    if (tab === 'maintenance') {
-      loadServiceStatus({ updateTimestamp: false }).catch(() => {});
-      loadMaintenancePanels();
-    }
+    if (tab === 'maintenance') loadServiceStatus().catch(() => {});
     // Maintenance may have ended in another session since the notice was shown.
     if (tab === 'operations' && metricsMaintenanceNotice()) {
       refreshAllDashboardData().catch((error) => {
-        showAdminLineError(updatedAtEl, error, 'Refresh failed.');
+        showAdminLineError(updatedAtEl, error, 'Analytics refresh failed.');
       });
     }
-    if (tab === 'pro-rooms' && !proRoomsLoaded) {
-      loadProRooms().catch((error) => {
-        showAdminLineError(proRoomListStatusEl, error, 'Refresh failed.');
-      });
-    }
-    if (tab === 'pro-rooms' && proGrantCampaignListState !== 'known') {
-      loadProGrantCampaignStatus().catch(reportProGrantCampaignLoadError);
-    }
-    if (tab === 'articles' && !articlesLoaded) {
-      loadArticles().catch((error) => {
-        showAdminLineError(articleStatusEl, error, 'Refresh failed.');
-      });
-    }
-    if (tab === 'translations' && !translationsLoaded) {
-      loadTranslations().catch(reportTranslationAdminError);
-    }
-    if (tab === 'announcements' && !announcementLoaded) {
-      loadAnnouncement().catch((error) => {
-        showAdminLineError(announcementStatusEl, error, 'Refresh failed.');
-      });
-    }
+    loadAdminTabData(tab);
   });
 });
 
@@ -7797,9 +8151,12 @@ function bindProGrantCampaignEvents(): void {
   mountProGrantCampaignPanel();
   renderProGrantCampaignState(null);
 
-  proGrantCampaignNewBtn?.addEventListener('click', openProGrantCampaignForm);
+  proGrantCampaignNewBtn?.addEventListener('click', () => openProGrantCampaignForm('new'));
+  proGrantCampaignEditBtn?.addEventListener('click', () => {
+    if (proGrantCampaignDraft) openProGrantCampaignForm(proGrantCampaignDraft);
+  });
   proGrantCampaignImportBtn?.addEventListener('click', () => {
-    if (!proGrantCampaignImportInput) return;
+    if (!proGrantCampaignImportInput || showWaitingProGrantCodeFile()) return;
     proGrantCampaignImportInput.value = '';
     proGrantCampaignImportInput.click();
   });
@@ -7958,7 +8315,7 @@ window.addEventListener('pagehide', () => {
 window.addEventListener('pageshow', (event) => {
   if (!event.persisted || dashboard?.hidden) return;
   refreshAllDashboardData().catch((error) => {
-    showAdminLineError(updatedAtEl, error, 'Refresh failed.');
+    showAdminLineError(updatedAtEl, error, 'Analytics refresh failed.');
   });
 });
 window.addEventListener('beforeunload', (event) => {

@@ -120,6 +120,75 @@ describe('standalone clearable text editors', () => {
     });
   });
 
+  it('keeps the button on its field when something above pushes the field down', async () => {
+    const dom = new JSDOM(
+      `<!doctype html><html lang="en"><body>
+        <section id="above" hidden></section>
+        <label id="field"><span>Search rooms</span><input type="search" value="000001"></label>
+        <label id="anchored" style="position: absolute"><input type="text" value="abc"></label>
+      </body></html>`,
+      { pretendToBeVisual: true, runScripts: 'outside-only', url: 'https://musixquare.com/admin' },
+    );
+    vi.spyOn(dom.window.HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      visibleRect(),
+    );
+    dom.window.eval(clearableScript);
+
+    // The button is placed inside the element that holds the field, so the
+    // browser moves both together.
+    for (const id of ['field', 'anchored']) {
+      const holder = dom.window.document.getElementById(id)!;
+      expect(holder.querySelector('.clearable-editor-button')).not.toBeNull();
+    }
+    const position = (id: string) =>
+      dom.window.getComputedStyle(dom.window.document.getElementById(id)!).position;
+    expect(position('field')).toBe('relative');
+    expect(position('anchored')).toBe('absolute');
+  });
+
+  it('clears a field as an edit that undo can take back', () => {
+    const dom = new JSDOM(
+      `<!doctype html><html lang="en"><body>
+        <textarea>A long announcement</textarea><input type="email" value="a@example.com">
+      </body></html>`,
+      { pretendToBeVisual: true, runScripts: 'outside-only', url: 'https://musixquare.com/admin' },
+    );
+    const { document } = dom.window;
+    vi.spyOn(dom.window.HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      visibleRect(),
+    );
+    let refuse = false;
+    const commands: unknown[] = [];
+    // jsdom has no editing commands; this one deletes the selection of a field.
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: (command: string) => {
+        const field = document.activeElement as HTMLTextAreaElement;
+        commands.push([command, field.selectionEnd! - field.selectionStart!]);
+        if (!refuse) field.setRangeText('');
+        return !refuse;
+      },
+    });
+    dom.window.eval(clearableScript);
+    const text = document.querySelector('textarea')!;
+    const clear = () => (text.nextElementSibling as HTMLButtonElement).click();
+    const written = vi.spyOn(dom.window.HTMLTextAreaElement.prototype, 'value', 'set');
+
+    clear();
+    expect(commands).toEqual([['delete', 'A long announcement'.length]]);
+    expect(text.value).toBe('');
+    expect(written).not.toHaveBeenCalled();
+
+    // Without the command the field is still emptied.
+    refuse = true;
+    text.value = 'again';
+    text.dispatchEvent(new dom.window.Event('focusin', { bubbles: true }));
+    return vi.waitFor(() => {
+      clear();
+      expect(text.value).toBe('');
+    });
+  });
+
   it.each([
     ['admin', adminStyles],
     ['event', eventStyles],

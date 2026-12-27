@@ -20,7 +20,7 @@ const ARTIFACT_ROOT = 'release-artifacts/pro-grants';
 const MAX_JSON_BYTES = 1024 * 1024;
 const MAX_BATCH_SIZE = 100;
 const PROVISION_CONCURRENCY = 4;
-const PRO_ROOM_LABEL_MAX_LENGTH = 64;
+const MAX_PER_ACCOUNT_LIMIT = 10;
 const ROOM_CODE_RE = /^0\d{5}$/u;
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/u;
 const REQUEST_ID_RE = /^batch_[A-Za-z0-9_-]{22}$/u;
@@ -134,6 +134,8 @@ interface ProGrantArtifactPayload {
   exportedAt?: unknown;
   requestId: string;
   campaign: ProGrantCampaign;
+  // Missing in a file from before this tool wrote it: the title then.
+  roomLabelPrefix?: string;
   vouchers: ProGrantVoucher[];
 }
 
@@ -533,6 +535,8 @@ function artifactPathInsideRoot(
   return { path: relative(root, absolute).split(sep).join('/'), absolute };
 }
 
+// The rules for a saved code file are also in browser/classic-runtime/admin.ts,
+// so that a file from either tool can be finished with the other.
 function isProGrantArtifactPayload(value: unknown): value is ProGrantArtifactPayload {
   if (!isRecord(value) || value.format !== PRO_GRANT_VOUCHER_FILE_FORMAT) return false;
   if (
@@ -563,9 +567,14 @@ function isProGrantArtifactPayload(value: unknown): value is ProGrantArtifactPay
         !Number.isSafeInteger(endsAtValue) ||
         endsAtValue <= startsAt)) ||
     perAccountLimit === null ||
-    perAccountLimit < 1
+    perAccountLimit < 1 ||
+    perAccountLimit > MAX_PER_ACCOUNT_LIMIT
   ) {
     return false;
+  }
+  if (value.roomLabelPrefix !== undefined) {
+    const prefix = recordString(value, 'roomLabelPrefix');
+    if (!prefix || prefix.length > 100 || prefix.trim() !== prefix) return false;
   }
   for (const voucher of value.vouchers) {
     if (!isRecord(voucher)) return false;
@@ -705,19 +714,13 @@ export function classifyProGrantRoomInventory(
   return { ready, needsProvisioning, unavailable };
 }
 
-export function createProGrantRoomLabel(slug: string, roomCode: string): string {
-  if (!SLUG_RE.test(slug || '') || !ROOM_CODE_RE.test(roomCode || '')) {
+// The same label as on the admin page. With the room code it has at most 64
+// characters, the limit of the App Worker.
+export function createProGrantRoomLabel(prefix: string, roomCode: string): string {
+  if (!prefix || !ROOM_CODE_RE.test(roomCode || '')) {
     throw new ProGrantCampaignCliError('PRO room label input was invalid');
   }
-  const campaignLabel = slug
-    .split('-')
-    .filter(Boolean)
-    .map((segment) => (/^\d+$/u.test(segment) ? segment : segment.toUpperCase()))
-    .join(' ');
-  const suffix = ` · ${roomCode}`;
-  return `${Array.from(campaignLabel)
-    .slice(0, PRO_ROOM_LABEL_MAX_LENGTH - suffix.length)
-    .join('')}${suffix}`;
+  return `${prefix.slice(0, 55)} · ${roomCode}`;
 }
 
 // A room that was registered before keeps its own label, so the label in the
@@ -788,19 +791,22 @@ async function countNewProGrantRooms(
 
 async function provisionExactProGrantRooms(
   api: ProGrantAdminApi,
-  campaign: ProGrantCampaign,
-  roomCodes: string[],
+  payload: ProGrantArtifactPayload,
 ): Promise<{
   replayOnly: boolean;
   inventory: ProGrantRoomInventoryClassification;
   rooms: ProRoomInventoryRecord[];
 }> {
+  const roomCodes = payload.vouchers.map((voucher) => voucher.roomCode);
   const before = await inspectProGrantRoomInventory(api, roomCodes);
   if (before.unavailable.length > 0) {
     return { replayOnly: true, inventory: before, rooms: [] };
   }
   const rooms = await mapWithConcurrency(roomCodes, PROVISION_CONCURRENCY, async (roomCode) => {
-    const label = createProGrantRoomLabel(campaign.slug, roomCode);
+    const label = createProGrantRoomLabel(
+      payload.roomLabelPrefix ?? payload.campaign.title,
+      roomCode,
+    );
     const response = assertSecretFreeStatus(
       await api.request('/api/admin/pro-rooms', {
         method: 'POST',
@@ -916,11 +922,7 @@ export async function runProGrantCampaignCli({
       perAccountLimit: payload.campaign.perAccountLimit,
       dryRun: false,
     };
-    const provisioning = await provisionExactProGrantRooms(
-      api,
-      payload.campaign,
-      payload.vouchers.map((voucher) => voucher.roomCode),
-    );
+    const provisioning = await provisionExactProGrantRooms(api, payload);
     if (!provisioning.replayOnly) {
       await api.request('/api/admin/pro-grants/campaigns', {
         method: 'POST',
@@ -1073,17 +1075,14 @@ export async function runProGrantCampaignCli({
         endsAt: command.endsAt,
         perAccountLimit: command.perAccountLimit,
       },
+      roomLabelPrefix: command.title,
       vouchers,
     };
     // Persist the only recoverable plaintext copy before the remote mutation.
     // If the response is lost, `apply --artifact ...` safely replays the same
     // operationId and digest set without minting another batch.
     artifact.write(artifactPayload);
-    const provisioning = await provisionExactProGrantRooms(
-      api,
-      artifactPayload.campaign,
-      command.roomCodes,
-    );
+    const provisioning = await provisionExactProGrantRooms(api, artifactPayload);
     let campaign = null;
     if (!provisioning.replayOnly) {
       campaign = assertSecretFreeStatus(

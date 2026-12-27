@@ -138,6 +138,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+  sessionStorage.clear();
 });
 
 describe('admin translation review', () => {
@@ -202,6 +203,11 @@ describe('admin translation review', () => {
     await start();
     await vi.waitFor(() => expect(action('Approve')).toBeDefined());
     expect(action('Approve').disabled).toBe(true);
+    const reason = document.getElementById(action('Approve').getAttribute('aria-describedby')!)!;
+    expect(reason.textContent).toBe(
+      'The source text changed, so this suggestion can only be rejected.',
+    );
+    expect(action('Reject').hasAttribute('aria-describedby')).toBe(false);
     action('Reject').click();
     await vi.waitFor(() => expect(action('Reject').disabled).toBe(false));
     expect(action('Approve').disabled).toBe(true);

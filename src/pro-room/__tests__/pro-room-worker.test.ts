@@ -7,6 +7,7 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi,
   type Mock,
   type MockInstance,
@@ -7293,6 +7294,17 @@ function mutateInternalDeveloperQueue(
   );
 }
 
+/** The failures of one kind that the room logged since this call. */
+function recordedFailures(event: 'decommission_failure' | 'media_storage') {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  onTestFinished(() => log.mockRestore());
+  return () =>
+    log.mock.calls
+      .map(([record]) => record as Record<string, unknown>)
+      .filter((record) => record?.diagnostic === 'pro_room' && record.event === event)
+      .map(({ operation, reason }) => ({ operation, reason }));
+}
+
 function createInternalDeveloperUpload(
   worker: MusixquareProRoom,
   keyId: string,
@@ -11602,6 +11614,67 @@ describe('PRO room private Developer API projections', () => {
     expect(internal.room.playlist).toHaveLength(1);
   });
 
+  it.each([
+    [
+      'the check',
+      'check',
+      (bucket: FakeR2Bucket) =>
+        vi.spyOn(bucket, 'head').mockRejectedValue(new Error('private check')),
+    ],
+    [
+      'the deletion of a mismatched file',
+      'delete',
+      (bucket: FakeR2Bucket, stagingObjectKey: string) => {
+        bucket.objects.get(stagingObjectKey)!.size += 1;
+        bucket.deleteError = new Error('private delete');
+      },
+    ],
+    [
+      'the copy',
+      'copy',
+      (bucket: FakeR2Bucket) => vi.spyOn(bucket, 'put').mockRejectedValue(new Error('private put')),
+    ],
+    [
+      'the check of the copy',
+      'check',
+      (bucket: FakeR2Bucket) => vi.spyOn(bucket, 'put').mockResolvedValue(undefined),
+    ],
+  ])('records %s at which a Developer API upload stopped', async (_name, reason, arrange) => {
+    const { worker, bucket } = await activatedRoom();
+    const keyId = 'S'.repeat(16);
+    const media = { name: 'Stopped.wav', byteLength: 44, mime: 'audio/wav' };
+    const reserved = await responseJson(
+      await createInternalDeveloperUpload(worker, keyId, 'upload-stopped-reserve', media),
+    );
+    const asset = worker.room!.assets[reserved.assetId]!;
+    bucket.objects.set(asset.stagingObjectKey!, {
+      size: asset.byteLength,
+      httpMetadata: { contentType: asset.mime },
+      customMetadata: {
+        'mxqr-room': ROOM_CODE,
+        'mxqr-generation': String(asset.roomGeneration ?? 0),
+        'mxqr-asset': asset.assetId,
+        'mxqr-version': String(asset.version),
+        'mxqr-bytes': String(asset.byteLength),
+      },
+    });
+    arrange(bucket, asset.stagingObjectKey!);
+    const failures = recordedFailures('media_storage');
+
+    const response = await completeInternalDeveloperUpload(
+      worker,
+      keyId,
+      'upload-stopped-complete',
+      reserved.assetId,
+    );
+    expect(response.status).toBe(503);
+    expect(await responseJson(response)).toEqual({ error: 'MEDIA_STORAGE_UNAVAILABLE' });
+    expect(failures()).toEqual([{ operation: 'developer', reason }]);
+    expect(JSON.stringify(vi.mocked(console.log).mock.calls)).not.toMatch(
+      /private|staging_|object_|Stopped/,
+    );
+  });
+
   it('keeps every root internal path unreachable on the public PRO hostname', async () => {
     const response = await proRoomWorker.fetch(
       new Request('https://pro.musixquare.com/internal/developer/v1/read', {
@@ -15610,13 +15683,14 @@ describe('persistent PRO room bootstrap and activation', () => {
   });
 
   it.each([
-    'the signaling server',
-    'the API database',
-    'an API fence written during the clean-up',
-    'the API limits',
-    'the media storage',
-    'the room list',
-  ])('does not call a room deleted while %s stands in the way', async (blocker) => {
+    ['the signaling server', 'signaling'],
+    ['the API database', 'developer_data'],
+    ['an API fence written during the clean-up', 'developer_data'],
+    ['the API limits', 'developer_limiter'],
+    ['the media storage', 'media'],
+    ['the room list', 'registry'],
+  ])('does not call a room deleted while %s stands in the way', async (blocker, step) => {
+    const failedSteps = recordedFailures('decommission_failure');
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-07-28T00:00:00.000Z'));
     const context = await activatedRoom();
@@ -15706,9 +15780,12 @@ describe('persistent PRO room bootstrap and activation', () => {
     vi.setSystemTime(lastPassMs);
     blocked = true;
     cleaned.length = 0;
+    // Waiting for old upload links and for the empty hour is no failure.
+    expect(failedSteps()).toEqual([]);
 
     await internal.alarm();
     expect(cleaned).toContain(blocker);
+    expect(failedSteps()).toEqual([{ operation: null, reason: step }]);
     expect(internal.room.status).toBe('decommissioning');
     expect(registryStatus).toBe('decommissioning');
     expect(context.state.storage.alarm).toBe(lastPassMs + 60_000);
@@ -15727,6 +15804,35 @@ describe('persistent PRO room bootstrap and activation', () => {
     expect(new Set(cleaned).size).toBe(6);
     expect(internal.room.status).toBe('decommissioned');
     expect(registryStatus).toBe('decommissioned');
+    expect(failedSteps()).toHaveLength(1);
+  });
+
+  it('writes no deletion failure while the signaling server or the API is under maintenance', async () => {
+    const failedSteps = recordedFailures('decommission_failure');
+    const context = await activatedRoom();
+    const internal = context.worker as unknown as {
+      env: Record<string, any>;
+      decommissionSignaling(requestId: string): Promise<boolean>;
+      clearDeveloperRoomLimiter(requestId: string): Promise<boolean>;
+    };
+    const answering = (body: unknown) => ({
+      idFromName: (name: string) => name,
+      get: () => ({ fetch: async () => Response.json(body, { status: 503 }) }),
+    });
+    const requestId = '018f977e-5df5-4c8f-bb80-55d847ddec9a';
+    const maintenance = answering({ error: 'SERVICE_MAINTENANCE', maintenance: true });
+    internal.env.PRO_SIGNALING_ROOMS = maintenance;
+    internal.env.DEVELOPER_API_LIMITERS = maintenance;
+    expect(await internal.decommissionSignaling(requestId)).toBe(false);
+    expect(await internal.clearDeveloperRoomLimiter(requestId)).toBe(false);
+    expect(failedSteps()).toEqual([]);
+
+    const broken = answering({ error: 'PRO_SIGNALING_ROOM_STATE_UNAVAILABLE' });
+    internal.env.PRO_SIGNALING_ROOMS = broken;
+    internal.env.DEVELOPER_API_LIMITERS = broken;
+    expect(await internal.decommissionSignaling(requestId)).toBe(false);
+    expect(await internal.clearDeveloperRoomLimiter(requestId)).toBe(false);
+    expect(failedSteps().map(({ reason }) => reason)).toEqual(['signaling', 'developer_limiter']);
   });
 
   it('restores the active room when the initial decommission tombstone commit fails', async () => {
@@ -27624,6 +27730,40 @@ describe('persistent PRO room private media accounting', () => {
     });
   });
 
+  it.each([
+    [
+      'check',
+      (context: Awaited<ReturnType<typeof copyFixture>>) =>
+        vi.spyOn(context.bucket, 'head').mockRejectedValue(new Error('private check')),
+    ],
+    [
+      'delete',
+      (context: Awaited<ReturnType<typeof copyFixture>>) => {
+        context.bucket.objects.get(context.asset.stagingObjectKey!)!.size += 1;
+        context.bucket.deleteError = new Error('private delete');
+      },
+    ],
+    [
+      'commit',
+      (context: Awaited<ReturnType<typeof copyFixture>>) => {
+        const put = context.state.storage.put.bind(context.state.storage);
+        context.state.storage.put = async (key, value) => {
+          const core = (value as { core?: StoredRoom }).core;
+          if (core?.assets[context.assetId]?.status === 'ready') throw new Error('private commit');
+          return put(key, value);
+        };
+      },
+    ],
+  ] as const)('records the %s at which a browser upload stopped', async (reason, arrange) => {
+    const context = await copyFixture();
+    arrange(context);
+    const failures = recordedFailures('media_storage');
+    const response = await context.worker.fetch(context.completion());
+    expect(response.status).toBe(503);
+    expect(await responseJson(response)).toEqual({ error: 'MEDIA_STORAGE_UNAVAILABLE' });
+    expect(failures()).toEqual([{ operation: 'media_complete', reason }]);
+  });
+
   // The presigned CopyObject has not run against production R2 before 9.0.17.
   // Any outcome short of a verified final object falls back to the binding
   // get/put that browser completion used through 9.0.16, under the same pinned
@@ -29357,9 +29497,11 @@ describe('persistent PRO room private media accounting', () => {
     };
 
     // A failing store is asked again after a minute.
+    const failures = recordedFailures('media_storage');
     head.mockRejectedValueOnce(new Error('R2 unavailable'));
     await runNextCheck();
     expect(watched.stagingCleanupAfterMs).toBe(Date.now() + 60_000);
+    expect(failures()).toEqual([{ operation: 'media_cleanup', reason: 'check' }]);
 
     await runNextCheck();
     await runNextCheck();
@@ -29393,6 +29535,7 @@ describe('persistent PRO room private media accounting', () => {
     const asset = storedCanonicalRoom(state).assets[assetId]!;
     bucket.objects.set(asset.stagingObjectKey, { staged: true });
     bucket.deleteError = new Error('temporary R2 failure');
+    const failures = recordedFailures('media_storage');
 
     const failed = await worker.fetch(
       request(
@@ -29403,6 +29546,7 @@ describe('persistent PRO room private media accounting', () => {
     );
     expect(failed.status).toBe(503);
     expect(await responseJson(failed)).toEqual({ error: 'MEDIA_STORAGE_UNAVAILABLE' });
+    expect(failures()).toEqual([{ operation: 'media_delete', reason: 'delete' }]);
     let stored = storedCanonicalRoom(state) as StoredRoom & {
       quota: { usedBytes: number; reservedBytes: number };
     };

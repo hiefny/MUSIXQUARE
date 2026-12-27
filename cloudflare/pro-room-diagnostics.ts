@@ -86,6 +86,20 @@ const EVENT_REASONS = {
     'metadata_mismatch',
   ],
   media_copy_fallback: ['ok', 'source_missing', 'source_mismatch', 'storage', 'verify'],
+  // The step a stored upload stopped at: reading it, copying it, deleting it
+  // (asset deletion retries included) or committing its completion. The
+  // browser copy itself has the two outcome events above.
+  media_storage: ['check', 'copy', 'delete', 'commit'],
+  // The step a permanent room deletion could not finish; the room retries it.
+  // Maintenance, the upload-link wait and the empty window are not failures.
+  decommission_failure: [
+    'signaling',
+    'media',
+    'developer_data',
+    'developer_limiter',
+    'registry',
+    'account_link',
+  ],
 } as const;
 
 export type ProRoomDiagnosticEvent = keyof typeof EVENT_REASONS;
@@ -106,6 +120,8 @@ const FAILURES = new Set<ProRoomDiagnosticEvent>([
   'maintenance_stale_refused',
   'upstream_timeout',
   'upstream_failure',
+  'media_storage',
+  'decommission_failure',
 ]);
 // Room-scoped outcome records that share the failures' per-window detail budget,
 // plain successes excepted, and alone carry the bounded timing and size fields.
@@ -137,6 +153,8 @@ const OPERATIONS = [
   'snapshot',
   'media_reserve',
   'media_complete',
+  'media_delete',
+  'media_cleanup',
   'alarm',
   // BOT stages and Developer API routes share the Developer receipt ledger;
   // these two tell their refusals apart.

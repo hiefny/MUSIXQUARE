@@ -7,6 +7,11 @@ const HEADER_BYTES = 16;
 /** More than the demuxer reads ahead behind the last frame that it found. */
 const READ_AHEAD_BYTES = 1024 * 1024;
 const SCAN_BYTES = 1024 * 1024;
+/**
+ * Most frames replaced in one file. A file with more is left as it is: it is
+ * hardly damage any more, and each frame costs time and memory on every device.
+ */
+const MAX_SILENT_FRAMES = 4096;
 
 interface FrameHeader {
   readonly number: number;
@@ -119,6 +124,7 @@ export async function withDamagedFlacHeadersReplaced(
   const lastNumber = Math.ceil(found.samples / blockSize) - 1;
   const parts: BlobPart[] = [];
   let keptFrom = 0;
+  let silentFrames = 0;
   let last: { header: FrameHeader; start: number } | null = null;
   let position = Math.max(0, found.lastReadStart - READ_AHEAD_BYTES);
   scan: while (position < blob.size) {
@@ -144,6 +150,11 @@ export async function withDamagedFlacHeadersReplaced(
       if (start - last.start > missing * maxFrameBytes) break scan;
       if (missing > 1) {
         if (missing * blockSize > MAX_DAMAGED_SECONDS * found.sampleRate) break scan;
+        silentFrames += missing;
+        // The file states the size of a frame itself, so that is limited too.
+        if (silentFrames > MAX_SILENT_FRAMES || silentFrames * minFrameBytes > blob.size) {
+          return null;
+        }
         parts.push(blob.slice(keptFrom, last.start));
         for (let number = last.header.number; number < header.number; number++) {
           parts.push(silentFrame(last.header, number, minFrameBytes));

@@ -292,10 +292,7 @@ describe('admin PRO room claim lifecycle', () => {
     installAdminDom();
     document
       .querySelector('[data-monthly-chart]')!
-      .insertAdjacentHTML(
-        'beforebegin',
-        '<p>Days start at 00:00 UTC<span data-monthly-day></span></p>',
-      );
+      .insertAdjacentHTML('beforebegin', '<p data-monthly-day>Point at a column.</p>');
     const day = {
       start: '2026-12-24T00:00:00.000Z',
       events: { room_opened: 1, guest_joined: 1_200 },
@@ -332,15 +329,17 @@ describe('admin PRO room claim lifecycle', () => {
     expect(document.querySelector('.trend-item strong')?.textContent).toBe('1 room');
     expect(document.querySelector('.trend-item small')?.textContent).toBe('1,200 guest joins');
 
-    // The values of one of the thirty days show beside the note under the title.
+    // The values of one of the thirty days show in a line of their own.
+    const monthlyDay = document.querySelector('[data-monthly-day]')!;
+    expect(monthlyDay.textContent).toBe('Point at a column.');
     const bar = document.querySelector('.spectrum-bar')!;
     expect(bar.getAttribute('aria-label')).toBe(
       '12/24: 1,201 total activity, 1 room, 1,200 guest joins',
     );
     bar.firstElementChild!.dispatchEvent(new Event('pointerover', { bubbles: true }));
-    expect(document.querySelector('[data-monthly-day]')?.textContent).toBe(
-      ' · 12/24: 1 room, 1,200 guest joins',
-    );
+    expect(monthlyDay.textContent).toBe('12/24: 1 room, 1,200 guest joins');
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    await vi.waitFor(() => expect(monthlyDay.textContent).toBe('Point at a column.'));
   });
 
   it('names the UTC days of the metrics in a time zone behind UTC too', async () => {
@@ -4304,6 +4303,7 @@ describe('PRO event form and code file', () => {
     const values = () => Object.keys(event).map((name) => field(name).value);
     find('new').click();
     expect(find('edit').hidden).toBe(true);
+    expect(find('form-title').textContent).toBe('New event');
     fill(event);
     find('new').click();
     expect(values()).toEqual(Object.values(event));
@@ -4324,6 +4324,8 @@ describe('PRO event form and code file', () => {
     expect(find('range-preview').textContent).toContain('000200–000201');
     // The check was for the details that change now.
     expect(find('create').disabled).toBe(true);
+    expect(status()).toContain('Verify the room codes in step 1 again');
+    expect(find('form-title').textContent).toBe('Edit event');
 
     fill({ slug: 'summer-2', roomStartCode: '000300' });
     find('form-cancel').click();
@@ -4432,7 +4434,7 @@ describe('PRO event form and code file', () => {
     campaigns.set(file.campaign.slug, { ...file.campaign, status: 'draft' });
     importFile(file);
     await vi.waitFor(() => expect(status()).toContain('Loaded 3 codes'));
-    expect(find('meta').textContent).toContain('000200–000205 · 3 rooms · 2 per account');
+    expect(find('meta').textContent).toContain('000200–000201, 000205 · 3 rooms · 2 per account');
     await vi.waitFor(() => expect(find('apply').disabled).toBe(false));
     find('apply').click();
     await vi.waitFor(() => expect(status()).toContain('3 codes were applied'));
@@ -4728,6 +4730,7 @@ describe('admin tabs', () => {
   const metricsAt = '2026-12-25T00:02:00.000Z';
   const roomsAt = '2026-12-25T09:30:00.000Z';
   let failing = false;
+  let roomsFailing = false;
   function open(): void {
     installAdminDom();
     vi.stubGlobal(
@@ -4739,6 +4742,9 @@ describe('admin tabs', () => {
           return failing
             ? Response.json({ error: 'ADMIN_METRICS_QUERY_FAILED' }, { status: 500 })
             : Response.json({ generatedAt: metricsAt, cards: [], summary: {} });
+        }
+        if (path === '/api/admin/pro-rooms' && roomsFailing) {
+          return Response.json({ error: 'PRO_ROOM_REGISTRY_UNAVAILABLE' }, { status: 503 });
         }
         return Response.json({ generatedAt: roomsAt, revision: 0, rooms: [] });
       }),
@@ -4762,6 +4768,32 @@ describe('admin tabs', () => {
 
   afterEach(() => {
     failing = false;
+    roomsFailing = false;
+  });
+
+  it('names the open tab also after some sections failed', async () => {
+    roomsFailing = true;
+    open();
+    const failed = ', some sections failed';
+    await vi.waitFor(() => expect(header()).toBe(`Analytics updated ${time(metricsAt)}`));
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    await vi.waitFor(() => expect(header()).toBe(`Analytics updated ${time(metricsAt)}${failed}`));
+    press('pro-rooms');
+    expect(header()).toBe(`PRO Rooms not loaded yet${failed}`);
+    const line = document.querySelector('[data-updated-at]')!;
+    expect(line.classList.contains('is-error')).toBe(true);
+    await vi.waitFor(() =>
+      expect(rooms()).toBe(
+        'The PRO room list is temporarily unavailable. Refresh again in a moment.',
+      ),
+    );
+
+    roomsFailing = false;
+    press('pro-rooms');
+    await vi.waitFor(() => expect(header()).toBe(`PRO Rooms updated ${time(roomsAt)}${failed}`));
+    document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
+    await vi.waitFor(() => expect(header()).toBe(`PRO Rooms updated ${time(roomsAt)}`));
+    expect(line.classList.contains('is-error')).toBe(false);
   });
 
   it('shows when the data of the open tab was read', async () => {

@@ -395,8 +395,13 @@
 
   const resizeObserver =
     typeof ResizeObserver === 'function'
-      ? new ResizeObserver((records) => records.forEach(({ target }) => queueTarget(target)))
+      ? new ResizeObserver((records) => {
+          records.forEach(({ target }) => queueTarget(target));
+          // Something appeared or went away and may have moved a field into view.
+          if (records.some(({ target }) => target === document.body)) scheduleEntriesRefresh();
+        })
       : null;
+  resizeObserver?.observe(document.body);
 
   const observer = new MutationObserver((records) => {
     let needsEntryCleanup = false;
@@ -460,6 +465,7 @@
   document.addEventListener('input', (event) => queueTarget(event.target));
   document.addEventListener('change', (event) => queueTarget(event.target));
   document.addEventListener('focusin', (event) => queueTarget(event.target), true);
+  document.addEventListener('reset', scheduleEntriesRefresh);
   document.addEventListener('scroll', scheduleEntriesRefresh, true);
   document.addEventListener(
     'transitionrun',

@@ -254,6 +254,13 @@ describe('admin maintenance status UI', () => {
 
   it('says that a notice of the history has expired only when it has', async () => {
     installDom();
+    // The clear button of a field only appears after an event of that field.
+    const changed: (string | undefined)[] = [];
+    document
+      .querySelector('[data-announcement-form]')!
+      .addEventListener('change', (event) =>
+        changed.push((event.target as HTMLInputElement | HTMLTextAreaElement).value),
+      );
     document
       .querySelector('[data-dashboard]')!
       .insertAdjacentHTML('beforeend', '<div data-announcement-history-list></div>');
@@ -281,6 +288,7 @@ describe('admin maintenance status UI', () => {
     window.eval(adminScript);
     const status = document.querySelector<HTMLElement>('[data-announcement-status]')!;
     await vi.waitFor(() => expect(status.textContent).toMatch(/^Disabled - expired /));
+    expect(changed).toEqual(['Over', expect.stringMatching(/^\d{4}-\d\d-\d\d \d\d:\d\d$/)]);
     expect(
       [...document.querySelectorAll('.announcement-history-meta small')].map(
         (entry) => entry.textContent!.split(' ')[0],
@@ -331,7 +339,7 @@ describe('admin maintenance status UI', () => {
       await vi.advanceTimersByTimeAsync(7_000_000);
       expect(status.textContent).toMatch(/^Active - expires /);
       await vi.advanceTimersByTimeAsync(201_000);
-      expect(status.textContent).toMatch(/^Expired - expired /);
+      expect(status.textContent).toMatch(/^Expired [A-Z][a-z]{2} \d\d, 2030, [\d:]+ - updated /);
       expect(tab.classList.contains('has-active-announcement')).toBe(false);
     },
   );
@@ -487,6 +495,8 @@ describe('admin maintenance status UI', () => {
     let status: { enabled: boolean; revision: number };
     let holdStatus: Promise<void> | null;
     let requested: string[];
+    /** Lists that the server answers although maintenance is active. */
+    let answered: string[];
     const view = (name: string) =>
       document.querySelector<HTMLElement>(`[data-admin-view="${name}"]`)!;
     const metrics = () => document.querySelector<HTMLElement>('[data-account-metrics]')!;
@@ -523,7 +533,7 @@ describe('admin maintenance status UI', () => {
           if (path === '/api/admin/service-status/history') {
             return Response.json({ history: [], truncated: false });
           }
-          if (status.enabled)
+          if (status.enabled && !answered.includes(path))
             return Response.json({ error: 'SERVICE_MAINTENANCE' }, { status: 503 });
           return Response.json({
             generatedAt: new Date().toISOString(),
@@ -547,6 +557,7 @@ describe('admin maintenance status UI', () => {
       status = { enabled: true, revision: 1 };
       holdStatus = null;
       requested = [];
+      answered = [];
     });
 
     it.each([
@@ -584,6 +595,7 @@ describe('admin maintenance status UI', () => {
       await vi.waitFor(() =>
         expect(document.querySelector('[data-article-status]')?.textContent).toBe(notice),
       );
+      expect(updatedAt()).toMatch(/^Maintenance active since /);
 
       tab('operations').click();
       expect(metrics().textContent).toBe(notice);
@@ -597,6 +609,19 @@ describe('admin maintenance status UI', () => {
       tab('operations').click();
       await vi.waitFor(() => expect(metrics().textContent).toContain('Active accounts12'));
       expect(metrics().textContent).not.toContain(notice);
+    });
+
+    it('keeps the maintenance in the header when a list is read during it', async () => {
+      answered = ['/api/admin/articles'];
+      open();
+      await vi.waitFor(() => expect(updatedAt()).toMatch(/^Maintenance active since /));
+      tab('articles').click();
+      await vi.waitFor(() =>
+        expect(document.querySelector('[data-article-status]')?.textContent).toBe(
+          '0 visible · 0 hidden',
+        ),
+      );
+      expect(updatedAt()).toMatch(/^Maintenance active since /);
     });
 
     it('stays on a tab that was opened before the service state was known', async () => {

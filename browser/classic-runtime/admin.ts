@@ -398,6 +398,7 @@ const hourlyEl = document.querySelector<HTMLElement>('[data-hourly-chart]');
 const dailyEl = document.querySelector<HTMLElement>('[data-daily-list]');
 const monthlyEl = document.querySelector<HTMLElement>('[data-monthly-chart]');
 const monthlyDayEl = document.querySelector<HTMLElement>('[data-monthly-day]');
+const monthlyDayHint = monthlyDayEl?.textContent ?? '';
 const signalEl = document.querySelector<HTMLElement>('[data-signal-grid]');
 const lifetimeSinceEl = document.querySelector<HTMLElement>('[data-lifetime-since]');
 const lifetimeMetricsEl = document.querySelector<HTMLElement>('[data-lifetime-metrics]');
@@ -590,8 +591,10 @@ let pendingStatusNoteMutation: PendingAnnouncementMutation | null = null;
 let statusNoteMutationBusy = false;
 let statusNoteExpiryTimer: number | null = null;
 let activeAdminTab = 'operations';
-// When each tab last got its data. The header shows the time of the open one.
+// When each tab last got its data. The header shows the time of the open one,
+// and whether the last refresh left a section without its new data.
 const adminTabUpdatedAt = new Map<string, AdminTimestamp>();
+let adminSectionsFailed = false;
 let shownAdminTabTime: string | null = null;
 let adminSessionEpoch = 0;
 let adminLogoutInFlight: Promise<void> | null = null;
@@ -1405,7 +1408,7 @@ function mountProGrantCampaignPanel(): void {
     <form class="pro-grant-campaign-form" data-pro-grant-create-form hidden>
       <div class="pro-grant-form-heading">
         <div>
-          <h3>New event</h3>
+          <h3 data-pro-grant-form-title>New event</h3>
           <p>Room ranges are checked for conflicts before anything is saved.</p>
         </div>
         <button class="is-quiet" type="button" data-pro-grant-form-cancel>Close</button>
@@ -1815,6 +1818,7 @@ function showLogin(
   document.querySelector<HTMLElement>('[data-translation-export-copy]')?.setAttribute('hidden', '');
   announcementLoaded = false;
   adminTabUpdatedAt.clear();
+  adminSectionsFailed = false;
   // A draft outlives a session that ended by itself. It keeps its baseline and
   // write fence, so it still conflicts if another session changed the notice.
   if (discardDrafts || !isAnnouncementDraftUnsaved()) {
@@ -2994,22 +2998,26 @@ function announcementTitle(tab: string): string {
   return 'Analytics';
 }
 
-function showAdminTabTime(tab = activeAdminTab): boolean {
-  const updatedAt = adminTabUpdatedAt.get(tab);
-  if (!updatedAt) return false;
-  shownAdminTabTime = `${announcementTitle(tab)} updated ${formatAdminDateTime(updatedAt)}`;
-  setAdminLine(updatedAtEl, shownAdminTabTime);
-  return true;
+function showAdminTabTime(): void {
+  const name = announcementTitle(activeAdminTab);
+  const updatedAt = adminTabUpdatedAt.get(activeAdminTab);
+  const time = updatedAt
+    ? `${name} updated ${formatAdminDateTime(updatedAt)}`
+    : `${name} not loaded yet`;
+  shownAdminTabTime = adminSectionsFailed ? `${time}, some sections failed` : time;
+  setAdminLine(updatedAtEl, shownAdminTabTime, adminSectionsFailed);
 }
 
 // The header also reports errors, maintenance and running refreshes. An error
-// stays until the next refresh, and only a load that owns the line (`show`)
-// replaces the others.
+// or a maintenance stays until the next refresh, and only a load that owns the
+// line (`show`) replaces the others.
 function recordAdminTabUpdate(tab: string, updatedAt: AdminTimestamp, show: boolean): void {
   adminTabUpdatedAt.set(tab, updatedAt || Date.now());
-  if (updatedAtEl?.classList.contains('is-error')) return;
-  if (!show && updatedAtEl?.textContent !== shownAdminTabTime) return;
-  if (!showAdminTabTime()) showAdminTabTime(tab);
+  if (updatedAtEl?.textContent !== shownAdminTabTime) {
+    if (!show || updatedAtEl?.classList.contains('is-error')) return;
+    if (currentServiceStatus && serviceStatusStateName() !== 'operational') return;
+  }
+  showAdminTabTime();
 }
 
 function normalizeProRoomCode(value: unknown): string | null {
@@ -5294,6 +5302,18 @@ function proGrantCampaignPublicUrl(slug: unknown): string {
   return new URL(proGrantCampaignPublicPath(slug), window.location.origin).href;
 }
 
+/** The rooms of an event in words: an imported code file may leave numbers out. */
+function proGrantRoomRange(roomCodes: readonly string[]): string {
+  const runs: [first: string, last: string][] = [];
+  for (const code of roomCodes) {
+    const run = runs.at(-1);
+    if (run && Number(code) === Number(run[1]) + 1) run[1] = code;
+    else runs.push([code, code]);
+  }
+  if (runs.length > 4) return `${roomCodes[0]}–${roomCodes.at(-1)} with gaps`;
+  return runs.map(([first, last]) => (first === last ? first : `${first}–${last}`)).join(', ');
+}
+
 function proGrantPoolFingerprint(config: ProGrantConfig | null): string {
   return config ? `${config.campaign.slug}:${config.roomCodes.join(',')}` : '';
 }
@@ -5473,7 +5493,7 @@ function renderProGrantCampaignState(payload: NormalizedProGrantCampaignEntry | 
       const rooms = config?.roomCodes || [];
       const roomRange =
         rooms.length > 0
-          ? `${rooms[0]}–${rooms.at(-1)} · ${formatCount(rooms.length, 'room')}`
+          ? `${proGrantRoomRange(rooms)} · ${formatCount(rooms.length, 'room')}`
           : 'Room range unavailable';
       const starts = normalizeCampaignTimestamp(campaign.startsAt);
       const ends = normalizeCampaignTimestamp(campaign.endsAt);
@@ -5694,7 +5714,7 @@ async function verifyProGrantCampaignPool(): Promise<void> {
   }
   setProGrantCampaignBusy(true);
   setProGrantCampaignMessage(
-    `Checking ${config.roomCodes[0]}–${config.roomCodes.at(-1)} without making changes...`,
+    `Checking ${proGrantRoomRange(config.roomCodes)} without making changes...`,
   );
   try {
     await loadProGrantCampaignStatus();
@@ -6067,10 +6087,15 @@ function openProGrantCampaignForm(event: NormalizedProGrantCampaignEntry | 'new'
     pendingProGrantVoucherExport = null;
     renderProGrantCampaignState(proGrantCampaignState);
   }
-  if (event !== 'new') {
+  if (event !== 'new' && verifiedProGrantPool) {
     verifiedProGrantPool = null;
     renderProGrantCampaignState(proGrantCampaignState);
+    setProGrantCampaignMessage(
+      'Verify the room codes in step 1 again before you create the codes.',
+    );
   }
+  const formTitle = proGrantCampaignFormEl.querySelector('[data-pro-grant-form-title]');
+  if (formTitle) formTitle.textContent = event === 'new' ? 'New event' : 'Edit event';
   if (proGrantCampaignFormEvent !== event) {
     fillProGrantCampaignForm(proGrantCampaignFormEl, event);
     proGrantCampaignFormEvent = event;
@@ -6192,6 +6217,14 @@ async function loadProRooms(
     return payload;
   } catch (error) {
     showAdminLineError(proRoomListStatusEl, error, 'PRO rooms refresh failed.');
+    // The general sentence is about a change of one room.
+    if (isAdminRequestFailure(error) && error.message === 'PRO_ROOM_REGISTRY_UNAVAILABLE') {
+      setAdminLine(
+        proRoomListStatusEl,
+        'The PRO room list is temporarily unavailable. Refresh again in a moment.',
+        true,
+      );
+    }
     throw error;
   } finally {
     finishLatestAdminLoad(load);
@@ -6603,14 +6636,14 @@ function renderMonthlyChart(daily30: readonly AdminMetricBucket[]): void {
   });
 
   monthlyEl.replaceChildren(axis, bars);
-  if (monthlyDayEl) monthlyDayEl.textContent = '';
+  if (monthlyDayEl) monthlyDayEl.textContent = monthlyDayHint;
 }
 
 // A mouse over a column or a tap on it.
 monthlyEl?.addEventListener('pointerover', (event) => {
   const bar =
     event.target instanceof Element ? event.target.closest<HTMLElement>('.spectrum-bar') : null;
-  if (bar && monthlyDayEl) monthlyDayEl.textContent = ` · ${bar.dataset.day}`;
+  if (bar && monthlyDayEl) monthlyDayEl.textContent = bar.dataset.day ?? '';
 });
 
 function renderSignals(summary: AdminMetricsSummary): void {
@@ -7137,13 +7170,15 @@ function renderAnnouncementStatus(
   active: boolean,
 ): void {
   const statusParts: string[] = [];
-  statusParts.push(active ? 'Active' : announcement.enabled ? 'Expired' : 'Disabled');
-  if (announcement.expiresAt) {
-    statusParts.push(
-      announcement.enabled
-        ? formatExpiry(announcement, !active)
-        : formatNoticeExpiry(payload, announcement),
-    );
+  if (announcement.enabled && !active) {
+    statusParts.push(`Expired ${formatAdminDateTime(announcement.expiresAt)}`.trim());
+  } else {
+    statusParts.push(active ? 'Active' : 'Disabled');
+    if (announcement.expiresAt) {
+      statusParts.push(
+        active ? formatExpiry(announcement, false) : formatNoticeExpiry(payload, announcement),
+      );
+    }
   }
   if (announcement.updatedAt)
     statusParts.push(`updated ${formatAdminDateTime(announcement.updatedAt)}`);
@@ -7164,6 +7199,13 @@ function isAnnouncementDraftUnsaved(): boolean {
   );
 }
 
+/** Without an event, the clear button (clearable-editors.ts) misses a value that is written. */
+function writeFieldText(field: HTMLInputElement | HTMLTextAreaElement | null, value: string): void {
+  if (!field) return;
+  field.value = value;
+  field.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
 function renderAnnouncement(payload: AdminApiPayload, preserveDraft = false): void {
   const announcement = payload.announcement || {};
   const message = announcement.message || '';
@@ -7182,14 +7224,14 @@ function renderAnnouncement(payload: AdminApiPayload, preserveDraft = false): vo
     },
   );
   if (!preserveDraft) {
-    if (announcementMessageEl) announcementMessageEl.value = message;
+    writeFieldText(announcementMessageEl, message);
     if (announcementEnabledEl) announcementEnabledEl.checked = Boolean(announcement.enabled);
     announcementPersistedExpiresValue = toDatetimeLocalValue(announcement.expiresAt);
     announcementPersistedExpiresAt =
       announcementPersistedExpiresValue && announcement.expiresAt
         ? new Date(announcement.expiresAt).toISOString()
         : null;
-    if (announcementExpiresEl) announcementExpiresEl.value = announcementPersistedExpiresValue;
+    writeFieldText(announcementExpiresEl, announcementPersistedExpiresValue);
     announcementDraftBaseline = announcementDraftSignature();
   }
 
@@ -7503,19 +7545,12 @@ function scheduleStatusNoteExpiry(expiryMs: number | null, onExpire: () => void)
 
 function statusNoteStateLabel(note: AdminAnnouncement, active: boolean): string {
   // An enabled note stops being shown only when it expires.
-  const expired = !active && Boolean(note.enabled) && Boolean(note.expiresAt);
-  const parts = [
-    active
-      ? 'Shown on the status page'
-      : !note.message
-        ? 'No note'
-        : expired
-          ? 'Expired'
-          : 'Not shown',
-  ];
-  if (note.message && note.expiresAt) {
-    parts.push(`${expired ? 'expired' : 'expires'} ${formatAdminDateTime(note.expiresAt)}`);
-  }
+  const until = note.message && note.expiresAt ? formatAdminDateTime(note.expiresAt) : '';
+  const parts =
+    until && !active && note.enabled
+      ? [`Expired ${until}`]
+      : [active ? 'Shown on the status page' : note.message ? 'Not shown' : 'No note'];
+  if (until && (active || !note.enabled)) parts.push(`expires ${until}`);
   if (note.updatedAt) parts.push(`updated ${formatAdminDateTime(note.updatedAt)}`);
   return parts.join(' - ');
 }
@@ -7598,13 +7633,13 @@ function renderStatusNote(payload: AdminApiPayload, preserveDraft = false): void
     clearStatusNoteExpiryTimer();
   }
   if (!preserveDraft) {
-    if (statusNoteMessageEl) statusNoteMessageEl.value = message;
+    writeFieldText(statusNoteMessageEl, message);
     statusNotePersistedExpiresValue = toDatetimeLocalValue(note.expiresAt);
     statusNotePersistedExpiresAt =
       statusNotePersistedExpiresValue && note.expiresAt
         ? new Date(note.expiresAt).toISOString()
         : null;
-    if (statusNoteExpiresEl) statusNoteExpiresEl.value = statusNotePersistedExpiresValue;
+    writeFieldText(statusNoteExpiresEl, statusNotePersistedExpiresValue);
     statusNoteDraftBaseline = statusNoteDraftSignature();
   }
   renderStatusNoteHistory(payload);
@@ -7939,6 +7974,7 @@ async function refreshAllDashboardData({
       return;
     }
   }
+  adminSectionsFailed = false;
   setAdminLine(updatedAtEl, 'Refreshing...');
   // Each section reports its own failure. The analytics have no line of their
   // own, so theirs is the header's.
@@ -7972,12 +8008,8 @@ async function refreshAllDashboardData({
       : []),
   ]);
   if (!isLatestAdminLoad(refresh) || dashboard?.hidden) return;
-  if (!showAdminTabTime()) {
-    setAdminLine(updatedAtEl, `Updated ${formatAdminDateTime(Date.now())}`);
-  }
-  if (sectionsFailed.includes(true)) {
-    setAdminLine(updatedAtEl, `${updatedAtEl?.textContent}, some sections failed`, true);
-  }
+  adminSectionsFailed = sectionsFailed.includes(true);
+  showAdminTabTime();
 }
 
 async function init(): Promise<void> {

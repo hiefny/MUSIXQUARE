@@ -13204,9 +13204,11 @@ function renderAdminPage(request: Request, env: AppEnv) {
           <div class="chart" data-hourly-chart></div>
         </section>
         <section class="panel">
-          <div class="panel-head">
-            <h2>Seven day trend</h2>
-            <span>Days start at 00:00 UTC (09:00 in Korea)</span>
+          <div class="panel-head lifetime-panel-head">
+            <div>
+              <h2>Seven day trend</h2>
+              <p>Days start at 00:00 UTC (09:00 in Korea)</p>
+            </div>
           </div>
           <div class="trend-list" data-daily-list></div>
         </section>
@@ -13214,7 +13216,8 @@ function renderAdminPage(request: Request, env: AppEnv) {
           <div class="panel-head lifetime-panel-head">
             <div>
               <h2>Thirty day trend</h2>
-              <p>Days start at 00:00 UTC (09:00 in Korea)<span data-monthly-day></span></p>
+              <p>Days start at 00:00 UTC (09:00 in Korea)</p>
+              <p data-monthly-day>Point at or tap a column to see its day.</p>
             </div>
             <div class="lifetime-legend" aria-label="Chart legend">
               <span class="is-rooms">Rooms opened</span>
@@ -13224,9 +13227,11 @@ function renderAdminPage(request: Request, env: AppEnv) {
           <div class="spectrum-chart" data-monthly-chart></div>
         </section>
         <section class="panel compact">
-          <div class="panel-head">
-            <h2>Signals</h2>
-            <span>Last 24 hours</span>
+          <div class="panel-head lifetime-panel-head">
+            <div>
+              <h2>Signals</h2>
+              <p>Last 24 hours</p>
+            </div>
           </div>
           <div class="signal-grid" data-signal-grid></div>
         </section>

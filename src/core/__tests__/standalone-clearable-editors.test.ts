@@ -146,6 +146,52 @@ describe('standalone clearable text editors', () => {
     expect(position('anchored')).toBe('absolute');
   });
 
+  it('looks at the fields again after a reset and after the page changed its length', async () => {
+    const dom = new JSDOM(
+      `<!doctype html><html lang="en"><body>
+        <form><input id="number" type="text"></form>
+        <input id="label" type="text" value="Label">
+      </body></html>`,
+      { pretendToBeVisual: true, runScripts: 'outside-only', url: 'https://musixquare.com/admin' },
+    );
+    const { document } = dom.window;
+    let pageResized!: (records: { target: Element }[]) => void;
+    const observed: Element[] = [];
+    Object.defineProperty(dom.window, 'ResizeObserver', {
+      value: class {
+        constructor(callback: typeof pageResized) {
+          pageResized = callback;
+        }
+        observe(target: Element): void {
+          observed.push(target);
+        }
+        unobserve(): void {}
+      },
+    });
+    let rect = { ...visibleRect(), top: 5000, bottom: 5056 };
+    vi.spyOn(dom.window.HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => rect,
+    );
+    dom.window.eval(clearableScript);
+    const buttonOf = (id: string) =>
+      document
+        .getElementById(id)!
+        .parentElement!.querySelector<HTMLButtonElement>(`[aria-controls="${id}"]`);
+
+    expect(buttonOf('label')!.hidden).toBe(true);
+    rect = visibleRect();
+    expect(observed).toContain(document.body);
+    pageResized([{ target: document.body }]);
+    await vi.waitFor(() => expect(buttonOf('label')!.hidden).toBe(false));
+
+    const number = document.getElementById('number') as HTMLInputElement;
+    number.value = '000005';
+    number.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    await vi.waitFor(() => expect(buttonOf('number')).not.toBeNull());
+    number.form!.reset();
+    await vi.waitFor(() => expect(buttonOf('number')).toBeNull());
+  });
+
   it('clears a field as an edit that undo can take back', () => {
     const dom = new JSDOM(
       `<!doctype html><html lang="en"><body>

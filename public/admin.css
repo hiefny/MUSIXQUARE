@@ -792,6 +792,7 @@ p {
 .pro-grant-campaign-state {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   min-height: 24px;
   border-radius: var(--radius-pill);
   padding: 0 10px;

@@ -100,7 +100,11 @@ describe('admin reads crossing a mutation', () => {
       message.value = 'An unsaved draft worth keeping';
       document.querySelector<HTMLButtonElement>('[data-refresh]')!.click();
       await vi.waitFor(() =>
-        expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(/updated /i),
+        expect(document.querySelector('[data-updated-at]')?.textContent).toMatch(
+          !discard && initialRead === 'failed'
+            ? /^Announcements not loaded yet$/
+            : /^Announcements updated /,
+        ),
       );
       expect(confirm).toHaveBeenCalledOnce();
       expect(confirm).toHaveBeenCalledWith(
